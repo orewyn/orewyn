@@ -36,7 +36,7 @@ The adapter lives in `loam-edge`. It speaks Java Edition 26.4.1 (protocol 779). 
 | Status | Returns MOTD, version, player counts and favicon. Answers ping with the same payload, then closes. |
 | Login | Online: encryption request, shared secret check, session check, AES/CFB8. Offline: offline UUID. Then set compression, login success, wait for acknowledged. |
 | Configuration | Known packs, registry data, tags, finish configuration, wait for acknowledgement. Accepts client information and plugin messages. |
-| Play | Join packet for a void world, spawn position, player position, "start waiting for chunks", keep-alives. |
+| Play | Join packet for a void world with the player as a spectator, "start waiting for chunks", spawn position, player position, keep-alives. Disconnects with `multiplayer.disconnect.server_shutdown` on shutdown ([ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)). |
 
 Rules:
 
@@ -45,4 +45,4 @@ Rules:
 - Every wait has a timeout.
 - The edge sends a disconnect packet with a reason when the state has one, and logs every disconnect.
 
-Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla). A client that does not answer within 30 seconds is disconnected. Both values are configurable for tests.
+Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.

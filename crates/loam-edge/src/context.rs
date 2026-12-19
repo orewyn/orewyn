@@ -1,7 +1,7 @@
 //! What every connection shares.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::time::Duration;
 
 use loam_auth::session::SessionService;
@@ -26,6 +26,10 @@ pub struct EdgeSettings {
     pub compression: Option<u32>,
     /// Accept clients that arrive by a transfer.
     pub allow_transfers: bool,
+    /// Time between keep-alives in play.
+    pub keep_alive_interval: Duration,
+    /// How long a client has to answer a keep-alive.
+    pub keep_alive_timeout: Duration,
 }
 
 /// How players are checked.
@@ -58,6 +62,8 @@ pub struct EdgeContext {
     pub(crate) sync: SyncPackets,
     /// Players in the play state.
     online: AtomicU32,
+    /// The next entity ID to give a player.
+    next_entity_id: AtomicI32,
     /// Cancelled when the instance shuts down.
     pub shutdown: CancellationToken,
 }
@@ -81,6 +87,7 @@ impl EdgeContext {
             session_id,
             sync: SyncPackets::build(registries)?,
             online: AtomicU32::new(0),
+            next_entity_id: AtomicI32::new(1),
             shutdown,
         })
     }
@@ -89,5 +96,25 @@ impl EdgeContext {
     #[must_use]
     pub fn online(&self) -> u32 {
         self.online.load(Ordering::Relaxed)
+    }
+
+    /// Counts a player in play until the guard is dropped.
+    pub(crate) fn join(&self) -> OnlineGuard<'_> {
+        self.online.fetch_add(1, Ordering::Relaxed);
+        OnlineGuard(&self.online)
+    }
+
+    /// A fresh entity ID.
+    pub(crate) fn entity_id(&self) -> i32 {
+        self.next_entity_id.fetch_add(1, Ordering::Relaxed)
+    }
+}
+
+/// Holds one place in the online count.
+pub(crate) struct OnlineGuard<'a>(&'a AtomicU32);
+
+impl Drop for OnlineGuard<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
     }
 }

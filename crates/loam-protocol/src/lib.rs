@@ -19,7 +19,8 @@ pub mod arbitrary;
 #[allow(
     clippy::too_many_lines,
     clippy::match_same_arms,
-    reason = "generated code follows the schema: one match arm per variant"
+    clippy::struct_excessive_bools,
+    reason = "generated code follows the schema: one match arm per variant, vanilla field layouts"
 )]
 pub mod generated;
 

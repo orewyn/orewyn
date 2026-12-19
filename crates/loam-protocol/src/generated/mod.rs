@@ -4,6 +4,7 @@
 pub mod configuration;
 pub mod handshake;
 pub mod login;
+pub mod play;
 pub mod status;
 pub mod types;
 
@@ -314,6 +315,66 @@ pub static PACKETS: &[crate::PacketInfo] = &[
         direction: crate::Direction::Serverbound,
         id: 0x09,
         name: "minecraft:accept_code_of_conduct",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Clientbound,
+        id: 0x21,
+        name: "minecraft:disconnect",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Clientbound,
+        id: 0x28,
+        name: "minecraft:game_event",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Clientbound,
+        id: 0x2e,
+        name: "minecraft:keep_alive",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Clientbound,
+        id: 0x33,
+        name: "minecraft:login",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Clientbound,
+        id: 0x4a,
+        name: "minecraft:player_position",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Clientbound,
+        id: 0x64,
+        name: "minecraft:set_default_spawn_position",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Serverbound,
+        id: 0x00,
+        name: "minecraft:accept_teleportation",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Serverbound,
+        id: 0x0d,
+        name: "minecraft:client_tick_end",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Serverbound,
+        id: 0x1c,
+        name: "minecraft:keep_alive",
+    },
+    crate::PacketInfo {
+        state: crate::State::Play,
+        direction: crate::Direction::Serverbound,
+        id: 0x2c,
+        name: "minecraft:player_loaded",
     },
 ];
 

@@ -59,6 +59,8 @@ impl Instance {
                     Compression::Threshold(t) => Some(t),
                 },
                 allow_transfers: config.allow_transfers,
+                keep_alive_interval: config.keep_alive_interval,
+                keep_alive_timeout: config.keep_alive_timeout,
             },
             auth,
             random_uuid()?,

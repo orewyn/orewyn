@@ -88,6 +88,7 @@ fn read_types(dir: &Path) -> Result<RawTypes> {
 pub fn load(dir: &Path, protocol: u32) -> Result<Schema> {
     let types = load_types(read_types(dir)?, protocol)?;
     let mut packets = Vec::new();
+    let mut incomplete = Vec::new();
     for state in STATES {
         let path = dir.join(format!("{state}.toml"));
         if path.exists() {
@@ -95,6 +96,9 @@ pub fn load(dir: &Path, protocol: u32) -> Result<Schema> {
                 .with_context(|| path.display().to_string())?;
             if raw.state != state {
                 bail!("{} declares state {:?}", path.display(), raw.state);
+            }
+            if raw.incomplete {
+                incomplete.push(state.to_owned());
             }
             for p in raw
                 .packets
@@ -113,7 +117,11 @@ pub fn load(dir: &Path, protocol: u32) -> Result<Schema> {
         )
     };
     packets.sort_by_key(order);
-    Ok(Schema { types, packets })
+    Ok(Schema {
+        types,
+        packets,
+        incomplete,
+    })
 }
 
 fn load_types(raw: RawTypes, protocol: u32) -> Result<Vec<TypeDef>> {

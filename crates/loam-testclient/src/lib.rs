@@ -9,6 +9,7 @@ mod client;
 mod configuration;
 mod error;
 mod login;
+mod play;
 mod status;
 mod stub;
 
@@ -16,6 +17,7 @@ pub use client::TestClient;
 pub use configuration::Configured;
 pub use error::ClientError;
 pub use login::LoginOutcome;
+pub use play::{Joined, KeptAlive};
 pub use stub::StubSessionService;
 
 /// The protocol crate, so tests can name packets and types without

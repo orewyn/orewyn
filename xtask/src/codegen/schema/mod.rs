@@ -86,4 +86,6 @@ pub struct Packet {
 pub struct Schema {
     pub types: Vec<TypeDef>,
     pub packets: Vec<Packet>,
+    /// States whose files say `incomplete = true`.
+    pub incomplete: Vec<String>,
 }

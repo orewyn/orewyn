@@ -1,0 +1,68 @@
+# Types of the play state.
+
+[[struct]]
+name = "Vec3d"
+versions = [779, 779]
+doc = "A point or vector of three doubles."
+fields = [
+  { name = "x", type = "f64" },
+  { name = "y", type = "f64" },
+  { name = "z", type = "f64" },
+]
+
+[[struct]]
+name = "GlobalPos"
+versions = [779, 779]
+doc = "A block position in a dimension."
+fields = [
+  { name = "dimension", type = "identifier" },
+  { name = "pos", type = "position" },
+]
+
+[[enum]]
+name = "GameType"
+versions = [779, 779]
+repr = "varint"
+doc = "A game mode."
+values = [
+  { name = "survival", value = 0 },
+  { name = "creative", value = 1 },
+  { name = "adventure", value = 2 },
+  { name = "spectator", value = 3 },
+]
+
+[[struct]]
+name = "PlayerSpawnInfo"
+versions = [779, 779]
+doc = "Where and how the player spawns, shared by login and respawn."
+fields = [
+  { name = "dimension_type", type = "varint", doc = "An ID in the dimension type registry." },
+  { name = "dimension", type = "identifier" },
+  { name = "game_type", type = "GameType" },
+  { name = "previous_game_type", type = "varint", doc = "0 for none, else the game type's ID + 1." },
+  { name = "is_flat", type = "bool" },
+  { name = "last_death_location", type = "option(GlobalPos)" },
+  { name = "portal_cooldown", type = "varint" },
+  { name = "sea_level", type = "varint" },
+]
+
+[[struct]]
+name = "PositionMoveRotation"
+versions = [779, 779]
+doc = "A position, velocity and rotation."
+fields = [
+  { name = "position", type = "Vec3d" },
+  { name = "delta_movement", type = "Vec3d" },
+  { name = "y_rot", type = "f32" },
+  { name = "x_rot", type = "f32" },
+]
+
+[[struct]]
+name = "RespawnData"
+versions = [779, 779]
+doc = "The world spawn point and facing."
+fields = [
+  { name = "pos", type = "GlobalPos" },
+  { name = "yaw", type = "f32" },
+  { name = "pitch", type = "f32" },
+]

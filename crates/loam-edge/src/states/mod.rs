@@ -6,4 +6,5 @@
 pub(crate) mod configuration;
 pub(crate) mod handshake;
 pub(crate) mod login;
+pub(crate) mod play;
 pub(crate) mod status;

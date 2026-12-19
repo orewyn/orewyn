@@ -91,6 +91,10 @@ pub fn verify_against_report(root: &Path, version: &str, schema: &schema::Schema
             eprintln!("note: state {state} is not in the schema yet");
             continue;
         }
+        // ponytail: an incomplete state may leave packets out while the
+        // schema grows; drop the flag once the state is complete.
+        let partial = schema.incomplete.contains(state);
+        let mut left_out = 0;
         for (dir, packets) in dirs {
             for (name, info) in packets {
                 let id = info["protocol_id"].as_i64().context("protocol_id")?;
@@ -99,6 +103,7 @@ pub fn verify_against_report(root: &Path, version: &str, schema: &schema::Schema
                     .iter()
                     .find(|p| &p.state == state && &p.direction == dir && &p.name == name)
                 {
+                    None if partial => left_out += 1,
                     None => problems.push(format!("{state} {dir} {name} ({id:#04x}) is missing")),
                     Some(p) if i64::from(p.id) != id => {
                         problems.push(format!(
@@ -109,6 +114,11 @@ pub fn verify_against_report(root: &Path, version: &str, schema: &schema::Schema
                     Some(_) => {}
                 }
             }
+        }
+        if left_out > 0 {
+            eprintln!(
+                "note: state {state} is incomplete: {left_out} packets are not in the schema yet"
+            );
         }
     }
     for p in &schema.packets {

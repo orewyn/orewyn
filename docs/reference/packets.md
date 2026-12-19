@@ -2,7 +2,7 @@
 
 # Packets
 
-Java Edition 26.4.1 (protocol 779). 50 packets, from `schema/java/`.
+Java Edition 26.4.1 (protocol 779). 60 packets, from `schema/java/`.
 
 ## handshake serverbound
 
@@ -88,3 +88,23 @@ Java Edition 26.4.1 (protocol 779). 50 packets, from `schema/java/`.
 | `0x07` | `minecraft:select_known_packs` |
 | `0x08` | `minecraft:custom_click_action` |
 | `0x09` | `minecraft:accept_code_of_conduct` |
+
+## play clientbound
+
+| ID | Name |
+|---|---|
+| `0x21` | `minecraft:disconnect` |
+| `0x28` | `minecraft:game_event` |
+| `0x2e` | `minecraft:keep_alive` |
+| `0x33` | `minecraft:login` |
+| `0x4a` | `minecraft:player_position` |
+| `0x64` | `minecraft:set_default_spawn_position` |
+
+## play serverbound
+
+| ID | Name |
+|---|---|
+| `0x00` | `minecraft:accept_teleportation` |
+| `0x0d` | `minecraft:client_tick_end` |
+| `0x1c` | `minecraft:keep_alive` |
+| `0x2c` | `minecraft:player_loaded` |

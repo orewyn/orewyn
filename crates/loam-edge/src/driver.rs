@@ -3,20 +3,32 @@
 use std::sync::Arc;
 
 use loam_net::{Admission, Connection};
+use loam_protocol::marker;
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
-use crate::states::{configuration, handshake, login, status};
+use crate::states::{configuration, handshake, login, play, status};
 
 /// Serves one client until it disconnects, fails, or the instance shuts
 /// down. Errors are logged here, not returned: one bad client never
 /// affects another.
 pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>) {
     let peer = conn.peer();
-    let result = tokio::select! {
-        r = run(Io::new(conn), admission, &ctx) => r,
+    // Before play, shutdown just drops the connection. In play, the state
+    // itself tells the player why it ends.
+    let before_play = tokio::select! {
+        r = until_play(Io::new(conn), admission, &ctx) => r,
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
+    };
+    let result = match before_play {
+        Ok(Some((io, name))) => {
+            let r = play::run(io, &ctx).await;
+            tracing::info!(%name, "left the game");
+            r
+        }
+        Ok(None) => Ok(()),
+        Err(e) => Err(e),
     };
     match result {
         Ok(()) => tracing::debug!(%peer, "connection ended"),
@@ -25,28 +37,28 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     }
 }
 
-async fn run(
-    io: Io<loam_protocol::marker::Handshake>,
+/// Runs the states before play. Returns the play connection and the
+/// player's name, or `None` after a status ping.
+async fn until_play(
+    io: Io<marker::Handshake>,
     admission: Admission,
     ctx: &EdgeContext,
-) -> Result<(), EdgeError> {
+) -> Result<Option<(Io<marker::Play>, String)>, EdgeError> {
     match handshake::run(io, ctx).await? {
         handshake::Next::Status(io) => {
             if let Admission::Refused(_) = admission {
                 // A refused status ping just sees the connection close.
                 io.close().await;
-                return Ok(());
+                return Ok(None);
             }
-            status::run(io, ctx).await
+            status::run(io, ctx).await.map(|()| None)
         }
         handshake::Next::Login(io, hello) => {
             let player = login::run(io, &hello, admission, ctx).await?;
-            tracing::info!(name = %player.profile.name, id = %player.profile.id, "logged in");
+            let name = player.profile.name.clone();
+            tracing::info!(%name, id = %player.profile.id, "logged in");
             let io = configuration::run(player.io, ctx).await?;
-            // ponytail: the play state is the next milestone step; until
-            // then the connection ends after configuration.
-            io.close().await;
-            Ok(())
+            Ok(Some((io, name)))
         }
     }
 }

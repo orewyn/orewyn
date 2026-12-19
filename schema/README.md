@@ -16,7 +16,10 @@
 | `version.toml` | The target release name and protocol version |
 | `types.toml` | Shared types: enums, structs, tagged unions, registry IDs |
 | `registries.toml` | The registries sent in the configuration state, in order |
+| `types/*.toml` | More shared types, one file per topic, read in name order after `types.toml` |
 | `<state>.toml` | The packets of one state: handshake, status, login, configuration, play |
+
+A state file may set `incomplete = true` at the top. The generator then accepts that the file lists only some of the state's packets, and reports the ones left out. The play state is incomplete until the rest of its packets are written ([ADR 0020](../docs/adr/0020-join-as-spectator-in-the-void.md)).
 
 Every entry has `versions = [from, to]`, an inclusive protocol version range. The generator keeps only entries whose range holds the target version.
 
