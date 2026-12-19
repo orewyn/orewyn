@@ -49,6 +49,12 @@ pub fn check_names(schema: &schema::Schema) -> Result<()> {
     }
     let mut seen = BTreeSet::new();
     for p in &schema.packets {
+        let rust_name = super::emit::camel(p.name.trim_start_matches("minecraft:"));
+        ensure!(
+            !defined.contains(&rust_name),
+            "packet {} has the Rust name {rust_name}, which a type in types.toml already has",
+            p.name
+        );
         ensure!(
             seen.insert((&p.state, &p.direction, p.id)),
             "two packets share {} {} {:#04x}",

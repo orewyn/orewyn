@@ -64,6 +64,9 @@ impl Parser<'_> {
         if name == "id_set" {
             return Ok(Ty::IdSet);
         }
+        if name == "flags" {
+            return Ok(Ty::Flags);
+        }
         if name.starts_with(|c: char| c.is_ascii_uppercase()) {
             return Ok(Ty::Named(name));
         }
@@ -74,6 +77,12 @@ impl Parser<'_> {
             "bytes" => Ty::Bytes(self.number()?),
             "rest" => Ty::Rest(self.number()?),
             "fixed_bitset" => Ty::FixedBitSet(self.number()?),
+            "flag" => Ty::Flag(mask(self.number()?)?),
+            "if_flag" => {
+                let t = self.ty()?;
+                self.expect(b',')?;
+                Ty::IfFlag(Box::new(t), mask(self.number()?)?)
+            }
             "option" => Ty::Option(Box::new(self.ty()?)),
             "box" => Ty::Boxed(Box::new(self.ty()?)),
             "id_or" => Ty::IdOr(Box::new(self.ty()?)),
@@ -112,4 +121,12 @@ impl Parser<'_> {
         self.expect(b')')?;
         Ok(ty)
     }
+}
+
+/// A flag mask: some bits of one byte.
+fn mask(n: usize) -> Result<u64> {
+    if n == 0 || n > 0xff {
+        bail!("flag mask {n} is not within one byte");
+    }
+    Ok(u64::try_from(n)?)
 }

@@ -12,7 +12,8 @@ use crate::codegen::ty::Ty;
 pub const STATES: [&str; 5] = ["handshake", "status", "login", "configuration", "play"];
 
 fn fields(raw: Vec<RawField>) -> Result<Vec<Field>> {
-    raw.into_iter()
+    let fields: Vec<Field> = raw
+        .into_iter()
         .map(|f| {
             check_ident(&f.name)?;
             let ty = Ty::parse(&f.ty).with_context(|| format!("field {}", f.name))?;
@@ -22,7 +23,24 @@ fn fields(raw: Vec<RawField>) -> Result<Vec<Field>> {
                 doc: f.doc,
             })
         })
-        .collect()
+        .collect::<Result<_>>()?;
+    check_flags(&fields)?;
+    Ok(fields)
+}
+
+/// `flag` and `if_flag` fields need a `flags` byte before them.
+fn check_flags(fields: &[Field]) -> Result<()> {
+    let mut seen = false;
+    for f in fields {
+        match f.ty {
+            Ty::Flags => seen = true,
+            Ty::Flag(_) | Ty::IfFlag(..) if !seen => {
+                bail!("field {} needs a `flags` field before it", f.name);
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn check_ident(name: &str) -> Result<()> {
@@ -43,11 +61,32 @@ fn in_range(v: Versions, protocol: u32) -> bool {
     v[0] <= protocol && protocol <= v[1]
 }
 
+/// Reads `types.toml` and every file in `types/`, in name order.
+fn read_types(dir: &Path) -> Result<RawTypes> {
+    let mut paths = vec![dir.join("types.toml")];
+    if let Ok(entries) = fs::read_dir(dir.join("types")) {
+        let mut more: Vec<_> = entries
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|x| x == "toml"))
+            .collect();
+        more.sort();
+        paths.extend(more);
+    }
+    let mut all = RawTypes::default();
+    for path in paths {
+        let raw: RawTypes = toml::from_str(&fs::read_to_string(&path)?)
+            .with_context(|| path.display().to_string())?;
+        all.structs.extend(raw.structs);
+        all.enums.extend(raw.enums);
+        all.unions.extend(raw.unions);
+        all.registry_ids.extend(raw.registry_ids);
+    }
+    Ok(all)
+}
+
 /// Reads the schema and keeps the entries whose version range holds `protocol`.
 pub fn load(dir: &Path, protocol: u32) -> Result<Schema> {
-    let text = fs::read_to_string(dir.join("types.toml"))?;
-    let raw: RawTypes = toml::from_str(&text).context("types.toml")?;
-    let types = load_types(raw, protocol)?;
+    let types = load_types(read_types(dir)?, protocol)?;
     let mut packets = Vec::new();
     for state in STATES {
         let path = dir.join(format!("{state}.toml"));
@@ -136,7 +175,18 @@ fn load_union(u: RawUnion) -> Result<TypeDef> {
                 fields: fields(v.fields)?,
             })
         })
-        .collect::<Result<_>>()?;
+        .collect::<Result<Vec<_>>>()?;
+    // ponytail: union variants decode into a struct literal; support
+    // `flags` there when a union needs it.
+    if variants
+        .iter()
+        .any(|v| v.fields.iter().any(|f| matches!(f.ty, Ty::Flags)))
+    {
+        bail!(
+            "union {}: `flags` is not supported in union variants yet",
+            u.name
+        );
+    }
     let fallback = match u.fallback {
         Some(f) => Some(Fallback {
             name: f.name,

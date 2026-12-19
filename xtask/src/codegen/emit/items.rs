@@ -2,7 +2,10 @@
 
 use std::fmt::Write as _;
 
-use super::fields::{decode_fields, encode_fields, field_defs, fields_strategy, strategy_impl};
+use super::fields::{
+    decode_fields, decode_with_flags, encode_fields, field_defs, fields_strategy, strategy_impl,
+    uses_flags,
+};
 use super::{camel, doc, tag_literal, tag_to_i64};
 use crate::codegen::schema::{Field, RawEnumValue};
 use crate::codegen::ty::Ty;
@@ -37,6 +40,8 @@ pub(super) fn emit_struct(
     );
     if fields.is_empty() {
         out.push_str("Ok(Self)\n");
+    } else if uses_flags(fields) {
+        decode_with_flags(out, fields, "Self");
     } else {
         out.push_str("Ok(Self {\n");
         decode_fields(out, fields);

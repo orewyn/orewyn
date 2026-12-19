@@ -10,7 +10,7 @@ pub use raw::RawEnumValue;
 /// A protocol version range, inclusive.
 pub type Versions = [u32; 2];
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Field {
     pub name: String,
     pub ty: Ty,

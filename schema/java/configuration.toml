@@ -1,0 +1,324 @@
+state = "configuration"
+
+# Clientbound
+
+[[packet]]
+name = "minecraft:cookie_request"
+direction = "clientbound"
+id = 0x00
+versions = [779, 779]
+doc = "Asks for a stored cookie."
+fields = [
+  { name = "key", type = "identifier" },
+]
+
+[[packet]]
+name = "minecraft:custom_payload"
+direction = "clientbound"
+id = 0x01
+versions = [779, 779]
+doc = "A plugin message, such as `minecraft:brand`."
+fields = [
+  { name = "channel", type = "identifier" },
+  { name = "data", type = "rest(1048576)" },
+]
+
+[[packet]]
+name = "minecraft:disconnect"
+direction = "clientbound"
+id = 0x02
+versions = [779, 779]
+doc = "Ends the connection with a reason."
+fields = [
+  { name = "reason", type = "text" },
+]
+
+[[packet]]
+name = "minecraft:finish_configuration"
+direction = "clientbound"
+id = 0x03
+versions = [779, 779]
+doc = "Configuration is done; the client answers and moves to play."
+
+[[packet]]
+name = "minecraft:keep_alive"
+direction = "clientbound"
+id = 0x04
+versions = [779, 779]
+doc = "Checks the client is still there; it echoes the ID."
+fields = [
+  { name = "id", type = "i64" },
+]
+
+[[packet]]
+name = "minecraft:ping"
+direction = "clientbound"
+id = 0x05
+versions = [779, 779]
+doc = "A ping the client answers with `pong`."
+fields = [
+  { name = "id", type = "i32" },
+]
+
+[[packet]]
+name = "minecraft:reset_chat"
+direction = "clientbound"
+id = 0x06
+versions = [779, 779]
+doc = "Clears the chat."
+
+[[packet]]
+name = "minecraft:registry_data"
+direction = "clientbound"
+id = 0x07
+versions = [779, 779]
+doc = "The entries of one synchronized registry."
+fields = [
+  { name = "registry", type = "identifier" },
+  { name = "entries", type = "array(RegistryEntry)" },
+]
+
+[[packet]]
+name = "minecraft:resource_pack_pop"
+direction = "clientbound"
+id = 0x08
+versions = [779, 779]
+doc = "Removes one resource pack, or all."
+fields = [
+  { name = "id", type = "option(uuid)", doc = "None removes all packs." },
+]
+
+[[packet]]
+name = "minecraft:resource_pack_push"
+direction = "clientbound"
+id = 0x09
+versions = [779, 779]
+doc = "Adds a resource pack."
+fields = [
+  { name = "id", type = "uuid" },
+  { name = "url", type = "string(32767)" },
+  { name = "hash", type = "string(40)", doc = "SHA-1 hex." },
+  { name = "required", type = "bool" },
+  { name = "prompt", type = "option(text)" },
+]
+
+[[packet]]
+name = "minecraft:post_effects"
+direction = "clientbound"
+id = 0x0a
+versions = [779, 779]
+doc = "Sets the post-processing effects."
+fields = [
+  { name = "effects", type = "array(identifier)" },
+]
+
+[[packet]]
+name = "minecraft:store_cookie"
+direction = "clientbound"
+id = 0x0b
+versions = [779, 779]
+doc = "Stores a cookie on the client."
+fields = [
+  { name = "key", type = "identifier" },
+  { name = "payload", type = "bytes(5120)" },
+]
+
+[[packet]]
+name = "minecraft:transfer"
+direction = "clientbound"
+id = 0x0c
+versions = [779, 779]
+doc = "Sends the client to another server."
+fields = [
+  { name = "host", type = "string(32767)" },
+  { name = "port", type = "varint" },
+  { name = "properties", type = "array(StringPair)" },
+]
+
+[[packet]]
+name = "minecraft:update_enabled_features"
+direction = "clientbound"
+id = 0x0d
+versions = [779, 779]
+doc = "The enabled feature flags."
+fields = [
+  { name = "features", type = "array(identifier)" },
+]
+
+[[packet]]
+name = "minecraft:update_tags"
+direction = "clientbound"
+id = 0x0e
+versions = [779, 779]
+doc = "The tags of every networked registry that has tags."
+fields = [
+  { name = "registries", type = "array(RegistryTags)" },
+]
+
+[[packet]]
+name = "minecraft:select_known_packs"
+direction = "clientbound"
+id = 0x0f
+versions = [779, 779]
+doc = "The data packs the server knows. The client answers with the ones it knows too."
+fields = [
+  { name = "packs", type = "array(KnownPack)" },
+]
+
+[[packet]]
+name = "minecraft:custom_report_details"
+direction = "clientbound"
+id = 0x10
+versions = [779, 779]
+doc = "Details the client adds to crash reports."
+fields = [
+  { name = "details", type = "array(ReportDetail, 32)" },
+]
+
+[[packet]]
+name = "minecraft:server_links"
+direction = "clientbound"
+id = 0x11
+versions = [779, 779]
+doc = "Links for the pause menu."
+fields = [
+  { name = "links", type = "array(ServerLink)" },
+]
+
+[[packet]]
+name = "minecraft:clear_dialog"
+direction = "clientbound"
+id = 0x12
+versions = [779, 779]
+doc = "Closes the open dialog."
+
+[[packet]]
+name = "minecraft:show_dialog"
+direction = "clientbound"
+id = 0x13
+versions = [779, 779]
+doc = "Opens a dialog."
+fields = [
+  { name = "dialog", type = "nbt", doc = "The dialog definition." },
+]
+
+[[packet]]
+name = "minecraft:code_of_conduct"
+direction = "clientbound"
+id = 0x14
+versions = [779, 779]
+doc = "A code of conduct the player must accept."
+fields = [
+  { name = "text", type = "string(32767)" },
+]
+
+[[packet]]
+name = "minecraft:commands"
+direction = "clientbound"
+id = 0x15
+versions = [779, 779]
+doc = "The command tree."
+fields = [
+  { name = "nodes", type = "array(CommandNode)" },
+  { name = "root", type = "varint", doc = "Index of the root node." },
+]
+
+# Serverbound
+
+[[packet]]
+name = "minecraft:client_information"
+direction = "serverbound"
+id = 0x00
+versions = [779, 779]
+doc = "The client's settings."
+fields = [
+  { name = "information", type = "ClientOptions" },
+]
+
+[[packet]]
+name = "minecraft:cookie_response"
+direction = "serverbound"
+id = 0x01
+versions = [779, 779]
+doc = "A stored cookie, or none."
+fields = [
+  { name = "key", type = "identifier" },
+  { name = "payload", type = "option(bytes(5120))" },
+]
+
+[[packet]]
+name = "minecraft:custom_payload"
+direction = "serverbound"
+id = 0x02
+versions = [779, 779]
+doc = "A plugin message, such as `minecraft:brand`."
+fields = [
+  { name = "channel", type = "identifier" },
+  { name = "data", type = "rest(32767)" },
+]
+
+[[packet]]
+name = "minecraft:finish_configuration"
+direction = "serverbound"
+id = 0x03
+versions = [779, 779]
+doc = "The client moves to play."
+
+[[packet]]
+name = "minecraft:keep_alive"
+direction = "serverbound"
+id = 0x04
+versions = [779, 779]
+doc = "The answer to `keep_alive`, with its ID."
+fields = [
+  { name = "id", type = "i64" },
+]
+
+[[packet]]
+name = "minecraft:pong"
+direction = "serverbound"
+id = 0x05
+versions = [779, 779]
+doc = "The answer to `ping`."
+fields = [
+  { name = "id", type = "i32" },
+]
+
+[[packet]]
+name = "minecraft:resource_pack"
+direction = "serverbound"
+id = 0x06
+versions = [779, 779]
+doc = "What happened to a resource pack."
+fields = [
+  { name = "id", type = "uuid" },
+  { name = "action", type = "ResourcePackAction" },
+]
+
+[[packet]]
+name = "minecraft:select_known_packs"
+direction = "serverbound"
+id = 0x07
+versions = [779, 779]
+doc = "The server's known packs that the client knows too."
+fields = [
+  { name = "packs", type = "array(KnownPack, 64)" },
+]
+
+[[packet]]
+name = "minecraft:custom_click_action"
+direction = "serverbound"
+id = 0x08
+versions = [779, 779]
+doc = "A click on a custom dialog action."
+fields = [
+  { name = "id", type = "identifier" },
+  { name = "payload", type = "length_prefixed(optional_nbt, 65536)" },
+]
+
+[[packet]]
+name = "minecraft:accept_code_of_conduct"
+direction = "serverbound"
+id = 0x09
+versions = [779, 779]
+doc = "The player accepted the code of conduct."

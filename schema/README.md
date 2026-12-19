@@ -58,9 +58,12 @@ fields = [
 | `delimited(U)` | A union's tag, then its body with a VarInt byte length |
 | `length_prefixed(T, N)` | T inside a VarInt byte length of at most N |
 | `box(T)` | T on the heap, to break type cycles |
+| `flags` | One byte of presence bits for the `flag` and `if_flag` fields after it; computed when encoding, so it has no Rust field |
+| `flag(MASK)` | A boolean kept in bits of the last `flags` byte; nothing on the wire of its own |
+| `if_flag(T, MASK)` | T, present when the bits of the last `flags` byte are set |
 | `CamelName` | A shared type from `types.toml` |
 
-Shared types in `types.toml`:
+Shared types live in `types.toml` and in the files of `types/`, which are read in name order as if they were one file:
 
 - `[[enum]]`: named values with a `repr` (such as `varint`).
 - `[[struct]]`: fields in order.

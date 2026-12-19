@@ -2,7 +2,7 @@
 
 # Packets
 
-Java Edition 26.4.1 (protocol 779). 18 packets, from `schema/java/`.
+Java Edition 26.4.1 (protocol 779). 50 packets, from `schema/java/`.
 
 ## handshake serverbound
 
@@ -46,3 +46,45 @@ Java Edition 26.4.1 (protocol 779). 18 packets, from `schema/java/`.
 | `0x03` | `minecraft:login_acknowledged` |
 | `0x04` | `minecraft:cookie_response` |
 | `0x05` | `minecraft:options_applied` |
+
+## configuration clientbound
+
+| ID | Name |
+|---|---|
+| `0x00` | `minecraft:cookie_request` |
+| `0x01` | `minecraft:custom_payload` |
+| `0x02` | `minecraft:disconnect` |
+| `0x03` | `minecraft:finish_configuration` |
+| `0x04` | `minecraft:keep_alive` |
+| `0x05` | `minecraft:ping` |
+| `0x06` | `minecraft:reset_chat` |
+| `0x07` | `minecraft:registry_data` |
+| `0x08` | `minecraft:resource_pack_pop` |
+| `0x09` | `minecraft:resource_pack_push` |
+| `0x0a` | `minecraft:post_effects` |
+| `0x0b` | `minecraft:store_cookie` |
+| `0x0c` | `minecraft:transfer` |
+| `0x0d` | `minecraft:update_enabled_features` |
+| `0x0e` | `minecraft:update_tags` |
+| `0x0f` | `minecraft:select_known_packs` |
+| `0x10` | `minecraft:custom_report_details` |
+| `0x11` | `minecraft:server_links` |
+| `0x12` | `minecraft:clear_dialog` |
+| `0x13` | `minecraft:show_dialog` |
+| `0x14` | `minecraft:code_of_conduct` |
+| `0x15` | `minecraft:commands` |
+
+## configuration serverbound
+
+| ID | Name |
+|---|---|
+| `0x00` | `minecraft:client_information` |
+| `0x01` | `minecraft:cookie_response` |
+| `0x02` | `minecraft:custom_payload` |
+| `0x03` | `minecraft:finish_configuration` |
+| `0x04` | `minecraft:keep_alive` |
+| `0x05` | `minecraft:pong` |
+| `0x06` | `minecraft:resource_pack` |
+| `0x07` | `minecraft:select_known_packs` |
+| `0x08` | `minecraft:custom_click_action` |
+| `0x09` | `minecraft:accept_code_of_conduct` |

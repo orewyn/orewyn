@@ -1,0 +1,147 @@
+# Types shared by the configuration and play states.
+
+[[struct]]
+name = "KnownPack"
+versions = [779, 779]
+doc = "A data pack both sides may know, so registry entries can be sent without data."
+fields = [
+  { name = "namespace", type = "string(32767)" },
+  { name = "id", type = "string(32767)" },
+  { name = "version", type = "string(32767)" },
+]
+
+[[struct]]
+name = "RegistryEntry"
+versions = [779, 779]
+doc = "One entry of a synchronized registry. The data is left out when a known pack has it."
+fields = [
+  { name = "id", type = "identifier" },
+  { name = "data", type = "option(nbt)" },
+]
+
+[[struct]]
+name = "TagEntries"
+versions = [779, 779]
+doc = "One tag and the registry IDs in it."
+fields = [
+  { name = "name", type = "identifier" },
+  { name = "entries", type = "array(varint)" },
+]
+
+[[struct]]
+name = "RegistryTags"
+versions = [779, 779]
+doc = "The tags of one registry."
+fields = [
+  { name = "registry", type = "identifier" },
+  { name = "tags", type = "array(TagEntries)" },
+]
+
+[[enum]]
+name = "ChatVisibility"
+versions = [779, 779]
+repr = "varint"
+doc = "Which chat messages the client shows."
+values = [
+  { name = "full", value = 0 },
+  { name = "system", value = 1 },
+  { name = "hidden", value = 2 },
+]
+
+[[enum]]
+name = "HumanoidArm"
+versions = [779, 779]
+repr = "varint"
+doc = "The player's main hand."
+values = [
+  { name = "left", value = 0 },
+  { name = "right", value = 1 },
+]
+
+[[enum]]
+name = "ParticleStatus"
+versions = [779, 779]
+repr = "varint"
+doc = "How many particles the client shows."
+values = [
+  { name = "all", value = 0 },
+  { name = "decreased", value = 1 },
+  { name = "minimal", value = 2 },
+]
+
+[[struct]]
+name = "ClientOptions"
+versions = [779, 779]
+doc = "The client's settings."
+fields = [
+  { name = "language", type = "string(16)" },
+  { name = "view_distance", type = "i8" },
+  { name = "chat_visibility", type = "ChatVisibility" },
+  { name = "chat_colors", type = "bool" },
+  { name = "model_customisation", type = "u8", doc = "Bits for the visible skin parts." },
+  { name = "main_hand", type = "HumanoidArm" },
+  { name = "text_filtering", type = "bool" },
+  { name = "allows_listing", type = "bool" },
+  { name = "particle_status", type = "ParticleStatus" },
+]
+
+[[enum]]
+name = "ResourcePackAction"
+versions = [779, 779]
+repr = "varint"
+doc = "What happened to a resource pack on the client."
+values = [
+  { name = "successfully_loaded", value = 0 },
+  { name = "declined", value = 1 },
+  { name = "failed_download", value = 2 },
+  { name = "accepted", value = 3 },
+  { name = "downloaded", value = 4 },
+  { name = "invalid_url", value = 5 },
+  { name = "failed_reload", value = 6 },
+  { name = "discarded", value = 7 },
+]
+
+[[enum]]
+name = "KnownLinkType"
+versions = [779, 779]
+repr = "varint"
+doc = "A server link with a label the client knows."
+values = [
+  { name = "bug_report", value = 0 },
+  { name = "community_guidelines", value = 1 },
+  { name = "support", value = 2 },
+  { name = "status", value = 3 },
+  { name = "feedback", value = 4 },
+  { name = "community", value = 5 },
+  { name = "website", value = 6 },
+  { name = "forums", value = 7 },
+  { name = "news", value = 8 },
+  { name = "announcements", value = 9 },
+]
+
+[[struct]]
+name = "ServerLink"
+versions = [779, 779]
+doc = "A link in the pause menu."
+fields = [
+  { name = "label", type = "or(KnownLinkType, text)" },
+  { name = "url", type = "string(32767)" },
+]
+
+[[struct]]
+name = "StringPair"
+versions = [779, 779]
+doc = "A key and a value, as in a map of strings."
+fields = [
+  { name = "key", type = "string(32767)" },
+  { name = "value", type = "string(32767)" },
+]
+
+[[struct]]
+name = "ReportDetail"
+versions = [779, 779]
+doc = "One detail for crash reports."
+fields = [
+  { name = "key", type = "string(128)" },
+  { name = "value", type = "string(4096)" },
+]

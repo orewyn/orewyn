@@ -1,0 +1,420 @@
+# The command tree of the `commands` packet.
+
+[[struct]]
+name = "CommandNode"
+versions = [779, 779]
+doc = "One node of the command tree. The flags byte says which parts follow."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "executable", type = "flag(4)" },
+  { name = "restricted", type = "flag(32)", doc = "Needs a permission the client may not have." },
+  { name = "children", type = "array(varint)", doc = "Indexes of the child nodes." },
+  { name = "redirect", type = "if_flag(varint, 8)", doc = "Index of the node this one redirects to." },
+  { name = "literal", type = "if_flag(string(32767), 1)", doc = "A literal node's word." },
+  { name = "argument", type = "if_flag(CommandArgument, 2)", doc = "An argument node's name and parser." },
+  { name = "suggestions", type = "if_flag(CommandSuggestion, 16)", doc = "Custom suggestions of an argument node." },
+]
+
+[[struct]]
+name = "CommandArgument"
+versions = [779, 779]
+doc = "An argument node's name and parser."
+fields = [
+  { name = "name", type = "string(32767)" },
+  { name = "parser", type = "ArgumentParser" },
+]
+
+[[struct]]
+name = "DoubleBounds"
+versions = [779, 779]
+doc = "Optional bounds of a number argument."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "min", type = "if_flag(f64, 1)" },
+  { name = "max", type = "if_flag(f64, 2)" },
+]
+
+[[struct]]
+name = "FloatBounds"
+versions = [779, 779]
+doc = "Optional bounds of a number argument."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "min", type = "if_flag(f32, 1)" },
+  { name = "max", type = "if_flag(f32, 2)" },
+]
+
+[[struct]]
+name = "IntBounds"
+versions = [779, 779]
+doc = "Optional bounds of a number argument."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "min", type = "if_flag(i32, 1)" },
+  { name = "max", type = "if_flag(i32, 2)" },
+]
+
+[[struct]]
+name = "LongBounds"
+versions = [779, 779]
+doc = "Optional bounds of a number argument."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "min", type = "if_flag(i64, 1)" },
+  { name = "max", type = "if_flag(i64, 2)" },
+]
+
+[[struct]]
+name = "EntityArgumentOptions"
+versions = [779, 779]
+doc = "What an entity argument may select."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "single", type = "flag(1)" },
+  { name = "players_only", type = "flag(2)" },
+]
+
+[[union]]
+name = "ArgumentParser"
+versions = [779, 779]
+tag = "varint"
+doc = "A command argument's parser: an ID in the command argument type registry, then its options."
+
+[[union.variants]]
+name = "angle"
+id = 0
+
+[[union.variants]]
+name = "block_pos"
+id = 1
+
+[[union.variants]]
+name = "block_predicate"
+id = 2
+
+[[union.variants]]
+name = "block_state"
+id = 3
+
+[[union.variants]]
+name = "bool"
+id = 4
+
+[[union.variants]]
+name = "column_pos"
+id = 5
+
+[[union.variants]]
+name = "component"
+id = 6
+
+[[union.variants]]
+name = "context_float_provider"
+id = 7
+fields = [
+  { name = "context", type = "varint", doc = "An ID in the context key set registry." },
+]
+
+[[union.variants]]
+name = "context_int_provider"
+id = 8
+fields = [
+  { name = "context", type = "varint", doc = "An ID in the context key set registry." },
+]
+
+[[union.variants]]
+name = "dialog"
+id = 9
+
+[[union.variants]]
+name = "dimension"
+id = 10
+
+[[union.variants]]
+name = "double"
+id = 11
+fields = [
+  { name = "bounds", type = "DoubleBounds" },
+]
+
+[[union.variants]]
+name = "entity"
+id = 12
+fields = [
+  { name = "options", type = "EntityArgumentOptions" },
+]
+
+[[union.variants]]
+name = "entity_anchor"
+id = 13
+
+[[union.variants]]
+name = "feature"
+id = 14
+
+[[union.variants]]
+name = "float"
+id = 15
+fields = [
+  { name = "bounds", type = "FloatBounds" },
+]
+
+[[union.variants]]
+name = "float_range"
+id = 16
+
+[[union.variants]]
+name = "function"
+id = 17
+
+[[union.variants]]
+name = "game_profile"
+id = 18
+
+[[union.variants]]
+name = "gamemode"
+id = 19
+
+[[union.variants]]
+name = "greedy_string"
+id = 20
+
+[[union.variants]]
+name = "heightmap"
+id = 21
+
+[[union.variants]]
+name = "hex_color"
+id = 22
+
+[[union.variants]]
+name = "int_range"
+id = 23
+
+[[union.variants]]
+name = "integer"
+id = 24
+fields = [
+  { name = "bounds", type = "IntBounds" },
+]
+
+[[union.variants]]
+name = "item_predicate"
+id = 25
+
+[[union.variants]]
+name = "item_slot"
+id = 26
+
+[[union.variants]]
+name = "item_slots"
+id = 27
+
+[[union.variants]]
+name = "item_stack"
+id = 28
+
+[[union.variants]]
+name = "long"
+id = 29
+fields = [
+  { name = "bounds", type = "LongBounds" },
+]
+
+[[union.variants]]
+name = "loot_modifier"
+id = 30
+fields = [
+  { name = "context", type = "varint", doc = "An ID in the context key set registry." },
+]
+
+[[union.variants]]
+name = "loot_predicate"
+id = 31
+fields = [
+  { name = "context", type = "varint", doc = "An ID in the context key set registry." },
+]
+
+[[union.variants]]
+name = "loot_table"
+id = 32
+fields = [
+  { name = "context", type = "varint", doc = "An ID in the context key set registry." },
+]
+
+[[union.variants]]
+name = "message"
+id = 33
+
+[[union.variants]]
+name = "nbt_compound_tag"
+id = 34
+
+[[union.variants]]
+name = "nbt_path"
+id = 35
+
+[[union.variants]]
+name = "nbt_tag"
+id = 36
+
+[[union.variants]]
+name = "objective"
+id = 37
+
+[[union.variants]]
+name = "objective_criteria"
+id = 38
+
+[[union.variants]]
+name = "operation"
+id = 39
+
+[[union.variants]]
+name = "particle"
+id = 40
+
+[[union.variants]]
+name = "pattern"
+id = 41
+fields = [
+  { name = "pattern", type = "string(32767)" },
+  { name = "error_message", type = "option(text)" },
+]
+
+[[union.variants]]
+name = "quoted_string"
+id = 42
+
+[[union.variants]]
+name = "resource"
+id = 43
+fields = [
+  { name = "registry", type = "identifier" },
+]
+
+[[union.variants]]
+name = "resource_location"
+id = 44
+
+[[union.variants]]
+name = "resource_or_tag"
+id = 45
+fields = [
+  { name = "registry", type = "identifier" },
+]
+
+[[union.variants]]
+name = "resource_selector"
+id = 46
+fields = [
+  { name = "registry", type = "identifier" },
+]
+
+[[union.variants]]
+name = "rotation"
+id = 47
+
+[[union.variants]]
+name = "score_holder"
+id = 48
+fields = [
+  { name = "multiple", type = "bool" },
+]
+
+[[union.variants]]
+name = "scoreboard_slot"
+id = 49
+
+[[union.variants]]
+name = "slot_source"
+id = 50
+fields = [
+  { name = "context", type = "varint", doc = "An ID in the context key set registry." },
+]
+
+[[union.variants]]
+name = "style"
+id = 51
+
+[[union.variants]]
+name = "swing_animation"
+id = 52
+
+[[union.variants]]
+name = "swizzle"
+id = 53
+
+[[union.variants]]
+name = "team"
+id = 54
+
+[[union.variants]]
+name = "team_color"
+id = 55
+
+[[union.variants]]
+name = "template_mirror"
+id = 56
+
+[[union.variants]]
+name = "template_rotation"
+id = 57
+
+[[union.variants]]
+name = "time"
+id = 58
+fields = [
+  { name = "bounds", type = "IntBounds", doc = "The allowed ticks." },
+]
+
+[[union.variants]]
+name = "uuid"
+id = 59
+
+[[union.variants]]
+name = "vec2"
+id = 60
+fields = [
+  { name = "center_correct", type = "bool" },
+]
+
+[[union.variants]]
+name = "vec3"
+id = 61
+fields = [
+  { name = "center_correct", type = "bool" },
+]
+
+[[union.variants]]
+name = "word"
+id = 62
+
+[[union]]
+name = "CommandSuggestion"
+versions = [779, 779]
+tag = "varint"
+doc = "Custom suggestions: an ID in the command suggestion type registry, then its options."
+
+[[union.variants]]
+name = "ask_server"
+id = 0
+
+[[union.variants]]
+name = "available_sounds"
+id = 1
+
+[[union.variants]]
+name = "summonable_entities"
+id = 2
+
+[[union.variants]]
+name = "post_effects"
+id = 3
+
+[[union.variants]]
+name = "literal"
+id = 4
+fields = [
+  { name = "values", type = "array(string(32767))" },
+]

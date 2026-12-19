@@ -14,7 +14,7 @@ pub struct RawField {
     pub doc: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RawTypes {
     #[serde(default, rename = "struct")]

@@ -16,6 +16,11 @@ mod types;
 
 #[cfg(feature = "proptest")]
 pub mod arbitrary;
+#[allow(
+    clippy::too_many_lines,
+    clippy::match_same_arms,
+    reason = "generated code follows the schema: one match arm per variant"
+)]
 pub mod generated;
 
 pub use codec::{

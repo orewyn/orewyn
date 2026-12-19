@@ -43,6 +43,13 @@ pub enum Ty {
     Delimited(Box<Ty>),
     /// `length_prefixed(T, N)`: T inside a VarInt byte length of at most N.
     LengthPrefixed(Box<Ty>, usize),
+    /// `flags`: one byte of presence bits for the `flag` and `if_flag`
+    /// fields after it. It has no Rust field: encoding computes it.
+    Flags,
+    /// `flag(MASK)`: a boolean stored as bits of the last `flags`.
+    Flag(u64),
+    /// `if_flag(T, MASK)`: T, present when bits of the last `flags` are set.
+    IfFlag(Box<Ty>, u64),
     /// A shared type from `types.toml`.
     Named(String),
 }
@@ -70,7 +77,7 @@ impl Ty {
             Self::Bytes(n) => format!("PrefixedBytes<{}>", lit(*n)),
             Self::Rest(n) => format!("RestBytes<{}>", lit(*n)),
             Self::FixedBitSet(bits) => format!("FixedBitSet<{}>", bits.div_ceil(8)),
-            Self::Option(t) => format!("Option<{}>", t.rust()),
+            Self::Option(t) | Self::IfFlag(t, _) => format!("Option<{}>", t.rust()),
             Self::Array(t, n) => format!("PrefixedVec<{}, {}>", t.rust(), lit(*n)),
             Self::Fixed(t, n) => format!("[{}; {}]", t.rust(), lit(*n)),
             Self::Boxed(t) => format!("Box<{}>", t.rust()),
@@ -80,6 +87,8 @@ impl Ty {
             Self::Patch(a, b) => format!("Patch<{}, {}>", a.rust(), b.rust()),
             Self::Delimited(t) => format!("Delimited<{}>", t.rust()),
             Self::LengthPrefixed(t, n) => format!("LengthPrefixed<{}, {}>", t.rust(), lit(*n)),
+            Self::Flags => "u8".to_owned(),
+            Self::Flag(_) => "bool".to_owned(),
             Self::Named(n) => n.clone(),
         }
     }
@@ -117,6 +126,9 @@ impl Ty {
             ),
             Self::Delimited(t) => format!("{}.prop_map(Delimited)", t.strategy()),
             Self::LengthPrefixed(t, _) => format!("{}.prop_map(LengthPrefixed)", t.strategy()),
+            Self::Flags => "any::<u8>()".to_owned(),
+            Self::Flag(_) => "any::<bool>()".to_owned(),
+            Self::IfFlag(t, _) => Self::Option(t.clone()).strategy(),
             Self::Named(n) => format!("{n}::strategy_at(d + 1)"),
         }
     }
@@ -131,7 +143,8 @@ impl Ty {
             | Self::Boxed(t)
             | Self::IdOr(t)
             | Self::Delimited(t)
-            | Self::LengthPrefixed(t, _) => t.names(out),
+            | Self::LengthPrefixed(t, _)
+            | Self::IfFlag(t, _) => t.names(out),
             Self::Either(a, b) | Self::Patch(a, b) => {
                 a.names(out);
                 b.names(out);
