@@ -1,12 +1,36 @@
-# The edge
+# Edge and protocol
 
-The edge speaks one client protocol. In 0.0.1 that is Java Edition 26.4.1 (protocol 779). It lives in `loam-edge`.
+## Design (TDD)
 
-## State machine
+Game instances run no Minecraft protocol code. The edge translates between the neutral internal model and each variant. v1 supports one variant: the latest Java version. Other Java versions and Bedrock come after v1 as more adapters. Thus v1 keeps the neutral model separate from the Java protocol, and generates its codecs from the versioned schema.
 
-Each state is a type with a method that consumes it and returns the next state ([ADR 0007](../adr/0007-typestate-connection.md)).
+Adapters:
 
-| State | What the server does |
+- Only enabled variants load. Mapping tables (block states, items, Bedrock runtime IDs) are data, loaded for each enabled variant.
+- Build flags can remove an edition from the binary.
+- A schema defines each packet layout with a version range. A generator makes one codec for each layout, not for each version.
+- Each adapter translates directly to and from the neutral model. There are no translation chains.
+- The edge encodes and compresses each update once for each online variant, before encryption. Encryption is per connection. The edge patches per-client entity IDs at send time.
+- Java listens on TCP 25565. Bedrock listens on UDP 19132 (RakNet).
+
+```toml
+[edge]
+java    = ["1.8.9", "1.20.5..latest"]
+bedrock = ["latest-2..latest"]
+```
+
+Mixed clients in one world (after v1):
+
+- The world simulates once, at the newest enabled content level.
+- A client that does not have a block or item gets a fallback (the nearest known one). Plugins can override fallbacks.
+- A world can set a minimum variant. The proxy then routes older clients to other worlds.
+- The world's plugins set the mechanics (combat, movement checks). The client does not.
+
+## The Java adapter in 0.0.1
+
+The adapter lives in `loam-edge`. It speaks Java Edition 26.4.1 (protocol 779). Each state is a type with a method that consumes it and returns the next state ([ADR 0007](../adr/0007-typestate-connection.md)).
+
+| State | What the instance does |
 |---|---|
 | Handshake | Reads protocol version, address, port and intent. Refuses transfer unless allowed. Refuses another protocol version with a message that names the supported version. |
 | Status | Returns MOTD, version, player counts and favicon. Answers ping with the same payload, then closes. |
@@ -14,13 +38,11 @@ Each state is a type with a method that consumes it and returns the next state (
 | Configuration | Known packs, registry data, tags, finish configuration, wait for acknowledgement. Accepts client information and plugin messages. |
 | Play | Join packet for a void world, spawn position, player position, "start waiting for chunks", keep-alives. |
 
-## Rules
+Rules:
 
 - A packet ID that is not valid in the current state disconnects the client with a reason.
 - Every length has a limit. Over a limit, the client is disconnected.
 - Every wait has a timeout.
 - The edge sends a disconnect packet with a reason when the state has one, and logs every disconnect.
 
-## Keep-alive
-
-The server sends a keep-alive every 15 seconds (vanilla). A client that does not answer the last keep-alive within 30 seconds is disconnected. Both values are configurable for tests.
+Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla). A client that does not answer within 30 seconds is disconnected. Both values are configurable for tests.

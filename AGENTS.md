@@ -1,6 +1,6 @@
 # Agent instructions for Loam
 
-Loam is a Minecraft Java Edition server platform in Rust. Milestone 0.0.1 is in [docs/milestones/0.0.1.md](docs/milestones/0.0.1.md). This file is the single source of agent rules; other files link here.
+Loam is a modular Minecraft server platform in Rust. Design: [docs/design/](docs/design/). Terms: [docs/glossary.md](docs/glossary.md); write "cluster" or "instance", not "server". Milestone 0.0.1 is in [docs/milestones/0.0.1.md](docs/milestones/0.0.1.md). This file is the single source of agent rules; other files link here.
 
 ## Start of each session
 
@@ -19,7 +19,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-testclient` | Client on the generated codecs |
 | `xtask` | `codegen`, `extract-data`, `docs` |
 | `schema/java` | Packet schema, the source of truth for packets |
-| `data/vanilla` | Mojang data, not MIT, never edit by hand |
+| `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |
 | `fuzz` | cargo-fuzz targets |
 | `docs` | Design, ADRs, milestones, guides, generated reference ([index](docs/README.md)) |
 
@@ -32,7 +32,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` |
 | Codegen | `cargo xtask codegen` (CI: `cargo xtask codegen --check`) |
 | Docs reference | `cargo xtask docs` (CI: `cargo xtask docs --check`) |
-| Extract vanilla data | `cargo xtask extract-data` (needs Java 21+ and network) |
+| Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Fuzz | `cargo +nightly fuzz run <target>` in `fuzz/` |
 | Licences, advisories | `cargo deny check` |
 | Run the server | `cargo run -p loam-server -- --config loam.toml` |
@@ -41,7 +41,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 - Principles and engineering rules: [docs/design/principles.md](docs/design/principles.md). Read it before you write code.
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
-- Never edit `crates/loam-protocol/src/generated/`, `docs/reference/` or `data/vanilla/` by hand.
+- Never edit `crates/loam-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
 - Only `loam-protocol` and `loam-edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
 - Conventional commits. Each commit builds and passes the tests.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.

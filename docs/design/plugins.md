@@ -1,5 +1,169 @@
 # Plugins
 
-Plugins supply all game features. They are not part of 0.0.1.
+Plugins are not part of 0.0.1. The only preparation in 0.0.1 is the edge boundary: the edge turns Java packets into neutral types, so the later plugin host never sees Java packet types.
 
-The only preparation in 0.0.1 is the edge boundary: the edge turns Java packets into neutral types, so a later plugin host does not see Java packet types. No plugin hooks exist yet (YAGNI).
+A plugin is a foundation or an extension. Both kinds use the same manifest, ID format and toggles.
+
+| Attribute | Foundation | Extension |
+|---|---|---|
+| Role | Implements an engine contract | Adds game logic |
+| Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, polar:storage | vanilla:mobs/zombie, vanilla:redstone, acme:bedwars |
+| Runtime | Native or WebAssembly | WebAssembly |
+| Native code | First-party, or third-party if the admin approves | Not permitted |
+| Enabled in | All worlds, unless the admin restricts it | Worlds that the admin selects |
+| Update | Native: restart. WebAssembly: hot reload. | Hot reload |
+
+If an interface is an engine contract that the core defines, its implementation is a foundation. Any developer can write a foundation.
+
+## IDs
+
+- Format: `namespace:name`. A name can nest with `/`.
+- A parent ID groups its children. Disable a parent to disable all its children. A child setting overrides its parent.
+- IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
+- One file can supply many plugins. For example, one WebAssembly file supplies all of `vanilla:mobs`. Admins do not see files.
+
+```toml
+[plugins]
+"vanilla:mobs" = true
+"vanilla:mobs/phantom" = false
+"vanilla:redstone" = true
+```
+
+## Manifest
+
+```toml
+id      = "acme:shop"
+version = "1.4.0"
+kind    = "extension"
+roles   = ["game"]
+
+[requires]
+"acme:economy/api" = "^2.1"
+
+[optional]
+"acme:discord/notify" = "^1"
+
+[provides]
+"acme:shop/api" = "1.4"
+
+[scaling]
+safe = ["world"]
+
+[permissions]
+network          = false
+cluster-services = ["player-data"]
+```
+
+- roles: game, proxy, or both. Proxy plugins do routing, login checks and chat across the cluster.
+- permissions: the admin approves each one at install.
+- A plugin repository and signing come after v1.
+
+## Dependencies and communication
+
+Plugins depend on contracts, not on other plugins. Plugins communicate through three channels. All calls go through the host.
+
+| Channel | Use it for | Coupling | Example |
+|---|---|---|---|
+| Contract call | "Do this for me" | Declared dependency | acme:economy/api transfer |
+| Event | "This happened" | None. No subscriber means no effect. | acme:bedwars/bed-destroyed |
+| Shared component | State that other plugins read often | Declared read access | acme:economy/wallet on each player |
+
+Dependencies:
+
+- A contract has the namespace of the plugin that defines it. Any plugin can implement it.
+- The contract author sets the contract as exclusive (one provider) or shared (all providers).
+- The host resolves the dependency graph at start and at each reload. A missing contract, a version conflict or a cycle stops the load with an error.
+- The graph has no cycles. Thus two plugins cannot wait on each other.
+- Disable a provider: hard dependents disable. Optional dependents see "unavailable".
+- A reload keeps dependents if the contract version matches. A major version change needs compatible dependents first.
+
+## Contract calls
+
+```wit
+package acme:economy@2.1.0;
+
+interface api {
+  use host:types/player.{player};
+  balance: func(p: borrow<player>) -> result<u64, error>;
+  transfer: func(from: borrow<player>, to: borrow<player>,
+                 amount: u64) -> result<_, error>;
+}
+```
+
+- Each function returns a result. If the provider fails, the caller gets an error. The instance continues.
+- Arguments use typed handles, not raw IDs. The host checks that each handle is valid.
+- Instance-scope calls are synchronous. Cluster-scope calls resolve at the next tick by default. A call marked immediate does not wait for the tick: on one instance, it runs when the callee copy is free; across instances, it is sent at once and its result returns as an event. Replay records the results of immediate calls, because their timing is not deterministic.
+- A plugin handles one call at a time. A call cannot enter a plugin that is in a call. Use events for callbacks.
+- A plugin can call only the contracts in its manifest.
+
+## Shared components
+
+- The defining plugin writes the component. Other plugins read it, or get a write grant from the admin.
+- The host stores, saves and migrates components. Components move with their entity between shards.
+- Components are the fastest channel. The host copies them in bulk, once for each plugin in each tick (see [data model](data-model.md)).
+
+## Plugin time limits
+
+- Each plugin call has a soft deadline and a hard deadline. Defaults: soft 5 ms, hard 20 ms. Operators can change both. The hard deadline must be less than half a tick (25 ms). The host uses Wasmtime epoch interruption, with a 1 ms epoch.
+- At the soft deadline, the host records an overrun. The call continues.
+- At the hard deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
+- After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.
+- The timeout result of the field applies to the decision of that call.
+- Repeated traps disable the plugin and alert the admin.
+
+## Hot reload
+
+The host holds state and plugins hold code. A reload occurs between ticks.
+
+1. The current tick completes.
+2. The host calls the save hook of the plugin, if it has one.
+3. The host replaces the plugin copy and links it again.
+4. The host calls the restore hook.
+5. The next tick uses the new code.
+
+- Components carry over with no plugin code.
+- Component schemas have versions. A schema change needs a migration.
+- The host refuses a reload that breaks a contract that dependents use.
+- Native foundations update only with a restart.
+- One serialisation system does three tasks: save, shard migration and hot reload.
+
+## Contract code generator
+
+Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It does not make a trait that a native crate can implement as a provider. Thus the platform has its own generator.
+
+- Input: WIT files, parsed with the wit-parser crate.
+- Output for each contract: one Rust trait, an adapter for native providers, a typed proxy for WebAssembly providers, and guest bindings for the SDKs.
+- The contract registry holds `Arc<dyn Trait>`. A caller does not know if a provider is native or WebAssembly.
+- Plugins do not export resources to other plugins. Only the host owns resources, so handles stay valid after a reload.
+
+## SDKs
+
+- Rust SDK: in v1.
+- Java SDK: in v1 if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after v1. The Java plugin converter uses the same toolchain later.
+- The contract generator makes the bindings for both SDKs.
+
+## Java plugin conversion (after v1)
+
+An SDK tool converts Bukkit and Paper plugins into WebAssembly extensions. The runtime has no compatibility layer. It sees only normal extensions.
+
+1. Analyse the plugin jar and its bundled libraries. Write a report: converts, needs a fix, cannot convert.
+2. Link the plugin with a Bukkit shim library. The shim uses the Java bindings of the platform API.
+3. Compile ahead of time to WebAssembly with WasmGC.
+4. Wrap the output as a component.
+
+| Plugin feature | Result |
+|---|---|
+| Event listeners, commands, config, inventories, permissions | Converts |
+| Scheduled tasks | Converts. Async tasks become host tasks. |
+| JDBC | Converts. Calls go to a host database service. |
+| Background threads | Needs a fix |
+| Heavy reflection | Needs a fix |
+| NMS, CraftBukkit internals, ProtocolLib packet hooks | Cannot convert |
+
+Toolchain status:
+
+- Wasmtime 47 enables Wasm GC and exceptions by default (Bytecode Alliance, 2026-07-20).
+- GraalVM has a WebAssembly backend that uses WasmGC. It targets browsers and JavaScript hosts. Threads and networking are not supported yet (The New Stack, 2025-04-22).
+- Output for WASI and the component model is a gap. Build it or wait for it.
+
+Each converted plugin gets a memory quota, because it carries Java runtime code.

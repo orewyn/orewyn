@@ -1,0 +1,32 @@
+# Overview
+
+Source: the Loam technical design (TDD). This folder splits it into one topic per file.
+
+## Scope and goals
+
+Loam is a modular Minecraft server platform, written in Rust. The core accepts and authenticates clients. Plugins supply all game features.
+
+First user: the author, who runs a survival server. The platform is open source.
+
+Goals:
+
+- Support survival with the full vanilla experience (parity Tier 1, nothing broken), and minigames, with one core.
+- Supply each game feature as an optional plugin: world generation, each mob, redstone, chat, commands.
+- Operate as a game server, a reverse proxy, or both.
+- v1: connect clients of the latest Java version. After v1: Bedrock and other Java versions in the same cluster.
+- Know how the cost of each stressor grows, and keep each growth curve as flat as possible.
+- Scale on more CPU cores. Scale across instances with sharding (after v1).
+- Reload plugins while the instance runs.
+- Let any developer write plugins in any language that compiles to WebAssembly components.
+
+Not in v1:
+
+- Bedrock.
+- Java versions other than the latest.
+- Sharding.
+- Conversion of Java plugins.
+- First-party essentials: protection, world editing, economy.
+- Permissions beyond vanilla operator levels.
+- Plugin repository and signing.
+
+Terms are in [the glossary](../glossary.md). Use them in all documents and APIs. Do not use "server" as a term: write "cluster" or "instance".

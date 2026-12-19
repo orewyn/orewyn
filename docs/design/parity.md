@@ -1,0 +1,33 @@
+# Parity tiers
+
+The default is Tier 1: the vanilla experience, with nothing broken. Each first-party plugin declares its tier. The default config loads Tier 1 plugins only.
+
+| Tier | Definition | Examples | Default |
+|---|---|---|---|
+| 1. Vanilla | Same behaviour as the vanilla server, including update order, timings and known quirks such as quasi-connectivity | Parity-mode redstone, vanilla mobs, vanilla world generation | Yes |
+| 2. Vanilla-compatible | Same results in normal play. Timing or order can differ. | Performance-mode redstone, one-tick delay at region borders, sharding | No. The admin must enable it. |
+| 3. Custom | Deliberate changes to vanilla behaviour | Minigame rules, older combat styles | No |
+
+Rules:
+
+- The behaviour test suite verifies Tier 1. Each test sets inputs (seed, player actions, ticks) and checks the result against the expected vanilla behaviour. The tests encode vanilla behaviour. The vanilla server is not a dependency.
+- Tier 1 world generation gives the same blocks as vanilla for the same seed. Its tests use reference chunks recorded from vanilla. These are vanilla data and go in `data/vanilla/`.
+- A Tier 1 failure blocks a release.
+- Region scope keeps Tier 1: regions merge before an interaction can cross a border. A one-tick border delay is Tier 2.
+- A plugin that declares Tier 1 and fails the suite cannot ship as Tier 1.
+
+## Success metrics (proposed)
+
+The first user is the author's survival server. The metrics measure that server first, then the open-source project.
+
+| Metric | Target for v1 |
+|---|---|
+| Tier 1 behaviour tests that pass | 100% at each release |
+| World generation chunks that match vanilla for the same seed | 100% of sampled chunks |
+| Tick time on the author's server at peak | 20 TPS, 99th percentile under 50 ms |
+| CPU and memory against Paper, same hardware and world | Lower than Paper on both |
+| Uptime on the author's server | 30 days with no crash |
+| Open Tier 1 issues reported by players | 0 at release |
+| Hot reload | No missed tick |
+| Time for a new developer to make a first plugin with the Rust SDK | Under 1 hour |
+| External contributors and published third-party plugins | Measured. No target in v1. |

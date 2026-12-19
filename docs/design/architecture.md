@@ -1,8 +1,39 @@
 # Architecture
 
-Loam is one binary. In 0.0.1 it runs a game instance that accepts Java Edition clients and puts them in an empty world.
+## Cluster architecture (TDD)
 
-## Crates
+Proxy instances hold all client connections and all protocol code. Game instances run worlds and plugins, and use only the internal protocol.
+
+- A cluster with more than one game instance needs one or more proxy instances.
+- A cluster with one game instance can operate without a proxy. The edge then runs in the game instance.
+- A proxy can route players to external instances. It uses the Java protocol for them.
+- Game instances hand over players at shard borders (sharding only).
+- Each plugin declares its roles: game, proxy, or both.
+
+## Core
+
+The core holds only what every cluster needs. All game behaviour is in plugins.
+
+| Area | Core responsibility |
+|---|---|
+| Network | TCP listener (Java), framing, compression, encryption. After v1: UDP RakNet listener (Bedrock). |
+| Auth | Java: encrypted login and Mojang session check. Bedrock (after v1): Xbox Live login chain. Offline mode for development only. |
+| Identity | One cluster identity for each player. A core contract links a Java account and a Bedrock account. |
+| Edge | Adapters, client view (entity IDs, sent chunks, keep-alives), routing. |
+| Registries | Block states, items, biomes, dimension types. Data comes from the vanilla data generator. |
+| Kernel | Entity and component store, tick scheduler, event bus, contract registry, job pool. |
+| Plugin host | Load, link, isolate, time-limit and reload plugins. |
+| Internal protocol | Link between proxy and game instances. It carries a signed player identity. |
+
+Rules:
+
+- Plugins cannot change authentication. Plugins can add login checks (ban, whitelist, queue) in the login event.
+- Plugins do not send raw packets by default. Raw packet access is a privileged option for each edition.
+- With no plugins, a player can join an empty world and stay connected.
+
+## Crates in 0.0.1
+
+In 0.0.1 there is one game instance with the edge inside it, one variant (Java 26.4.1) and no plugins.
 
 ```
 loam-server ──> loam-config
@@ -15,19 +46,17 @@ xtask ──> loam-config, loam-protocol (docs); schema/java (codegen)
 ```
 
 - `loam-protocol` knows Java packets. It has no I/O.
-- `loam-net` moves frames of bytes. It knows the Java framing, compression and encryption, but no packet types.
+- `loam-net` moves frames of bytes. It knows Java framing, compression and encryption, but no packet types.
 - `loam-auth` checks a player with the session server and returns a neutral profile.
-- `loam-edge` runs the Java state machine for one connection, on top of `loam-net` and `loam-protocol`.
+- `loam-edge` is the Java adapter: the state machine for one connection, on top of `loam-net` and `loam-protocol`.
 - `loam-config` parses the TOML config into typed values.
-- `loam-server` wires config, listener and edge together, and handles shutdown.
+- `loam-server` is the instance binary. It wires config, listener and edge together, and handles shutdown.
 
 ## Data flow for one connection
 
-1. The listener in `loam-net` accepts a socket, checks the connection limits and hands a `Connection` to the server.
-2. The server spawns one task that calls the edge.
+1. The listener in `loam-net` accepts a socket, checks the connection limits and hands over a `Connection`.
+2. The instance spawns one task that calls the edge.
 3. The edge reads frames, decodes them with the generated codecs of the current state and moves through the states.
 4. On any error the edge sends a disconnect with a reason when the state allows it, logs the reason, and ends the task.
 
-## Shared state
-
-There is no global mutable state. The server builds one read-only `Arc` context at start: config, RSA key pair, status data, registry data, and the online player counter (an atomic).
+There is no global mutable state. The instance builds one read-only `Arc` context at start: settings, RSA key pair, status data, registry data, and the online player counter (an atomic).

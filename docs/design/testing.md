@@ -1,11 +1,32 @@
 # Testing
 
-Loam uses a testing diamond ([ADR 0011](../adr/0011-testing-diamond.md)).
+## Design (TDD)
 
-- **Integration tests** (most): `crates/loam-server/tests/`. Each test starts the server in the same process on a free port and drives it with `loam-testclient`. Tests assert only what a client observes.
+The test suite is a testing diamond: most tests are integration tests. Tests assert behaviour, not values ([ADR 0011](../adr/0011-testing-diamond.md)).
+
+| Level | Amount | Scope |
+|---|---|---|
+| Unit | Few | Pure logic with many cases: codecs, merge rules, palettes |
+| Integration | Most | A real core with real plugins in one process. Simulated players from the benchmark tool connect through the real protocol. |
+| End-to-end | Few | Example clusters. A cluster with a proxy. |
+
+Rules:
+
+- Assert what a player or a plugin can observe: a block in the world, an item in an inventory, a mob that attacks, an event result. Do not assert internal state, intermediate values or call order.
+- Example: assert "the zombie moves to the nearest player and attacks it". Do not assert "the zombie velocity is 0.23 after tick 5".
+- An exact value is asserted only when a player observes that value. Examples: the damage a player takes, the blocks that world generation makes.
+- Tests use only public interfaces: the protocol, contracts and events. Thus a refactor does not break a test.
+- Property tests check rules that apply to all inputs. Examples: the order of decisions does not change a merge result; a codec round trip gives the same packet.
+- Tests are deterministic: fixed seed, fixed tick count. A failed test saves a replay.
+- Tier 1 tests are integration tests.
+- The SDK test harness lets each plugin ship its own integration tests.
+
+## Tests in 0.0.1
+
+- **Integration tests**: `crates/loam-server/tests/`. Each test starts an instance in the same process on a free port and drives it with `loam-testclient`.
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
-- **Capture tests**: traffic recorded from a vanilla server, stored in `data/vanilla/captures/`, decodes and encodes again to the same bytes.
+- **Capture tests**: traffic recorded from a vanilla server decodes and encodes again to the same bytes.
 - **Fuzz tests**: `fuzz/` has one target per state and direction. They must not panic or allocate above the limits.
 - **Benchmarks**: criterion benchmarks in `crates/loam-protocol/benches/`.
 
-Run everything with `cargo nextest run --workspace`. Coverage: `cargo llvm-cov nextest --workspace`.
+Tests that need vanilla data read it from `data/vanilla/`. Run `cargo xtask extract-data` once before them ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)).

@@ -1,0 +1,37 @@
+# Data model and determinism
+
+## Data model
+
+Game state is in a custom store with an ECS shape (entity, component, system). It is not a general ECS library.
+
+- An entity is a stable 64-bit ID. The ID does not change when the entity moves to another region, world or instance.
+- Components are plain data with a fixed layout, in one array for each type. Plugins can define component types at run time.
+- Systems iterate in stable entity-ID order.
+- Each region owns a partition of the store.
+- Blocks are not entities. Blocks are in paletted chunk sections. Block entities (chests, signs) are entities with a block position.
+
+## Data access (proposed)
+
+WebAssembly components share no memory with the host. The canonical ABI copies a list of records one element at a time. Thus plugins do not read host data directly.
+
+1. Each plugin declares static queries in its manifest: components to read, components to write, filter.
+2. Before the plugin call, the host packs matching rows into columns of fixed-layout data. Each column is one `list<u8>`, copied with one memcpy.
+3. Rows arrive in stable entity-ID order.
+4. The guest SDK gives typed, zero-copy slices over the columns.
+5. The plugin returns write columns and a command buffer (spawn, despawn, events).
+6. The host checks write grants and applies writes once, in plugin-ID order.
+
+- The host copies a changed column only to plugins whose query matches it.
+- Pathfinding, collision and block queries are native host services. They work on batches.
+- Plugin copies use pooled instance allocation and small stacks, to limit memory.
+
+## Determinism
+
+The same inputs give the same world. Tier 1 parity and deterministic replay need this.
+
+- Simulation code does not iterate over hash maps. It uses ordered maps, or sorts by stable ID.
+- Random numbers come from a seeded generator for each entity or chunk. The seed is the world seed, the ID and the tick.
+- Tier 1 code copies Java behaviour exactly: `java.util.Random`, float and double rules, the Mth sine table.
+- Maths functions come from libm, not from the platform library.
+- WebAssembly: relaxed SIMD is off. NaN canonicalisation is on.
+- Plugin messages and messages across regions apply in a fixed order.

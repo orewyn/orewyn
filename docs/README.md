@@ -11,10 +11,19 @@
 
 Design topics:
 
+- [overview.md](design/overview.md): scope and goals
 - [principles.md](design/principles.md): principles and engineering rules
-- [architecture.md](design/architecture.md): crates and how they connect
-- [edge.md](design/edge.md): the connection state machine
+- [architecture.md](design/architecture.md): cluster, core, and the crates of 0.0.1
+- [edge.md](design/edge.md): edge, adapters, and the Java state machine
 - [protocol.md](design/protocol.md): primitive types, limits, schema and codegen
-- [plugins.md](design/plugins.md): where plugins will grow
-- [events.md](design/events.md): neutral events at the edge boundary
+- [plugins.md](design/plugins.md): plugins, contracts, hot reload, SDKs
+- [scopes.md](design/scopes.md): scopes, parallelism, regions
+- [events.md](design/events.md): the event pipeline
+- [data-model.md](design/data-model.md): data model, data access, determinism
+- [worlds.md](design/worlds.md): world storage and sharding
+- [operations.md](design/operations.md): failure handling, security, versioning, proxy
+- [parity.md](design/parity.md): parity tiers and success metrics
+- [performance.md](design/performance.md): stressors and benchmarks
 - [testing.md](design/testing.md): the testing diamond
+- [technology.md](design/technology.md): technology choices and licence
+- [roadmap.md](design/roadmap.md): the roadmap to 1.0.0

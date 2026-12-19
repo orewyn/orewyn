@@ -1,0 +1,27 @@
+# Technology choices and licence
+
+The core is Rust. Plugins are WebAssembly components on Wasmtime, with contracts in WIT.
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Core language | Rust | No garbage-collector pauses with large chunk memory. Control of memory layout. Wasmtime is a Rust library. |
+| Plugin runtime | Wasmtime, component model, WIT | Isolation, time limits, hot reload, typed SDKs in many languages |
+| Plugin tier 1 | Native Rust crates, compiled in | Hot paths: chunk storage, lighting, physics |
+| Plugin tier 2 | WebAssembly components | Default for all other plugins |
+| Plugin tier 3 | External services over the network | Cluster services, web panel, chat bridges |
+| Contracts | One WIT set for tiers 1 and 2 | A plugin can move from WebAssembly to native code if profiling shows a need. Needs the platform's own code generator. |
+
+Go was not selected:
+
+- wazero, the main Go WebAssembly runtime, does not support the component model (Gravity project notes).
+- The Go plugin package needs the same toolchain for host and plugin, does not support Windows, and cannot unload plugins. Thus it cannot do hot reload.
+
+Risk: the Bedrock ecosystem in Go (gophertunnel, Dragonfly) is more mature than in Rust. The team must write more of the Bedrock layer.
+
+## Licence
+
+The core, the SDKs and the contracts use the MIT licence.
+
+Vanilla data is Mojang's work. The project does not license it under MIT or under any other licence, and grants no rights to it. It lives in `data/vanilla/`, with its own notice. The MIT licence file names `data/vanilla/` as excluded. Use of the data must follow the Minecraft EULA and the Mojang usage guidelines.
+
+The TDD has the repository include vanilla data. The owner later decided not to commit it: `cargo xtask extract-data` fetches it from Mojang ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)).

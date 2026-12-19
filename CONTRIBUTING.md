@@ -29,4 +29,4 @@ Thank you for helping Loam grow.
 
 ## Vanilla data
 
-`data/vanilla/` holds data from Minecraft, owned by Mojang. It is not covered by the MIT licence. Regenerate it with `cargo xtask extract-data`; never edit it by hand.
+`data/vanilla/` holds data from Minecraft, owned by Mojang. It is not covered by the MIT licence and is never committed. Create it with `cargo xtask extract-data` (Java 25+ and network needed) before you run the instance or the full test suite.

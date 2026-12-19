@@ -1,6 +1,6 @@
 # 0003. MIT for code, vanilla data excluded
 
-Status: accepted
+Status: accepted, amended by 0012 (vanilla data is no longer committed)
 
 ## Context
 

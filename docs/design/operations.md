@@ -1,0 +1,36 @@
+# Failure handling, security, versioning and the proxy
+
+## Failure handling
+
+| Failure | Detection | Effect | Recovery |
+|---|---|---|---|
+| Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Disable after repeated traps. |
+| Native foundation panic | Panic | The game instance | Restart the instance. Players reconnect, or the proxy moves them. |
+| Game instance crash | Proxy health check, lost link | Players on that instance | The proxy moves players to another instance or a holding world, if one exists. |
+| Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. |
+| Cluster service outage | Call errors | Cluster-scope calls | Calls return errors. The game continues. Writes go to an outbox and retry. |
+
+- The host saves world, components and plugin state at one tick boundary. A save is complete or it is not used.
+- Outbox writes have sequence IDs. A repeated write has no effect.
+
+## Security
+
+- Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates.
+- The proxy signs each player identity. The signature includes a nonce and a timestamp. Game instances refuse a repeated or old signature.
+- Velocity-compatible forwarding to external instances uses a shared secret.
+- Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.
+- A third-party native foundation runs only if the admin approves it. It is not in the sandbox.
+
+## Versioning
+
+- Contracts use semantic versions. The host links a plugin only to a compatible contract version.
+- The internal protocol has a version handshake. Instances support the current version and the previous version. This permits rolling upgrades.
+- Component schemas have versions and migrations.
+- The host owns all handles, so a reload keeps them valid. A handle to a removed entity returns an error.
+- Config files have a schema version.
+
+## Proxy
+
+- The proxy holds the client view: the entity ID map, the loaded chunks, and the cache of encoded packets.
+- The benchmark measures the CPU and memory of the proxy, and the latency that the proxy hop adds.
+- Movement validation stays on the game instance. The proxy forwards movement with the sequence numbers and acknowledgements of the client.

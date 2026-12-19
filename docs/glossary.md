@@ -1,17 +1,47 @@
 # Glossary
 
-- **Clientbound**: sent from the server to the client.
-- **Serverbound**: sent from the client to the server.
-- **State**: a protocol phase: handshake, status, login, configuration or play. Packet IDs are only unique within one state and direction.
-- **Edge**: the part of Loam that speaks one client protocol and turns it into neutral types. In 0.0.1 only the Java edge exists.
-- **Neutral type**: a type that does not depend on one protocol variant, such as a player profile.
-- **Protocol version**: the number a client sends in the handshake. Java 26.4.1 uses 779.
-- **Schema**: the TOML files in `schema/java/` that describe every packet.
-- **Codegen**: `cargo xtask codegen`, which turns the schema into Rust code.
-- **VarInt, VarLong**: variable-length integers, 7 bits per byte, low bits first.
-- **Network NBT**: NBT whose root tag has no name.
-- **Known packs**: data packs that both sides already have. Registry entries from a known pack are sent without data.
-- **Offline mode**: login without a Mojang session check. For development only.
-- **Online mode**: login with encryption and a Mojang session check.
-- **Void world**: a world with no chunks.
-- **Vanilla**: the official game by Mojang.
+Use these terms in all documents and APIs. Do not use "server" as a term: write "cluster" or "instance". (Crate and binary names from milestone 0.0.1, such as `loam-server`, keep their names.)
+
+## Design terms
+
+| Term | Meaning |
+|---|---|
+| Cluster | One or more instances. Players see a cluster as one server at one address. |
+| Instance | One running game server or proxy. |
+| Game instance | An instance that runs worlds and plugins. |
+| Proxy instance | An instance that accepts client connections and routes them to game instances. |
+| External instance | A game server in the cluster that does not use this platform, for example Paper. |
+| Edge | The protocol layer: auth, adapters, client view, routing. |
+| Variant | One edition plus one protocol version, for example Java 1.21.4. |
+| Adapter | The edge code for one variant. |
+| World | A map plus its rules. A world is persistent or temporary. |
+| Region | A group of chunks in a game instance. One thread owns a region at a time. |
+| Shard | The part of a world that one game instance owns. |
+| Plugin | A unit that an admin installs. A plugin is a foundation or an extension. |
+| Foundation | A plugin that implements an engine contract. Native or WebAssembly. |
+| Extension | A plugin that adds game logic. Always WebAssembly. |
+| Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous). |
+| Scope | How the host splits a plugin into copies: instance, world or region. |
+| Cluster identity | The core ID of a player. It maps to a Java UUID or a Bedrock XUID. |
+| Cluster services | Shared state for all instances in a cluster: player data, chat, economy. |
+
+Rule: a cluster with more than one game instance must have one or more proxy instances.
+
+## Protocol terms
+
+| Term | Meaning |
+|---|---|
+| Clientbound | Sent from the instance to the client. |
+| Serverbound | Sent from the client to the instance (the protocol's own word). |
+| State | A protocol phase: handshake, status, login, configuration or play. Packet IDs are unique only within one state and direction. |
+| Neutral type | A type that does not depend on one variant, such as a player profile. |
+| Protocol version | The number a Java client sends in the handshake. Java 26.4.1 uses 779. |
+| Schema | The TOML files in `schema/java/` that describe every packet. |
+| Codegen | `cargo xtask codegen`, which turns the schema into Rust code. |
+| VarInt, VarLong | Variable-length integers, 7 bits per byte, low bits first. |
+| Network NBT | NBT whose root tag has no name. |
+| Known packs | Data packs that both sides already have. Registry entries from a known pack are sent without data. |
+| Offline mode | Login without a Mojang session check. For development only. |
+| Online mode | Login with encryption and a Mojang session check. |
+| Void world | A world with no chunks. |
+| Vanilla | The official game by Mojang. |
