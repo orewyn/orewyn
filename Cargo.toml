@@ -1,0 +1,38 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/loam-protocol",
+    "crates/loam-net",
+    "crates/loam-auth",
+    "crates/loam-edge",
+    "crates/loam-config",
+    "crates/loam-server",
+    "crates/loam-testclient",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT"
+repository = "https://github.com/ImTomEddy/loam"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

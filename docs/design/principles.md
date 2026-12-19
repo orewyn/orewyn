@@ -1,0 +1,40 @@
+# Principles and engineering rules
+
+These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.0.1.md) is their source.
+
+## Principles
+
+- **YAGNI**: build only what the current milestone needs. The schema's version range and the edge boundary are the only parts built for later.
+- **KISS**: the simplest design that meets the acceptance criteria.
+- **DRY**: one source of truth for each fact. The schema for packets, `data/vanilla/` for vanilla data, `AGENTS.md` for agent rules. Extract shared code at the third copy. Generated code is exempt.
+- **Single responsibility**: one purpose for each crate and module, stated in the crate README.
+- **Open/closed**: extend through traits only at real extension points.
+- **Liskov substitution**: every trait implementation keeps the trait's documented contract.
+- **Interface segregation**: small traits with few methods.
+- **Dependency inversion**: crates depend on neutral types. A trait needs two implementations, a crate boundary or a test seam.
+- **Illegal states unrepresentable**: typestate for connection states, newtypes for IDs and units, enums instead of booleans or strings.
+- **Parse, do not validate**: decode network bytes once into valid types. Later code never checks them again.
+- **Fail fast**: stop at the first bad input with a clear reason.
+- **Least privilege**: private by default, the smallest public API.
+
+## Idiomatic Rust
+
+- Follow the Rust API Guidelines. `clippy::pedantic` is on; allow a lint only with a comment that gives the reason.
+- `#![forbid(unsafe_code)]` and `#![deny(missing_docs)]` in every crate.
+- No `unwrap`, `expect` or `panic` outside tests. Clippy enforces this.
+- No `as` casts that can lose data. Use `TryFrom`. Use checked arithmetic on network values.
+- `#[non_exhaustive]` on public enums that can grow. `#[must_use]` on results and builders.
+- `thiserror` in libraries, `anyhow` only in the binary and xtask. Each error says what failed and with which input.
+- Logs use `tracing`, with the connection ID and state on each line.
+- Never iterate a hash map where the order changes output.
+
+## Reliability
+
+- Every length from the network has a limit; each connection's memory has a limit.
+- Every network wait has a timeout: handshake, login, session check, keep-alive.
+- No blocking calls in async code. Tasks are safe to cancel.
+- Channels and queues are bounded. Slow clients get backpressure, then a disconnect.
+- Connections are limited in total and per address. Connections over a limit are refused with a reason.
+- One task per connection. A failure in one connection never affects another.
+- SIGINT and SIGTERM stop accepting, disconnect clients with a reason, then exit.
+- A session server failure refuses new online-mode logins with a clear reason. Connected players are unaffected.
