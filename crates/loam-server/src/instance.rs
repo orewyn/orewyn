@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use crate::favicon;
+use crate::{favicon, vanilla};
 
 /// How long shutdown waits for connections to end.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
@@ -34,6 +34,7 @@ impl Instance {
     /// Fails if the favicon is invalid or the address cannot be bound.
     pub async fn start(config: &Config) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
+        let registries = vanilla::load(&config.data_dir)?;
         let shutdown = CancellationToken::new();
         let auth = match config.mode {
             Mode::Online => Auth::Online(Arc::new(SessionService::new(
@@ -61,8 +62,9 @@ impl Instance {
             },
             auth,
             random_uuid()?,
+            &registries,
             shutdown.clone(),
-        ));
+        )?);
         let limits = Limits {
             max_connections: config.max_connections,
             max_per_address: config.max_connections_per_address,

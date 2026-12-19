@@ -8,6 +8,9 @@ use loam_auth::session::SessionService;
 use loam_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
+use crate::error::EdgeError;
+use crate::registries::{RegistrySync, SyncPackets};
+
 /// The edge's settings, mapped from the config by the instance.
 #[derive(Debug, Clone)]
 pub struct EdgeSettings {
@@ -51,6 +54,8 @@ pub struct EdgeContext {
     pub auth: Auth,
     /// This instance's session ID, sent at the end of login.
     pub session_id: Uuid,
+    /// The registry and tag packets of the configuration state.
+    pub(crate) sync: SyncPackets,
     /// Players in the play state.
     online: AtomicU32,
     /// Cancelled when the instance shuts down.
@@ -59,20 +64,25 @@ pub struct EdgeContext {
 
 impl EdgeContext {
     /// A context with no players online.
-    #[must_use]
+    ///
+    /// # Errors
+    ///
+    /// Fails if the registry data has a name that is not an identifier.
     pub fn new(
         settings: EdgeSettings,
         auth: Auth,
         session_id: Uuid,
+        registries: &RegistrySync,
         shutdown: CancellationToken,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, EdgeError> {
+        Ok(Self {
             settings,
             auth,
             session_id,
+            sync: SyncPackets::build(registries)?,
             online: AtomicU32::new(0),
             shutdown,
-        }
+        })
     }
 
     /// Players in the play state now.

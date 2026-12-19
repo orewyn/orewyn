@@ -32,6 +32,9 @@ pub enum EdgeError {
     /// The key exchange failed.
     #[error(transparent)]
     Exchange(#[from] loam_auth::exchange::ExchangeError),
+    /// The instance's data or settings are not usable.
+    #[error("setup: {0}")]
+    Setup(String),
     /// The instance is shutting down.
     #[error("shutting down")]
     Shutdown,

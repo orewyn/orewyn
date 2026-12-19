@@ -12,9 +12,14 @@ mod context;
 mod driver;
 mod error;
 mod io;
+mod registries;
 mod states;
 mod text;
 
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;
+pub use registries::RegistrySync;
+
+/// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.
+pub use loam_protocol::VERSION_NAME;

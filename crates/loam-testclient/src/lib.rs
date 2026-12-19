@@ -6,12 +6,14 @@
 #![deny(missing_docs)]
 
 mod client;
+mod configuration;
 mod error;
 mod login;
 mod status;
 mod stub;
 
 pub use client::TestClient;
+pub use configuration::Configured;
 pub use error::ClientError;
 pub use login::LoginOutcome;
 pub use stub::StubSessionService;
