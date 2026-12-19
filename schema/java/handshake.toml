@@ -1,0 +1,14 @@
+state = "handshake"
+
+[[packet]]
+name = "minecraft:intention"
+direction = "serverbound"
+id = 0x00
+versions = [779, 779]
+doc = "The first packet of every connection."
+fields = [
+  { name = "protocol_version", type = "varint" },
+  { name = "host_name", type = "string(1024)", doc = "The address the client connected to." },
+  { name = "port", type = "u16" },
+  { name = "intention", type = "Intent" },
+]

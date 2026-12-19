@@ -1,0 +1,3 @@
+# The variant the generator targets: one Java Edition release.
+name = "26.4.1"
+protocol = 779

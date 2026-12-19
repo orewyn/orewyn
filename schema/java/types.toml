@@ -1,0 +1,13 @@
+# Shared types. Each is defined once and referenced by name from packets.
+# Every entry has a protocol version range: versions = [from, to].
+
+[[enum]]
+name = "Intent"
+versions = [779, 779]
+repr = "varint"
+doc = "What the client wants after the handshake."
+values = [
+  { name = "status", value = 1, doc = "Server list ping." },
+  { name = "login", value = 2, doc = "Join the game." },
+  { name = "transfer", value = 3, doc = "Join after a transfer from another server." },
+]

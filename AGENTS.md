@@ -27,33 +27,40 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 | Task | Command |
 |---|---|
+| Set up hooks (once) | `cargo xtask install-hooks` |
+| All commit checks | `cargo xtask check` (`--fast` skips tests); the pre-commit hook runs it |
 | Build | `cargo build --workspace` |
 | Test | `cargo nextest run --workspace` (or `cargo test --workspace`) |
-| Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` |
-| Codegen | `cargo xtask codegen` (CI: `cargo xtask codegen --check`) |
-| Docs reference | `cargo xtask docs` (CI: `cargo xtask docs --check`) |
+| Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
+| Codegen | `cargo xtask codegen` (`--check` to verify) |
+| Docs reference | `cargo xtask docs` (`--check` to verify) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Fuzz | `cargo +nightly fuzz run <target>` in `fuzz/` |
-| Licences, advisories | `cargo deny check` |
+| Licences, advisories (by hand) | `cargo deny check` |
+| Mutants, coverage (by hand) | `cargo mutants -p loam-protocol`, `cargo llvm-cov nextest --workspace` |
 | Run the server | `cargo run -p loam-server -- --config loam.toml` |
 
 ## Rules
+
+Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](docs/adr/0014-pre-commit-checks-instead-of-ci.md)): formatting, clippy (`pedantic`, no unwrap/expect/panic, at most 80 lines per function), generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
+
 
 - Principles and engineering rules: [docs/design/principles.md](docs/design/principles.md). Read it before you write code.
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
 - Never edit `crates/loam-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
 - Only `loam-protocol` and `loam-edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
-- Conventional commits. Each commit builds and passes the tests.
+- Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
+- Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
+- Conventional commits, pushed to `main`. Each commit passes `cargo xtask check`.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 
 ## Definition of done
 
-1. `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and the tests pass.
-2. `cargo xtask codegen --check` and `cargo xtask docs --check` pass.
-3. Behaviour changes have an integration test that asserts what a client observes.
-4. Docs change in the same commit as the behaviour.
-5. Each decision has an ADR.
+1. `cargo xtask check` passes.
+2. Behaviour changes have an integration test that asserts what a client observes.
+3. Docs change in the same commit as the behaviour.
+4. Each decision has an ADR.
 
 ## Where documents go
 

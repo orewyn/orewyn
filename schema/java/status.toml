@@ -1,0 +1,32 @@
+state = "status"
+
+[[packet]]
+name = "minecraft:status_response"
+direction = "clientbound"
+id = 0x00
+versions = [779, 779]
+doc = "The server list entry, as JSON."
+fields = [{ name = "status", type = "json(32767)" }]
+
+[[packet]]
+name = "minecraft:pong_response"
+direction = "clientbound"
+id = 0x01
+versions = [779, 779]
+doc = "The answer to a ping, with the same payload."
+fields = [{ name = "time", type = "i64" }]
+
+[[packet]]
+name = "minecraft:status_request"
+direction = "serverbound"
+id = 0x00
+versions = [779, 779]
+doc = "Asks for the server list entry."
+
+[[packet]]
+name = "minecraft:ping_request"
+direction = "serverbound"
+id = 0x01
+versions = [779, 779]
+doc = "A ping with a payload to echo."
+fields = [{ name = "time", type = "i64" }]

@@ -1,0 +1,101 @@
+//! `cargo xtask extract-data`: download the official vanilla server, run its
+//! data generator and copy what Loam needs into `data/vanilla/<version>/`.
+//! Nothing it writes is committed (ADR 0012).
+
+mod copy;
+mod generator;
+mod mojang;
+mod network;
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use serde_json::Value;
+
+use crate::{flag_value, workspace_root};
+
+/// Reports that Loam uses.
+const REPORTS: [&str; 3] = ["packets.json", "blocks.json", "registries.json"];
+
+pub fn run(args: &[String]) -> Result<()> {
+    let root = workspace_root();
+    let cache = root.join(".cache");
+    fs::create_dir_all(&cache)?;
+
+    let (id, info) = mojang::find_release(flag_value(args, "--version"))?;
+    let jar = cache.join(format!("server-{id}.jar"));
+    mojang::download_checked(
+        &info.downloads.server.url,
+        &info.downloads.server.sha1,
+        &jar,
+    )?;
+
+    let java = flag_value(args, "--java")
+        .map(String::from)
+        .or_else(|| std::env::var("JAVA").ok())
+        .unwrap_or_else(|| "java".to_owned());
+    generator::check_java(&java, info.java_version.major_version)?;
+    let generated = cache.join(format!("generated-{id}"));
+    if generated.exists() {
+        fs::remove_dir_all(&generated)?;
+    }
+    generator::run(&java, &jar, &generated)?;
+
+    let out = root.join("data/vanilla").join(&id);
+    if out.exists() {
+        fs::remove_dir_all(&out)?;
+    }
+    write_output(&root, &jar, &generated, &out)?;
+    eprintln!("wrote {}", out.display());
+    Ok(())
+}
+
+/// Copies the reports, the synchronized registries and their tags, and
+/// writes `version.json` and `network.json`.
+fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result<()> {
+    fs::create_dir_all(out.join("reports"))?;
+    for report in REPORTS {
+        fs::copy(
+            generated.join("reports").join(report),
+            out.join("reports").join(report),
+        )
+        .with_context(|| format!("copying report {report}"))?;
+    }
+    let version_json = generator::read_version_json(jar)?;
+    let protocol = version_json["protocol_version"]
+        .as_u64()
+        .and_then(|v| u32::try_from(v).ok())
+        .context("version.json has no protocol_version")?;
+    fs::write(
+        out.join("version.json"),
+        serde_json::to_string_pretty(&version_json)? + "\n",
+    )?;
+
+    let synced = copy::synchronized_registries(root, protocol)?;
+    let data = generated.join("data/minecraft");
+    for registry in &synced {
+        let path = copy::strip_ns(registry);
+        if data.join(path).exists() {
+            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+        }
+    }
+    let report: BTreeMap<String, Value> =
+        serde_json::from_slice(&fs::read(generated.join("reports/registries.json"))?)?;
+    for registry in copy::tag_registries(&data.join("tags"))? {
+        let full = format!("minecraft:{registry}");
+        if report.contains_key(&full) || synced.contains(&full) {
+            copy::copy_dir(
+                &data.join("tags").join(&registry),
+                &out.join("data/minecraft/tags").join(&registry),
+            )?;
+        }
+    }
+    let network = network::build(out, &synced, &report)?;
+    fs::write(
+        out.join("network.json"),
+        serde_json::to_string_pretty(&network)? + "\n",
+    )?;
+    Ok(())
+}

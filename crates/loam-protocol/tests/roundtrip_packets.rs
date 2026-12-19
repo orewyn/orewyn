@@ -1,0 +1,23 @@
+//! Every generated packet round-trips: decode(encode(p)) == p.
+
+use loam_protocol::generated::{handshake, status};
+use proptest::prelude::*;
+
+/// Encodes `p` with its ID and decodes it again with `decode`.
+macro_rules! round_trip {
+    ($name:ident, $any:ty) => {
+        proptest! {
+            #[test]
+            fn $name(p in <$any>::strategy()) {
+                let mut body = Vec::new();
+                p.encode_body(&mut body);
+                let back = <$any>::decode(p.id(), &body).map_err(|e| TestCaseError::fail(e.to_string()))?;
+                prop_assert_eq!(back, p);
+            }
+        }
+    };
+}
+
+round_trip!(handshake_serverbound, handshake::Serverbound);
+round_trip!(status_clientbound, status::Clientbound);
+round_trip!(status_serverbound, status::Serverbound);

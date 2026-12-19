@@ -2,6 +2,9 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod check;
+mod codegen;
+mod docs;
 mod extract_data;
 
 use std::path::PathBuf;
@@ -11,6 +14,9 @@ use anyhow::{Result, bail};
 const USAGE: &str = "usage: cargo xtask <task>
 
 tasks:
+  check [--fast]          every check a commit must pass (--fast skips tests)
+  commit-msg <file>       check a commit message (the commit-msg hook)
+  install-hooks           use the git hooks in .githooks/
   codegen [--check]       generate crates/loam-protocol/src/generated/ from schema/java/
   docs [--check]          generate docs/reference/
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
@@ -23,6 +29,11 @@ fn main() -> Result<()> {
         .split_first()
         .map_or(("", &[][..]), |(t, r)| (t.as_str(), r));
     match task {
+        "check" => check::run(rest),
+        "commit-msg" => check::commit_msg(rest),
+        "install-hooks" => check::install_hooks(),
+        "codegen" => codegen::run(rest),
+        "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }

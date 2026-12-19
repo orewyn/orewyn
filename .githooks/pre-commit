@@ -1,0 +1,3 @@
+#!/bin/sh
+# Every commit passes all checks. Install with: cargo xtask install-hooks
+exec cargo xtask check
