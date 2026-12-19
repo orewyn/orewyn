@@ -1,0 +1,116 @@
+//! The connection and raw packet access.
+
+use std::net::SocketAddr;
+use std::time::Duration;
+
+use loam_net::{Connection, ConnectionConfig};
+use loam_protocol::generated::handshake::serverbound::Intention;
+use loam_protocol::generated::types::Intent;
+use loam_protocol::marker::Serverbound;
+use loam_protocol::{
+    BoundedString, DecodeResult, PROTOCOL_VERSION, Packet, VarInt, read_varint, write_varint,
+};
+use tokio::net::TcpStream;
+
+use crate::error::ClientError;
+
+/// How long the client waits for each packet.
+const RECV_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// A client connection to an instance.
+pub struct TestClient {
+    conn: Connection,
+    addr: SocketAddr,
+}
+
+impl TestClient {
+    /// Connects to `addr`.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the connection cannot be opened.
+    pub async fn connect(addr: SocketAddr) -> Result<Self, ClientError> {
+        let stream = TcpStream::connect(addr).await?;
+        Ok(Self {
+            conn: Connection::new(stream, addr, ConnectionConfig::default()),
+            addr,
+        })
+    }
+
+    /// Sends the handshake with this client's protocol version.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn handshake(&mut self, intent: Intent) -> Result<(), ClientError> {
+        self.handshake_as(PROTOCOL_VERSION, intent).await
+    }
+
+    /// Sends the handshake with any protocol version.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn handshake_as(&mut self, protocol: i32, intent: Intent) -> Result<(), ClientError> {
+        let host = self.addr.ip().to_string();
+        self.send_packet(&Intention {
+            protocol_version: VarInt(protocol),
+            host_name: BoundedString::truncated(&host),
+            port: self.addr.port(),
+            intention: intent,
+        })
+        .await
+    }
+
+    /// Sends one serverbound packet.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn send_packet<P>(&mut self, packet: &P) -> Result<(), ClientError>
+    where
+        P: Packet<DirectionMarker = Serverbound>,
+    {
+        let mut payload = Vec::new();
+        write_varint(&mut payload, P::ID);
+        packet.encode(&mut payload);
+        self.send_raw(&payload).await
+    }
+
+    /// Sends one frame with any payload (packet ID and body).
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn send_raw(&mut self, payload: &[u8]) -> Result<(), ClientError> {
+        Ok(self.conn.write_frame(payload).await?)
+    }
+
+    /// Waits for the next packet and decodes it with `decode`, the
+    /// generated `Any::decode` of the expected state.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a timeout, a closed connection or a bad packet.
+    pub async fn recv_packet<T>(
+        &mut self,
+        what: &'static str,
+        decode: fn(i32, &[u8]) -> DecodeResult<T>,
+    ) -> Result<T, ClientError> {
+        let frame = tokio::time::timeout(RECV_TIMEOUT, self.conn.read_frame())
+            .await
+            .map_err(|_| ClientError::Timeout(what))??;
+        let mut body = frame.as_slice();
+        let id = read_varint(&mut body)?;
+        Ok(decode(id, body)?)
+    }
+
+    /// Whether the instance closed the connection, waiting up to the
+    /// receive timeout.
+    pub async fn is_closed(&mut self) -> bool {
+        matches!(
+            tokio::time::timeout(RECV_TIMEOUT, self.conn.read_frame()).await,
+            Ok(Err(_))
+        )
+    }
+}

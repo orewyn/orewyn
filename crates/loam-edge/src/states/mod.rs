@@ -1,0 +1,7 @@
+//! One module per protocol state. Each takes its state's [`Io`] by value
+//! and returns the next state's.
+//!
+//! [`Io`]: crate::io::Io
+
+pub(crate) mod handshake;
+pub(crate) mod status;

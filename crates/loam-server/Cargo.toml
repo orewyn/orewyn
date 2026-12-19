@@ -1,6 +1,6 @@
 [package]
 name = "loam-server"
-description = "The Loam server binary."
+description = "The Loam binary: one instance."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,28 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "loam-server"
+path = "src/main.rs"
+
 [dependencies]
+anyhow = "1.0.100"
+base64 = "0.22.1"
+loam-config = { path = "../loam-config" }
+loam-edge = { path = "../loam-edge" }
+loam-net = { path = "../loam-net" }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "signal", "time"] }
+tokio-util = { version = "0.7.18", features = ["rt"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
+
+[dev-dependencies]
+loam-testclient = { path = "../loam-testclient" }
+serde_json = "1.0.157"
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true

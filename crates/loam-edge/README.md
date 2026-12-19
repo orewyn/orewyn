@@ -4,7 +4,10 @@ Purpose: run the Java Edition connection state machine for one connection: hands
 
 Public API:
 
-- `serve(connection, context)`: drives one connection to its end and returns why it ended.
-- `EdgeContext`: shared, read-only server state (settings, key pair, registry data, counters).
+- `serve(connection, admission, context)`: drives one connection to its end and logs why it ended. One task per connection ([ADR 0008](../../docs/adr/0008-one-task-per-connection.md)).
+- `EdgeContext`: state shared by every connection of an instance (settings, counters, the shutdown token).
+- `EdgeSettings`: what the instance maps from its config.
 
-Must not depend on: `loam-server`, `loam-config` (the server maps config into `EdgeSettings`).
+Layout: `states/` holds one module per protocol state. Each takes `Io<State>` by value and returns the next state's `Io`, so a packet can only be sent in its own state ([ADR 0007](../../docs/adr/0007-typestate-connection.md)).
+
+Must not depend on: `loam-server`, `loam-config` (the instance maps config into `EdgeSettings`).

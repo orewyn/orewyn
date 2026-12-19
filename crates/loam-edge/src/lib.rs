@@ -1,3 +1,19 @@
 //! The Java Edition connection state machine.
+//!
+//! Each protocol state is its own type, and a connection moves from one to
+//! the next by value, so a packet can only be sent in its own state
+//! ([ADR 0007](../../docs/adr/0007-typestate-connection.md)). This crate
+//! and `loam-protocol` are the only ones that know Java packet types
+//! ([ADR 0006](../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+
+mod context;
+mod driver;
+mod error;
+mod io;
+mod states;
+
+pub use context::{EdgeContext, EdgeSettings};
+pub use driver::serve;
+pub use error::EdgeError;

@@ -1,0 +1,40 @@
+//! Edge errors.
+
+use std::time::Duration;
+
+use loam_net::NetError;
+use loam_protocol::DecodeError;
+
+/// Why a connection ended early.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum EdgeError {
+    /// The transport failed or the peer closed it.
+    #[error(transparent)]
+    Net(#[from] NetError),
+    /// A packet could not be decoded.
+    #[error("bad packet: {0}")]
+    Decode(#[from] DecodeError),
+    /// The client did not send the next packet in time.
+    #[error("timed out after {after:?} waiting for {waiting_for}")]
+    Timeout {
+        /// What the edge was waiting for.
+        waiting_for: &'static str,
+        /// How long it waited.
+        after: Duration,
+    },
+    /// The client sent a valid packet at the wrong time.
+    #[error("unexpected packet {0}")]
+    Unexpected(&'static str),
+    /// The instance is shutting down.
+    #[error("shutting down")]
+    Shutdown,
+}
+
+impl EdgeError {
+    /// Whether this is an ordinary end of a connection, not worth a warning.
+    #[must_use]
+    pub const fn is_quiet(&self) -> bool {
+        matches!(self, Self::Net(NetError::Closed) | Self::Shutdown)
+    }
+}

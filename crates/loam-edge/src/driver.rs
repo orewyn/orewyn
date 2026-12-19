@@ -1,0 +1,49 @@
+//! Runs one connection from the handshake to the end.
+
+use std::sync::Arc;
+
+use loam_net::{Admission, Connection};
+
+use crate::context::EdgeContext;
+use crate::error::EdgeError;
+use crate::io::Io;
+use crate::states::{handshake, status};
+
+/// Serves one client until it disconnects, fails, or the instance shuts
+/// down. Errors are logged here, not returned: one bad client never
+/// affects another.
+pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>) {
+    let peer = conn.peer();
+    let result = tokio::select! {
+        r = run(Io::new(conn), admission, &ctx) => r,
+        () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
+    };
+    match result {
+        Ok(()) => tracing::debug!(%peer, "connection ended"),
+        Err(e) if e.is_quiet() => tracing::debug!(%peer, "connection ended: {e}"),
+        Err(e) => tracing::info!(%peer, "connection failed: {e}"),
+    }
+}
+
+async fn run(
+    io: Io<loam_protocol::marker::Handshake>,
+    admission: Admission,
+    ctx: &EdgeContext,
+) -> Result<(), EdgeError> {
+    match handshake::run(io, ctx).await? {
+        handshake::Next::Status(io) => {
+            if let Admission::Refused(_) = admission {
+                // A refused status ping just sees the connection close.
+                io.close().await;
+                return Ok(());
+            }
+            status::run(io, ctx).await
+        }
+        handshake::Next::Login(io, _hello) => {
+            // ponytail: login is not implemented yet; the login state
+            // replaces this close in the next step of the milestone.
+            io.close().await;
+            Ok(())
+        }
+    }
+}

@@ -9,6 +9,7 @@ publish = false
 
 [dependencies]
 anyhow = "1.0.105"
+loam-config = { path = "../crates/loam-config" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 sha1 = "0.11.0"
