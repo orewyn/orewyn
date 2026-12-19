@@ -12,6 +12,7 @@ Use the crates suggested by the milestone prompt: tokio, bytes, thiserror, traci
 
 - HTTP client for the session server: see ADR 0012.
 - flate2 rather than libdeflater: pure Rust (miniz_oxide backend), no C build step on Windows or macOS runners.
+- ureq in xtask only: a small blocking HTTP client for the data tool, which is not async code.
 
 ## Consequences
 
