@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, reason = "test helpers fail loudly")]
 
-use loam_net::{Connection, ConnectionConfig, NetError};
+use loam_net::{Connection, ConnectionConfig, NetError, StreamKey, StreamKeys};
 use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};
 
@@ -45,10 +45,24 @@ async fn plain_frames_round_trip() {
 #[tokio::test]
 async fn compressed_and_encrypted_frames_round_trip() {
     let (mut a, mut b) = pair().await;
-    for c in [&mut a, &mut b] {
-        c.enable_compression(64);
-        c.enable_encryption(&[7; 16]);
-    }
+    let one = StreamKey {
+        key: [7; 16],
+        iv: [1; 16],
+    };
+    let two = StreamKey {
+        key: [9; 16],
+        iv: [2; 16],
+    };
+    a.enable_compression(64);
+    b.enable_compression(64);
+    a.enable_encryption(&StreamKeys {
+        outbound: one.clone(),
+        inbound: two.clone(),
+    });
+    b.enable_encryption(&StreamKeys {
+        outbound: two,
+        inbound: one,
+    });
     exchange(&mut a, &mut b).await;
 }
 

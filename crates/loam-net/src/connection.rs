@@ -8,7 +8,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
-use crate::cipher::{self, Decrypt, Encrypt};
+use crate::cipher::{self, Decrypt, Encrypt, StreamKeys};
 use crate::error::NetError;
 use crate::frame;
 
@@ -110,17 +110,23 @@ impl Connection {
         self.threshold = Some(threshold);
     }
 
-    /// Encrypts both directions from now on with the shared secret.
-    /// Bytes already read but not yet framed are decrypted too.
-    pub fn enable_encryption(&mut self, secret: &[u8; 16]) {
-        let (encrypt, mut decrypt) = cipher::pair(secret);
+    /// Encrypts both directions from now on. Bytes already read but not
+    /// yet framed are decrypted too.
+    pub fn enable_encryption(&mut self, keys: &StreamKeys) {
+        let (encrypt, mut decrypt) = cipher::pair(keys);
         decrypt.apply(&mut self.buf);
         self.encrypt = Some(encrypt);
         self.decrypt = Some(decrypt);
     }
 
-    /// Flushes and closes the write side.
-    pub async fn close(mut self) {
+    /// Flushes and closes the write side, so the peer reads everything
+    /// sent so far and then the end of the stream.
+    pub async fn shutdown(&mut self) {
         let _ = tokio::time::timeout(self.config.write_timeout, self.writer.shutdown()).await;
+    }
+
+    /// Shuts down the write side and drops the connection.
+    pub async fn close(mut self) {
+        self.shutdown().await;
     }
 }

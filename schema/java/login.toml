@@ -1,0 +1,132 @@
+state = "login"
+
+# Clientbound
+
+[[packet]]
+name = "minecraft:login_disconnect"
+direction = "clientbound"
+id = 0x00
+versions = [779, 779]
+doc = "Ends the login with a reason."
+fields = [{ name = "reason", type = "json(262144)", doc = "A text component as JSON." }]
+
+[[packet]]
+name = "minecraft:key"
+direction = "clientbound"
+id = 0x01
+versions = [779, 779]
+doc = "Starts the key exchange: the server's X25519 public key and the session salt."
+fields = [
+  { name = "salt", type = "i64" },
+  { name = "server_id", type = "string(20)", doc = "The server's name in the key exchange; vanilla sends `server`." },
+  { name = "server_key", type = "bytes(384)", doc = "X.509 `SubjectPublicKeyInfo` of an X25519 key." },
+  { name = "should_authenticate", type = "bool", doc = "Whether the client joins with the session server." },
+]
+
+[[packet]]
+name = "minecraft:login_finished"
+direction = "clientbound"
+id = 0x02
+versions = [779, 779]
+doc = "The login succeeded. The client answers with `login_acknowledged`."
+fields = [
+  { name = "profile", type = "GameProfile" },
+  { name = "session_id", type = "uuid", doc = "The instance's session ID, for telemetry." },
+  { name = "options", type = "i8", doc = "Connection options to apply now: 2 is compression." },
+]
+
+[[packet]]
+name = "minecraft:setup_compression"
+direction = "clientbound"
+id = 0x03
+versions = [779, 779]
+doc = "The compression threshold. Compression starts with the options of `login_finished`."
+fields = [{ name = "threshold", type = "varint" }]
+
+[[packet]]
+name = "minecraft:custom_query"
+direction = "clientbound"
+id = 0x04
+versions = [779, 779]
+doc = "A plugin request during login."
+fields = [
+  { name = "transaction_id", type = "varint" },
+  { name = "channel", type = "identifier" },
+  { name = "payload", type = "rest(1048576)" },
+]
+
+[[packet]]
+name = "minecraft:cookie_request"
+direction = "clientbound"
+id = 0x05
+versions = [779, 779]
+doc = "Asks for a stored cookie."
+fields = [{ name = "key", type = "identifier" }]
+
+[[packet]]
+name = "minecraft:apply_options"
+direction = "clientbound"
+id = 0x06
+versions = [779, 779]
+doc = "Asks the client to apply connection options now: 1 is encryption."
+fields = [{ name = "options", type = "i8" }]
+
+# Serverbound
+
+[[packet]]
+name = "minecraft:hello"
+direction = "serverbound"
+id = 0x00
+versions = [779, 779]
+doc = "Starts the login with the player's name."
+fields = [
+  { name = "name", type = "string(16)" },
+  { name = "profile_id", type = "uuid" },
+]
+
+[[packet]]
+name = "minecraft:key"
+direction = "serverbound"
+id = 0x01
+versions = [779, 779]
+doc = "The client's X25519 public key and the integrity digest of the exchange."
+fields = [
+  { name = "client_key", type = "bytes(384)", doc = "X.509 `SubjectPublicKeyInfo` of an X25519 key." },
+  { name = "signature", type = "fixed(u8, 32)", doc = "HMAC-SHA256 over the exchange." },
+]
+
+[[packet]]
+name = "minecraft:custom_query_answer"
+direction = "serverbound"
+id = 0x02
+versions = [779, 779]
+doc = "The answer to a `custom_query`."
+fields = [
+  { name = "transaction_id", type = "varint" },
+  { name = "payload", type = "option(rest(1048576))" },
+]
+
+[[packet]]
+name = "minecraft:login_acknowledged"
+direction = "serverbound"
+id = 0x03
+versions = [779, 779]
+doc = "The client moves to the configuration state."
+
+[[packet]]
+name = "minecraft:cookie_response"
+direction = "serverbound"
+id = 0x04
+versions = [779, 779]
+doc = "A stored cookie, or none."
+fields = [
+  { name = "key", type = "identifier" },
+  { name = "payload", type = "option(bytes(5120))" },
+]
+
+[[packet]]
+name = "minecraft:options_applied"
+direction = "serverbound"
+id = 0x05
+versions = [779, 779]
+doc = "The client applied the options of `apply_options`."

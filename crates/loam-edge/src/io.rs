@@ -56,9 +56,24 @@ impl<S> Io<S> {
         Ok(decode(id, body)?)
     }
 
+    /// Compresses packets of at least `threshold` bytes from now on.
+    pub(crate) fn enable_compression(&mut self, threshold: usize) {
+        self.conn.enable_compression(threshold);
+    }
+
+    /// Encrypts both directions from now on.
+    pub(crate) fn enable_encryption(&mut self, keys: &loam_net::StreamKeys) {
+        self.conn.enable_encryption(keys);
+    }
+
     /// Moves to the next state.
     pub(crate) fn into_state<T>(self) -> Io<T> {
         Io::new(self.conn)
+    }
+
+    /// Ends the write side; the client sees the end after what was sent.
+    pub(crate) async fn shutdown(&mut self) {
+        self.conn.shutdown().await;
     }
 
     /// Closes the connection.

@@ -11,3 +11,23 @@ values = [
   { name = "login", value = 2, doc = "Join the game." },
   { name = "transfer", value = 3, doc = "Join after a transfer from another server." },
 ]
+
+[[struct]]
+name = "ProfileProperty"
+versions = [779, 779]
+doc = "One property of a game profile, such as the skin textures."
+fields = [
+  { name = "name", type = "string(64)" },
+  { name = "value", type = "string(32767)" },
+  { name = "signature", type = "option(string(1024))", doc = "Mojang's signature of the value, if signed." },
+]
+
+[[struct]]
+name = "GameProfile"
+versions = [779, 779]
+doc = "A player's ID, name and properties."
+fields = [
+  { name = "id", type = "uuid" },
+  { name = "name", type = "string(16)" },
+  { name = "properties", type = "array(ProfileProperty, 16)" },
+]

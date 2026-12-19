@@ -36,8 +36,11 @@ pub struct ConfigFile {
     pub keep_alive_timeout_ms: u64,
     /// Milliseconds a client has for each step before play.
     pub login_timeout_ms: u64,
-    /// Base URL of the Mojang session server.
-    pub session_server: String,
+    /// URL of the Minecraft services discovery document, which names the
+    /// session check endpoint.
+    pub services_discovery_url: String,
+    /// Milliseconds each request to the session service may take.
+    pub session_timeout_ms: u64,
     /// Directory created by `cargo xtask extract-data`.
     pub data_dir: String,
 }
@@ -58,7 +61,9 @@ impl Default for ConfigFile {
             keep_alive_interval_ms: 15_000,
             keep_alive_timeout_ms: 30_000,
             login_timeout_ms: 30_000,
-            session_server: "https://sessionserver.mojang.com".to_owned(),
+            services_discovery_url: "https://discovery.minecraftservices.com/minecraft/client"
+                .to_owned(),
+            session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
         }
     }

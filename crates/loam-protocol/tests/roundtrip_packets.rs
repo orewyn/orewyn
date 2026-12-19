@@ -1,6 +1,6 @@
 //! Every generated packet round-trips: decode(encode(p)) == p.
 
-use loam_protocol::generated::{handshake, status};
+use loam_protocol::generated::{handshake, login, status};
 use proptest::prelude::*;
 
 /// Encodes `p` with its ID and decodes it again with `decode`.
@@ -21,3 +21,5 @@ macro_rules! round_trip {
 round_trip!(handshake_serverbound, handshake::Serverbound);
 round_trip!(status_clientbound, status::Clientbound);
 round_trip!(status_serverbound, status::Serverbound);
+round_trip!(login_clientbound, login::Clientbound);
+round_trip!(login_serverbound, login::Serverbound);

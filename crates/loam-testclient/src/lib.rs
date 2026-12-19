@@ -7,11 +7,18 @@
 
 mod client;
 mod error;
+mod login;
 mod status;
+mod stub;
 
 pub use client::TestClient;
 pub use error::ClientError;
+pub use login::LoginOutcome;
+pub use stub::StubSessionService;
 
 /// The protocol crate, so tests can name packets and types without
 /// depending on it directly.
 pub use loam_protocol as protocol;
+
+/// The auth crate, for offline IDs and the key exchange in tests.
+pub use loam_auth as auth;

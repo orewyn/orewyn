@@ -26,6 +26,12 @@ pub enum EdgeError {
     /// The client sent a valid packet at the wrong time.
     #[error("unexpected packet {0}")]
     Unexpected(&'static str),
+    /// The edge refused the client and told it why.
+    #[error("refused: {0}")]
+    Refused(String),
+    /// The key exchange failed.
+    #[error(transparent)]
+    Exchange(#[from] loam_auth::exchange::ExchangeError),
     /// The instance is shutting down.
     #[error("shutting down")]
     Shutdown,
@@ -35,6 +41,9 @@ impl EdgeError {
     /// Whether this is an ordinary end of a connection, not worth a warning.
     #[must_use]
     pub const fn is_quiet(&self) -> bool {
-        matches!(self, Self::Net(NetError::Closed) | Self::Shutdown)
+        matches!(
+            self,
+            Self::Net(NetError::Closed) | Self::Shutdown | Self::Refused(_)
+        )
     }
 }

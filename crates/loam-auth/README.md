@@ -1,12 +1,13 @@
 # loam-auth
 
-Purpose: check a player with the Mojang session server and return a neutral profile.
+Purpose: authenticate a Java Edition player. Holds the login key exchange of 26.4 ([ADR 0018](../../docs/adr/0018-login-key-exchange.md)) and the Mojang session check, and returns a neutral profile.
 
 Public API:
 
-- `SessionClient::has_joined(username, server_hash, ip)`: returns a `Profile` or an `AuthError`.
-- `server_hash`: the Minecraft-style SHA-1 hex digest of server ID, shared secret and public key.
+- `exchange::KeyPair::generate()` and `agree(side, own_name, peer, common)`: the X25519 exchange. The `Session` it returns gives `integrity_digest()`, `verify_integrity()`, `server_id()` and `stream_keys(side)`.
+- `session::SessionService::new(discovery_url, timeout)` and `has_joined(name, server_id)`: `Ok(Some(Profile))` for a verified player, `Ok(None)` for a refused one, `Err` when the services are down.
 - `offline_uuid(name)`: the UUID vanilla uses in offline mode.
-- `Profile` and `ProfileProperty`.
+
+Tests check the exchange against vectors from vanilla's own classes.
 
 Must not depend on: `loam-protocol`, `loam-edge`, or any Java packet type.

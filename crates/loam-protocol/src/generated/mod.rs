@@ -2,6 +2,7 @@
 //! Packet codecs generated from `schema/java/`.
 
 pub mod handshake;
+pub mod login;
 pub mod status;
 pub mod types;
 
@@ -42,6 +43,84 @@ pub static PACKETS: &[crate::PacketInfo] = &[
         direction: crate::Direction::Serverbound,
         id: 0x01,
         name: "minecraft:ping_request",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Clientbound,
+        id: 0x00,
+        name: "minecraft:login_disconnect",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Clientbound,
+        id: 0x01,
+        name: "minecraft:key",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Clientbound,
+        id: 0x02,
+        name: "minecraft:login_finished",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Clientbound,
+        id: 0x03,
+        name: "minecraft:setup_compression",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Clientbound,
+        id: 0x04,
+        name: "minecraft:custom_query",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Clientbound,
+        id: 0x05,
+        name: "minecraft:cookie_request",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Clientbound,
+        id: 0x06,
+        name: "minecraft:apply_options",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Serverbound,
+        id: 0x00,
+        name: "minecraft:hello",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Serverbound,
+        id: 0x01,
+        name: "minecraft:key",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Serverbound,
+        id: 0x02,
+        name: "minecraft:custom_query_answer",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Serverbound,
+        id: 0x03,
+        name: "minecraft:login_acknowledged",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Serverbound,
+        id: 0x04,
+        name: "minecraft:cookie_response",
+    },
+    crate::PacketInfo {
+        state: crate::State::Login,
+        direction: crate::Direction::Serverbound,
+        id: 0x05,
+        name: "minecraft:options_applied",
     },
 ];
 

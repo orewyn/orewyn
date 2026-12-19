@@ -65,8 +65,12 @@ pub const KEYS: &[Key] = &[
         doc: "Milliseconds a client has for each step before play.",
     },
     Key {
-        name: "session-server",
-        doc: "Base URL of the Mojang session server.",
+        name: "services-discovery-url",
+        doc: "URL of the Minecraft services discovery document, which names the session check endpoint.",
+    },
+    Key {
+        name: "session-timeout-ms",
+        doc: "Milliseconds each request to the session service may take.",
     },
     Key {
         name: "data-dir",

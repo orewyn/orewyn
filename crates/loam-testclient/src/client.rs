@@ -19,7 +19,7 @@ const RECV_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A client connection to an instance.
 pub struct TestClient {
-    conn: Connection,
+    pub(crate) conn: Connection,
     addr: SocketAddr,
 }
 

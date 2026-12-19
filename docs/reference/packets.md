@@ -2,7 +2,7 @@
 
 # Packets
 
-Java Edition 26.4.1 (protocol 779). 5 packets, from `schema/java/`.
+Java Edition 26.4.1 (protocol 779). 18 packets, from `schema/java/`.
 
 ## handshake serverbound
 
@@ -23,3 +23,26 @@ Java Edition 26.4.1 (protocol 779). 5 packets, from `schema/java/`.
 |---|---|
 | `0x00` | `minecraft:status_request` |
 | `0x01` | `minecraft:ping_request` |
+
+## login clientbound
+
+| ID | Name |
+|---|---|
+| `0x00` | `minecraft:login_disconnect` |
+| `0x01` | `minecraft:key` |
+| `0x02` | `minecraft:login_finished` |
+| `0x03` | `minecraft:setup_compression` |
+| `0x04` | `minecraft:custom_query` |
+| `0x05` | `minecraft:cookie_request` |
+| `0x06` | `minecraft:apply_options` |
+
+## login serverbound
+
+| ID | Name |
+|---|---|
+| `0x00` | `minecraft:hello` |
+| `0x01` | `minecraft:key` |
+| `0x02` | `minecraft:custom_query_answer` |
+| `0x03` | `minecraft:login_acknowledged` |
+| `0x04` | `minecraft:cookie_response` |
+| `0x05` | `minecraft:options_applied` |

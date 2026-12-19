@@ -9,7 +9,7 @@ pub struct Intention {
     /// The `protocol_version` field.
     pub protocol_version: VarInt,
     /// The address the client connected to.
-    pub host_name: BoundedString<1024>,
+    pub host_name: BoundedString<1_024>,
     /// The `port` field.
     pub port: u16,
     /// The `intention` field.
@@ -48,7 +48,7 @@ impl Intention {
     pub fn strategy_at(d: u32) -> BoxedStrategy<Self> {
         ((
             arb::varint(),
-            arb::bounded_string::<1024>(),
+            arb::bounded_string::<1_024>(),
             any::<u16>(),
             Intent::strategy_at(d + 1),
         ),)

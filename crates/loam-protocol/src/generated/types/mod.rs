@@ -3,3 +3,7 @@
 
 mod intent;
 pub use intent::*;
+mod profile_property;
+pub use profile_property::*;
+mod game_profile;
+pub use game_profile::*;

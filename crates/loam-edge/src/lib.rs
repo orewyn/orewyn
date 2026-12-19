@@ -13,7 +13,8 @@ mod driver;
 mod error;
 mod io;
 mod states;
+mod text;
 
-pub use context::{EdgeContext, EdgeSettings};
+pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;

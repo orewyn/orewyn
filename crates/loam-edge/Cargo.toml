@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+loam-auth = { path = "../loam-auth" }
 loam-net = { path = "../loam-net" }
 loam-protocol = { path = "../loam-protocol" }
 serde_json = "1.0.157"

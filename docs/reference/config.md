@@ -19,5 +19,6 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `keep-alive-interval-ms` | `15000` | Milliseconds between keep-alives (vanilla: 15000). |
 | `keep-alive-timeout-ms` | `30000` | Milliseconds a client has to answer a keep-alive. |
 | `login-timeout-ms` | `30000` | Milliseconds a client has for each step before play. |
-| `session-server` | `"https://sessionserver.mojang.com"` | Base URL of the Mojang session server. |
+| `services-discovery-url` | `"https://discovery.minecraftservices.com/minecraft/client"` | URL of the Minecraft services discovery document, which names the session check endpoint. |
+| `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |
 | `data-dir` | `"data/vanilla"` | Directory created by `cargo xtask extract-data`. |

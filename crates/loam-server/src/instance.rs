@@ -5,8 +5,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use loam_config::Config;
-use loam_edge::{EdgeContext, EdgeSettings};
+use loam_auth::session::SessionService;
+use loam_config::{Compression, Config, Mode};
+use loam_edge::{Auth, EdgeContext, EdgeSettings};
 use loam_net::{ConnectionConfig, Limits, Listener};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -34,13 +35,32 @@ impl Instance {
     pub async fn start(config: &Config) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let shutdown = CancellationToken::new();
+        let auth = match config.mode {
+            Mode::Online => Auth::Online(Arc::new(SessionService::new(
+                &config.services_discovery_url,
+                config.session_timeout,
+            )?)),
+            Mode::Offline => {
+                tracing::warn!(
+                    "offline mode: players are not checked; use it only for development"
+                );
+                Auth::Offline
+            }
+        };
         let ctx = Arc::new(EdgeContext::new(
             EdgeSettings {
                 motd: config.motd.clone(),
                 favicon,
                 max_players: config.max_players,
                 handshake_timeout: config.login_timeout,
+                compression: match config.compression {
+                    Compression::Off => None,
+                    Compression::Threshold(t) => Some(t),
+                },
+                allow_transfers: config.allow_transfers,
             },
+            auth,
+            random_uuid()?,
             shutdown.clone(),
         ));
         let limits = Limits {
@@ -105,4 +125,11 @@ async fn accept_loop(listener: Listener, ctx: Arc<EdgeContext>, tasks: TaskTrack
             }
         }
     }
+}
+
+/// A random version 4 UUID for the instance's session ID.
+fn random_uuid() -> anyhow::Result<uuid::Uuid> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("no randomness: {e}"))?;
+    Ok(uuid::Builder::from_random_bytes(bytes).into_uuid())
 }

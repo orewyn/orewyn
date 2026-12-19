@@ -65,21 +65,21 @@ impl Ty {
     pub fn rust(&self) -> String {
         match self {
             Self::Prim(p) => p.rust().to_owned(),
-            Self::String(n) => format!("BoundedString<{n}>"),
-            Self::Json(n) => format!("JsonText<{n}>"),
-            Self::Bytes(n) => format!("PrefixedBytes<{n}>"),
-            Self::Rest(n) => format!("RestBytes<{n}>"),
+            Self::String(n) => format!("BoundedString<{}>", lit(*n)),
+            Self::Json(n) => format!("JsonText<{}>", lit(*n)),
+            Self::Bytes(n) => format!("PrefixedBytes<{}>", lit(*n)),
+            Self::Rest(n) => format!("RestBytes<{}>", lit(*n)),
             Self::FixedBitSet(bits) => format!("FixedBitSet<{}>", bits.div_ceil(8)),
             Self::Option(t) => format!("Option<{}>", t.rust()),
-            Self::Array(t, n) => format!("PrefixedVec<{}, {n}>", t.rust()),
-            Self::Fixed(t, n) => format!("[{}; {n}]", t.rust()),
+            Self::Array(t, n) => format!("PrefixedVec<{}, {}>", t.rust(), lit(*n)),
+            Self::Fixed(t, n) => format!("[{}; {}]", t.rust(), lit(*n)),
             Self::Boxed(t) => format!("Box<{}>", t.rust()),
             Self::IdOr(t) => format!("IdOr<{}>", t.rust()),
             Self::Either(a, b) => format!("Either<{}, {}>", a.rust(), b.rust()),
             Self::IdSet => "IdSet".to_owned(),
             Self::Patch(a, b) => format!("Patch<{}, {}>", a.rust(), b.rust()),
             Self::Delimited(t) => format!("Delimited<{}>", t.rust()),
-            Self::LengthPrefixed(t, n) => format!("LengthPrefixed<{}, {n}>", t.rust()),
+            Self::LengthPrefixed(t, n) => format!("LengthPrefixed<{}, {}>", t.rust(), lit(*n)),
             Self::Named(n) => n.clone(),
         }
     }
@@ -89,10 +89,10 @@ impl Ty {
     pub fn strategy(&self) -> String {
         match self {
             Self::Prim(p) => p.strategy().to_owned(),
-            Self::String(n) => format!("arb::bounded_string::<{n}>()"),
-            Self::Json(n) => format!("arb::json_text::<{n}>()"),
-            Self::Bytes(n) => format!("arb::prefixed_bytes::<{n}>()"),
-            Self::Rest(n) => format!("arb::rest_bytes::<{n}>()"),
+            Self::String(n) => format!("arb::bounded_string::<{}>()", lit(*n)),
+            Self::Json(n) => format!("arb::json_text::<{}>()", lit(*n)),
+            Self::Bytes(n) => format!("arb::prefixed_bytes::<{}>()", lit(*n)),
+            Self::Rest(n) => format!("arb::rest_bytes::<{}>()", lit(*n)),
             Self::FixedBitSet(bits) => format!("arb::fixed_bitset::<{}>()", bits.div_ceil(8)),
             Self::Option(t) => {
                 format!(
@@ -102,9 +102,10 @@ impl Ty {
             }
             Self::Array(t, n) => format!(
                 "(if d < arb::MAX_DEPTH {{ arb::prefixed_vec::<_, {n}>({}).boxed() }} else {{ Just(PrefixedVec::empty()).boxed() }})",
-                t.strategy()
+                t.strategy(),
+                n = lit(*n),
             ),
-            Self::Fixed(t, n) => format!("arb::fixed_array::<_, {n}>({})", t.strategy()),
+            Self::Fixed(t, n) => format!("arb::fixed_array::<_, {}>({})", lit(*n), t.strategy()),
             Self::Boxed(t) => format!("{}.prop_map(Box::new)", t.strategy()),
             Self::IdOr(t) => format!("arb::id_or({})", t.strategy()),
             Self::Either(a, b) => format!("arb::either({}, {})", a.strategy(), b.strategy()),
@@ -138,4 +139,17 @@ impl Ty {
             _ => {}
         }
     }
+}
+
+/// A number literal with `_` every three digits, as clippy wants.
+fn lit(n: usize) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push('_');
+        }
+        out.push(c);
+    }
+    out
 }

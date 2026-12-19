@@ -7,7 +7,7 @@ use crate::generated::prelude::*;
 #[derive(Debug, Clone, PartialEq)]
 pub struct StatusResponse {
     /// The `status` field.
-    pub status: JsonText<32767>,
+    pub status: JsonText<32_767>,
 }
 
 impl Encode for StatusResponse {
@@ -34,7 +34,7 @@ impl StatusResponse {
     #[doc(hidden)]
     #[allow(unused_variables, reason = "`d` is used only by types that nest")]
     pub fn strategy_at(d: u32) -> BoxedStrategy<Self> {
-        ((arb::json_text::<32767>(),),)
+        ((arb::json_text::<32_767>(),),)
             .prop_map(|((status,),)| Self { status })
             .boxed()
     }

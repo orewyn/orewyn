@@ -7,7 +7,7 @@ use loam_net::{Admission, Connection};
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
-use crate::states::{handshake, status};
+use crate::states::{handshake, login, status};
 
 /// Serves one client until it disconnects, fails, or the instance shuts
 /// down. Errors are logged here, not returned: one bad client never
@@ -39,10 +39,12 @@ async fn run(
             }
             status::run(io, ctx).await
         }
-        handshake::Next::Login(io, _hello) => {
-            // ponytail: login is not implemented yet; the login state
-            // replaces this close in the next step of the milestone.
-            io.close().await;
+        handshake::Next::Login(io, hello) => {
+            let player = login::run(io, &hello, admission, ctx).await?;
+            tracing::info!(name = %player.profile.name, id = %player.profile.id, "logged in");
+            // ponytail: the configuration state is the next milestone step;
+            // until then the connection ends after login.
+            player.io.close().await;
             Ok(())
         }
     }

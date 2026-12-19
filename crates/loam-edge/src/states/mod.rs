@@ -4,4 +4,5 @@
 //! [`Io`]: crate::io::Io
 
 pub(crate) mod handshake;
+pub(crate) mod login;
 pub(crate) mod status;
