@@ -1,0 +1,176 @@
+//! Typed settings, checked once when the file is read.
+
+use std::net::{IpAddr, SocketAddr};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use crate::file::ConfigFile;
+
+/// Why the config could not be read.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum ConfigError {
+    /// The file could not be read.
+    #[error("could not read {path}: {source}")]
+    Read {
+        /// The file.
+        path: PathBuf,
+        /// The cause.
+        source: std::io::Error,
+    },
+    /// The file is not valid TOML or has an unknown key.
+    #[error("invalid config: {0}")]
+    Parse(#[from] toml::de::Error),
+    /// A value is not allowed.
+    #[error("invalid value for `{key}`: {reason}")]
+    Value {
+        /// The key.
+        key: &'static str,
+        /// Why.
+        reason: String,
+    },
+}
+
+/// Whether players are checked with Mojang.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// Encryption and a session server check.
+    Online,
+    /// No check. For development only.
+    Offline,
+}
+
+/// Packet compression.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Compression {
+    /// No compression.
+    Off,
+    /// Compress packets of at least this many bytes.
+    Threshold(u32),
+}
+
+/// The settings, valid by construction.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(
+    missing_docs,
+    reason = "each field is documented on ConfigFile and in KEYS"
+)]
+pub struct Config {
+    pub bind: SocketAddr,
+    pub motd: String,
+    pub favicon: Option<PathBuf>,
+    pub max_players: u32,
+    pub mode: Mode,
+    pub compression: Compression,
+    pub allow_transfers: bool,
+    pub max_connections: usize,
+    pub max_connections_per_address: usize,
+    pub keep_alive_interval: Duration,
+    pub keep_alive_timeout: Duration,
+    pub login_timeout: Duration,
+    pub session_server: String,
+    pub data_dir: PathBuf,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        // The defaults are valid; a test checks it.
+        Self::from_file(ConfigFile::default()).unwrap_or_else(|_| unreachable_default())
+    }
+}
+
+#[allow(
+    clippy::panic,
+    reason = "only reachable if the built-in defaults are invalid, which a test rules out"
+)]
+fn unreachable_default() -> Config {
+    panic!("the built-in config defaults are invalid")
+}
+
+fn value(key: &'static str, reason: impl Into<String>) -> ConfigError {
+    ConfigError::Value {
+        key,
+        reason: reason.into(),
+    }
+}
+
+impl Config {
+    /// Reads and checks a config file.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file cannot be read, is not valid TOML, or has a bad value.
+    pub fn load(path: &Path) -> Result<Self, ConfigError> {
+        let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
+            path: path.to_owned(),
+            source,
+        })?;
+        Self::from_toml(&text)
+    }
+
+    /// Parses and checks TOML text.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the text is not valid TOML or has a bad value.
+    pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
+        Self::from_file(toml::from_str(text)?)
+    }
+
+    /// Checks a parsed file.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a bad value.
+    pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
+        let ip: IpAddr = f
+            .bind
+            .parse()
+            .map_err(|_| value("bind", format!("{:?} is not an IP address", f.bind)))?;
+        let compression = match f.compression_threshold {
+            -1 => Compression::Off,
+            n => Compression::Threshold(
+                u32::try_from(n)
+                    .map_err(|_| value("compression-threshold", "must be -1 or at least 0"))?,
+            ),
+        };
+        let positive = |key: &'static str, n: u32| -> Result<usize, ConfigError> {
+            if n == 0 {
+                return Err(value(key, "must be at least 1"));
+            }
+            usize::try_from(n).map_err(|_| value(key, "too large"))
+        };
+        if f.keep_alive_timeout_ms <= f.keep_alive_interval_ms {
+            return Err(value(
+                "keep-alive-timeout-ms",
+                "must be longer than keep-alive-interval-ms",
+            ));
+        }
+        if !f.session_server.starts_with("https://") && !f.session_server.starts_with("http://") {
+            return Err(value("session-server", "must be an http or https URL"));
+        }
+        Ok(Self {
+            bind: SocketAddr::new(ip, f.port),
+            motd: f.motd,
+            favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),
+            max_players: f.max_players,
+            mode: if f.online_mode {
+                Mode::Online
+            } else {
+                Mode::Offline
+            },
+            compression,
+            allow_transfers: f.allow_transfers,
+            max_connections: positive("max-connections", f.max_connections)?,
+            max_connections_per_address: positive(
+                "max-connections-per-address",
+                f.max_connections_per_address,
+            )?,
+            keep_alive_interval: Duration::from_millis(f.keep_alive_interval_ms),
+            keep_alive_timeout: Duration::from_millis(f.keep_alive_timeout_ms),
+            login_timeout: Duration::from_millis(f.login_timeout_ms),
+            session_server: f.session_server.trim_end_matches('/').to_owned(),
+            data_dir: PathBuf::from(f.data_dir),
+        })
+    }
+}

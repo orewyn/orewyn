@@ -1,0 +1,65 @@
+//! The file as written: every key with its default.
+
+use serde::{Deserialize, Serialize};
+
+/// The config file. Every key is optional; missing keys take the defaults.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "the file mirrors flat TOML keys; Config turns them into enums"
+)]
+pub struct ConfigFile {
+    /// IP address to listen on.
+    pub bind: String,
+    /// TCP port.
+    pub port: u16,
+    /// Message of the day in the server list.
+    pub motd: String,
+    /// Path to a 64x64 PNG for the server list, or empty for none.
+    pub favicon: String,
+    /// Player count shown as the maximum.
+    pub max_players: u32,
+    /// Check players with the Mojang session server.
+    pub online_mode: bool,
+    /// Compress packets of at least this many bytes; -1 turns compression off.
+    pub compression_threshold: i32,
+    /// Accept clients that arrive by a transfer from another server.
+    pub allow_transfers: bool,
+    /// Most open connections in total.
+    pub max_connections: u32,
+    /// Most open connections from one IP address.
+    pub max_connections_per_address: u32,
+    /// Milliseconds between keep-alives.
+    pub keep_alive_interval_ms: u64,
+    /// Milliseconds a client has to answer a keep-alive.
+    pub keep_alive_timeout_ms: u64,
+    /// Milliseconds a client has for each step before play.
+    pub login_timeout_ms: u64,
+    /// Base URL of the Mojang session server.
+    pub session_server: String,
+    /// Directory created by `cargo xtask extract-data`.
+    pub data_dir: String,
+}
+
+impl Default for ConfigFile {
+    fn default() -> Self {
+        Self {
+            bind: "0.0.0.0".to_owned(),
+            port: 25565,
+            motd: "A Loam server".to_owned(),
+            favicon: String::new(),
+            max_players: 20,
+            online_mode: true,
+            compression_threshold: 256,
+            allow_transfers: false,
+            max_connections: 1024,
+            max_connections_per_address: 8,
+            keep_alive_interval_ms: 15_000,
+            keep_alive_timeout_ms: 30_000,
+            login_timeout_ms: 30_000,
+            session_server: "https://sessionserver.mojang.com".to_owned(),
+            data_dir: "data/vanilla".to_owned(),
+        }
+    }
+}
