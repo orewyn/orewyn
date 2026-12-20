@@ -1,0 +1,8 @@
+# The instance config of benchmarks: a void world, offline logins, and
+# connection limits high enough for a swarm that comes from one address.
+bind = "127.0.0.1"
+port = 0
+online-mode = false
+max-players = 100000
+max-connections = 100000
+max-connections-per-address = 100000

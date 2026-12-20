@@ -1,0 +1,7 @@
+format = 1
+id = "chatty-packets"
+# Joins and sends a serverbound packet each tick. A group sets the burst.
+steps = [
+  { at = 0, do = "join" },
+  { at = 1, do = "send", packet = "client-tick-end", every = 1 },
+]

@@ -1,0 +1,7 @@
+format = 1
+id = "pinger"
+# One server list ping on a new connection each tick.
+steps = [
+  { at = 0, do = "ping" },
+  { at = 1, do = "repeat" },
+]

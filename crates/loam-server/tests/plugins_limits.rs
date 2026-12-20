@@ -8,6 +8,7 @@ mod common;
 use std::time::{Duration, Instant};
 
 use common::plugins::{self, pings, stage};
+use loam_bench::{Behaviour, Scenario, Swarm};
 use loam_testclient::protocol::generated::types::Intent;
 use loam_testclient::{KeptAlive, LoginOutcome, TestClient};
 use serde_json::Value;
@@ -156,30 +157,23 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     )
     .await;
     let mut player = join(&instance).await;
-    let addr = instance.local_addr();
-    let mut tasks = Vec::new();
-    for _ in 0..300 {
-        tasks.push(tokio::spawn(async move {
-            // A burst of 300 connects can overflow the accept queue of a small
-            // machine, which resets some of them before the instance sees them;
-            // a client that is reset asks again, as a server list does.
-            for _ in 0..5 {
-                let mut c = TestClient::connect(addr).await.unwrap();
-                if let Ok(s) = c.status().await {
-                    return s;
-                }
-                tokio::time::sleep(Duration::from_millis(50)).await;
-            }
-            panic!("no answer after five tries");
-        }));
-    }
-    let mut answered = 0;
-    for t in tasks {
-        let s = t.await.unwrap();
-        assert!(s["version"]["name"].is_string());
-        answered += 1;
-    }
-    assert_eq!(answered, 300);
+    // 300 pings at once: a swarm player that is reset asks again, as a server list does.
+    let ping_once =
+        Behaviour::parse("format = 1\nid = \"ping-once\"\nsteps = [{ at = 0, do = \"ping\" }]")
+            .unwrap();
+    let flood = Scenario::parse(
+        "format = 1\nid = \"t:flood\"\nstressor = \"status\"\nunit = \"ping\"\nseed = 1\n\
+         sizes = [300]\ngate-sizes = [300]\nwarmup-ticks = 0\nticks = 1\nrepeats = 1\n\
+         [instance]\nconfig = \"x\"\n[[group]]\ncount = \"size\"\n\
+         arrive = { pattern = \"at-once\" }\nbehaviour = \"ping-once\"\n",
+    )
+    .unwrap();
+    let behaviours = [(ping_once.id.clone(), ping_once)].into();
+    let seen = Swarm::new()
+        .run_with(instance.local_addr(), &flood, &behaviours, 300)
+        .await
+        .unwrap();
+    assert_eq!(seen.status_ok, 300, "{:?}", seen.status_failed);
     still_connected(&mut player).await;
     instance.shutdown().await;
 }

@@ -102,7 +102,7 @@ impl Schedule {
                     index,
                     actions,
                 };
-                if plan.name(u32::MAX).len() > 16 {
+                if plan.name(horizon).len() > 16 {
                     return Err(BenchError::Limit(format!(
                         "player {index} of group {g} would need a name over 16 characters"
                     )));

@@ -1,0 +1,8 @@
+format = 1
+id = "churn"
+# Joins, stays 20 ticks, leaves, and starts over a tick later.
+steps = [
+  { at = 0, do = "join" },
+  { at = 20, do = "leave" },
+  { at = 21, do = "repeat" },
+]

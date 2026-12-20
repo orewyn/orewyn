@@ -1,0 +1,6 @@
+format = 1
+id = "idle"
+# Joins and stays. Only keep-alives follow.
+steps = [
+  { at = 0, do = "join" },
+]
