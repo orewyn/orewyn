@@ -1,0 +1,55 @@
+//! The instance log, captured, for tests that check a log line.
+
+#![allow(dead_code, reason = "each test file uses some helpers")]
+
+use std::io::Write;
+use std::sync::{Arc, Mutex, OnceLock};
+
+static LOG: OnceLock<Arc<Mutex<Vec<u8>>>> = OnceLock::new();
+
+struct Sink(Arc<Mutex<Vec<u8>>>);
+
+impl Write for Sink {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if let Ok(mut v) = self.0.lock() {
+            v.extend_from_slice(buf);
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Starts capturing the log of every thread of this test process. Safe to call many times.
+pub fn capture() {
+    LOG.get_or_init(|| {
+        let buf = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&buf);
+        let _ = tracing_subscriber::fmt()
+            .with_ansi(false)
+            .with_max_level(tracing::Level::INFO)
+            .with_writer(move || Sink(Arc::clone(&sink)))
+            .try_init();
+        buf
+    });
+}
+
+/// The lines captured so far.
+pub fn lines() -> Vec<String> {
+    let text = LOG
+        .get()
+        .and_then(|b| {
+            b.lock()
+                .ok()
+                .map(|v| String::from_utf8_lossy(&v).into_owned())
+        })
+        .unwrap_or_default();
+    text.lines().map(str::to_owned).collect()
+}
+
+/// Whether some line holds every one of the parts.
+pub fn has_line(parts: &[&str]) -> bool {
+    lines().iter().any(|l| parts.iter().all(|p| l.contains(p)))
+}

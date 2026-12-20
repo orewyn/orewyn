@@ -18,5 +18,6 @@ pub async fn start(toml: &str) -> Instance {
     Instance::start(&config).await.expect("instance starts")
 }
 
+pub mod logs;
 pub mod natives;
 pub mod plugins;

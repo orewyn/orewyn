@@ -27,6 +27,13 @@ async fn max(instance: &loam_server::Instance) -> i64 {
         .unwrap()
 }
 
+async fn online(instance: &loam_server::Instance) -> i64 {
+    let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
+    c.status().await.unwrap()["players"]["online"]
+        .as_i64()
+        .unwrap()
+}
+
 async fn join(instance: &loam_server::Instance) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login("Ann", |_, _| {}).await.unwrap();
@@ -131,6 +138,7 @@ async fn a_parent_toggle_turns_children_off_and_a_child_can_turn_itself_on() {
     .toggle("test:fields/max", true);
     let instance = plugins::start(&dir, "").await;
     assert_eq!(max(&instance).await, 42);
+    assert_eq!(online(&instance).await, 0, "the other child stays off");
     let report = instance.load_report().clone();
     assert_eq!(report.loaded, ["test:fields/max"]);
     assert_eq!(report.disabled.len(), 1);
@@ -149,9 +157,15 @@ async fn a_permission_the_admin_did_not_approve_keeps_the_plugin_off() {
         )],
     )])
     .withhold("test:sample", "host:players/read");
+    common::logs::capture();
     let instance = plugins::start(&dir, "").await;
     let off = &instance.load_report().disabled;
     assert!(off[0].1.contains("host:players/read"), "{off:?}");
+    assert!(common::logs::has_line(&[
+        "test:sample",
+        "host:players/read",
+        "stays off"
+    ]));
     instance.shutdown().await;
 }
 
@@ -162,7 +176,13 @@ async fn an_import_the_manifest_does_not_ask_for_fails_to_link() {
         "[events.\"loam:status/ping\"]\nsets = [\"motd\"]\n",
     );
     let dir = stage(&[("loam_test_behaviors", &[no_log])]);
+    common::logs::capture();
     let instance = plugins::start(&dir, "").await;
+    assert!(common::logs::has_line(&[
+        "test:logger",
+        "did not start",
+        "host:log/write"
+    ]));
     let off = &instance.load_report().disabled;
     assert_eq!(off.len(), 1, "{off:?}");
     assert!(off[0].1.contains("host:log/write"), "{off:?}");

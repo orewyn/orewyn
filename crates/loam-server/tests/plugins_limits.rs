@@ -62,6 +62,7 @@ async fn a_hanging_plugin_costs_one_answer_within_a_tick_and_the_deadline() {
 
 #[tokio::test]
 async fn a_plugin_is_disabled_after_the_trap_limit_and_the_others_continue() {
+    common::logs::capture();
     let instance = plugins::start(&hang_and_max(), KEEP_ALIVE).await;
     let mut player = join(&instance).await;
     for _ in 0..4 {
@@ -71,6 +72,12 @@ async fn a_plugin_is_disabled_after_the_trap_limit_and_the_others_continue() {
     assert_eq!(off.len(), 1, "{off:?}");
     assert_eq!(off[0].0, "test:hang");
     assert!(off[0].1.contains("traps"), "{off:?}");
+    assert!(common::logs::has_line(&[
+        "ERROR",
+        "loam::alert",
+        "test:hang",
+        "plugin disabled"
+    ]));
     let started = Instant::now();
     assert_eq!(status(&instance).await["players"]["max"], 42);
     assert!(started.elapsed() < Duration::from_millis(250));
