@@ -89,6 +89,10 @@ pub const KEYS: &[Key] = &[
         doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only.",
     },
     Key {
+        name: "plugins.approve-all-permissions",
+        doc: "Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. On by default to keep local testing easy; the server logs a warning at start. Set it to false on a server with plugins you do not trust: then each plugin stays off until the config approves its permissions one by one.",
+    },
+    Key {
         name: "events.max-child-depth",
         doc: "Deepest chain of child events, and most generations of events raised in React for one tick. A child over the depth is cancelled and logged with the chain of its parents; events raised in React after the last generation wait for the next tick.",
     },

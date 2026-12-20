@@ -84,15 +84,18 @@ This builds every crate in `plugins/` for `wasm32-wasip2` and writes the package
    cp plugins/target/packages/loam_example_status.wasm plugins/
    ```
 
-2. A plugin with no setting in the config is on. Approve the permissions it requests, or it stays off. For the example status plugin:
+2. A plugin with no setting in the config is on. By default `plugins.approve-all-permissions = true`, so every plugin gets the permissions it asks for, and the server logs a warning at start. Set it to `false` to approve permissions one by one: a plugin then stays off until its table lists each permission it requests. For the example status plugin:
 
    ```toml
+   [plugins]
+   approve-all-permissions = false
+
    [plugins."example:status/sample"]
    enabled = true
    permissions = { approved = ["host:players/read"] }
    ```
 
-   Turn a plugin off with `"example:status" = false` under `[plugins]`.
+   Turn a plugin off with `"example:status" = false` under `[plugins]`. A full config for all the example plugins is in [docs/examples/example-plugins.toml](docs/examples/example-plugins.toml).
 3. Start the server. The log names each plugin that starts, and why one does not.
 
 See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, scope and worlds.

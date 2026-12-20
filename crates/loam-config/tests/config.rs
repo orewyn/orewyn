@@ -1,6 +1,6 @@
 //! The config file: defaults, overrides, and clear errors.
 
-use loam_config::{Compression, Config, ConfigFile, KEYS, Mode};
+use loam_config::{Compression, Config, ConfigFile, KEYS, Mode, default_file_text};
 
 #[test]
 fn defaults_are_valid_and_vanilla_like() {
@@ -173,4 +173,13 @@ fn scope_and_worlds_of_a_plugin_are_read() {
         c.plugins.worlds["acme:bedwars"],
         ["loam:arena", "acme:match-*"]
     );
+}
+
+#[test]
+fn plugin_permissions_are_approved_by_default() {
+    let c = Config::from_toml("").unwrap();
+    assert!(c.plugins.approve_all);
+    let off = Config::from_toml("[plugins]\napprove-all-permissions = false\n").unwrap();
+    assert!(!off.plugins.approve_all);
+    assert!(default_file_text().contains("approve-all-permissions = true"));
 }

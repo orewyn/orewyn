@@ -63,6 +63,7 @@ fn main() {
     let mut approved = approve(&["example:status", "example:status/frames"], &[]);
     approved.extend(approve(&["example:status/sample"], &["host:players/read"]));
     let settings = PluginSettings {
+        approve_all: false,
         dir: dir.clone(),
         toggles: BTreeMap::new(),
         approved,

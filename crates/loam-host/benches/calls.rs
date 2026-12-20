@@ -64,6 +64,7 @@ fn limits() -> PluginLimits {
 
 fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host {
     let settings = PluginSettings {
+        approve_all: false,
         dir: dir.to_path_buf(),
         toggles: BTreeMap::new(),
         approved: BTreeMap::from([(
