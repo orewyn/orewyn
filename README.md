@@ -14,7 +14,7 @@ There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and d
 
 ## Build
 
-You need Rust. The toolchain version is pinned in `rust-toolchain.toml`, so [rustup](https://rustup.rs) installs the right one for you.
+You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.
 
 ```sh
 git clone https://github.com/ImTomEddy/loam.git
@@ -69,7 +69,7 @@ Plugins are WebAssembly components (`.wasm` packages). The only plugins in the r
 ### Build the bundled plugins
 
 ```sh
-rustup target add wasm32-wasip2   # rust-toolchain.toml does this for you
+rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells you if it is missing
 cargo xtask plugins
 ```
 

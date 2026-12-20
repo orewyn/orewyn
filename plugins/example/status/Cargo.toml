@@ -10,3 +10,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 loam-guest = { path = "../../../crates/loam-guest", features = ["runtime", "extension"] }
+
+[lints]
+workspace = true
