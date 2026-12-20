@@ -4,6 +4,7 @@
 
 use crate::events::wire::{ApplyRequest, Batch, BatchDecisions, Reaction, Verdict};
 use loam_contracts::Handle;
+use loam_model::{RegionKey, Section};
 use loam_plugin::Scope;
 
 /// The rows of one query, as packed for one plugin.
@@ -37,6 +38,8 @@ pub struct WorldEvent {
     pub player: Handle,
     /// The world where it happened.
     pub world: String,
+    /// The region of that world, when the player was in one.
+    pub region: Option<loam_model::RegionKey>,
     /// The world the player came from (entered) or goes to (left); empty at
     /// join and at disconnect.
     pub other: String,
@@ -47,6 +50,8 @@ pub struct WorldEvent {
 pub struct BusMessage {
     /// The world of the sending copy.
     pub from: String,
+    /// The region of the sending copy, at region scope.
+    pub from_region: Option<loam_model::RegionKey>,
     /// The sender's sequence number.
     pub seq: u64,
     /// The bytes.
@@ -62,6 +67,8 @@ pub struct ScopeContext {
     pub world: String,
     /// The world handle; meaningless at instance scope.
     pub handle: Handle,
+    /// The region key at region scope; `None` at the other scopes.
+    pub region: Option<loam_model::RegionKey>,
 }
 
 impl ScopeContext {
@@ -75,6 +82,7 @@ impl ScopeContext {
                 slot: u32::MAX,
                 generation: 0,
             },
+            region: None,
         }
     }
 }
@@ -180,4 +188,53 @@ pub trait PluginInstance: Send {
 
     /// The kernel turned the plugin off. Stop providing contracts.
     fn disabled(&mut self) {}
+
+    /// Whether the copy exports the merge and split hooks. A copy without
+    /// them loses its in-memory state when it is dropped
+    /// ([ADR 0069](../../docs/adr/0069-merge-and-split-hooks.md)).
+    fn has_hooks(&self) -> bool {
+        false
+    }
+
+    /// Calls a hook of a region copy. The `-out` hooks return bytes; the
+    /// `-in` hooks return none.
+    ///
+    /// # Errors
+    ///
+    /// The copy has no hooks, trapped or returned an error. A trap loses the
+    /// state of this copy only.
+    fn hook(&mut self, hook: &Hook<'_>) -> Result<Vec<u8>, PluginFault> {
+        let _ = hook;
+        Err(PluginFault::Failed(
+            "the plugin has no region hooks".to_owned(),
+        ))
+    }
+}
+
+/// A region hook ([ADR 0069](../../docs/adr/0069-merge-and-split-hooks.md)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Hook<'a> {
+    /// The copy is merged into another: return its state.
+    MergeOut,
+    /// Another copy was merged into this one.
+    MergeIn {
+        /// The region that merged away.
+        from: RegionKey,
+        /// What its `merge-out` returned.
+        state: &'a [u8],
+    },
+    /// The region splits: return what the new region needs.
+    SplitOut {
+        /// The new region.
+        into: RegionKey,
+        /// The sections that go to it.
+        sections: &'a [Section],
+    },
+    /// This copy is the new region of a split.
+    SplitIn {
+        /// The region that was split.
+        from: RegionKey,
+        /// What its `split-out` returned.
+        state: &'a [u8],
+    },
 }

@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::file::ConfigFile;
-use crate::plugins::{self, PluginLimits, PluginSettings};
+use crate::limits::{self, PluginLimits};
+use crate::plugins::{self, PluginSettings};
 use crate::worlds::{self, WorldSettings};
 
 /// Why the config could not be read.
@@ -86,6 +87,7 @@ pub struct Config {
     pub plugin_limits: PluginLimits,
     pub events: crate::events::EventSettings,
     pub replay: crate::replay::ReplaySettings,
+    pub regions: crate::regions::RegionSettings,
 }
 
 impl Default for Config {
@@ -192,11 +194,12 @@ impl Config {
             services_discovery_url: f.services_discovery_url,
             session_timeout: Duration::from_millis(f.session_timeout_ms),
             data_dir: PathBuf::from(f.data_dir),
-            plugin_limits: plugins::limits(&f.plugin_limits)?,
+            plugin_limits: limits::limits(&f.plugin_limits)?,
             worlds: worlds::settings(f.worlds)?,
-            plugins: plugins::settings(f.plugins),
+            plugins: plugins::settings(f.plugins)?,
             events: crate::events::settings(f.events)?,
             replay: crate::replay::settings(f.replay),
+            regions: crate::regions::settings(&f.regions, &f.tick)?,
         })
     }
 }

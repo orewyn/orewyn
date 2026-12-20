@@ -1,0 +1,109 @@
+//! The `[plugin-limits]` table.
+
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+
+use crate::plugins::bad;
+use crate::settings::ConfigError;
+
+/// The `[plugin-limits]` table as written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
+pub struct LimitsFile {
+    /// A call over this logs an overrun.
+    pub soft_deadline_ms: u64,
+    /// A call over this traps.
+    pub hard_deadline_ms: u64,
+    /// Memory for each plugin copy.
+    pub memory_mib: u32,
+    /// Traps before the plugin is disabled.
+    pub traps_before_disable: u32,
+    /// Most plugin copies in the instance, over all worlds.
+    pub max_copies: u32,
+    /// Largest message payload on the message bus, in bytes.
+    pub bus_payload_bytes: u32,
+    /// Most bus messages that one copy sends in one tick.
+    pub bus_messages_per_tick: u32,
+}
+
+impl Default for LimitsFile {
+    fn default() -> Self {
+        Self {
+            soft_deadline_ms: 5,
+            hard_deadline_ms: 20,
+            memory_mib: 64,
+            traps_before_disable: 3,
+            max_copies: 256,
+            bus_payload_bytes: 64 * 1024,
+            bus_messages_per_tick: 1024,
+        }
+    }
+}
+
+/// Time and memory limits for plugin calls, checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PluginLimits {
+    /// A call over this logs an overrun and continues.
+    pub soft_deadline: Duration,
+    /// A call over this traps.
+    pub hard_deadline: Duration,
+    /// Memory for each plugin copy, in MiB.
+    pub memory_mib: u32,
+    /// Traps before the plugin is disabled.
+    pub traps_before_disable: u32,
+    /// Most plugin copies in the instance.
+    pub max_copies: u32,
+    /// Largest bus payload, in bytes.
+    pub bus_payload_bytes: u32,
+    /// Most bus messages that one copy sends in one tick.
+    pub bus_messages_per_tick: u32,
+}
+
+/// Half a tick at 20 TPS: the hard deadline stays under it.
+const HALF_TICK_MS: u64 = 25;
+
+pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
+    if f.hard_deadline_ms >= HALF_TICK_MS || f.hard_deadline_ms == 0 {
+        return Err(bad(
+            "plugin-limits.hard-deadline-ms",
+            "must be at least 1 and under 25 (half a tick)",
+        ));
+    }
+    if f.soft_deadline_ms == 0 || f.soft_deadline_ms >= f.hard_deadline_ms {
+        return Err(bad(
+            "plugin-limits.soft-deadline-ms",
+            "must be at least 1 and less than the hard deadline",
+        ));
+    }
+    if f.memory_mib == 0 || f.memory_mib > 4096 {
+        return Err(bad("plugin-limits.memory-mib", "must be 1 to 4096"));
+    }
+    if f.traps_before_disable == 0 {
+        return Err(bad(
+            "plugin-limits.traps-before-disable",
+            "must be at least 1",
+        ));
+    }
+    for (key, n) in [
+        ("plugin-limits.max-copies", f.max_copies),
+        ("plugin-limits.bus-payload-bytes", f.bus_payload_bytes),
+        (
+            "plugin-limits.bus-messages-per-tick",
+            f.bus_messages_per_tick,
+        ),
+    ] {
+        if n == 0 {
+            return Err(bad(key, "must be at least 1"));
+        }
+    }
+    Ok(PluginLimits {
+        soft_deadline: Duration::from_millis(f.soft_deadline_ms),
+        hard_deadline: Duration::from_millis(f.hard_deadline_ms),
+        memory_mib: f.memory_mib,
+        traps_before_disable: f.traps_before_disable,
+        max_copies: f.max_copies,
+        bus_payload_bytes: f.bus_payload_bytes,
+        bus_messages_per_tick: f.bus_messages_per_tick,
+    })
+}

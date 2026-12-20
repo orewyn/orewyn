@@ -1,0 +1,8 @@
+format = 1
+id = "spread-walker"
+# Joins and walks around a home 1000 blocks from the next player's: each
+# player is in a region of its own.
+steps = [
+  { at = 0, do = "join" },
+  { at = 1, do = "move", every = 1, spread = 1000 },
+]

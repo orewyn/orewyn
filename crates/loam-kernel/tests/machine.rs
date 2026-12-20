@@ -31,6 +31,7 @@ fn children(p: &[u8]) -> Vec<Raise> {
         .map(|rest| Raise {
             event: EVENT.to_owned(),
             world: String::new(),
+            region: None,
             payload: rest.to_vec(),
         })
         .collect()
@@ -87,6 +88,7 @@ impl Driver for Fake {
             .map(|rest| Raise {
                 event: EVENT.to_owned(),
                 world: String::new(),
+                region: None,
                 payload: rest.to_vec(),
             })
             .collect()
@@ -128,6 +130,7 @@ fn run(starts: &[Vec<u8>], depth: u32) -> Vec<serde_json::Value> {
         .map(|p| New {
             event: EVENT.to_owned(),
             world: String::new(),
+            region: None,
             body: Body::Custom(p.clone()),
             reply: None,
         })

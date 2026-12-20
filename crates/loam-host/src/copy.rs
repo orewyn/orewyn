@@ -26,6 +26,10 @@ pub struct Shared {
     pub manifest: loam_plugin::Manifest,
     /// Time and memory limits.
     pub limits: PluginLimits,
+    /// Most calls to another scope in one call.
+    pub max_rounds: u32,
+    /// The epoch counter of the engine.
+    pub ticks: Arc<std::sync::atomic::AtomicU64>,
 }
 
 /// A live copy.
@@ -59,9 +63,14 @@ impl Copy {
                     .build(),
                 overrun: false,
                 deciding: false,
+                queued: 0,
+                max_rounds: shared.max_rounds,
+                ticks: Arc::clone(&shared.ticks),
+                deadline_at: 0,
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
                     world: (!context.world.is_empty()).then(|| context.world.clone()),
+                    region: context.region.map_or(0, |r| r.0),
                 },
             },
         );
@@ -73,6 +82,7 @@ impl Copy {
                 return Err(wasmtime::Error::msg("the hard deadline passed"));
             }
             cx.data_mut().overrun = true;
+            cx.data_mut().deadline_at += extra.max(1);
             tracing::warn!(plugin = %id, "a call passed the soft deadline");
             Ok(UpdateDeadline::Continue(extra.max(1)))
         });
@@ -207,6 +217,10 @@ impl Copy {
 
 /// Starts the clock of a call: the soft deadline first.
 fn arm(store: &mut Store<Ctx>, limits: PluginLimits) {
-    store.data_mut().overrun = false;
-    store.set_epoch_deadline(millis(limits.soft_deadline));
+    let soft = millis(limits.soft_deadline);
+    let data = store.data_mut();
+    data.overrun = false;
+    data.queued = 0;
+    data.deadline_at = data.ticks.load(std::sync::atomic::Ordering::Relaxed) + soft;
+    store.set_epoch_deadline(soft);
 }

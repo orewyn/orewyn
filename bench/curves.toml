@@ -74,3 +74,33 @@ default = "linear"
 
 [scenario."example:status"]
 default = "linear"
+
+[scenario."core:regions-w1"]
+default = "linear"
+
+[scenario."core:regions-w2"]
+default = "linear"
+
+[scenario."core:regions-w4"]
+default = "linear"
+
+[scenario."core:regions-w8"]
+default = "linear"
+
+[scenario."core:region-overhead-instance"]
+default = "linear"
+
+[scenario."core:region-overhead-region"]
+default = "linear"
+
+[scenario."core:region-map-clustered"]
+default = "linear"
+
+[scenario."core:region-map-spread"]
+default = "linear"
+
+[scenario."core:region-merge-split"]
+default = "linear"
+
+[scenario."core:region-calls"]
+default = "linear"

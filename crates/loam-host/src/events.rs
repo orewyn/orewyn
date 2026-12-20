@@ -16,6 +16,8 @@ pub struct PipelineSettings<'a> {
     pub max_players: u32,
     /// The `[events]` table.
     pub events: &'a EventSettings,
+    /// The `[regions]` and `[tick]` tables.
+    pub regions: loam_config::RegionSettings,
     /// Where to record the ticks, if anywhere.
     pub recording: Option<loam_kernel::replay::RecordingRequest>,
 }

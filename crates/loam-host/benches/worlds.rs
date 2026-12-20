@@ -79,6 +79,7 @@ fn run(dir: &std::path::Path, n: usize) {
         scopes: BTreeMap::from([(ID.to_owned(), "world".to_owned())]),
         worlds: BTreeMap::from([(ID.to_owned(), vec!["bench:*".to_owned()])]),
         bands: BTreeMap::new(),
+        preset: loam_config::Preset::None,
     };
     let (_link, events) = loam_model::edge_channel(8, 8, Duration::from_millis(100));
     let before = rss_kib();
@@ -93,6 +94,10 @@ fn run(dir: &std::path::Path, n: usize) {
         loam_host::PipelineSettings {
             max_players: 20,
             events: &loam_config::EventSettings::default(),
+            regions: loam_config::RegionSettings {
+                workers: 1,
+                ..Default::default()
+            },
             recording: None,
         },
     )

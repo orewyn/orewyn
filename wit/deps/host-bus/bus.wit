@@ -9,4 +9,10 @@ interface send {
 
   /// Sends bytes to the copy of the same plugin in a world.
   send: func(to: world-handle, payload: list<u8>) -> result<_, string>;
+
+  /// Sends bytes to the copy of the same plugin in another region of the
+  /// sender's own world, by region key. A message to a region that merged
+  /// away goes to the region that took its place; one to a key that no
+  /// longer exists is dropped and logged. Needs region scope.
+  send-region: func(to: u64, payload: list<u8>) -> result<_, string>;
 }

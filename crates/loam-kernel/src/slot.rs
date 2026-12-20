@@ -2,8 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use loam_model::RegionKey;
 use loam_plugin::{DecisionKind, EventDef, Manifest, PluginId, WorldSelect};
 
+use crate::events::state::Core;
 use crate::plugin::PluginInstance;
 use crate::query::QueryState;
 
@@ -21,6 +23,8 @@ pub struct PluginSlot {
     pub(crate) on: bool,
     /// The world of this copy; `None` at instance scope.
     pub(crate) world: Option<String>,
+    /// The region of this copy; `None` below region scope.
+    pub(crate) region: Option<RegionKey>,
     /// The worlds that the plugin sees. A world copy sees its own.
     pub(crate) select: WorldSelect,
 }
@@ -36,6 +40,7 @@ impl PluginSlot {
             traps: 0,
             on: true,
             world: None,
+            region: None,
             select: WorldSelect::All,
         }
     }
@@ -90,13 +95,16 @@ impl PluginSlot {
             .is_some_and(|sub| sub.react || def.fields.is_empty())
     }
 
-    /// Whether this copy gets an event of this world. An event with no
-    /// world reaches instance-scope copies only.
-    pub(crate) fn sees_event(&self, def: &EventDef, world: &str) -> bool {
-        if def.world {
-            self.sees(world)
-        } else {
-            self.world.is_none()
+    /// Whether this copy gets an event: an event with no world reaches
+    /// instance-scope copies only, an event of a world reaches the copies of
+    /// that world, and a region copy gets the events of its region only.
+    pub(crate) fn sees_event(&self, def: &EventDef, core: &Core) -> bool {
+        if !def.world {
+            return self.world.is_none();
+        }
+        match self.region {
+            Some(r) => self.world.as_deref() == Some(core.world.as_str()) && core.region == Some(r),
+            None => self.sees(&core.world),
         }
     }
 }

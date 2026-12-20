@@ -29,6 +29,8 @@ pub struct Dir {
     requested: Vec<(String, Vec<String>)>,
     /// Extra lines for the table of a plugin: `scope`, `worlds`.
     pub extra: Vec<(String, String)>,
+    /// The `[plugins] preset`, if any.
+    pub preset: Option<String>,
 }
 
 impl Dir {
@@ -41,6 +43,12 @@ impl Dir {
     /// Adds lines to the config table of a plugin, such as `scope = "world"`.
     pub fn set(mut self, id: &str, lines: &str) -> Self {
         self.extra.push((id.to_owned(), format!("{lines}\n")));
+        self
+    }
+
+    /// Sets `[plugins] preset`.
+    pub fn preset(mut self, preset: &str) -> Self {
+        self.preset = Some(preset.to_owned());
         self
     }
 
@@ -120,11 +128,12 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
         withheld: Vec::new(),
         requested,
         extra: Vec::new(),
+        preset: None,
     }
 }
 
 #[allow(unused_imports, reason = "each test file uses some helpers")]
-pub use super::manifests::{WORLD_PERMS, manifest, pings, world};
+pub use super::manifests::{WORLD_PERMS, manifest, pings, region, world};
 
 /// The config for an instance with plugins from `dir`.
 pub fn config(dir: &Dir, extra: &str) -> Config {
@@ -136,8 +145,11 @@ pub fn config_text(dir: &Dir, extra: &str) -> String {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     format!(
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n\
-         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{}",
+         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{}{}",
         dir.path.display().to_string(),
+        dir.preset
+            .as_ref()
+            .map_or_else(String::new, |p| format!("preset = {p:?}\n")),
         dir.plugin_tables()
     )
 }
@@ -211,5 +223,6 @@ pub fn example_of(name: &str) -> Dir {
         withheld: Vec::new(),
         requested,
         extra: Vec::new(),
+        preset: None,
     }
 }

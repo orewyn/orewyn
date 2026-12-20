@@ -1,0 +1,38 @@
+format = 1
+id = "core:regions-w4"
+stressor = "regions ticked on 4 workers"
+unit = "region"
+seed = 1
+sizes = [1, 2, 4, 8, 16, 32]
+gate-sizes = [2, 4, 8]
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/void.toml"
+extra = '''
+[tick]
+workers = 4
+'''
+
+[[instance.plugins]]
+package = "loam-test-regions"
+id = "test:region-work-250"
+copies = 1
+manifest = '''
+[scaling]
+safe = ["region"]
+[permissions]
+request = ["host:log/write", "host:players/read", "host:players/message", "host:bus/send"]
+[queries.players]
+read = ["host:player/profile"]
+'''
+config = '''scope = "region"'''
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "spread-walker"

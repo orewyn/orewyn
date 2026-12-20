@@ -1,22 +1,17 @@
 //! Starts the plugins that the graph lets run.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::AtomicU32;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use loam_config::PluginLimits;
 use loam_contracts::Registry;
-use loam_contracts::generated::{CONTRACTS, provide_dynamic};
-use loam_kernel::{PluginSlot, ScopeContext, WorldPlugin, Worlds};
+use loam_kernel::{PluginSlot, WorldPlugin, Worlds};
 use loam_plugin::{Manifest, PluginId, Resolved};
 use wasmtime::component::Component;
 
-use crate::cell::{Cell, RoutedProvider, Routes, WasmPlugin, WasmProvider};
-use crate::copy::Shared;
 use crate::discover::Package;
 use crate::engine::HostEngine;
-use crate::factory::{Started, WasmFactory};
-use crate::linker;
+use crate::factory::Started;
 use crate::native::{NativeContext, NativeFoundation};
 use crate::placement::Placement;
 
@@ -42,6 +37,8 @@ pub struct Sources<'a> {
     pub placements: &'a BTreeMap<PluginId, Placement>,
     /// The worlds that host contracts reach.
     pub worlds: Arc<Worlds>,
+    /// `tick.max-call-rounds`.
+    pub max_rounds: u32,
 }
 
 /// The result: running slots, and the plugins that failed to start.
@@ -78,7 +75,15 @@ pub fn load(
                     .or_insert_with(|| compile(engine, &src.packages[*n]));
                 let placement = src.placements.get(id);
                 match c {
-                    Ok(c) => wasm(engine, c, m, limits, registry, &src.worlds, placement),
+                    Ok(c) => crate::start::wasm(
+                        engine,
+                        c,
+                        m,
+                        limits,
+                        registry,
+                        &src.worlds,
+                        (placement, src.max_rounds),
+                    ),
                     Err(e) => Err(e.clone()),
                 }
             }
@@ -130,80 +135,6 @@ fn drop_failed(
 
 fn compile(engine: &HostEngine, pkg: &Package) -> Result<Component, String> {
     Component::new(engine.engine(), &pkg.bytes).map_err(|e| format!("{}: {e:#}", pkg.file))
-}
-
-fn wasm(
-    engine: &HostEngine,
-    component: &Component,
-    manifest: &Manifest,
-    limits: PluginLimits,
-    registry: &Arc<Registry>,
-    worlds: &Arc<Worlds>,
-    placement: Option<&Placement>,
-) -> Result<Started, String> {
-    let linker = linker::build(engine.engine(), component, manifest, registry, worlds)?;
-    let shared = Arc::new(Shared {
-        engine: engine.engine().clone(),
-        component: component.clone(),
-        linker,
-        manifest: manifest.clone(),
-        limits,
-    });
-    let world_scope = placement.is_some_and(|p| p.scope == loam_plugin::Scope::World);
-    let routes = Arc::new(Routes::default());
-    let traps = Arc::new(AtomicU32::new(0));
-    let cell = if world_scope {
-        None
-    } else {
-        Some(Arc::new(Mutex::new(Cell::new(
-            Arc::clone(&shared),
-            Arc::clone(&traps),
-            ScopeContext::instance(),
-        )?)))
-    };
-    for contract in manifest.provides.keys() {
-        let version = CONTRACTS
-            .iter()
-            .find(|c| c.id == contract)
-            .map_or_else(String::new, |c| c.version.to_owned());
-        let provider: Arc<dyn loam_contracts::DynContract> = match &cell {
-            Some(cell) => Arc::new(WasmProvider {
-                cell: Arc::clone(cell),
-                contract: contract.clone(),
-                version,
-            }),
-            None => Arc::new(RoutedProvider {
-                routes: Arc::clone(&routes),
-                worlds: Arc::clone(worlds),
-                contract: contract.clone(),
-                version,
-            }),
-        };
-        provide_dynamic(registry, contract, &manifest.id.to_string(), provider)
-            .map_err(|e| e.to_string())?;
-    }
-    match (cell, placement) {
-        (Some(cell), p) => {
-            let mut slot = PluginSlot::new(
-                manifest.clone(),
-                Box::new(WasmPlugin {
-                    cell,
-                    traps,
-                    route: None,
-                }),
-            );
-            if let Some(p) = p {
-                slot = slot.selecting(p.select.clone());
-            }
-            Ok(Started::Slot(slot))
-        }
-        (None, Some(p)) => Ok(Started::World(WorldPlugin::new(
-            manifest.clone(),
-            p.select.clone(),
-            Box::new(WasmFactory { shared, routes }),
-        ))),
-        (None, None) => Err("no placement".to_owned()),
-    }
 }
 
 fn native(

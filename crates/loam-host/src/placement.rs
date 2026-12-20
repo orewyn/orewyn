@@ -4,10 +4,12 @@
 
 use std::collections::BTreeMap;
 
-use loam_config::PluginSettings;
+use loam_config::{PluginSettings, Preset};
 use loam_contracts::generated::CONTRACTS;
 use loam_model::WorldSet;
-use loam_plugin::{Kind, Manifest, PluginId, Scope, ScopeSettings, WorldSelect, check_scope};
+use loam_plugin::{
+    Kind, Manifest, PluginId, Scope, ScopeSettings, WorldSelect, check_scope, declares,
+};
 
 use crate::error::BootError;
 
@@ -39,12 +41,21 @@ pub fn decide(
         ScopeSettings::new(&settings.scopes, &settings.worlds).map_err(BootError::Config)?;
     let mut out = BTreeMap::new();
     for m in manifests.iter().filter(|m| enabled.contains(&m.id)) {
-        let scope = config
-            .scope_of(&m.id)
-            .map_err(|e| refuse(format!("{}: {e}", m.id)))?;
+        let scope = if config.has_scope(&m.id) {
+            config
+                .scope_of(&m.id)
+                .map_err(|e| refuse(format!("{}: {e}", m.id)))?
+        } else if settings.preset == Preset::Performance
+            && m.kind == Kind::Foundation
+            && declares(m, Scope::Region)
+        {
+            Scope::Region
+        } else {
+            Scope::Instance
+        };
         check_scope(m, scope).map_err(refuse)?;
-        if scope == Scope::World {
-            routable(m)?;
+        if scope != Scope::Instance {
+            routable(m, scope)?;
         }
         if let Some(list) = config.worlds_of(&m.id) {
             for entry in list.iter().filter(|e| !e.ends_with('*')) {
@@ -73,17 +84,18 @@ pub fn decide(
     Ok(out)
 }
 
-/// A plugin can run at world scope only if every function of every
+/// A plugin can run at world or region scope only if every function of every
 /// contract it provides is routable.
-fn routable(m: &Manifest) -> Result<(), BootError> {
+fn routable(m: &Manifest, scope: Scope) -> Result<(), BootError> {
     for contract in m.provides.keys() {
         let Some(info) = CONTRACTS.iter().find(|c| c.id == contract) else {
             continue;
         };
         if let Some((function, _)) = info.functions.iter().find(|(_, r)| !r) {
             return Err(refuse(format!(
-                "{} is set to `scope = \"world\"`, but `{contract}.{function}` has no world, player or other routable handle, so a call cannot find its copy",
-                m.id
+                "{} is set to `scope = \"{}\"`, but `{contract}.{function}` has no world, player or other routable handle, so a call cannot find its copy",
+                m.id,
+                scope.as_str()
             )));
         }
     }

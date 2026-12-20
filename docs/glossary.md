@@ -15,7 +15,14 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Variant | One edition plus one protocol version, for example Java 1.21.4. |
 | Adapter | The edge code for one variant. |
 | World | A map plus its rules. A world is persistent or temporary. |
-| Region | A group of chunks in a game instance. One thread owns a region at a time. |
+| Section | 8 × 8 chunks (128 blocks): the unit of a region. |
+| Region | A connected set of active sections of one world. One thread owns a region at a time. |
+| Region key | The stable 64-bit ID of a region in its world. |
+| Footprint | The sections that a player keeps active around its position. |
+| Merge buffer | The distance, in sections, under which two regions merge. |
+| Split delay | The ticks that a gap lasts before a region splits. |
+| Region copy | The copy of a region-scope plugin for one region. |
+| Pool | The work-stealing threads that run the lanes of a phase. |
 | Shard | The part of a world that one game instance owns. |
 | Plugin | A unit that an admin installs. A plugin is a foundation or an extension. |
 | Foundation | A plugin that implements an engine contract. Native or WebAssembly. |

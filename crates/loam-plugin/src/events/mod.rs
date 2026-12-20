@@ -19,6 +19,7 @@ pub const HOST_COMPONENTS: &[(&str, u32)] = &[
     ("host:player/profile", 32),
     ("host:player/connection", 80),
     ("host:player/world", 8),
+    ("host:player/position", 40),
 ];
 
 /// The permission that reads `host:player/*` components.

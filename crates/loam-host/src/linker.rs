@@ -3,6 +3,7 @@
 //! declares and the admin approved.
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use loam_contracts::generated::CONTRACTS;
 use loam_contracts::{ContractError, Registry};
@@ -77,12 +78,13 @@ pub fn build(
                 })
             } else {
                 let (reg, c, fname) = (Arc::clone(registry), contract.to_owned(), f.clone());
-                def.func_new(&f, move |cx, _, p, r| {
+                let worlds = Arc::clone(worlds);
+                def.func_new(&f, move |mut cx, _, p, r| {
                     let deciding = cx.data().deciding;
                     r[0] = result_val(if deciding && !is_read_only(&c, &fname) {
                         Err(read_only_error(&c, &fname))
                     } else {
-                        call(&reg, &c, &fname, p)
+                        call(&reg, &worlds, &mut cx, &c, &fname, p)
                     });
                     Ok(())
                 })
@@ -134,8 +136,16 @@ fn allow(manifest: &Manifest, contract: &str, version: &str, import: &str) -> Re
     ))
 }
 
+/// A call from a plugin copy to the provider of a contract.
+///
+/// A call from a region copy to a provider that is not at region scope is a
+/// queued call: it counts as one round, and the time that the provider
+/// takes does not count towards the caller's deadline
+/// ([ADR 0068](../../../docs/adr/0068-queued-calls-run-in-the-documented-order.md)).
 fn call(
     reg: &Registry,
+    worlds: &Worlds,
+    cx: &mut wasmtime::StoreContextMut<'_, Ctx>,
     contract: &str,
     function: &str,
     params: &[Val],
@@ -145,9 +155,36 @@ fn call(
         .map(to_value)
         .collect::<Result<Vec<_>, _>>()
         .map_err(ContractError::BadCall)?;
-    reg.dynamic(contract)
-        .ok_or_else(|| ContractError::Unavailable(contract.to_owned()))?
-        .call(function, args)
+    host_api::outside_region(worlds, &cx.data().caller, &args)?;
+    let provider = reg
+        .dynamic(contract)
+        .ok_or_else(|| ContractError::Unavailable(contract.to_owned()))?;
+    let queued = cx.data().caller.region != 0 && !provider.at_region_scope();
+    if !queued {
+        return provider.call(function, args);
+    }
+    let data = cx.data_mut();
+    data.queued += 1;
+    if data.queued > data.max_rounds {
+        tracing::warn!(
+            plugin = %data.caller.plugin,
+            "a call made more than {} queued calls (`tick.max-call-rounds`); the rest return an error",
+            data.max_rounds
+        );
+        return Err(ContractError::Failed(format!(
+            "call-rounds: more than {} queued calls in one call",
+            data.max_rounds
+        )));
+    }
+    let before = data.ticks.load(Ordering::Relaxed);
+    let result = provider.call(function, args);
+    let data = cx.data_mut();
+    let now = data.ticks.load(Ordering::Relaxed);
+    // The caller was suspended while the provider ran.
+    data.deadline_at += now.saturating_sub(before);
+    let left = data.deadline_at.saturating_sub(now).max(1);
+    cx.set_epoch_deadline(left);
+    result
 }
 
 fn log(plugin: &str, params: &[Val], results: &mut [Val]) {

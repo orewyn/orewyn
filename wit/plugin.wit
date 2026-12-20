@@ -49,12 +49,15 @@ interface types {
     raise(raise-event),
   }
 
-  /// What a copy learns once, when it starts. `scope` is `instance` or
-  /// `world`. At instance scope `world-name` is empty and `world-handle` is not valid.
+  /// What a copy learns once, when it starts. `scope` is `instance`, `world`
+  /// or `region`. At instance scope `world-name` is empty and `world-handle`
+  /// is not valid. `region-key` is the key of the region of a region copy,
+  /// and 0 at the other scopes. A copy that starts after a trap gets it again.
   record scope-context {
     scope: string,
     world-name: string,
     world-handle: world-handle,
+    region-key: u64,
   }
 
   /// A world event: `loam:world/player-entered` or `loam:world/player-left`.
@@ -71,6 +74,8 @@ interface types {
   /// A message from another copy of the same plugin.
   record message {
     from-world: string,
+    /// The region key of the sending copy; 0 below region scope.
+    from-region: u64,
     seq: u64,
     payload: list<u8>,
   }
@@ -198,7 +203,7 @@ interface types {
     apply: option<apply-request>,
     /// The world events of the worlds the copy sees, in order.
     events: list<world-event>,
-    /// Bus messages sent in the last tick, sorted by source world, then sequence.
+    /// Bus messages sent in the last tick, sorted by source world, source region, then sequence.
     messages: list<message>,
   }
 
@@ -259,6 +264,20 @@ world world-plugin {
   import host:worlds/manage@0.3.0;
   import host:players/message@0.3.0;
   import host:bus/send@0.3.0;
+}
+
+/// A region-scope plugin that keeps state across merges and splits of
+/// regions. A plugin that does not export the hooks loses the in-memory
+/// state of a copy that is dropped.
+world region-plugin {
+  include world-plugin;
+  export host:scope/region-hooks@0.1.0;
+}
+
+/// A region-scope plugin that calls an instance-scope contract: a queued call.
+world region-caller {
+  include world-plugin;
+  import test:greeter/api@1.0.0;
 }
 
 world world-api-provider {

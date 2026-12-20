@@ -108,6 +108,7 @@ pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
             .iter()
             .map(|m| wit::Message {
                 from_world: m.from.clone(),
+                from_region: m.from_region.map_or(0, |r| r.0),
                 seq: m.seq,
                 payload: m.payload.clone(),
             })
@@ -125,6 +126,7 @@ pub fn context_to_wit(c: &ScopeContext) -> wit::ScopeContext {
             slot: c.handle.slot,
             generation: c.handle.generation,
         },
+        region_key: c.region.map_or(0, |r| r.0),
     }
 }
 

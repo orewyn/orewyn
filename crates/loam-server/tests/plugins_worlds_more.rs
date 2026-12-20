@@ -131,11 +131,11 @@ async fn scope_refusals_name_the_plugin_and_the_reason() {
         "{undeclared}"
     );
     let region = refusal(
-        &ext(&["region"], ""),
+        &ext(&["world"], ""),
         &[("test:world-counter", "scope = \"region\"")],
     )
     .await;
-    assert!(region.contains("0.0.6"), "{region}");
+    assert!(region.contains("declares only: world"), "{region}");
     let ping = "[events.\"loam:status/ping\"]\nsets = [\"motd\"]";
     let status = refusal(
         &ext(&["world"], ping),

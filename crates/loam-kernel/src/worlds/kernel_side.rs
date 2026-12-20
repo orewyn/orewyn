@@ -10,7 +10,14 @@ impl Worlds {
             return (Vec::new(), Vec::new());
         };
         q.this_tick.clear();
-        (std::mem::take(&mut q.ops), std::mem::take(&mut q.bus))
+        q.op_seq.clear();
+        // By sender, then in the order that sender asked, whatever thread ran first.
+        let mut ops = std::mem::take(&mut q.ops);
+        ops.sort_by(|a, b| a.0.cmp(&b.0));
+        (
+            ops.into_iter().map(|(_, op)| op).collect(),
+            std::mem::take(&mut q.bus),
+        )
     }
 
     pub(crate) fn add_world(&self, id: &str, spawn: (f64, f64, f64), persistent: bool) {
@@ -64,6 +71,13 @@ impl Worlds {
         }
     }
 
+    /// Replaces the region of each player.
+    pub(crate) fn set_regions(&self, regions: std::collections::BTreeMap<EntityId, (String, u64)>) {
+        if let Ok(mut d) = self.dir.write() {
+            d.player_region = regions;
+        }
+    }
+
     pub(crate) fn players_in(&self, world: &str) -> Vec<EntityId> {
         self.dir
             .read()
@@ -82,7 +96,16 @@ impl Worlds {
 /// world, then the sender's sequence number. The order does not depend on
 /// the order in which the copies ran.
 pub(crate) fn sort_bus(bus: &mut [Sent]) {
-    bus.sort_by(|a, b| (&a.plugin, &a.to, &a.from, a.seq).cmp(&(&b.plugin, &b.to, &b.from, b.seq)));
+    bus.sort_by(|a, b| {
+        (&a.plugin, &a.to, a.to_region, &a.from, a.from_region, a.seq).cmp(&(
+            &b.plugin,
+            &b.to,
+            b.to_region,
+            &b.from,
+            b.from_region,
+            b.seq,
+        ))
+    });
 }
 
 #[cfg(test)]
@@ -95,7 +118,9 @@ mod tests {
         Sent {
             plugin: "a:p".to_owned(),
             from: from.to_owned(),
+            from_region: 0,
             to: "x:dest".to_owned(),
+            to_region: 0,
             seq,
             payload: Vec::new(),
         }

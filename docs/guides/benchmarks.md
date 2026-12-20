@@ -50,3 +50,16 @@ assert_eq!(seen.reached_play, 64);
 ```
 
 `Observed` has what the players saw: how many reached play, were disconnected and why, status answers, decode failures and the slip. `Swarm::new().verify_codecs(true).run_with(addr, &scenario, &behaviours, size)` also checks every packet. Tests with one client keep `TestClient`.
+
+## Region scenarios (0.0.6)
+
+The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: the player at index `i` walks around `x = i * spread` blocks, so with a spread of 1000 each player is in a region of its own, and with 700 neighbours' regions keep merging and splitting. A scenario sets `instance.extra` for tables such as `[tick] workers = 4`.
+
+| Scenario | Stressor |
+|---|---|
+| `core:regions-w1`, `-w2`, `-w4`, `-w8` | Regions of one busy plugin ticked on N workers: the speed-up is the ratio of the unit costs. |
+| `core:region-overhead-instance`, `-region` | One region: the same plugin at instance and at region scope. |
+| `core:region-map-clustered`, `-spread` | The cost of the region map as players grow. |
+| `core:region-merge-split` | Constant merging and splitting. |
+| `core:region-calls` | Calls from region copies to an instance provider. |
+

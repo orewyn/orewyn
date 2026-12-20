@@ -29,6 +29,8 @@ pub struct WorldRow {
 struct Directory {
     worlds: BTreeMap<String, WorldRow>,
     player_world: BTreeMap<EntityId, String>,
+    /// The region of each player, as of the start of this tick.
+    player_region: BTreeMap<EntityId, (String, u64)>,
 }
 
 /// A change that a plugin asked for. The kernel applies them after the
@@ -63,6 +65,19 @@ pub enum Op {
     },
 }
 
+/// The copy that makes a request: its plugin, world and region. Requests
+/// from different copies are put in the order of their senders, so the
+/// order does not depend on which thread ran first.
+#[derive(Debug, Clone, Copy)]
+pub struct Sender<'a> {
+    /// The plugin.
+    pub plugin: &'a str,
+    /// The world of the copy; `None` at instance scope.
+    pub world: Option<&'a str>,
+    /// The region key of the copy; 0 below region scope.
+    pub region: u64,
+}
+
 /// A message on the bus, as the sender gave it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sent {
@@ -70,8 +85,12 @@ pub struct Sent {
     pub plugin: String,
     /// The world of the sending copy.
     pub from: String,
+    /// The region of the sending copy; 0 below region scope.
+    pub from_region: u64,
     /// The world of the receiving copy.
     pub to: String,
+    /// The region of the receiving copy; 0 below region scope.
+    pub to_region: u64,
     /// The sender's sequence number.
     pub seq: u64,
     /// The bytes.
@@ -80,11 +99,12 @@ pub struct Sent {
 
 #[derive(Debug, Default)]
 struct Queue {
-    ops: Vec<Op>,
+    ops: Vec<((String, String, u64, u64), Op)>,
+    op_seq: BTreeMap<(String, String, u64), u64>,
     pending: BTreeSet<String>,
     bus: Vec<Sent>,
-    seq: BTreeMap<(String, String), u64>,
-    this_tick: BTreeMap<(String, String), u32>,
+    seq: BTreeMap<(String, String, u64), u64>,
+    this_tick: BTreeMap<(String, String, u64), u32>,
 }
 
 /// Limits of the bus and of the world count.
@@ -159,6 +179,17 @@ impl Worlds {
     pub fn row_of(&self, handle: Handle) -> Option<(String, WorldRow)> {
         let id = self.handles.resolve_world(handle)?;
         self.row(&id).map(|r| (id, r))
+    }
+
+    /// The world and region key of the player that a handle names, as of
+    /// the start of this tick. `None` for a world handle, a stale handle,
+    /// or a player who is in no region.
+    #[must_use]
+    pub fn region_of(&self, handle: Handle) -> Option<(String, u64)> {
+        match self.handles.target(handle)? {
+            Target::Entity(e) => self.dir.read().ok()?.player_region.get(&e).cloned(),
+            Target::World(_) => None,
+        }
     }
 
     /// The world ID that a handle belongs to: a world handle's own world, or

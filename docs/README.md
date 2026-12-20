@@ -17,7 +17,7 @@ Design topics:
 - [edge.md](design/edge.md): edge, adapters, and the Java state machine
 - [protocol.md](design/protocol.md): primitive types, limits, schema and codegen
 - [plugins.md](design/plugins.md): plugins, contracts, hot reload, SDKs
-- [scopes.md](design/scopes.md): scopes, parallelism, regions
+- [scopes.md](design/scopes.md): scopes, parallelism, regions (built in 0.0.6)
 - [events.md](design/events.md): the event pipeline
 - [data-model.md](design/data-model.md): data model, data access, determinism
 - [worlds.md](design/worlds.md): world storage and sharding

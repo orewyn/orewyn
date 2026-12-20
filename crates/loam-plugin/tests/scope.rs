@@ -44,13 +44,38 @@ fn a_scope_the_manifest_does_not_declare_is_refused_with_the_declared_scopes() {
 }
 
 #[test]
-fn region_safe_includes_world_safe_and_region_scope_names_the_milestone() {
+fn region_safe_includes_world_safe_and_allows_region_scope() {
     let m = manifest("extension", "[scaling]\nsafe = [\"region\"]");
     assert!(check_scope(&m, Scope::World).is_ok());
+    assert!(check_scope(&m, Scope::Region).is_ok());
+}
+
+#[test]
+fn a_plugin_that_is_only_world_safe_is_refused_at_region_scope_with_a_reason() {
+    let m = manifest("extension", "[scaling]\nsafe = [\"world\"]");
+    let why = check_scope(&m, Scope::Region).unwrap_err();
     assert!(
-        check_scope(&m, Scope::Region)
+        why.contains("scope = \"region\"") && why.contains("declares only: world"),
+        "{why}"
+    );
+    let none = manifest("extension", "");
+    assert!(
+        check_scope(&none, Scope::Region)
             .unwrap_err()
-            .contains("0.0.6")
+            .contains("none")
+    );
+}
+
+#[test]
+fn region_scope_refuses_the_status_ping() {
+    let m = manifest(
+        "extension",
+        "[scaling]\nsafe = [\"region\"]\n[events.\"loam:status/ping\"]\nsets = [\"motd\"]",
+    );
+    let why = check_scope(&m, Scope::Region).unwrap_err();
+    assert!(
+        why.contains("loam:status/ping") && why.contains("region"),
+        "{why}"
     );
 }
 

@@ -110,6 +110,9 @@ pub struct InstanceSpec {
     pub inspector: bool,
     /// How many extra worlds, as a count of `size`.
     pub worlds: Option<Count>,
+    /// More TOML for the instance config, as whole tables such as `[tick]`
+    /// and `[regions]`. It comes after the worlds.
+    pub extra: Option<String>,
     /// The plugins.
     #[serde(default)]
     pub plugins: Vec<PluginSpec>,

@@ -5,9 +5,11 @@
 
 mod apply;
 mod call;
+pub(crate) mod components;
 mod decide;
 mod defaults;
 mod done;
+pub(crate) mod jobs;
 mod react;
 
 use loam_plugin::EventDef;

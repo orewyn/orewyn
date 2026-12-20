@@ -3,7 +3,8 @@
 use loam_model::{EdgeEvent, Input};
 
 use crate::players::{
-    CONNECTION, CONNECTION_SIZE, PROFILE, PROFILE_SIZE, connection_row, profile_row,
+    CONNECTION, CONNECTION_SIZE, POSITION, POSITION_SIZE, PROFILE, PROFILE_SIZE, connection_row,
+    profile_row,
 };
 use crate::tick::State;
 
@@ -14,6 +15,7 @@ impl State {
             (PROFILE, PROFILE_SIZE),
             (CONNECTION, CONNECTION_SIZE),
             (crate::players::WORLD, 8),
+            (POSITION, POSITION_SIZE),
         ] {
             if let Err(e) = self.store.define(name, size) {
                 tracing::error!("cannot define {name}: {e}");
@@ -51,6 +53,7 @@ impl State {
                         self.leave(old);
                         self.clients.remove(&old);
                         self.handles.release(old);
+                        self.parts.forget(old);
                         self.store.despawn(old);
                     }
                     let entity = self.store.spawn();
@@ -62,6 +65,7 @@ impl State {
                     self.clients.insert(entity, commands);
                     self.reserved.remove(&profile.uuid);
                     self.enter_default(entity);
+                    self.place_at_spawn(entity);
                     let player = self.handles.ensure(entity);
                     self.pending_joins
                         .push(crate::events::wire::JoinInfo { player, profile });
@@ -73,6 +77,7 @@ impl State {
                         self.leave(entity);
                         self.clients.remove(&entity);
                         self.handles.release(entity);
+                        self.parts.forget(entity);
                         self.store.despawn(entity);
                     }
                 }

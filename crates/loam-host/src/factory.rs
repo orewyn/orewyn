@@ -7,6 +7,7 @@ use loam_kernel::{CopyFactory, PluginInstance, PluginSlot, ScopeContext, WorldPl
 
 use crate::cell::{Cell, Routes, WasmPlugin};
 use crate::copy::Shared;
+use crate::routed::route_key;
 
 /// A plugin that started: one slot, or the maker of its world copies.
 pub enum Started {
@@ -20,6 +21,8 @@ pub struct WasmFactory {
     pub shared: Arc<Shared>,
     /// Where the copies register for contract routing.
     pub routes: Arc<Routes>,
+    /// Whether the plugin exports the merge and split hooks.
+    pub hooks: bool,
 }
 
 impl CopyFactory for WasmFactory {
@@ -30,13 +33,15 @@ impl CopyFactory for WasmFactory {
             Arc::clone(&traps),
             context.clone(),
         )?));
+        let key = route_key(&context.world, context.region.map_or(0, |r| r.0));
         if let Ok(mut m) = self.routes.0.write() {
-            m.insert(context.world.clone(), Arc::clone(&cell));
+            m.insert(key.clone(), Arc::clone(&cell));
         }
         Ok(Box::new(WasmPlugin {
             cell,
             traps,
-            route: Some((Arc::clone(&self.routes), context.world.clone())),
+            route: Some((Arc::clone(&self.routes), key)),
+            hooks: self.hooks,
         }))
     }
 }

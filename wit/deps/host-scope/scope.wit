@@ -1,0 +1,23 @@
+package host:scope@0.1.0;
+
+/// The hooks that the host calls on a region-scope plugin when regions merge
+/// and split. A plugin exports them to keep the in-memory state of its
+/// copies. The bytes are the plugin's own serialisation
+/// ([ADR 0069](../../../docs/adr/0069-merge-and-split-hooks.md)).
+///
+/// loam:contract host
+interface region-hooks {
+  /// B merges into A: called on the copy of B, which then ends.
+  merge-out: func() -> result<list<u8>, string>;
+
+  /// B merged into A: called on the copy of A, with the bytes of B's `merge-out`.
+  merge-in: func(source: u64, state: list<u8>) -> result<_, string>;
+
+  /// A splits into A and C: called on the copy of A, which returns what C
+  /// needs. `sections` lists the sections that go to C, 8 bytes each: x then
+  /// z as little-endian s32. A section is 8 × 8 chunks.
+  split-out: func(target: u64, sections: list<u8>) -> result<list<u8>, string>;
+
+  /// A split into A and C: called on the new copy of C, with the bytes of A's `split-out`.
+  split-in: func(source: u64, state: list<u8>) -> result<_, string>;
+}

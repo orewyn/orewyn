@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use loam_model::PlayerCommand;
+use loam_model::{PlayerCommand, PlayerMoved};
 use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
 use loam_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
@@ -65,11 +65,29 @@ pub(crate) async fn run(
             packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
                 match packet {
                     Ok(Serverbound::KeepAlive(k)) if pending.is_some_and(|(id, _)| id == k.id) => pending = None,
+                    Ok(Serverbound::MovePlayerPos(p)) => moved(ctx, profile, Some([p.x, p.y, p.z]), None),
+                    Ok(Serverbound::MovePlayerPosRot(p)) => {
+                        moved(ctx, profile, Some([p.x, p.y, p.z]), Some([p.y_rot, p.x_rot]));
+                    }
+                    Ok(Serverbound::MovePlayerRot(p)) => moved(ctx, profile, None, Some([p.y_rot, p.x_rot])),
                     Ok(p) => tracing::trace!(packet = p.name(), "play packet"),
                     Err(e) => return Err(e),
                 }
             }
         }
+    }
+}
+
+/// Tells the kernel where the client says it is. `ponytail:` the position is
+/// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
+fn moved(
+    ctx: &EdgeContext,
+    profile: &Profile,
+    position: Option<[f64; 3]>,
+    rotation: Option<[f32; 2]>,
+) {
+    if let Some(m) = PlayerMoved::new(profile.id, position, rotation) {
+        ctx.link.moved(m);
     }
 }
 

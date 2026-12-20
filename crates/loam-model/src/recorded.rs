@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::link::EdgeLink;
 use crate::login::{LoginDecision, LoginRequest};
+use crate::moved::PlayerMoved;
 use crate::profile::{ConnectionInfo, PlayerProfile};
 use crate::status::{StatusDecision, StatusRequest};
 use crate::world::PlayerCommand;
@@ -27,6 +28,8 @@ pub enum Input {
         /// Who.
         uuid: Uuid,
     },
+    /// A player moved: the last position of the tick.
+    Moved(PlayerMoved),
     /// A login waited for decisions.
     Login(LoginRequest),
     /// A status request waited for decisions.
@@ -60,6 +63,10 @@ impl EdgeLink {
             } => Fed::Commands(self.joined(profile, connection)),
             Input::Left { uuid } => {
                 self.left(uuid);
+                Fed::Nothing
+            }
+            Input::Moved(moved) => {
+                self.moved(moved);
                 Fed::Nothing
             }
             Input::Login(request) => self.feed_login(request),

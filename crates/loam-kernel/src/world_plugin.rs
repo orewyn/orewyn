@@ -1,6 +1,6 @@
 //! A plugin at world scope, before it has any copy.
 
-use loam_plugin::WorldSelect;
+use loam_plugin::{Scope, WorldSelect};
 
 use crate::plugin::CopyFactory;
 
@@ -14,6 +14,8 @@ pub struct WorldPlugin {
     pub factory: Box<dyn CopyFactory>,
     /// Whether the plugin still runs.
     pub(crate) on: bool,
+    /// World scope (one copy for each world) or region scope (one for each region).
+    pub scope: Scope,
 }
 
 impl WorldPlugin {
@@ -29,6 +31,15 @@ impl WorldPlugin {
             select,
             factory,
             on: true,
+            scope: Scope::World,
         }
+    }
+
+    /// Makes the plugin a region-scope one: a copy for each region of each
+    /// world where it is enabled.
+    #[must_use]
+    pub const fn at_region(mut self) -> Self {
+        self.scope = Scope::Region;
+        self
     }
 }

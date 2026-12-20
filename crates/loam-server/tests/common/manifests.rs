@@ -49,3 +49,23 @@ pub fn world(id: &str, kind: &str, safe: &[&str], extra: &str) -> String {
         perms.join(", ")
     )
 }
+
+/// A manifest for a region test plugin (`test:region-<name>`): it is
+/// region-safe, reads the profile of its players and may message them.
+/// `extra` is more TOML, for example `[events...]` or `[queries...]`.
+pub fn region(name: &str, safe: &[&str], extra: &str) -> String {
+    let safe: Vec<String> = safe.iter().map(|s| format!("\"{s}\"")).collect();
+    let queries = if name == "visits" {
+        "[components.\"test:region-visits\"]\nsize = 4\n\
+         [queries.fresh]\nread = [\"host:player/profile\"]\nwithout = [\"test:region-visits\"]\nwrite = [\"test:region-visits\"]\n\
+         [queries.players]\nread = [\"host:player/profile\", \"test:region-visits\"]\nwrite = [\"test:region-visits\"]\n"
+    } else {
+        "[queries.players]\nread = [\"host:player/profile\"]\n"
+    };
+    format!(
+        "id = \"test:region-{name}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+         [scaling]\nsafe = [{}]\n[permissions]\nrequest = [\"host:log/write\", \"host:players/read\", \
+         \"host:players/message\", \"host:bus/send\"]\n{queries}{extra}\n",
+        safe.join(", ")
+    )
+}

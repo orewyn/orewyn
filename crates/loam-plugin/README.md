@@ -11,3 +11,5 @@ Must not depend on: `loam-protocol`, Wasmtime.
 Since 0.0.3: `Scope`, `ScopeSettings`, `WorldSelect`, `check_scope` and the world pattern rules, and the events `loam:world/player-entered` and `loam:world/player-left`.
 
 Since 0.0.4: `Band`, the sidecar event definitions (`EventDef`, `parse_sidecar`, `host_events`), `EventSub` with decision kinds, `[events.defines]` for plugin-defined events, and `conflict_report` (`Report`, `Problem`). `field_conflicts` no longer checks events; the report does.
+
+Since 0.0.6: region scope is allowed when the manifest declares `region`; a plugin at a scope below instance may not subscribe to an event without a world; the host component `host:player/position`.

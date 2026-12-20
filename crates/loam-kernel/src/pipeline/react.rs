@@ -2,6 +2,7 @@
 
 use loam_plugin::EventDef;
 
+use super::jobs::Job;
 use crate::events::chain::Raise;
 use crate::events::resolve::Resolution;
 use crate::events::state::Core;
@@ -11,17 +12,14 @@ use crate::tick::State;
 
 impl State {
     pub(crate) fn react(&mut self, def: &EventDef, items: &[(&Core, &Resolution)]) -> Vec<Raise> {
-        let mut raised = Vec::new();
-        for i in 0..self.slots.len() {
-            let Some(slot) = self.slots.get(i) else {
-                continue;
-            };
+        let mut jobs = Vec::new();
+        for (i, slot) in self.slots.iter().enumerate() {
             if !slot.on || !slot.reacts(def) {
                 continue;
             }
             let mine: Vec<&(&Core, &Resolution)> = items
                 .iter()
-                .filter(|(c, _)| slot.sees_event(def, &c.world))
+                .filter(|(c, _)| slot.sees_event(def, c))
                 .collect();
             if mine.is_empty() {
                 continue;
@@ -44,10 +42,16 @@ impl State {
                     fields: r.fields.clone(),
                 })
                 .collect();
-            let result = self.call_with(i, |input| {
-                input.events = events;
-                input.react = reactions;
+            jobs.push(Job {
+                slot: i,
+                fill: Box::new(move |input| {
+                    input.events = events;
+                    input.react = reactions;
+                }),
             });
+        }
+        let mut raised = Vec::new();
+        for (i, result) in self.run_jobs(jobs) {
             if let Ok(out) = result {
                 raised.extend(self.accept(i, out));
             }

@@ -17,6 +17,14 @@ use loam_kernel::{
 use loam_model::{PlayerCommand, WorldInfo, WorldSet};
 use loam_plugin::WorldSelect;
 
+fn by(world: Option<&str>) -> loam_kernel::Sender<'_> {
+    loam_kernel::Sender {
+        plugin: "t:p",
+        world,
+        region: 0,
+    }
+}
+
 fn set(max: usize) -> WorldSet {
     let w = |id: &str, y: f64| WorldInfo {
         id: id.to_owned(),
@@ -91,7 +99,7 @@ async fn each_copy_gets_the_events_of_its_world_only() {
     }
     let arena = r.worlds.row("t:arena").unwrap().handle;
     let player = events.lock().unwrap()[0].1.player;
-    r.worlds.move_player(player, arena).unwrap();
+    r.worlds.move_player(&by(None), player, arena).unwrap();
     until(|| events.lock().unwrap().len() == 3).await;
     let seen = events.lock().unwrap().clone();
     // `left` in the old world, then `entered` in the new one, each only in the copy of its world.
@@ -127,23 +135,26 @@ async fn unloading_a_world_moves_its_players_to_the_default_world_and_ends_its_c
         &events,
     );
     let r = running(8, vec![rec]);
-    let temp = r.worlds.create("t:temp-1", (1.0, 2.0, 3.0)).unwrap();
+    let temp = r
+        .worlds
+        .create(&by(None), "t:temp-1", (1.0, 2.0, 3.0))
+        .unwrap();
     until(|| r.worlds.row("t:temp-1").is_some()).await;
     let (_uuid, mut rx) = join_rx(&r.link, "Ann");
     until(|| !events.lock().unwrap().is_empty()).await;
     let player = events.lock().unwrap()[0].1.player;
-    r.worlds.move_player(player, temp).unwrap();
+    r.worlds.move_player(&by(None), player, temp).unwrap();
     until(|| r.worlds.row("t:temp-1").is_some_and(|w| w.players == 1)).await;
     assert!(
         matches!(rx.recv().await, Some(PlayerCommand::Respawn(w)) if w.id == "t:temp-1" && w.spawn == (1.0, 2.0, 3.0))
     );
-    r.worlds.unload(temp).unwrap();
+    r.worlds.unload(&by(None), temp).unwrap();
     until(|| r.worlds.row("t:temp-1").is_none()).await;
     assert!(matches!(rx.recv().await, Some(PlayerCommand::Respawn(w)) if w.id == "t:lobby"));
     assert_eq!(r.worlds.row("t:lobby").unwrap().players, 1);
     assert!(
         r.worlds
-            .unload(r.worlds.row("t:lobby").unwrap().handle)
+            .unload(&by(None), r.worlds.row("t:lobby").unwrap().handle)
             .is_err(),
         "a persistent world cannot unload"
     );
@@ -153,22 +164,25 @@ async fn unloading_a_world_moves_its_players_to_the_default_world_and_ends_its_c
 #[tokio::test]
 async fn worlds_max_bounds_temporary_worlds_and_ids_are_checked() {
     let r = running(3, Vec::new());
-    assert!(r.worlds.create("t:one", (0.0, 0.0, 0.0)).is_ok());
-    let over = r.worlds.create("t:two", (0.0, 0.0, 0.0)).unwrap_err();
+    assert!(r.worlds.create(&by(None), "t:one", (0.0, 0.0, 0.0)).is_ok());
+    let over = r
+        .worlds
+        .create(&by(None), "t:two", (0.0, 0.0, 0.0))
+        .unwrap_err();
     assert!(over.contains("worlds.max"), "{over}");
     until(|| r.worlds.row("t:one").is_some()).await;
     assert!(
         r.worlds
-            .create("t:one", (0.0, 0.0, 0.0))
+            .create(&by(None), "t:one", (0.0, 0.0, 0.0))
             .unwrap_err()
             .contains("exists")
     );
     assert!(
         r.worlds
-            .create("minecraft:the_end", (0.0, 0.0, 0.0))
+            .create(&by(None), "minecraft:the_end", (0.0, 0.0, 0.0))
             .is_err()
     );
-    assert!(r.worlds.create("nope", (0.0, 0.0, 0.0)).is_err());
+    assert!(r.worlds.create(&by(None), "nope", (0.0, 0.0, 0.0)).is_err());
     r.kernel.shutdown();
 }
 
@@ -180,27 +194,27 @@ async fn bus_limits_and_scope_are_enforced_at_send() {
     let from = Some("t:lobby");
     assert!(
         r.worlds
-            .bus_send("t:p", from, arena, &big)
+            .bus_send(&by(from), arena, &big)
             .unwrap_err()
             .contains("over the limit")
     );
     assert!(
         r.worlds
-            .bus_send("t:p", from, arena, &big[..64 * 1024])
+            .bus_send(&by(from), arena, &big[..64 * 1024])
             .is_ok()
     );
     assert!(
         r.worlds
-            .bus_send("t:p", None, arena, b"x")
+            .bus_send(&by(None), arena, b"x")
             .unwrap_err()
             .contains("world scope")
     );
     let lobby = r.worlds.row("t:lobby").unwrap().handle;
-    let player = r.worlds.bus_send("t:p", from, lobby, b"x");
+    let player = r.worlds.bus_send(&by(from), lobby, b"x");
     assert!(player.is_ok());
     // One copy may send 1,024 messages in a tick; the next is refused. A tick can turn
     // while this loop runs, so look for any refusal in a long run.
-    let refused = (0..4000).find_map(|_| r.worlds.bus_send("t:p", from, arena, b"x").err());
+    let refused = (0..4000).find_map(|_| r.worlds.bus_send(&by(from), arena, b"x").err());
     assert!(refused.is_some_and(|e| e.contains("messages in one tick")));
     r.kernel.shutdown();
 }
@@ -231,7 +245,6 @@ async fn traps_count_across_the_copies_of_one_plugin_and_disable_it_everywhere()
     let stats = r.kernel.stats();
     until(|| !stats.disabled_plugins().is_empty()).await;
     let off = stats.disabled_plugins();
-    assert_eq!(off.len(), 1, "{off:?}");
-    assert_eq!(off[0].0, "t:flaky");
+    assert!(off.len() == 1 && off[0].0 == "t:flaky", "{off:?}");
     r.kernel.shutdown();
 }

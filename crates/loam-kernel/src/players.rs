@@ -8,10 +8,14 @@ pub const PROFILE: &str = "host:player/profile";
 pub const CONNECTION: &str = "host:player/connection";
 /// The world component: the handle of the world that the player is in.
 pub const WORLD: &str = "host:player/world";
+/// The position component: world handle, x, y, z, yaw and pitch (40 bytes).
+pub const POSITION: &str = "host:player/position";
 /// Bytes in a profile row.
 pub const PROFILE_SIZE: usize = 32;
 /// Bytes in a connection row.
 pub const CONNECTION_SIZE: usize = 80;
+/// Bytes in a position row.
+pub const POSITION_SIZE: usize = 40;
 /// The longest host name that a connection row keeps.
 const HOST_BYTES: usize = 64;
 

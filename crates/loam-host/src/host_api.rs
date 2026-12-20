@@ -3,7 +3,7 @@
 //! each call knows which copy made it.
 
 use loam_contracts::{ContractError, Handle, Value};
-use loam_kernel::Worlds;
+use loam_kernel::{Sender, Worlds};
 use loam_model::Text;
 
 use crate::ctx::Caller;
@@ -59,6 +59,12 @@ pub fn call(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
+    let by = Sender {
+        plugin: &caller.plugin,
+        world: caller.world.as_deref(),
+        region: caller.region,
+    };
+    outside_region(worlds, caller, args)?;
     match (contract, function, args) {
         ("host:worlds/read", "all", []) => Ok(Value::Str(worlds.list().join("\n"))),
         ("host:worlds/read", "lookup", [Value::Str(id)]) => worlds
@@ -71,27 +77,52 @@ pub fn call(
                 .row(worlds.default_world())
                 .map_or((0.5, 64.0, 0.5), |r| r.spawn);
             worlds
-                .create(id, parse_spawn(spawn, default)?)
+                .create(&by, id, parse_spawn(spawn, default)?)
                 .map(Value::Handle)
                 .map_err(failed)
         }
         ("host:worlds/manage", "unload", [Value::Handle(w)]) => {
-            worlds.unload(*w).map(|()| Value::Unit).map_err(failed)
+            worlds.unload(&by, *w).map(|()| Value::Unit).map_err(failed)
         }
         ("host:worlds/manage", "move-player", [Value::Handle(p), Value::Handle(w)]) => worlds
-            .move_player(*p, *w)
+            .move_player(&by, *p, *w)
             .map(|()| Value::Unit)
             .map_err(failed),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
-            .message(*p, Text::plain(text.clone()))
+            .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)
             .map_err(failed),
         ("host:bus/send", "send", [Value::Handle(to), Value::Bytes(payload)]) => worlds
-            .bus_send(&caller.plugin, caller.world.as_deref(), *to, payload)
+            .bus_send(&by, *to, payload)
+            .map(|()| Value::Unit)
+            .map_err(failed),
+        ("host:bus/send", "send-region", [Value::U64(to), Value::Bytes(payload)]) => worlds
+            .bus_send_region(&by, *to, payload)
             .map(|()| Value::Unit)
             .map_err(failed),
         (_, f, _) => Err(bad(f)),
     }
+}
+
+/// A region copy cannot reach a player of another region: the handle in
+/// any argument must belong to its own region.
+pub(crate) fn outside_region(
+    worlds: &Worlds,
+    caller: &Caller,
+    args: &[Value],
+) -> Result<(), ContractError> {
+    if caller.region == 0 {
+        return Ok(());
+    }
+    let own = (caller.world.clone().unwrap_or_default(), caller.region);
+    for a in args {
+        if let Value::Handle(h) = a
+            && worlds.region_of(*h).is_some_and(|r| r != own)
+        {
+            return Err(failed("outside-region"));
+        }
+    }
+    Ok(())
 }
 
 fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {

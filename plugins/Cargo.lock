@@ -138,6 +138,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-test-region-caller"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-region-hooks"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-regions"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
 name = "loam-test-unroutable"
 version = "0.0.2"
 dependencies = [

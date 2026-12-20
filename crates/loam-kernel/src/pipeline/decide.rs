@@ -1,8 +1,11 @@
 //! Deciding: read-only calls with the batch, one call for each subscribed copy.
 
+use std::collections::BTreeMap;
+
 use loam_plugin::{DecisionKind, EventDef, PluginId};
 
 use super::call::log_line;
+use super::jobs::Job;
 use crate::events::Origin;
 use crate::events::chain::{Decide, Fault, FaultKind};
 use crate::events::ingest;
@@ -26,25 +29,23 @@ impl State {
             per_item: vec![Vec::new(); items.len()],
             faults: Vec::new(),
         };
-        for i in 0..self.slots.len() {
-            let Some(slot) = self.slots.get(i) else {
-                continue;
-            };
+        // What each calling slot gets: its batch, and what to do with its answer.
+        let mut plans: BTreeMap<usize, Plan> = BTreeMap::new();
+        let mut jobs = Vec::new();
+        for (i, slot) in self.slots.iter().enumerate() {
             if !slot.on || !slot.decides(def) {
                 continue;
             }
             let seen: Vec<usize> = items
                 .iter()
                 .enumerate()
-                .filter(|(_, c)| slot.sees_event(def, &c.world))
+                .filter(|(_, c)| slot.sees_event(def, c))
                 .map(|(k, _)| k)
                 .collect();
             if seen.is_empty() {
                 continue;
             }
             let declared = slot.declared_kinds(def);
-            let origin = self.origin(slot);
-            let fields: Vec<String> = declared.keys().cloned().collect();
             let batch = Batch {
                 event: def.id.clone(),
                 items: seen
@@ -53,12 +54,30 @@ impl State {
                     .map(|c| item(c))
                     .collect(),
             };
-            let result = self.call_with(i, |input| input.decide = vec![batch]);
+            plans.insert(
+                i,
+                Plan {
+                    origin: self.origin(slot),
+                    fields: declared.keys().cloned().collect(),
+                    declared,
+                    seen,
+                    plugin: slot.manifest.id.clone(),
+                },
+            );
+            jobs.push(Job {
+                slot: i,
+                fill: Box::new(move |input| input.decide = vec![batch]),
+            });
+        }
+        for (i, result) in self.run_jobs(jobs) {
+            let Some(plan) = plans.remove(&i) else {
+                continue;
+            };
             let fault = |kind| Fault {
-                origin: origin.clone(),
+                origin: plan.origin.clone(),
                 kind,
-                fields: fields.clone(),
-                items: seen.clone(),
+                fields: plan.fields.clone(),
+                items: plan.seen.clone(),
             };
             match result {
                 Err(PluginFault::Trap(_) | PluginFault::Failed(_)) => {
@@ -68,15 +87,12 @@ impl State {
                     if o.overran {
                         out.faults.push(fault(FaultKind::Overran));
                     }
-                    let Some(plugin) = self.slots.get(i).map(|s| s.manifest.id.clone()) else {
-                        continue;
-                    };
                     let mut sink = Sink {
                         def,
-                        declared: &declared,
-                        origin: &origin,
-                        seen: &seen,
-                        plugin: &plugin,
+                        declared: &plan.declared,
+                        origin: &plan.origin,
+                        seen: &plan.seen,
+                        plugin: &plan.plugin,
                     };
                     sink.take(o, &mut out);
                 }
@@ -84,6 +100,15 @@ impl State {
         }
         out
     }
+}
+
+/// What the kernel keeps of a decide call until the answer comes back.
+struct Plan {
+    origin: Origin,
+    fields: Vec<String>,
+    declared: BTreeMap<String, Vec<DecisionKind>>,
+    seen: Vec<usize>,
+    plugin: PluginId,
 }
 
 /// Where the decisions of one plugin go: the event, the kinds it declared and the items it saw.

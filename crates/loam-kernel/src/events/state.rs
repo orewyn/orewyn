@@ -36,6 +36,8 @@ pub struct Core {
     pub event: String,
     /// The world, or empty.
     pub world: String,
+    /// The region of the world that the event belongs to, if it belongs to one.
+    pub region: Option<loam_model::RegionKey>,
     /// The event that applied and raised this one.
     pub parent: Option<u64>,
     /// 1 for an event with no parent.

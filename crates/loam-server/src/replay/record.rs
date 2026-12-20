@@ -15,12 +15,18 @@ use loam_model::hash_bytes;
 pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
     let mut plugins = config.plugins.clone();
     plugins.dir = std::path::PathBuf::new();
+    // The worker count does not change any output, so it is not part of the digest.
+    let regions = loam_config::RegionSettings {
+        workers: 0,
+        ..config.regions
+    };
     let parts = [
         ("max-players", format!("{:?}", config.max_players)),
         ("worlds", format!("{:?}", config.worlds)),
         ("plugins", format!("{plugins:?}")),
         ("plugin-limits", format!("{:?}", config.plugin_limits)),
         ("events", format!("{:?}", config.events)),
+        ("regions", format!("{regions:?}")),
     ];
     parts
         .into_iter()

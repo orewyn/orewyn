@@ -58,6 +58,11 @@ pub enum Step {
         every: Option<u32>,
         /// Last tick of the cycle to move on.
         until: Option<u32>,
+        /// Blocks between the homes of neighbouring players. The player at
+        /// index `i` walks around `x = i * spread`; 0 (the default) keeps
+        /// every player near the origin. With 600 or more, each player is
+        /// in a region of its own.
+        spread: Option<u32>,
     },
     /// Start the steps again, `at` ticks after this cycle began.
     Repeat {

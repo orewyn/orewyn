@@ -52,13 +52,17 @@ async fn an_unchanged_column_is_not_sent_again() {
     });
     let run = start(vec![p], 3);
     join(&run.link, "Alex");
-    until(|| calls.lock().unwrap().len() >= 6).await;
+    until(|| calls.lock().unwrap().len() >= 10).await;
     run.kernel.shutdown();
     let calls = calls.lock().unwrap();
-    // Sent when the player arrived, then not again while nothing changed.
+    // Sent while the player arrives (the player, then its region, then its world: at
+    // most one send for each tick of that), then not again while nothing changes.
     let sent = calls.iter().filter(|(h, c)| *h || *c).count();
-    assert!(sent <= 2, "{calls:?}");
-    assert!(calls.last().is_some_and(|c| *c == (false, false)));
+    assert!(sent <= 4, "{calls:?}");
+    assert!(
+        calls.iter().rev().take(4).all(|c| *c == (false, false)),
+        "{calls:?}"
+    );
 }
 
 #[tokio::test]

@@ -5,3 +5,5 @@ The benchmark tool of Loam: a swarm of simulated players drives a real instance 
 - Scenarios (`bench/scenarios/`), behaviours (`bench/behaviours/`) and the expected growth classes (`bench/curves.toml`) are committed data files.
 - It knows Java packets only through `loam-testclient` ([ADR 0053](../../docs/adr/0053-the-loam-bench-crate-layout.md)); `cargo xtask check` proves that it has no direct dependency on `loam-protocol`.
 - Guide: [docs/guides/benchmarks.md](../../docs/guides/benchmarks.md).
+
+Since 0.0.6: the `move` step has `spread` (blocks between the homes of neighbouring players, so that each is in a region of its own), and a scenario's `instance.extra` adds TOML tables (`[tick]`, `[regions]`) to the instance config. Scenarios `core:regions-w1` to `-w8`, `core:region-overhead-*`, `core:region-map-*`, `core:region-merge-split` and `core:region-calls` measure regions.

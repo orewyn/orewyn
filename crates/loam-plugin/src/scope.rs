@@ -19,7 +19,7 @@ pub enum Scope {
     Instance,
     /// One copy for each world where the plugin is enabled.
     World,
-    /// One copy for each region. Not built before 0.0.6.
+    /// One copy for each region.
     Region,
 }
 
@@ -143,6 +143,12 @@ impl ScopeSettings {
         })
     }
 
+    /// Whether the config sets a scope for the plugin or a parent of it.
+    #[must_use]
+    pub fn has_scope(&self, id: &PluginId) -> bool {
+        nearest(&self.scopes, id).is_some()
+    }
+
     /// Where the plugin is enabled. A foundation with no `worlds` runs in
     /// every world; an extension with none runs in the default world only.
     #[must_use]
@@ -186,11 +192,6 @@ pub fn declares(m: &Manifest, scope: Scope) -> bool {
 /// The reason, which names the plugin.
 pub fn check_scope(m: &Manifest, scope: Scope) -> Result<(), String> {
     let plugin = &m.id;
-    if scope == Scope::Region {
-        return Err(format!(
-            "{plugin} is set to `scope = \"region\"`; region scope comes in milestone 0.0.6"
-        ));
-    }
     if !declares(m, scope) {
         let declared = if m.scaling.safe.is_empty() {
             "none".to_owned()
@@ -202,12 +203,13 @@ pub fn check_scope(m: &Manifest, scope: Scope) -> Result<(), String> {
             scope.as_str()
         ));
     }
-    if scope == Scope::World {
+    if scope != Scope::Instance {
         let own = m.defines.values();
         for event in host_events().iter().chain(own).filter(|e| !e.world) {
             if m.events.contains_key(&event.id) {
                 return Err(format!(
-                    "{plugin} is set to `scope = \"world\"`, but it subscribes to {}, an event that has no world",
+                    "{plugin} is set to `scope = \"{}\"`, but it subscribes to {}, an event that has no world",
+                    scope.as_str(),
                     event.id
                 ));
             }

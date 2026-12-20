@@ -1,0 +1,8 @@
+format = 1
+id = "drifter"
+# Joins and walks around a home 700 blocks from the next player's. The walks
+# reach 1000 blocks, so neighbours' regions keep merging and splitting.
+steps = [
+  { at = 0, do = "join" },
+  { at = 1, do = "move", every = 1, spread = 700 },
+]

@@ -10,6 +10,7 @@ use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
 use crate::login::{LoginDecision, LoginRequest};
+use crate::moved::PlayerMoved;
 use crate::profile::{ConnectionInfo, PlayerProfile};
 use crate::status::{StatusDecision, StatusRequest};
 use crate::text::Text;
@@ -17,6 +18,10 @@ use crate::world::PlayerCommand;
 
 /// Commands the kernel may queue for one player before it drops the newest.
 pub const COMMAND_QUEUE: usize = 256;
+
+/// Queued movements for each place in the presence queue. A client sends
+/// about one a tick, so the queue holds a few ticks of a full instance.
+const MOVES_PER_PLAYER: usize = 4;
 
 /// A change in who is playing.
 #[derive(Debug)]
@@ -61,6 +66,7 @@ pub struct EdgeLink {
     presence: SyncSender<EdgeEvent>,
     status: SyncSender<StatusEvent>,
     login: SyncSender<LoginEvent>,
+    moves: SyncSender<PlayerMoved>,
     status_wait: Duration,
 }
 
@@ -70,6 +76,7 @@ pub struct EdgeEvents {
     presence: Receiver<EdgeEvent>,
     status: Receiver<StatusEvent>,
     login: Receiver<LoginEvent>,
+    moves: Receiver<PlayerMoved>,
 }
 
 /// Makes both ends. `status_wait` is how long the edge waits for decisions.
@@ -82,17 +89,20 @@ pub fn edge_channel(
     let (presence_tx, presence_rx) = sync_channel(presence_capacity);
     let (status_tx, status_rx) = sync_channel(status_capacity);
     let (login_tx, login_rx) = sync_channel(status_capacity);
+    let (moves_tx, moves_rx) = sync_channel(presence_capacity.saturating_mul(MOVES_PER_PLAYER));
     (
         EdgeLink {
             presence: presence_tx,
             status: status_tx,
             login: login_tx,
+            moves: moves_tx,
             status_wait,
         },
         EdgeEvents {
             presence: presence_rx,
             status: status_rx,
             login: login_rx,
+            moves: moves_rx,
         },
     )
 }
@@ -113,6 +123,14 @@ impl EdgeLink {
             commands,
         });
         rx
+    }
+
+    /// Tells the kernel that a player moved. The edge never blocks: a full
+    /// queue drops the movement, and the next packet of the client replaces it.
+    pub fn moved(&self, moved: PlayerMoved) {
+        if let Err(TrySendError::Full(_)) = self.moves.try_send(moved) {
+            tracing::warn!("the movement queue is full; a position was dropped");
+        }
     }
 
     /// Tells the kernel that a player left.
@@ -199,6 +217,12 @@ impl EdgeEvents {
     #[must_use]
     pub fn drain_presence(&self) -> Vec<EdgeEvent> {
         drain(&self.presence, usize::MAX)
+    }
+
+    /// Every movement queued since the last call, in order.
+    #[must_use]
+    pub fn drain_moves(&self) -> Vec<PlayerMoved> {
+        drain(&self.moves, usize::MAX)
     }
 
     /// Up to `max` status events queued since the last call, in order.

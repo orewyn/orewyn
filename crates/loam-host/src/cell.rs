@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, RwLock, TryLockError};
 
 use loam_contracts::{ContractError, DynContract, Value};
-use loam_kernel::{PluginFault, PluginInstance, ScopeContext, TickInput, TickOutput};
+use loam_kernel::{Hook, PluginFault, PluginInstance, ScopeContext, TickInput, TickOutput};
 
 use crate::copy::{Copy, Shared};
 
@@ -65,7 +65,7 @@ impl Cell {
         r
     }
 
-    fn contract(
+    pub(crate) fn contract(
         &mut self,
         c: &str,
         v: &str,
@@ -108,8 +108,10 @@ pub struct WasmPlugin {
     pub cell: Arc<Mutex<Cell>>,
     /// Traps since the kernel last asked.
     pub traps: Arc<AtomicU32>,
-    /// For a world copy: the routes it is in, and its world.
+    /// For a world or region copy: the routes it is in, and its key there.
     pub route: Option<(Arc<Routes>, String)>,
+    /// Whether the plugin exports the merge and split hooks.
+    pub hooks: bool,
 }
 
 impl Drop for WasmPlugin {
@@ -130,6 +132,38 @@ impl PluginInstance for WasmPlugin {
 
     fn take_traps(&mut self) -> u32 {
         self.traps.swap(0, Ordering::Relaxed)
+    }
+
+    fn has_hooks(&self) -> bool {
+        self.hooks
+    }
+
+    fn hook(&mut self, hook: &Hook<'_>) -> Result<Vec<u8>, PluginFault> {
+        let (name, args): (&str, Vec<Value>) = match hook {
+            Hook::MergeOut => ("merge-out", Vec::new()),
+            Hook::MergeIn { from, state } => (
+                "merge-in",
+                vec![Value::U64(from.0), Value::Bytes((*state).to_vec())],
+            ),
+            Hook::SplitOut { into, sections } => (
+                "split-out",
+                vec![Value::U64(into.0), Value::Bytes(section_bytes(sections))],
+            ),
+            Hook::SplitIn { from, state } => (
+                "split-in",
+                vec![Value::U64(from.0), Value::Bytes((*state).to_vec())],
+            ),
+        };
+        let result = match self.cell.lock() {
+            Ok(mut c) => c.contract(HOOKS, HOOKS_VERSION, name, &args),
+            Err(_) => return Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
+        };
+        match result {
+            Ok(Value::Bytes(b)) => Ok(b),
+            Ok(_) => Ok(Vec::new()),
+            Err(ContractError::Trapped(why)) => Err(PluginFault::Trap(why)),
+            Err(e) => Err(PluginFault::Failed(e.to_string())),
+        }
     }
 
     fn disabled(&mut self) {
@@ -159,32 +193,20 @@ impl DynContract for WasmProvider {
     }
 }
 
-/// A world-scope plugin as the provider of one contract: the call goes to
-/// the copy of the world that its first handle belongs to.
-pub struct RoutedProvider {
-    /// The copies.
-    pub routes: Arc<Routes>,
-    /// The worlds, to find the world of a handle.
-    pub worlds: Arc<loam_kernel::Worlds>,
-    /// The contract ID.
-    pub contract: String,
-    /// The contract version.
-    pub version: String,
-}
+/// The interface of the hooks, and its version.
+pub const HOOKS: &str = "host:scope/region-hooks";
+/// The version of the hooks interface.
+pub const HOOKS_VERSION: &str = "0.1.0";
 
-impl DynContract for RoutedProvider {
-    fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
-        let world = args.iter().find_map(|a| match a {
-            Value::Handle(h) => self.worlds.world_of(*h),
-            _ => None,
-        });
-        let cell = world
-            .and_then(|w| self.routes.get(&w))
-            .ok_or(ContractError::UnavailableInWorld)?;
-        match cell.try_lock() {
-            Ok(mut c) => c.contract(&self.contract, &self.version, function, &args),
-            Err(TryLockError::WouldBlock) => Err(ContractError::Busy(self.contract.clone())),
-            Err(TryLockError::Poisoned(_)) => Err(ContractError::Trapped("poisoned".to_owned())),
-        }
-    }
+/// The sections as a hook gets them: x then z, little-endian s32, 8 bytes each.
+fn section_bytes(sections: &[loam_model::Section]) -> Vec<u8> {
+    sections
+        .iter()
+        .flat_map(|s| {
+            let mut b = [0u8; 8];
+            b[..4].copy_from_slice(&s.x.to_le_bytes());
+            b[4..].copy_from_slice(&s.z.to_le_bytes());
+            b
+        })
+        .collect()
 }

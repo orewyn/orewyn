@@ -1,0 +1,165 @@
+//! The steps before the pipeline runs: Prepare, on the tick thread.
+//!
+//! 1. Drain the edge queues: joins and leaves, then movements.
+//! 2. Merge, split and close regions; move entities to their partitions.
+//!
+//! No region ticks before Prepare is over, so no interaction crosses a
+//! region border inside a tick.
+
+use crate::events::chain::New;
+use crate::events::wire::Body;
+use std::collections::BTreeMap;
+
+use loam_contracts::Handle;
+use loam_model::{Input, PlayerMoved, RegionKey};
+use uuid::Uuid;
+
+use crate::partition::Position;
+use crate::players::POSITION;
+use crate::region::Change;
+use crate::store::EntityId;
+use crate::tick::State;
+
+impl State {
+    /// Prepare: presence, movements, then the region map and the partitions.
+    pub(crate) fn prepare(&mut self) {
+        self.apply_presence();
+        self.apply_moves();
+        self.update_regions();
+    }
+
+    /// The region that the player of a handle is in, if it is in one.
+    pub(crate) fn region_of_handle(&self, player: Handle) -> Option<loam_model::RegionKey> {
+        let entity = self.handles.resolve(player)?;
+        self.parts.region_of(entity).map(|(_, k)| *k)
+    }
+
+    /// Sets where a player is, in the kernel and in the component.
+    pub(crate) fn set_position(&mut self, entity: EntityId, position: Position) {
+        let world = self.members.get(&entity).map_or(
+            Handle {
+                slot: u32::MAX,
+                generation: 0,
+            },
+            |w| self.handles.ensure_world(w),
+        );
+        let _ = self.store.set(entity, POSITION, &position.row(world));
+        self.parts.positions.insert(entity, position);
+        self.parts.touch();
+    }
+
+    /// Applies the movements that the edge queued: the last position of a
+    /// player in a tick wins, and what a packet leaves out stays.
+    fn apply_moves(&mut self) {
+        let mut last: BTreeMap<Uuid, PlayerMoved> = BTreeMap::new();
+        for m in self.events.drain_moves() {
+            let merged = last.get(&m.uuid).map_or(m, |p| PlayerMoved {
+                uuid: m.uuid,
+                position: m.position.or(p.position),
+                rotation: m.rotation.or(p.rotation),
+            });
+            last.insert(m.uuid, merged);
+        }
+        for (uuid, m) in last {
+            let Some(entity) = self.players.get(&uuid).copied() else {
+                continue;
+            };
+            self.note(|| Input::Moved(m));
+            let Some(old) = self.parts.positions.get(&entity).copied() else {
+                continue;
+            };
+            self.set_position(entity, old.moved(&m));
+        }
+    }
+
+    /// Brings the region maps up to date and logs what changed.
+    fn update_regions(&mut self) {
+        let changes = self.parts.update(self.tick, &self.members);
+        if !changes.is_empty() || self.parts.changed() {
+            self.worlds.set_regions(self.parts.snapshot());
+            self.store.touch_layout();
+        }
+        self.sync_copies(&changes);
+        for (world, change) in changes {
+            self.tee(|| format!("region {world} {change:?}"));
+            let tick = self.tick;
+            match &change {
+                Change::Opened(k) => tracing::debug!(%world, key = %k, tick, "region opened"),
+                Change::Closed(k) => {
+                    self.drop_inbox(&world, *k);
+                    tracing::debug!(%world, key = %k, tick, "region closed");
+                }
+                Change::Merged { into, from } => {
+                    self.note_merge(&world, *into, from);
+                    let from: Vec<String> = from.iter().map(ToString::to_string).collect();
+                    tracing::info!(%world, into = %into, from = %from.join(","), tick, "regions merged");
+                }
+                Change::Split { from, into } => {
+                    let keys: Vec<String> = into.iter().map(|(k, _)| k.to_string()).collect();
+                    tracing::info!(%world, from = %from, into = %keys.join(","), tick, "region split");
+                }
+            }
+        }
+    }
+
+    /// Remembers that regions merged, and moves the messages that wait for
+    /// them to the region that took their place, in delivery order.
+    fn note_merge(&mut self, world: &str, into: RegionKey, from: &[RegionKey]) {
+        /// Merges remembered at most; older ones are forgotten.
+        /// `ponytail:` a bounded map; a key older than this gets "no copy runs there".
+        const REMEMBERED: usize = 65_536;
+        for f in from {
+            self.absorbed.insert((world.to_owned(), f.0), into.0);
+            let moved: Vec<_> = self
+                .inboxes
+                .keys()
+                .filter(|(_, w, r)| w == world && *r == f.0)
+                .cloned()
+                .collect();
+            for key in moved {
+                let Some(mut msgs) = self.inboxes.remove(&key) else {
+                    continue;
+                };
+                let target = self.inboxes.entry((key.0, key.1, into.0)).or_default();
+                target.append(&mut msgs);
+                target.sort_by(|a, b| {
+                    (&a.from, a.from_region, a.seq).cmp(&(&b.from, b.from_region, b.seq))
+                });
+            }
+        }
+        while self.absorbed.len() > REMEMBERED {
+            self.absorbed.pop_first();
+        }
+    }
+
+    /// A region closed: the messages that waited for it have nowhere to go.
+    fn drop_inbox(&mut self, world: &str, key: RegionKey) {
+        self.inboxes.retain(|(plugin, w, r), msgs| {
+            let gone = w == world && *r == key.0;
+            if gone && !msgs.is_empty() {
+                tracing::warn!(%plugin, %world, region = %key, "{} bus messages dropped: the region closed", msgs.len());
+            }
+            !gone
+        });
+    }
+
+    /// Events that a system call raised run in the next tick.
+    pub(super) fn defer_raised(&mut self, i: usize, raised: Vec<crate::events::chain::Raise>) {
+        let world = self
+            .slots
+            .get(i)
+            .and_then(|s| s.world.clone())
+            .unwrap_or_default();
+        for r in raised {
+            if self.catalog.definer(&r.event).is_some() {
+                self.deferred.push(New {
+                    event: r.event,
+                    world: world.clone(),
+                    region: r.region,
+                    body: Body::Custom(r.payload),
+                    reply: None,
+                });
+            }
+        }
+    }
+}

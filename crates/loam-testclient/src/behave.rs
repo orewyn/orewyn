@@ -97,6 +97,19 @@ impl TestClient {
         }
     }
 
+    /// Tells the instance that the player stands at `(x, y, z)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn move_to(&mut self, x: f64, y: f64, z: f64) -> Result<(), ClientError> {
+        let flags = MoveFlags {
+            on_ground: true,
+            horizontal_collision: false,
+        };
+        self.send_packet(&MovePlayerPos { x, y, z, flags }).await
+    }
+
     /// Sends the serverbound play packet `name` (one of [`SEND_NAMES`]) with
     /// field values taken from `seed`.
     ///

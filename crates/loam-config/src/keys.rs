@@ -93,6 +93,10 @@ pub const KEYS: &[Key] = &[
         doc: "Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. On by default to keep local testing easy; the server logs a warning at start. Set it to false on a server with plugins you do not trust: then each plugin stays off until the config approves its permissions one by one.",
     },
     Key {
+        name: "plugins.preset",
+        doc: "A preset of scopes. `performance` puts every enabled first-party plugin (foundation) that declares `region` in `[scaling] safe` at region scope. A `scope` that you set for a plugin wins over the preset.",
+    },
+    Key {
         name: "events.max-child-depth",
         doc: "Deepest chain of child events, and most generations of events raised in React for one tick. A child over the depth is cancelled and logged with the chain of its parents; events raised in React after the last generation wait for the next tick.",
     },
@@ -123,6 +127,26 @@ pub const KEYS: &[Key] = &[
     Key {
         name: "replay.full-outputs",
         doc: "Keep what each tick answered as text, not only its digest, so that a replay can show how a differing tick differs. Files get larger.",
+    },
+    Key {
+        name: "regions.merge-buffer-sections",
+        doc: "Sections (128 blocks) under which two regions merge, and at or over which a gap can split a region. At least 1. Merges happen at the start of a tick, before any region ticks.",
+    },
+    Key {
+        name: "regions.split-delay-ticks",
+        doc: "Ticks that a gap inside a region must last before the region splits (600 is 30 seconds). A gap that closes first resets the timer.",
+    },
+    Key {
+        name: "regions.simulation-distance-chunks",
+        doc: "Chunks around a player that keep sections active; the sections of a player's square are its footprint.",
+    },
+    Key {
+        name: "tick.workers",
+        doc: "Threads that tick regions and plugin copies on a work-stealing pool. 0 is the number of cores. 1 runs every phase on the tick thread with no pool. The result of a tick does not depend on this number.",
+    },
+    Key {
+        name: "tick.max-call-rounds",
+        doc: "Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins.",
     },
     Key {
         name: "plugin-limits.soft-deadline-ms",

@@ -4,13 +4,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
-use std::time::Duration;
 
 use loam_contracts::Registry;
 use loam_model::{EdgeEvents, WorldSet};
 use loam_plugin::Resolved;
 
 use crate::EventSettings;
+use crate::config::KernelConfig;
 use crate::events::Catalog;
 use crate::events::inspector::Inspector;
 
@@ -22,33 +22,6 @@ use crate::store::Store;
 use crate::tick::State;
 use crate::world_plugin::WorldPlugin;
 use crate::worlds::Worlds;
-
-/// Kernel settings.
-#[derive(Debug, Clone, Copy)]
-pub struct KernelConfig {
-    /// Time between ticks. 50 ms is 20 TPS.
-    pub tick: Duration,
-    /// Most status requests decided in one tick.
-    pub status_batch: usize,
-    /// Traps before a plugin is disabled.
-    pub traps_before_disable: u32,
-    /// Most plugin copies at world scope, over all worlds.
-    pub max_copies: usize,
-    /// The player limit. A login that would pass it is refused at apply.
-    pub max_players: u32,
-}
-
-impl Default for KernelConfig {
-    fn default() -> Self {
-        Self {
-            tick: Duration::from_millis(50),
-            status_batch: 256,
-            traps_before_disable: 3,
-            max_copies: 256,
-            max_players: 20,
-        }
-    }
-}
 
 /// What the kernel needs to start.
 pub struct KernelParts {
@@ -167,7 +140,21 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         .enumerate()
         .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
         .collect();
+    let manifests: Vec<&loam_plugin::Manifest> = parts
+        .slots
+        .iter()
+        .map(|s| &s.manifest)
+        .chain(parts.world_plugins.iter().map(|w| &w.manifest))
+        .collect();
+    let components = crate::pipeline::components::components(&manifests);
+    let pool = crate::tick::pool::Pool::new(parts.config.workers).unwrap_or_else(|e| {
+        tracing::error!("the worker pool did not start: {e}; running on one worker");
+        crate::tick::pool::Pool::single()
+    });
     let mut st = State {
+        pool,
+        components,
+        absorbed: BTreeMap::new(),
         catalog,
         inspector,
         next_event: 0,
@@ -186,6 +173,13 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         players: BTreeMap::new(),
         clients: BTreeMap::new(),
         worlds: parts.worlds,
+        parts: crate::partition::Partitions::new(
+            crate::region::Settings {
+                buffer: parts.config.merge_buffer,
+                split_delay: parts.config.split_delay,
+            },
+            parts.config.simulation_distance,
+        ),
         members: BTreeMap::new(),
         world_plugins: parts.world_plugins,
         pending_events: Vec::new(),

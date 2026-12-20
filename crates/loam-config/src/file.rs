@@ -3,7 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::events::EventsFile;
-use crate::plugins::{LimitsFile, PluginsFile};
+use crate::limits::LimitsFile;
+use crate::plugins::PluginsFile;
 use crate::worlds::WorldsFile;
 
 /// The config file. Every key is optional; missing keys take the defaults.
@@ -57,6 +58,10 @@ pub struct ConfigFile {
     pub events: EventsFile,
     /// Recording for deterministic replay.
     pub replay: crate::replay::ReplayFile,
+    /// How worlds split into regions.
+    pub regions: crate::regions::RegionsFile,
+    /// Workers and queued calls of the tick.
+    pub tick: crate::regions::TickFile,
 }
 
 impl Default for ConfigFile {
@@ -84,6 +89,8 @@ impl Default for ConfigFile {
             plugin_limits: LimitsFile::default(),
             events: EventsFile::default(),
             replay: crate::replay::ReplayFile::default(),
+            regions: crate::regions::RegionsFile::default(),
+            tick: crate::regions::TickFile::default(),
         }
     }
 }

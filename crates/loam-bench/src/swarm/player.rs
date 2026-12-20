@@ -114,7 +114,23 @@ impl Player {
                     self.send(name, rng.next_u64()).await;
                 }
             }
-            Action::Move { seed } => self.send("move-pos-rot", seed).await,
+            Action::Move { seed, spread: 0 } => self.send("move-pos-rot", seed).await,
+            Action::Move { seed, spread } => self.walk_home(seed, spread).await,
+        }
+    }
+
+    /// A step of the walk around the home of this player: `spread` blocks
+    /// along x for each index.
+    async fn walk_home(&mut self, seed: u64, spread: u32) {
+        let home =
+            f64::from(spread) * f64::from(u32::try_from(self.plan.index).unwrap_or(u32::MAX));
+        let near =
+            |shift: u32| f64::from(u32::try_from((seed >> shift) & 0xffff).unwrap_or(0)) / 64.0;
+        let Some(c) = self.client.as_mut() else {
+            return;
+        };
+        if let Err(e) = c.move_to(home + near(0), 64.0 + near(16), near(32)).await {
+            self.fail(&e);
         }
     }
 

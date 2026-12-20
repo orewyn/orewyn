@@ -15,3 +15,5 @@ Must not depend on: `loam-server`, `loam-config` (the instance maps config into 
 Since 0.0.3: the edge reads the persistent worlds from `EdgeSettings::worlds`, lists them in the join packet, and shows a world change with the respawn sequence of [ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md) and a system message.
 
 Since 0.0.4: login asks the kernel (`EdgeLink::login`) after the session check and disconnects with the reason of a refusal; the tab list header and footer from the join event reach the client.
+
+Since 0.0.6: the move packets become `PlayerMoved` for the kernel (`EdgeLink::moved`); they are not validated ([ADR 0070](../../docs/adr/0070-positions-without-validation.md)).

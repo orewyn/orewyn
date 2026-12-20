@@ -1,7 +1,7 @@
 //! The Wasmtime engine: pooled allocation, small stacks, a 1 ms epoch.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -15,6 +15,7 @@ pub const EPOCH: Duration = Duration::from_millis(1);
 pub struct HostEngine {
     engine: Engine,
     stop: Arc<AtomicBool>,
+    ticks: Arc<AtomicU64>,
     ticker: Option<JoinHandle<()>>,
 }
 
@@ -42,13 +43,16 @@ impl HostEngine {
         config.allocation_strategy(InstanceAllocationStrategy::Pooling(pool));
         let engine = Engine::new(&config)?;
         let stop = Arc::new(AtomicBool::new(false));
+        let ticks = Arc::new(AtomicU64::new(0));
         let ticker = {
             let engine = engine.clone();
             let stop = Arc::clone(&stop);
+            let ticks = Arc::clone(&ticks);
             loam_kernel::spawn_thread("loam-epoch", move || {
                 while !stop.load(Ordering::Relaxed) {
                     std::thread::sleep(EPOCH);
                     engine.increment_epoch();
+                    ticks.fetch_add(1, Ordering::Relaxed);
                 }
             })
             .ok()
@@ -56,8 +60,16 @@ impl HostEngine {
         Ok(Self {
             engine,
             stop,
+            ticks,
             ticker,
         })
+    }
+
+    /// The epochs that have passed, counted next to the engine's own epoch.
+    /// A call that waits for another copy moves its deadline by the epochs it waited.
+    #[must_use]
+    pub fn ticks(&self) -> Arc<AtomicU64> {
+        Arc::clone(&self.ticks)
     }
 
     /// The engine.

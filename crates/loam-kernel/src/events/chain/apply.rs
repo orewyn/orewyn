@@ -112,6 +112,7 @@ impl<D: Driver> Chain<'_, D> {
                 } else {
                     c.world
                 },
+                region: c.region.or(parent.core.region),
                 body: Body::Custom(c.payload),
                 reply: None,
             };

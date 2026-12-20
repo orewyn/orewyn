@@ -9,6 +9,8 @@ pub struct Caller {
     pub plugin: String,
     /// The world of the copy; `None` at instance scope.
     pub world: Option<String>,
+    /// The region key of the copy; 0 below region scope.
+    pub region: u64,
 }
 
 /// The store data of one plugin copy.
@@ -23,4 +25,12 @@ pub struct Ctx {
     /// functions not marked read-only, return an error
     /// ([ADR 0048](../../docs/adr/0048-read-only-calls-in-decide.md)).
     pub deciding: bool,
+    /// Calls to another scope that this call has made so far.
+    pub queued: u32,
+    /// Most calls to another scope in one call (`tick.max-call-rounds`).
+    pub max_rounds: u32,
+    /// The epoch counter of the engine.
+    pub ticks: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    /// The epoch at which the current call passes its deadline.
+    pub deadline_at: u64,
 }

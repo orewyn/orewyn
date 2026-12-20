@@ -44,12 +44,8 @@ fn request() -> StatusRequest {
     }
 }
 
-fn main() {
-    let dir = std::env::temp_dir().join(format!("loam-bench-ev-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/loam_example_status.wasm");
-    std::fs::copy(from, dir.join("status.wasm")).expect("run `cargo xtask plugins` first");
+/// The plugin settings: the example status plugins, approved.
+fn settings(dir: &std::path::Path) -> PluginSettings {
     let approve = |ids: &[&str], perms: &[&str]| -> BTreeMap<String, BTreeSet<String>> {
         ids.iter()
             .map(|i| {
@@ -62,15 +58,25 @@ fn main() {
     };
     let mut approved = approve(&["example:status", "example:status/frames"], &[]);
     approved.extend(approve(&["example:status/sample"], &["host:players/read"]));
-    let settings = PluginSettings {
+    PluginSettings {
         approve_all: false,
-        dir: dir.clone(),
+        dir: dir.to_path_buf(),
         toggles: BTreeMap::new(),
         approved,
         scopes: BTreeMap::new(),
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
-    };
+        preset: loam_config::Preset::None,
+    }
+}
+
+fn main() {
+    let dir = std::env::temp_dir().join(format!("loam-bench-ev-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../plugins/target/packages/loam_example_status.wasm");
+    std::fs::copy(from, dir.join("status.wasm")).expect("run `cargo xtask plugins` first");
+    let settings = settings(&dir);
     let limits = PluginLimits {
         soft_deadline: Duration::from_millis(5),
         hard_deadline: Duration::from_millis(20),
@@ -91,6 +97,10 @@ fn main() {
         PipelineSettings {
             max_players: 20,
             events: &loam_config::EventSettings::default(),
+            regions: loam_config::RegionSettings {
+                workers: 1,
+                ..Default::default()
+            },
             recording: None,
         },
     )

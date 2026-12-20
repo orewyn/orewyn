@@ -100,6 +100,7 @@ impl Instance {
             PipelineSettings {
                 max_players: config.max_players,
                 events: &config.events,
+                regions: config.regions,
                 recording,
             },
         )?;

@@ -37,6 +37,10 @@ pub fn stage(
         data.display().to_string()
     );
     text += &worlds(scenario, size);
+    if let Some(extra) = &scenario.instance.extra {
+        text += extra;
+        text.push('\n');
+    }
     if scenario.instance.inspector {
         let path = dir.join("inspector.jsonl");
         let _ = write!(

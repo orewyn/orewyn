@@ -2,57 +2,29 @@
 
 use std::collections::BTreeMap;
 
-use loam_plugin::WorldSelect;
-
 use crate::events::chain::Raise;
 use crate::plugin::{Command, PluginFault, TickInput, TickOutput};
 use crate::store::EntityId;
 use crate::tick::State;
+
+use super::jobs::Job;
 use crate::writes::{self, Checked};
 
 impl State {
-    /// Calls slot `i` with its packed queries and what `fill` adds.
+    /// Calls slot `i` alone, with its packed queries and what `fill` adds.
     pub(crate) fn call_with(
         &mut self,
         i: usize,
-        fill: impl FnOnce(&mut TickInput),
+        fill: impl FnOnce(&mut TickInput) + Send + 'static,
     ) -> Result<TickOutput, PluginFault> {
-        let tick = self.tick;
-        let members = &self.members;
-        let Some(slot) = self.slots.get_mut(i) else {
-            return Err(PluginFault::Failed("no such slot".to_owned()));
+        let job = Job {
+            slot: i,
+            fill: Box::new(fill),
         };
-        let (world, select) = (slot.world.clone(), slot.select.clone());
-        let visible = |e: EntityId| {
-            members.get(&e).map_or_else(
-                || world.is_none() && matches!(select, WorldSelect::All),
-                |w| {
-                    world
-                        .as_deref()
-                        .map_or_else(|| select.selects(w), |own| own == w)
-                },
-            )
-        };
-        let queries = slot
-            .state
-            .pack(&self.store, &self.handles, &slot.manifest.queries, &visible);
-        let mut input = TickInput {
-            tick,
-            queries,
-            ..TickInput::default()
-        };
-        fill(&mut input);
-        let r = slot.instance.tick(&input);
-        match &r {
-            Err(PluginFault::Trap(why)) => {
-                tracing::warn!(plugin = %slot.manifest.id, "trapped: {why}");
-            }
-            Err(PluginFault::Failed(why)) => {
-                tracing::warn!(plugin = %slot.manifest.id, "returned an error: {why}");
-            }
-            Ok(_) => {}
-        }
-        r
+        self.run_jobs(vec![job]).into_iter().next().map_or_else(
+            || Err(PluginFault::Failed("no such slot".to_owned())),
+            |(_, r)| r,
+        )
     }
 
     /// Applies the writes of a call that may write, now, and returns the
@@ -63,6 +35,7 @@ impl State {
         };
         let id = slot.manifest.id.clone();
         let world = slot.world.clone().unwrap_or_default();
+        let region = slot.region;
         let rows: BTreeMap<String, &[EntityId]> = slot
             .manifest
             .queries
@@ -84,6 +57,7 @@ impl State {
                 Command::Raise { event, payload } => raised.push(Raise {
                     event,
                     world: world.clone(),
+                    region,
                     payload,
                 }),
             }

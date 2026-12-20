@@ -177,6 +177,7 @@ pub fn parts_full(
             traps_before_disable,
             max_copies: 256,
             max_players: 20,
+            ..KernelConfig::default()
         },
         events_settings,
         recording: None,

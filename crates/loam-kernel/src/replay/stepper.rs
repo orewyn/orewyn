@@ -15,3 +15,12 @@ impl Stepper {
         self.state.tap.as_mut().and_then(|t| t.last.take())
     }
 }
+
+impl Stepper {
+    /// The world and region of a player, for tests and tools.
+    #[must_use]
+    pub fn region_of(&self, uuid: uuid::Uuid) -> Option<(String, loam_model::RegionKey)> {
+        let entity = self.state.players.get(&uuid)?;
+        self.state.parts.region_of(*entity).cloned()
+    }
+}

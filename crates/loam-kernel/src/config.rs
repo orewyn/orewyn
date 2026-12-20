@@ -1,0 +1,45 @@
+//! The settings of the kernel.
+
+use std::time::Duration;
+
+/// Kernel settings.
+#[derive(Debug, Clone, Copy)]
+pub struct KernelConfig {
+    /// Time between ticks. 50 ms is 20 TPS.
+    pub tick: Duration,
+    /// Most status requests decided in one tick.
+    pub status_batch: usize,
+    /// Traps before a plugin is disabled.
+    pub traps_before_disable: u32,
+    /// Most plugin copies at world scope, over all worlds.
+    pub max_copies: usize,
+    /// The player limit. A login that would pass it is refused at apply.
+    pub max_players: u32,
+    /// Sections under which regions merge.
+    pub merge_buffer: u32,
+    /// Ticks that a gap lasts before its region splits.
+    pub split_delay: u64,
+    /// Chunks around a player that keep sections active.
+    pub simulation_distance: u32,
+    /// Threads of the pool; 0 is the number of cores.
+    pub workers: usize,
+    /// Most rounds of queued contract calls in one tick.
+    pub max_call_rounds: u32,
+}
+
+impl Default for KernelConfig {
+    fn default() -> Self {
+        Self {
+            tick: Duration::from_millis(50),
+            status_batch: 256,
+            traps_before_disable: 3,
+            max_copies: 256,
+            max_players: 20,
+            merge_buffer: 1,
+            split_delay: 600,
+            simulation_distance: 2,
+            workers: 1,
+            max_call_rounds: 8,
+        }
+    }
+}

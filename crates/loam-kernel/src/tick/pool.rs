@@ -68,6 +68,15 @@ impl Pool {
         })
     }
 
+    /// No pool: everything runs on the calling thread.
+    #[must_use]
+    pub const fn single() -> Self {
+        Self {
+            pool: None,
+            workers: 1,
+        }
+    }
+
     /// The number of workers in use.
     #[must_use]
     pub const fn workers(&self) -> usize {

@@ -3,7 +3,7 @@
 //! plugins asked for.
 
 use loam_contracts::Handle;
-use loam_model::{PlayerCommand, WorldInfo};
+use loam_model::{PlayerCommand, RegionKey, WorldInfo};
 use loam_plugin::{Scope, WorldSelect};
 
 use crate::plugin::{BusMessage, ScopeContext, WorldEvent};
@@ -19,10 +19,17 @@ pub const LEFT: &str = "loam:world/player-left";
 
 impl State {
     fn raise(&mut self, event: &'static str, player: Handle, world: &str, other: &str) {
+        // A player that leaves is still in the partition of the last tick.
+        let region = if event == LEFT {
+            self.region_of_handle(player)
+        } else {
+            None
+        };
         self.pending_events.push(WorldEvent {
             event,
             player,
             world: world.to_owned(),
+            region,
             other: other.to_owned(),
         });
     }
@@ -36,12 +43,13 @@ impl State {
             scope: Scope::World,
             world: info.id.clone(),
             handle,
+            region: None,
         };
         let mut skipped = Vec::new();
         for wp in self
             .world_plugins
             .iter()
-            .filter(|w| w.on && w.select.selects(&info.id))
+            .filter(|w| w.on && w.scope == Scope::World && w.select.selects(&info.id))
         {
             let copies = self.slots.iter().filter(|s| s.world.is_some()).count();
             if copies >= self.cfg.max_copies {
@@ -83,7 +91,7 @@ impl State {
             }
             !ends
         });
-        self.inboxes.retain(|(_, w), msgs| {
+        self.inboxes.retain(|(_, w, _), msgs| {
             if w == id && !msgs.is_empty() {
                 tracing::warn!(
                     world = id,
@@ -108,6 +116,29 @@ impl State {
         self.raise(ENTERED, player, &world, "");
     }
 
+    /// The region that a message to `(world, key)` reaches: the key itself,
+    /// or the region that absorbed it in a merge, as of this tick.
+    pub(crate) fn absorbed_into(&self, world: &str, key: u64) -> u64 {
+        let mut at = key;
+        while let Some(next) = self.absorbed.get(&(world.to_owned(), at)) {
+            if *next == at {
+                break;
+            }
+            at = *next;
+        }
+        at
+    }
+
+    /// Puts a player at the spawn point of its world.
+    pub(crate) fn place_at_spawn(&mut self, entity: EntityId) {
+        let spawn = self
+            .members
+            .get(&entity)
+            .and_then(|w| self.worlds.row(w))
+            .map_or((0.5, 64.0, 0.5), |r| r.spawn);
+        self.set_position(entity, crate::partition::Position::at(spawn));
+    }
+
     /// Takes a leaving player out of its world.
     pub(crate) fn leave(&mut self, entity: EntityId) {
         if let Some(world) = self.members.remove(&entity) {
@@ -115,6 +146,7 @@ impl State {
             self.raise(LEFT, player, &world, "");
         }
         self.worlds.forget(entity);
+        self.parts.touch();
     }
 
     fn set_world_component(&mut self, entity: EntityId, world: &str) {
@@ -141,6 +173,7 @@ impl State {
         self.members.insert(entity, to.to_owned());
         self.worlds.place(entity, to);
         self.set_world_component(entity, to);
+        self.place_at_spawn(entity);
         self.raise(ENTERED, player, to, &from);
         if self.clients.contains_key(&entity) {
             let info = WorldInfo {
@@ -189,20 +222,24 @@ impl State {
         }
         crate::worlds::sort_bus(&mut bus);
         for m in bus {
+            let to = self.absorbed_into(&m.to, m.to_region);
             let live = self.slots.iter().any(|s| {
-                s.on && s.id().as_str() == m.plugin && s.world.as_deref() == Some(m.to.as_str())
+                s.on && s.id().as_str() == m.plugin
+                    && s.world.as_deref() == Some(m.to.as_str())
+                    && s.region.map_or(0, |r| r.0) == to
             });
             if live {
                 self.inboxes
-                    .entry((m.plugin, m.to))
+                    .entry((m.plugin, m.to, to))
                     .or_default()
                     .push(BusMessage {
                         from: m.from,
+                        from_region: (m.from_region != 0).then_some(RegionKey(m.from_region)),
                         seq: m.seq,
                         payload: m.payload,
                     });
             } else {
-                tracing::warn!(plugin = %m.plugin, world = %m.to, "a bus message was dropped: no copy runs there");
+                tracing::warn!(plugin = %m.plugin, world = %m.to, region = m.to_region, "a bus message was dropped: no copy runs there");
             }
         }
     }

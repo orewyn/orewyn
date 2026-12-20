@@ -1,6 +1,6 @@
 # Scopes and parallelism
 
-Status: instance and world scope exist since 0.0.3 ([plugins](plugins.md)). Region scope, parallel ticks and the merge and split hooks come in 0.0.6. World copies run one after another on the tick thread, in plugin-ID order and then world-ID order. Each world is a partition of the store, so 0.0.6 can split a world into regions without a change to the plugin API ([ADR 0034](../adr/0034-worlds-as-store-partitions.md)).
+Status: instance and world scope exist since 0.0.3 ([plugins](plugins.md)). Region scope, regions, parallel ticks and the merge and split hooks exist since 0.0.6 ([ADR 0064](../adr/0064-sections-and-footprints.md) to [ADR 0075](../adr/0075-the-performance-preset.md)). Parts of this design still ahead are marked.
 
 Each plugin runs once per instance by default. A plugin can declare that it is world-safe or region-safe. The admin can then split it into more copies.
 
@@ -23,7 +23,7 @@ Scope rules:
 - Region-safe includes world-safe.
 - The host refuses a scope that the plugin does not declare.
 - First-party foundations declare region-safe. A "performance" preset sets them to region scope.
-- The host can share one copy between regions on the same thread. This decreases memory.
+- Each region has its own copy. Sharing one copy between regions on a thread is a later memory saving ([ADR 0074](../adr/0074-no-copy-sharing-and-no-job-api.md)).
 - Contract calls to a world or region copy route by handle (player, entity, block, world). A function with no routable handle is instance scope only.
 - Each copy receives the events of its world or region only.
 - A scope change is a hot reload. Private plugin state must have a world or region key.
@@ -44,7 +44,7 @@ Parallelism:
 - Different plugins run in parallel.
 - Heavy jobs run as pool jobs: generation, lighting, compression, pathfinding, saving.
 - I/O threads encode and compress packets.
-- Plugins cannot start threads. They send pure jobs to the host job API.
+- Plugins cannot start threads. The job API for pure jobs is a later step ([ADR 0074](../adr/0074-no-copy-sharing-and-no-job-api.md)).
 - Global work (chat, player list, scoreboards) runs as one global task. Regions send it async messages. There are no shared locks.
 
 Tick phases. A barrier separates each phase.
@@ -54,7 +54,9 @@ Tick phases. A barrier separates each phase.
 3. Apply: regions resolve and apply in parallel.
 4. React: handlers react.
 
-Contract calls from a region to an instance-scope plugin queue. The plugin answers them at the next barrier in the same tick. Plugins need no locks.
+Contract calls from a region to an instance-scope plugin run in one documented order: by world, region key and plugin ID of the caller, then by call. The host gives that order by running the plugins that can reach each other in one lane ([ADR 0068](../adr/0068-queued-calls-run-in-the-documented-order.md), [ADR 0073](../adr/0073-lanes-and-snapshot-phases.md)). A caller that makes more than `tick.max-call-rounds` calls in one tick gets the error `call-rounds` for the rest. Plugins need no locks.
+
+In 0.0.6 the phases are prepare (on the tick thread: positions, merges, splits, region copies), decide, apply (on the tick thread) and react. Each phase reads a snapshot and applies its writes after it ends, in plugin-ID order, so a phase gives the same result on one worker and on many.
 
 Regions:
 
@@ -67,3 +69,15 @@ Determinism:
 - In a region, the order of work is fixed.
 - Messages across regions apply at the start of the next tick. The host sorts them by source region and sequence number.
 - In one instance, regions merge and split as players move. Across instances, shard borders are fixed.
+
+Region details (0.0.6):
+
+- A section is 8 × 8 chunks (128 blocks). A player keeps the sections of its footprint active: the chunks within `regions.simulation-distance-chunks` (default 2, the view distance of the edge). Positions come from the move packets and are not validated ([ADR 0070](../adr/0070-positions-without-validation.md)).
+- Regions merge at once and split after `regions.split-delay-ticks` (default 600) with the keys of [ADR 0065](../adr/0065-region-merge-split-and-keys.md). A player that is moved further than the merge buffer opens a region at once; a player that walks away makes a gap and a delayed split.
+- A region is a partition of the world by membership ([ADR 0072](../adr/0072-regions-are-partitions-by-membership.md)). A region copy gets the rows and events of its region only.
+- A handle of another region returns `outside-region`. A message to a region key goes to the copy of the same plugin in that region; one to a key that merged away goes to the region that took it over; one to a key that no longer exists is dropped and logged.
+- The merge and split hooks pass the plugin's own bytes ([ADR 0069](../adr/0069-merge-and-split-hooks.md)).
+- `tick.workers` (default 0, the cores; 1 runs without a pool, [ADR 0067](../adr/0067-the-single-worker-path.md)). A replay recorded with one worker count plays back with any other.
+- `[plugins] preset = "performance"` puts first-party (foundation) plugins that declare region-safe at region scope; an explicit `scope` wins ([ADR 0075](../adr/0075-the-performance-preset.md)).
+- The global task (player list, server list counts) stays at instance scope and counts all regions.
+

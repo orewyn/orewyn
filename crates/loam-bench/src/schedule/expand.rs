@@ -86,13 +86,19 @@ fn emit(
                 );
             }
         }
-        Step::Move { at, every, until } => {
+        Step::Move {
+            at,
+            every,
+            until,
+            spread,
+        } => {
             let every = every.or(Some(1));
             for t in ticks(at, every, until, horizon.saturating_sub(origin)) {
                 push(
                     t,
                     Action::Move {
                         seed: rng.next_u64(),
+                        spread: spread.unwrap_or(0),
                     },
                 );
             }

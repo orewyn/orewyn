@@ -8,15 +8,19 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod config;
+mod copies;
 mod event_settings;
 pub mod events;
 mod handles;
 mod kernel;
 mod lifecycle;
+mod partition;
 mod pipeline;
 mod plugin;
 mod presence;
 mod query;
+pub mod region;
 pub mod replay;
 mod slot;
 mod stats;
@@ -29,13 +33,14 @@ mod writes;
 
 pub mod players;
 
+pub use config::KernelConfig;
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
-pub use kernel::{Kernel, KernelConfig, KernelParts, Recording};
+pub use kernel::{Kernel, KernelParts, Recording};
 pub use lifecycle::{ENTERED, LEFT};
 pub use loam_contracts::Registry;
 pub use plugin::{
-    BusMessage, ColumnInput, Command, CopyFactory, PluginFault, PluginInstance, QueryInput,
+    BusMessage, ColumnInput, Command, CopyFactory, Hook, PluginFault, PluginInstance, QueryInput,
     ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,
 };
 pub use query::{QueryState, matching_rows, pack_column};
@@ -45,4 +50,4 @@ pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
-pub use worlds::{Sent, WorldLimits, WorldRow, Worlds};
+pub use worlds::{Sender, Sent, WorldLimits, WorldRow, Worlds};

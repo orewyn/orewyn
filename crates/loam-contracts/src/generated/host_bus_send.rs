@@ -15,7 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "host:bus/send",
     version: "0.3.0",
     exclusive: true,
-    functions: &[("send", true)],
+    functions: &[("send", true), ("send-region", false)],
 };
 
 /// The contract `host:bus/send`.
@@ -26,6 +26,12 @@ pub trait BusSend: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn send(&self, to: Handle, payload: Vec<u8>) -> Result<(), ContractError>;
+    /// `send-region`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn send_region(&self, to: u64, payload: Vec<u8>) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -40,6 +46,9 @@ impl BusSend for Guard {
             return Err(ContractError::InvalidHandle(to));
         }
         self.inner.send(to, payload)
+    }
+    fn send_region(&self, to: u64, payload: Vec<u8>) -> Result<(), ContractError> {
+        self.inner.send_region(to, payload)
     }
 }
 
@@ -56,6 +65,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.send(to, payload).map(Value::from)
             }
+            "send-region" => {
+                let mut a = Args::new("send-region", args);
+                let to = a.u64()?;
+                let payload = a.bytes()?;
+                a.done()?;
+                self.0.send_region(to, payload).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -69,6 +85,12 @@ impl BusSend for Proxy {
         from_value(
             self.0
                 .call("send", vec![Value::from(to), Value::from(payload)])?,
+        )
+    }
+    fn send_region(&self, to: u64, payload: Vec<u8>) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("send-region", vec![Value::from(to), Value::from(payload)])?,
         )
     }
 }

@@ -38,6 +38,8 @@ pub enum Action {
     Move {
         /// Seed of the step.
         seed: u64,
+        /// Blocks between the homes of neighbouring players; 0 for none.
+        spread: u32,
     },
 }
 
@@ -146,7 +148,7 @@ fn hash_action(h: &mut StableHasher, a: Action) {
             seed,
             burst,
         } => h.u64(4).u64(packet as u64).u64(seed).u64(u64::from(burst)),
-        Action::Move { seed } => h.u64(5).u64(seed),
+        Action::Move { seed, spread } => h.u64(5).u64(seed).u64(u64::from(spread)),
     };
 }
 
