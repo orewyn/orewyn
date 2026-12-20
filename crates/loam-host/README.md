@@ -9,3 +9,5 @@ Notes: a provider call uses `try_lock` and gives `busy` when the plugin is in a 
 Must not depend on: `loam-protocol`, `loam-edge`.
 
 Since 0.0.3: the placement of each plugin (`scope`, `worlds`) with its refusals, the copies of world-scope plugins, the router for calls to them, and the host contracts for worlds, player messages and the bus (`host_api`). `Host::start` takes the persistent worlds.
+
+Since 0.0.4: `Host::start` takes `PipelineSettings` and fails with `BootError::Conflicts` when the conflict report has errors. `Host::check_plugins` builds the report without starting (`--check-plugins`). A Decide call may call only read-only contract functions.

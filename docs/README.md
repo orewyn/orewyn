@@ -31,3 +31,4 @@ Design topics:
 Guides:
 
 - [plugins.md](guides/plugins.md): install, toggle, approve and limit plugins; build the test plugins
+- [events.md](guides/events.md): bands, ranks, conflict reports and the event inspector

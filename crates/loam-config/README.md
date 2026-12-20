@@ -11,3 +11,5 @@ Public API:
 Must not depend on: other Loam crates, or any Java packet type.
 
 Since 0.0.3: the `[worlds]` table (`WorldSettings`), `scope` and `worlds` in a plugin's table, and `max-copies`, `bus-payload-bytes` and `bus-messages-per-tick` in `[plugin-limits]`.
+
+Since 0.0.4: the `[events]` table (`max-child-depth`, `rank`, `[events.inspector]`) and `band` in a plugin's table.

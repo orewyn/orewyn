@@ -7,6 +7,7 @@ mod check;
 mod codegen;
 mod contracts;
 mod docs;
+mod events;
 mod extract_data;
 mod layering;
 mod plugins;

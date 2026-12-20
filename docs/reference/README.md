@@ -4,3 +4,4 @@
 
 - [packets.md](packets.md): every packet of the target release
 - [config.md](config.md): every config key and its default
+- [events.md](events.md): every host event, its fields and merge rules

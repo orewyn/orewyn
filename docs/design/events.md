@@ -1,14 +1,14 @@
 # Events
 
-In 0.0.1 there is no event bus. The edge produces only neutral facts: a player profile after login and a disconnect reason. The pipeline below comes in 0.0.4.
+0.0.4 built the pipeline below. The merge rules of each event are in sidecar files ([ADR 0042](../adr/0042-the-sidecar-event-file.md)); the host events and their fields are in [the reference](../reference/events.md). Admins: see [the events guide](../guides/events.md).
 
-## The status ping in 0.0.2
+## The status ping
 
-0.0.2 has one event, `loam:status/ping`, raised when a client asks for the server list ([ADR 0030](../adr/0030-status-event-path.md), [ADR 0032](../adr/0032-status-event-fields.md)). It uses a small part of the pipeline: decide and resolve, in the tick.
+`loam:status/ping` is raised when a client asks for the server list ([ADR 0030](../adr/0030-status-event-path.md), [ADR 0032](../adr/0032-status-event-fields.md)). Since 0.0.4 it runs through the whole pipeline. `sample` is a set-operations field: plugins add and remove lines ([ADR 0052](../adr/0052-the-sample-merge-rule.md)). `online` and `max` also accept Modify.
 
 - The edge sends a request to the kernel with the client's protocol, host name, port and address, the online count and the defaults. The kernel batches requests, up to 256 in each tick.
 - A plugin that subscribes gets all pings of the tick in one call and returns one decision for each. A decision sets some of: `motd`, `version-name`, `protocol`, `online`, `max`, `sample`, `favicon`.
-- The manifest declares the fields the plugin sets. Two plugins that set the same field stop the load. A decision for a field the plugin did not declare is dropped.
+- The manifest declares the fields and kinds of decision the plugin returns. Two plugins in one band that use one kind on one field stop the load unless `events.rank` orders them. A decision that the plugin did not declare is dropped.
 - The favicon must be a 64 x 64 PNG of at most 12 KiB. The MOTD, the version text and the sample have length limits.
 - The edge waits one tick plus the hard deadline plus 30 ms. After that it answers with the defaults, so a hanging plugin costs one answer and never a joined player.
 
@@ -16,8 +16,8 @@ In 0.0.1 there is no event bus. The edge produces only neutral facts: a player p
 
 Handlers do not change events. Each handler returns decisions, and the host merges them. The result does not depend on handler order.
 
-1. Decide: all handlers get the same read-only snapshot, in parallel. Side effects are not possible.
-2. Resolve: the host merges the decisions with the merge rule of each field. The host sorts by plugin ID.
+1. Decide: all handlers get the same read-only snapshot. A call that writes, raises an event or calls a contract function that is not read-only gets an error or has its effects dropped ([ADR 0048](../adr/0048-read-only-calls-in-decide.md)).
+2. Resolve: the host merges the decisions with the merge rule of each field. The sort key is kind, band, `events.rank`, plugin ID ([ADR 0043](../adr/0043-the-merge-sort-key.md)).
 3. Apply: the host applies the result once.
 4. React: handlers see the result and do side effects. They can queue new actions.
 
@@ -29,7 +29,8 @@ Each event moves through fixed states: Raised, Deciding, Resolved, Applying, Rea
 - At Applying, the host checks each decision again against live state. A decision that is no longer valid fails. Example: two players take the same item in one batch; the second take fails.
 - Apply can raise a child event. The child runs all its states before its parent continues. This matches the vanilla depth-first order.
 - A chain of child events has a depth limit. Operators set it. The default is 16. Over the limit, the host cancels the child and logs it. Block-update chains in foundations follow the vanilla limit (max-chained-neighbor-updates).
-- An event raised in Reacting runs after the current event chain completes, in the same tick.
+- An event raised in Reacting runs after the current event chain completes, in the same tick, in generations. Events that the handlers of one generation raise form the next. After `events.max-child-depth` generations the rest wait for the next tick and the inspector says so ([ADR 0047](../adr/0047-react-generations.md)).
+- A chain cut by the depth limit goes from Raised straight to Done. The log names the chain.
 - The host records each state change. The event inspector shows each decision, its plugin, its band, and why it won or lost.
 
 ## Decision kinds and bands
@@ -68,3 +69,13 @@ Other rules:
 - Each field sets its timeout result. Fail closed: a timeout counts as a cancel. Fail open: a timeout counts as no decision.
 - The host batches events of one type in each tick. One handler call can hold many events. Events apply in the order that they were raised.
 - Decide calls run in parallel across plugins. One plugin copy handles its calls one at a time.
+
+## Rules that 0.0.4 made precise
+
+- **Modify** computes `clamp((base + sum of adds) * product of multiplies)` in `f64` and truncates toward zero. The result saturates to the range of the field. Clamps from many plugins intersect; an empty intersection takes the first clamp by the sort key, and the inspector notes it ([ADR 0045](../adr/0045-modify-arithmetic.md)).
+- **Override and Set** use the sort key: higher band first, then rank, then plugin ID. Two Overrides with the same value agree and are not a conflict.
+- **A timeout** gives the result that the field sets. A closed field counts as a Cancel in the plugin's band. The login `cancel` field is closed: a broken login check refuses logins instead of letting everyone in ([ADR 0051](../adr/0051-the-login-and-join-events.md)).
+- **Apply** drops a decision whose check fails against live state and tries the next decision. If no decision is left the event is refused and nobody reacts.
+- **Allow** works only in the admin band. An admin Cancel stands against an admin Allow.
+- **Plugin events**: a plugin can define an event in its manifest and run an apply hook for it. Other plugins subscribe like to a host event.
+- **Inspector**: [ADR 0049](../adr/0049-the-inspector-format.md).

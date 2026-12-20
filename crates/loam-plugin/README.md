@@ -9,3 +9,5 @@ Notes: fuzz targets for the manifest and the section are in `fuzz/` (`cargo +nig
 Must not depend on: `loam-protocol`, Wasmtime.
 
 Since 0.0.3: `Scope`, `ScopeSettings`, `WorldSelect`, `check_scope` and the world pattern rules, and the events `loam:world/player-entered` and `loam:world/player-left`.
+
+Since 0.0.4: `Band`, the sidecar event definitions (`EventDef`, `parse_sidecar`, `host_events`), `EventSub` with decision kinds, `[events.defines]` for plugin-defined events, and `conflict_report` (`Report`, `Problem`). `field_conflicts` no longer checks events; the report does.

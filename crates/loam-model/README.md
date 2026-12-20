@@ -7,3 +7,5 @@ Public API: `Text`, `StatusView`, `StatusRequest`, `StatusDecision`, `PlayerProf
 Must not depend on: `loam-protocol`, Wasmtime.
 
 Since 0.0.3: `WorldInfo`, `WorldSet` and `PlayerCommand` (respawn and system message), and the per-player command channel that `EdgeLink::joined` returns.
+
+Since 0.0.4: `LoginRequest`, `LoginDecision`, `EdgeLink::login` and `PlayerCommand::TabList`.

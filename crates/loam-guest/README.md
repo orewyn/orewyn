@@ -5,3 +5,5 @@ Purpose: guest bindings for the test plugins and the example plugin of 0.0.2: th
 Public API: the generated world modules (one feature for each world; only one world compiles in a build), `columns`, `png`, `state`.
 
 Must not depend on: any other `loam-*` crate.
+
+Since 0.0.4: `ping_decisions!` builds a `PingDecision` struct and `ping_batch` for a world module.

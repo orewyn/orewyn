@@ -16,6 +16,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let files = BTreeMap::from([
         ("packets.md", packets()?),
         ("config.md", config()),
+        ("events.md", crate::events::reference(HEADER)),
         ("README.md", index()),
     ]);
     if check {
@@ -41,7 +42,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn index() -> String {
     format!(
-        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n"
+        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n"
     )
 }
 

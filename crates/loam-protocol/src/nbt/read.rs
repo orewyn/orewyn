@@ -1,7 +1,11 @@
 //! Reading NBT payloads without recursion: nesting uses an explicit stack,
 //! so deep input cannot overflow the thread's stack.
 
-use std::collections::HashSet;
+#[allow(
+    clippy::disallowed_types,
+    reason = "only membership is tested, never iteration order"
+)]
+use std::collections::BTreeSet;
 
 use super::mutf8::read_mutf8;
 use super::{MAX_DEPTH, Nbt, NbtCompound, NbtList, tag};
@@ -17,7 +21,7 @@ enum Open {
     },
     Compound {
         entries: Vec<(String, Nbt)>,
-        names: HashSet<String>,
+        names: BTreeSet<String>,
         pending: Option<String>,
     },
 }
@@ -138,7 +142,7 @@ fn start(id: u8, input: &mut &[u8]) -> DecodeResult<Started> {
         tag::COMPOUND => {
             return Ok(Started::Opened(Open::Compound {
                 entries: Vec::new(),
-                names: HashSet::new(),
+                names: BTreeSet::new(),
                 pending: None,
             }));
         }

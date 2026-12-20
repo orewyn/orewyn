@@ -13,3 +13,5 @@ Layout: `states/` holds one module per protocol state. Each takes `Io<State>` by
 Must not depend on: `loam-server`, `loam-config` (the instance maps config into `EdgeSettings`).
 
 Since 0.0.3: the edge reads the persistent worlds from `EdgeSettings::worlds`, lists them in the join packet, and shows a world change with the respawn sequence of [ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md) and a system message.
+
+Since 0.0.4: login asks the kernel (`EdgeLink::login`) after the session check and disconnects with the reason of a refusal; the tab list header and footer from the join event reach the client.

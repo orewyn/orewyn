@@ -8,7 +8,7 @@
 
 mod ping;
 #[allow(unused_imports, reason = "each test file uses some helpers")]
-pub use ping::decided;
+pub use ping::{decide_event, decided, on_ping, op, over, set, text};
 
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr};
@@ -99,6 +99,22 @@ pub fn start_in(
     world_set: WorldSet,
     traps_before_disable: u32,
 ) -> Running {
+    start_full(
+        slots,
+        world_plugins,
+        world_set,
+        traps_before_disable,
+        EventSettings::default(),
+    )
+}
+
+pub fn start_full(
+    slots: Vec<PluginSlot>,
+    world_plugins: Vec<WorldPlugin>,
+    world_set: WorldSet,
+    traps_before_disable: u32,
+    events_settings: EventSettings,
+) -> Running {
     let (link, events) = edge_channel(64, 64, Duration::from_secs(5));
     let handles = SharedHandles::new();
     let check: Arc<dyn HandleCheck> = Arc::new(handles.clone());
@@ -134,7 +150,7 @@ pub fn start_in(
             max_copies: 256,
             max_players: 20,
         },
-        events_settings: EventSettings::default(),
+        events_settings,
     })
     .unwrap();
     Running {

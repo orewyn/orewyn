@@ -1,7 +1,7 @@
 //! Status decisions of 0.0.2 as decision lists.
 
 use loam_kernel::TickInput;
-use loam_kernel::events::wire::{BatchDecisions, Body, Datum, Decision, Op};
+use loam_kernel::events::wire::{BatchDecisions, Body, Datum, Decision, Item, Op};
 use loam_model::StatusDecision;
 
 /// The decisions that set the fields of `d`, for each status ping in the
@@ -56,4 +56,51 @@ fn as_decisions(d: &StatusDecision) -> Vec<Decision> {
         out.push(set("favicon", Datum::Bytes(v.clone())));
     }
     out
+}
+
+/// A decision list for each item of the batch of `event`, from `f`.
+pub fn decide_event(
+    input: &TickInput,
+    event: &str,
+    f: impl Fn(&Item) -> Vec<Decision>,
+) -> Vec<BatchDecisions> {
+    input
+        .decide
+        .iter()
+        .filter(|b| b.event == event)
+        .map(|b| BatchDecisions {
+            event: b.event.clone(),
+            items: b.items.iter().map(&f).collect(),
+        })
+        .collect()
+}
+
+pub fn set(field: &str, v: Datum) -> Decision {
+    Decision {
+        field: field.to_owned(),
+        op: Op::Set(v),
+    }
+}
+
+pub fn over(field: &str, v: Datum) -> Decision {
+    Decision {
+        field: field.to_owned(),
+        op: Op::Override(v),
+    }
+}
+
+pub fn op(field: &str, op: Op) -> Decision {
+    Decision {
+        field: field.to_owned(),
+        op,
+    }
+}
+
+pub fn text(s: &str) -> Datum {
+    Datum::Text(loam_model::Text::plain(s))
+}
+
+/// Decisions of a ping handler, for every ping in the tick.
+pub fn on_ping(input: &TickInput, list: impl Fn() -> Vec<Decision>) -> Vec<BatchDecisions> {
+    decide_event(input, "loam:status/ping", |_| list())
 }

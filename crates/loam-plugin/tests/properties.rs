@@ -74,3 +74,43 @@ proptest! {
         );
     }
 }
+
+mod report {
+    use std::collections::BTreeMap;
+
+    use loam_plugin::{Band, Manifest, PluginId, conflict_report};
+    use proptest::prelude::*;
+
+    fn plugin(n: usize, fields: &[&str]) -> Manifest {
+        let sets: Vec<String> = fields.iter().map(|f| format!("\"{f}\"")).collect();
+        Manifest::parse(&format!(
+            "id = \"t:p{n}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+             [events.\"loam:status/ping\"]\nsets = [{}]\n",
+            sets.join(", ")
+        ))
+        .unwrap()
+    }
+
+    proptest! {
+        #[test]
+        fn the_conflicts_do_not_depend_on_the_order_of_plugins_or_keys(
+            picks in prop::collection::vec((prop::collection::vec(prop::sample::select(vec!["motd", "max", "online"]), 0..3), 0usize..4), 1..7),
+            rotate in 0usize..7,
+        ) {
+            let plugins: Vec<Manifest> = picks.iter().enumerate().map(|(n, (f, _))| plugin(n, f)).collect();
+            let bands: Vec<(PluginId, Band)> = picks
+                .iter()
+                .enumerate()
+                .map(|(n, (_, b))| (format!("t:p{n}").parse().unwrap(), [Band::Admin, Band::Protection, Band::Gameplay, Band::Cosmetic][*b]))
+                .collect();
+            let forward: BTreeMap<_, _> = bands.iter().cloned().collect();
+            let backward: BTreeMap<_, _> = bands.iter().rev().cloned().collect();
+            let refs: Vec<&Manifest> = plugins.iter().collect();
+            let mut shuffled = refs.clone();
+            shuffled.reverse();
+            let k = rotate % shuffled.len();
+            shuffled.rotate_left(k);
+            prop_assert_eq!(conflict_report(&refs, &forward, &[]), conflict_report(&shuffled, &backward, &[]));
+        }
+    }
+}
