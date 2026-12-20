@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::plugins::{LimitsFile, PluginsFile};
+
 /// The config file. Every key is optional; missing keys take the defaults.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
@@ -43,6 +45,10 @@ pub struct ConfigFile {
     pub session_timeout_ms: u64,
     /// Directory created by `cargo xtask extract-data`.
     pub data_dir: String,
+    /// Plugin folder, toggles and approvals.
+    pub plugins: PluginsFile,
+    /// Time and memory limits for plugin calls.
+    pub plugin_limits: LimitsFile,
 }
 
 impl Default for ConfigFile {
@@ -65,6 +71,8 @@ impl Default for ConfigFile {
                 .to_owned(),
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
+            plugins: PluginsFile::default(),
+            plugin_limits: LimitsFile::default(),
         }
     }
 }

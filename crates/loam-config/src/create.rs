@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::{Config, ConfigError, ConfigFile, KEYS};
+use crate::{Config, ConfigError, KEYS, default_of};
 
 impl Config {
     /// Reads the config file at `path`, or, when there is none, writes one
@@ -30,14 +30,25 @@ impl Config {
 }
 
 /// The text of a config file with every key at its default, in the order of
-/// [`KEYS`], each after its doc as a comment.
+/// [`KEYS`], each after its doc as a comment. Keys of a table follow their
+/// `[table]` header.
 #[must_use]
 pub fn default_file_text() -> String {
-    let table = toml::Table::try_from(ConfigFile::default()).unwrap_or_default();
     let mut out = String::from("# Loam config. Every key is shown at its default.\n");
+    let mut table = None;
     for key in KEYS {
-        if let Some(value) = table.get(key.name) {
-            let _ = write!(out, "\n# {}\n{} = {value}\n", key.doc, key.name);
+        let (section, name) = key
+            .name
+            .split_once('.')
+            .map_or((None, key.name), |(t, n)| (Some(t), n));
+        if section != table {
+            if let Some(t) = section {
+                let _ = write!(out, "\n[{t}]\n");
+            }
+            table = section;
+        }
+        if let Some(value) = default_of(key.name) {
+            let _ = write!(out, "\n# {}\n{name} = {value}\n", key.doc);
         }
     }
     out

@@ -1,3 +1,30 @@
 //! Plugin manifests, IDs, toggles, the dependency graph and permissions.
+//!
+//! Nothing here runs plugin code. The same types describe a WebAssembly
+//! plugin (manifests in the `loam:manifest` custom section) and a native
+//! foundation (a manifest compiled in)
+//! ([ADR 0026](../../docs/adr/0026-manifest-in-a-custom-section.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+
+mod conflicts;
+mod error;
+mod events;
+mod graph;
+mod id;
+mod manifest;
+mod permissions;
+mod section;
+mod toggles;
+
+pub use conflicts::field_conflicts;
+pub use error::{GraphError, ManifestError};
+pub use events::{EVENTS, EventDef, FieldDef};
+pub use graph::{ContractCatalog, Disabled, Resolved, resolve};
+pub use id::PluginId;
+pub use manifest::{
+    ComponentDef, EventSub, Kind, Manifest, Permissions, Query, Role, Scaling, parse_version_loose,
+};
+pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
+pub use section::{MANIFEST_SECTION, SEPARATOR, manifests_from_section, manifests_from_wasm};
+pub use toggles::Toggles;

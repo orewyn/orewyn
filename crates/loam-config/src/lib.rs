@@ -5,9 +5,13 @@
 mod create;
 mod file;
 mod keys;
+mod plugins;
 mod settings;
 
 pub use create::default_file_text;
 pub use file::ConfigFile;
-pub use keys::{KEYS, Key};
+pub use keys::{KEYS, Key, default_of};
+pub use plugins::{
+    ApprovedFile, LimitsFile, PluginEntry, PluginLimits, PluginSettings, PluginTable, PluginsFile,
+};
 pub use settings::{Compression, Config, ConfigError, Mode};

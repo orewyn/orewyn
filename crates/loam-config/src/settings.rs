@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::file::ConfigFile;
+use crate::plugins::{self, PluginLimits, PluginSettings};
 
 /// Why the config could not be read.
 #[derive(Debug, thiserror::Error)]
@@ -79,6 +80,8 @@ pub struct Config {
     pub services_discovery_url: String,
     pub session_timeout: Duration,
     pub data_dir: PathBuf,
+    pub plugins: PluginSettings,
+    pub plugin_limits: PluginLimits,
 }
 
 impl Default for Config {
@@ -185,6 +188,8 @@ impl Config {
             services_discovery_url: f.services_discovery_url,
             session_timeout: Duration::from_millis(f.session_timeout_ms),
             data_dir: PathBuf::from(f.data_dir),
+            plugin_limits: plugins::limits(&f.plugin_limits)?,
+            plugins: plugins::settings(f.plugins),
         })
     }
 }

@@ -2,7 +2,7 @@
 
 # Config keys
 
-The instance reads `loam.toml` (or the file given with `--config`). Every key is optional.
+The instance reads `loam.toml` (or the file given with `--config`). Every key is optional. A key such as `plugins.dir` is the key `dir` of the table `[plugins]`.
 
 | Key | Default | What it does |
 |---|---|---|
@@ -22,3 +22,8 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `services-discovery-url` | `"https://discovery.minecraftservices.com/minecraft/client"` | URL of the Minecraft services discovery document, which names the session check endpoint. |
 | `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |
 | `data-dir` | `"data/vanilla"` | Directory created by `cargo xtask extract-data`. |
+| `plugins.dir` | `"plugins"` | Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `"vendor:name" = false` turns a plugin and its children off, and `[plugins."vendor:name"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. |
+| `plugin-limits.soft-deadline-ms` | `5` | A plugin call over this many milliseconds logs an overrun and continues. |
+| `plugin-limits.hard-deadline-ms` | `20` | A plugin call over this many milliseconds traps. Must be under 25, half a tick. |
+| `plugin-limits.memory-mib` | `64` | Memory for each plugin copy, in MiB. A plugin that grows past it traps. |
+| `plugin-limits.traps-before-disable` | `3` | Traps before the host disables the plugin and the plugins that need it. |

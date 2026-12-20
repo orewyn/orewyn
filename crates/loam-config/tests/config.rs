@@ -49,12 +49,54 @@ fn bad_values_name_their_key() {
 fn every_key_is_documented() {
     let file = toml::to_string(&ConfigFile::default()).unwrap();
     let table: toml::Table = file.parse().unwrap();
-    let documented: Vec<&str> = KEYS.iter().map(|k| k.name).collect();
-    let actual: Vec<&str> = table.keys().map(String::as_str).collect();
-    assert_eq!(documented.len(), actual.len());
-    for key in actual {
-        assert!(documented.contains(&key), "{key} has no entry in KEYS");
+    let mut actual = Vec::new();
+    for (k, v) in &table {
+        match v.as_table() {
+            Some(t) => actual.extend(t.keys().map(|n| format!("{k}.{n}"))),
+            None => actual.push(k.clone()),
+        }
     }
+    let documented: Vec<&str> = KEYS.iter().map(|k| k.name).collect();
+    assert_eq!(documented.len(), actual.len(), "{documented:?} {actual:?}");
+    for key in actual {
+        assert!(
+            documented.contains(&key.as_str()),
+            "{key} has no entry in KEYS"
+        );
+    }
+}
+
+#[test]
+fn plugin_keys_are_toggles_or_tables_with_approvals() {
+    let c = Config::from_toml(
+        r#"
+[plugins]
+dir = "mods"
+"example:status" = true
+"example:status/frames" = false
+[plugins."a:b"]
+enabled = false
+permissions.approved = ["host:players/read"]
+"#,
+    )
+    .unwrap();
+    assert_eq!(c.plugins.dir.to_str(), Some("mods"));
+    assert!(c.plugins.toggles["example:status"]);
+    assert!(!c.plugins.toggles["example:status/frames"]);
+    assert!(!c.plugins.toggles["a:b"]);
+    assert!(c.plugins.approved["a:b"].contains("host:players/read"));
+}
+
+#[test]
+fn the_hard_deadline_must_be_under_half_a_tick() {
+    let err = Config::from_toml("[plugin-limits]\nhard-deadline-ms = 25").unwrap_err();
+    assert!(
+        err.to_string().contains("plugin-limits.hard-deadline-ms"),
+        "{err}"
+    );
+    assert!(Config::from_toml("[plugin-limits]\nhard-deadline-ms = 24").is_ok());
+    let err = Config::from_toml("[plugin-limits]\nsoft-deadline-ms = 30").unwrap_err();
+    assert!(err.to_string().contains("soft-deadline-ms"), "{err}");
 }
 
 #[test]

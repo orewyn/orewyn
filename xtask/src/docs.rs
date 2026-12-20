@@ -15,7 +15,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let dir = workspace_root().join("docs/reference");
     let files = BTreeMap::from([
         ("packets.md", packets()?),
-        ("config.md", config()?),
+        ("config.md", config()),
         ("README.md", index()),
     ]);
     if check {
@@ -69,17 +69,14 @@ fn packets() -> Result<String> {
     Ok(out)
 }
 
-fn config() -> Result<String> {
-    let defaults = toml::Table::try_from(loam_config::ConfigFile::default())?;
+fn config() -> String {
     let mut out = format!(
         "{HEADER}# Config keys\n\nThe instance reads `loam.toml` (or the file given with `--config`). \
-         Every key is optional.\n\n| Key | Default | What it does |\n|---|---|---|\n"
+         Every key is optional. A key such as `plugins.dir` is the key `dir` of the table `[plugins]`.\n\n| Key | Default | What it does |\n|---|---|---|\n"
     );
     for key in loam_config::KEYS {
-        let default = defaults
-            .get(key.name)
-            .map_or_else(String::new, ToString::to_string);
+        let default = loam_config::default_of(key.name).unwrap_or_default();
         let _ = writeln!(out, "| `{}` | `{default}` | {} |", key.name, key.doc);
     }
-    Ok(out)
+    out
 }

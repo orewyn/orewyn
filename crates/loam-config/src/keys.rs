@@ -76,4 +76,35 @@ pub const KEYS: &[Key] = &[
         name: "data-dir",
         doc: "Directory created by `cargo xtask extract-data`.",
     },
+    Key {
+        name: "plugins.dir",
+        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions.",
+    },
+    Key {
+        name: "plugin-limits.soft-deadline-ms",
+        doc: "A plugin call over this many milliseconds logs an overrun and continues.",
+    },
+    Key {
+        name: "plugin-limits.hard-deadline-ms",
+        doc: "A plugin call over this many milliseconds traps. Must be under 25, half a tick.",
+    },
+    Key {
+        name: "plugin-limits.memory-mib",
+        doc: "Memory for each plugin copy, in MiB. A plugin that grows past it traps.",
+    },
+    Key {
+        name: "plugin-limits.traps-before-disable",
+        doc: "Traps before the host disables the plugin and the plugins that need it.",
+    },
 ];
+
+/// The default of a key as TOML text. A key of a table is `table.key`.
+#[must_use]
+pub fn default_of(name: &str) -> Option<String> {
+    let table = toml::Table::try_from(crate::ConfigFile::default()).ok()?;
+    let mut value = toml::Value::Table(table);
+    for part in name.split('.') {
+        value = value.as_table()?.get(part)?.clone();
+    }
+    Some(value.to_string())
+}
