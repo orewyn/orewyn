@@ -1,3 +1,19 @@
 //! Neutral types shared by the edge and the kernel.
+//!
+//! The edge turns Java packets into these types and these types into Java
+//! packets. Nothing here knows a packet or the plugin runtime
+//! ([ADR 0006](../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+
+mod link;
+mod png;
+mod profile;
+mod status;
+mod text;
+
+pub use link::{EdgeEvent, EdgeEvents, EdgeLink, StatusEvent, edge_channel};
+pub use png::{PngError, check_png_64x64};
+pub use profile::{ConnectionInfo, PlayerProfile};
+pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
+pub use text::{Span, Style, Text};

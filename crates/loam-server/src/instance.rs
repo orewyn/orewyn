@@ -15,6 +15,9 @@ use tokio_util::task::TaskTracker;
 
 use crate::{favicon, vanilla};
 
+/// How long the edge waits for plugin decisions before it answers a status request.
+const STATUS_WAIT: Duration = Duration::from_millis(100);
+
 /// How long shutdown waits for connections to end.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
 
@@ -48,6 +51,9 @@ impl Instance {
                 Auth::Offline
             }
         };
+        // ponytail: no kernel drains this yet, so the edge answers with its
+        // defaults; the tick loop takes the receiver in the next commits.
+        let (link, _events) = loam_model::edge_channel(4096, 256, STATUS_WAIT);
         let ctx = Arc::new(EdgeContext::new(
             EdgeSettings {
                 motd: config.motd.clone(),
@@ -63,6 +69,7 @@ impl Instance {
                 keep_alive_timeout: config.keep_alive_timeout,
             },
             auth,
+            link,
             random_uuid()?,
             &registries,
             shutdown.clone(),

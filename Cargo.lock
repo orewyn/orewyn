@@ -891,7 +891,9 @@ version = "0.0.1"
 name = "loam-edge"
 version = "0.0.1"
 dependencies = [
+ "base64 0.22.1",
  "loam-auth",
+ "loam-model",
  "loam-net",
  "loam-protocol",
  "serde_json",
@@ -916,6 +918,12 @@ version = "0.0.1"
 [[package]]
 name = "loam-model"
 version = "0.0.1"
+dependencies = [
+ "thiserror",
+ "tokio",
+ "tracing",
+ "uuid",
+]
 
 [[package]]
 name = "loam-net"
@@ -950,11 +958,11 @@ name = "loam-server"
 version = "0.0.1"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
  "getrandom 0.4.4",
  "loam-auth",
  "loam-config",
  "loam-edge",
+ "loam-model",
  "loam-net",
  "loam-testclient",
  "serde_json",

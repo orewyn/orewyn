@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::time::Duration;
 
 use loam_auth::session::SessionService;
+use loam_model::EdgeLink;
 use loam_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
@@ -16,8 +17,8 @@ use crate::registries::{RegistrySync, SyncPackets};
 pub struct EdgeSettings {
     /// The server list message.
     pub motd: String,
-    /// The server list icon as a `data:image/png;base64,...` URL.
-    pub favicon: Option<String>,
+    /// The server list icon as PNG bytes, 64 x 64.
+    pub favicon: Option<Vec<u8>>,
     /// The player count shown as the maximum.
     pub max_players: u32,
     /// How long the edge waits for each packet before play.
@@ -56,6 +57,8 @@ pub struct EdgeContext {
     pub settings: EdgeSettings,
     /// How players are checked.
     pub auth: Auth,
+    /// The channels to the kernel.
+    pub link: EdgeLink,
     /// This instance's session ID, sent at the end of login.
     pub session_id: Uuid,
     /// The registry and tag packets of the configuration state.
@@ -77,6 +80,7 @@ impl EdgeContext {
     pub fn new(
         settings: EdgeSettings,
         auth: Auth,
+        link: EdgeLink,
         session_id: Uuid,
         registries: &RegistrySync,
         shutdown: CancellationToken,
@@ -84,6 +88,7 @@ impl EdgeContext {
         Ok(Self {
             settings,
             auth,
+            link,
             session_id,
             sync: SyncPackets::build(registries)?,
             online: AtomicU32::new(0),

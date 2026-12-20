@@ -12,7 +12,7 @@ use crate::io::Io;
 /// Where the connection goes after the handshake.
 pub(crate) enum Next {
     /// A server list ping.
-    Status(Io<marker::Status>),
+    Status(Io<marker::Status>, Intention),
     /// A login, with the handshake for its protocol version and intent.
     Login(Io<marker::Login>, Intention),
 }
@@ -33,7 +33,7 @@ pub(crate) async fn run(
         return Err(EdgeError::Unexpected("in handshake"));
     };
     Ok(match hello.intention {
-        Intent::Status => Next::Status(io.into_state()),
+        Intent::Status => Next::Status(io.into_state(), hello),
         _ => Next::Login(io.into_state(), hello),
     })
 }

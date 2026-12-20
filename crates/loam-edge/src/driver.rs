@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use loam_auth::session::Profile;
+use loam_model::{ConnectionInfo, PlayerProfile};
 use loam_net::{Admission, Connection};
+use loam_protocol::generated::handshake::serverbound::Intention;
 use loam_protocol::marker;
 
 use crate::context::EdgeContext;
@@ -19,12 +21,20 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     // Before play, shutdown just drops the connection. In play, the state
     // itself tells the player why it ends.
     let before_play = tokio::select! {
-        r = until_play(Io::new(conn), admission, &ctx) => r,
+        r = until_play(Io::new(conn), admission, &ctx, peer.ip()) => r,
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
-        Ok(Some((io, profile))) => {
+        Ok(Some((io, profile, connection))) => {
+            ctx.link.joined(
+                PlayerProfile {
+                    uuid: profile.id,
+                    name: profile.name.clone(),
+                },
+                connection,
+            );
             let r = play::run(io, &ctx, &profile).await;
+            ctx.link.left(profile.id);
             tracing::info!(name = %profile.name, "left the game");
             r
         }
@@ -44,22 +54,36 @@ async fn until_play(
     io: Io<marker::Handshake>,
     admission: Admission,
     ctx: &EdgeContext,
-) -> Result<Option<(Io<marker::Play>, Profile)>, EdgeError> {
+    remote_ip: std::net::IpAddr,
+) -> Result<Option<(Io<marker::Play>, Profile, ConnectionInfo)>, EdgeError> {
     match handshake::run(io, ctx).await? {
-        handshake::Next::Status(io) => {
+        handshake::Next::Status(io, hello) => {
             if let Admission::Refused(_) = admission {
                 // A refused status ping just sees the connection close.
                 io.close().await;
                 return Ok(None);
             }
-            status::run(io, ctx).await.map(|()| None)
+            status::run(io, ctx, connection_info(&hello, remote_ip))
+                .await
+                .map(|()| None)
         }
         handshake::Next::Login(io, hello) => {
+            let connection = connection_info(&hello, remote_ip);
             let player = login::run(io, &hello, admission, ctx).await?;
             let profile = player.profile;
             tracing::info!(name = %profile.name, id = %profile.id, "logged in");
             let io = configuration::run(player.io, ctx).await?;
-            Ok(Some((io, profile)))
+            Ok(Some((io, profile, connection)))
         }
+    }
+}
+
+/// What the handshake said, with the client's address.
+fn connection_info(hello: &Intention, remote_ip: std::net::IpAddr) -> ConnectionInfo {
+    ConnectionInfo {
+        protocol: hello.protocol_version.0,
+        host: hello.host_name.as_str().to_owned(),
+        port: hello.port,
+        remote_ip,
     }
 }
