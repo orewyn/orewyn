@@ -10,3 +10,4 @@
 /data/vanilla/*
 !/data/vanilla/NOTICE
 !/data/vanilla/README.md
+/plugins/target
