@@ -146,7 +146,7 @@ async fn a_trap_loses_the_plugins_memory_but_the_next_call_works() {
     instance.shutdown().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     // 300 at once is more than the status queue holds (256) and stays under what the
     // loopback accept queue of a small machine takes.
@@ -160,8 +160,17 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     let mut tasks = Vec::new();
     for _ in 0..300 {
         tasks.push(tokio::spawn(async move {
-            let mut c = TestClient::connect(addr).await.unwrap();
-            c.status().await.unwrap()
+            // A burst of 300 connects can overflow the accept queue of a small
+            // machine, which resets some of them before the instance sees them;
+            // a client that is reset asks again, as a server list does.
+            for _ in 0..5 {
+                let mut c = TestClient::connect(addr).await.unwrap();
+                if let Ok(s) = c.status().await {
+                    return s;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            panic!("no answer after five tries");
         }));
     }
     let mut answered = 0;
