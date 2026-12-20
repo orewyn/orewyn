@@ -21,6 +21,9 @@ runtime = ["dep:dlmalloc"]
 dlmalloc = { version = "0.2.12", features = ["global"], optional = true }
 wit-bindgen = { version = "0.64.1", default-features = false, features = ["macros", "bitflags"] }
 
+[dev-dependencies]
+png = "0.18.1"
+
 # Generated bindings contain unsafe code, so this crate does not forbid it.
 [lints.rust]
 missing_docs = "deny"

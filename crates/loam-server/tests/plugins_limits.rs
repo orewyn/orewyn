@@ -1,0 +1,169 @@
+//! Time and memory limits: a plugin that hangs, runs out of memory or
+//! crashes costs a status answer, never a connected player.
+
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
+
+mod common;
+
+use std::time::{Duration, Instant};
+
+use common::plugins::{self, pings, stage};
+use loam_testclient::protocol::generated::types::Intent;
+use loam_testclient::{KeptAlive, LoginOutcome, TestClient};
+use serde_json::Value;
+
+const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 1500\n";
+
+async fn status(instance: &loam_server::Instance) -> Value {
+    let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
+    c.status().await.unwrap()
+}
+
+async fn join(instance: &loam_server::Instance) -> TestClient {
+    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
+    let outcome = client.login("Ann", |_, _| {}).await.unwrap();
+    assert!(matches!(outcome, LoginOutcome::Finished(_)));
+    client.configure(None).await.unwrap();
+    client.join().await.unwrap();
+    client
+}
+
+async fn still_connected(client: &mut TestClient) {
+    let kept = client
+        .keep_alive_for(Duration::from_secs(1), true)
+        .await
+        .unwrap();
+    assert!(matches!(kept, KeptAlive::Open(n) if n >= 3), "{kept:?}");
+}
+
+fn hang_and_max() -> common::plugins::Dir {
+    stage(&[(
+        "loam_test_behaviors",
+        &[
+            pings("test:hang", &["motd"], &[], ""),
+            pings("test:fields/max", &["max"], &[], ""),
+        ],
+    )])
+}
+
+#[tokio::test]
+async fn a_hanging_plugin_costs_one_answer_within_a_tick_and_the_deadline() {
+    let instance = plugins::start(&hang_and_max(), KEEP_ALIVE).await;
+    let started = Instant::now();
+    let s = status(&instance).await;
+    let took = started.elapsed();
+    // One tick (50 ms), the hard deadline (20 ms), the edge's slack (30 ms), and
+    // room for a slow machine.
+    assert!(took < Duration::from_millis(400), "{took:?}");
+    assert_eq!(s["description"]["text"], "A Loam server");
+    assert_eq!(s["players"]["max"], 42, "other plugins still decide");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_is_disabled_after_the_trap_limit_and_the_others_continue() {
+    let instance = plugins::start(&hang_and_max(), KEEP_ALIVE).await;
+    let mut player = join(&instance).await;
+    for _ in 0..4 {
+        status(&instance).await;
+    }
+    let off = instance.kernel_stats().disabled_plugins();
+    assert_eq!(off.len(), 1, "{off:?}");
+    assert_eq!(off[0].0, "test:hang");
+    assert!(off[0].1.contains("traps"), "{off:?}");
+    let started = Instant::now();
+    assert_eq!(status(&instance).await["players"]["max"], 42);
+    assert!(started.elapsed() < Duration::from_millis(250));
+    still_connected(&mut player).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() {
+    let dir = stage(&[(
+        "loam_test_behaviors",
+        &[pings("test:slow", &["motd"], &[], "")],
+    )]);
+    let limits = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 24\n";
+    let instance = plugins::start(&dir, limits).await;
+    let s = status(&instance).await;
+    assert_eq!(s["description"]["text"], "slow but done");
+    assert!(instance.kernel_stats().disabled_plugins().is_empty());
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_over_its_memory_limit_traps_and_the_instance_goes_on() {
+    let dir = stage(&[(
+        "loam_test_behaviors",
+        &[
+            pings("test:memory", &["motd"], &[], ""),
+            pings("test:fields/max", &["max"], &[], ""),
+        ],
+    )]);
+    let limits = "[plugin-limits]\nmemory-mib = 16\n";
+    let instance = plugins::start(&dir, &format!("{KEEP_ALIVE}{limits}")).await;
+    let mut player = join(&instance).await;
+    let s = status(&instance).await;
+    assert_eq!(s["description"]["text"], "A Loam server");
+    assert_eq!(s["players"]["max"], 42);
+    still_connected(&mut player).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_trap_loses_the_plugins_memory_but_the_next_call_works() {
+    // test:flaky traps only for protocol 5; a normal client is answered by
+    // the new copy that follows the trap.
+    let dir = stage(&[(
+        "loam_test_behaviors",
+        &[pings("test:flaky", &["motd"], &[], "")],
+    )]);
+    let instance = plugins::start(&dir, "").await;
+    let mut odd = TestClient::connect(instance.local_addr()).await.unwrap();
+    odd.handshake_as(5, Intent::Status).await.unwrap();
+    odd.send_packet(&loam_testclient::protocol::generated::status::serverbound::StatusRequest)
+        .await
+        .unwrap();
+    let _ = odd
+        .recv_packet(
+            "status",
+            loam_testclient::protocol::generated::status::Clientbound::decode,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        status(&instance).await["description"]["text"],
+        "flaky is fine"
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
+    // 300 at once is more than the status queue holds (256) and stays under what the
+    // loopback accept queue of a small machine takes.
+    let instance = plugins::start(
+        &hang_and_max(),
+        &format!("{KEEP_ALIVE}max-connections-per-address = 5000\nmax-connections = 5000\n"),
+    )
+    .await;
+    let mut player = join(&instance).await;
+    let addr = instance.local_addr();
+    let mut tasks = Vec::new();
+    for _ in 0..300 {
+        tasks.push(tokio::spawn(async move {
+            let mut c = TestClient::connect(addr).await.unwrap();
+            c.status().await.unwrap()
+        }));
+    }
+    let mut answered = 0;
+    for t in tasks {
+        let s = t.await.unwrap();
+        assert!(s["version"]["name"].is_string());
+        answered += 1;
+    }
+    assert_eq!(answered, 300);
+    still_connected(&mut player).await;
+    instance.shutdown().await;
+}

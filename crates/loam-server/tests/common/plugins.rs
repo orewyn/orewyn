@@ -167,3 +167,31 @@ pub async fn try_start(
 ) -> anyhow::Result<Instance> {
     Instance::start_with(&config(dir, extra), natives).await
 }
+
+/// A directory with the example package that `cargo xtask plugins` builds.
+pub fn example() -> Dir {
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("loam-example-{}-{n}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let from = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../plugins/target/packages/loam_example_status.wasm");
+    let bytes = std::fs::read(&from)
+        .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", from.display()));
+    let requested = loam_plugin::manifests_from_wasm(&bytes)
+        .expect("the example package has manifests")
+        .iter()
+        .map(|m| {
+            (
+                m.id.to_string(),
+                m.permissions.request.iter().cloned().collect(),
+            )
+        })
+        .collect();
+    std::fs::write(dir.join("example.wasm"), bytes).unwrap();
+    Dir {
+        path: dir,
+        toggles: Vec::new(),
+        withheld: Vec::new(),
+        requested,
+    }
+}

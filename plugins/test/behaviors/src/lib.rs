@@ -59,7 +59,7 @@ fn motd(s: &str) -> PingDecision {
 impl Guest for Behaviors {
     fn init(id: String) -> Result<Requirements, String> {
         let reads = match id.as_str() {
-            "test:shared/b" | "test:shared/b-undeclared" => vec!["a:greeting".to_string()],
+            "test:shared/b" | "test:shared/b-undeclared" => vec!["test:greeting".to_string()],
             "test:sample" | "test:shared/a" => vec!["host:player/profile".to_string()],
             _ => Vec::new(),
         };
@@ -184,7 +184,7 @@ impl State {
             .collect()
     }
 
-    /// Writes `a:greeting` for each player: "hi " and the name, in 16 bytes.
+    /// Writes `test:greeting` for each player: "hi " and the name, in 16 bytes.
     fn greet(&mut self, input: &TickInput, out: &mut TickOutput) {
         let names = self.profile_names(input);
         let mut data = Vec::new();
@@ -197,7 +197,7 @@ impl State {
         }
         out.writes.push(WriteColumn {
             query: "players".to_string(),
-            component: "a:greeting".to_string(),
+            component: "test:greeting".to_string(),
             data,
         });
     }
