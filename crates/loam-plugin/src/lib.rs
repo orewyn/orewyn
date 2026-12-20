@@ -26,5 +26,7 @@ pub use manifest::{
     ComponentDef, EventSub, Kind, Manifest, Permissions, Query, Role, Scaling, parse_version_loose,
 };
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
-pub use section::{MANIFEST_SECTION, SEPARATOR, manifests_from_section, manifests_from_wasm};
+pub use section::{
+    MANIFEST_SECTION, SEPARATOR, manifests_from_section, manifests_from_wasm, wasm_with_manifests,
+};
 pub use toggles::Toggles;

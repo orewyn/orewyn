@@ -1,0 +1,79 @@
+//! The Wasmtime engine: pooled allocation, small stacks, a 1 ms epoch.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+use loam_config::PluginLimits;
+use wasmtime::{Config, Engine, InstanceAllocationStrategy, PoolingAllocationConfig};
+
+/// Time between epochs. Deadlines are counted in these.
+pub const EPOCH: Duration = Duration::from_millis(1);
+
+/// The engine, and the thread that advances its epoch.
+pub struct HostEngine {
+    engine: Engine,
+    stop: Arc<AtomicBool>,
+    ticker: Option<JoinHandle<()>>,
+}
+
+impl HostEngine {
+    /// An engine with room for `copies` plugin copies at once.
+    ///
+    /// # Errors
+    ///
+    /// Fails if Wasmtime refuses the configuration.
+    pub fn new(limits: &PluginLimits, copies: usize) -> Result<Self, wasmtime::Error> {
+        let mut config = Config::new();
+        config
+            .epoch_interruption(true)
+            // Determinism: NaN results are canonical, and relaxed SIMD is off.
+            .cranelift_nan_canonicalization(true)
+            .wasm_relaxed_simd(false)
+            .max_wasm_stack(256 * 1024);
+        let n = u32::try_from(copies.saturating_mul(2).max(16)).unwrap_or(u32::MAX);
+        let mut pool = PoolingAllocationConfig::new();
+        pool.total_component_instances(n)
+            .total_core_instances(n.saturating_mul(2))
+            .total_memories(n.saturating_mul(2))
+            .total_tables(n.saturating_mul(2))
+            .max_memory_size((limits.memory_mib as usize) << 20);
+        config.allocation_strategy(InstanceAllocationStrategy::Pooling(pool));
+        let engine = Engine::new(&config)?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let ticker = {
+            let engine = engine.clone();
+            let stop = Arc::clone(&stop);
+            std::thread::Builder::new()
+                .name("loam-epoch".to_owned())
+                .spawn(move || {
+                    while !stop.load(Ordering::Relaxed) {
+                        std::thread::sleep(EPOCH);
+                        engine.increment_epoch();
+                    }
+                })
+                .ok()
+        };
+        Ok(Self {
+            engine,
+            stop,
+            ticker,
+        })
+    }
+
+    /// The engine.
+    #[must_use]
+    pub fn engine(&self) -> &Engine {
+        &self.engine
+    }
+}
+
+impl Drop for HostEngine {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.ticker.take() {
+            let _ = t.join();
+        }
+    }
+}

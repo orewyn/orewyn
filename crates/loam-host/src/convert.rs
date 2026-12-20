@@ -1,0 +1,140 @@
+//! Between the kernel's types and the generated WIT types.
+
+use loam_kernel::{Command, QueryInput, TickInput, TickOutput, WriteColumn};
+use loam_model::{SampleEntry, Span, StatusDecision, StatusRequest, StatusView, Style, Text};
+use uuid::Uuid;
+
+use crate::bindings::loam::plugin::types as wit;
+use crate::bindings::loam::status::ping;
+
+fn text_to_wit(t: &Text) -> Vec<ping::Span> {
+    t.spans
+        .iter()
+        .map(|s| ping::Span {
+            text: s.text.clone(),
+            color: s.color.clone(),
+            style: s.style.0,
+        })
+        .collect()
+}
+
+fn text_from_wit(spans: Vec<ping::Span>) -> Text {
+    Text {
+        spans: spans
+            .into_iter()
+            .map(|s| Span {
+                text: s.text,
+                color: s.color,
+                style: Style(s.style),
+            })
+            .collect(),
+    }
+}
+
+fn sample_to_wit(s: &SampleEntry) -> ping::SampleEntry {
+    ping::SampleEntry {
+        name: s.name.clone(),
+        uuid: s.uuid.to_string(),
+    }
+}
+
+fn view_to_wit(v: &StatusView) -> ping::StatusView {
+    ping::StatusView {
+        motd: text_to_wit(&v.motd),
+        version_name: v.version_name.clone(),
+        protocol: v.protocol,
+        online: v.online,
+        max: v.max,
+        sample: v.sample.iter().map(sample_to_wit).collect(),
+        favicon: v.favicon.clone(),
+    }
+}
+
+fn request_to_wit(r: &StatusRequest) -> ping::PingRequest {
+    ping::PingRequest {
+        client_protocol: r.connection.protocol,
+        host: r.connection.host.clone(),
+        port: r.connection.port,
+        remote_ip: r.connection.remote_ip.to_string(),
+        online: r.online,
+        defaults: view_to_wit(&r.defaults),
+    }
+}
+
+fn query_to_wit(q: &QueryInput) -> wit::QueryResult {
+    wit::QueryResult {
+        query: q.name.clone(),
+        rows: q.rows,
+        handles_unchanged: q.handles.is_none(),
+        handles: q.handles.clone().unwrap_or_default(),
+        columns: q
+            .columns
+            .iter()
+            .map(|c| wit::Column {
+                component: c.component.clone(),
+                unchanged: c.data.is_none(),
+                data: c.data.clone().unwrap_or_default(),
+            })
+            .collect(),
+    }
+}
+
+/// The input of a call as the guest reads it.
+#[must_use]
+pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
+    wit::TickInput {
+        tick: input.tick,
+        queries: input.queries.iter().map(query_to_wit).collect(),
+        pings: input.pings.iter().map(request_to_wit).collect(),
+    }
+}
+
+fn decision_from_wit(d: ping::PingDecision) -> StatusDecision {
+    StatusDecision {
+        motd: d.motd.map(text_from_wit),
+        version_name: d.version_name,
+        protocol: d.protocol,
+        online: d.online,
+        max: d.max,
+        sample: d.sample.map(|s| {
+            s.into_iter()
+                .map(|e| SampleEntry {
+                    name: e.name,
+                    uuid: e.uuid.parse().unwrap_or(Uuid::nil()),
+                })
+                .collect()
+        }),
+        favicon: d.favicon,
+    }
+}
+
+/// What the guest returned, as the kernel reads it.
+#[must_use]
+pub fn output_from_wit(out: wit::TickOutput) -> TickOutput {
+    TickOutput {
+        writes: out
+            .writes
+            .into_iter()
+            .map(|w| WriteColumn {
+                query: w.query,
+                component: w.component,
+                data: w.data,
+            })
+            .collect(),
+        commands: out
+            .commands
+            .into_iter()
+            .map(|c| match c {
+                wit::Command::Log(l) => Command::Log {
+                    level: l.level,
+                    message: l.message,
+                },
+                wit::Command::Raise(r) => Command::Raise {
+                    event: r.event,
+                    payload: r.payload,
+                },
+            })
+            .collect(),
+        decisions: out.decisions.into_iter().map(decision_from_wit).collect(),
+    }
+}

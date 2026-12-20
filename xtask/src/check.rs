@@ -40,6 +40,7 @@ pub fn run(args: &[String]) -> Result<()> {
     file_lengths(&root)?;
     crate::layering::run()?;
     if !fast {
+        step(&root, "plugins build", &["xtask", "plugins"])?;
         step(&root, "tests", &["test", "--workspace", "--all-features"])?;
     }
     eprintln!("all checks passed");

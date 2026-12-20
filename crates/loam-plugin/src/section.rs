@@ -113,3 +113,31 @@ fn no_duplicates(all: &[Manifest]) -> Result<(), ManifestError> {
     }
     Ok(())
 }
+
+/// Adds the `loam:manifest` custom section to a WebAssembly file. This is
+/// how a package gets its manifests: a custom section at the end of the
+/// file is valid for a module and for a component.
+#[must_use]
+pub fn wasm_with_manifests(wasm: &[u8], manifests: &str) -> Vec<u8> {
+    let mut payload = Vec::new();
+    leb128(&mut payload, MANIFEST_SECTION.len());
+    payload.extend_from_slice(MANIFEST_SECTION.as_bytes());
+    payload.extend_from_slice(manifests.as_bytes());
+    let mut out = wasm.to_vec();
+    out.push(0); // custom section
+    leb128(&mut out, payload.len());
+    out.extend_from_slice(&payload);
+    out
+}
+
+fn leb128(out: &mut Vec<u8>, mut n: usize) {
+    loop {
+        let byte = u8::try_from(n & 0x7f).unwrap_or(0);
+        n >>= 7;
+        if n == 0 {
+            out.push(byte);
+            return;
+        }
+        out.push(byte | 0x80);
+    }
+}

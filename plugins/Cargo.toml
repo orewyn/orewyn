@@ -1,0 +1,21 @@
+# The plugins of 0.0.2 live outside the main workspace: they build for
+# wasm32-wasip2 with `cargo xtask plugins`, and depend on loam-guest only.
+[workspace]
+resolver = "3"
+members = ["test/behaviors", "test/greeter-provider", "test/greeter-consumer", "example/status"]
+
+[workspace.package]
+version = "0.0.2"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true
+
+[workspace.lints.rust]
+missing_docs = "allow"

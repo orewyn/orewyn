@@ -1,6 +1,10 @@
 //! Shared setup: an instance on a free local port.
 
-#![allow(clippy::expect_used, reason = "test setup fails loudly")]
+#![allow(
+    dead_code,
+    clippy::expect_used,
+    reason = "test setup fails loudly; each test file uses some helpers"
+)]
 
 use loam_config::Config;
 use loam_server::Instance;
@@ -13,3 +17,5 @@ pub async fn start(toml: &str) -> Instance {
     let config = Config::from_toml(&text).expect("test config is valid");
     Instance::start(&config).await.expect("instance starts")
 }
+
+pub mod plugins;

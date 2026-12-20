@@ -1,0 +1,46 @@
+//! Native foundations: Rust plugins compiled into the binary. They take
+//! the same manifest and the same registry as WebAssembly plugins.
+
+use std::sync::Arc;
+
+use loam_contracts::Registry;
+use loam_kernel::PluginInstance;
+use loam_plugin::PluginId;
+
+/// What a native foundation may use when it starts.
+pub struct NativeContext {
+    /// Its plugin ID.
+    pub plugin: PluginId,
+    /// The registry, to provide contracts into with the generated `provide` functions.
+    pub registry: Arc<Registry>,
+}
+
+/// A foundation written in Rust.
+pub trait NativeFoundation: Send {
+    /// The manifest, in the TOML of a package's `loam:manifest` section.
+    fn manifest(&self) -> &str;
+
+    /// Starts the foundation: registers what it provides and returns the
+    /// part that the kernel ticks.
+    ///
+    /// # Errors
+    ///
+    /// A reason for the log; the foundation and its dependents stay off.
+    fn start(self: Box<Self>, ctx: &NativeContext) -> Result<Box<dyn PluginInstance>, String>;
+}
+
+/// A native foundation that only provides contracts and has no tick.
+pub struct Idle;
+
+impl PluginInstance for Idle {
+    fn tick(
+        &mut self,
+        _: &loam_kernel::TickInput,
+    ) -> Result<loam_kernel::TickOutput, loam_kernel::PluginFault> {
+        Ok(loam_kernel::TickOutput::default())
+    }
+
+    fn take_traps(&mut self) -> u32 {
+        0
+    }
+}

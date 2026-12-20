@@ -1,0 +1,80 @@
+//! Decides which plugins start: toggles, approvals, roles, the graph.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use loam_config::PluginSettings;
+use loam_contracts::generated::CONTRACTS;
+use loam_plugin::{
+    Approvals, ContractCatalog, Manifest, PluginId, Resolved, Role, Toggles, field_conflicts,
+    missing_approvals, resolve,
+};
+
+use crate::error::BootError;
+
+struct Catalog;
+
+impl ContractCatalog for Catalog {
+    fn exclusive(&self, contract: &str) -> Option<bool> {
+        CONTRACTS
+            .iter()
+            .find(|c| c.id == contract)
+            .map(|c| c.exclusive)
+    }
+}
+
+/// The plugins that are off before the graph is resolved, with the reason.
+///
+/// # Errors
+///
+/// A key of the config that is not a plugin ID.
+pub fn initial_off(
+    manifests: &[Manifest],
+    settings: &PluginSettings,
+) -> Result<BTreeMap<PluginId, String>, BootError> {
+    let toggles = Toggles::new(settings.toggles.iter().map(|(k, v)| (k.as_str(), *v)))
+        .map_err(BootError::Config)?;
+    let mut approvals = Approvals::default();
+    for (key, set) in &settings.approved {
+        let id: PluginId = key.parse().map_err(BootError::Config)?;
+        approvals
+            .0
+            .insert(id, set.iter().cloned().collect::<BTreeSet<_>>());
+    }
+    let mut off = BTreeMap::new();
+    for m in manifests {
+        if !toggles.enabled(&m.id) {
+            off.insert(m.id.clone(), "turned off in the config".to_owned());
+        } else if !m.roles.contains(&Role::Game) {
+            off.insert(m.id.clone(), "it runs only in proxy instances".to_owned());
+        } else {
+            let missing = missing_approvals(m, &approvals);
+            if !missing.is_empty() {
+                let list = missing.join(", ");
+                tracing::warn!(
+                    plugin = %m.id,
+                    "the plugin asks for {list}, which the config does not approve; it stays off"
+                );
+                off.insert(m.id.clone(), format!("permissions not approved: {list}"));
+            }
+        }
+    }
+    Ok(off)
+}
+
+/// Resolves the graph and checks for conflicts among the plugins that start.
+///
+/// # Errors
+///
+/// The first problem of the graph or of two plugins that set the same field.
+pub fn plan(
+    manifests: &[Manifest],
+    off: &BTreeMap<PluginId, String>,
+) -> Result<Resolved, BootError> {
+    let graph = resolve(manifests, off, &Catalog)?;
+    let on: Vec<&Manifest> = manifests
+        .iter()
+        .filter(|m| graph.enabled.contains(&m.id))
+        .collect();
+    field_conflicts(&on)?;
+    Ok(graph)
+}

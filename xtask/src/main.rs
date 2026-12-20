@@ -9,6 +9,7 @@ mod contracts;
 mod docs;
 mod extract_data;
 mod layering;
+mod plugins;
 
 use std::path::PathBuf;
 
@@ -22,6 +23,7 @@ tasks:
   install-hooks           use the git hooks in .githooks/
   codegen [--check]       generate crates/loam-protocol/src/generated/ from schema/java/
   contracts [--check]     generate contract traits and guest bindings from wit/
+  plugins                 build the test and example plugins (wasm32-wasip2) into plugins/target/
   docs [--check]          generate docs/reference/
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
@@ -43,6 +45,7 @@ fn main() -> Result<()> {
         "install-hooks" => check::install_hooks(),
         "codegen" => codegen::run(rest),
         "contracts" => contracts::run(rest),
+        "plugins" => plugins::run(rest),
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
         "capture" => capture::run(rest),

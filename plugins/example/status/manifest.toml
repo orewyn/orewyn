@@ -1,0 +1,29 @@
+id = "example:status"
+version = "0.0.2"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[events."loam:status/ping"]
+sets = ["version-name"]
+---
+id = "example:status/frames"
+version = "0.0.2"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[events."loam:status/ping"]
+sets = ["motd", "favicon"]
+---
+id = "example:status/sample"
+version = "0.0.2"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[permissions]
+request = ["host:players/read"]
+
+[queries.players]
+read = ["host:player/profile"]
+
+[events."loam:status/ping"]
+sets = ["sample"]

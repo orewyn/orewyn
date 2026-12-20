@@ -1,0 +1,193 @@
+//! One copy of a plugin: a store, an instance and its entry point.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use loam_config::PluginLimits;
+use loam_contracts::{ContractError, Value};
+use loam_kernel::{PluginFault, TickInput, TickOutput};
+use wasmtime::component::{Component, Func, Instance, Linker, Val};
+use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
+
+use crate::bindings::Extension;
+use crate::convert::{input_to_wit, output_from_wit};
+use crate::ctx::Ctx;
+use crate::val::{from_result_val, to_val};
+
+/// What every copy of one plugin ID shares.
+pub struct Shared {
+    /// The engine.
+    pub engine: Engine,
+    /// The compiled package.
+    pub component: Component,
+    /// The imports, already checked.
+    pub linker: Linker<Ctx>,
+    /// The plugin's manifest.
+    pub manifest: loam_plugin::Manifest,
+    /// Time and memory limits.
+    pub limits: PluginLimits,
+}
+
+/// A live copy.
+pub struct Copy {
+    store: Store<Ctx>,
+    instance: Instance,
+    entry: Extension,
+    funcs: BTreeMap<(String, String), Func>,
+    shared: Arc<Shared>,
+}
+
+fn millis(d: std::time::Duration) -> u64 {
+    u64::try_from(d.as_millis()).unwrap_or(u64::MAX).max(1)
+}
+
+impl Copy {
+    /// Starts a copy and runs its `init`.
+    ///
+    /// # Errors
+    ///
+    /// A reason for the log: instantiation failed, `init` failed or trapped,
+    /// or the plugin uses more than its manifest declares.
+    pub fn new(shared: &Arc<Shared>) -> Result<Self, String> {
+        let limits = shared.limits;
+        let mut store = Store::new(
+            &shared.engine,
+            Ctx {
+                limits: StoreLimitsBuilder::new()
+                    .memory_size((limits.memory_mib as usize) << 20)
+                    .trap_on_grow_failure(true)
+                    .build(),
+                overrun: false,
+            },
+        );
+        store.limiter(|c| &mut c.limits);
+        let extra = millis(limits.hard_deadline).saturating_sub(millis(limits.soft_deadline));
+        let id = shared.manifest.id.to_string();
+        store.epoch_deadline_callback(move |mut cx| {
+            if cx.data().overrun {
+                return Err(wasmtime::Error::msg("the hard deadline passed"));
+            }
+            cx.data_mut().overrun = true;
+            tracing::warn!(plugin = %id, "a call passed the soft deadline");
+            Ok(UpdateDeadline::Continue(extra.max(1)))
+        });
+        let mut copy = Self::arm_new(shared, store)?;
+        copy.init()?;
+        Ok(copy)
+    }
+
+    fn arm_new(shared: &Arc<Shared>, mut store: Store<Ctx>) -> Result<Self, String> {
+        arm(&mut store, shared.limits);
+        let instance = shared
+            .linker
+            .instantiate(&mut store, &shared.component)
+            .map_err(|e| format!("instantiating: {e}"))?;
+        let entry = Extension::new(&mut store, &instance).map_err(|e| format!("exports: {e}"))?;
+        Ok(Self {
+            store,
+            instance,
+            entry,
+            funcs: BTreeMap::new(),
+            shared: Arc::clone(shared),
+        })
+    }
+
+    fn init(&mut self) -> Result<(), String> {
+        arm(&mut self.store, self.shared.limits);
+        let id = self.shared.manifest.id.to_string();
+        let req = self
+            .entry
+            .loam_plugin_entry()
+            .call_init(&mut self.store, &id)
+            .map_err(|e| format!("init trapped: {e}"))?
+            .map_err(|e| format!("init failed: {e}"))?;
+        let m = &self.shared.manifest;
+        for read in &req.reads {
+            let declared = m.queries.values().any(|q| q.read.contains(read));
+            if !declared {
+                return Err(format!(
+                    "its code reads `{read}` but no query of the manifest declares it"
+                ));
+            }
+        }
+        for c in &req.contracts {
+            if !m.requires.contains_key(c) && !m.optional.contains_key(c) {
+                return Err(format!(
+                    "its code uses `{c}` but the manifest does not declare it"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Runs one tick.
+    ///
+    /// # Errors
+    ///
+    /// A trap (the caller renews the copy) or the plugin's own error.
+    pub fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
+        arm(&mut self.store, self.shared.limits);
+        let wit = input_to_wit(input);
+        let out = self
+            .entry
+            .loam_plugin_entry()
+            .call_tick(&mut self.store, &wit)
+            .map_err(|e| PluginFault::Trap(format!("{e:#}")))?
+            .map_err(PluginFault::Failed)?;
+        Ok(output_from_wit(out))
+    }
+
+    /// Calls a function that the plugin exports as part of a contract.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, a trap, or a call that does not match the export.
+    pub fn contract(
+        &mut self,
+        contract: &str,
+        version: &str,
+        function: &str,
+        args: &[Value],
+    ) -> Result<Value, ContractError> {
+        let func = self.func(contract, version, function)?;
+        arm(&mut self.store, self.shared.limits);
+        let params: Vec<Val> = args.iter().map(to_val).collect();
+        let mut results = vec![Val::Bool(false)];
+        func.call(&mut self.store, &params, &mut results)
+            .map_err(|e| ContractError::Trapped(format!("{e:#}")))?;
+        from_result_val(&results[0])
+    }
+
+    fn func(
+        &mut self,
+        contract: &str,
+        version: &str,
+        function: &str,
+    ) -> Result<Func, ContractError> {
+        let key = (contract.to_owned(), function.to_owned());
+        if let Some(f) = self.funcs.get(&key) {
+            return Ok(*f);
+        }
+        let bad = || ContractError::BadCall(format!("the plugin exports no {contract}.{function}"));
+        let inst = self
+            .instance
+            .get_export_index(&mut self.store, None, &format!("{contract}@{version}"))
+            .ok_or_else(bad)?;
+        let idx = self
+            .instance
+            .get_export_index(&mut self.store, Some(&inst), function)
+            .ok_or_else(bad)?;
+        let f = self
+            .instance
+            .get_func(&mut self.store, idx)
+            .ok_or_else(bad)?;
+        self.funcs.insert(key, f);
+        Ok(f)
+    }
+}
+
+/// Starts the clock of a call: the soft deadline first.
+fn arm(store: &mut Store<Ctx>, limits: PluginLimits) {
+    store.data_mut().overrun = false;
+    store.set_epoch_deadline(millis(limits.soft_deadline));
+}

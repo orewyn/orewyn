@@ -13,10 +13,15 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+use loam_host::{Host, LoadReport, NativeFoundation};
+
 use crate::{favicon, vanilla};
 
-/// How long the edge waits for plugin decisions before it answers a status request.
-const STATUS_WAIT: Duration = Duration::from_millis(100);
+/// The kernel tick: 20 TPS.
+const TICK: Duration = Duration::from_millis(50);
+
+/// Slack on top of one tick and the hard deadline for the edge's wait.
+const STATUS_SLACK: Duration = Duration::from_millis(30);
 
 /// How long shutdown waits for connections to end.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
@@ -27,6 +32,7 @@ pub struct Instance {
     shutdown: CancellationToken,
     tasks: TaskTracker,
     accept: JoinHandle<()>,
+    host: Host,
 }
 
 impl Instance {
@@ -36,6 +42,19 @@ impl Instance {
     ///
     /// Fails if the favicon is invalid or the address cannot be bound.
     pub async fn start(config: &Config) -> anyhow::Result<Self> {
+        Self::start_with(config, Vec::new()).await
+    }
+
+    /// Like [`Instance::start`], with native foundations that start next to
+    /// the plugins of the plugin directory.
+    ///
+    /// # Errors
+    ///
+    /// As `start`, and if the plugins cannot start: see [`loam_host::BootError`].
+    pub async fn start_with(
+        config: &Config,
+        natives: Vec<Box<dyn NativeFoundation>>,
+    ) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let registries = vanilla::load(&config.data_dir)?;
         let shutdown = CancellationToken::new();
@@ -51,9 +70,14 @@ impl Instance {
                 Auth::Offline
             }
         };
-        // ponytail: no kernel drains this yet, so the edge answers with its
-        // defaults; the tick loop takes the receiver in the next commits.
-        let (link, _events) = loam_model::edge_channel(4096, 256, STATUS_WAIT);
+        // The edge waits for one tick, the hard deadline and a little slack,
+        // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
+        let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
+        let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
+        let host = Host::start(&config.plugins, config.plugin_limits, natives, events, TICK)?;
+        for (plugin, why) in &host.report().disabled {
+            tracing::info!(%plugin, "plugin is off: {why}");
+        }
         let ctx = Arc::new(EdgeContext::new(
             EdgeSettings {
                 motd: config.motd.clone(),
@@ -90,7 +114,20 @@ impl Instance {
             shutdown,
             tasks,
             accept,
+            host,
         })
+    }
+
+    /// What loaded and what did not.
+    #[must_use]
+    pub fn load_report(&self) -> &LoadReport {
+        self.host.report()
+    }
+
+    /// The kernel's counters, such as plugins disabled at run time.
+    #[must_use]
+    pub fn kernel_stats(&self) -> std::sync::Arc<loam_kernel::KernelStats> {
+        self.host.stats()
     }
 
     /// The bound address.
@@ -111,6 +148,7 @@ impl Instance {
         {
             tracing::warn!("some connections did not close within {SHUTDOWN_GRACE:?}");
         }
+        self.host.shutdown();
     }
 }
 

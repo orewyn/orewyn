@@ -41,3 +41,34 @@ pub unsafe extern "C" fn cabi_realloc(
         }
     }
 }
+
+/// Compares two byte ranges. A `no_std` component has no C library, and
+/// comparing strings needs this function.
+///
+/// # Safety
+///
+/// `a` and `b` must be valid for reads of `n` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn memcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+    let mut i = 0;
+    while i < n {
+        // SAFETY: the caller guarantees both ranges hold `n` bytes.
+        let (x, y) = unsafe { (a.add(i).read(), b.add(i).read()) };
+        if x != y {
+            return i32::from(x) - i32::from(y);
+        }
+        i += 1;
+    }
+    0
+}
+
+/// The same as [`memcmp`], for compilers that ask for equality only.
+///
+/// # Safety
+///
+/// `a` and `b` must be valid for reads of `n` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+    // SAFETY: the same guarantee as for `memcmp`.
+    unsafe { memcmp(a, b, n) }
+}

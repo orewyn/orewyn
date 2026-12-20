@@ -21,6 +21,8 @@ getrandom = "0.4.4"
 loam-auth = { path = "../loam-auth" }
 loam-config = { path = "../loam-config" }
 loam-edge = { path = "../loam-edge" }
+loam-host = { path = "../loam-host" }
+loam-kernel = { path = "../loam-kernel" }
 loam-model = { path = "../loam-model" }
 loam-net = { path = "../loam-net" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
@@ -32,6 +34,7 @@ uuid = "1.29.3"
 
 [dev-dependencies]
 loam-testclient = { path = "../loam-testclient" }
+loam-plugin = { path = "../loam-plugin" }
 serde_json = "1.0.157"
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
 

@@ -9,6 +9,15 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+loam-config = { path = "../loam-config" }
+loam-contracts = { path = "../loam-contracts" }
+loam-kernel = { path = "../loam-kernel" }
+loam-model = { path = "../loam-model" }
+loam-plugin = { path = "../loam-plugin" }
+thiserror = "2.0.21"
+tracing = "0.1.45"
+uuid = "1.29.3"
+wasmtime = { version = "=51.0.2", default-features = false, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std"] }
 
 [lints]
 workspace = true

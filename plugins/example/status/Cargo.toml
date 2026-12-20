@@ -1,0 +1,12 @@
+[package]
+name = "loam-example-status"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+loam-guest = { path = "../../../crates/loam-guest", features = ["runtime", "extension"] }

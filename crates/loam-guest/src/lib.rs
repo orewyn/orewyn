@@ -13,8 +13,10 @@ extern crate alloc;
 
 pub mod columns;
 mod generated;
+pub mod png;
 #[cfg(all(feature = "runtime", target_arch = "wasm32"))]
 mod runtime;
+pub mod state;
 
 #[allow(unused_imports)]
 pub use generated::*;
