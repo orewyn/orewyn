@@ -45,15 +45,13 @@ impl HostEngine {
         let ticker = {
             let engine = engine.clone();
             let stop = Arc::clone(&stop);
-            std::thread::Builder::new()
-                .name("loam-epoch".to_owned())
-                .spawn(move || {
-                    while !stop.load(Ordering::Relaxed) {
-                        std::thread::sleep(EPOCH);
-                        engine.increment_epoch();
-                    }
-                })
-                .ok()
+            loam_kernel::spawn_thread("loam-epoch", move || {
+                while !stop.load(Ordering::Relaxed) {
+                    std::thread::sleep(EPOCH);
+                    engine.increment_epoch();
+                }
+            })
+            .ok()
         };
         Ok(Self {
             engine,

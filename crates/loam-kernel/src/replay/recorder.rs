@@ -33,20 +33,18 @@ impl Recorder {
         let (tx, rx) = sync_channel::<TickRecord>(BUFFER_TICKS);
         let ended = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&ended);
-        let writer = std::thread::Builder::new()
-            .name("loam-replay-writer".to_owned())
-            .spawn(move || {
-                for record in rx {
-                    if let Err(e) = write_record(&mut sink, &record) {
-                        tracing::error!("the replay recording stopped: {e}");
-                        flag.store(true, Ordering::Relaxed);
-                        return;
-                    }
+        let writer = crate::tick::pool::spawn_thread("loam-replay-writer", move || {
+            for record in rx {
+                if let Err(e) = write_record(&mut sink, &record) {
+                    tracing::error!("the replay recording stopped: {e}");
+                    flag.store(true, Ordering::Relaxed);
+                    return;
                 }
-                if let Err(e) = sink.flush() {
-                    tracing::error!("the replay recording could not be flushed: {e}");
-                }
-            })?;
+            }
+            if let Err(e) = sink.flush() {
+                tracing::error!("the replay recording could not be flushed: {e}");
+            }
+        })?;
         Ok(Self {
             tx: Some(tx),
             ended,

@@ -42,6 +42,7 @@ pub use query::{QueryState, matching_rows, pack_column};
 pub use slot::PluginSlot;
 pub use stats::KernelStats;
 pub use store::{ComponentArray, EntityId, Store, StoreError};
+pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{Sent, WorldLimits, WorldRow, Worlds};

@@ -1,6 +1,8 @@
 //! One tick: drain the edge queues, raise the events, run them through the
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
+pub mod pool;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 

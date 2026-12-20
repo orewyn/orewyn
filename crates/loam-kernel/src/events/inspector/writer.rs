@@ -34,37 +34,33 @@ pub(super) fn spawn(
     };
     let (tx, rx) = sync_channel::<Value>(capacity);
     let cap = settings.max_mib.saturating_mul(1 << 20);
-    let spawned = std::thread::Builder::new()
-        .name("loam-inspector".to_owned())
-        .spawn(move || {
-            let mut out = BufWriter::new(file);
-            let mut written = 0u64;
-            let mut full = false;
-            let mut reported = 0u64;
-            while let Ok(first) = rx.recv() {
-                for line in std::iter::once(first).chain(rx.try_iter()) {
-                    let text = line.to_string();
-                    if written + text.len() as u64 > cap {
-                        if !std::mem::replace(&mut full, true) {
-                            tracing::warn!(
-                                "the inspector file reached `max-mib`; it writes no more"
-                            );
-                        }
-                        continue;
+    let spawned = crate::tick::pool::spawn_thread("loam-inspector", move || {
+        let mut out = BufWriter::new(file);
+        let mut written = 0u64;
+        let mut full = false;
+        let mut reported = 0u64;
+        while let Ok(first) = rx.recv() {
+            for line in std::iter::once(first).chain(rx.try_iter()) {
+                let text = line.to_string();
+                if written + text.len() as u64 > cap {
+                    if !std::mem::replace(&mut full, true) {
+                        tracing::warn!("the inspector file reached `max-mib`; it writes no more");
                     }
-                    if writeln!(out, "{text}").is_ok() {
-                        written += text.len() as u64 + 1;
-                    }
+                    continue;
                 }
-                let lost = dropped.load(Ordering::Relaxed);
-                if lost > reported && !full {
-                    let _ = writeln!(out, "{}", json!({ "v": FORMAT, "dropped": lost }));
-                    reported = lost;
+                if writeln!(out, "{text}").is_ok() {
+                    written += text.len() as u64 + 1;
                 }
-                let _ = out.flush();
+            }
+            let lost = dropped.load(Ordering::Relaxed);
+            if lost > reported && !full {
+                let _ = writeln!(out, "{}", json!({ "v": FORMAT, "dropped": lost }));
+                reported = lost;
             }
             let _ = out.flush();
-        });
+        }
+        let _ = out.flush();
+    });
     match spawned {
         Ok(_) => Some(tx),
         Err(e) => {

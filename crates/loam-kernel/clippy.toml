@@ -12,4 +12,6 @@ disallowed-methods = [
     { path = "std::time::Instant::now", reason = "a tick's output must not depend on the clock; read it in loam_kernel::replay::clock (ADR 0059)" },
     { path = "std::time::SystemTime::now", reason = "a tick's output must not depend on the wall clock (ADR 0059)" },
     { path = "std::collections::hash_map::RandomState::new", reason = "an unseeded hasher differs between runs (ADR 0059)" },
+    { path = "std::thread::spawn", reason = "threads start only through loam_kernel::spawn_thread, so the pool owns them and plugins start none (ADR 0071)" },
+    { path = "std::thread::Builder::spawn", reason = "threads start only through loam_kernel::spawn_thread (ADR 0071)" },
 ]

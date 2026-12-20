@@ -102,9 +102,7 @@ impl Kernel {
         let stats = Arc::new(KernelStats::default());
         let mut st = build_state(parts, &stats);
         let flag = Arc::clone(&stop);
-        let thread = std::thread::Builder::new()
-            .name("loam-kernel".to_owned())
-            .spawn(move || run(&mut st, &flag))?;
+        let thread = crate::tick::pool::spawn_thread("loam-kernel", move || run(&mut st, &flag))?;
         Ok(Self {
             stop,
             stats,
