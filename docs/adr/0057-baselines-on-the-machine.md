@@ -11,7 +11,7 @@ Times depend on the machine. A committed baseline would fail on every other mach
 - A baseline is a JSON file in `target/loam-bench/baselines/`, named by a fingerprint of the machine (CPU model, core count, memory, operating system). It is not committed.
 - `cargo xtask bench --accept` writes it from a full run, with the commit it ran on. The gate never updates it, so small rises cannot add up unseen.
 - With no baseline, the gate checks only the curve classes and the codecs, and says that it has no baseline.
-- Counter unit costs fail at a 2% rise, time and memory at 15%. The margins are in `bench/curves.toml`, per metric kind, with a per-scenario override.
+- Packet and byte unit costs fail at a 2% rise, allocation counts at 25%, time and memory at 200%. The margins are in `bench/curves.toml`, per metric kind, with a per-scenario override. The first plan was 2% for every counter and 15% for time and memory; on a shared 4-core machine, identical runs of the gate's short windows differed by up to 170% in time and memory and by 10% in allocations, so the gate failed on an unchanged commit. The 99th percentile of tick time is not checked for a rise (its curve is). A rise also has to move the total at the largest size by more than a floor (0.05 ms, 4 MiB, 2,000 allocations or 256 KiB allocated). Tighten the margins when the windows get longer.
 
 ## Consequences
 

@@ -14,8 +14,10 @@ use crate::metric::Kind;
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct Margins {
-    /// Counters (packets, bytes, allocations).
+    /// Packets and bytes.
     pub counter: f64,
+    /// Allocations and allocated bytes.
+    pub allocation: f64,
     /// Durations.
     pub time: f64,
     /// Memory.
@@ -28,6 +30,7 @@ impl Margins {
     pub const fn of(&self, kind: Kind) -> f64 {
         match kind {
             Kind::Counter => self.counter,
+            Kind::Allocation => self.allocation,
             Kind::Time => self.time,
             Kind::Memory => self.memory,
         }
@@ -110,7 +113,7 @@ impl Curves {
 mod tests {
     use super::*;
 
-    const TEXT: &str = "format = 1\n[margins]\ncounter = 2.0\ntime = 15.0\nmemory = 15.0\n\
+    const TEXT: &str = "format = 1\n[margins]\ncounter = 2.0\nallocation = 25.0\ntime = 50.0\nmemory = 50.0\n\
         [scenario.\"a:b\"]\ndefault = \"linear\"\ntick-median-ms = \"constant\"\n";
 
     #[test]

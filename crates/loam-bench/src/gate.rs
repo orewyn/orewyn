@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use crate::analysis::{Analysis, noise_floor};
+use crate::analysis::{Analysis, noise_floor, rise_floor};
 use crate::curve::Class;
 use crate::curves_file::Curves;
 use crate::metric;
@@ -156,7 +156,11 @@ pub fn evaluate(
             .and_then(|b| b.get(&c.metric))
             .copied()
             .filter(|b| *b > 0.0);
-        if let Some(base) = rise.filter(|_| largest > noise_floor(m)) {
+        let top = c.points.iter().map(|p| p.0).fold(0.0, f64::max);
+        let moved = (c.unit_cost - rise.unwrap_or(0.0)) * top;
+        if let Some(base) =
+            rise.filter(|_| m.rise_checked() && largest > noise_floor(m) && moved > rise_floor(m))
+        {
             let margin = margins.of(m.kind);
             if c.unit_cost > base * (1.0 + margin / 100.0) {
                 v.failures.push(Finding::Rise {

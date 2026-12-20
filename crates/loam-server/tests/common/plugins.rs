@@ -136,7 +136,7 @@ pub fn config_text(dir: &Dir, extra: &str) -> String {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     format!(
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n\
-         {extra}\n[plugins]\ndir = {:?}\n{}",
+         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{}",
         dir.path.display().to_string(),
         dir.plugin_tables()
     )

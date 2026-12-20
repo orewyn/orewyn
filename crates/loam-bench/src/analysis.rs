@@ -15,7 +15,21 @@ pub const fn noise_floor(m: &Metric) -> f64 {
     match m.kind {
         Kind::Time => 0.02,
         Kind::Memory => 512.0,
-        Kind::Counter => 0.0,
+        Kind::Counter | Kind::Allocation => 0.0,
+    }
+}
+
+/// The total rise (over the largest size) below which a rise of a unit cost is noise.
+/// The gate's windows are short, so identical runs differ by this much
+/// ([ADR 0058](../../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
+#[must_use]
+pub fn rise_floor(m: &Metric) -> f64 {
+    match (m.kind, m.name) {
+        (Kind::Time, _) => 0.05,
+        (Kind::Memory, _) => 4096.0,
+        (Kind::Counter, _) => 0.0,
+        (Kind::Allocation, "allocs") => 2_000.0,
+        (Kind::Allocation, _) => 262_144.0,
     }
 }
 
@@ -88,7 +102,7 @@ pub type Runs = BTreeMap<u64, Vec<RunResult>>;
 fn value(r: &RunResult, metric: &str, divisor: f64) -> f64 {
     let v = r.metrics.get(metric).copied().unwrap_or(0.0);
     match crate::metric::find(metric) {
-        Some(m) if m.kind == Kind::Counter => v / divisor,
+        Some(m) if matches!(m.kind, Kind::Counter | Kind::Allocation) => v / divisor,
         _ => v,
     }
 }

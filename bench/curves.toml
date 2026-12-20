@@ -5,12 +5,18 @@
 # `default` is the class that no metric of the scenario may exceed. A metric
 # can name a lower class. Margins are the rise over the baseline of the same
 # machine that fails the gate, in percent; a scenario can set its own.
+# `counter` is packets and bytes, which the schedule fixes. The other margins
+# are wide because the gate runs short windows on shared machines: identical
+# runs differed by up to 170% in time and memory and by 10% in allocations.
+# Tighten them when the windows get longer. A rise also has to move the total
+# at the largest size by more than a floor (see docs/guides/benchmarks.md).
 format = 1
 
 [margins]
 counter = 2.0
-time = 15.0
-memory = 15.0
+allocation = 25.0
+time = 200.0
+memory = 200.0
 
 [scenario."core:bus-messages"]
 default = "linear"

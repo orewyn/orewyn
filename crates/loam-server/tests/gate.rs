@@ -33,8 +33,9 @@ fn runner() -> Runner {
 }
 
 fn curves(ids: &[&str], class: &str) -> Curves {
-    let mut text =
-        String::from("format = 1\n[margins]\ncounter = 2.0\ntime = 15.0\nmemory = 15.0\n");
+    let mut text = String::from(
+        "format = 1\n[margins]\ncounter = 2.0\nallocation = 25.0\ntime = 15.0\nmemory = 15.0\n",
+    );
     for id in ids {
         let _ = writeln!(text, "[scenario.\"{id}\"]\ndefault = \"{class}\"");
     }

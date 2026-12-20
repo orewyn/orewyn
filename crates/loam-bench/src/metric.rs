@@ -10,8 +10,11 @@ pub enum Kind {
     Time,
     /// Memory. Margin 15%.
     Memory,
-    /// A count that the schedule fixes. Margin 2%.
+    /// A count that the schedule fixes: packets and bytes. Margin 2%.
     Counter,
+    /// Allocations and allocated bytes: they follow the schedule, but timing moves some
+    /// (buffers, task wake-ups), so the margin is wider.
+    Allocation,
 }
 
 /// One metric.
@@ -47,11 +50,21 @@ pub const METRICS: [Metric; 12] = [
     m("packets-out", Kind::Counter, "packets", true),
     m("bytes-in", Kind::Counter, "bytes", true),
     m("bytes-out", Kind::Counter, "bytes", true),
-    m("allocs", Kind::Counter, "allocations", true),
-    m("alloc-bytes", Kind::Counter, "bytes", true),
+    m("allocs", Kind::Allocation, "allocations", true),
+    m("alloc-bytes", Kind::Allocation, "bytes", true),
     m("join-latency-ms", Kind::Time, "ms", false),
     m("status-latency-ms", Kind::Time, "ms", false),
 ];
+
+impl Metric {
+    /// Whether a rise over the baseline fails the gate. The 99th percentile of a
+    /// window of 8 to 30 ticks is its slowest tick or two, which varies by several times between
+    /// identical runs; its curve is still checked.
+    #[must_use]
+    pub fn rise_checked(&self) -> bool {
+        self.name != "tick-p99-ms"
+    }
+}
 
 /// The metric called `name`.
 #[must_use]

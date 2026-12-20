@@ -27,7 +27,7 @@ Files under `bench/`, read by `loam-bench` ([guide](../guides/benchmarks.md)). U
 
 ## Expected curves (`bench/curves.toml`)
 
-`[margins]` with `counter`, `time` and `memory`, in percent. `[scenario."id"]` with `default` (the class no metric may exceed: `constant`, `linear` or `quadratic`), optional `margins`, and a class for single metrics.
+`[margins]` with `counter` (packets and bytes), `allocation`, `time` and `memory`, in percent. `[scenario."id"]` with `default` (the class no metric may exceed: `constant`, `linear` or `quadratic`), optional `margins`, and a class for single metrics.
 
 ## Metrics
 

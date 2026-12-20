@@ -33,7 +33,7 @@ fn analysis(curves: Vec<Curve>) -> Analysis {
 
 fn curves() -> Curves {
     Curves::parse(
-        "format = 1\n[margins]\ncounter = 2.0\ntime = 15.0\nmemory = 15.0\n\
+        "format = 1\n[margins]\ncounter = 2.0\nallocation = 25.0\ntime = 15.0\nmemory = 15.0\n\
          [scenario.\"a:b\"]\ndefault = \"linear\"\n",
     )
     .unwrap()
