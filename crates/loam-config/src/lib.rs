@@ -7,6 +7,7 @@ mod events;
 mod file;
 mod keys;
 mod plugins;
+mod replay;
 mod settings;
 mod worlds;
 
@@ -17,5 +18,6 @@ pub use keys::{KEYS, Key, default_of};
 pub use plugins::{
     ApprovedFile, LimitsFile, PluginEntry, PluginLimits, PluginSettings, PluginTable, PluginsFile,
 };
+pub use replay::{ReplayFile, ReplaySettings};
 pub use settings::{Compression, Config, ConfigError, Mode};
 pub use worlds::{FALLBACK_WORLD, WorldDef, WorldSettings, WorldTable, WorldsFile, valid_world_id};

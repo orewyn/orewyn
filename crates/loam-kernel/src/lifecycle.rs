@@ -142,17 +142,22 @@ impl State {
         self.worlds.place(entity, to);
         self.set_world_component(entity, to);
         self.raise(ENTERED, player, to, &from);
-        if let Some(tx) = self.clients.get(&entity) {
+        if self.clients.contains_key(&entity) {
             let info = WorldInfo {
                 id: to.to_owned(),
                 spawn: row.spawn,
             };
-            if tx.try_send(PlayerCommand::Respawn(info)).is_err() {
-                tracing::warn!(
-                    world = to,
-                    "a player's command queue is full; the respawn was dropped"
-                );
-            }
+            self.send_command(entity, PlayerCommand::Respawn(info));
+        }
+    }
+
+    /// Queues a command for a player's client and tees it to the replay tap.
+    fn send_command(&mut self, entity: EntityId, command: PlayerCommand) {
+        self.tee(|| format!("command {entity:?} {command:?}"));
+        if let Some(tx) = self.clients.get(&entity)
+            && tx.try_send(command).is_err()
+        {
+            tracing::warn!("a player's command queue is full; a command was dropped");
         }
     }
 
@@ -176,8 +181,8 @@ impl State {
                 }
                 Op::Move { entity, world } => self.move_player(entity, &world),
                 Op::Message { entity, text } => {
-                    if let Some(tx) = self.clients.get(&entity) {
-                        let _ = tx.try_send(PlayerCommand::Message(text));
+                    if self.clients.contains_key(&entity) {
+                        self.send_command(entity, PlayerCommand::Message(text));
                     }
                 }
             }

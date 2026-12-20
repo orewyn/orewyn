@@ -1,0 +1,162 @@
+//! The headless run: the recorded inputs go through the kernel again, tick
+//! by tick, and each tick's output digest is compared with the recording.
+
+use std::fmt;
+
+use loam_config::Config;
+use loam_host::{BootError, Host, NativeFoundation, PipelineSettings};
+use loam_kernel::replay::{Header, ReplayFile};
+use loam_model::Fed;
+
+use super::record::config_digests;
+
+/// The first tick whose outputs differ.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Divergence {
+    /// The tick.
+    pub tick: u64,
+    /// The recorded digest.
+    pub recorded: u64,
+    /// The digest of this run.
+    pub replayed: u64,
+    /// The recorded outputs, when the recording kept them.
+    pub recorded_outputs: Option<Vec<String>>,
+    /// The outputs of this run, when `full` was asked for.
+    pub replayed_outputs: Option<Vec<String>>,
+}
+
+/// How a replay ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Outcome {
+    /// Ticks that were run.
+    pub ticks: usize,
+    /// The first tick that differs, if any.
+    pub divergence: Option<Divergence>,
+}
+
+/// Why a replay did not run.
+#[derive(Debug, thiserror::Error)]
+pub enum ReplayRunError {
+    /// The file or the plugins differ from the recording; each line names one difference.
+    #[error("this run is not the recorded one:\n{}", .0.join("\n"))]
+    Differs(Vec<String>),
+    /// The plugins could not start.
+    #[error(transparent)]
+    Boot(#[from] BootError),
+}
+
+impl fmt::Display for Divergence {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "tick {} differs: recorded digest {:016x}, replayed {:016x}",
+            self.tick, self.recorded, self.replayed
+        )?;
+        if let (Some(a), Some(b)) = (&self.recorded_outputs, &self.replayed_outputs) {
+            for line in a.iter().filter(|l| !b.contains(l)) {
+                write!(f, "\n  recorded only: {line}")?;
+            }
+            for line in b.iter().filter(|l| !a.contains(l)) {
+                write!(f, "\n  replayed only: {line}")?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What differs between the recorded header and this run.
+fn differences(
+    header: &Header,
+    config: &Config,
+    packages: &std::collections::BTreeMap<String, u64>,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    if header.protocol != loam_edge::PROTOCOL_VERSION {
+        out.push(format!(
+            "protocol version: recorded {}, this build {}",
+            header.protocol,
+            loam_edge::PROTOCOL_VERSION
+        ));
+    }
+    let now = config_digests(config);
+    for (key, digest) in &header.config {
+        if now.get(key) != Some(digest) {
+            out.push(format!("config section `{key}` differs"));
+        }
+    }
+    for (file, digest) in &header.packages {
+        match packages.get(file) {
+            None => out.push(format!("plugin package `{file}` is missing")),
+            Some(d) if d != digest => out.push(format!("plugin package `{file}` differs")),
+            Some(_) => {}
+        }
+    }
+    for file in packages
+        .keys()
+        .filter(|f| !header.packages.contains_key(*f))
+    {
+        out.push(format!("plugin package `{file}` was not in the recording"));
+    }
+    out
+}
+
+/// Runs a recording again.
+///
+/// With `full` the outputs of each tick are kept, so that a differing tick
+/// shows what differs when the recording kept them too.
+///
+/// # Errors
+///
+/// A plugin that cannot start, or a config or plugin package that is not
+/// the recorded one.
+pub fn run(
+    config: &Config,
+    file: &ReplayFile,
+    natives: Vec<Box<dyn NativeFoundation>>,
+    full: bool,
+) -> Result<Outcome, ReplayRunError> {
+    let worlds = crate::instance::world_set(config);
+    let mut headless = Host::headless(
+        &config.plugins,
+        config.plugin_limits,
+        &worlds,
+        natives,
+        &PipelineSettings {
+            max_players: config.max_players,
+            events: &config.events,
+            recording: None,
+        },
+        full,
+    )?;
+    let diff = differences(&file.header, config, &headless.packages);
+    if !diff.is_empty() {
+        return Err(ReplayRunError::Differs(diff));
+    }
+    let mut kept = Vec::new();
+    for record in &file.ticks {
+        for input in &record.inputs {
+            let fed = headless.link.feed(input.clone());
+            if matches!(fed, Fed::Commands(_)) {
+                kept.push(fed);
+            }
+        }
+        let got = headless.stepper.step();
+        let replayed = got.as_ref().map_or(0, |g| g.digest);
+        if replayed != record.digest {
+            return Ok(Outcome {
+                ticks: usize::try_from(record.tick).unwrap_or(usize::MAX),
+                divergence: Some(Divergence {
+                    tick: record.tick,
+                    recorded: record.digest,
+                    replayed,
+                    recorded_outputs: record.outputs.clone(),
+                    replayed_outputs: got.and_then(|g| g.outputs),
+                }),
+            });
+        }
+    }
+    Ok(Outcome {
+        ticks: file.ticks.len(),
+        divergence: None,
+    })
+}

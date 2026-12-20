@@ -1,7 +1,7 @@
 //! Text components, reduced to what a server list needs.
 
 /// The style flags of a span, as bits.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Style(pub u8);
 
 impl Style {
@@ -24,7 +24,7 @@ impl Style {
 }
 
 /// A run of text with one style.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Span {
     /// The characters.
     pub text: String,
@@ -35,7 +35,7 @@ pub struct Span {
 }
 
 /// A text component: spans one after another.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Text {
     /// The spans, in order.
     pub spans: Vec<Span>,

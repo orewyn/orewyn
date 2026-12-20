@@ -1480,6 +1480,7 @@ dependencies = [
  "loam-model",
  "loam-plugin",
  "proptest",
+ "serde",
  "serde_json",
  "thiserror",
  "tokio",
@@ -1491,6 +1492,7 @@ dependencies = [
 name = "loam-model"
 version = "0.0.1"
 dependencies = [
+ "serde",
  "thiserror",
  "tokio",
  "tracing",
@@ -1554,6 +1556,7 @@ dependencies = [
  "loam-testclient",
  "serde_json",
  "stats_alloc",
+ "thiserror",
  "tokio",
  "tokio-util",
  "tracing",
@@ -2910,6 +2913,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 dependencies = [
  "js-sys",
+ "serde_core",
  "wasm-bindgen",
 ]
 

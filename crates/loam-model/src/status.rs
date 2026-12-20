@@ -6,7 +6,7 @@ use crate::profile::ConnectionInfo;
 use crate::text::Text;
 
 /// One line of the hover list over the player count.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SampleEntry {
     /// The shown text. It can be any text, not only a player name.
     pub name: String,
@@ -15,7 +15,7 @@ pub struct SampleEntry {
 }
 
 /// A whole server list entry.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StatusView {
     /// The description.
     pub motd: Text,
@@ -34,7 +34,7 @@ pub struct StatusView {
 }
 
 /// What the edge raises for each status request.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StatusRequest {
     /// What the handshake said.
     pub connection: ConnectionInfo,
@@ -45,7 +45,7 @@ pub struct StatusRequest {
 }
 
 /// The fields that plugins decided; `None` keeps the default.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct StatusDecision {
     /// The description.
     pub motd: Option<Text>,

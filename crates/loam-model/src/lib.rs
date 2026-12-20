@@ -11,6 +11,7 @@ mod link;
 mod login;
 mod png;
 mod profile;
+mod recorded;
 mod status;
 mod text;
 mod world;
@@ -20,6 +21,7 @@ pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_ch
 pub use login::{LoginDecision, LoginRequest};
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
+pub use recorded::{Fed, Input};
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
 pub use world::{PlayerCommand, WorldInfo, WorldSet};

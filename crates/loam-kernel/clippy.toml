@@ -1,0 +1,15 @@
+# This file replaces the root clippy.toml for this crate: keep it equal to the root, plus the determinism rules at the end (ADR 0059).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+doc-valid-idents = ["VarInt", "VarLong", "BitSet", "NaN", "UTF-8", "UTF-16", "JSON", "AES", "CFB8", "SHA-1", "RSA", "MOTD", "..", "TOML"]
+too-many-lines-threshold = 80
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "iteration order differs between runs; merge results must not depend on it. Use BTreeMap (ADR 0043)" },
+    { path = "std::collections::HashSet", reason = "iteration order differs between runs; merge results must not depend on it. Use BTreeSet (ADR 0043)" },
+]
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "a tick's output must not depend on the clock; read it in loam_kernel::replay::clock (ADR 0059)" },
+    { path = "std::time::SystemTime::now", reason = "a tick's output must not depend on the wall clock (ADR 0059)" },
+    { path = "std::collections::hash_map::RandomState::new", reason = "an unseeded hasher differs between runs (ADR 0059)" },
+]

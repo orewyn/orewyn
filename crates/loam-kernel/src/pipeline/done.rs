@@ -78,10 +78,13 @@ impl State {
         match reply {
             Reply::Ping(tx) => {
                 // The edge may have stopped waiting; that is not an error.
-                let _ = tx.send(status(&work.resolution));
+                let decision = status(&work.resolution);
+                self.tee(|| format!("status {decision:?}"));
+                let _ = tx.send(decision);
             }
             Reply::Login(tx) => {
                 let d = refusal(&core, work).map_or(LoginDecision::Allow, LoginDecision::Refuse);
+                self.tee(|| format!("login {d:?}"));
                 let _ = tx.send(d);
             }
         }
@@ -98,10 +101,16 @@ impl State {
         let Some(entity) = self.players.get(&j.profile.uuid) else {
             return;
         };
-        if let Some(tx) = self.clients.get(entity) {
+        let entity = *entity;
+        if self.clients.contains_key(&entity) {
             let command = PlayerCommand::TabList {
                 header: header.unwrap_or_default(),
                 footer: footer.unwrap_or_default(),
+            };
+            let (player, sent) = (j.profile.uuid, command.clone());
+            self.tee(|| format!("command {player} {sent:?}"));
+            let Some(tx) = self.clients.get(&entity) else {
+                return;
             };
             if tx.try_send(command).is_err() {
                 tracing::warn!("a player's command queue is full; the tab list was dropped");

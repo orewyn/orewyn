@@ -146,6 +146,26 @@ impl EdgeLink {
 }
 
 impl EdgeLink {
+    pub(crate) fn feed_status(&self, request: StatusRequest) -> crate::recorded::Fed {
+        let (reply, answer) = oneshot::channel();
+        if self
+            .status
+            .try_send(StatusEvent { request, reply })
+            .is_err()
+        {
+            tracing::warn!("a replayed status request found the queue full");
+        }
+        crate::recorded::Fed::Status(answer)
+    }
+
+    pub(crate) fn feed_login(&self, request: LoginRequest) -> crate::recorded::Fed {
+        let (reply, answer) = oneshot::channel();
+        if self.login.try_send(LoginEvent { request, reply }).is_err() {
+            tracing::warn!("a replayed login found the queue full");
+        }
+        crate::recorded::Fed::Login(answer)
+    }
+
     /// Raises the login event and waits for the answer. A full queue, a
     /// kernel that is gone or a wait that ends refuses the login: a login
     /// that no plugin could check does not go through.

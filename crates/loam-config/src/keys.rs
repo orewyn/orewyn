@@ -109,6 +109,18 @@ pub const KEYS: &[Key] = &[
         doc: "The inspector file stops growing at this size, in MiB.",
     },
     Key {
+        name: "replay.record",
+        doc: "Record the inputs and the output digest of every tick for a deterministic replay. Off by default. Replay a file with `cargo xtask replay <file>`.",
+    },
+    Key {
+        name: "replay.path",
+        doc: "The recording. `--record <file>` on the command line sets it and turns recording on.",
+    },
+    Key {
+        name: "replay.full-outputs",
+        doc: "Keep what each tick answered as text, not only its digest, so that a replay can show how a differing tick differs. Files get larger.",
+    },
+    Key {
         name: "plugin-limits.soft-deadline-ms",
         doc: "A plugin call over this many milliseconds logs an overrun and continues.",
     },

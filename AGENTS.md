@@ -51,6 +51,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Benchmarks (by hand) | `cargo bench -p loam-protocol -p loam-net` |
 | Mutants, coverage (by hand) | `cargo mutants -p loam-protocol`, `cargo llvm-cov nextest --workspace` |
 | Benchmark gate, full suite | `cargo xtask check` runs the gate; `cargo xtask bench [--accept]` runs every scenario ([guide](docs/guides/benchmarks.md)) |
+| Replay a recording | `cargo xtask replay <file> [--config loam.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
 | Run the server | `cargo run -p loam-server -- --config loam.toml` |
 
 ## Rules

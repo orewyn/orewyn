@@ -11,3 +11,5 @@ Must not depend on: `loam-protocol`, `loam-edge`.
 Since 0.0.3: the placement of each plugin (`scope`, `worlds`) with its refusals, the copies of world-scope plugins, the router for calls to them, and the host contracts for worlds, player messages and the bus (`host_api`). `Host::start` takes the persistent worlds.
 
 Since 0.0.4: `Host::start` takes `PipelineSettings` and fails with `BootError::Conflicts` when the conflict report has errors. `Host::check_plugins` builds the report without starting (`--check-plugins`). A Decide call may call only read-only contract functions.
+
+Since 0.0.5: `PipelineSettings` has `recording` (a `RecordingRequest`; the host adds the digest of each plugin package to its header), and `Host::headless` loads the plugins and returns a `Headless` with a kernel `Stepper` and the `EdgeLink` that feeds it, for replays. A per-crate `clippy.toml` rejects the wall clock and unseeded hashers ([ADR 0059](../../docs/adr/0059-the-replay-boundary-at-the-kernels-input.md)).

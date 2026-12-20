@@ -30,6 +30,9 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `events.inspector.enabled` | `false` | Write each state change and decision of each event to the inspector file. |
 | `events.inspector.path` | `"logs/events.jsonl"` | The inspector file, as JSON lines with a `v` field (version 1). See `docs/reference/events.md`. |
 | `events.inspector.max-mib` | `64` | The inspector file stops growing at this size, in MiB. |
+| `replay.record` | `false` | Record the inputs and the output digest of every tick for a deterministic replay. Off by default. Replay a file with `cargo xtask replay <file>`. |
+| `replay.path` | `"replays/loam.loamrpl"` | The recording. `--record <file>` on the command line sets it and turns recording on. |
+| `replay.full-outputs` | `false` | Keep what each tick answered as text, not only its digest, so that a replay can show how a differing tick differs. Files get larger. |
 | `plugin-limits.soft-deadline-ms` | `5` | A plugin call over this many milliseconds logs an overrun and continues. |
 | `plugin-limits.hard-deadline-ms` | `20` | A plugin call over this many milliseconds traps. Must be under 25, half a tick. |
 | `plugin-limits.memory-mib` | `64` | Memory for each plugin copy, in MiB. A plugin that grows past it traps. |

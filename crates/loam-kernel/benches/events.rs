@@ -7,6 +7,7 @@
 //! - The inspector on and off.
 
 #![allow(
+    clippy::disallowed_methods,
     clippy::unwrap_used,
     clippy::print_stdout,
     clippy::cast_precision_loss,

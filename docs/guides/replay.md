@@ -1,0 +1,33 @@
+# Recording and replaying ticks
+
+A replay runs the kernel and the same plugin packages again with no network and no tick pacing. It feeds the inputs that the kernel took from the edge in each tick and compares a digest of what the kernel sent back. It reproduces a problem in the kernel or in a plugin, such as a wrong decision on one tick. A problem in the edge or on the wire does not reproduce this way; the seeded schedule of the swarm reproduces that ([benchmarks guide](benchmarks.md)). The design is in [ADR 0059](../adr/0059-the-replay-boundary-at-the-kernels-input.md) and the file format in [ADR 0060](../adr/0060-the-replay-file-format.md).
+
+## Record
+
+Recording is off by default. Turn it on in `loam.toml`:
+
+```toml
+[replay]
+record = true
+path = "replays/loam.loamrpl"
+full-outputs = false
+```
+
+or start the binary with `--record <file>`, which sets the path and turns recording on. `full-outputs = true` keeps what each tick answered as text, not only its digest, which makes a difference readable and the file larger. A writer thread drains a bounded buffer. If it cannot keep up, the recording ends with one log line; a tick never waits for it.
+
+## Replay
+
+```sh
+cargo xtask replay replays/loam.loamrpl --config loam.toml
+cargo xtask replay replays/loam.loamrpl --config loam.toml --full
+```
+
+The command starts the plugins of the config's plugin directory with no listener and runs every recorded tick. It prints either that every digest matches, or the first tick that differs. With `--full`, and a recording made with `full-outputs`, it lists the outputs that only one of the two runs produced. Exit status: 0 when every digest matches, 1 when a tick differs, 2 when this run is not the recorded one.
+
+A replay refuses to run, and names what differs, when a plugin package or a part of the config that decides outputs (`max-players`, `[worlds]`, `[plugins]` without the directory, `[plugin-limits]`, `[events]`) is not the recorded one, or when the protocol version differs. It does not compare the Loam version: a new build may well differ, and the digests then say where.
+
+A tick differs when a plugin depends on something that the inputs do not hold: a counter in a native foundation, the order of a hash map, the time of day. The first differing tick is where that value first mattered.
+
+## Failed tests
+
+The integration tests of `loam-server` record every instance in memory. When a test fails, the harness writes `target/replays/<test name>.loamrpl`, the config as `<test name>.toml` and a copy of the plugin packages in `<test name>-plugins/`, and prints the command that replays them. Tests that use native foundations print a note: the command line cannot start those.

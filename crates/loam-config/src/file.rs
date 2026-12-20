@@ -55,6 +55,8 @@ pub struct ConfigFile {
     pub plugin_limits: LimitsFile,
     /// The event pipeline and the inspector.
     pub events: EventsFile,
+    /// Recording for deterministic replay.
+    pub replay: crate::replay::ReplayFile,
 }
 
 impl Default for ConfigFile {
@@ -81,6 +83,7 @@ impl Default for ConfigFile {
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),
             events: EventsFile::default(),
+            replay: crate::replay::ReplayFile::default(),
         }
     }
 }

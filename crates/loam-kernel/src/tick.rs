@@ -63,6 +63,8 @@ pub(crate) struct State {
     pub rank: BTreeMap<PluginId, u32>,
     pub bands: BTreeMap<PluginId, Band>,
     pub max_child_depth: u32,
+    /// Collects the record of each tick, when recording or replaying.
+    pub tap: Option<crate::replay::Tap>,
 }
 
 impl State {
@@ -108,6 +110,7 @@ impl State {
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        self.close_tap();
     }
 
     /// Everything raised since the last tick, in raise order: what the last
@@ -138,6 +141,7 @@ impl State {
         }
         let online = u32::try_from(self.players.len() + self.reserved.len()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {
+            self.note(|| loam_model::Input::Login(l.request.clone()));
             let info = LoginInfo {
                 profile: l.request.profile,
                 connection: l.request.connection,
@@ -152,6 +156,7 @@ impl State {
             });
         }
         for p in self.events.drain_status(self.cfg.status_batch) {
+            self.note(|| loam_model::Input::Status(p.request.clone()));
             first.push(New {
                 event: PING.to_owned(),
                 world: String::new(),

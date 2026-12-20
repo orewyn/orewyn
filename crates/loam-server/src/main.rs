@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
 use loam_config::Config;
+
 use loam_server::Instance;
 use tracing_subscriber::EnvFilter;
 
@@ -37,9 +38,16 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
     let args = parse_args()?;
-    let config = load_config(args.config)?;
+    let mut config = load_config(args.config.clone())?;
     if args.check_plugins {
         return check_plugins(&config);
+    }
+    if let Some(file) = &args.replay {
+        return replay(&config, file, args.full);
+    }
+    if let Some(path) = &args.record {
+        config.replay.record = true;
+        config.replay.path.clone_from(path);
     }
     let instance = Instance::start(&config).await?;
     let metrics_stop = tokio_util::sync::CancellationToken::new();
@@ -70,6 +78,9 @@ struct Args {
     config: Option<PathBuf>,
     check_plugins: bool,
     metrics_out: Option<PathBuf>,
+    record: Option<PathBuf>,
+    replay: Option<PathBuf>,
+    full: bool,
 }
 
 /// `--config <file>`, `--check-plugins` and `--metrics-out <file>`.
@@ -79,6 +90,9 @@ fn parse_args() -> anyhow::Result<Args> {
         config: None,
         check_plugins: false,
         metrics_out: None,
+        record: None,
+        replay: None,
+        full: false,
     };
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -91,12 +105,50 @@ fn parse_args() -> anyhow::Result<Args> {
                     args.next().context("--metrics-out needs a file")?,
                 ));
             }
+            "--record" => {
+                out.record = Some(PathBuf::from(args.next().context("--record needs a file")?));
+            }
+            "replay" => {
+                out.replay = Some(PathBuf::from(args.next().context("replay needs a file")?));
+            }
+            "--full" => out.full = true,
             _ => bail!(
-                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>]"
+                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]"
             ),
         }
     }
     Ok(out)
+}
+
+/// Runs a recording again with no network and says whether every tick matched.
+/// Exits with status 1 when a tick differs and 2 when this is not the recorded run.
+#[allow(
+    clippy::print_stdout,
+    reason = "the result is the output of this command"
+)]
+fn replay(config: &Config, file: &std::path::Path, full: bool) -> anyhow::Result<()> {
+    let bytes = std::fs::read(file).with_context(|| format!("reading {}", file.display()))?;
+    let recorded = loam_kernel::replay::read(&bytes)?;
+    match loam_server::replay::run(config, &recorded, Vec::new(), full) {
+        Ok(outcome) => match outcome.divergence {
+            None => {
+                println!(
+                    "replayed {} ticks: every output digest matches",
+                    outcome.ticks
+                );
+                Ok(())
+            }
+            Some(d) => {
+                println!("{d}");
+                std::process::exit(1)
+            }
+        },
+        Err(e @ loam_server::replay::ReplayRunError::Differs(_)) => {
+            println!("{e}");
+            std::process::exit(2)
+        }
+        Err(e) => Err(e.into()),
+    }
 }
 
 /// Prints the conflict report and exits with status 0 when there are no

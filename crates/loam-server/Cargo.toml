@@ -28,6 +28,7 @@ loam-net = { path = "../loam-net" }
 loam-plugin = { path = "../loam-plugin" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 stats_alloc = { version = "0.1.10", optional = true }
+thiserror = "2.0.21"
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "signal", "time"] }
 tokio-util = { version = "0.7.18", features = ["rt"] }
 tracing = "0.1.45"

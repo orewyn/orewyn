@@ -3,6 +3,7 @@
 //! after `cargo xtask plugins`.
 
 #![allow(
+    clippy::disallowed_methods,
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::print_stdout,
@@ -84,6 +85,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
         loam_host::PipelineSettings {
             max_players: 20,
             events: &loam_config::EventSettings::default(),
+            recording: None,
         },
     )
     .expect("host starts")

@@ -7,6 +7,7 @@
 mod favicon;
 mod instance;
 pub mod metrics;
+pub mod replay;
 mod vanilla;
 
 pub use instance::Instance;

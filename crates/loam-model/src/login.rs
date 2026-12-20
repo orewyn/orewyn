@@ -4,7 +4,7 @@ use crate::profile::{ConnectionInfo, PlayerProfile};
 use crate::text::Text;
 
 /// What the edge raises after the session check and before login success.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct LoginRequest {
     /// Who wants in. The session check has passed.
     pub profile: PlayerProfile,
@@ -13,7 +13,7 @@ pub struct LoginRequest {
 }
 
 /// What the kernel answers.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LoginDecision {
     /// Let the player in.
     Allow,

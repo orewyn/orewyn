@@ -18,7 +18,7 @@ use loam_host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 use crate::{favicon, vanilla};
 
 /// The kernel tick: 20 TPS.
-const TICK: Duration = Duration::from_millis(50);
+pub(crate) const TICK: Duration = Duration::from_millis(50);
 
 /// Slack on top of one tick and the hard deadline for the edge's wait.
 const STATUS_SLACK: Duration = Duration::from_millis(30);
@@ -55,6 +55,21 @@ impl Instance {
         config: &Config,
         natives: Vec<Box<dyn NativeFoundation>>,
     ) -> anyhow::Result<Self> {
+        Self::start_recorded(config, natives, crate::replay::request(config)?).await
+    }
+
+    /// Like [`Instance::start_with`], recording the ticks to `recording`
+    /// instead of the file of the `[replay]` table. A test harness records in
+    /// memory with this.
+    ///
+    /// # Errors
+    ///
+    /// As `start_with`.
+    pub async fn start_recorded(
+        config: &Config,
+        natives: Vec<Box<dyn NativeFoundation>>,
+        recording: Option<loam_kernel::replay::RecordingRequest>,
+    ) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let registries = vanilla::load(&config.data_dir)?;
         let shutdown = CancellationToken::new();
@@ -85,6 +100,7 @@ impl Instance {
             PipelineSettings {
                 max_players: config.max_players,
                 events: &config.events,
+                recording,
             },
         )?;
         for (plugin, why) in &host.report().disabled {
@@ -210,7 +226,7 @@ fn random_uuid() -> anyhow::Result<uuid::Uuid> {
 }
 
 /// The persistent worlds of the config, as the kernel and the edge read them.
-fn world_set(config: &Config) -> loam_model::WorldSet {
+pub(crate) fn world_set(config: &Config) -> loam_model::WorldSet {
     loam_model::WorldSet {
         default: config.worlds.default.clone(),
         max: config.worlds.max,

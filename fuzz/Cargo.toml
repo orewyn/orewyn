@@ -11,6 +11,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+loam-bench = { path = "../crates/loam-bench" }
 loam-config = { path = "../crates/loam-config" }
 loam-contracts = { path = "../crates/loam-contracts" }
 loam-model = { path = "../crates/loam-model" }
@@ -144,6 +145,20 @@ bench = false
 [[bin]]
 name = "decision_lists"
 path = "fuzz_targets/decision_lists.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "replay_file"
+path = "fuzz_targets/replay_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "scenario_parse"
+path = "fuzz_targets/scenario_parse.rs"
 test = false
 doc = false
 bench = false

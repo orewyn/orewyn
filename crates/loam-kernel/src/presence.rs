@@ -1,6 +1,6 @@
 //! Players are entities while they are connected.
 
-use loam_model::EdgeEvent;
+use loam_model::{EdgeEvent, Input};
 
 use crate::players::{
     CONNECTION, CONNECTION_SIZE, PROFILE, PROFILE_SIZE, connection_row, profile_row,
@@ -42,6 +42,10 @@ impl State {
                     connection,
                     commands,
                 } => {
+                    self.note(|| Input::Joined {
+                        profile: profile.clone(),
+                        connection: connection.clone(),
+                    });
                     if let Some(old) = self.players.remove(&profile.uuid) {
                         // The edge ends the old connection first; this is a late leave.
                         self.leave(old);
@@ -63,6 +67,7 @@ impl State {
                         .push(crate::events::wire::JoinInfo { player, profile });
                 }
                 EdgeEvent::Left { uuid } => {
+                    self.note(|| Input::Left { uuid });
                     self.reserved.remove(&uuid);
                     if let Some(entity) = self.players.remove(&uuid) {
                         self.leave(entity);

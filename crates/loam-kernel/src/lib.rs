@@ -17,6 +17,7 @@ mod pipeline;
 mod plugin;
 mod presence;
 mod query;
+pub mod replay;
 mod slot;
 mod stats;
 mod store;
@@ -30,7 +31,7 @@ pub mod players;
 
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
-pub use kernel::{Kernel, KernelConfig, KernelParts};
+pub use kernel::{Kernel, KernelConfig, KernelParts, Recording};
 pub use lifecycle::{ENTERED, LEFT};
 pub use loam_contracts::Registry;
 pub use plugin::{

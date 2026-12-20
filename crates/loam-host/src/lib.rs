@@ -23,9 +23,11 @@ mod logs;
 mod native;
 mod placement;
 mod plan;
+mod prepare;
 mod val;
 
 pub use error::BootError;
 pub use events::PipelineSettings;
 pub use host::{Host, LoadReport};
 pub use native::{Idle, NativeContext, NativeFoundation};
+pub use prepare::Headless;

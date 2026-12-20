@@ -12,6 +12,7 @@ mod events;
 mod extract_data;
 mod layering;
 mod plugins;
+mod replay;
 
 use std::path::PathBuf;
 
@@ -22,6 +23,7 @@ const USAGE: &str = "usage: cargo xtask <task>
 tasks:
   check [--fast]          every check a commit must pass (--fast skips tests and the bench gate)
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
+  replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   commit-msg <file>       check a commit message (the commit-msg hook)
   install-hooks           use the git hooks in .githooks/
   codegen [--check]       generate crates/loam-protocol/src/generated/ from schema/java/
@@ -53,6 +55,7 @@ fn main() -> Result<()> {
         "extract-data" => extract_data::run(rest),
         "capture" => capture::run(rest),
         "bench" => bench::run(rest),
+        "replay" => replay::run(rest),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }
 }

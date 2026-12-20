@@ -12,3 +12,5 @@ cargo +nightly fuzz run play_serverbound -- -max_total_time=60 -malloc_limit_mb=
 `-malloc_limit_mb` fails the run on any single allocation over the limit, which checks that decoders respect their length limits. The crate is not in the main workspace.
 
 The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `loam-plugin`: any text or bytes must parse or fail with an error, never panic.
+
+Since 0.0.5: `replay_file` fuzzes the reader of replay files (any bytes are an error or a file, never a panic) and `scenario_parse` fuzzes the scenario and behaviour parsers of `loam-bench`.

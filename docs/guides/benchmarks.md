@@ -12,7 +12,7 @@ cargo run --profile bench -p loam-bench -- gate    # the gate alone
 
 `cargo xtask check --fast` skips the gate. The gate takes about 85 to 115 seconds on a 4-core machine, without the first build of the instance binary (which takes minutes). It fails when:
 
-1. a curve is in a class above its expected class in `bench/curves.toml` (two of three repeats; a failure of a first run is confirmed with three);
+1. a curve is in a class above its expected class in `bench/curves.toml` (two of three repeats; a failure of a first run is confirmed with three; an exponent between two bands votes for the lower class, because the short windows of the gate make time fits noisy, and the exact counters catch real growth);
 2. a counter unit cost (packets, bytes, allocations) is over 2% above the baseline;
 3. a time or memory unit cost is over 15% above the baseline;
 4. a simulated player receives a packet that does not decode, or does not encode again to the same bytes.

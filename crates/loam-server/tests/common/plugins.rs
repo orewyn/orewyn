@@ -123,39 +123,23 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
     }
 }
 
-/// A manifest with the given extra TOML lines.
-pub fn manifest(id: &str, extra: &str) -> String {
-    format!("id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n{extra}\n")
-}
-
-/// A manifest that sets `fields` of the status ping. The test components
-/// import the log, so every manifest asks for `host:log/write` and for
-/// `perms`; `queries` is more TOML for the manifest.
-pub fn pings(id: &str, fields: &[&str], perms: &[&str], queries: &str) -> String {
-    let sets: Vec<String> = fields.iter().map(|f| format!("\"{f}\"")).collect();
-    let mut all = vec!["host:log/write"];
-    all.extend_from_slice(perms);
-    let request: Vec<String> = all.iter().map(|p| format!("\"{p}\"")).collect();
-    manifest(
-        id,
-        &format!(
-            "[permissions]\nrequest = [{}]\n{queries}\n[events.\"loam:status/ping\"]\nsets = [{}]\n",
-            request.join(", "),
-            sets.join(", ")
-        ),
-    )
-}
+#[allow(unused_imports, reason = "each test file uses some helpers")]
+pub use super::manifests::{WORLD_PERMS, manifest, pings, world};
 
 /// The config for an instance with plugins from `dir`.
 pub fn config(dir: &Dir, extra: &str) -> Config {
+    Config::from_toml(&config_text(dir, extra)).expect("test config is valid")
+}
+
+/// The TOML text of [`config`].
+pub fn config_text(dir: &Dir, extra: &str) -> String {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
+    format!(
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n\
          {extra}\n[plugins]\ndir = {:?}\n{}",
         dir.path.display().to_string(),
         dir.plugin_tables()
-    );
-    Config::from_toml(&text).expect("test config is valid")
+    )
 }
 
 /// Starts an instance with the plugins of `dir`.
@@ -180,7 +164,20 @@ pub async fn try_start(
     extra: &str,
     natives: Vec<Box<dyn NativeFoundation>>,
 ) -> anyhow::Result<Instance> {
-    Instance::start_with(&config(dir, extra), natives).await
+    let text = config_text(dir, extra);
+    let config = Config::from_toml(&text).expect("test config is valid");
+    // A failed test leaves its recording in target/replays.
+    let recording = if config.replay.record {
+        loam_server::replay::request(&config)?
+    } else {
+        Some(super::replays::capture(
+            &config,
+            &text,
+            &dir.path,
+            !natives.is_empty(),
+        ))
+    };
+    Instance::start_recorded(&config, natives, recording).await
 }
 
 /// A directory with the example package that `cargo xtask plugins` builds.
@@ -215,29 +212,4 @@ pub fn example_of(name: &str) -> Dir {
         requested,
         extra: Vec::new(),
     }
-}
-
-/// Every permission that the world test plugins may use.
-pub const WORLD_PERMS: &[&str] = &[
-    "host:log/write",
-    "host:players/read",
-    "host:worlds/read",
-    "host:worlds/manage",
-    "host:players/message",
-    "host:bus/send",
-];
-
-/// A manifest for a plugin of the world tests: it asks for every permission
-/// that the component might link, subscribes to the two world events, and
-/// declares `safe` scopes. `kind` is `extension` or `foundation`.
-pub fn world(id: &str, kind: &str, safe: &[&str], extra: &str) -> String {
-    let perms: Vec<String> = WORLD_PERMS.iter().map(|p| format!("\"{p}\"")).collect();
-    let safe: Vec<String> = safe.iter().map(|s| format!("\"{s}\"")).collect();
-    format!(
-        "id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"{kind}\"\n\
-         [scaling]\nsafe = [{}]\n[permissions]\nrequest = [{}]\n\
-         [events.\"loam:world/player-entered\"]\n[events.\"loam:world/player-left\"]\n{extra}\n",
-        safe.join(", "),
-        perms.join(", ")
-    )
 }

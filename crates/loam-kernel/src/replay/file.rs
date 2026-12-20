@@ -1,0 +1,169 @@
+//! The replay file: the magic `LOAMRPL1`, then records, each a little-endian
+//! `u32` length and that many bytes of JSON. The first record is the
+//! [`Header`], every other one a [`TickRecord`].
+
+use std::collections::BTreeMap;
+use std::io::{self, Write};
+
+use loam_model::Input;
+use serde::{Deserialize, Serialize};
+
+/// The first eight bytes of a replay file.
+pub const MAGIC: &[u8; 8] = b"LOAMRPL1";
+
+/// The largest record the reader accepts.
+const MAX_RECORD: usize = 256 * 1024 * 1024;
+
+/// What a run needs to be the same as the recorded one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct Header {
+    /// The Loam version that recorded.
+    pub loam: String,
+    /// The protocol version of the edge.
+    pub protocol: i32,
+    /// Milliseconds between ticks when it recorded.
+    pub tick_ms: u64,
+    /// A digest of each part of the config that a tick's output depends on.
+    pub config: BTreeMap<String, u64>,
+    /// A digest of each plugin package, by file name.
+    pub packages: BTreeMap<String, u64>,
+    /// Whether the records keep the outputs, not only their digest.
+    pub full: bool,
+}
+
+/// One tick: what it drained and what it answered.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TickRecord {
+    /// The tick number, from 1.
+    pub tick: u64,
+    /// The inputs that the tick took from the edge, in the order it took them.
+    pub inputs: Vec<Input>,
+    /// A stable hash of the tick's outputs.
+    pub digest: u64,
+    /// The outputs as text, when the header says `full`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<Vec<String>>,
+}
+
+/// A whole file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReplayFile {
+    /// The header.
+    pub header: Header,
+    /// The ticks, in order.
+    pub ticks: Vec<TickRecord>,
+}
+
+/// Why a file cannot be read.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum ReplayError {
+    /// The file does not start with the magic.
+    #[error("not a Loam replay file (wrong magic)")]
+    Magic,
+    /// The file ends inside a record.
+    #[error("the replay file is truncated after {ticks} ticks")]
+    Truncated {
+        /// The ticks that were complete.
+        ticks: usize,
+    },
+    /// A record is not valid.
+    #[error("bad replay record {index}: {reason}")]
+    Record {
+        /// The record, 0 for the header.
+        index: usize,
+        /// Why.
+        reason: String,
+    },
+    /// Writing or reading failed.
+    #[error("replay file I/O: {0}")]
+    Io(#[from] io::Error),
+}
+
+/// Writes the magic and the header.
+///
+/// # Errors
+///
+/// A failed write.
+pub fn write_header(out: &mut impl Write, header: &Header) -> Result<(), ReplayError> {
+    out.write_all(MAGIC)?;
+    write_record(out, header)
+}
+
+/// Writes one record.
+pub(crate) fn write_record(
+    out: &mut impl Write,
+    record: &impl Serialize,
+) -> Result<(), ReplayError> {
+    let bytes = serde_json::to_vec(record).map_err(|e| ReplayError::Record {
+        index: 0,
+        reason: e.to_string(),
+    })?;
+    let len = u32::try_from(bytes.len()).map_err(|_| ReplayError::Record {
+        index: 0,
+        reason: "record over 4 GiB".to_owned(),
+    })?;
+    // One write, so that a sink that is read while it is written holds whole records.
+    let mut framed = Vec::with_capacity(bytes.len() + 4);
+    framed.extend_from_slice(&len.to_le_bytes());
+    framed.extend_from_slice(&bytes);
+    out.write_all(&framed)?;
+    Ok(())
+}
+
+/// Reads a whole file. It never panics: bad input is an error.
+///
+/// # Errors
+///
+/// A file with another magic, a truncated file or a record that does not parse.
+pub fn read(bytes: &[u8]) -> Result<ReplayFile, ReplayError> {
+    let body = bytes.strip_prefix(MAGIC).ok_or(ReplayError::Magic)?;
+    let mut records = Records { rest: body };
+    let header: Header = match records.next_record::<Header>(0, 0)? {
+        Some(h) => h,
+        None => return Err(ReplayError::Truncated { ticks: 0 }),
+    };
+    let mut ticks: Vec<TickRecord> = Vec::new();
+    while let Some(t) = records.next_record::<TickRecord>(ticks.len() + 1, ticks.len())? {
+        ticks.push(t);
+    }
+    Ok(ReplayFile { header, ticks })
+}
+
+struct Records<'a> {
+    rest: &'a [u8],
+}
+
+impl Records<'_> {
+    fn next_record<T: for<'de> Deserialize<'de>>(
+        &mut self,
+        index: usize,
+        ticks: usize,
+    ) -> Result<Option<T>, ReplayError> {
+        if self.rest.is_empty() {
+            return Ok(None);
+        }
+        let truncated = || ReplayError::Truncated { ticks };
+        let (len, tail) = self.rest.split_at_checked(4).ok_or_else(truncated)?;
+        let len = len
+            .try_into()
+            .map(u32::from_le_bytes)
+            .map_err(|_| truncated())?;
+        let len = usize::try_from(len).map_err(|_| truncated())?;
+        if len > MAX_RECORD {
+            return Err(ReplayError::Record {
+                index,
+                reason: format!("record of {len} bytes is over the limit"),
+            });
+        }
+        let (body, tail) = tail.split_at_checked(len).ok_or_else(truncated)?;
+        self.rest = tail;
+        serde_json::from_slice(body)
+            .map(Some)
+            .map_err(|e| ReplayError::Record {
+                index,
+                reason: e.to_string(),
+            })
+    }
+}

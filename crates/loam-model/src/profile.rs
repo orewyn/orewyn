@@ -5,7 +5,7 @@ use std::net::IpAddr;
 use uuid::Uuid;
 
 /// A player after login.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PlayerProfile {
     /// The player's UUID.
     pub uuid: Uuid,
@@ -14,7 +14,7 @@ pub struct PlayerProfile {
 }
 
 /// How a client connected: what the handshake said and where it came from.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ConnectionInfo {
     /// The protocol version from the handshake.
     pub protocol: i32,

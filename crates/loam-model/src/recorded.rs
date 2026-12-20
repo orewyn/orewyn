@@ -1,0 +1,69 @@
+//! What the kernel drains from the edge, in a form a replay can feed back
+//! ([ADR 0059](../../docs/adr/0059-the-replay-boundary-at-the-kernels-input.md)).
+
+use serde::{Deserialize, Serialize};
+use tokio::sync::{mpsc, oneshot};
+use uuid::Uuid;
+
+use crate::link::EdgeLink;
+use crate::login::{LoginDecision, LoginRequest};
+use crate::profile::{ConnectionInfo, PlayerProfile};
+use crate::status::{StatusDecision, StatusRequest};
+use crate::world::PlayerCommand;
+
+/// One input that the kernel took from the edge.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", rename_all_fields = "kebab-case")]
+pub enum Input {
+    /// A player entered play.
+    Joined {
+        /// Who.
+        profile: PlayerProfile,
+        /// How they connected.
+        connection: ConnectionInfo,
+    },
+    /// A player left.
+    Left {
+        /// Who.
+        uuid: Uuid,
+    },
+    /// A login waited for decisions.
+    Login(LoginRequest),
+    /// A status request waited for decisions.
+    Status(StatusRequest),
+}
+
+/// What the edge side keeps after it fed one [`Input`]: the places where the
+/// kernel's answers arrive.
+#[derive(Debug)]
+pub enum Fed {
+    /// The commands of a player who joined.
+    Commands(mpsc::Receiver<PlayerCommand>),
+    /// The answer to a status request.
+    Status(oneshot::Receiver<StatusDecision>),
+    /// The answer to a login.
+    Login(oneshot::Receiver<LoginDecision>),
+    /// Nothing comes back.
+    Nothing,
+}
+
+impl EdgeLink {
+    /// Feeds a recorded input to the kernel, as the edge did when it was
+    /// recorded, and returns where the answer arrives. A replay uses this
+    /// instead of a connection.
+    #[must_use]
+    pub fn feed(&self, input: Input) -> Fed {
+        match input {
+            Input::Joined {
+                profile,
+                connection,
+            } => Fed::Commands(self.joined(profile, connection)),
+            Input::Left { uuid } => {
+                self.left(uuid);
+                Fed::Nothing
+            }
+            Input::Login(request) => self.feed_login(request),
+            Input::Status(request) => self.feed_status(request),
+        }
+    }
+}

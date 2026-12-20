@@ -85,6 +85,7 @@ pub struct Config {
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
     pub events: crate::events::EventSettings,
+    pub replay: crate::replay::ReplaySettings,
 }
 
 impl Default for Config {
@@ -195,6 +196,7 @@ impl Config {
             worlds: worlds::settings(f.worlds)?,
             plugins: plugins::settings(f.plugins),
             events: crate::events::settings(f.events)?,
+            replay: crate::replay::settings(f.replay),
         })
     }
 }

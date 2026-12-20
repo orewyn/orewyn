@@ -62,4 +62,5 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Behaviour | A script of steps (join, leave, ping, send, move) on a simulated player's clock. |
 | Growth curve | The fit of the cost of a metric against the size of a scenario; its class is constant, linear or quadratic. |
 | Gate | The check in `cargo xtask check` that fails on a worse curve, a counter or time rise over its margin, or a codec failure. |
+| Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
 | Baseline | The unit costs of one machine, kept in `target/loam-bench/baselines/`; only `cargo xtask bench --accept` writes it. |

@@ -12,7 +12,8 @@ publish.workspace = true
 tokio = { version = "1.54.2", features = ["sync", "time"] }
 thiserror = "2.0.21"
 tracing = "0.1.45"
-uuid = "1.29.3"
+serde = { version = "1.0.230", features = ["derive"] }
+uuid = { version = "1.29.3", features = ["serde"] }
 
 [dev-dependencies]
 tokio = { version = "1.54.2", features = ["macros", "rt", "time"] }

@@ -22,4 +22,4 @@ pub use error::EdgeError;
 pub use registries::RegistrySync;
 
 /// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.
-pub use loam_protocol::VERSION_NAME;
+pub use loam_protocol::{PROTOCOL_VERSION, VERSION_NAME};

@@ -11,3 +11,5 @@ Since 0.0.3: `WorldInfo`, `WorldSet` and `PlayerCommand` (respawn and system mes
 Since 0.0.4: `LoginRequest`, `LoginDecision`, `EdgeLink::login` and `PlayerCommand::TabList`.
 
 Since 0.0.5: `StableHasher` and `hash_bytes`, FNV-1a with a fixed encoding, for digests that must be equal between runs ([ADR 0061](../../docs/adr/0061-the-stable-hash.md)).
+
+Also since 0.0.5: the types that the kernel drains from the edge derive `serde`, and `Input` (a join, a leave, a login or a status request) with `EdgeLink::feed` lets a replay feed recorded inputs to the kernel ([ADR 0059](../../docs/adr/0059-the-replay-boundary-at-the-kernels-input.md)).

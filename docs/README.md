@@ -31,5 +31,6 @@ Design topics:
 
 Guides:
 
+- [replay.md](guides/replay.md): record ticks and run them again
 - [plugins.md](guides/plugins.md): install, toggle, approve and limit plugins; build the test plugins
 - [events.md](guides/events.md): bands, ranks, conflict reports and the event inspector

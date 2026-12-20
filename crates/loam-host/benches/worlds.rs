@@ -4,6 +4,7 @@
 //! --bench worlds` after `cargo xtask plugins`.
 
 #![allow(
+    clippy::disallowed_methods,
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::print_stdout,
@@ -91,6 +92,7 @@ fn run(dir: &std::path::Path, n: usize) {
         loam_host::PipelineSettings {
             max_players: 20,
             events: &loam_config::EventSettings::default(),
+            recording: None,
         },
     )
     .expect("host starts");

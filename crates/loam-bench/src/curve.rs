@@ -36,6 +36,20 @@ pub struct Classified {
     pub unclear: bool,
 }
 
+impl Classified {
+    /// The class that the gate votes with: an exponent between two bands counts as the lower
+    /// class, because short time windows are noisy and the exact counters catch real growth
+    /// ([ADR 0058](../../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
+    #[must_use]
+    pub const fn lenient(self) -> Class {
+        match (self.class, self.unclear) {
+            (Class::Quadratic, true) => Class::Linear,
+            (Class::Linear, true) => Class::Constant,
+            (class, _) => class,
+        }
+    }
+}
+
 impl fmt::Display for Classified {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.unclear {
@@ -152,6 +166,14 @@ mod tests {
 
     fn class_of(points: &[(f64, f64)]) -> Classified {
         classify(fit(points).unwrap().exponent)
+    }
+
+    #[test]
+    fn an_exponent_between_bands_votes_for_the_lower_class() {
+        assert_eq!(classify(1.66).lenient(), Class::Linear);
+        assert_eq!(classify(0.6).lenient(), Class::Constant);
+        assert_eq!(classify(1.75).lenient(), Class::Quadratic);
+        assert_eq!(classify(1.0).lenient(), Class::Linear);
     }
 
     proptest! {

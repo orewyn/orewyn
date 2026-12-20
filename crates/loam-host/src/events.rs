@@ -11,12 +11,13 @@ use loam_plugin::{Band, Manifest, PluginId, Report, Resolved, conflict_report};
 use crate::error::BootError;
 
 /// What the pipeline needs from the config.
-#[derive(Debug, Clone, Copy)]
 pub struct PipelineSettings<'a> {
     /// The player limit, which a login is checked against at apply.
     pub max_players: u32,
     /// The `[events]` table.
     pub events: &'a EventSettings,
+    /// Where to record the ticks, if anywhere.
+    pub recording: Option<loam_kernel::replay::RecordingRequest>,
 }
 
 /// The bands that the config sets and the rank list, as plugin IDs.

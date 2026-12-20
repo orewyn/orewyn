@@ -15,10 +15,15 @@ pub async fn start(toml: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let text = format!("bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{toml}");
     let config = Config::from_toml(&text).expect("test config is valid");
-    Instance::start(&config).await.expect("instance starts")
+    let recording = replays::capture(&config, &text, &config.plugins.dir, false);
+    Instance::start_recorded(&config, Vec::new(), Some(recording))
+        .await
+        .expect("instance starts")
 }
 
 pub mod logs;
+pub mod manifests;
 pub mod natives;
 pub mod plugins;
+pub mod replays;
 pub mod worlds;

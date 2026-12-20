@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use loam_contracts::Registry;
 use loam_model::{EdgeEvents, WorldSet};
@@ -15,6 +15,7 @@ use crate::events::Catalog;
 use crate::events::inspector::Inspector;
 
 use crate::handles::SharedHandles;
+use crate::replay::{Recorder, Stepper, clock};
 use crate::slot::PluginSlot;
 use crate::stats::KernelStats;
 use crate::store::Store;
@@ -71,6 +72,16 @@ pub struct KernelParts {
     pub config: KernelConfig,
     /// The event pipeline.
     pub events_settings: EventSettings,
+    /// Where to record the ticks, if anywhere.
+    pub recording: Option<Recording>,
+}
+
+/// A recording of the ticks ([`crate::replay`]).
+pub struct Recording {
+    /// Takes the tick records.
+    pub recorder: Recorder,
+    /// Keep the outputs as text too, not only their digest.
+    pub full: bool,
 }
 
 /// A running kernel.
@@ -86,60 +97,10 @@ impl Kernel {
     /// # Errors
     ///
     /// Fails if the thread cannot start.
-    pub fn start(mut parts: KernelParts) -> std::io::Result<Self> {
-        parts
-            .slots
-            .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
+    pub fn start(parts: KernelParts) -> std::io::Result<Self> {
         let stop = Arc::new(AtomicBool::new(false));
         let stats = Arc::new(KernelStats::default());
-        let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
-        stats.set_inspector(Arc::clone(&inspector));
-        let catalog = Catalog::build(
-            parts
-                .slots
-                .iter()
-                .map(|s| &s.manifest)
-                .chain(parts.world_plugins.iter().map(|w| &w.manifest)),
-        );
-        let rank = parts
-            .events_settings
-            .rank
-            .iter()
-            .enumerate()
-            .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
-            .collect();
-        let mut st = State {
-            catalog,
-            inspector,
-            next_event: 0,
-            deferred: Vec::new(),
-            reserved: std::collections::BTreeSet::new(),
-            pending_joins: Vec::new(),
-            rank,
-            bands: parts.events_settings.bands.clone(),
-            max_child_depth: parts.events_settings.max_child_depth,
-            store: Store::new(),
-            handles: parts.handles,
-            events: parts.events,
-            slots: parts.slots,
-            graph: parts.graph,
-            registry: parts.registry,
-            players: BTreeMap::new(),
-            clients: BTreeMap::new(),
-            worlds: parts.worlds,
-            members: BTreeMap::new(),
-            world_plugins: parts.world_plugins,
-            pending_events: Vec::new(),
-            inboxes: BTreeMap::new(),
-            trap_totals: BTreeMap::new(),
-            tick: 0,
-            cfg: parts.config,
-            stats: Arc::clone(&stats),
-        };
-        st.define_host_components();
-        for w in &parts.world_set.worlds {
-            st.load_world(w, true);
-        }
+        let mut st = build_state(parts, &stats);
         let flag = Arc::clone(&stop);
         let thread = std::thread::Builder::new()
             .name("loam-kernel".to_owned())
@@ -168,21 +129,93 @@ impl Kernel {
 
 fn run(state: &mut State, stop: &AtomicBool) {
     let interval = state.cfg.tick;
-    let mut next = Instant::now() + interval;
+    let mut next = clock::now() + interval;
     while !stop.load(Ordering::Relaxed) {
-        let started = Instant::now();
+        let started = clock::now();
         state.run_tick();
         let took = started.elapsed();
         state.stats.add_busy(took);
         if took > interval {
             tracing::warn!(?took, "a tick took longer than {interval:?}");
         }
-        let now = Instant::now();
+        let now = clock::now();
         if next > now {
             std::thread::sleep(next - now);
             next += interval;
         } else {
             next = now + interval;
         }
+    }
+}
+
+/// Builds the state of a kernel: the store, the host components, the worlds.
+fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
+    parts
+        .slots
+        .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
+    let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
+    stats.set_inspector(Arc::clone(&inspector));
+    let catalog = Catalog::build(
+        parts
+            .slots
+            .iter()
+            .map(|s| &s.manifest)
+            .chain(parts.world_plugins.iter().map(|w| &w.manifest)),
+    );
+    let rank = parts
+        .events_settings
+        .rank
+        .iter()
+        .enumerate()
+        .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
+        .collect();
+    let mut st = State {
+        catalog,
+        inspector,
+        next_event: 0,
+        deferred: Vec::new(),
+        reserved: std::collections::BTreeSet::new(),
+        pending_joins: Vec::new(),
+        rank,
+        bands: parts.events_settings.bands.clone(),
+        max_child_depth: parts.events_settings.max_child_depth,
+        store: Store::new(),
+        handles: parts.handles,
+        events: parts.events,
+        slots: parts.slots,
+        graph: parts.graph,
+        registry: parts.registry,
+        players: BTreeMap::new(),
+        clients: BTreeMap::new(),
+        worlds: parts.worlds,
+        members: BTreeMap::new(),
+        world_plugins: parts.world_plugins,
+        pending_events: Vec::new(),
+        inboxes: BTreeMap::new(),
+        trap_totals: BTreeMap::new(),
+        tick: 0,
+        cfg: parts.config,
+        stats: Arc::clone(stats),
+        tap: parts
+            .recording
+            .map(|r| crate::replay::Tap::new(r.full, Some(r.recorder))),
+    };
+    st.define_host_components();
+    for w in &parts.world_set.worlds {
+        st.load_world(w, true);
+    }
+    st
+}
+
+impl Stepper {
+    /// Builds a kernel that the caller drives tick by tick, with no thread,
+    /// no pacing and no recorder. `full` keeps the outputs of each tick as
+    /// text in its record.
+    #[must_use]
+    pub fn new(mut parts: KernelParts, full: bool) -> Self {
+        parts.recording = None;
+        let mut state = build_state(parts, &Arc::new(KernelStats::default()));
+        state.tap = Some(crate::replay::Tap::new(full, None));
+        Self { state }
     }
 }

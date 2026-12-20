@@ -2,6 +2,7 @@
 //! Run with `cargo bench -p loam-kernel`. The cost must grow linearly.
 
 #![allow(
+    clippy::disallowed_methods,
     clippy::unwrap_used,
     clippy::print_stdout,
     clippy::cast_precision_loss,

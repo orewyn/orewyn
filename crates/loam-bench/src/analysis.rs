@@ -146,7 +146,7 @@ pub fn analyse(scenario: &Scenario, runs: &Runs) -> Analysis {
                 .map(|i| {
                     classify_points(&points(runs, m.name, Some(i), scale), noise_floor(m))
                         .1
-                        .class
+                        .lenient()
                 })
                 .collect();
             Curve {
