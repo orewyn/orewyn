@@ -17,6 +17,10 @@ use loam_guest::greeter_consumer::loam::status::ping::Span;
 loam_guest::ping_decisions!(greeter_consumer);
 use loam_guest::greeter_consumer::test::greeter::api;
 
+/// The handle of the first player, kept while the query rows are unchanged.
+static FIRST: loam_guest::state::Single<Option<loam_guest::columns::Handle>> =
+    loam_guest::state::Single::new();
+
 struct Consumer;
 
 impl Guest for Consumer {
@@ -32,10 +36,19 @@ impl Guest for Consumer {
     }
 
     fn tick(input: TickInput) -> Result<TickOutput, String> {
-        let first = input
+        let seen = input
             .queries
             .first()
             .and_then(|q| handles(&q.handles).first().copied());
+        let first = FIRST.with(
+            || None,
+            |kept| {
+                if !input.queries.first().is_some_and(|q| q.handles_unchanged) {
+                    *kept = seen;
+                }
+                *kept
+            },
+        );
         let decided = ping_batch(&input, |_| PingDecision {
             motd: Some(vec![Span {
                 text: line(first),

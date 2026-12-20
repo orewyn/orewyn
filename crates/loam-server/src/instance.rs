@@ -101,6 +101,8 @@ impl Instance {
                 max_players: config.max_players,
                 events: &config.events,
                 regions: config.regions,
+                reload: config.reload,
+                config_path: config.source.clone(),
                 recording,
             },
         )?;

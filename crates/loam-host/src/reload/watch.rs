@@ -1,0 +1,100 @@
+//! Step 1 of a reload: look for changes once per `poll-ms`, and close a
+//! reload set after `debounce-ms` without a new change.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, SystemTime};
+
+use loam_kernel::reload::ReloadRequest;
+use loam_kernel::replay::clock;
+
+use super::{Context, Live, build, checks};
+
+/// Name, size and modification time of everything that can start a reload.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct Fingerprint {
+    files: BTreeMap<String, (u64, Option<SystemTime>)>,
+    config: Option<(u64, Option<SystemTime>)>,
+}
+
+fn stat(path: &Path) -> Option<(u64, Option<SystemTime>)> {
+    let m = std::fs::metadata(path).ok()?;
+    Some((m.len(), m.modified().ok()))
+}
+
+pub(crate) fn fingerprint(config: Option<&Path>, dir: &Path) -> Fingerprint {
+    let mut f = Fingerprint::default();
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = e.path();
+        if path.extension().is_some_and(|x| x == "wasm")
+            && let Some(s) = stat(&path)
+        {
+            f.files
+                .insert(e.file_name().to_string_lossy().into_owned(), s);
+        }
+    }
+    f.config = config.and_then(stat);
+    f
+}
+
+/// The watcher loop. Returns when `stop` is set.
+pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
+    if !ctx.settings.enabled {
+        return;
+    }
+    let dir = live.settings.dir.clone();
+    let mut seen = ctx.initial.clone();
+    tracing::info!(dir = %dir.display(), poll = ?ctx.settings.poll, "watching the plugin directory and the config file for changes");
+    let mut changed_at = None;
+    let mut polled = clock::now();
+    while !stop.load(Ordering::Relaxed) {
+        std::thread::sleep(Duration::from_millis(5).min(ctx.settings.poll));
+        if polled.elapsed() >= ctx.settings.poll {
+            polled = clock::now();
+            let now = fingerprint(ctx.config_path.as_deref(), &dir);
+            if now != seen {
+                seen = now;
+                tracing::info!(dir = %dir.display(), "a change to the plugin files or the config was seen");
+                changed_at = Some(clock::now());
+            }
+        }
+        if changed_at.is_some_and(|t| t.elapsed() >= ctx.settings.debounce) {
+            changed_at = None;
+            reload(ctx, &mut live);
+        }
+    }
+}
+
+/// Checks, builds and sends one reload set, and waits for the kernel's answer.
+fn reload(ctx: &Context, live: &mut Live) {
+    let built = checks::read_inputs(ctx, live)
+        .and_then(|i| checks::candidate(ctx, live, i))
+        .and_then(|c| build::build(ctx, live, c));
+    let built = match built {
+        Ok(Some(b)) => b,
+        Ok(None) => {
+            tracing::info!("the files changed, but no plugin that runs is affected");
+            return;
+        }
+        Err(why) => {
+            let why = why.split_whitespace().collect::<Vec<_>>().join(" ");
+            tracing::error!(target: "loam::alert", "reload refused, nothing changed: {why}");
+            return;
+        }
+    };
+    let (reply, answer) = std::sync::mpsc::channel();
+    if ctx
+        .tx
+        .send(ReloadRequest {
+            plan: built.plan,
+            reply,
+        })
+        .is_err()
+    {
+        return;
+    }
+    if let Ok(Ok(())) = answer.recv_timeout(Duration::from_secs(10)) {
+        *live = built.next;
+    }
+}

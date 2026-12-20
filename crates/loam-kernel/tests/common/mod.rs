@@ -181,6 +181,7 @@ pub fn parts_full(
         },
         events_settings,
         recording: None,
+        reload: None,
     };
     (parts, link)
 }

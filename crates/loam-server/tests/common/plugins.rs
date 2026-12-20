@@ -26,7 +26,7 @@ pub struct Dir {
     pub toggles: Vec<(String, bool)>,
     /// Permissions that are requested and that the config does not approve.
     pub withheld: Vec<(String, String)>,
-    requested: Vec<(String, Vec<String>)>,
+    pub(super) requested: Vec<(String, Vec<String>)>,
     /// Extra lines for the table of a plugin: `scope`, `worlds`.
     pub extra: Vec<(String, String)>,
     /// The `[plugins] preset`, if any.
@@ -106,7 +106,7 @@ impl Drop for Dir {
     }
 }
 
-fn built(name: &str) -> Vec<u8> {
+pub(super) fn built(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../plugins/target/wasm32-wasip2/release")
         .join(format!("{name}.wasm"));

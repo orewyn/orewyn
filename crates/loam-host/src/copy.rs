@@ -30,15 +30,17 @@ pub struct Shared {
     pub max_rounds: u32,
     /// The epoch counter of the engine.
     pub ticks: Arc<std::sync::atomic::AtomicU64>,
+    /// Most bytes that one save may return.
+    pub state_max: usize,
 }
 
 /// A live copy.
 pub struct Copy {
-    store: Store<Ctx>,
-    instance: Instance,
+    pub(crate) store: Store<Ctx>,
+    pub(crate) instance: Instance,
     entry: Extension,
     funcs: BTreeMap<(String, String), Func>,
-    shared: Arc<Shared>,
+    pub(crate) shared: Arc<Shared>,
 }
 
 fn millis(d: std::time::Duration) -> u64 {
@@ -216,7 +218,7 @@ impl Copy {
 }
 
 /// Starts the clock of a call: the soft deadline first.
-fn arm(store: &mut Store<Ctx>, limits: PluginLimits) {
+pub(crate) fn arm(store: &mut Store<Ctx>, limits: PluginLimits) {
     let soft = millis(limits.soft_deadline);
     let data = store.data_mut();
     data.overrun = false;

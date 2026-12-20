@@ -1,0 +1,106 @@
+//! Version 1 of the reload test plugin: it counts status pings and shows
+//! the count in the MOTD ("v1 frame N"). It saves the count as its state.
+//! The plugin `.../trapper` traps at ping 6; `.../poison` does too, and its
+//! `restore` traps when it is handed a count of 5: the tests of the restore
+//! after a trap.
+#![no_std]
+extern crate alloc;
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use loam_guest::state::Single;
+use loam_guest::stateful_plugin::exports::loam::lifecycle::state::{
+    Entry, Guest as StateGuest, ScopeKey,
+};
+use loam_guest::stateful_plugin::exports::loam::plugin::entry::{
+    Guest, Requirements, ScopeContext, TickInput, TickOutput,
+};
+use loam_guest::stateful_plugin::loam::status::ping::Span;
+
+loam_guest::ping_decisions!(stateful_plugin);
+
+static STATE: Single<State> = Single::new();
+
+#[derive(Default)]
+struct State {
+    count: u32,
+    world: String,
+    trapper: bool,
+    poison: bool,
+}
+
+struct Counter;
+
+impl Guest for Counter {
+    fn init(id: String) -> Result<Requirements, String> {
+        STATE.with(State::default, |s| {
+            s.poison = id.ends_with("/poison");
+            s.trapper = s.poison || id.ends_with("/trapper");
+        });
+        Ok(Requirements {
+            reads: Vec::new(),
+            contracts: Vec::new(),
+        })
+    }
+
+    fn start(context: ScopeContext) -> Result<(), String> {
+        STATE.with(State::default, |s| s.world = context.world_name);
+        Ok(())
+    }
+
+    fn tick(input: TickInput) -> Result<TickOutput, String> {
+        let decided = STATE.with(State::default, |s| {
+            ping_batch(&input, |_| {
+                s.count += 1;
+                assert!(!(s.trapper && s.count == 6), "ping six traps");
+                PingDecision {
+                    motd: Some(vec![Span {
+                        text: format!("v1 frame {}", s.count),
+                        color: None,
+                        style: 0,
+                    }]),
+                    ..PingDecision::default()
+                }
+            })
+        });
+        Ok(TickOutput {
+            writes: Vec::new(),
+            commands: Vec::new(),
+            decided,
+            verdict: None,
+        })
+    }
+}
+
+impl StateGuest for Counter {
+    fn save() -> Result<Vec<Entry>, String> {
+        STATE.with(State::default, |s| {
+            let key = if s.world.is_empty() {
+                ScopeKey::Instance
+            } else {
+                ScopeKey::World(s.world.clone())
+            };
+            Ok(vec![Entry {
+                key,
+                bytes: s.count.to_le_bytes().to_vec(),
+            }])
+        })
+    }
+
+    fn restore(_from_version: String, entries: Vec<Entry>) -> Result<(), String> {
+        STATE.with(State::default, |s| {
+            s.count = entries
+                .iter()
+                .filter_map(|e| <[u8; 4]>::try_from(e.bytes.as_slice()).ok())
+                .map(u32::from_le_bytes)
+                .sum();
+            assert!(!(s.poison && s.count == 5), "restore traps on a count of five");
+            Ok(())
+        })
+    }
+}
+
+loam_guest::stateful_plugin::export!(Counter with_types_in loam_guest::stateful_plugin);

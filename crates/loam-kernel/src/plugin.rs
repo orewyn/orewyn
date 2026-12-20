@@ -3,89 +3,11 @@
 //! [`PluginInstance`], so the kernel never knows which it runs.
 
 use crate::events::wire::{ApplyRequest, Batch, BatchDecisions, Reaction, Verdict};
-use loam_contracts::Handle;
 use loam_model::{RegionKey, Section};
-use loam_plugin::Scope;
 
-/// The rows of one query, as packed for one plugin.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct QueryInput {
-    /// The query name from the manifest.
-    pub name: String,
-    /// The number of rows.
-    pub rows: u32,
-    /// One handle for each row, eight bytes each; `None` when unchanged since the last call.
-    pub handles: Option<Vec<u8>>,
-    /// The columns, in the order of the manifest's `read` list.
-    pub columns: Vec<ColumnInput>,
-}
+use crate::reload::{Code, Prepared, StateEntry};
 
-/// One column: the rows of one component, one after another.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ColumnInput {
-    /// The component ID.
-    pub component: String,
-    /// The bytes; `None` when unchanged since the last call. The plugin keeps its copy.
-    pub data: Option<Vec<u8>>,
-}
-
-/// A world event for a plugin, as the plugin reads it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WorldEvent {
-    /// `loam:world/player-entered` or `loam:world/player-left`.
-    pub event: &'static str,
-    /// The player's handle. It is stale after a disconnect.
-    pub player: Handle,
-    /// The world where it happened.
-    pub world: String,
-    /// The region of that world, when the player was in one.
-    pub region: Option<loam_model::RegionKey>,
-    /// The world the player came from (entered) or goes to (left); empty at
-    /// join and at disconnect.
-    pub other: String,
-}
-
-/// A message from another copy of the same plugin.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BusMessage {
-    /// The world of the sending copy.
-    pub from: String,
-    /// The region of the sending copy, at region scope.
-    pub from_region: Option<loam_model::RegionKey>,
-    /// The sender's sequence number.
-    pub seq: u64,
-    /// The bytes.
-    pub payload: Vec<u8>,
-}
-
-/// What a copy learns once, when it starts.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ScopeContext {
-    /// The scope the copy runs at.
-    pub scope: Scope,
-    /// The world ID; empty at instance scope.
-    pub world: String,
-    /// The world handle; meaningless at instance scope.
-    pub handle: Handle,
-    /// The region key at region scope; `None` at the other scopes.
-    pub region: Option<loam_model::RegionKey>,
-}
-
-impl ScopeContext {
-    /// The context of the one copy at instance scope.
-    #[must_use]
-    pub const fn instance() -> Self {
-        Self {
-            scope: Scope::Instance,
-            world: String::new(),
-            handle: Handle {
-                slot: u32::MAX,
-                generation: 0,
-            },
-            region: None,
-        }
-    }
-}
+pub use crate::plugin_input::{BusMessage, ColumnInput, QueryInput, ScopeContext, WorldEvent};
 
 /// Makes the copies of a world-scope plugin, one for each world.
 pub trait CopyFactory: Send {
@@ -194,6 +116,52 @@ pub trait PluginInstance: Send {
     /// ([ADR 0069](../../docs/adr/0069-merge-and-split-hooks.md)).
     fn has_hooks(&self) -> bool {
         false
+    }
+
+    /// Calls the save hook of the live copy and returns its entries. `None`
+    /// means the plugin exports no save hook.
+    ///
+    /// # Errors
+    ///
+    /// The hook trapped, returned an error or returned too much.
+    fn save_state(&mut self) -> Result<Option<Vec<StateEntry>>, PluginFault> {
+        Ok(None)
+    }
+
+    /// Saves the copy and keeps the result, for a restore after a trap. A
+    /// failed save keeps the previous one and is logged.
+    fn periodic_save(&mut self) {}
+
+    /// Makes a new copy from `code`, restores `entries` (saved by version
+    /// `from`) into it and returns it, not live. The live copy stays as it is.
+    ///
+    /// # Errors
+    ///
+    /// Why the new copy did not start or did not restore.
+    fn prepare(
+        &mut self,
+        code: &Code,
+        from: &str,
+        entries: Vec<StateEntry>,
+    ) -> Result<Prepared, String> {
+        let _ = (code, from, entries);
+        Err("the plugin cannot be reloaded".to_owned())
+    }
+
+    /// Makes the prepared copy the live one and drops the old.
+    fn commit(&mut self, prepared: Prepared) {
+        let _ = prepared;
+    }
+
+    /// Restores entries into the live copy, for a plugin that starts again
+    /// after it was removed.
+    ///
+    /// # Errors
+    ///
+    /// Why the restore failed.
+    fn restore_state(&mut self, from: &str, entries: Vec<StateEntry>) -> Result<(), String> {
+        let _ = (from, entries);
+        Ok(())
     }
 
     /// Calls a hook of a region copy. The `-out` hooks return bytes; the

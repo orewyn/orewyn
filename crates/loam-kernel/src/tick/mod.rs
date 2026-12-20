@@ -58,6 +58,10 @@ pub(crate) struct State {
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
     pub world_plugins: Vec<WorldPlugin>,
+    /// Reload sets that wait for the next tick boundary.
+    pub reload: Option<crate::reload::ReloadReceiver>,
+    /// The last state of plugin copies that a reload removed, by plugin, world and region.
+    pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
     pub pending_joins: Vec<JoinInfo>,
     /// Bus messages by plugin, world and region (0 below region scope).
@@ -92,6 +96,7 @@ impl State {
     }
 
     pub(crate) fn run_tick(&mut self) {
+        self.apply_waiting_reload();
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.prepare();
@@ -124,6 +129,7 @@ impl State {
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        self.periodic_saves();
         self.close_tap();
     }
 

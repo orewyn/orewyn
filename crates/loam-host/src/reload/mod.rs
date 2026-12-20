@@ -1,0 +1,90 @@
+//! Hot reload on the host side: watching, checking and building reload sets
+//! off the tick thread ([ADR 0076](../../../docs/adr/0076-the-reload-trigger-and-reload-sets.md)).
+
+mod build;
+mod checks;
+mod kinds;
+mod live;
+pub(crate) mod watch;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::JoinHandle;
+
+use loam_config::{PluginLimits, ReloadSettings};
+use loam_contracts::Registry;
+use loam_kernel::Worlds;
+use loam_kernel::reload::{ReloadRequest, ReloadSender};
+use loam_model::WorldSet;
+
+use crate::engine::HostEngine;
+
+pub(crate) use live::Live;
+
+/// What the watcher needs from the host, fixed at the start.
+pub(crate) struct Context {
+    pub(crate) engine: Arc<HostEngine>,
+    pub(crate) registry: Arc<Registry>,
+    pub(crate) worlds: Arc<Worlds>,
+    pub(crate) world_set: WorldSet,
+    pub(crate) limits: PluginLimits,
+    pub(crate) max_rounds: u32,
+    pub(crate) settings: ReloadSettings,
+    pub(crate) config_path: Option<PathBuf>,
+    pub(crate) events: loam_config::EventSettings,
+    pub(crate) tx: ReloadSender,
+    /// What the files looked like before the plugins were read.
+    pub(crate) initial: watch::Fingerprint,
+}
+
+/// Builds and sends a recorded reload set, as a replay applies it.
+pub(crate) fn apply_record(
+    ctx: &Context,
+    live: &mut Live,
+    record: &loam_kernel::replay::ReloadRecord,
+) -> Result<(), String> {
+    let inputs = checks::inputs_from_record(live, ctx, record)?;
+    let candidate = checks::candidate(ctx, live, inputs)?;
+    let Some(built) = build::build(ctx, live, candidate)? else {
+        return Ok(());
+    };
+    let (reply, _answer) = std::sync::mpsc::channel();
+    ctx.tx
+        .send(ReloadRequest {
+            plan: built.plan,
+            reply,
+        })
+        .map_err(|_| "the kernel is gone".to_string())?;
+    *live = built.next;
+    Ok(())
+}
+
+/// The watcher thread. It stops when dropped.
+pub struct Reloader {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Reloader {
+    pub(crate) fn spawn(ctx: Context, live: Live) -> std::io::Result<Self> {
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stop);
+        let thread = loam_kernel::spawn_thread("loam-reload", move || {
+            watch::run(&ctx, live, &flag);
+        })?;
+        Ok(Self {
+            stop,
+            thread: Some(thread),
+        })
+    }
+}
+
+impl Drop for Reloader {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}

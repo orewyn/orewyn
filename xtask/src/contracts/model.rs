@@ -115,6 +115,9 @@ fn contract_of(resolve: &Resolve, id: InterfaceId, root: PackageId) -> Result<Op
         Some("exclusive") => Kind::Exclusive,
         Some("shared") => Kind::Shared,
         Some("host") => Kind::Host,
+        // An interface that only the host calls, with its own typed calls:
+        // no contract trait is generated, the worlds still bind it for plugins.
+        Some("hook") => return Ok(None),
         Some(other) => bail!("{full}: unknown loam:contract kind {other:?}"),
         None if pkg == root => return Ok(None),
         None => bail!("{full}: add `loam:contract exclusive|shared|host` to its doc comment"),

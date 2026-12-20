@@ -12,7 +12,9 @@ mod recorder;
 mod stepper;
 mod tap;
 
-pub use file::{Header, ReplayError, ReplayFile, TickRecord, read, write_header};
+pub use file::{
+    Header, ReloadFile, ReloadRecord, ReplayError, ReplayFile, TickRecord, read, write_header,
+};
 pub use recorder::{MemorySink, Recorder, RecordingRequest};
 pub use stepper::Stepper;
 pub(crate) use tap::Tap;

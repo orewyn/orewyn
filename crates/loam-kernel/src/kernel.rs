@@ -47,6 +47,8 @@ pub struct KernelParts {
     pub events_settings: EventSettings,
     /// Where to record the ticks, if anywhere.
     pub recording: Option<Recording>,
+    /// Where reload sets arrive, if the instance reloads.
+    pub reload: Option<crate::reload::ReloadReceiver>,
 }
 
 /// A recording of the ticks ([`crate::replay`]).
@@ -182,6 +184,8 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         ),
         members: BTreeMap::new(),
         world_plugins: parts.world_plugins,
+        reload: parts.reload,
+        parked: BTreeMap::new(),
         pending_events: Vec::new(),
         inboxes: BTreeMap::new(),
         trap_totals: BTreeMap::new(),

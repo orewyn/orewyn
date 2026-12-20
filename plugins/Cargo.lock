@@ -159,6 +159,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-test-reload-counter-v1"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-reload-counter-v2"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-reload-plain-v1"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-reload-plain-v2"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
 name = "loam-test-unroutable"
 version = "0.0.2"
 dependencies = [

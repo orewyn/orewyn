@@ -115,7 +115,14 @@ fn a_missing_file_is_created_with_the_defaults() {
     let _ = std::fs::remove_dir_all(&dir);
     let (config, created) = Config::load_or_create(&path).unwrap();
     assert!(created);
-    assert_eq!(config, Config::default());
+    assert_eq!(config.source.as_deref(), Some(path.as_path()));
+    assert_eq!(
+        Config {
+            source: None,
+            ..config
+        },
+        Config::default()
+    );
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains("# Message of the day"), "{text}");
     assert_eq!(Config::from_toml(&text).unwrap(), Config::default());

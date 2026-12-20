@@ -43,6 +43,9 @@ pub enum ReplayRunError {
     /// The plugins could not start.
     #[error(transparent)]
     Boot(#[from] BootError),
+    /// A recorded reload set that the plugins refuse now.
+    #[error("a recorded reload cannot be applied: {0}")]
+    Reload(String),
 }
 
 impl fmt::Display for Divergence {
@@ -125,6 +128,8 @@ pub fn run(
             max_players: config.max_players,
             events: &config.events,
             regions: config.regions,
+            reload: config.reload,
+            config_path: None,
             recording: None,
         },
         full,
@@ -140,6 +145,9 @@ pub fn run(
             if matches!(fed, Fed::Commands(_)) {
                 kept.push(fed);
             }
+        }
+        for set in &record.reload {
+            headless.reload(set).map_err(ReplayRunError::Reload)?;
         }
         let got = headless.stepper.step();
         let replayed = got.as_ref().map_or(0, |g| g.digest);

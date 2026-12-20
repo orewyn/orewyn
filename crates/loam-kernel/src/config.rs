@@ -25,6 +25,10 @@ pub struct KernelConfig {
     pub workers: usize,
     /// Most rounds of queued contract calls in one tick.
     pub max_call_rounds: u32,
+    /// Time for step 4 of a reload; `None` for no limit, as in a replay.
+    pub reload_budget: Option<Duration>,
+    /// Ticks between two saves of each plugin copy; 0 for never.
+    pub save_interval: u64,
 }
 
 impl Default for KernelConfig {
@@ -40,6 +44,8 @@ impl Default for KernelConfig {
             simulation_distance: 2,
             workers: 1,
             max_call_rounds: 8,
+            reload_budget: Some(Duration::from_millis(25)),
+            save_interval: 100,
         }
     }
 }

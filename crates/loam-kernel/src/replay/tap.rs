@@ -9,6 +9,7 @@ use crate::tick::State;
 /// Collects one tick at a time.
 pub(crate) struct Tap {
     inputs: Vec<Input>,
+    pub(crate) reloads: Vec<crate::replay::ReloadRecord>,
     lines: Vec<String>,
     full: bool,
     recorder: Option<Recorder>,
@@ -20,6 +21,7 @@ impl Tap {
     pub(crate) const fn new(full: bool, recorder: Option<Recorder>) -> Self {
         Self {
             inputs: Vec::new(),
+            reloads: Vec::new(),
             lines: Vec::new(),
             full,
             recorder,
@@ -36,6 +38,7 @@ impl Tap {
         let record = TickRecord {
             tick,
             inputs: std::mem::take(&mut self.inputs),
+            reload: std::mem::take(&mut self.reloads),
             digest: h.finish(),
             outputs: self.full.then_some(lines),
         };

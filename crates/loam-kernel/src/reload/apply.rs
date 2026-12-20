@@ -1,0 +1,184 @@
+//! Step 4 and 5 of a reload, on the tick thread, between two ticks.
+
+use std::time::{Duration, Instant};
+
+use loam_plugin::PluginId;
+
+use super::swap::{Parked, Staged};
+use super::{Change, ReloadPlan, ReloadRequest};
+use crate::replay::clock;
+use crate::tick::State;
+
+/// Where the time of step 4 went.
+struct Clock {
+    started: Instant,
+    budget: Option<Duration>,
+    slowest: (Duration, String),
+}
+
+impl Clock {
+    fn step<T>(&mut self, what: String, f: impl FnOnce() -> T) -> T {
+        let t = clock::now();
+        let out = f();
+        let took = t.elapsed();
+        if took >= self.slowest.0 {
+            self.slowest = (took, what);
+        }
+        out
+    }
+
+    fn check(&self) -> Result<(), String> {
+        match self.budget {
+            Some(b) if self.started.elapsed() > b => Err(format!(
+                "the reload took {:?}, over the budget of {b:?}; the slowest step was {} at {:?}",
+                self.started.elapsed(),
+                self.slowest.1,
+                self.slowest.0
+            )),
+            _ => Ok(()),
+        }
+    }
+}
+
+impl State {
+    /// Applies the reload set that waits, if one does. One set for each tick.
+    pub(crate) fn apply_waiting_reload(&mut self) {
+        let Some(request) = self.reload.as_ref().and_then(|rx| rx.try_recv().ok()) else {
+            return;
+        };
+        let ReloadRequest { plan, reply } = request;
+        let outcome = self.apply_reload(plan);
+        if let Err(why) = &outcome {
+            tracing::error!(target: "loam::alert", "the reload was rolled back and nothing changed: {why}");
+        }
+        let _ = reply.send(outcome);
+    }
+
+    fn apply_reload(&mut self, plan: ReloadPlan) -> Result<(), String> {
+        let ReloadPlan {
+            graph,
+            changes,
+            events,
+            record,
+            commit,
+            rollback,
+        } = plan;
+        let mut clock = Clock {
+            started: clock::now(),
+            budget: self.cfg.reload_budget,
+            slowest: (Duration::ZERO, String::new()),
+        };
+        let mut staged = Vec::new();
+        let mut parked = Vec::new();
+        if let Err(why) = self.stage(&changes, &mut staged, &mut parked, &mut clock) {
+            drop(staged);
+            rollback();
+            return Err(why);
+        }
+        let ids: Vec<String> = changes.iter().map(|c| c.id().to_string()).collect();
+        self.swap(changes, staged, parked);
+        self.after_swap(graph, events);
+        commit();
+        self.note_reload(record);
+        tracing::info!(
+            plugins = %ids.join(", "),
+            took = ?clock.started.elapsed(),
+            "reload applied between two ticks"
+        );
+        Ok(())
+    }
+
+    /// Step 4: save the old copies and make the new ones, with their state restored.
+    fn stage(
+        &mut self,
+        changes: &[Change],
+        staged: &mut Vec<Staged>,
+        parked: &mut Vec<Parked>,
+        clock: &mut Clock,
+    ) -> Result<(), String> {
+        for change in changes {
+            match change {
+                Change::Replace { manifest, code, .. } => {
+                    for i in self.copies_of(&manifest.id) {
+                        let id = manifest.id.to_string();
+                        let (from, label) = self.describe(i);
+                        let saved = clock.step(format!("{id}: save"), || {
+                            self.slots.get_mut(i).map(|s| s.instance.save_state())
+                        });
+                        let entries = match saved {
+                            Some(Ok(e)) => e,
+                            Some(Err(e)) => {
+                                return Err(format!("{id}{label}: the save hook failed: {e}"));
+                            }
+                            None => None,
+                        };
+                        clock.check()?;
+                        let made = clock.step(format!("{id}: restore"), || {
+                            self.slots.get_mut(i).map(|s| {
+                                s.instance.prepare(code, &from, entries.unwrap_or_default())
+                            })
+                        });
+                        match made {
+                            Some(Ok(prepared)) => staged.push(Staged { slot: i, prepared }),
+                            Some(Err(e)) => return Err(format!("{id}{label}: {e}")),
+                            None => {}
+                        }
+                        clock.check()?;
+                    }
+                }
+                Change::Remove(id) => {
+                    for i in self.copies_of(id) {
+                        let (from, _) = self.describe(i);
+                        if let Some(s) = self.slots.get_mut(i)
+                            && let Ok(Some(entries)) = s.instance.save_state()
+                        {
+                            let world = s.world.clone().unwrap_or_default();
+                            let region = s.region.map_or(0, |r| r.0);
+                            parked.push((id.clone(), world, region, from, entries));
+                        }
+                    }
+                }
+                Change::Add { .. } => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// The slots of a plugin, copies of every world and region included.
+    fn copies_of(&self, id: &PluginId) -> Vec<usize> {
+        (0..self.slots.len())
+            .filter(|i| self.slots.get(*i).is_some_and(|s| s.id() == id))
+            .collect()
+    }
+
+    /// The version of the plugin in a slot, and a label for messages.
+    fn describe(&self, i: usize) -> (String, String) {
+        self.slots.get(i).map_or_else(Default::default, |s| {
+            let label = s.world.as_deref().map_or_else(String::new, |w| {
+                s.region
+                    .map_or_else(|| format!(" in {w}"), |r| format!(" in {w}, region {r}"))
+            });
+            (s.manifest.version.to_string(), label)
+        })
+    }
+}
+
+impl State {
+    /// Saves every copy that has a save hook, every `save-interval-ticks` ticks.
+    pub(crate) fn periodic_saves(&mut self) {
+        let every = self.cfg.save_interval;
+        if every == 0 || !self.tick.is_multiple_of(every) {
+            return;
+        }
+        for slot in self.slots.iter_mut().filter(|s| s.on) {
+            slot.instance.periodic_save();
+        }
+    }
+
+    /// Records a reload as an input of the tick that follows.
+    fn note_reload(&mut self, record: crate::replay::ReloadRecord) {
+        if let Some(t) = &mut self.tap {
+            t.reloads.push(record);
+        }
+    }
+}

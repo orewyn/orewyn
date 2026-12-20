@@ -8,6 +8,7 @@ use loam_plugin::{Manifest, manifests_from_wasm};
 use crate::error::BootError;
 
 /// A package file and the manifests in it.
+#[derive(Clone)]
 pub struct Package {
     /// The file name, for messages.
     pub file: String,

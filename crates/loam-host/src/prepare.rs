@@ -5,10 +5,11 @@ use std::sync::Arc;
 
 use loam_config::{PluginLimits, PluginSettings};
 use loam_kernel::replay::Stepper;
-use loam_kernel::{KernelConfig, KernelParts, SharedHandles, WorldLimits, Worlds};
+use loam_kernel::{KernelParts, SharedHandles, WorldLimits, Worlds};
 use loam_model::{EdgeEvents, WorldSet};
-use loam_plugin::{Manifest, PluginId};
+use loam_plugin::PluginId;
 
+use crate::collect::collect;
 use crate::discover::discover;
 use crate::engine::HostEngine;
 use crate::error::BootError;
@@ -17,14 +18,17 @@ use crate::host::LoadReport;
 use crate::load::{Origin, Sources, load};
 use crate::native::NativeFoundation;
 use crate::placement;
-use crate::plan::{initial_off, plan};
+use crate::plan::initial_off;
+use crate::setup::{Start, checked_plan, kernel_config, live_of, make_engine, reload_context};
 
 /// What `start` and `headless` keep besides the kernel parts.
 pub(crate) struct Prepared {
     pub(crate) registry: Arc<loam_kernel::Registry>,
     pub(crate) report: LoadReport,
-    pub(crate) engine: HostEngine,
+    pub(crate) engine: Arc<HostEngine>,
     pub(crate) packages: BTreeMap<String, u64>,
+    /// What the watcher needs, and where it sends reload sets.
+    pub(crate) reload: Option<(crate::reload::Context, crate::reload::Live)>,
 }
 
 /// A kernel with no thread, for replays.
@@ -37,7 +41,22 @@ pub struct Headless {
     pub packages: BTreeMap<String, u64>,
     /// What loaded and what did not.
     pub report: LoadReport,
-    pub(crate) _engine: HostEngine,
+    pub(crate) _engine: Arc<HostEngine>,
+    pub(crate) reload: Option<(crate::reload::Context, crate::reload::Live)>,
+}
+
+impl Headless {
+    /// Applies a recorded reload set at the start of the next step.
+    ///
+    /// # Errors
+    ///
+    /// A set that the checks refuse, or that cannot be built.
+    pub fn reload(&mut self, record: &loam_kernel::replay::ReloadRecord) -> Result<(), String> {
+        let Some((ctx, live)) = self.reload.as_mut() else {
+            return Err("this replay has no plugins that can reload".into());
+        };
+        crate::reload::apply_record(ctx, live, record)
+    }
 }
 
 /// Loads the plugins and builds the kernel parts.
@@ -50,32 +69,23 @@ pub(crate) fn prepare(
     tick: std::time::Duration,
     pipeline: &PipelineSettings<'_>,
 ) -> Result<(KernelParts, Prepared), BootError> {
+    // Before any file is read: a change after this is a change to reload.
+    let initial = crate::reload::watch::fingerprint(pipeline.config_path.as_deref(), &settings.dir);
     let packages = discover(&settings.dir)?;
     let (manifests, origins, native_map) = collect(&packages, natives)?;
     let off = initial_off(&manifests, settings)?;
-    let (graph, conflicts) = plan(&manifests, &off, settings, pipeline.events)?;
-    for w in &conflicts.warnings {
-        tracing::warn!("{w}");
-    }
-    if !conflicts.errors.is_empty() {
-        tracing::error!("{conflicts}");
-        return Err(BootError::Conflicts(conflicts));
-    }
+    let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let placements = placement::decide(&manifests, &graph.enabled, settings, world_set)?;
-    let world_scoped = placements
-        .values()
-        .filter(|p| p.scope == loam_plugin::Scope::World)
-        .count();
-    let world_copies = (world_set.max * world_scoped).min(limits.max_copies as usize);
-    let engine = HostEngine::new(
-        &limits,
-        graph.enabled.len().saturating_sub(world_scoped) + world_copies,
-        &settings.cache_dir,
-    )
-    .map_err(|e| BootError::Engine(format!("{e:#}")))?;
+    let engine = make_engine(settings, limits, world_set, &graph, &placements)?;
+    let natives_ids: std::collections::BTreeSet<PluginId> = origins
+        .iter()
+        .filter(|(_, o)| matches!(o, Origin::Native))
+        .map(|(id, _)| id.clone())
+        .collect();
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits));
     let registry = Arc::new(loam_kernel::Registry::new(Arc::new(handles.clone())));
+    let (tx, rx) = std::sync::mpsc::channel();
     let loaded = load(
         &graph,
         Sources {
@@ -86,12 +96,16 @@ pub(crate) fn prepare(
             placements: &placements,
             worlds: Arc::clone(&worlds),
             max_rounds: pipeline.regions.max_call_rounds,
+            state_max: pipeline.reload.state_max_bytes,
         },
         &engine,
         limits,
         &registry,
     );
-    let report = report_of(&graph, &loaded);
+    let report = crate::collect::report_of(&graph, &loaded);
+    let graph_copy = graph.clone();
+    let providers = loaded.providers;
+    let worlds_ctx = Arc::clone(&worlds);
     let parts = KernelParts {
         events,
         slots: loaded.slots,
@@ -101,21 +115,26 @@ pub(crate) fn prepare(
         graph,
         registry: Arc::clone(&registry),
         handles,
-        config: KernelConfig {
-            tick,
-            status_batch: 256,
-            traps_before_disable: limits.traps_before_disable,
-            max_copies: limits.max_copies as usize,
-            max_players: pipeline.max_players,
-            merge_buffer: pipeline.regions.merge_buffer_sections,
-            split_delay: pipeline.regions.split_delay_ticks,
-            simulation_distance: pipeline.regions.simulation_distance_chunks,
-            workers: pipeline.regions.workers as usize,
-            max_call_rounds: pipeline.regions.max_call_rounds,
-        },
+        config: kernel_config(limits, pipeline, tick),
         events_settings: crate::events::kernel_settings(settings, pipeline.events)?,
         recording: None,
+        reload: Some(rx),
     };
+    let reload = reload_context(
+        &engine, &registry, worlds_ctx, world_set, limits, pipeline, tx, initial,
+    );
+    let live = live_of(
+        settings,
+        pipeline,
+        &packages,
+        Start {
+            manifests,
+            graph: graph_copy,
+            placements,
+            providers,
+            natives: natives_ids,
+        },
+    );
     let digests = packages
         .iter()
         .map(|p| (p.file.clone(), loam_model::hash_bytes(&p.bytes)))
@@ -127,40 +146,9 @@ pub(crate) fn prepare(
             report,
             engine,
             packages: digests,
+            reload: Some((reload, live)),
         },
     ))
-}
-
-type Collected = (
-    Vec<Manifest>,
-    BTreeMap<PluginId, Origin>,
-    BTreeMap<PluginId, Box<dyn NativeFoundation>>,
-);
-
-/// The manifests of the packages and of the native foundations, and where each comes from.
-pub(crate) fn collect(
-    packages: &[crate::discover::Package],
-    natives: Vec<Box<dyn NativeFoundation>>,
-) -> Result<Collected, BootError> {
-    let mut manifests: Vec<Manifest> = Vec::new();
-    let mut origins = BTreeMap::new();
-    for (n, p) in packages.iter().enumerate() {
-        for m in &p.manifests {
-            origins.insert(m.id.clone(), Origin::Wasm(n));
-            manifests.push(m.clone());
-        }
-    }
-    let mut native_map: BTreeMap<PluginId, Box<dyn NativeFoundation>> = BTreeMap::new();
-    for n in natives {
-        let m = Manifest::parse(n.manifest()).map_err(|source| BootError::Manifest {
-            file: "a native foundation".to_owned(),
-            source,
-        })?;
-        origins.insert(m.id.clone(), Origin::Native);
-        native_map.insert(m.id.clone(), n);
-        manifests.push(m);
-    }
-    Ok((manifests, origins, native_map))
 }
 
 fn worlds_for(handles: &SharedHandles, world_set: &WorldSet, limits: &PluginLimits) -> Worlds {
@@ -173,40 +161,4 @@ fn worlds_for(handles: &SharedHandles, world_set: &WorldSet, limits: &PluginLimi
             bus_per_tick: limits.bus_messages_per_tick,
         },
     )
-}
-
-fn report_of(graph: &loam_plugin::Resolved, loaded: &crate::load::Loaded) -> LoadReport {
-    let mut report = LoadReport::default();
-    for d in &graph.disabled {
-        report
-            .disabled
-            .push((d.plugin.to_string(), d.reason.clone()));
-    }
-    report.loaded = loaded
-        .slots
-        .iter()
-        .map(|s| s.id().to_string())
-        .chain(
-            loaded
-                .world_plugins
-                .iter()
-                .map(|w| w.manifest.id.to_string()),
-        )
-        .collect();
-    report.loaded.sort();
-    for id in graph
-        .enabled
-        .iter()
-        .filter(|i| !report.loaded.contains(&i.to_string()))
-    {
-        let why = loaded.failed.iter().find(|(f, _)| f == id).map_or_else(
-            || "a plugin it needs did not start".to_owned(),
-            |(_, r)| r.clone(),
-        );
-        report.disabled.push((id.to_string(), why));
-    }
-    for line in &report.loaded {
-        tracing::info!(plugin = %line, "plugin started");
-    }
-    report
 }

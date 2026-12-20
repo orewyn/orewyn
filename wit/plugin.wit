@@ -266,6 +266,18 @@ world world-plugin {
   import host:bus/send@0.3.0;
 }
 
+/// A plugin that keeps memory state across a hot reload and after a trap.
+world stateful-plugin {
+  include logging-extension;
+  export loam:lifecycle/state@0.1.0;
+}
+
+/// A plugin that also migrates the rows of a component whose layout it changes.
+world migrating-plugin {
+  include stateful-plugin;
+  export loam:lifecycle/migrate@0.1.0;
+}
+
 /// A region-scope plugin that keeps state across merges and splits of
 /// regions. A plugin that does not export the hooks loses the in-memory
 /// state of a copy that is dropped.

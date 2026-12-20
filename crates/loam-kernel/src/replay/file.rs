@@ -39,11 +39,68 @@ pub struct TickRecord {
     pub tick: u64,
     /// The inputs that the tick took from the edge, in the order it took them.
     pub inputs: Vec<Input>,
+    /// The reload sets that the tick applied before it ran, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reload: Vec<ReloadRecord>,
     /// A stable hash of the tick's outputs.
     pub digest: u64,
     /// The outputs as text, when the header says `full`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outputs: Option<Vec<String>>,
+}
+
+/// A file of a reload set: a package that was added or changed, or removed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReloadFile {
+    /// The file name in the plugin directory.
+    pub name: String,
+    /// The package bytes, as hex; `None` for a package that was removed.
+    #[serde(with = "hex_bytes")]
+    pub bytes: Option<Vec<u8>>,
+}
+
+/// A reload set as the tick that applied it saw it
+/// ([ADR 0084](../../../../docs/adr/0084-reload-in-replay.md)).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ReloadRecord {
+    /// The packages of the set.
+    pub files: Vec<ReloadFile>,
+    /// The text of the config file, when it is part of the set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<String>,
+}
+
+mod hex_bytes {
+    use std::fmt::Write;
+
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[allow(clippy::ref_option)] // serde's `with` passes a reference
+    pub fn serialize<S: Serializer>(v: &Option<Vec<u8>>, s: S) -> Result<S::Ok, S::Error> {
+        v.as_ref()
+            .map(|b| {
+                b.iter().fold(String::new(), |mut out, x| {
+                    let _ = write!(out, "{x:02x}");
+                    out
+                })
+            })
+            .serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<u8>>, D::Error> {
+        let Some(text) = Option::<String>::deserialize(d)? else {
+            return Ok(None);
+        };
+        (0..text.len())
+            .step_by(2)
+            .map(|i| {
+                text.get(i..i + 2)
+                    .and_then(|h| u8::from_str_radix(h, 16).ok())
+                    .ok_or_else(|| serde::de::Error::custom("not hex"))
+            })
+            .collect::<Result<Vec<u8>, _>>()
+            .map(Some)
+    }
 }
 
 /// A whole file.

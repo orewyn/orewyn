@@ -11,6 +11,8 @@
         feature = "greeter-consumer",
         feature = "greeter-provider",
         feature = "world-plugin",
+        feature = "stateful-plugin",
+        feature = "migrating-plugin",
         feature = "region-plugin",
         feature = "region-caller",
         feature = "world-api-provider",
@@ -34,6 +36,8 @@ pub mod extension;
     not(any(
         feature = "greeter-provider",
         feature = "world-plugin",
+        feature = "stateful-plugin",
+        feature = "migrating-plugin",
         feature = "region-plugin",
         feature = "region-caller",
         feature = "world-api-provider",
@@ -56,6 +60,8 @@ pub mod greeter_consumer;
     feature = "greeter-provider",
     not(any(
         feature = "world-plugin",
+        feature = "stateful-plugin",
+        feature = "migrating-plugin",
         feature = "region-plugin",
         feature = "region-caller",
         feature = "world-api-provider",
@@ -80,6 +86,8 @@ pub mod greeter_provider;
         feature = "greeter-consumer",
         feature = "greeter-provider",
         feature = "world-plugin",
+        feature = "stateful-plugin",
+        feature = "migrating-plugin",
         feature = "region-plugin",
         feature = "region-caller",
         feature = "world-api-provider",
@@ -98,6 +106,27 @@ pub mod greeter_provider;
     unsafe_code
 )]
 pub mod logging_extension;
+#[cfg(all(
+    feature = "migrating-plugin",
+    not(any(
+        feature = "region-plugin",
+        feature = "region-caller",
+        feature = "world-api-provider",
+        feature = "world-api-caller",
+        feature = "unroutable-provider"
+    ))
+))]
+#[allow(
+    warnings,
+    clippy::all,
+    clippy::pedantic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    missing_docs,
+    unsafe_code
+)]
+pub mod migrating_plugin;
 #[cfg(all(
     feature = "region-caller",
     not(any(
@@ -137,6 +166,28 @@ pub mod region_caller;
     unsafe_code
 )]
 pub mod region_plugin;
+#[cfg(all(
+    feature = "stateful-plugin",
+    not(any(
+        feature = "migrating-plugin",
+        feature = "region-plugin",
+        feature = "region-caller",
+        feature = "world-api-provider",
+        feature = "world-api-caller",
+        feature = "unroutable-provider"
+    ))
+))]
+#[allow(
+    warnings,
+    clippy::all,
+    clippy::pedantic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    missing_docs,
+    unsafe_code
+)]
+pub mod stateful_plugin;
 #[cfg(all(feature = "unroutable-provider"))]
 #[allow(
     warnings,
@@ -182,6 +233,8 @@ pub mod world_api_provider;
 #[cfg(all(
     feature = "world-plugin",
     not(any(
+        feature = "stateful-plugin",
+        feature = "migrating-plugin",
         feature = "region-plugin",
         feature = "region-caller",
         feature = "world-api-provider",

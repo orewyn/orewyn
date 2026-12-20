@@ -12,6 +12,8 @@ publish.workspace = true
 # One feature for each world in wit/. A plugin enables the feature of its world.
 extension = []
 logging-extension = []
+stateful-plugin = []
+migrating-plugin = []
 greeter-consumer = []
 greeter-provider = []
 world-plugin = []

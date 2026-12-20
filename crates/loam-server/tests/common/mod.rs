@@ -21,10 +21,13 @@ pub async fn start(toml: &str) -> Instance {
         .expect("instance starts")
 }
 
+pub mod edit;
 pub mod logs;
 pub mod manifests;
 pub mod natives;
 pub mod plugins;
 pub mod regions;
+pub mod reload;
 pub mod replays;
+pub mod sets;
 pub mod worlds;

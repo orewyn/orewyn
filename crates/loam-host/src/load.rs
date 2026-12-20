@@ -39,6 +39,8 @@ pub struct Sources<'a> {
     pub worlds: Arc<Worlds>,
     /// `tick.max-call-rounds`.
     pub max_rounds: u32,
+    /// `plugin-reload.state-max-mib`, in bytes.
+    pub state_max: usize,
 }
 
 /// The result: running slots, and the plugins that failed to start.
@@ -49,6 +51,8 @@ pub struct Loaded {
     pub world_plugins: Vec<WorldPlugin>,
     /// Plugins that did not start, with the reason.
     pub failed: Vec<(PluginId, String)>,
+    /// How to register the contracts of each WebAssembly plugin again.
+    pub(crate) providers: BTreeMap<PluginId, crate::start::Provider>,
 }
 
 /// Starts every enabled plugin in plugin-ID order. A plugin that fails to
@@ -64,6 +68,15 @@ pub fn load(
     let mut slots = Vec::new();
     let mut world_plugins = Vec::new();
     let mut failed: Vec<(PluginId, String)> = Vec::new();
+    let mut providers = BTreeMap::new();
+    let env = crate::start::Env {
+        engine,
+        limits,
+        registry,
+        worlds: &src.worlds,
+        max_rounds: src.max_rounds,
+        state_max: src.state_max,
+    };
     for id in &graph.enabled {
         let Some(m) = src.manifests.iter().find(|m| &m.id == id) else {
             continue;
@@ -75,15 +88,10 @@ pub fn load(
                     .or_insert_with(|| compile(engine, &src.packages[*n]));
                 let placement = src.placements.get(id);
                 match c {
-                    Ok(c) => crate::start::wasm(
-                        engine,
-                        c,
-                        m,
-                        limits,
-                        registry,
-                        &src.worlds,
-                        (placement, src.max_rounds),
-                    ),
+                    Ok(c) => crate::start::wasm(&env, c, m, placement).map(|w| {
+                        providers.insert(id.clone(), w.provider);
+                        w.started
+                    }),
                     Err(e) => Err(e.clone()),
                 }
             }
@@ -109,6 +117,7 @@ pub fn load(
         slots,
         world_plugins,
         failed,
+        providers,
     }
 }
 

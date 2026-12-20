@@ -102,6 +102,8 @@ fn main() {
                 workers: 1,
                 ..Default::default()
             },
+            reload: loam_config::ReloadSettings::default(),
+            config_path: None,
             recording: None,
         },
     )

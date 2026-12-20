@@ -1,0 +1,126 @@
+//! An instance that reloads: a config file on disk, a plugin directory that
+//! the test changes while the instance runs, and short polling.
+
+#![allow(
+    dead_code,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "test setup fails loudly"
+)]
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use loam_config::Config;
+use loam_server::Instance;
+use loam_testclient::TestClient;
+
+use super::plugins::{self, Dir};
+
+/// The polling of a test: fast, so a reload shows within a fraction of a second.
+pub const FAST: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n";
+
+/// A running instance, its directory and its config file.
+pub struct Running {
+    /// The plugin directory and the toggles of the config.
+    pub dir: Dir,
+    /// The instance.
+    pub instance: Instance,
+    config: PathBuf,
+    extra: String,
+}
+
+/// Starts an instance with `[plugin-reload]` polling every 25 ms; `extra`
+/// is more config text, such as a changed `[plugin-reload]` table (then it
+/// must set the polling too: pass it instead of [`FAST`]).
+pub async fn start(dir: Dir, extra: &str) -> Running {
+    let extra = if extra.contains("[plugin-reload]") {
+        extra.to_owned()
+    } else {
+        format!("{FAST}{extra}")
+    };
+    let config = dir.path.join("loam.toml");
+    std::fs::write(&config, plugins::config_text(&dir, &extra)).unwrap();
+    let config_file = Config::load(&config).expect("test config is valid");
+    let instance = Instance::start(&config_file)
+        .await
+        .expect("instance starts");
+    Running {
+        dir,
+        instance,
+        config,
+        extra,
+    }
+}
+
+impl Running {
+    /// Writes the config again from the toggles of `dir`, as an admin editing the file.
+    pub fn save_config(&self) {
+        self.write_config(&plugins::config_text(&self.dir, &self.extra));
+    }
+
+    /// Replaces the text of the config file.
+    pub fn write_config(&self, text: &str) {
+        let tmp = self.config.with_extension("tmp");
+        std::fs::write(&tmp, text).unwrap();
+        std::fs::rename(&tmp, &self.config).unwrap();
+    }
+
+    /// The description of the server list entry, as text.
+    pub async fn motd(&self) -> String {
+        let mut client = TestClient::connect(self.instance.local_addr())
+            .await
+            .unwrap();
+        client.status().await.unwrap()["description"].to_string()
+    }
+
+    /// Pings until the description contains `text`.
+    ///
+    /// # Panics
+    ///
+    /// If it does not show within ten seconds, with the last description.
+    pub async fn wait_for(&self, text: &str) {
+        let until = Instant::now() + Duration::from_secs(10);
+        let mut last = String::new();
+        while Instant::now() < until {
+            last = self.motd().await;
+            if last.contains(text) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+        let log: Vec<String> = super::logs::lines()
+            .into_iter()
+            .filter(|l| l.contains("reload") || l.contains("ERROR") || l.contains("WARN"))
+            .collect();
+        panic!(
+            "the server list never showed {text:?}; the last was {last}; the log:\n{}",
+            log.join("\n")
+        );
+    }
+
+    /// Waits until a log line holds every part.
+    ///
+    /// # Panics
+    ///
+    /// If none does within ten seconds.
+    pub async fn wait_for_log(&self, parts: &[&str]) {
+        let until = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < until {
+            if super::logs::has_line(parts) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+        panic!(
+            "no log line with {parts:?}; the log:\n{}",
+            super::logs::lines().join("\n")
+        );
+    }
+
+    /// Stops the instance.
+    pub async fn shutdown(self) {
+        self.instance.shutdown().await;
+    }
+}

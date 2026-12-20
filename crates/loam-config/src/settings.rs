@@ -89,6 +89,8 @@ pub struct Config {
     pub events: crate::events::EventSettings,
     pub replay: crate::replay::ReplaySettings,
     pub regions: crate::regions::RegionSettings,
+    /// The file that the config was read from; `None` for text or defaults.
+    pub source: Option<PathBuf>,
 }
 
 impl Default for Config {
@@ -124,7 +126,9 @@ impl Config {
             path: path.to_owned(),
             source,
         })?;
-        Self::from_toml(&text)
+        let mut config = Self::from_toml(&text)?;
+        config.source = Some(path.to_owned());
+        Ok(config)
     }
 
     /// Parses and checks TOML text.
@@ -202,6 +206,7 @@ impl Config {
             events: crate::events::settings(f.events)?,
             replay: crate::replay::settings(f.replay),
             regions: crate::regions::settings(&f.regions, &f.tick)?,
+            source: None,
         })
     }
 }

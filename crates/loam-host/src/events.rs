@@ -18,6 +18,10 @@ pub struct PipelineSettings<'a> {
     pub events: &'a EventSettings,
     /// The `[regions]` and `[tick]` tables.
     pub regions: loam_config::RegionSettings,
+    /// The `[plugin-reload]` table.
+    pub reload: loam_config::ReloadSettings,
+    /// The config file, which a reload reads again; `None` watches the plugin directory only.
+    pub config_path: Option<std::path::PathBuf>,
     /// Where to record the ticks, if anywhere.
     pub recording: Option<loam_kernel::replay::RecordingRequest>,
 }

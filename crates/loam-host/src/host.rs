@@ -7,13 +7,14 @@ use loam_kernel::replay::Stepper;
 use loam_kernel::{Kernel, KernelStats};
 use loam_model::{EdgeEvents, WorldSet};
 
+use crate::collect::collect;
 use crate::discover::discover;
 use crate::engine::HostEngine;
 use crate::error::BootError;
 use crate::events::PipelineSettings;
 use crate::native::NativeFoundation;
 use crate::plan::{initial_off, plan};
-use crate::prepare::{Headless, collect, prepare};
+use crate::prepare::{Headless, prepare};
 
 /// What started and what did not.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -26,11 +27,13 @@ pub struct LoadReport {
 
 /// The kernel and the plugins it runs.
 pub struct Host {
+    // Stops before the kernel: the watcher sends reload sets to it.
+    reloader: Option<crate::reload::Reloader>,
     kernel: Kernel,
     registry: Arc<loam_kernel::Registry>,
     report: LoadReport,
     // Dropped after the kernel: the epoch thread stops with the engine.
-    _engine: HostEngine,
+    _engine: Arc<HostEngine>,
 }
 
 impl Host {
@@ -52,7 +55,7 @@ impl Host {
         mut pipeline: PipelineSettings<'_>,
     ) -> Result<Self, BootError> {
         let recording = pipeline.recording.take();
-        let (mut parts, prepared) = prepare(
+        let (mut parts, mut prepared) = prepare(
             settings, limits, world_set, natives, events, tick, &pipeline,
         )?;
         parts.recording = recording
@@ -60,7 +63,15 @@ impl Host {
             .transpose()
             .map_err(|e| BootError::Kernel(format!("cannot start the recording: {e}")))?;
         let kernel = Kernel::start(parts).map_err(|e| BootError::Kernel(e.to_string()))?;
+        let reloader = match prepared.reload.take() {
+            Some((ctx, live)) if ctx.settings.enabled => Some(
+                crate::reload::Reloader::spawn(ctx, live)
+                    .map_err(|e| BootError::Kernel(format!("the reload thread: {e}")))?,
+            ),
+            _ => None,
+        };
         Ok(Self {
+            reloader,
             kernel,
             registry: prepared.registry,
             report: prepared.report,
@@ -84,9 +95,13 @@ impl Host {
     ) -> Result<Headless, BootError> {
         let (link, events) = loam_model::edge_channel(4096, 256, std::time::Duration::from_secs(1));
         let tick = std::time::Duration::from_millis(50);
-        let (parts, prepared) =
+        let (mut parts, mut prepared) =
             prepare(settings, limits, world_set, natives, events, tick, pipeline)?;
+        // A replay has no clock to measure the budget against.
+        parts.config.reload_budget = None;
+        let reload = prepared.reload.take();
         Ok(Headless {
+            reload,
             stepper: Stepper::new(parts, full),
             link,
             packages: prepared.packages,
@@ -131,7 +146,8 @@ impl Host {
     }
 
     /// Stops the kernel after its current tick.
-    pub fn shutdown(self) {
+    pub fn shutdown(mut self) {
+        self.reloader.take();
         self.kernel.shutdown();
     }
 }

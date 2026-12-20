@@ -10,15 +10,20 @@ use loam_kernel::{PluginSlot, ScopeContext, WorldPlugin, Worlds};
 use loam_plugin::Manifest;
 use wasmtime::component::Component;
 
-use crate::cell::{Cell, Routes, WasmPlugin, WasmProvider};
+use crate::cell::{Cell, Routes, WasmProvider};
 use crate::copy::Shared;
 use crate::engine::HostEngine;
 use crate::factory::{Started, WasmFactory};
 use crate::linker;
 use crate::placement::Placement;
 use crate::routed::RoutedProvider;
+use crate::wasm_plugin::WasmPlugin;
 
 /// Whether the component exports the merge and split hooks.
+pub(crate) fn has_region_hooks(engine: &HostEngine, component: &Component) -> bool {
+    has_hooks(engine, component)
+}
+
 fn has_hooks(engine: &HostEngine, component: &Component) -> bool {
     component
         .component_type()
@@ -60,25 +65,97 @@ fn provide_all(
     Ok(())
 }
 
-pub(crate) fn wasm(
-    engine: &HostEngine,
+/// What a reload needs to register the contracts of a plugin again.
+#[derive(Clone)]
+pub(crate) struct Provider {
+    pub(crate) cell: Option<Arc<Mutex<Cell>>>,
+    pub(crate) routes: Arc<Routes>,
+    pub(crate) scope: loam_plugin::Scope,
+}
+
+impl Provider {
+    /// Registers the contracts of `manifest`, after removing those of its plugin.
+    pub(crate) fn register(
+        &self,
+        manifest: &Manifest,
+        registry: &Arc<Registry>,
+        worlds: &Arc<Worlds>,
+    ) -> Result<(), String> {
+        registry.remove_plugin(&manifest.id.to_string());
+        provide_all(
+            manifest,
+            registry,
+            worlds,
+            self.cell.as_ref(),
+            (self.scope, &self.routes),
+        )
+    }
+}
+
+/// A started WebAssembly plugin and the handle to register its contracts.
+pub(crate) struct Wasm {
+    pub(crate) started: Started,
+    pub(crate) provider: Provider,
+}
+
+/// What the plugin code needs from the host, besides the component.
+pub(crate) struct Env<'a> {
+    pub(crate) engine: &'a HostEngine,
+    pub(crate) limits: PluginLimits,
+    pub(crate) registry: &'a Arc<Registry>,
+    pub(crate) worlds: &'a Arc<Worlds>,
+    pub(crate) max_rounds: u32,
+    pub(crate) state_max: usize,
+}
+
+/// Links the component for one plugin ID: the code that every copy shares.
+pub(crate) fn code(
+    env: &Env<'_>,
     component: &Component,
     manifest: &Manifest,
-    limits: PluginLimits,
-    registry: &Arc<Registry>,
-    worlds: &Arc<Worlds>,
-    (placement, max_rounds): (Option<&Placement>, u32),
-) -> Result<Started, String> {
-    let linker = linker::build(engine.engine(), component, manifest, registry, worlds)?;
-    let shared = Arc::new(Shared {
-        engine: engine.engine().clone(),
+) -> Result<Arc<Shared>, String> {
+    let linker = linker::build(
+        env.engine.engine(),
+        component,
+        manifest,
+        env.registry,
+        env.worlds,
+    )?;
+    if !has_state(env.engine, component) {
+        tracing::info!(
+            plugin = %manifest.id,
+            "the plugin has no state hooks (loam:lifecycle/state): it loses its memory state at a reload and after a trap"
+        );
+    }
+    Ok(Arc::new(Shared {
+        engine: env.engine.engine().clone(),
         component: component.clone(),
         linker,
         manifest: manifest.clone(),
-        limits,
-        max_rounds,
-        ticks: engine.ticks(),
-    });
+        limits: env.limits,
+        max_rounds: env.max_rounds,
+        ticks: env.engine.ticks(),
+        state_max: env.state_max,
+    }))
+}
+
+/// Whether the component exports the state hooks.
+pub(crate) fn has_state(engine: &HostEngine, component: &Component) -> bool {
+    component
+        .component_type()
+        .exports(engine.engine())
+        .any(|(name, _)| name == crate::lifecycle::STATE)
+}
+
+pub(crate) fn wasm(
+    env: &Env<'_>,
+    component: &Component,
+    manifest: &Manifest,
+    placement: Option<&Placement>,
+) -> Result<Wasm, String> {
+    let (engine, limits, registry, worlds) = (env.engine, env.limits, env.registry, env.worlds);
+    let _ = limits;
+    let shared = code(env, component, manifest)?;
     let scope = placement.map_or(loam_plugin::Scope::Instance, |p| p.scope);
     let world_scope = scope != loam_plugin::Scope::Instance;
     let hooks = has_hooks(engine, component);
@@ -93,8 +170,13 @@ pub(crate) fn wasm(
             ScopeContext::instance(),
         )?)))
     };
+    let provider = Provider {
+        cell: cell.clone(),
+        routes: Arc::clone(&routes),
+        scope,
+    };
     provide_all(manifest, registry, worlds, cell.as_ref(), (scope, &routes))?;
-    match (cell, placement) {
+    let started = match (cell, placement) {
         (Some(cell), p) => {
             let mut slot = PluginSlot::new(
                 manifest.clone(),
@@ -108,7 +190,7 @@ pub(crate) fn wasm(
             if let Some(p) = p {
                 slot = slot.selecting(p.select.clone());
             }
-            Ok(Started::Slot(slot))
+            Started::Slot(slot)
         }
         (None, Some(p)) => {
             let wp = WorldPlugin::new(
@@ -127,11 +209,12 @@ pub(crate) fn wasm(
                         "the plugin exports no region hooks: a copy that is dropped in a merge or split loses its in-memory state; components survive"
                     );
                 }
-                Ok(Started::World(wp.at_region()))
+                Started::World(wp.at_region())
             } else {
-                Ok(Started::World(wp))
+                Started::World(wp)
             }
         }
-        (None, None) => Err("no placement".to_owned()),
-    }
+        (None, None) => return Err("no placement".to_owned()),
+    };
+    Ok(Wasm { started, provider })
 }

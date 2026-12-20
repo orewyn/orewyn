@@ -92,6 +92,8 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
                 workers: 1,
                 ..Default::default()
             },
+            reload: loam_config::ReloadSettings::default(),
+            config_path: None,
             recording: None,
         },
     )

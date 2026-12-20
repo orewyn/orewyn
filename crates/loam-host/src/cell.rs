@@ -6,17 +6,28 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, RwLock, TryLockError};
 
 use loam_contracts::{ContractError, DynContract, Value};
-use loam_kernel::{Hook, PluginFault, PluginInstance, ScopeContext, TickInput, TickOutput};
+use loam_kernel::reload::StateEntry;
+use loam_kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
 
 use crate::copy::{Copy, Shared};
 
 /// The copy of one plugin and its trap count.
 pub struct Cell {
-    shared: Arc<Shared>,
-    context: ScopeContext,
-    copy: Option<Copy>,
+    pub(crate) shared: Arc<Shared>,
+    pub(crate) context: ScopeContext,
+    pub(crate) copy: Option<Copy>,
     /// Outside the lock, so the kernel can read it while a provider call runs.
     traps: Arc<AtomicU32>,
+    /// The last good save: the version that saved, and the entries.
+    pub(crate) saved: Option<(String, Vec<StateEntry>)>,
+}
+
+/// A new copy that waits for the swap of a reload.
+pub(crate) struct Pending {
+    pub(crate) shared: Arc<Shared>,
+    pub(crate) copy: Copy,
+    pub(crate) saved: Option<(String, Vec<StateEntry>)>,
+    pub(crate) hooks: bool,
 }
 
 impl Cell {
@@ -36,24 +47,82 @@ impl Cell {
             context,
             copy: Some(copy),
             traps,
+            saved: None,
         })
     }
 
-    /// After a trap the old memory is gone: start a fresh copy and run `init`.
-    fn renew(&mut self, why: &str) {
+    /// After a trap the old memory is gone: start a fresh copy and run `init`,
+    /// then restore the last good save
+    /// ([ADR 0079](../../docs/adr/0079-periodic-saves-for-trap-recovery.md)).
+    pub(crate) fn renew(&mut self, why: &str) {
         self.traps.fetch_add(1, Ordering::Relaxed);
-        let id = &self.shared.manifest.id;
+        let id = self.shared.manifest.id.clone();
         tracing::warn!(plugin = %id, "the plugin trapped: {why}; starting a new copy");
-        self.copy = match Copy::new(&self.shared, &self.context) {
-            Ok(c) => Some(c),
-            Err(e) => {
-                tracing::error!(plugin = %id, "a new copy did not start: {e}");
-                None
-            }
-        };
+        self.copy = self.fresh_copy();
     }
 
-    fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
+    fn start_copy(&self) -> Option<Copy> {
+        match Copy::new(&self.shared, &self.context) {
+            Ok(c) => Some(c),
+            Err(e) => {
+                tracing::error!(plugin = %self.shared.manifest.id, "a new copy did not start: {e}");
+                None
+            }
+        }
+    }
+
+    /// A new copy with the last save restored. A restore that fails counts as
+    /// one more trap and the copy starts empty.
+    fn fresh_copy(&mut self) -> Option<Copy> {
+        let mut copy = self.start_copy()?;
+        let id = self.shared.manifest.id.clone();
+        let Some((from, entries)) = self.saved.clone() else {
+            return Some(copy);
+        };
+        if entries.is_empty() || !copy.has_state() {
+            return Some(copy);
+        }
+        match copy.restore(&from, &entries) {
+            Ok(()) => {
+                tracing::info!(plugin = %id, "the new copy restored the last save");
+                Some(copy)
+            }
+            Err(e) => {
+                self.traps.fetch_add(1, Ordering::Relaxed);
+                tracing::warn!(plugin = %id, "the restore after a trap failed: {e}; the copy starts empty");
+                self.start_copy()
+            }
+        }
+    }
+
+    /// Calls the save hook of the live copy. `None`: the plugin has none.
+    pub(crate) fn save(&mut self) -> Result<Option<Vec<StateEntry>>, PluginFault> {
+        let Some(copy) = self.copy.as_mut() else {
+            return Err(PluginFault::Trap("no live copy".to_owned()));
+        };
+        if !copy.has_state() {
+            return Ok(None);
+        }
+        let r = copy.save();
+        if let Err(PluginFault::Trap(why)) = &r {
+            let why = why.clone();
+            self.renew(&why);
+        }
+        r.map(Some)
+    }
+
+    pub(crate) fn save_periodic(&mut self) {
+        let version = self.shared.manifest.version.to_string();
+        match self.save() {
+            Ok(Some(entries)) => self.saved = Some((version, entries)),
+            Ok(None) => {}
+            Err(e) => {
+                tracing::warn!(plugin = %self.shared.manifest.id, "the periodic save failed: {e}; the previous save stays");
+            }
+        }
+    }
+
+    pub(crate) fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
         let Some(copy) = self.copy.as_mut() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
@@ -95,80 +164,9 @@ impl Routes {
         self.0.read().ok()?.get(world).cloned()
     }
 
-    fn remove(&self, world: &str) {
+    pub(crate) fn remove(&self, world: &str) {
         if let Ok(mut m) = self.0.write() {
             m.remove(world);
-        }
-    }
-}
-
-/// The kernel's view of a WebAssembly plugin.
-pub struct WasmPlugin {
-    /// The plugin's cell.
-    pub cell: Arc<Mutex<Cell>>,
-    /// Traps since the kernel last asked.
-    pub traps: Arc<AtomicU32>,
-    /// For a world or region copy: the routes it is in, and its key there.
-    pub route: Option<(Arc<Routes>, String)>,
-    /// Whether the plugin exports the merge and split hooks.
-    pub hooks: bool,
-}
-
-impl Drop for WasmPlugin {
-    fn drop(&mut self) {
-        if let Some((routes, world)) = &self.route {
-            routes.remove(world);
-        }
-    }
-}
-
-impl PluginInstance for WasmPlugin {
-    fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
-        match self.cell.lock() {
-            Ok(mut c) => c.tick(input),
-            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        }
-    }
-
-    fn take_traps(&mut self) -> u32 {
-        self.traps.swap(0, Ordering::Relaxed)
-    }
-
-    fn has_hooks(&self) -> bool {
-        self.hooks
-    }
-
-    fn hook(&mut self, hook: &Hook<'_>) -> Result<Vec<u8>, PluginFault> {
-        let (name, args): (&str, Vec<Value>) = match hook {
-            Hook::MergeOut => ("merge-out", Vec::new()),
-            Hook::MergeIn { from, state } => (
-                "merge-in",
-                vec![Value::U64(from.0), Value::Bytes((*state).to_vec())],
-            ),
-            Hook::SplitOut { into, sections } => (
-                "split-out",
-                vec![Value::U64(into.0), Value::Bytes(section_bytes(sections))],
-            ),
-            Hook::SplitIn { from, state } => (
-                "split-in",
-                vec![Value::U64(from.0), Value::Bytes((*state).to_vec())],
-            ),
-        };
-        let result = match self.cell.lock() {
-            Ok(mut c) => c.contract(HOOKS, HOOKS_VERSION, name, &args),
-            Err(_) => return Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        };
-        match result {
-            Ok(Value::Bytes(b)) => Ok(b),
-            Ok(_) => Ok(Vec::new()),
-            Err(ContractError::Trapped(why)) => Err(PluginFault::Trap(why)),
-            Err(e) => Err(PluginFault::Failed(e.to_string())),
-        }
-    }
-
-    fn disabled(&mut self) {
-        if let Some((routes, world)) = &self.route {
-            routes.remove(world);
         }
     }
 }
@@ -199,7 +197,7 @@ pub const HOOKS: &str = "host:scope/region-hooks";
 pub const HOOKS_VERSION: &str = "0.1.0";
 
 /// The sections as a hook gets them: x then z, little-endian s32, 8 bytes each.
-fn section_bytes(sections: &[loam_model::Section]) -> Vec<u8> {
+pub(crate) fn section_bytes(sections: &[loam_model::Section]) -> Vec<u8> {
     sections
         .iter()
         .flat_map(|s| {

@@ -5,9 +5,10 @@ use std::sync::{Arc, Mutex};
 
 use loam_kernel::{CopyFactory, PluginInstance, PluginSlot, ScopeContext, WorldPlugin};
 
-use crate::cell::{Cell, Routes, WasmPlugin};
+use crate::cell::{Cell, Routes};
 use crate::copy::Shared;
 use crate::routed::route_key;
+use crate::wasm_plugin::WasmPlugin;
 
 /// A plugin that started: one slot, or the maker of its world copies.
 pub enum Started {
