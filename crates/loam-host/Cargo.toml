@@ -19,5 +19,9 @@ tracing = "0.1.45"
 uuid = "1.29.3"
 wasmtime = { version = "=51.0.2", default-features = false, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std"] }
 
+[[bench]]
+name = "calls"
+harness = false
+
 [lints]
 workspace = true

@@ -27,6 +27,7 @@ pub struct LoadReport {
 /// The kernel and the plugins it runs.
 pub struct Host {
     kernel: Kernel,
+    registry: Arc<loam_kernel::Registry>,
     report: LoadReport,
     // Dropped after the kernel: the epoch thread stops with the engine.
     _engine: HostEngine,
@@ -110,7 +111,7 @@ impl Host {
             events,
             slots: loaded.slots,
             graph,
-            registry,
+            registry: Arc::clone(&registry),
             handles,
             config: KernelConfig {
                 tick,
@@ -121,6 +122,7 @@ impl Host {
         .map_err(|e| BootError::Kernel(e.to_string()))?;
         Ok(Self {
             kernel,
+            registry,
             report,
             _engine: engine,
         })
@@ -130,6 +132,12 @@ impl Host {
     #[must_use]
     pub const fn report(&self) -> &LoadReport {
         &self.report
+    }
+
+    /// The contract registry, for callers outside the plugins such as benchmarks.
+    #[must_use]
+    pub fn registry(&self) -> Arc<loam_kernel::Registry> {
+        Arc::clone(&self.registry)
     }
 
     /// What the kernel reports: ticks and plugins disabled at run time.

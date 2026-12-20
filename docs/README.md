@@ -27,3 +27,7 @@ Design topics:
 - [testing.md](design/testing.md): the testing diamond
 - [technology.md](design/technology.md): technology choices and licence
 - [roadmap.md](design/roadmap.md): the roadmap to 1.0.0
+
+Guides:
+
+- [plugins.md](guides/plugins.md): install, toggle, approve and limit plugins; build the test plugins

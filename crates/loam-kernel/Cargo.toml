@@ -21,5 +21,9 @@ loam-guest = { path = "../loam-guest" }
 proptest = "1.12.0"
 tokio = { version = "1.54.2", features = ["macros", "rt", "time"] }
 
+[[bench]]
+name = "columns"
+harness = false
+
 [lints]
 workspace = true

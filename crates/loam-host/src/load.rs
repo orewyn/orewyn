@@ -1,6 +1,7 @@
 //! Starts the plugins that the graph lets run.
 
 use std::collections::BTreeMap;
+use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex};
 
 use loam_config::PluginLimits;
@@ -124,7 +125,8 @@ fn wasm(
         manifest: manifest.clone(),
         limits,
     });
-    let cell = Arc::new(Mutex::new(Cell::new(shared)?));
+    let traps = Arc::new(AtomicU32::new(0));
+    let cell = Arc::new(Mutex::new(Cell::new(shared, Arc::clone(&traps))?));
     for contract in manifest.provides.keys() {
         let version = CONTRACTS
             .iter()
@@ -145,7 +147,7 @@ fn wasm(
     }
     Ok(PluginSlot::new(
         manifest.clone(),
-        Box::new(WasmPlugin(cell)),
+        Box::new(WasmPlugin { cell, traps }),
     ))
 }
 

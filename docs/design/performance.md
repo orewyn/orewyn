@@ -58,3 +58,20 @@ Benchmarks, on each commit:
 - The build fails if a growth curve gets worse (for example, linear becomes quadratic), or if a unit cost rises more than a set margin.
 
 In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
+
+## Measurements in 0.0.2
+
+Measured on a 4-core cloud container, release (bench) profile. Run them with `cargo bench -p loam-kernel`, `cargo bench -p loam-host` (after `cargo xtask plugins`) and `cargo bench -p loam-server`.
+
+| What | Result |
+|---|---|
+| Pack one query, 1 row | 57 ns |
+| Pack one query, 100 rows | 647 ns (6.5 ns per row) |
+| Pack one query, 10,000 rows | 61.5 µs (6.2 ns per row); the cost per row is 0.95x that at 100 rows, so it is linear |
+| One empty contract call, native provider | about 2 ns |
+| One empty contract call, WebAssembly provider | about 182 ns |
+| Server list ping, 0 plugins | median 21.8 ms, p95 40.8 ms |
+| Server list ping, 1 plugin | median 21.8 ms, p95 40.8 ms |
+| Server list ping, 10 plugins | median 22.4 ms, p95 41.8 ms |
+
+The ping time is mostly the wait for the next tick (0 to 50 ms, [ADR 0030](../adr/0030-status-event-path.md)); the plugin calls add under a millisecond. Pings that arrive in step with the tick take about 50 ms.

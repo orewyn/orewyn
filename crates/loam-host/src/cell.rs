@@ -1,6 +1,7 @@
 //! A plugin ID's copy, renewed after a trap, behind a lock that both the
 //! kernel (ticks) and callers of its contracts (provider calls) use.
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, TryLockError};
 
 use loam_contracts::{ContractError, DynContract, Value};
@@ -12,7 +13,8 @@ use crate::copy::{Copy, Shared};
 pub struct Cell {
     shared: Arc<Shared>,
     copy: Option<Copy>,
-    traps: u32,
+    /// Outside the lock, so the kernel can read it while a provider call runs.
+    traps: Arc<AtomicU32>,
 }
 
 impl Cell {
@@ -21,18 +23,18 @@ impl Cell {
     /// # Errors
     ///
     /// Why the plugin did not load.
-    pub fn new(shared: Arc<Shared>) -> Result<Self, String> {
+    pub fn new(shared: Arc<Shared>, traps: Arc<AtomicU32>) -> Result<Self, String> {
         let copy = Copy::new(&shared)?;
         Ok(Self {
             shared,
             copy: Some(copy),
-            traps: 0,
+            traps,
         })
     }
 
     /// After a trap the old memory is gone: start a fresh copy and run `init`.
     fn renew(&mut self, why: &str) {
-        self.traps += 1;
+        self.traps.fetch_add(1, Ordering::Relaxed);
         let id = &self.shared.manifest.id;
         tracing::warn!(plugin = %id, "the plugin trapped: {why}; starting a new copy");
         self.copy = match Copy::new(&self.shared) {
@@ -76,20 +78,23 @@ impl Cell {
 }
 
 /// The kernel's view of a WebAssembly plugin.
-pub struct WasmPlugin(pub Arc<Mutex<Cell>>);
+pub struct WasmPlugin {
+    /// The plugin's cell.
+    pub cell: Arc<Mutex<Cell>>,
+    /// Traps since the kernel last asked.
+    pub traps: Arc<AtomicU32>,
+}
 
 impl PluginInstance for WasmPlugin {
     fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
-        match self.0.lock() {
+        match self.cell.lock() {
             Ok(mut c) => c.tick(input),
             Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
         }
     }
 
     fn take_traps(&mut self) -> u32 {
-        self.0
-            .lock()
-            .map_or(0, |mut c| std::mem::take(&mut c.traps))
+        self.traps.swap(0, Ordering::Relaxed)
     }
 }
 

@@ -46,3 +46,7 @@ Rules:
 - The edge sends a disconnect packet with a reason when the state has one, and logs every disconnect.
 
 Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.
+
+## The edge and the kernel (0.0.2)
+
+The edge turns Java packets into `loam-model` types and talks to the kernel through two bounded queues ([ADR 0029](../adr/0029-tick-loop-and-channels.md)): players (joined, left) and status requests. The edge answers a status request with its defaults when the queue is full, the kernel is gone or the wait ends. A joined player never depends on a plugin answer. The favicon is a 64 x 64 PNG that the edge turns into a data URL.

@@ -22,6 +22,11 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Extension | A plugin that adds game logic. Always WebAssembly. |
 | Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous). |
 | Scope | How the host splits a plugin into copies: instance, world or region. |
+| Kernel | The part of the core that owns the store, runs the tick loop and calls plugins. |
+| Tick | One 50 ms step of the kernel loop (20 TPS). |
+| Plugin copy | One instance of a plugin's WebAssembly code with its own memory. A trap replaces it. |
+| Handle | An opaque token the host issues for an entity. Plugins pass handles, never entity IDs. |
+| Manifest | The TOML that describes one plugin: ID, version, contracts, permissions, queries, events. |
 | Cluster identity | The core ID of a player. It maps to a Java UUID or a Bedrock XUID. |
 | Cluster services | Shared state for all instances in a cluster: player data, chat, economy. |
 
@@ -43,5 +48,6 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Known packs | Data packs that both sides already have. Registry entries from a known pack are sent without data. |
 | Offline mode | Login without a Mojang session check. For development only. |
 | Online mode | Login with encryption and a Mojang session check. |
+| Status ping | The event the edge raises when a client asks for the server list. Plugins decide the text, counts, sample and icon. |
 | Void world | A world with no chunks. |
 | Vanilla | The official game by Mojang. |

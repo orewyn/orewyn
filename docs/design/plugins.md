@@ -1,6 +1,20 @@
 # Plugins
 
-Plugins are not part of 0.0.1. The only preparation in 0.0.1 is the edge boundary: the edge turns Java packets into neutral types, so the later plugin host never sees Java packet types.
+## What exists in 0.0.2
+
+Milestone 0.0.2 builds the plugin host at instance scope. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
+
+- `loam-host` runs WebAssembly components in Wasmtime 51 ([ADR 0025](../adr/0025-wasmtime-version.md)): a pooling allocator, an epoch clock of 1 ms, NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
+- A package is a component with a `loam:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
+- The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Anything else fails to link, with the reason in the log.
+- `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
+- Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. At `traps-before-disable` the plugin and its hard dependents are turned off.
+- Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
+- Native foundations use the same manifest and registry through the `NativeFoundation` trait in `loam-host`.
+- Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
+- Not yet: hot reload, world and region scope (`scaling.safe` accepts only `instance`), the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
+
+Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 
 A plugin is a foundation or an extension. Both kinds use the same manifest, ID format and toggles.
 

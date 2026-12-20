@@ -2,6 +2,16 @@
 
 In 0.0.1 there is no event bus. The edge produces only neutral facts: a player profile after login and a disconnect reason. The pipeline below comes in 0.0.4.
 
+## The status ping in 0.0.2
+
+0.0.2 has one event, `loam:status/ping`, raised when a client asks for the server list ([ADR 0030](../adr/0030-status-event-path.md), [ADR 0032](../adr/0032-status-event-fields.md)). It uses a small part of the pipeline: decide and resolve, in the tick.
+
+- The edge sends a request to the kernel with the client's protocol, host name, port and address, the online count and the defaults. The kernel batches requests, up to 256 in each tick.
+- A plugin that subscribes gets all pings of the tick in one call and returns one decision for each. A decision sets some of: `motd`, `version-name`, `protocol`, `online`, `max`, `sample`, `favicon`.
+- The manifest declares the fields the plugin sets. Two plugins that set the same field stop the load. A decision for a field the plugin did not declare is dropped.
+- The favicon must be a 64 x 64 PNG of at most 12 KiB. The MOTD, the version text and the sample have length limits.
+- The edge waits one tick plus the hard deadline plus 30 ms. After that it answers with the defaults, so a hanging plugin costs one answer and never a joined player.
+
 ## Event pipeline
 
 Handlers do not change events. Each handler returns decisions, and the host merges them. The result does not depend on handler order.

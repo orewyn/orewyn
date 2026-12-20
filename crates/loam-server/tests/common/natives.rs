@@ -26,7 +26,7 @@ impl GreeterApi for Greeter {
 pub struct NativeGreeter(pub &'static str);
 
 impl NativeFoundation for NativeGreeter {
-    fn manifest(&self) -> &str {
+    fn manifest(&self) -> &'static str {
         match self.0 {
             "test:native-greeter" => {
                 "id = \"test:native-greeter\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
