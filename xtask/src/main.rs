@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod bench;
 mod capture;
 mod check;
 mod codegen;
@@ -19,7 +20,8 @@ use anyhow::{Result, bail};
 const USAGE: &str = "usage: cargo xtask <task>
 
 tasks:
-  check [--fast]          every check a commit must pass (--fast skips tests)
+  check [--fast]          every check a commit must pass (--fast skips tests and the bench gate)
+  bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
   commit-msg <file>       check a commit message (the commit-msg hook)
   install-hooks           use the git hooks in .githooks/
   codegen [--check]       generate crates/loam-protocol/src/generated/ from schema/java/
@@ -50,6 +52,7 @@ fn main() -> Result<()> {
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
         "capture" => capture::run(rest),
+        "bench" => bench::run(rest),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }
 }

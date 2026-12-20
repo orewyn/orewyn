@@ -133,6 +133,10 @@ pub struct Scenario {
     pub sizes: Vec<u64>,
     /// The sizes of a gate run.
     pub gate_sizes: Vec<u64>,
+    /// Whether size is a rate (units each tick). Counters are then divided
+    /// by the ticks of the run, so that the unit cost is for one unit.
+    #[serde(default)]
+    pub per_tick: bool,
     /// Units of the stressor for each size (default 1).
     #[serde(default = "one_u64")]
     pub units_per_size: u64,
@@ -142,6 +146,12 @@ pub struct Scenario {
     pub ticks: u32,
     /// Runs of each size; the median counts.
     pub repeats: u32,
+    /// Warmup of a gate run, when shorter than a full run's.
+    pub gate_warmup_ticks: Option<u32>,
+    /// Measured ticks of a gate run, when shorter than a full run's.
+    pub gate_ticks: Option<u32>,
+    /// Repeats of a gate run, when fewer than a full run's.
+    pub gate_repeats: Option<u32>,
     /// What the instance runs.
     pub instance: InstanceSpec,
     /// The groups of players.
@@ -189,6 +199,17 @@ impl Scenario {
         Ok(())
     }
 
+    /// The scenario as a gate runs it: the gate sizes and the shorter runs.
+    #[must_use]
+    pub fn for_gate(&self) -> Self {
+        let mut s = self.clone();
+        s.sizes.clone_from(&self.gate_sizes);
+        s.warmup_ticks = self.gate_warmup_ticks.unwrap_or(self.warmup_ticks);
+        s.ticks = self.gate_ticks.unwrap_or(self.ticks);
+        s.repeats = self.gate_repeats.unwrap_or(self.repeats);
+        s
+    }
+
     /// Ticks of one run: the warmup and the measured window.
     #[must_use]
     pub const fn total_ticks(&self) -> u32 {
@@ -197,48 +218,4 @@ impl Scenario {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    pub(crate) const CONNECTIONS: &str = r#"
-format = 1
-id = "core:connections"
-stressor = "players"
-unit = "player"
-seed = 1
-sizes = [16, 32]
-gate-sizes = [8, 16]
-warmup-ticks = 10
-ticks = 40
-repeats = 3
-
-[instance]
-config = "bench/instances/void.toml"
-plugins = []
-
-[[group]]
-count = "size"
-arrive = { pattern = "ramp", over-ticks = 4 }
-behaviour = "idle"
-"#;
-
-    #[test]
-    fn parses_a_scenario() {
-        let s = Scenario::parse(CONNECTIONS).unwrap();
-        assert_eq!(s.group[0].count.eval(16), 16);
-        assert_eq!(s.total_ticks(), 50);
-    }
-
-    #[test]
-    fn refuses_a_bad_expression_and_an_unknown_key() {
-        assert!(Scenario::parse(&CONNECTIONS.replace("\"size\"", "\"size / 2\"")).is_err());
-        assert!(Scenario::parse(&CONNECTIONS.replace("seed = 1", "seed = 1\nspeed = 2")).is_err());
-        assert!(Scenario::parse(&CONNECTIONS.replace("format = 1", "format = 2")).is_err());
-    }
-
-    #[test]
-    fn round_trips_through_the_parser() {
-        let s = Scenario::parse(CONNECTIONS).unwrap();
-        assert_eq!(s, Scenario::parse(&toml::to_string(&s).unwrap()).unwrap());
-    }
-}
+mod tests;

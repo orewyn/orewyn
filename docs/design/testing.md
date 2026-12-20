@@ -27,6 +27,7 @@ Rules:
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
 - **Capture tests**: traffic recorded from a vanilla server (`cargo xtask capture`) decodes and encodes again to the same bytes. Without a capture, the test prints a note and passes.
 - **Fuzz tests**: `fuzz/` has one target per state and direction. They must not panic or allocate above the limits.
+- **Swarm tests** (0.0.5): tests with many players use `loam_bench::Swarm` (`crates/loam-server/tests/swarm.rs`); a swarm of 64 idle players, churn, the codec check under load and the schedule hash are integration tests. Tests of the gate (`tests/gate.rs`) start the real binary as the gate does.
 - **Benchmarks**: criterion benchmarks for encode and decode in `crates/loam-protocol/benches/` (a full chunk packet and the largest generated play packets), and for framing with compression in `crates/loam-net/benches/`. Run them with `cargo bench`; there is no target yet.
 
 Tests that need vanilla data read it from `data/vanilla/`. Run `cargo xtask extract-data` once before them ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)).

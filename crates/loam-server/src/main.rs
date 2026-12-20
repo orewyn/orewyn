@@ -12,6 +12,23 @@ use tracing_subscriber::EnvFilter;
 
 const DEFAULT_CONFIG: &str = "loam.toml";
 
+/// The counting allocator ([ADR 0062](../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
+#[cfg(feature = "metrics")]
+#[global_allocator]
+static ALLOC: &stats_alloc::StatsAlloc<std::alloc::System> = &stats_alloc::INSTRUMENTED_SYSTEM;
+
+/// Allocations and allocated bytes so far.
+#[cfg(feature = "metrics")]
+fn alloc_stats() -> (u64, u64) {
+    let s = ALLOC.stats();
+    (s.allocations as u64, s.bytes_allocated as u64)
+}
+
+#[cfg(not(feature = "metrics"))]
+const fn alloc_stats() -> (u64, u64) {
+    (0, 0)
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -25,7 +42,26 @@ async fn main() -> anyhow::Result<()> {
         return check_plugins(&config);
     }
     let instance = Instance::start(&config).await?;
+    let metrics_stop = tokio_util::sync::CancellationToken::new();
+    let metrics = args
+        .metrics_out
+        .as_deref()
+        .map(|path| {
+            loam_server::metrics::spawn(
+                path,
+                instance.kernel_stats(),
+                alloc_stats,
+                metrics_stop.clone(),
+            )
+        })
+        .transpose()
+        .context("opening the metrics file")?;
     wait_for_signal().await?;
+    // The last line counts the run, not the shutdown.
+    metrics_stop.cancel();
+    if let Some(m) = metrics {
+        let _ = m.await;
+    }
     instance.shutdown().await;
     Ok(())
 }
@@ -33,14 +69,16 @@ async fn main() -> anyhow::Result<()> {
 struct Args {
     config: Option<PathBuf>,
     check_plugins: bool,
+    metrics_out: Option<PathBuf>,
 }
 
-/// `--config <file>` and `--check-plugins`.
+/// `--config <file>`, `--check-plugins` and `--metrics-out <file>`.
 fn parse_args() -> anyhow::Result<Args> {
     let mut args = std::env::args().skip(1);
     let mut out = Args {
         config: None,
         check_plugins: false,
+        metrics_out: None,
     };
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -48,7 +86,14 @@ fn parse_args() -> anyhow::Result<Args> {
                 out.config = Some(PathBuf::from(args.next().context("--config needs a file")?));
             }
             "--check-plugins" => out.check_plugins = true,
-            _ => bail!("usage: loam-server [--config <file>] [--check-plugins]"),
+            "--metrics-out" => {
+                out.metrics_out = Some(PathBuf::from(
+                    args.next().context("--metrics-out needs a file")?,
+                ));
+            }
+            _ => bail!(
+                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>]"
+            ),
         }
     }
     Ok(out)

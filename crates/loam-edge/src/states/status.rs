@@ -20,6 +20,8 @@ pub(crate) async fn run(
 ) -> Result<(), EdgeError> {
     let timeout = ctx.settings.handshake_timeout;
     let mut answered = false;
+    #[cfg(debug_assertions)]
+    let mut sent = None;
     loop {
         match io
             .recv(timeout, "a status request", Serverbound::decode)
@@ -30,10 +32,23 @@ pub(crate) async fn run(
                 let view = decide(ctx, &connection).await;
                 let status = JsonText::from_value(&status_json(&view))
                     .map_err(|_| EdgeError::Unexpected("status JSON over the limit"))?;
+                #[cfg(debug_assertions)]
+                {
+                    sent = Some(status.clone());
+                }
                 io.send(&StatusResponse { status }).await?;
             }
             Serverbound::PingRequest(ping) => {
                 io.send(&PongResponse { time: ping.time }).await?;
+                // A test-only setting of debug builds: the gate test makes the answer
+                // twice as large to see that the counter check fails on it.
+                #[cfg(debug_assertions)]
+                if let (Some(status), true) = (
+                    sent.take(),
+                    std::env::var_os("LOAM_TEST_DOUBLE_STATUS").is_some(),
+                ) {
+                    let _ = io.send(&StatusResponse { status }).await;
+                }
                 io.close().await;
                 return Ok(());
             }

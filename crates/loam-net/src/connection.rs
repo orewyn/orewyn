@@ -76,12 +76,15 @@ impl Connection {
     pub async fn read_frame(&mut self) -> Result<Vec<u8>, NetError> {
         loop {
             if let Some(payload) = frame::decode(&mut self.buf, self.threshold)? {
+                crate::counters::frame_in();
                 return Ok(payload);
             }
             let start = self.buf.len();
-            if self.reader.read_buf(&mut self.buf).await? == 0 {
+            let n = self.reader.read_buf(&mut self.buf).await?;
+            if n == 0 {
                 return Err(NetError::Closed);
             }
+            crate::counters::read(n);
             if let (Some(d), Some(new)) = (self.decrypt.as_mut(), self.buf.get_mut(start..)) {
                 d.apply(new);
             }
@@ -102,6 +105,7 @@ impl Connection {
         tokio::time::timeout(timeout, self.writer.write_all(&bytes))
             .await
             .map_err(|_| NetError::WriteTimeout(timeout))??;
+        crate::counters::written(bytes.len());
         Ok(())
     }
 

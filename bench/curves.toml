@@ -1,0 +1,70 @@
+# The expected growth class of each scenario and metric, and the margins of
+# the gate. A curve in a class above its expected class fails
+# `cargo xtask check` (two of three repeats). Review a change here like code.
+#
+# `default` is the class that no metric of the scenario may exceed. A metric
+# can name a lower class. Margins are the rise over the baseline of the same
+# machine that fails the gate, in percent; a scenario can set its own.
+format = 1
+
+[margins]
+counter = 2.0
+time = 15.0
+memory = 15.0
+
+[scenario."core:bus-messages"]
+default = "linear"
+
+[scenario."core:connections"]
+default = "linear"
+
+[scenario."core:contract-calls"]
+default = "linear"
+
+[scenario."core:decisions"]
+default = "linear"
+packets-in = "constant"
+packets-out = "constant"
+bytes-in = "constant"
+bytes-out = "constant"
+
+[scenario."core:events-inspector"]
+default = "linear"
+
+[scenario."core:events"]
+default = "linear"
+
+[scenario."core:handlers"]
+default = "linear"
+packets-in = "constant"
+packets-out = "constant"
+bytes-in = "constant"
+bytes-out = "constant"
+
+[scenario."core:inbound-packets"]
+default = "linear"
+
+[scenario."core:login-churn"]
+default = "linear"
+
+[scenario."core:login-events"]
+default = "linear"
+
+[scenario."core:plugin-calls"]
+default = "linear"
+packets-in = "constant"
+packets-out = "constant"
+bytes-in = "constant"
+bytes-out = "constant"
+
+[scenario."core:query-rows"]
+default = "linear"
+
+[scenario."core:status"]
+default = "linear"
+
+[scenario."core:worlds"]
+default = "linear"
+
+[scenario."example:status"]
+default = "linear"

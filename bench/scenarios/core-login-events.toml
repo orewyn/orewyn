@@ -1,0 +1,31 @@
+format = 1
+id = "core:login-events"
+stressor = "login checks"
+unit = "login"
+seed = 1
+sizes = [2, 4, 8, 16, 32]
+gate-sizes = [2, 4, 8]
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 30
+
+[instance]
+config = "bench/instances/void.toml"
+
+[[instance.plugins]]
+package = "loam-test-behaviors"
+id = "test:bench/login-{i}"
+copies = 8
+manifest = '''
+[permissions]
+request = ["host:log/write"]
+[events."loam:player/login"]
+decide = { cancel = ["cancel"] }
+'''
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "churn"

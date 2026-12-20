@@ -57,3 +57,9 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | World copy | One copy of a world-scope plugin, in one world. It starts and ends with the world. |
 | Routable function | A contract function with a host handle that belongs to a world, so a call can go to the copy of that world. |
 | Message bus | The host channel between copies of one plugin. A message sent in one tick arrives at the next, in a fixed order. |
+| Swarm | The simulated players of the benchmark tool, one async task each, driving an instance over the protocol. |
+| Scenario | One stressor run at several sizes, with the instance it needs and the groups of players ([reference](reference/bench.md)). |
+| Behaviour | A script of steps (join, leave, ping, send, move) on a simulated player's clock. |
+| Growth curve | The fit of the cost of a metric against the size of a scenario; its class is constant, linear or quadratic. |
+| Gate | The check in `cargo xtask check` that fails on a worse curve, a counter or time rise over its margin, or a codec failure. |
+| Baseline | The unit costs of one machine, kept in `target/loam-bench/baselines/`; only `cargo xtask bench --accept` writes it. |

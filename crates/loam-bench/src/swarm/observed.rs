@@ -129,13 +129,17 @@ impl Observed {
     #[must_use]
     pub fn invalid(&self) -> Option<String> {
         let (median, p99) = (self.median_slip(), self.p99_slip());
-        if median > MEDIAN_SLIP_LIMIT {
+        // An unoptimised swarm (a test process) is slower than the limits are
+        // meant for; the gate runs the release-speed swarm and keeps them.
+        let scale = if cfg!(debug_assertions) { 4 } else { 1 };
+        let (median_limit, p99_limit) = (MEDIAN_SLIP_LIMIT * scale, P99_SLIP_LIMIT * scale);
+        if median > median_limit {
             Some(format!(
-                "median schedule slip {median:?} is over {MEDIAN_SLIP_LIMIT:?}: the swarm is the bottleneck"
+                "median schedule slip {median:?} is over {median_limit:?}: the swarm is the bottleneck"
             ))
-        } else if p99 > P99_SLIP_LIMIT {
+        } else if p99 > p99_limit {
             Some(format!(
-                "99th percentile schedule slip {p99:?} is over {P99_SLIP_LIMIT:?}: the swarm is the bottleneck"
+                "99th percentile schedule slip {p99:?} is over {p99_limit:?}: the swarm is the bottleneck"
             ))
         } else {
             None

@@ -17,7 +17,7 @@ use crate::scenario::Scenario;
 use crate::schedule::Schedule;
 
 /// Time the tasks get to start before tick 0.
-const LEAD: Duration = Duration::from_millis(300);
+pub const LEAD: Duration = Duration::from_millis(200);
 /// Open files that the swarm keeps for itself.
 const SPARE_FILES: u64 = 128;
 
@@ -99,6 +99,8 @@ impl Swarm {
                 Err(_) => seen.failed_players += 1,
             }
         }
+        // Every run lasts to the end of the schedule, even with no players.
+        tokio::time::sleep_until(tokio::time::Instant::from_std(end)).await;
         Ok(seen)
     }
 }

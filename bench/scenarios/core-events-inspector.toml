@@ -1,0 +1,33 @@
+format = 1
+id = "core:events-inspector"
+stressor = "events times handlers, inspector on"
+unit = "status event"
+seed = 1
+sizes = [8, 16, 32, 64, 128, 256]
+gate-sizes = [16, 32, 64]
+per-tick = true
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 4
+gate-ticks = 8
+
+[instance]
+config = "bench/instances/void.toml"
+inspector = true
+
+[[instance.plugins]]
+package = "loam-test-behaviors"
+id = "test:bench/modify-{i}"
+copies = 8
+manifest = '''
+[permissions]
+request = ["host:log/write"]
+[events."loam:status/ping"]
+decide = { online = ["modify"] }
+'''
+
+[[group]]
+count = "size"
+arrive = { pattern = "at-once" }
+behaviour = "pinger"

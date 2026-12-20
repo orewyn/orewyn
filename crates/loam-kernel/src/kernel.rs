@@ -1,8 +1,8 @@
 //! The kernel thread: a 20 TPS loop.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -16,6 +16,7 @@ use crate::events::inspector::Inspector;
 
 use crate::handles::SharedHandles;
 use crate::slot::PluginSlot;
+use crate::stats::KernelStats;
 use crate::store::Store;
 use crate::tick::State;
 use crate::world_plugin::WorldPlugin;
@@ -45,64 +46,6 @@ impl Default for KernelConfig {
             max_copies: 256,
             max_players: 20,
         }
-    }
-}
-
-/// What a test or an operator can read from outside the thread.
-#[derive(Debug, Default)]
-pub struct KernelStats {
-    ticks: AtomicU64,
-    busy_ns: AtomicU64,
-    disabled: Mutex<Vec<(String, String)>>,
-    inspector: Mutex<Option<Arc<Inspector>>>,
-}
-
-impl KernelStats {
-    pub(crate) fn add_busy(&self, took: Duration) {
-        self.busy_ns.fetch_add(
-            u64::try_from(took.as_nanos()).unwrap_or(u64::MAX),
-            Ordering::Relaxed,
-        );
-    }
-
-    /// Time the kernel thread has spent running ticks, for benchmarks.
-    #[must_use]
-    pub fn busy(&self) -> Duration {
-        Duration::from_nanos(self.busy_ns.load(Ordering::Relaxed))
-    }
-
-    pub(crate) fn set_tick(&self, tick: u64) {
-        self.ticks.store(tick, Ordering::Relaxed);
-    }
-
-    pub(crate) fn disabled(&self, plugin: String, why: String) {
-        if let Ok(mut d) = self.disabled.lock() {
-            d.push((plugin, why));
-        }
-    }
-
-    pub(crate) fn set_inspector(&self, i: Arc<Inspector>) {
-        if let Ok(mut slot) = self.inspector.lock() {
-            *slot = Some(i);
-        }
-    }
-
-    /// The event inspector.
-    #[must_use]
-    pub fn inspector(&self) -> Option<Arc<Inspector>> {
-        self.inspector.lock().ok().and_then(|i| i.clone())
-    }
-
-    /// Ticks run so far.
-    #[must_use]
-    pub fn ticks(&self) -> u64 {
-        self.ticks.load(Ordering::Relaxed)
-    }
-
-    /// The plugins turned off while running, with the reason.
-    #[must_use]
-    pub fn disabled_plugins(&self) -> Vec<(String, String)> {
-        self.disabled.lock().map(|d| d.clone()).unwrap_or_default()
     }
 }
 

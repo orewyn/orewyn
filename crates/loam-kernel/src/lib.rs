@@ -18,6 +18,7 @@ mod plugin;
 mod presence;
 mod query;
 mod slot;
+mod stats;
 mod store;
 mod tick;
 mod traps;
@@ -29,7 +30,7 @@ pub mod players;
 
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
-pub use kernel::{Kernel, KernelConfig, KernelParts, KernelStats};
+pub use kernel::{Kernel, KernelConfig, KernelParts};
 pub use lifecycle::{ENTERED, LEFT};
 pub use loam_contracts::Registry;
 pub use plugin::{
@@ -38,6 +39,7 @@ pub use plugin::{
 };
 pub use query::{QueryState, matching_rows, pack_column};
 pub use slot::PluginSlot;
+pub use stats::KernelStats;
 pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;

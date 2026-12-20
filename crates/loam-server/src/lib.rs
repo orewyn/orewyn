@@ -6,6 +6,7 @@
 
 mod favicon;
 mod instance;
+pub mod metrics;
 mod vanilla;
 
 pub use instance::Instance;

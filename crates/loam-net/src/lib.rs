@@ -8,6 +8,7 @@
 
 mod cipher;
 mod connection;
+pub mod counters;
 mod error;
 pub mod frame;
 mod listener;

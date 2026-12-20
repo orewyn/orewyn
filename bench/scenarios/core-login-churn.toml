@@ -1,0 +1,21 @@
+format = 1
+id = "core:login-churn"
+stressor = "joins and leaves"
+unit = "player cycling"
+seed = 1
+sizes = [8, 16, 32, 64, 128, 256]
+gate-sizes = [8, 16, 32]
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 30
+
+[instance]
+config = "bench/instances/void.toml"
+plugins = []
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "churn"

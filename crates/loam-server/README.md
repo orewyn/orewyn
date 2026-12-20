@@ -9,3 +9,5 @@ Integration tests live in `tests/`. Each starts an instance in-process on a free
 Must not depend on: Java packet types directly. It talks to `loam-edge`.
 
 Since 0.0.4: `loam-server --check-plugins` prints the conflict report and exits with 1 if it has errors.
+
+Since 0.0.5: `--metrics-out <file>` writes one JSON line each second (tick durations, counters, tick number). With the `metrics` feature the binary counts packets, bytes and allocations (a counting allocator); the benchmark tool builds it with `--profile bench --features metrics`. In debug builds the environment variable `LOAM_TEST_DOUBLE_STATUS` makes each status answer twice as large, for the gate test.

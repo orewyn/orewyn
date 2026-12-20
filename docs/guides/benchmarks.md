@@ -1,0 +1,52 @@
+# Benchmarks
+
+This guide is for developers. The benchmark tool `loam-bench` runs simulated players against a real instance and reports how the cost of each stressor grows with its size. The design is in [performance](../design/performance.md); the decisions are [ADR 0053](../adr/0053-the-loam-bench-crate-layout.md) to [ADR 0062](../adr/0062-metrics-feature-and-counting-allocator.md). The file formats are in [the reference](../reference/bench.md).
+
+## Run the gate
+
+```
+cargo xtask plugins          # once, and after a change to a test plugin
+cargo xtask check            # includes the bench gate, after the tests
+cargo run --profile bench -p loam-bench -- gate    # the gate alone
+```
+
+`cargo xtask check --fast` skips the gate. The gate takes about 85 to 115 seconds on a 4-core machine, without the first build of the instance binary (which takes minutes). It fails when:
+
+1. a curve is in a class above its expected class in `bench/curves.toml` (two of three repeats; a failure of a first run is confirmed with three);
+2. a counter unit cost (packets, bytes, allocations) is over 2% above the baseline;
+3. a time or memory unit cost is over 15% above the baseline;
+4. a simulated player receives a packet that does not decode, or does not encode again to the same bytes.
+
+A run in which the swarm is the bottleneck (median schedule slip over 5 ms, or 99th percentile over 25 ms) is reported as invalid. The gate then has no verdict and exits with status 2: close other programs and run it again.
+
+## Baselines
+
+A baseline holds the unit costs of this machine. It is in `target/loam-bench/baselines/`, named by a fingerprint of the CPU, core count, memory and operating system, and is never committed. Without one, the gate checks only rules 1 and 4 and says so.
+
+```
+cargo xtask bench --accept   # every scenario at full sizes, then at gate sizes; writes the baseline
+```
+
+Only `--accept` writes a baseline, so small rises cannot add up unseen. Accept after a change that you reviewed and meant. The gate compares with the gate-size section of the baseline, because unit costs of short runs at small sizes are not those of long runs at large sizes.
+
+## Run the full suite and read a report
+
+```
+cargo xtask bench                                  # all scenarios, full sizes
+cargo run --profile bench -p loam-bench -- run core:connections [--sizes 16,32] [--repeats 1] [--gate]
+```
+
+Each table has one row for each metric: the class of the growth curve (constant or logarithmic, linear, quadratic, or "unclear" with the nearest class), the exponent `b` of `log(cost) = a + b·log(size)`, R², and the unit cost. The cost at a size is the median over the repeats minus the cost at size 0 (the instance with the load of the scenario's fixed groups), so a fixed cost does not hide a curve. Counters of a scenario with `per-tick = true` are per tick. JSON with every run is in `target/loam-bench/reports/`. The hash of each size's schedule is printed: two runs with equal hashes sent the same schedule.
+
+## Write a scenario and a behaviour
+
+A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test or example packages: the test plugin `loam-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`.
+
+## Use the swarm in a test
+
+```rust
+let seen = loam_bench::Swarm::run(instance.local_addr(), &scenario, 64).await?;
+assert_eq!(seen.reached_play, 64);
+```
+
+`Observed` has what the players saw: how many reached play, were disconnected and why, status answers, decode failures and the slip. `Swarm::new().verify_codecs(true).run_with(addr, &scenario, &behaviours, size)` also checks every packet. Tests with one client keep `TestClient`.

@@ -17,6 +17,7 @@ pub fn run(args: &[String]) -> Result<()> {
         ("packets.md", packets()?),
         ("config.md", config()),
         ("events.md", crate::events::reference(HEADER)),
+        ("bench.md", bench()),
         ("README.md", index()),
     ]);
     if check {
@@ -42,7 +43,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn index() -> String {
     format!(
-        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n"
+        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n"
     )
 }
 
@@ -79,5 +80,33 @@ fn config() -> String {
         let default = loam_config::default_of(key.name).unwrap_or_default();
         let _ = writeln!(out, "| `{}` | `{default}` | {} |", key.name, key.doc);
     }
+    out
+}
+
+/// The formats of `bench/` and the list of scenarios.
+fn bench() -> String {
+    let mut out = format!("{HEADER}{}", include_str!("bench_format.md"));
+    let dir = workspace_root().join("bench/scenarios");
+    let mut rows = Vec::new();
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let Ok(text) = fs::read_to_string(entry.path()) else {
+            continue;
+        };
+        let Ok(doc) = text.parse::<toml::Table>() else {
+            continue;
+        };
+        let get = |k: &str| doc.get(k).map(ToString::to_string).unwrap_or_default();
+        rows.push(format!(
+            "| `{}` | {} | {} | {} |",
+            get("id").trim_matches('"'),
+            get("stressor").trim_matches('"'),
+            get("unit").trim_matches('"'),
+            get("sizes")
+        ));
+    }
+    rows.sort();
+    out.push_str("\n## Scenarios\n\n| ID | Stressor | One unit is | Sizes |\n|---|---|---|---|\n");
+    out.push_str(&rows.join("\n"));
+    out.push('\n');
     out
 }

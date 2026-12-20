@@ -1,0 +1,36 @@
+format = 1
+id = "core:worlds"
+stressor = "worlds"
+unit = "world"
+seed = 1
+sizes = [1, 2, 4, 8, 16, 32]
+gate-sizes = [2, 4, 8]
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/void.toml"
+worlds = "size"
+
+[[instance.plugins]]
+package = "loam-test-worlds"
+id = "test:world-counter"
+copies = 1
+manifest = '''
+[scaling]
+safe = ["world"]
+[permissions]
+request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+[events."loam:world/player-entered"]
+[events."loam:world/player-left"]
+'''
+config = '''scope = "world"
+worlds = {worlds}'''
+
+[[group]]
+count = 8
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "idle"

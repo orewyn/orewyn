@@ -9,3 +9,5 @@ Must not depend on: `loam-protocol`, Wasmtime.
 Since 0.0.3: `WorldInfo`, `WorldSet` and `PlayerCommand` (respawn and system message), and the per-player command channel that `EdgeLink::joined` returns.
 
 Since 0.0.4: `LoginRequest`, `LoginDecision`, `EdgeLink::login` and `PlayerCommand::TabList`.
+
+Since 0.0.5: `StableHasher` and `hash_bytes`, FNV-1a with a fixed encoding, for digests that must be equal between runs ([ADR 0061](../../docs/adr/0061-the-stable-hash.md)).

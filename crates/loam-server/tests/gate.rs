@@ -1,0 +1,164 @@
+//! The benchmark gate: what it fails on, and what it leaves undecided.
+//!
+//! These tests start the real `loam-server` binary of this build as a child
+//! process, as the gate does, so they need the `metrics` feature for the
+//! counters (`cargo test --all-features`).
+#![cfg(feature = "metrics")]
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::path::PathBuf;
+
+use loam_bench::analysis::analyse;
+use loam_bench::baseline::unit_costs;
+use loam_bench::curves_file::Curves;
+use loam_bench::gate::{Finding, evaluate};
+use loam_bench::gate_run::{check_scenario, run_gate};
+use loam_bench::library::Library;
+use loam_bench::runner::Runner;
+use loam_bench::scenario::Scenario;
+use loam_bench::suite::measure;
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn runner() -> Runner {
+    Runner::with_binary(
+        root(),
+        PathBuf::from(env!("CARGO_BIN_EXE_loam-server")),
+        true,
+    )
+}
+
+fn curves(ids: &[&str], class: &str) -> Curves {
+    let mut text =
+        String::from("format = 1\n[margins]\ncounter = 2.0\ntime = 15.0\nmemory = 15.0\n");
+    for id in ids {
+        let _ = writeln!(text, "[scenario.\"{id}\"]\ndefault = \"{class}\"");
+    }
+    Curves::parse(&text).unwrap()
+}
+
+fn gate_scenario(lib: &Library, id: &str) -> Scenario {
+    lib.scenario(id).unwrap().for_gate()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names_it() {
+    let lib = Library::load(&root()).unwrap();
+    let mut scenario = gate_scenario(&lib, "core:query-rows");
+    scenario.instance.plugins[0].id = "test:bench/quadratic-{i}".into();
+    // Measure after the players arrived, so that every tick has all the rows.
+    (scenario.warmup_ticks, scenario.ticks) = (25, 20);
+    let (_, verdict) = check_scenario(
+        &runner(),
+        &lib,
+        &scenario,
+        &curves(&["core:query-rows"], "linear"),
+        None,
+    )
+    .await
+    .unwrap();
+    let curve = verdict.failures.iter().find_map(|f| match f {
+        Finding::Curve {
+            scenario,
+            metric,
+            exponent,
+            ..
+        } if *exponent > 1.5 => Some((scenario, metric, exponent)),
+        _ => None,
+    });
+    let (id, metric, exponent) =
+        curve.unwrap_or_else(|| panic!("no curve failure in {:?}", verdict.failures));
+    assert_eq!(id, "core:query-rows");
+    assert!(
+        ["tick-median-ms", "tick-p99-ms", "cpu-ms-per-tick"].contains(&metric.as_str()),
+        "{metric}"
+    );
+    let text = verdict
+        .failures
+        .iter()
+        .map(ToString::to_string)
+        .collect::<String>();
+    assert!(
+        text.contains("core:query-rows") && text.contains(&format!("{exponent:.2}")),
+        "{text}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
+    let lib = Library::load(&root()).unwrap();
+    let scenario = gate_scenario(&lib, "core:status");
+    let normal = analyse(
+        &scenario,
+        &measure(&runner(), &lib, &scenario).await.unwrap(),
+    );
+    let baseline = unit_costs(&normal);
+    let doubled = runner().env("LOAM_TEST_DOUBLE_STATUS", "1");
+    let worse = analyse(
+        &scenario,
+        &measure(&doubled, &lib, &scenario).await.unwrap(),
+    );
+    let verdict = evaluate(
+        &worse,
+        &curves(&["core:status"], "quadratic"),
+        Some(&baseline),
+    );
+    let rises: Vec<&Finding> = verdict
+        .failures
+        .iter()
+        .filter(|f| matches!(f, Finding::Rise { metric, .. } if metric == "bytes-out" || metric == "packets-out"))
+        .collect();
+    assert!(!rises.is_empty(), "{:?}", verdict.failures);
+    // The same build against its own baseline is clean.
+    let same = evaluate(
+        &normal,
+        &curves(&["core:status"], "quadratic"),
+        Some(&baseline),
+    );
+    assert!(same.passes(), "{:?}", same.failures);
+}
+
+#[test]
+fn a_swarm_on_one_worker_with_a_large_size_is_invalid_not_a_failure() {
+    let lib = Library::load(&root()).unwrap();
+    let mut scenario = lib.scenario("core:inbound-packets").unwrap().for_gate();
+    scenario.group[0].count = loam_bench::scenario::Count::Num(500);
+    scenario.group[0].burst = Some(loam_bench::scenario::Count::Num(40));
+    scenario.sizes = vec![1];
+    scenario.repeats = 1;
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    let runs = rt.block_on(measure(&runner(), &lib, &scenario)).unwrap();
+    let verdict = evaluate(
+        &analyse(&scenario, &runs),
+        &curves(&["core:inbound-packets"], "linear"),
+        None,
+    );
+    assert!(verdict.failures.is_empty(), "{:?}", verdict.failures);
+    assert!(
+        matches!(verdict.invalid.first(), Some(Finding::Invalid { .. })),
+        "{verdict:?}"
+    );
+    assert!(!verdict.passes());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn without_a_baseline_the_gate_checks_the_curves_and_says_so() {
+    let lib = Library::load(&root()).unwrap();
+    let only = curves(&["core:status"], "quadratic");
+    let run = run_gate(&runner(), &lib, &only, None).await.unwrap();
+    assert!(run.verdict.passes(), "{:?}", run.verdict);
+    assert!(
+        run.verdict.notes.iter().any(|n| n.contains("no baseline")),
+        "{:?}",
+        run.verdict.notes
+    );
+    let _: BTreeMap<String, f64> = unit_costs(&run.analyses[0]);
+}

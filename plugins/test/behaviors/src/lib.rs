@@ -63,6 +63,9 @@ impl Guest for Behaviors {
         let reads = match id.as_str() {
             "test:shared/b" | "test:shared/b-undeclared" => vec!["test:greeting".to_string()],
             "test:sample" | "test:shared/a" => vec!["host:player/profile".to_string()],
+            other if bench_kind(other).is_some_and(|k| matches!(k, "rows" | "quadratic" | "empty")) => {
+                vec!["host:player/profile".to_string()]
+            }
             _ => Vec::new(),
         };
         STATE.with(
@@ -144,7 +147,9 @@ impl State {
             "test:shared/a" => self.greet(input, &mut out),
             "test:shared/b" | "test:shared/b-undeclared" => self.shared_b(input, &mut out),
             other => {
-                if let Some(field) = other.strip_prefix("test:fields/") {
+                if let Some(kind) = bench_kind(other) {
+                    self.bench(kind, input, &mut out);
+                } else if let Some(field) = other.strip_prefix("test:fields/") {
                     out.decided = ping_batch(input, |_| field_decision(field));
                 }
             }
@@ -154,6 +159,60 @@ impl State {
             message: format!("{id} ran at tick {}", input.tick),
         }));
         Ok(out)
+    }
+
+        /// The behaviours of the benchmark scenarios (`bench/scenarios/`).
+    fn bench(&mut self, kind: &str, input: &TickInput, out: &mut TickOutput) {
+        use loam_guest::logging_extension::loam::plugin::types::{
+            BatchDecisions, Body, Decision, ItemDecisions, Modifier, Op,
+        };
+        match kind {
+            // One Modify of the online count for each status request.
+            "modify" => {
+                let items: Vec<ItemDecisions> = ping_requests(input)
+                    .iter()
+                    .map(|_| ItemDecisions {
+                        decisions: vec![Decision {
+                            field: "online".to_string(),
+                            op: Op::Modify(Modifier::Plus(1.0)),
+                        }],
+                    })
+                    .collect();
+                if !items.is_empty() {
+                    out.decided = vec![BatchDecisions {
+                        event: "loam:status/ping".to_string(),
+                        items,
+                    }];
+                }
+            }
+            // An answer, with no decision, for each login.
+            "login" => {
+                let items: Vec<ItemDecisions> = input
+                    .decide
+                    .iter()
+                    .filter(|b| b.event == "loam:player/login")
+                    .flat_map(|b| &b.items)
+                    .filter(|i| matches!(i.body, Body::Login(_)))
+                    .map(|_| ItemDecisions { decisions: Vec::new() })
+                    .collect();
+                if !items.is_empty() {
+                    out.decided = vec![BatchDecisions {
+                        event: "loam:player/login".to_string(),
+                        items,
+                    }];
+                }
+            }
+            // Reads every row of the query.
+            "rows" => {
+                core::hint::black_box(self.profile_names(input).len());
+            }
+            // Work for each pair of rows: the cost grows with the square of the rows.
+            "quadratic" => {
+                let rows = self.profile_names(input).len();
+                spin(u32::try_from(rows * rows).unwrap_or(u32::MAX).saturating_mul(3000));
+            }
+            _ => {}
+        }
     }
 
     /// Lists every player's name in the sample.
@@ -227,6 +286,11 @@ impl State {
         let _ = handles(&[]);
         out.decided = ping_batch(input, |_| motd(&line));
     }
+}
+
+/// The benchmark behaviour of a plugin ID such as `test:bench/modify-3`.
+fn bench_kind(id: &str) -> Option<&str> {
+    id.strip_prefix("test:bench/")?.split('-').next()
 }
 
 fn field_decision(field: &str) -> PingDecision {
