@@ -40,13 +40,19 @@ pub fn initial_off(
             .0
             .insert(id, set.iter().cloned().collect::<BTreeSet<_>>());
     }
+    if settings.approve_all {
+        tracing::warn!(
+            "plugins.approve-all-permissions is on: every plugin gets the permissions it asks for; \
+             set it to false in the config to approve them one by one"
+        );
+    }
     let mut off = BTreeMap::new();
     for m in manifests {
         if !toggles.enabled(&m.id) {
             off.insert(m.id.clone(), "turned off in the config".to_owned());
         } else if !m.roles.contains(&Role::Game) {
             off.insert(m.id.clone(), "it runs only in proxy instances".to_owned());
-        } else {
+        } else if !settings.approve_all {
             let missing = missing_approvals(m, &approvals);
             if !missing.is_empty() {
                 let list = missing.join(", ");

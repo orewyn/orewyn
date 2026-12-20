@@ -19,6 +19,9 @@ use crate::settings::ConfigError;
 pub struct PluginsFile {
     /// Directory with the plugin packages.
     pub dir: String,
+    /// Approve every permission that a plugin asks for.
+    #[serde(rename = "approve-all-permissions")]
+    pub approve_all_permissions: bool,
     /// One entry for each plugin ID.
     #[serde(flatten)]
     pub entries: BTreeMap<String, PluginEntry>,
@@ -28,6 +31,7 @@ impl Default for PluginsFile {
     fn default() -> Self {
         Self {
             dir: "plugins".to_owned(),
+            approve_all_permissions: true,
             entries: BTreeMap::new(),
         }
     }
@@ -108,6 +112,8 @@ impl Default for LimitsFile {
 pub struct PluginSettings {
     /// Directory with the plugin packages.
     pub dir: PathBuf,
+    /// Every permission that a plugin asks for counts as approved.
+    pub approve_all: bool,
     /// The toggle of each plugin ID that has one.
     pub toggles: BTreeMap<String, bool>,
     /// The approved permissions of each plugin ID.
@@ -179,6 +185,7 @@ pub(crate) fn settings(f: PluginsFile) -> PluginSettings {
     }
     PluginSettings {
         dir: PathBuf::from(f.dir),
+        approve_all: f.approve_all_permissions,
         toggles,
         approved,
         scopes,

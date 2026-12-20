@@ -81,7 +81,7 @@ cluster-services = ["player-data"]
 ```
 
 - roles: game, proxy, or both. Proxy plugins do routing, login checks and chat across the cluster.
-- permissions: the admin approves each one at install.
+- permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default in 0.0.x) approves them all; set it to false on a server that runs plugins you do not trust.
 - A plugin repository and signing come after v1.
 
 ## Dependencies and communication

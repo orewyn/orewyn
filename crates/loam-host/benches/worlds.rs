@@ -65,6 +65,7 @@ fn run(dir: &std::path::Path, n: usize) {
         "host:bus/send",
     ];
     let settings = PluginSettings {
+        approve_all: false,
         dir: dir.to_path_buf(),
         toggles: BTreeMap::new(),
         approved: BTreeMap::from([(

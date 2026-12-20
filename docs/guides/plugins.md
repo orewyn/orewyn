@@ -22,7 +22,7 @@ dir = "plugins"
 
 ## Approve permissions
 
-A plugin lists the permissions it needs in its manifest. The plugin does not start until the config approves every one of them. An unapproved permission is logged, and the plugin stays off.
+A plugin lists the permissions it needs in its manifest. By default `plugins.approve-all-permissions = true` approves every permission a plugin asks for, to keep local testing easy, and the server logs a warning at start ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Set it to `false` and the plugin does not start until the config approves every one of its permissions. An unapproved permission is logged, and the plugin stays off. The approvals below also work with the default; the full example config for the bundled plugins is [examples/example-plugins.toml](../examples/example-plugins.toml).
 
 TOML cannot hold `"a:b" = true` and a table `[plugins."a:b".permissions]` together ([ADR 0027](../adr/0027-plugin-config-tables.md)). To approve permissions, write the plugin key as a table:
 
