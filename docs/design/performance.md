@@ -15,7 +15,7 @@ There is no target scale. The goal is to know how cost grows with each stressor 
 | World generation | Linear in new chunks | Fixed share of each tick. Pre-generation. |
 | CPU cores | Near-linear speedup while regions do not interact | Region scope. Tick phases. |
 
-Unit costs. These are estimates. The benchmarks replace them with measurements.
+Unit costs. These are estimates for stressors that do not exist yet (chunks, mobs, generation). The costs of the stressors that exist are measured and listed in [Measured unit costs](#measured-unit-costs-005).
 
 | Unit | Estimated cost |
 |---|---|
@@ -66,7 +66,34 @@ In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
 - A swarm of simulated players (one async task each, on the test client's codecs) runs scripted behaviours against the real `loam-server` binary as a child process, so the CPU and memory of the swarm are not the instance's. The schedule of every player is a pure function of scenario, seed, size and index; a run whose swarm falls behind its schedule (median slip over 5 ms, p99 over 25 ms) is invalid.
 - A scenario is one stressor at several sizes. The tool fits `log(cost) = a + b·log(size)` to the marginal cost (minus the idle instance) of each metric: `b < 0.3` constant or logarithmic, `0.7..1.3` linear, `>= 1.7` quadratic ([ADR 0056](../adr/0056-curve-fitting-and-classes.md)).
 - Metrics: tick time (median, p99), CPU time and peak memory of the child, packets and bytes, allocations (counting allocator, `metrics` feature), join and status latency.
-- The gate runs in `cargo xtask check` ([ADR 0058](../adr/0058-the-bench-gate-in-the-commit-checks.md)) against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). The 0.0.5 report lists the measured curves and unit costs.
+- The gate runs in `cargo xtask check` ([ADR 0058](../adr/0058-the-bench-gate-in-the-commit-checks.md)) against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). The measured unit costs are in the next section.
+
+## Measured unit costs (0.0.5)
+
+Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, bench profile with the `metrics` feature, one instance at a time, the swarm and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere. The fitted class of every metric is printed by `cargo xtask bench` and kept as JSON in `target/loam-bench/reports/`; the classes that the gate holds are in `bench/curves.toml`.
+
+| Scenario | One unit | Tick time (median) | CPU per tick | Memory | Out per unit | Allocations per unit |
+|---|---|---|---|---|---|---|
+| `core:connections` | a player who joins and stays | 2.7 ns | 7 ns | 42 KiB | 47 packets, 22.3 KB | 543 (4.8 MB allocated) |
+| `core:login-churn` | a player who logs in and out | 2.5 µs | 89 µs | 146 KiB | 228 packets, 108 KB | 2,972 |
+| `core:status` | one server list ping | 17 µs | 75 µs | 134 KiB | 2 packets, 175 B | 105 |
+| `core:inbound-packets` | one serverbound play packet | below noise | 1.2 µs | 0.4 KiB | none | 0.9 |
+| `core:events` | one status event with a handler | 100 µs | 163 µs | 263 KiB | 175 B | 481 |
+| `core:events` with the inspector | the same, inspector on | 333 µs | 365 µs | 308 KiB | 175 B | 587 |
+| `core:handlers` | one handler of one event (WebAssembly) | 56 µs | 53 µs | | | 39,592 |
+| `core:decisions` | one decision in one event | 61 µs | 59 µs | | | 39,592 |
+| `core:plugin-calls` | one plugin called each tick | 9 µs | 7.5 µs | 308 KiB | none | 3,701 |
+| `core:login-events` | one login through the event pipeline | 10 µs | 119 µs | 268 KiB | 229 packets | 3,946 |
+| `core:query-rows` | one row in a query | 63 ns | 0.3 µs | | | |
+| `core:worlds` | one world | 0.35 µs | below noise | 34 KiB | 46 B | 313 (87 KB allocated) |
+| `example:status` | one ping with the example plugin | 113 µs | 206 µs | 258 KiB | 2.2 KB | 385 |
+
+What the first measurements say:
+
+- `core:events` is the most expensive path per unit: about 100 µs of tick time for one status request with one handler, which is 0.2 % of a tick, so the 256 status requests of one tick take about half of it. The inspector costs about 3.3 times as much. The status queue (256) fills at size 256 requests in one tick, which the answers then show as default entries ([ADR 0029](../adr/0029-tick-loop-and-channels.md)).
+- `core:worlds` allocates quadratically: `alloc-bytes` has exponent 1.96 against the number of persistent worlds (87 KB for each world at 32 worlds). The cause is not found yet; it only shows at start-up and in the allocation counter, not in tick time.
+- The swarm, not the instance, is the limit above 512 simultaneous players on 4 cores: the runs at 1,024 are invalid (p99 schedule slip 26.7 ms against the limit of 25 ms).
+- The `metrics` feature costs nothing that this tool can see: one `core:connections` run of 256 players, five repeats, twice, with and without the feature: CPU per tick 1.06 ms with against 1.13 ms without, tick median 30.6 µs with against 27.5 µs without, join latency 11.32 ms against 11.26 ms.
 
 ## Measurements in 0.0.2
 
