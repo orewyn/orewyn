@@ -1,0 +1,31 @@
+# The player events of the edge: login and join.
+
+[event."loam:player/login"]
+world = false
+
+[event."loam:player/login".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "closed"
+
+[event."loam:player/login".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."loam:player/join"]
+world = true
+
+[event."loam:player/join".field.tab-header]
+type    = "text"
+merge   = "pipeline"
+kinds   = ["transform"]
+timeout = "open"
+
+[event."loam:player/join".field.tab-footer]
+type    = "text"
+merge   = "pipeline"
+kinds   = ["transform"]
+timeout = "open"

@@ -1,0 +1,7 @@
+# The world events have no field to decide: they use Raised, Reacting and Done.
+
+[event."loam:world/player-entered"]
+world = true
+
+[event."loam:world/player-left"]
+world = true

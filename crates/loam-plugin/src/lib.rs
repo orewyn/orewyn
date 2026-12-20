@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod band;
 mod conflicts;
 mod error;
 mod events;
@@ -18,9 +19,13 @@ mod scope;
 mod section;
 mod toggles;
 
+pub use band::Band;
 pub use conflicts::field_conflicts;
 pub use error::{GraphError, ManifestError};
-pub use events::{EVENTS, EventDef, FieldDef};
+pub use events::{
+    DecisionKind, EventDef, FieldDef, FieldType, HOST_COMPONENTS, MergeRule, PLAYERS_READ,
+    SIDECARS, Sidecar, Timeout, host_events, parse_sidecar, read_only_calls,
+};
 pub use graph::{ContractCatalog, Disabled, Resolved, resolve};
 pub use id::PluginId;
 pub use manifest::{

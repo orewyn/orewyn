@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use crate::error::ManifestError;
-use crate::events::EVENTS;
+use crate::events::host_events;
 use crate::id::PluginId;
 use crate::manifest::{Kind, Manifest};
 
@@ -203,8 +203,9 @@ pub fn check_scope(m: &Manifest, scope: Scope) -> Result<(), String> {
         ));
     }
     if scope == Scope::World {
-        for event in EVENTS.iter().filter(|e| !e.scoped) {
-            if m.events.contains_key(event.id) {
+        let own = m.defines.values();
+        for event in host_events().iter().chain(own).filter(|e| !e.world) {
+            if m.events.contains_key(&event.id) {
                 return Err(format!(
                     "{plugin} is set to `scope = \"world\"`, but it subscribes to {}, an event that has no world",
                     event.id

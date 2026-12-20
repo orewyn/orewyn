@@ -1,15 +1,22 @@
 //! The manifest of one plugin.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use semver::{Version, VersionReq};
 use serde::Deserialize;
 
+use crate::band::Band;
 use crate::error::ManifestError;
-use crate::events::EVENTS;
+use crate::events::{EventDef, build_event, host_events};
 use crate::id::PluginId;
 
 mod check;
+mod parts;
+mod subscription;
+
+pub use parts::{ComponentDef, Permissions, Query, Scaling};
+pub use subscription::EventSub;
+use subscription::RawEvents;
 
 /// Foundation or extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -29,65 +36,6 @@ pub enum Role {
     Game,
     /// In a proxy instance.
     Proxy,
-}
-
-/// The scopes a plugin is safe at. Only the instance scope runs in 0.0.2.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Scaling {
-    /// The scopes, such as `instance`, `world` and `region`.
-    #[serde(default)]
-    pub safe: Vec<String>,
-}
-
-/// The permissions a plugin asks for. The admin approves each one in the config.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
-pub struct Permissions {
-    /// Network access. Plugins open no sockets, so only `false` is valid.
-    #[serde(default)]
-    pub network: bool,
-    /// Cluster services. They come with cluster scope.
-    #[serde(default)]
-    pub cluster_services: Vec<String>,
-    /// The permissions, such as `host:players/read`.
-    #[serde(default)]
-    pub request: BTreeSet<String>,
-}
-
-/// A static query: the columns a plugin reads and writes.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Query {
-    /// Components that arrive as columns. A row needs all of them.
-    #[serde(default)]
-    pub read: Vec<String>,
-    /// Components that the plugin returns as write columns.
-    #[serde(default)]
-    pub write: Vec<String>,
-    /// More components that a row must have.
-    #[serde(default)]
-    pub with: Vec<String>,
-    /// Components that a row must not have.
-    #[serde(default)]
-    pub without: Vec<String>,
-}
-
-/// An event subscription.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EventSub {
-    /// The fields that the plugin sets.
-    #[serde(default)]
-    pub sets: Vec<String>,
-}
-
-/// A component type that the plugin defines.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ComponentDef {
-    /// Bytes in one row. The layout is fixed plain data.
-    pub size: u32,
 }
 
 #[derive(Deserialize)]
@@ -111,9 +59,11 @@ struct Raw {
     #[serde(default)]
     queries: BTreeMap<String, Query>,
     #[serde(default)]
-    events: BTreeMap<String, EventSub>,
+    events: RawEvents,
     #[serde(default)]
     components: BTreeMap<String, ComponentDef>,
+    #[serde(default)]
+    band: Band,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -145,6 +95,10 @@ pub struct Manifest {
     pub queries: BTreeMap<String, Query>,
     /// Event subscriptions by event ID.
     pub events: BTreeMap<String, EventSub>,
+    /// Events that the plugin defines, by event ID.
+    pub defines: BTreeMap<String, EventDef>,
+    /// The band of the plugin's decisions, before the config moves it.
+    pub band: Band,
     /// Component types it defines, by component ID.
     pub components: BTreeMap<String, ComponentDef>,
 }
@@ -206,6 +160,18 @@ impl Manifest {
                     .map_err(|e| bad(&format!("provides.{c}"), &v, &e))
             })
             .collect::<Result<BTreeMap<_, _>, _>>()?;
+        let defines = raw
+            .events
+            .defines
+            .into_iter()
+            .map(|(eid, ev)| {
+                build_event(&eid, ev).map_err(|reason| ManifestError::Invalid {
+                    plugin: plugin.clone(),
+                    reason,
+                })
+            })
+            .map(|r| r.map(|e| (e.id.clone(), e)))
+            .collect::<Result<BTreeMap<_, _>, _>>()?;
         Ok(Self {
             id,
             version,
@@ -217,7 +183,9 @@ impl Manifest {
             scaling: raw.scaling,
             permissions: raw.permissions,
             queries: raw.queries,
-            events: raw.events,
+            events: raw.events.subs,
+            defines,
+            band: raw.band,
             components: raw.components,
         })
     }
@@ -228,12 +196,12 @@ impl Manifest {
         self.permissions.request.iter().cloned().collect()
     }
 
-    /// The event definition of each subscription.
+    /// The host events that the plugin subscribes to.
     #[must_use]
-    pub fn subscribed(&self) -> Vec<&'static crate::events::EventDef> {
-        EVENTS
+    pub fn subscribed(&self) -> Vec<&'static EventDef> {
+        host_events()
             .iter()
-            .filter(|e| self.events.contains_key(e.id))
+            .filter(|e| self.events.contains_key(&e.id))
             .collect()
     }
 }

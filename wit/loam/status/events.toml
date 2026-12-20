@@ -1,0 +1,53 @@
+# The merge rules of the events in package loam:status.
+# Format: docs/adr/0042-the-sidecar-event-file.md
+
+[event."loam:status/ping"]
+world = false
+
+[event."loam:status/ping".field.motd]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."loam:status/ping".field.version-name]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."loam:status/ping".field.protocol]
+type    = "int"
+min     = -2147483648
+max     = 2147483647
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."loam:status/ping".field.online]
+type    = "int"
+min     = 0
+max     = 4294967295
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+
+[event."loam:status/ping".field.max]
+type    = "int"
+min     = 0
+max     = 4294967295
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+
+[event."loam:status/ping".field.sample]
+type    = "entries"
+merge   = "set-ops"
+kinds   = ["add", "remove"]
+timeout = "open"
+
+[event."loam:status/ping".field.favicon]
+type    = "bytes"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"

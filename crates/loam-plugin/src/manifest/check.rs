@@ -1,7 +1,7 @@
 //! Checks that need more than one field of a manifest.
 
 use crate::error::ManifestError;
-use crate::events::{EVENTS, HOST_COMPONENTS, PLAYERS_READ};
+use crate::events::{HOST_COMPONENTS, PLAYERS_READ, host_events};
 use crate::manifest::Manifest;
 use crate::permissions::WRITE_PREFIX;
 
@@ -112,22 +112,51 @@ fn queries(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<()
 }
 
 fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
+    let namespace = m.id.as_str().split(':').next().unwrap_or_default();
+    for id in m.defines.keys() {
+        if !id.starts_with(&format!("{namespace}:")) {
+            return Err(invalid(format!(
+                "event {id} must start with the plugin's namespace `{namespace}:`"
+            )));
+        }
+        if host_events().iter().any(|e| &e.id == id) {
+            return Err(invalid(format!("event {id} is an event of the host")));
+        }
+    }
     for (id, sub) in &m.events {
-        let Some(def) = EVENTS.iter().find(|e| e.id == id) else {
-            return Err(invalid(format!("unknown event {id}")));
+        let Some(def) = host_events()
+            .iter()
+            .find(|e| &e.id == id)
+            .or_else(|| m.defines.get(id))
+        else {
+            // An event of another plugin is checked when the plugins are planned.
+            if id.starts_with("loam:") {
+                return Err(invalid(format!("unknown event {id}")));
+            }
+            continue;
         };
         if !m.roles.iter().any(|r| def.roles.contains(r)) {
             return Err(invalid(format!(
                 "event {id} is handled by other roles than this plugin's"
             )));
         }
-        for field in &sub.sets {
-            if !def.fields.iter().any(|f| f.name == field) {
-                let known: Vec<&str> = def.fields.iter().map(|f| f.name).collect();
+        for (field, kinds) in sub.declared(def) {
+            let Some(f) = def.field(&field) else {
+                let known: Vec<&str> = def.fields.iter().map(|f| f.name.as_str()).collect();
                 return Err(invalid(format!(
                     "{id} has no field `{field}`; fields: {}",
                     known.join(", ")
                 )));
+            };
+            for k in kinds {
+                if !f.kinds.contains(&k) {
+                    let ok: Vec<&str> = f.kinds.iter().map(|k| k.as_str()).collect();
+                    return Err(invalid(format!(
+                        "{id} field `{field}` does not accept `{}`; it accepts: {}",
+                        k.as_str(),
+                        ok.join(", ")
+                    )));
+                }
             }
         }
     }

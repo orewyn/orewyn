@@ -1455,6 +1455,7 @@ dependencies = [
 name = "loam-kernel"
 version = "0.0.1"
 dependencies = [
+ "libm",
  "loam-contracts",
  "loam-guest",
  "loam-model",

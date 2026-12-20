@@ -1,0 +1,5 @@
+# Contract functions that a plugin may call while it decides an event.
+# A function that is not listed can write, so Decide cannot call it.
+
+[contract."test:greeter/api"]
+read-only = ["greet", "count"]
