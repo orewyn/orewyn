@@ -11,7 +11,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 - 0.0.5: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate in CI. Deterministic replay.
 - 0.0.6: Region scope and parallel ticks.
 - 0.0.7: Hot reload: save and restore hooks, schema versions, precompiled plugin cache.
-- 0.0.8: Rust SDK preview: templates, documentation, scope test harness.
+- 0.0.8: Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/0.0.8.md)).
 
 ## 0.1.x Worlds
 
