@@ -9,7 +9,7 @@
 mod cipher;
 mod connection;
 mod error;
-mod frame;
+pub mod frame;
 mod listener;
 mod varint;
 

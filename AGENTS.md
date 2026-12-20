@@ -46,6 +46,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz | `cargo +nightly fuzz run <target>` in `fuzz/` |
 | Licences, advisories (by hand) | `cargo deny check` |
+| Benchmarks (by hand) | `cargo bench -p loam-protocol -p loam-net` |
 | Mutants, coverage (by hand) | `cargo mutants -p loam-protocol`, `cargo llvm-cov nextest --workspace` |
 | Run the server | `cargo run -p loam-server -- --config loam.toml` |
 

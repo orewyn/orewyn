@@ -1,7 +1,9 @@
 [package]
 name = "loam-fuzz"
+description = "Fuzz targets for the generated packet codecs."
 version = "0.0.0"
 edition = "2024"
+license = "MIT"
 publish = false
 
 [package.metadata]
@@ -10,23 +12,91 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 loam-plugin = { path = "../crates/loam-plugin" }
+loam-protocol = { path = "../crates/loam-protocol" }
+
+# Not part of the main workspace: it builds on nightly with cargo-fuzz.
+[workspace]
+
+[[bin]]
+name = "handshake_serverbound"
+path = "fuzz_targets/handshake_serverbound.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "status_serverbound"
+path = "fuzz_targets/status_serverbound.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "status_clientbound"
+path = "fuzz_targets/status_clientbound.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "login_serverbound"
+path = "fuzz_targets/login_serverbound.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "login_clientbound"
+path = "fuzz_targets/login_clientbound.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "configuration_serverbound"
+path = "fuzz_targets/configuration_serverbound.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "configuration_clientbound"
+path = "fuzz_targets/configuration_clientbound.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "play_serverbound"
+path = "fuzz_targets/play_serverbound.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "play_clientbound"
+path = "fuzz_targets/play_clientbound.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "manifest"
 path = "fuzz_targets/manifest.rs"
 test = false
 doc = false
+bench = false
 
 [[bin]]
 name = "manifest_section"
 path = "fuzz_targets/manifest_section.rs"
 test = false
 doc = false
+bench = false
 
 [[bin]]
 name = "manifest_package"
 path = "fuzz_targets/manifest_package.rs"
 test = false
 doc = false
-
-[workspace]
+bench = false
