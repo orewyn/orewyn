@@ -1,14 +1,15 @@
 //! Between the kernel's types and the generated WIT types.
 
 use loam_kernel::{Command, QueryInput, ScopeContext, TickInput, TickOutput, WriteColumn};
-use loam_model::{SampleEntry, Span, StatusDecision, StatusRequest, StatusView, Style, Text};
-use uuid::Uuid;
+use loam_model::{SampleEntry, Span, StatusRequest, StatusView, Style, Text};
+
+mod events;
 
 use crate::bindings::host::types::handles;
 use crate::bindings::loam::plugin::types as wit;
 use crate::bindings::loam::status::ping;
 
-fn text_to_wit(t: &Text) -> Vec<ping::Span> {
+pub(crate) fn text_to_wit(t: &Text) -> Vec<ping::Span> {
     t.spans
         .iter()
         .map(|s| ping::Span {
@@ -19,7 +20,7 @@ fn text_to_wit(t: &Text) -> Vec<ping::Span> {
         .collect()
 }
 
-fn text_from_wit(spans: Vec<ping::Span>) -> Text {
+pub(crate) fn text_from_wit(spans: Vec<ping::Span>) -> Text {
     Text {
         spans: spans
             .into_iter()
@@ -32,7 +33,7 @@ fn text_from_wit(spans: Vec<ping::Span>) -> Text {
     }
 }
 
-fn sample_to_wit(s: &SampleEntry) -> ping::SampleEntry {
+pub(crate) fn sample_to_wit(s: &SampleEntry) -> ping::SampleEntry {
     ping::SampleEntry {
         name: s.name.clone(),
         uuid: s.uuid.to_string(),
@@ -51,7 +52,7 @@ fn view_to_wit(v: &StatusView) -> ping::StatusView {
     }
 }
 
-fn request_to_wit(r: &StatusRequest) -> ping::PingRequest {
+pub(crate) fn request_to_wit(r: &StatusRequest) -> ping::PingRequest {
     ping::PingRequest {
         client_protocol: r.connection.protocol,
         host: r.connection.host.clone(),
@@ -86,7 +87,9 @@ pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
     wit::TickInput {
         tick: input.tick,
         queries: input.queries.iter().map(query_to_wit).collect(),
-        pings: input.pings.iter().map(request_to_wit).collect(),
+        decide: input.decide.iter().map(events::batch_to_wit).collect(),
+        react: input.react.iter().map(events::reaction_to_wit).collect(),
+        apply: input.apply.as_ref().map(events::apply_to_wit),
         events: input
             .events
             .iter()
@@ -125,25 +128,6 @@ pub fn context_to_wit(c: &ScopeContext) -> wit::ScopeContext {
     }
 }
 
-fn decision_from_wit(d: ping::PingDecision) -> StatusDecision {
-    StatusDecision {
-        motd: d.motd.map(text_from_wit),
-        version_name: d.version_name,
-        protocol: d.protocol,
-        online: d.online,
-        max: d.max,
-        sample: d.sample.map(|s| {
-            s.into_iter()
-                .map(|e| SampleEntry {
-                    name: e.name,
-                    uuid: e.uuid.parse().unwrap_or(Uuid::nil()),
-                })
-                .collect()
-        }),
-        favicon: d.favicon,
-    }
-}
-
 /// What the guest returned, as the kernel reads it.
 #[must_use]
 pub fn output_from_wit(out: wit::TickOutput) -> TickOutput {
@@ -171,6 +155,14 @@ pub fn output_from_wit(out: wit::TickOutput) -> TickOutput {
                 },
             })
             .collect(),
-        decisions: out.decisions.into_iter().map(decision_from_wit).collect(),
+        decided: out
+            .decided
+            .into_iter()
+            .map(events::decided_from_wit)
+            .collect(),
+        verdict: out.verdict.map(|v| loam_kernel::events::wire::Verdict {
+            failed_check: v.failed_check,
+        }),
+        overran: false,
     }
 }

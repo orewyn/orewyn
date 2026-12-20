@@ -5,7 +5,7 @@
 use loam_auth::session::Profile;
 use loam_model::{Text, WorldInfo};
 use loam_protocol::generated::play::clientbound::{
-    GameEvent, Login, PlayerPosition, Respawn, SetDefaultSpawnPosition, SystemChat,
+    GameEvent, Login, PlayerPosition, Respawn, SetDefaultSpawnPosition, SystemChat, TabList,
 };
 use loam_protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
@@ -168,6 +168,55 @@ pub(crate) async fn respawn(
 }
 
 /// A system message.
+/// A neutral text as a network text component: one span is a compound,
+/// more are the `extra` list of an empty compound.
+fn component(text: &Text) -> Result<TextComponent, EdgeError> {
+    fn span(s: &loam_model::Span) -> Nbt {
+        let mut c = NbtCompound::default().with("text", Nbt::String(s.text.clone()));
+        if let Some(color) = &s.color {
+            c.insert("color", Nbt::String(color.clone()));
+        }
+        for (name, bit) in [
+            ("bold", loam_model::Style::BOLD),
+            ("italic", loam_model::Style::ITALIC),
+            ("underlined", loam_model::Style::UNDERLINED),
+            ("strikethrough", loam_model::Style::STRIKETHROUGH),
+            ("obfuscated", loam_model::Style::OBFUSCATED),
+        ] {
+            if s.style.has(bit) {
+                c.insert(name, Nbt::Byte(1));
+            }
+        }
+        Nbt::Compound(c)
+    }
+    let nbt = match text.spans.as_slice() {
+        [one] => span(one),
+        spans => {
+            let list = loam_protocol::NbtList::new(spans.iter().map(span).collect())
+                .map_err(|e| setup(&e))?;
+            Nbt::Compound(
+                NbtCompound::default()
+                    .with("text", Nbt::String(String::new()))
+                    .with("extra", Nbt::List(list)),
+            )
+        }
+    };
+    TextComponent::from_nbt(nbt).map_err(|e| setup(&e))
+}
+
+/// Sets the tab list header and footer that the join event resolved.
+pub(crate) async fn tab_list(
+    io: &mut Io<marker::Play>,
+    header: &Text,
+    footer: &Text,
+) -> Result<(), EdgeError> {
+    io.send(&TabList {
+        header: component(header)?,
+        footer: component(footer)?,
+    })
+    .await
+}
+
 pub(crate) async fn message(io: &mut Io<marker::Play>, text: &Text) -> Result<(), EdgeError> {
     let nbt = Nbt::Compound(NbtCompound::default().with("text", Nbt::String(text.to_plain())));
     io.send(&SystemChat {

@@ -47,6 +47,7 @@ pub(crate) async fn run(
             command = commands.recv() => match command {
                 Some(PlayerCommand::Respawn(w)) => world::respawn(&mut io, ctx, &w, &mut teleports).await?,
                 Some(PlayerCommand::Message(t)) => world::message(&mut io, &t).await?,
+                Some(PlayerCommand::TabList { header, footer }) => world::tab_list(&mut io, &header, &footer).await?,
                 None => {}
             },
             _ = ticker.tick() => {

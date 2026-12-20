@@ -45,17 +45,26 @@ fn bad_values_name_their_key() {
     }
 }
 
+fn flatten(prefix: &str, table: &toml::Table, out: &mut Vec<String>) {
+    for (k, v) in table {
+        let name = if prefix.is_empty() {
+            k.clone()
+        } else {
+            format!("{prefix}.{k}")
+        };
+        match v.as_table() {
+            Some(t) => flatten(&name, t, out),
+            None => out.push(name),
+        }
+    }
+}
+
 #[test]
 fn every_key_is_documented() {
     let file = toml::to_string(&ConfigFile::default()).unwrap();
     let table: toml::Table = file.parse().unwrap();
     let mut actual = Vec::new();
-    for (k, v) in &table {
-        match v.as_table() {
-            Some(t) => actual.extend(t.keys().map(|n| format!("{k}.{n}"))),
-            None => actual.push(k.clone()),
-        }
-    }
+    flatten("", &table, &mut actual);
     let documented: Vec<&str> = KEYS.iter().map(|k| k.name).collect();
     assert_eq!(documented.len(), actual.len(), "{documented:?} {actual:?}");
     for key in actual {

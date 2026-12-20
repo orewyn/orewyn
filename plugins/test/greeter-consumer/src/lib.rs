@@ -12,7 +12,9 @@ use loam_guest::greeter_consumer::exports::loam::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
 use loam_guest::greeter_consumer::host::types::handles::PlayerHandle;
-use loam_guest::greeter_consumer::loam::status::ping::{PingDecision, Span};
+use loam_guest::greeter_consumer::loam::status::ping::Span;
+
+loam_guest::ping_decisions!(greeter_consumer);
 use loam_guest::greeter_consumer::test::greeter::api;
 
 struct Consumer;
@@ -34,26 +36,19 @@ impl Guest for Consumer {
             .queries
             .first()
             .and_then(|q| handles(&q.handles).first().copied());
-        let mut decisions = Vec::new();
-        for _ in &input.pings {
-            decisions.push(PingDecision {
-                motd: Some(vec![Span {
-                    text: line(first),
-                    color: None,
-                    style: 0,
-                }]),
-                version_name: None,
-                protocol: None,
-                online: None,
-                max: None,
-                sample: None,
-                favicon: None,
-            });
-        }
+        let decided = ping_batch(&input, |_| PingDecision {
+            motd: Some(vec![Span {
+                text: line(first),
+                color: None,
+                style: 0,
+            }]),
+            ..PingDecision::default()
+        });
         Ok(TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),
-            decisions,
+            decided,
+            verdict: None,
         })
     }
 }

@@ -19,4 +19,8 @@ pub struct Ctx {
     pub overrun: bool,
     /// Who this copy is.
     pub caller: Caller,
+    /// The current call decides events: host imports that write, and contract
+    /// functions not marked read-only, return an error
+    /// ([ADR 0048](../../docs/adr/0048-read-only-calls-in-decide.md)).
+    pub deciding: bool,
 }

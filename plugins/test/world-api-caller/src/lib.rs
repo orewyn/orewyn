@@ -42,7 +42,8 @@ impl Entry for Caller {
         Ok(TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),
-            decisions: Vec::new(),
+            decided: Vec::new(),
+            verdict: None,
         })
     }
 }

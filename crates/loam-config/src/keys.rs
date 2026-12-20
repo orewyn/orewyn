@@ -89,6 +89,26 @@ pub const KEYS: &[Key] = &[
         doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only.",
     },
     Key {
+        name: "events.max-child-depth",
+        doc: "Deepest chain of child events, and most generations of events raised in React for one tick. A child over the depth is cancelled and logged with the chain of its parents; events raised in React after the last generation wait for the next tick.",
+    },
+    Key {
+        name: "events.rank",
+        doc: "Plugin IDs that break ties inside one band, first wins. Two plugins of one band that set or override the same event field and are not all in the list stop the start with a conflict report. A plugin moves to another band with `band = \"admin\"`, `\"protection\"`, `\"gameplay\"` or `\"cosmetic\"` in its `[plugins.\"vendor:name\"]` table.",
+    },
+    Key {
+        name: "events.inspector.enabled",
+        doc: "Write each state change and decision of each event to the inspector file.",
+    },
+    Key {
+        name: "events.inspector.path",
+        doc: "The inspector file, as JSON lines with a `v` field (version 1). See `docs/reference/events.md`.",
+    },
+    Key {
+        name: "events.inspector.max-mib",
+        doc: "The inspector file stops growing at this size, in MiB.",
+    },
+    Key {
         name: "plugin-limits.soft-deadline-ms",
         doc: "A plugin call over this many milliseconds logs an overrun and continues.",
     },

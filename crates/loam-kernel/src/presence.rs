@@ -56,9 +56,14 @@ impl State {
                     let _ = self.handles.ensure(entity);
                     self.players.insert(profile.uuid, entity);
                     self.clients.insert(entity, commands);
+                    self.reserved.remove(&profile.uuid);
                     self.enter_default(entity);
+                    let player = self.handles.ensure(entity);
+                    self.pending_joins
+                        .push(crate::events::wire::JoinInfo { player, profile });
                 }
                 EdgeEvent::Left { uuid } => {
+                    self.reserved.remove(&uuid);
                     if let Some(entity) = self.players.remove(&uuid) {
                         self.leave(entity);
                         self.clients.remove(&entity);

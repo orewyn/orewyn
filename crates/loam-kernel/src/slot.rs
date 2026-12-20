@@ -1,6 +1,8 @@
 //! One plugin in the kernel's schedule.
 
-use loam_plugin::{Manifest, PluginId, WorldSelect};
+use std::collections::BTreeMap;
+
+use loam_plugin::{DecisionKind, EventDef, Manifest, PluginId, WorldSelect};
 
 use crate::plugin::PluginInstance;
 use crate::query::QueryState;
@@ -58,17 +60,43 @@ impl PluginSlot {
         &self.manifest.id
     }
 
-    /// The fields that the plugin declared for an event.
-    pub(crate) fn declared(&self, event: &str) -> Vec<String> {
+    /// The kinds that the plugin declared, for each field of an event.
+    pub(crate) fn declared_kinds(&self, def: &EventDef) -> BTreeMap<String, Vec<DecisionKind>> {
         self.manifest
             .events
-            .get(event)
-            .map(|e| e.sets.clone())
+            .get(&def.id)
+            .map(|e| e.declared(def))
             .unwrap_or_default()
     }
 
-    /// Whether the plugin subscribes to an event.
-    pub(crate) fn subscribes(&self, event: &str) -> bool {
-        self.manifest.events.contains_key(event)
+    /// Whether the plugin gets this event to decide: the event has fields and
+    /// the plugin declared decisions, or subscribed without asking to react.
+    pub(crate) fn decides(&self, def: &EventDef) -> bool {
+        let Some(sub) = self.manifest.events.get(&def.id) else {
+            return false;
+        };
+        if def.fields.is_empty() {
+            return false;
+        }
+        !sub.sets.is_empty() || !sub.decide.is_empty() || !sub.react
+    }
+
+    /// Whether the plugin sees the result of this event: it asked to react,
+    /// or the event has no field to decide.
+    pub(crate) fn reacts(&self, def: &EventDef) -> bool {
+        self.manifest
+            .events
+            .get(&def.id)
+            .is_some_and(|sub| sub.react || def.fields.is_empty())
+    }
+
+    /// Whether this copy gets an event of this world. An event with no
+    /// world reaches instance-scope copies only.
+    pub(crate) fn sees_event(&self, def: &EventDef, world: &str) -> bool {
+        if def.world {
+            self.sees(world)
+        } else {
+            self.world.is_none()
+        }
     }
 }

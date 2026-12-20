@@ -116,6 +116,8 @@ pub enum FieldType {
     Bytes,
     /// A list of server list sample entries.
     Entries,
+    /// A player handle.
+    Player,
     /// A yes or no with no value: the field of a Veto.
     Flag,
 }

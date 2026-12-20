@@ -8,15 +8,16 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod event_settings;
 pub mod events;
 mod handles;
 mod kernel;
 mod lifecycle;
+mod pipeline;
 mod plugin;
 mod presence;
 mod query;
 mod slot;
-mod status;
 mod store;
 mod tick;
 mod traps;
@@ -26,6 +27,7 @@ mod writes;
 
 pub mod players;
 
+pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
 pub use kernel::{Kernel, KernelConfig, KernelParts, KernelStats};
 pub use lifecycle::{ENTERED, LEFT};
@@ -37,6 +39,6 @@ pub use plugin::{
 pub use query::{QueryState, matching_rows, pack_column};
 pub use slot::PluginSlot;
 pub use store::{ComponentArray, EntityId, Store, StoreError};
-pub use tick::PING;
+pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{Sent, WorldLimits, WorldRow, Worlds};

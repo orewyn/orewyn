@@ -69,10 +69,16 @@ async fn until_play(
         }
         handshake::Next::Login(io, hello) => {
             let connection = connection_info(&hello, remote_ip);
-            let player = login::run(io, &hello, admission, ctx).await?;
+            let player = login::run(io, &hello, connection.clone(), admission, ctx).await?;
             let profile = player.profile;
             tracing::info!(name = %profile.name, id = %profile.id, "logged in");
-            let io = configuration::run(player.io, ctx).await?;
+            let io = match configuration::run(player.io, ctx).await {
+                Ok(io) => io,
+                Err(e) => {
+                    ctx.link.left(profile.id);
+                    return Err(e);
+                }
+            };
             Ok(Some((io, profile, connection)))
         }
     }

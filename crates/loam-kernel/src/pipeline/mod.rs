@@ -1,0 +1,51 @@
+//! The kernel's side of the event pipeline: calls into plugins and the
+//! effects on live state. The state machine and the merge rules are in
+//! [`crate::events`]; this module is the [`Driver`] that connects them to
+//! the store, the slots and the edge.
+
+mod apply;
+mod call;
+mod decide;
+mod defaults;
+mod done;
+mod react;
+
+use loam_plugin::EventDef;
+
+use crate::events::Catalog;
+use crate::events::chain::{Applied, Decide, Driver, Raise};
+use crate::events::resolve::{Defaults, Resolution};
+use crate::events::state::{Core, Work};
+use crate::tick::State;
+
+/// The driver of one tick: the kernel state, borrowed.
+pub(crate) struct Kernel<'a> {
+    pub st: &'a mut State,
+    pub catalog: Catalog,
+}
+
+impl Driver for Kernel<'_> {
+    fn catalog(&self) -> &Catalog {
+        &self.catalog
+    }
+
+    fn defaults(&mut self, core: &Core) -> Defaults {
+        defaults::of(core)
+    }
+
+    fn decide(&mut self, def: &EventDef, items: &[&Core]) -> Decide {
+        self.st.decide(def, items)
+    }
+
+    fn apply(&mut self, def: &EventDef, core: &Core, res: &Resolution) -> Applied {
+        self.st.apply_event(def, core, res)
+    }
+
+    fn react(&mut self, def: &EventDef, items: &[(&Core, &Resolution)]) -> Vec<Raise> {
+        self.st.react(def, items)
+    }
+
+    fn done(&mut self, core: Core, work: &Work) {
+        self.st.finish(core, work);
+    }
+}

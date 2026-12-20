@@ -56,6 +56,9 @@ pub struct PluginTable {
     /// The worlds where the plugin runs; an entry can end with `*`. Missing
     /// follows the parent ID.
     pub worlds: Option<Vec<String>>,
+    /// `admin`, `protection`, `gameplay` or `cosmetic`: moves the plugin to another band.
+    /// Missing keeps the band of the manifest.
+    pub band: Option<String>,
 }
 
 /// `permissions.approved`.
@@ -113,6 +116,8 @@ pub struct PluginSettings {
     pub scopes: BTreeMap<String, String>,
     /// The `worlds` list of each plugin ID that has one.
     pub worlds: BTreeMap<String, Vec<String>>,
+    /// The band of each plugin ID that the config moves.
+    pub bands: BTreeMap<String, String>,
 }
 
 /// Time and memory limits for plugin calls, checked.
@@ -149,6 +154,7 @@ pub(crate) fn settings(f: PluginsFile) -> PluginSettings {
     let mut approved = BTreeMap::new();
     let mut scopes = BTreeMap::new();
     let mut worlds = BTreeMap::new();
+    let mut bands = BTreeMap::new();
     for (id, entry) in f.entries {
         match entry {
             PluginEntry::Toggle(on) => {
@@ -160,6 +166,9 @@ pub(crate) fn settings(f: PluginsFile) -> PluginSettings {
                 }
                 if let Some(scope) = t.scope {
                     scopes.insert(id.clone(), scope);
+                }
+                if let Some(band) = t.band {
+                    bands.insert(id.clone(), band);
                 }
                 if let Some(list) = t.worlds {
                     worlds.insert(id.clone(), list);
@@ -174,6 +183,7 @@ pub(crate) fn settings(f: PluginsFile) -> PluginSettings {
         approved,
         scopes,
         worlds,
+        bands,
     }
 }
 

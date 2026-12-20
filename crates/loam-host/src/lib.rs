@@ -13,6 +13,7 @@ mod ctx;
 mod discover;
 mod engine;
 mod error;
+mod events;
 mod factory;
 mod host;
 mod host_api;
@@ -25,5 +26,6 @@ mod plan;
 mod val;
 
 pub use error::BootError;
+pub use events::PipelineSettings;
 pub use host::{Host, LoadReport};
 pub use native::{Idle, NativeContext, NativeFoundation};

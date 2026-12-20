@@ -1,0 +1,29 @@
+package loam:player@0.1.0;
+
+/// The player events of the edge: what it raises and what plugins decide.
+/// The merge rules of the fields are in `wit/loam/player/events.toml`.
+interface events {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Raised after the session check and before login success.
+  record login-request {
+    /// The player's UUID, as text.
+    uuid: string,
+    name: string,
+    client-protocol: s32,
+    /// The host name that the client typed.
+    host: string,
+    port: u16,
+    remote-ip: string,
+    /// Players online or logging in, before this login.
+    online: u32,
+    max: u32,
+  }
+
+  /// Raised when the player enters play.
+  record join-request {
+    player: player-handle,
+    uuid: string,
+    name: string,
+  }
+}

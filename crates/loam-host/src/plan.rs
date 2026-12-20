@@ -65,16 +65,20 @@ pub fn initial_off(
 ///
 /// # Errors
 ///
-/// The first problem of the graph or of two plugins that set the same field.
+/// The first problem of the graph, a component conflict, or bad band and rank settings.
+/// The report holds the event conflicts; the caller decides what to do with it.
 pub fn plan(
     manifests: &[Manifest],
     off: &BTreeMap<PluginId, String>,
-) -> Result<Resolved, BootError> {
+    settings: &PluginSettings,
+    events: &loam_config::EventSettings,
+) -> Result<(Resolved, loam_plugin::Report), BootError> {
     let graph = resolve(manifests, off, &Catalog)?;
     let on: Vec<&Manifest> = manifests
         .iter()
         .filter(|m| graph.enabled.contains(&m.id))
         .collect();
     field_conflicts(&on)?;
-    Ok(graph)
+    let report = crate::events::report(manifests, &graph, settings, events)?;
+    Ok((graph, report))
 }

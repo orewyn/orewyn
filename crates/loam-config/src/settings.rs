@@ -84,6 +84,7 @@ pub struct Config {
     pub worlds: WorldSettings,
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
+    pub events: crate::events::EventSettings,
 }
 
 impl Default for Config {
@@ -193,6 +194,7 @@ impl Config {
             plugin_limits: plugins::limits(&f.plugin_limits)?,
             worlds: worlds::settings(f.worlds)?,
             plugins: plugins::settings(f.plugins),
+            events: crate::events::settings(f.events)?,
         })
     }
 }

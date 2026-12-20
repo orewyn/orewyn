@@ -14,9 +14,11 @@ use loam_guest::columns::{Column, padded_str};
 use loam_guest::extension::exports::loam::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::extension::loam::status::ping::{PingDecision, SampleEntry, Span};
+use loam_guest::extension::loam::status::ping::{SampleEntry, Span};
 use loam_guest::png::gradient_64;
 use loam_guest::state::Single;
+
+loam_guest::ping_decisions!(extension);
 
 static STATE: Single<State> = Single::new();
 
@@ -73,22 +75,20 @@ impl Guest for Example {
 
 impl State {
     fn run(&mut self, input: &TickInput) -> TickOutput {
-        let mut decisions = Vec::new();
         let names = Self::names(input);
-        for _ in &input.pings {
-            decisions.push(match self.id.as_str() {
-                "example:status" => PingDecision {
-                    version_name: Some("Loam 0.0.2 example".to_string()),
-                    ..none()
-                },
-                "example:status/frames" => self.frame(),
-                _ => Self::sample(&names),
-            });
-        }
+        let decided = ping_batch(input, |_| match self.id.as_str() {
+            "example:status" => PingDecision {
+                version_name: Some("Loam 0.0.2 example".to_string()),
+                ..none()
+            },
+            "example:status/frames" => self.frame(),
+            _ => Self::sample(&names),
+        });
         TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),
-            decisions,
+            decided,
+            verdict: None,
         }
     }
 

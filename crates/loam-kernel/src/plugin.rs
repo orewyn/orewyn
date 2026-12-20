@@ -2,8 +2,8 @@
 //! plugin (in `loam-host`) and a native foundation both implement
 //! [`PluginInstance`], so the kernel never knows which it runs.
 
+use crate::events::wire::{ApplyRequest, Batch, BatchDecisions, Reaction, Verdict};
 use loam_contracts::Handle;
-use loam_model::{StatusDecision, StatusRequest};
 use loam_plugin::Scope;
 
 /// The rows of one query, as packed for one plugin.
@@ -96,8 +96,12 @@ pub struct TickInput {
     pub tick: u64,
     /// One entry for each query of the manifest.
     pub queries: Vec<QueryInput>,
-    /// The status requests of this tick, if the plugin subscribes.
-    pub pings: Vec<StatusRequest>,
+    /// The events to decide, one batch for each type. A call with a batch is read-only.
+    pub decide: Vec<Batch>,
+    /// The results of events that the plugin reacts to.
+    pub react: Vec<Reaction>,
+    /// The apply hook of an event that the plugin defines.
+    pub apply: Option<ApplyRequest>,
     /// The world events that the plugin subscribes to, for the worlds it sees.
     pub events: Vec<WorldEvent>,
     /// Bus messages sent in the last tick, sorted by source world, then sequence.
@@ -125,7 +129,7 @@ pub enum Command {
         /// The text.
         message: String,
     },
-    /// An event for the host. 0.0.2 has no event that a plugin may raise.
+    /// An event for the host: one that a plugin defines.
     Raise {
         /// The event ID.
         event: String,
@@ -135,14 +139,18 @@ pub enum Command {
 }
 
 /// What a plugin returns.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct TickOutput {
     /// Write columns, checked against the query's write list.
     pub writes: Vec<WriteColumn>,
     /// The command buffer.
     pub commands: Vec<Command>,
-    /// One decision for each ping of the input, in order.
-    pub decisions: Vec<StatusDecision>,
+    /// The decisions for the batches of the input.
+    pub decided: Vec<BatchDecisions>,
+    /// The answer of the apply hook.
+    pub verdict: Option<Verdict>,
+    /// The call passed the soft deadline.
+    pub overran: bool,
 }
 
 /// Why a call produced no output.

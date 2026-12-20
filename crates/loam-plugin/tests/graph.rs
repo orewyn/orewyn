@@ -5,7 +5,9 @@
 mod common;
 
 use common::{Catalog, id, manifest, no_off};
-use loam_plugin::{GraphError, field_conflicts, resolve};
+use std::collections::BTreeMap;
+
+use loam_plugin::{GraphError, conflict_report, field_conflicts, resolve};
 
 #[test]
 fn a_missing_contract_names_plugin_and_contract() {
@@ -109,20 +111,31 @@ fn disabling_follows_hard_dependents_at_run_time() {
 }
 
 #[test]
-fn two_plugins_that_set_one_field_are_a_conflict_that_names_both() {
+fn two_plugins_that_set_one_field_in_one_band_are_a_conflict_without_rank() {
     let a = manifest("x:a", "[events.\"loam:status/ping\"]\nsets = [\"motd\"]");
     let b = manifest(
         "x:b",
         "[events.\"loam:status/ping\"]\nsets = [\"motd\", \"max\"]",
     );
-    let err = field_conflicts(&[&b, &a]).unwrap_err();
-    let text = err.to_string();
+    let report = conflict_report(&[&b, &a], &BTreeMap::new(), &[]);
+    let text = report.to_string();
+    assert!(!report.errors.is_empty(), "{text}");
     assert!(
         text.contains("x:a") && text.contains("x:b") && text.contains("motd"),
         "{text}"
     );
     let c = manifest("x:c", "[events.\"loam:status/ping\"]\nsets = [\"max\"]");
-    assert!(field_conflicts(&[&a, &c]).is_ok());
+    assert!(
+        conflict_report(&[&a, &c], &BTreeMap::new(), &[])
+            .errors
+            .is_empty()
+    );
+    let rank = [id("x:a"), id("x:b")];
+    assert!(
+        conflict_report(&[&a, &b], &BTreeMap::new(), &rank)
+            .errors
+            .is_empty()
+    );
 }
 
 #[test]

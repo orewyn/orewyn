@@ -71,6 +71,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
         )]),
         scopes: BTreeMap::new(),
         worlds: BTreeMap::new(),
+        bands: BTreeMap::new(),
     };
     let (_link, events) = loam_model::edge_channel(8, 8, Duration::from_millis(100));
     Host::start(
@@ -80,6 +81,10 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
         natives,
         events,
         Duration::from_millis(50),
+        loam_host::PipelineSettings {
+            max_players: 20,
+            events: &loam_config::EventSettings::default(),
+        },
     )
     .expect("host starts")
 }

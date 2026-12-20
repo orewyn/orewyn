@@ -10,6 +10,10 @@ use loam_contracts::Registry;
 use loam_model::{EdgeEvents, WorldSet};
 use loam_plugin::Resolved;
 
+use crate::EventSettings;
+use crate::events::Catalog;
+use crate::events::inspector::Inspector;
+
 use crate::handles::SharedHandles;
 use crate::slot::PluginSlot;
 use crate::store::Store;
@@ -28,6 +32,8 @@ pub struct KernelConfig {
     pub traps_before_disable: u32,
     /// Most plugin copies at world scope, over all worlds.
     pub max_copies: usize,
+    /// The player limit. A login that would pass it is refused at apply.
+    pub max_players: u32,
 }
 
 impl Default for KernelConfig {
@@ -37,6 +43,7 @@ impl Default for KernelConfig {
             status_batch: 256,
             traps_before_disable: 3,
             max_copies: 256,
+            max_players: 20,
         }
     }
 }
@@ -46,6 +53,7 @@ impl Default for KernelConfig {
 pub struct KernelStats {
     ticks: AtomicU64,
     disabled: Mutex<Vec<(String, String)>>,
+    inspector: Mutex<Option<Arc<Inspector>>>,
 }
 
 impl KernelStats {
@@ -57,6 +65,18 @@ impl KernelStats {
         if let Ok(mut d) = self.disabled.lock() {
             d.push((plugin, why));
         }
+    }
+
+    pub(crate) fn set_inspector(&self, i: Arc<Inspector>) {
+        if let Ok(mut slot) = self.inspector.lock() {
+            *slot = Some(i);
+        }
+    }
+
+    /// The event inspector.
+    #[must_use]
+    pub fn inspector(&self) -> Option<Arc<Inspector>> {
+        self.inspector.lock().ok().and_then(|i| i.clone())
     }
 
     /// Ticks run so far.
@@ -92,6 +112,8 @@ pub struct KernelParts {
     pub world_set: WorldSet,
     /// Settings.
     pub config: KernelConfig,
+    /// The event pipeline.
+    pub events_settings: EventSettings,
 }
 
 /// A running kernel.
@@ -113,7 +135,32 @@ impl Kernel {
             .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
         let stop = Arc::new(AtomicBool::new(false));
         let stats = Arc::new(KernelStats::default());
+        let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
+        stats.set_inspector(Arc::clone(&inspector));
+        let catalog = Catalog::build(
+            parts
+                .slots
+                .iter()
+                .map(|s| &s.manifest)
+                .chain(parts.world_plugins.iter().map(|w| &w.manifest)),
+        );
+        let rank = parts
+            .events_settings
+            .rank
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
+            .collect();
         let mut st = State {
+            catalog,
+            inspector,
+            next_event: 0,
+            deferred: Vec::new(),
+            reserved: std::collections::BTreeSet::new(),
+            pending_joins: Vec::new(),
+            rank,
+            bands: parts.events_settings.bands.clone(),
+            max_child_depth: parts.events_settings.max_child_depth,
             store: Store::new(),
             handles: parts.handles,
             events: parts.events,

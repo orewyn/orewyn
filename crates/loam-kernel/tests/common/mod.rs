@@ -6,6 +6,10 @@
     reason = "each test file uses some helpers"
 )]
 
+mod ping;
+#[allow(unused_imports, reason = "each test file uses some helpers")]
+pub use ping::decided;
+
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
@@ -14,8 +18,8 @@ use std::time::Duration;
 
 use loam_contracts::{Handle, HandleCheck, Registry};
 use loam_kernel::{
-    Kernel, KernelConfig, KernelParts, PluginFault, PluginInstance, PluginSlot, SharedHandles,
-    TickInput, TickOutput, WorldLimits, WorldPlugin, Worlds,
+    EventSettings, Kernel, KernelConfig, KernelParts, PluginFault, PluginInstance, PluginSlot,
+    SharedHandles, TickInput, TickOutput, WorldLimits, WorldPlugin, Worlds,
 };
 use loam_model::{
     ConnectionInfo, EdgeLink, PlayerProfile, StatusDecision, StatusRequest, StatusView, Text,
@@ -128,7 +132,9 @@ pub fn start_in(
             status_batch: 16,
             traps_before_disable,
             max_copies: 256,
+            max_players: 20,
         },
+        events_settings: EventSettings::default(),
     })
     .unwrap();
     Running {

@@ -7,7 +7,7 @@ mod common;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use common::{join, manifest, motd, ping, plugin, plugin_with_traps, start, until};
+use common::{decided, join, manifest, motd, ping, plugin, plugin_with_traps, start, until};
 use loam_kernel::{PluginFault, TickOutput, WriteColumn};
 
 #[tokio::test]
@@ -18,7 +18,7 @@ async fn decisions_apply_per_ping_and_undeclared_fields_are_ignored() {
             let mut decision = motd("from a");
             decision.max = Some(1); // not declared: ignored
             Ok(TickOutput {
-                decisions: input.pings.iter().map(|_| decision.clone()).collect(),
+                decided: decided(input, |_| decision.clone()),
                 ..TickOutput::default()
             })
         },
@@ -51,14 +51,10 @@ async fn a_writer_defines_a_component_and_a_reader_sees_it() {
     let (b, _) = plugin(manifest("b:reader", reader), |input| {
         let n = input.queries[0].rows;
         Ok(TickOutput {
-            decisions: input
-                .pings
-                .iter()
-                .map(|_| loam_model::StatusDecision {
-                    online: Some(n),
-                    ..Default::default()
-                })
-                .collect(),
+            decided: decided(input, |_| loam_model::StatusDecision {
+                online: Some(n),
+                ..Default::default()
+            }),
             ..TickOutput::default()
         })
     });
@@ -93,7 +89,7 @@ async fn a_write_outside_the_query_is_refused() {
         };
         Ok(TickOutput {
             writes: vec![write("a:other")],
-            decisions: input.pings.iter().map(|_| motd("x")).collect(),
+            decided: decided(input, |_| motd("x")),
             ..TickOutput::default()
         })
     });
@@ -101,14 +97,10 @@ async fn a_write_outside_the_query_is_refused() {
         "[queries.q]\nread = [\"a:other\"]\n[events.\"loam:status/ping\"]\nsets = [\"online\"]\n";
     let (b, _) = plugin(manifest("b:r", reader), |input| {
         Ok(TickOutput {
-            decisions: input
-                .pings
-                .iter()
-                .map(|_| loam_model::StatusDecision {
-                    online: Some(input.queries[0].rows),
-                    ..Default::default()
-                })
-                .collect(),
+            decided: decided(input, |_| loam_model::StatusDecision {
+                online: Some(input.queries[0].rows),
+                ..Default::default()
+            }),
             ..TickOutput::default()
         })
     });
@@ -174,15 +166,11 @@ fn decide(
     set: impl Fn(&mut loam_model::StatusDecision),
 ) -> TickOutput {
     TickOutput {
-        decisions: input
-            .pings
-            .iter()
-            .map(|_| {
-                let mut d = loam_model::StatusDecision::default();
-                set(&mut d);
-                d
-            })
-            .collect(),
+        decided: decided(input, |_| {
+            let mut d = loam_model::StatusDecision::default();
+            set(&mut d);
+            d
+        }),
         ..TickOutput::default()
     }
 }

@@ -13,6 +13,7 @@ use loam_plugin::{Manifest, PluginId};
 use crate::discover::discover;
 use crate::engine::HostEngine;
 use crate::error::BootError;
+use crate::events::PipelineSettings;
 use crate::load::{Origin, Sources, load};
 use crate::native::NativeFoundation;
 use crate::placement;
@@ -52,11 +53,19 @@ impl Host {
         natives: Vec<Box<dyn NativeFoundation>>,
         events: EdgeEvents,
         tick: std::time::Duration,
+        pipeline: PipelineSettings<'_>,
     ) -> Result<Self, BootError> {
         let packages = discover(&settings.dir)?;
         let (manifests, origins, native_map) = collect(&packages, natives)?;
         let off = initial_off(&manifests, settings)?;
-        let graph = plan(&manifests, &off)?;
+        let (graph, conflicts) = plan(&manifests, &off, settings, pipeline.events)?;
+        for w in &conflicts.warnings {
+            tracing::warn!("{w}");
+        }
+        if !conflicts.errors.is_empty() {
+            tracing::error!("{conflicts}");
+            return Err(BootError::Conflicts(conflicts));
+        }
         let placements = placement::decide(&manifests, &graph.enabled, settings, world_set)?;
         let world_scoped = placements
             .values()
@@ -100,7 +109,9 @@ impl Host {
                 status_batch: 256,
                 traps_before_disable: limits.traps_before_disable,
                 max_copies: limits.max_copies as usize,
+                max_players: pipeline.max_players,
             },
+            events_settings: crate::events::kernel_settings(settings, pipeline.events)?,
         })
         .map_err(|e| BootError::Kernel(e.to_string()))?;
         Ok(Self {
@@ -109,6 +120,23 @@ impl Host {
             report,
             _engine: engine,
         })
+    }
+
+    /// Finds the plugins and runs every check of the start except loading
+    /// them: the dependency graph and the conflict report. Binds nothing.
+    ///
+    /// # Errors
+    ///
+    /// A problem that would stop the start, other than an event conflict.
+    pub fn check_plugins(
+        settings: &PluginSettings,
+        events: &loam_config::EventSettings,
+        natives: Vec<Box<dyn NativeFoundation>>,
+    ) -> Result<loam_plugin::Report, BootError> {
+        let packages = discover(&settings.dir)?;
+        let (manifests, _, _) = collect(&packages, natives)?;
+        let off = initial_off(&manifests, settings)?;
+        plan(&manifests, &off, settings, events).map(|(_, report)| report)
     }
 
     /// What loaded and what did not.

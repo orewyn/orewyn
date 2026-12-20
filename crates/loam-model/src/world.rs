@@ -19,6 +19,13 @@ pub enum PlayerCommand {
     Respawn(WorldInfo),
     /// A system message (not chat).
     Message(Text),
+    /// The tab list header and footer, as the join event resolved them.
+    TabList {
+        /// Above the player list.
+        header: Text,
+        /// Below the player list.
+        footer: Text,
+    },
 }
 
 /// The worlds that an instance starts with.

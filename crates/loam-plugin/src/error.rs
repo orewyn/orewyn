@@ -96,18 +96,6 @@ pub enum GraphError {
         /// The contract.
         contract: String,
     },
-    /// Two plugins set the same field of an event.
-    #[error("{first} and {second} both set `{field}` of {event}; disable one of them")]
-    FieldConflict {
-        /// The event.
-        event: String,
-        /// The field.
-        field: String,
-        /// One plugin.
-        first: PluginId,
-        /// The other.
-        second: PluginId,
-    },
     /// Two plugins define the same component.
     #[error("{first} and {second} both define the component {component}; disable one of them")]
     ComponentConflict {

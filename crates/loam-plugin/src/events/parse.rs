@@ -129,6 +129,7 @@ fn build_field(event: &str, name: &str, f: RawField) -> Result<FieldDef, String>
             FieldType::String,
             FieldType::Int,
             FieldType::Bytes,
+            FieldType::Player,
         ],
         MergeRule::SetOps => &[FieldType::Entries],
         MergeRule::Pipeline => &[FieldType::Text],

@@ -1,0 +1,95 @@
+//! The event settings of the config, checked against the plugins, and the
+//! conflict report ([ADR 0046](../../docs/adr/0046-the-global-rank-list.md)).
+
+use std::collections::BTreeMap;
+
+use loam_config::{EventSettings, PluginSettings};
+use loam_kernel::EventSettings as KernelEvents;
+use loam_kernel::events::inspector::InspectorSettings;
+use loam_plugin::{Band, Manifest, PluginId, Report, Resolved, conflict_report};
+
+use crate::error::BootError;
+
+/// What the pipeline needs from the config.
+#[derive(Debug, Clone, Copy)]
+pub struct PipelineSettings<'a> {
+    /// The player limit, which a login is checked against at apply.
+    pub max_players: u32,
+    /// The `[events]` table.
+    pub events: &'a EventSettings,
+}
+
+/// The bands that the config sets and the rank list, as plugin IDs.
+///
+/// # Errors
+///
+/// A key that is not a plugin ID, or a band that does not exist.
+pub fn bands_and_rank(
+    settings: &PluginSettings,
+    events: &EventSettings,
+) -> Result<(BTreeMap<PluginId, Band>, Vec<PluginId>), BootError> {
+    let bad = |reason: String| {
+        BootError::Config(loam_plugin::ManifestError::Invalid {
+            plugin: "config".to_owned(),
+            reason,
+        })
+    };
+    let mut bands = BTreeMap::new();
+    for (id, text) in &settings.bands {
+        let pid: PluginId = id.parse().map_err(BootError::Config)?;
+        let parsed: Band = text
+            .parse()
+            .map_err(|e: String| bad(format!("[plugins.\"{id}\"] band: {e}")))?;
+        bands.insert(pid, parsed);
+    }
+    let rank = events
+        .rank
+        .iter()
+        .map(|id| {
+            id.parse::<PluginId>()
+                .map_err(|_| bad(format!("events.rank: `{id}` is not a plugin ID")))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok((bands, rank))
+}
+
+/// The report for the plugins that will run.
+///
+/// # Errors
+///
+/// Bad band or rank settings.
+pub fn report(
+    manifests: &[Manifest],
+    graph: &Resolved,
+    settings: &PluginSettings,
+    events: &EventSettings,
+) -> Result<Report, BootError> {
+    let (bands, rank) = bands_and_rank(settings, events)?;
+    let on: Vec<&Manifest> = manifests
+        .iter()
+        .filter(|m| graph.enabled.contains(&m.id))
+        .collect();
+    Ok(conflict_report(&on, &bands, &rank))
+}
+
+/// The kernel's event settings.
+///
+/// # Errors
+///
+/// Bad band or rank settings.
+pub fn kernel_settings(
+    settings: &PluginSettings,
+    events: &EventSettings,
+) -> Result<KernelEvents, BootError> {
+    let (bands, rank) = bands_and_rank(settings, events)?;
+    Ok(KernelEvents {
+        max_child_depth: events.max_child_depth,
+        rank,
+        bands,
+        inspector: InspectorSettings {
+            enabled: events.inspector_enabled,
+            path: events.inspector_path.clone(),
+            max_mib: events.inspector_max_mib,
+        },
+    })
+}

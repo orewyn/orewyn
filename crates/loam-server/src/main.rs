@@ -19,20 +19,58 @@ async fn main() -> anyhow::Result<()> {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .init();
-    let config = load_config(config_path()?)?;
+    let args = parse_args()?;
+    let config = load_config(args.config)?;
+    if args.check_plugins {
+        return check_plugins(&config);
+    }
     let instance = Instance::start(&config).await?;
     wait_for_signal().await?;
     instance.shutdown().await;
     Ok(())
 }
 
-/// The `--config` argument, if given.
-fn config_path() -> anyhow::Result<Option<PathBuf>> {
+struct Args {
+    config: Option<PathBuf>,
+    check_plugins: bool,
+}
+
+/// `--config <file>` and `--check-plugins`.
+fn parse_args() -> anyhow::Result<Args> {
     let mut args = std::env::args().skip(1);
-    match (args.next().as_deref(), args.next(), args.next()) {
-        (None, _, _) => Ok(None),
-        (Some("--config"), Some(path), None) => Ok(Some(PathBuf::from(path))),
-        _ => bail!("usage: loam-server [--config <file>]"),
+    let mut out = Args {
+        config: None,
+        check_plugins: false,
+    };
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "--config" => {
+                out.config = Some(PathBuf::from(args.next().context("--config needs a file")?));
+            }
+            "--check-plugins" => out.check_plugins = true,
+            _ => bail!("usage: loam-server [--config <file>] [--check-plugins]"),
+        }
+    }
+    Ok(out)
+}
+
+/// Prints the conflict report and exits with status 0 when there are no
+/// errors. Binds no port.
+#[allow(
+    clippy::print_stdout,
+    reason = "the report is the output of this command"
+)]
+fn check_plugins(config: &Config) -> anyhow::Result<()> {
+    let report = Instance::check_plugins(config, Vec::new())?;
+    if report.errors.is_empty() && report.warnings.is_empty() {
+        println!("the plugins start without conflicts");
+    } else {
+        print!("{report}");
+    }
+    if report.errors.is_empty() {
+        Ok(())
+    } else {
+        std::process::exit(1)
     }
 }
 

@@ -19,7 +19,7 @@ use loam_guest::world_plugin::host::players::message as message;
 use loam_guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
 use loam_guest::world_plugin::host::worlds::{manage, read};
 use loam_guest::world_plugin::loam::plugin::types::{Command, LogLine, WriteColumn};
-use loam_guest::world_plugin::loam::status::ping::{PingDecision, SampleEntry};
+use loam_guest::world_plugin::loam::status::ping::SampleEntry;
 
 const ENTERED: &str = "loam:world/player-entered";
 const LEFT: &str = "loam:world/player-left";
@@ -101,6 +101,8 @@ fn tell(player: PlayerHandle, text: &str) {
     }
 }
 
+loam_guest::ping_decisions!(world_plugin);
+
 fn nothing() -> PingDecision {
     PingDecision {
         motd: None,
@@ -118,7 +120,8 @@ impl State {
         let mut out = TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),
-            decisions: Vec::new(),
+            decided: Vec::new(),
+            verdict: None,
         };
         let id = self.id.clone();
         match id.as_str() {
@@ -230,14 +233,10 @@ impl State {
                 uuid: "00000000-0000-0000-0000-000000000000".to_string(),
             })
             .collect();
-        out.decisions = input
-            .pings
-            .iter()
-            .map(|_| PingDecision {
-                sample: Some(sample.clone()),
-                ..nothing()
-            })
-            .collect();
+        out.decided = ping_batch(input, |_| PingDecision {
+            sample: Some(sample.clone()),
+            ..nothing()
+        });
     }
 
     /// On a join, sends a bus message to the copy in every other world. A

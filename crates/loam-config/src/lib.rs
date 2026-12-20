@@ -3,6 +3,7 @@
 #![deny(missing_docs)]
 
 mod create;
+mod events;
 mod file;
 mod keys;
 mod plugins;
@@ -10,6 +11,7 @@ mod settings;
 mod worlds;
 
 pub use create::default_file_text;
+pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;
 pub use keys::{KEYS, Key, default_of};
 pub use plugins::{

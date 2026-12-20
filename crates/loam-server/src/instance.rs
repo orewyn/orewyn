@@ -13,7 +13,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use loam_host::{Host, LoadReport, NativeFoundation};
+use loam_host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
 use crate::{favicon, vanilla};
 
@@ -82,6 +82,10 @@ impl Instance {
             natives,
             events,
             TICK,
+            PipelineSettings {
+                max_players: config.max_players,
+                events: &config.events,
+            },
         )?;
         for (plugin, why) in &host.report().disabled {
             tracing::info!(%plugin, "plugin is off: {why}");
@@ -125,6 +129,19 @@ impl Instance {
             accept,
             host,
         })
+    }
+
+    /// Runs the checks of the start that need no port: the dependency graph
+    /// and the conflict report. The report lists every conflict at once.
+    ///
+    /// # Errors
+    ///
+    /// A problem that would stop the start, other than an event conflict.
+    pub fn check_plugins(
+        config: &Config,
+        natives: Vec<Box<dyn NativeFoundation>>,
+    ) -> Result<loam_plugin::Report, loam_host::BootError> {
+        Host::check_plugins(&config.plugins, &config.events, natives)
     }
 
     /// What loaded and what did not.

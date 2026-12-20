@@ -1,8 +1,9 @@
-package loam:plugin@0.3.0;
+package loam:plugin@0.4.0;
 
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
-  use loam:status/ping@0.2.0.{ping-request, ping-decision};
+  use loam:status/ping@0.3.0.{ping-request, span, sample-entry};
+  use loam:player/events@0.1.0.{login-request, join-request};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -74,21 +75,139 @@ interface types {
     payload: list<u8>,
   }
 
+  /// The value of a field.
+  variant value {
+    text(list<span>),
+    str(string),
+    int(s64),
+    bytes(list<u8>),
+    entry(sample-entry),
+    player(player-handle),
+    flag,
+  }
+
+  record clamp-range {
+    low: f64,
+    high: f64,
+  }
+
+  /// A change of a number: add, multiply, or limit to a range.
+  variant modifier {
+    plus(f64),
+    times(f64),
+    clamp(clamp-range),
+  }
+
+  /// One step of a text pipeline.
+  variant step {
+    prefix(list<span>),
+    suffix(list<span>),
+    color(string),
+    replace(list<span>),
+  }
+
+  /// A decision. Which kinds a field accepts is in the sidecar file of its
+  /// event; the host drops a decision that its field does not accept.
+  variant op {
+    allow,
+    cancel,
+    override(value),
+    set(value),
+    modify(modifier),
+    add(value),
+    remove(value),
+    transform(step),
+  }
+
+  record decision {
+    field: string,
+    op: op,
+  }
+
+  /// What an event is about.
+  variant body {
+    ping(ping-request),
+    login(login-request),
+    join(join-request),
+    /// The payload of an event that a plugin defines.
+    custom(list<u8>),
+  }
+
+  record event-item {
+    id: u64,
+    /// The world of the event; empty when it has none.
+    world-name: string,
+    body: body,
+  }
+
+  /// All events of one type in this tick, in the order they were raised.
+  record batch {
+    event: string,
+    items: list<event-item>,
+  }
+
+  /// The resolved values of one field. A collection has many; a Value
+  /// field has one; a field that no decision touched has none.
+  record field-result {
+    field: string,
+    values: list<value>,
+  }
+
+  /// The result of an event that was not cancelled, for plugins that react.
+  record reaction {
+    event: string,
+    id: u64,
+    world-name: string,
+    body: body,
+    fields: list<field-result>,
+  }
+
+  /// The defining plugin applies its own event: it gets the resolved
+  /// result and live reads (the queries), and returns a command buffer.
+  record apply-request {
+    event: string,
+    id: u64,
+    world-name: string,
+    payload: list<u8>,
+    fields: list<field-result>,
+  }
+
+  record item-decisions {
+    decisions: list<decision>,
+  }
+
+  /// One entry for each item of the batch, in order.
+  record batch-decisions {
+    event: string,
+    items: list<item-decisions>,
+  }
+
+  /// The answer of an apply hook. A failed check names itself; the host
+  /// drops the decisions that won and tries the next ones.
+  record verdict {
+    failed-check: option<string>,
+  }
+
+  /// One call is one phase: decide (`decide` is not empty), apply
+  /// (`apply` is set) or react and systems (the rest).
   record tick-input {
     tick: u64,
     queries: list<query-result>,
-    pings: list<ping-request>,
+    decide: list<batch>,
+    react: list<reaction>,
+    apply: option<apply-request>,
     /// The world events of the worlds the copy sees, in order.
     events: list<world-event>,
     /// Bus messages sent in the last tick, sorted by source world, then sequence.
     messages: list<message>,
   }
 
-  /// `decisions` holds one decision for each ping of the input, in order.
+  /// In a decide call only `decided` counts: the host drops writes and commands.
   record tick-output {
     writes: list<write-column>,
     commands: list<command>,
-    decisions: list<ping-decision>,
+    decided: list<batch-decisions>,
+    verdict: option<verdict>,
   }
 
   /// What the plugin's code uses. The host refuses the plugin when the

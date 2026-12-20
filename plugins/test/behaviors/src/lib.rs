@@ -15,9 +15,11 @@ use loam_guest::logging_extension::exports::loam::plugin::entry::{
 };
 use loam_guest::logging_extension::host::log::log as host_log;
 use loam_guest::logging_extension::loam::plugin::types::{Command, LogLine, WriteColumn};
-use loam_guest::logging_extension::loam::status::ping::{PingDecision, SampleEntry, Span};
+use loam_guest::logging_extension::loam::status::ping::{SampleEntry, Span};
 use loam_guest::png::gradient_64;
 use loam_guest::state::Single;
+
+loam_guest::ping_decisions!(logging_extension);
 
 static STATE: Single<State> = Single::new();
 
@@ -98,25 +100,26 @@ impl State {
         let mut out = TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),
-            decisions: Vec::new(),
+            decided: Vec::new(),
+            verdict: None,
         };
         let id = self.id.clone();
         match id.as_str() {
             "test:frames" => {
-                for _ in &input.pings {
+                out.decided = ping_batch(input, |_| {
                     let n = self.frame % 3;
                     self.frame += 1;
-                    out.decisions.push(motd(&format!("frame {n}")));
-                }
+                    motd(&format!("frame {n}"))
+                });
             }
-            "test:hang" if !input.pings.is_empty() => loop {
+            "test:hang" if !ping_requests(input).is_empty() => loop {
                 core::hint::spin_loop();
             },
             "test:slow" => {
                 spin(4_000_000);
-                out.decisions = input.pings.iter().map(|_| motd("slow but done")).collect();
+                out.decided = ping_batch(input, |_| motd("slow but done"));
             }
-            "test:memory" if !input.pings.is_empty() => {
+            "test:memory" if !ping_requests(input).is_empty() => {
                 let mut hog: Vec<Vec<u8>> = Vec::new();
                 loop {
                     hog.push(vec![1u8; 8 << 20]);
@@ -124,25 +127,25 @@ impl State {
                 }
             }
             "test:flaky" => {
-                for p in &input.pings {
+                out.decided = ping_batch(input, |p| {
                     if p.client_protocol == 5 {
                         core::arch::wasm32::unreachable();
                     }
-                    out.decisions.push(motd("flaky is fine"));
-                }
+                    motd("flaky is fine")
+                });
             }
             "test:logger" => {
-                if !input.pings.is_empty() {
+                if !ping_requests(input).is_empty() {
                     let _ = host_log::write(2, "hello from the logger plugin");
                 }
-                out.decisions = input.pings.iter().map(|_| motd("logged")).collect();
+                out.decided = ping_batch(input, |_| motd("logged"));
             }
             "test:sample" => self.sample(input, &mut out),
             "test:shared/a" => self.greet(input, &mut out),
             "test:shared/b" | "test:shared/b-undeclared" => self.shared_b(input, &mut out),
             other => {
                 if let Some(field) = other.strip_prefix("test:fields/") {
-                    out.decisions = input.pings.iter().map(|_| field_decision(field)).collect();
+                    out.decided = ping_batch(input, |_| field_decision(field));
                 }
             }
         }
@@ -163,14 +166,10 @@ impl State {
                 uuid: "00000000-0000-0000-0000-000000000000".to_string(),
             })
             .collect();
-        out.decisions = input
-            .pings
-            .iter()
-            .map(|_| PingDecision {
-                sample: Some(entries.clone()),
-                ..nothing()
-            })
-            .collect();
+        out.decided = ping_batch(input, |_| PingDecision {
+            sample: Some(entries.clone()),
+            ..nothing()
+        });
     }
 
     fn profile_names(&mut self, input: &TickInput) -> Vec<String> {
@@ -226,7 +225,7 @@ impl State {
             greetings.join(" / ")
         };
         let _ = handles(&[]);
-        out.decisions = input.pings.iter().map(|_| motd(&line)).collect();
+        out.decided = ping_batch(input, |_| motd(&line));
     }
 }
 

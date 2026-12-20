@@ -4,6 +4,7 @@
 mod online;
 
 use loam_auth::session::Profile;
+use loam_model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile};
 use loam_net::Admission;
 use loam_protocol::generated::handshake::serverbound::Intention;
 use loam_protocol::generated::login::Serverbound;
@@ -19,7 +20,7 @@ use serde_json::Value;
 use crate::context::{Auth, EdgeContext};
 use crate::error::EdgeError;
 use crate::io::Io;
-use crate::text::{plain, translate};
+use crate::text::{component, plain, translate};
 
 /// Flag of `login_finished`: turn on compression.
 const OPTION_COMPRESSION: i8 = 2;
@@ -36,6 +37,7 @@ pub(crate) struct LoggedIn {
 pub(crate) async fn run(
     mut io: Io<marker::Login>,
     hello: &Intention,
+    connection: ConnectionInfo,
     admission: Admission,
     ctx: &EdgeContext,
 ) -> Result<LoggedIn, EdgeError> {
@@ -58,7 +60,26 @@ pub(crate) async fn run(
         },
         Auth::Online(service) => online::run(&mut io, name, service, ctx).await?,
     };
-    finish(io, profile, ctx).await
+    // The login event: plugins can refuse the player, and the kernel checks
+    // the player limit. After the answer the player counts as logging in;
+    // the edge ends that if the login does not reach play.
+    let request = LoginRequest {
+        profile: PlayerProfile {
+            uuid: profile.id,
+            name: profile.name.clone(),
+        },
+        connection,
+    };
+    if let LoginDecision::Refuse(reason) = ctx.link.login(request).await {
+        tracing::info!(name = %profile.name, "login refused: {}", reason.to_plain());
+        return Err(disconnect(&mut io, component(&reason)).await);
+    }
+    let id = profile.id;
+    let result = finish(io, profile, ctx).await;
+    if result.is_err() {
+        ctx.link.left(id);
+    }
+    result
 }
 
 /// Why the client may not log in, checked before hello as vanilla does.

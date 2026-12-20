@@ -38,6 +38,9 @@ pub enum BootError {
     /// The dependency graph has a problem.
     #[error("{0}")]
     Graph(#[from] GraphError),
+    /// Plugins could fight over an event field.
+    #[error("{0}plugins conflict; the conflict report above lists every one")]
+    Conflicts(loam_plugin::Report),
     /// The scope or the worlds of a plugin are not allowed.
     #[error("{0}")]
     Scope(String),

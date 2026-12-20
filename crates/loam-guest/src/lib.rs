@@ -10,9 +10,12 @@
 #![no_std]
 
 extern crate alloc;
+#[doc(hidden)]
+pub extern crate alloc as __alloc;
 
 pub mod columns;
 mod generated;
+pub mod ping;
 pub mod png;
 #[cfg(all(feature = "runtime", target_arch = "wasm32"))]
 mod runtime;

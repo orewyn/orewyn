@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::events::EventsFile;
 use crate::plugins::{LimitsFile, PluginsFile};
 use crate::worlds::WorldsFile;
 
@@ -52,6 +53,8 @@ pub struct ConfigFile {
     pub plugins: PluginsFile,
     /// Time and memory limits for plugin calls.
     pub plugin_limits: LimitsFile,
+    /// The event pipeline and the inspector.
+    pub events: EventsFile,
 }
 
 impl Default for ConfigFile {
@@ -77,6 +80,7 @@ impl Default for ConfigFile {
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),
+            events: EventsFile::default(),
         }
     }
 }

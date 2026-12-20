@@ -60,6 +60,10 @@ pub fn build(
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
                 let (worlds, c, fname) = (Arc::clone(worlds), contract.to_owned(), f.clone());
                 def.func_new(&f, move |cx, _, p, r| {
+                    if cx.data().deciding && !host_api::read_only(&c, &fname) {
+                        r[0] = result_val(Err(read_only_error(&c, &fname)));
+                        return Ok(());
+                    }
                     let args = p
                         .iter()
                         .map(to_value)
@@ -73,8 +77,13 @@ pub fn build(
                 })
             } else {
                 let (reg, c, fname) = (Arc::clone(registry), contract.to_owned(), f.clone());
-                def.func_new(&f, move |_, _, p, r| {
-                    r[0] = result_val(call(&reg, &c, &fname, p));
+                def.func_new(&f, move |cx, _, p, r| {
+                    let deciding = cx.data().deciding;
+                    r[0] = result_val(if deciding && !is_read_only(&c, &fname) {
+                        Err(read_only_error(&c, &fname))
+                    } else {
+                        call(&reg, &c, &fname, p)
+                    });
                     Ok(())
                 })
             };
@@ -82,6 +91,18 @@ pub fn build(
         }
     }
     Ok(linker)
+}
+
+fn is_read_only(contract: &str, function: &str) -> bool {
+    loam_plugin::read_only_calls()
+        .iter()
+        .any(|(c, f)| c == contract && f == function)
+}
+
+fn read_only_error(contract: &str, function: &str) -> ContractError {
+    ContractError::Failed(format!(
+        "{contract}.{function} is not read-only; a decide handler cannot call it"
+    ))
 }
 
 fn allow(manifest: &Manifest, contract: &str, version: &str, import: &str) -> Result<(), String> {

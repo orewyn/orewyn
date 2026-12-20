@@ -76,6 +76,7 @@ fn run(dir: &std::path::Path, n: usize) {
         )]),
         scopes: BTreeMap::from([(ID.to_owned(), "world".to_owned())]),
         worlds: BTreeMap::from([(ID.to_owned(), vec!["bench:*".to_owned()])]),
+        bands: BTreeMap::new(),
     };
     let (_link, events) = loam_model::edge_channel(8, 8, Duration::from_millis(100));
     let before = rss_kib();
@@ -87,6 +88,10 @@ fn run(dir: &std::path::Path, n: usize) {
         Vec::new(),
         events,
         Duration::from_millis(50),
+        loam_host::PipelineSettings {
+            max_players: 20,
+            events: &loam_config::EventSettings::default(),
+        },
     )
     .expect("host starts");
     let took = started.elapsed();

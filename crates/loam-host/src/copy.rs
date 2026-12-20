@@ -58,6 +58,7 @@ impl Copy {
                     .trap_on_grow_failure(true)
                     .build(),
                 overrun: false,
+                deciding: false,
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
                     world: (!context.world.is_empty()).then(|| context.world.clone()),
@@ -141,6 +142,7 @@ impl Copy {
     /// A trap (the caller renews the copy) or the plugin's own error.
     pub fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
         arm(&mut self.store, self.shared.limits);
+        self.store.data_mut().deciding = !input.decide.is_empty();
         let wit = input_to_wit(input);
         let out = self
             .entry
@@ -148,7 +150,10 @@ impl Copy {
             .call_tick(&mut self.store, &wit)
             .map_err(|e| PluginFault::Trap(format!("{e:#}")))?
             .map_err(PluginFault::Failed)?;
-        Ok(output_from_wit(out))
+        let mut out = output_from_wit(out);
+        out.overran = self.store.data().overrun;
+        self.store.data_mut().deciding = false;
+        Ok(out)
     }
 
     /// Calls a function that the plugin exports as part of a contract.

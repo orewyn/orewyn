@@ -9,8 +9,10 @@ use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
+use crate::login::{LoginDecision, LoginRequest};
 use crate::profile::{ConnectionInfo, PlayerProfile};
 use crate::status::{StatusDecision, StatusRequest};
+use crate::text::Text;
 use crate::world::PlayerCommand;
 
 /// Commands the kernel may queue for one player before it drops the newest.
@@ -44,11 +46,21 @@ pub struct StatusEvent {
     pub reply: oneshot::Sender<StatusDecision>,
 }
 
+/// One login waiting for plugin decisions.
+#[derive(Debug)]
+pub struct LoginEvent {
+    /// The event input.
+    pub request: LoginRequest,
+    /// Where the answer goes. The edge may have stopped waiting.
+    pub reply: oneshot::Sender<LoginDecision>,
+}
+
 /// The edge's end of the channels.
 #[derive(Debug, Clone)]
 pub struct EdgeLink {
     presence: SyncSender<EdgeEvent>,
     status: SyncSender<StatusEvent>,
+    login: SyncSender<LoginEvent>,
     status_wait: Duration,
 }
 
@@ -57,6 +69,7 @@ pub struct EdgeLink {
 pub struct EdgeEvents {
     presence: Receiver<EdgeEvent>,
     status: Receiver<StatusEvent>,
+    login: Receiver<LoginEvent>,
 }
 
 /// Makes both ends. `status_wait` is how long the edge waits for decisions.
@@ -68,15 +81,18 @@ pub fn edge_channel(
 ) -> (EdgeLink, EdgeEvents) {
     let (presence_tx, presence_rx) = sync_channel(presence_capacity);
     let (status_tx, status_rx) = sync_channel(status_capacity);
+    let (login_tx, login_rx) = sync_channel(status_capacity);
     (
         EdgeLink {
             presence: presence_tx,
             status: status_tx,
+            login: login_tx,
             status_wait,
         },
         EdgeEvents {
             presence: presence_rx,
             status: status_rx,
+            login: login_rx,
         },
     )
 }
@@ -129,7 +145,36 @@ impl EdgeLink {
     }
 }
 
+impl EdgeLink {
+    /// Raises the login event and waits for the answer. A full queue, a
+    /// kernel that is gone or a wait that ends refuses the login: a login
+    /// that no plugin could check does not go through.
+    pub async fn login(&self, request: LoginRequest) -> LoginDecision {
+        let busy = || LoginDecision::Refuse(Text::plain("The server is busy. Try again."));
+        let (reply, answer) = oneshot::channel();
+        match self.login.try_send(LoginEvent { request, reply }) {
+            Ok(()) => {}
+            Err(TrySendError::Full(_)) => {
+                tracing::warn!("the login queue is full; refusing a login");
+                return busy();
+            }
+            Err(TrySendError::Disconnected(_)) => return busy(),
+        }
+        // A login waits longer than a status ping: the check may be slow and fails closed.
+        match tokio::time::timeout(self.status_wait, answer).await {
+            Ok(Ok(decision)) => decision,
+            Ok(Err(_)) | Err(_) => busy(),
+        }
+    }
+}
+
 impl EdgeEvents {
+    /// Up to `max` login events queued since the last call, in order.
+    #[must_use]
+    pub fn drain_login(&self, max: usize) -> Vec<LoginEvent> {
+        drain(&self.login, max)
+    }
+
     /// Every player event queued since the last call, in order.
     #[must_use]
     pub fn drain_presence(&self) -> Vec<EdgeEvent> {

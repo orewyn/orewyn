@@ -74,7 +74,8 @@ impl Guest for Lobby {
         Ok(TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),
-            decisions: Vec::new(),
+            decided: Vec::new(),
+            verdict: None,
         })
     }
 }

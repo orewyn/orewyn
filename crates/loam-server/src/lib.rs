@@ -9,3 +9,4 @@ mod instance;
 mod vanilla;
 
 pub use instance::Instance;
+pub use loam_plugin::Report;

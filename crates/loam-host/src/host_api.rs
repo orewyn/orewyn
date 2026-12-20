@@ -17,6 +17,12 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:bus/send", "host:bus/send"),
 ];
 
+/// Whether a host contract function only reads. Decide may call these.
+#[must_use]
+pub fn read_only(contract: &str, _function: &str) -> bool {
+    matches!(contract, "host:log/log" | "host:worlds/read")
+}
+
 fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
 }
