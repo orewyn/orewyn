@@ -18,6 +18,14 @@ pub enum ConfigError {
         /// The cause.
         source: std::io::Error,
     },
+    /// A new file with the defaults could not be written.
+    #[error("could not create {path}: {source}")]
+    Write {
+        /// The file.
+        path: PathBuf,
+        /// The cause.
+        source: std::io::Error,
+    },
     /// The file is not valid TOML or has an unknown key.
     #[error("invalid config: {0}")]
     Parse(#[from] toml::de::Error),

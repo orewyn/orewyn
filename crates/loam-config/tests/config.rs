@@ -56,3 +56,20 @@ fn every_key_is_documented() {
         assert!(documented.contains(&key), "{key} has no entry in KEYS");
     }
 }
+
+#[test]
+fn a_missing_file_is_created_with_the_defaults() {
+    let dir = std::env::temp_dir().join(format!("loam-config-{}", std::process::id()));
+    let path = dir.join("loam.toml");
+    let _ = std::fs::remove_dir_all(&dir);
+    let (config, created) = Config::load_or_create(&path).unwrap();
+    assert!(created);
+    assert_eq!(config, Config::default());
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("# Message of the day"), "{text}");
+    assert_eq!(Config::from_toml(&text).unwrap(), Config::default());
+    // A second start reads the file it made.
+    let (_, created) = Config::load_or_create(&path).unwrap();
+    assert!(!created);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

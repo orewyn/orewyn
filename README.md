@@ -36,7 +36,7 @@ This needs [Java 25](https://adoptium.net) or newer and network access. It downl
 
 ## Configure
 
-Loam reads a TOML file. Without `--config`, it reads `loam.toml` in the current directory, and if that file does not exist it starts with the defaults. A small config:
+Loam reads a TOML file: the one `--config` names, or `loam.toml` in the current directory. If the file does not exist, Loam creates it with every key at its default and a comment on each, then starts. A small config:
 
 ```toml
 bind = "0.0.0.0"

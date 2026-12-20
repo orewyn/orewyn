@@ -3,7 +3,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
 use loam_config::Config;
@@ -36,17 +36,16 @@ fn config_path() -> anyhow::Result<Option<PathBuf>> {
     }
 }
 
-/// Reads the named file, or `loam.toml` if it exists, or the defaults.
+/// Reads the named file, or `loam.toml`. A missing file is created with
+/// the defaults.
 fn load_config(path: Option<PathBuf>) -> anyhow::Result<Config> {
-    let path = match path {
-        Some(path) => path,
-        None if Path::new(DEFAULT_CONFIG).exists() => PathBuf::from(DEFAULT_CONFIG),
-        None => {
-            tracing::info!("no {DEFAULT_CONFIG}; using the defaults");
-            return Ok(Config::default());
-        }
-    };
-    Config::load(&path).with_context(|| format!("loading {}", path.display()))
+    let path = path.unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG));
+    let (config, created) =
+        Config::load_or_create(&path).with_context(|| format!("loading {}", path.display()))?;
+    if created {
+        tracing::info!(path = %path.display(), "created a config file with the defaults");
+    }
+    Ok(config)
 }
 
 #[cfg(unix)]
