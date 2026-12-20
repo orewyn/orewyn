@@ -22,8 +22,26 @@ const PROTOCOL_USERS: [&str; 5] = [
     "xtask",
 ];
 
+/// Crates that must not depend directly on each forbidden crate. `loam-bench`
+/// reaches the protocol only through `loam-testclient`
+/// ([ADR 0053](../../../docs/adr/0053-the-loam-bench-crate-layout.md)).
+const DIRECT_FORBIDDEN: [(&str, &[&str]); 1] = [(
+    "loam-bench",
+    &[
+        "loam-protocol",
+        "loam-edge",
+        "loam-kernel",
+        "loam-host",
+        "loam-server",
+    ],
+)];
+
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 8] = [
+const FORBIDDEN: [(&str, &[&str]); 9] = [
+    (
+        "loam-bench",
+        &["loam-edge", "loam-kernel", "loam-host", "loam-server"],
+    ),
     ("loam-model", &["loam-protocol", "wasmtime"]),
     ("loam-kernel", &["loam-protocol", "loam-edge", "wasmtime"]),
     ("loam-plugin", &["loam-protocol", "wasmtime"]),
@@ -47,8 +65,18 @@ pub fn run() -> Result<()> {
             }
         }
     }
+    for (name, forbidden) in DIRECT_FORBIDDEN {
+        for f in forbidden {
+            if graph.edges.get(name).is_some_and(|d| d.contains(*f)) {
+                errors.push(format!(
+                    "{name} must not depend directly on {f}, but it does"
+                ));
+            }
+        }
+    }
     for name in graph.names() {
-        if !PROTOCOL_USERS.contains(&name.as_str())
+        if name != "loam-bench"
+            && !PROTOCOL_USERS.contains(&name.as_str())
             && graph.reachable(&name).contains("loam-protocol")
         {
             errors.push(format!(

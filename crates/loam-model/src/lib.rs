@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod hash;
 mod link;
 mod login;
 mod png;
@@ -14,6 +15,7 @@ mod status;
 mod text;
 mod world;
 
+pub use hash::{StableHasher, hash_bytes};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use login::{LoginDecision, LoginRequest};
 pub use png::{PngError, check_png_64x64};

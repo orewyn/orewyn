@@ -28,6 +28,8 @@ pub struct TestClient {
     pub(crate) profile_id: Option<loam_protocol::Uuid>,
     /// The received frames, when recording.
     recording: Option<Vec<Captured>>,
+    /// Whether every received frame is checked to encode again unchanged.
+    verify: bool,
 }
 
 impl TestClient {
@@ -44,7 +46,15 @@ impl TestClient {
             state: State::Handshake,
             profile_id: None,
             recording: None,
+            verify: false,
         })
+    }
+
+    /// Checks every frame received from now on: it must decode and encode
+    /// again to the same bytes, or the receive fails with
+    /// [`ClientError::Codec`].
+    pub const fn verify_codecs(&mut self) {
+        self.verify = true;
     }
 
     /// Starts keeping every frame the client receives.
@@ -133,6 +143,9 @@ impl TestClient {
                 state: self.state,
                 payload: frame.clone(),
             });
+        }
+        if self.verify {
+            crate::codec::check_frame(self.state, &frame).map_err(ClientError::Codec)?;
         }
         let mut body = frame.as_slice();
         let id = read_varint(&mut body)?;

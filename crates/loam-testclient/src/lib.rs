@@ -5,8 +5,10 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod behave;
 mod capture;
 mod client;
+mod codec;
 mod configuration;
 mod error;
 mod login;
@@ -15,8 +17,10 @@ mod status;
 mod stub;
 mod world;
 
+pub use behave::{Pumped, SEND_NAMES};
 pub use capture::{Captured, read_capture, write_capture};
 pub use client::TestClient;
+pub use codec::check_frame;
 pub use configuration::Configured;
 pub use error::ClientError;
 pub use login::LoginOutcome;

@@ -9,6 +9,7 @@ members = [
     "crates/loam-config",
     "crates/loam-server",
     "crates/loam-testclient",
+    "crates/loam-bench",
     "crates/loam-model",
     "crates/loam-kernel",
     "crates/loam-plugin",

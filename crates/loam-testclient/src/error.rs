@@ -19,6 +19,9 @@ pub enum ClientError {
     /// The instance did not answer in time.
     #[error("timed out waiting for {0}")]
     Timeout(&'static str),
+    /// A received packet failed the codec check.
+    #[error("codec check failed: {0}")]
+    Codec(String),
     /// The instance sent something other than what the client expected.
     #[error("unexpected: {0}")]
     Unexpected(String),

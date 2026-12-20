@@ -17,6 +17,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-config` | Config file and defaults |
 | `crates/loam-server` | The binary; integration tests in `tests/` |
 | `crates/loam-testclient` | Client on the generated codecs |
+| `crates/loam-bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
 | `crates/loam-model` | Neutral types shared by the edge and the kernel |
 | `crates/loam-kernel` | Store, tick loop, queries, plugin scheduler |
 | `crates/loam-plugin` | Manifest, IDs, toggles, dependency graph |
@@ -24,6 +25,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/loam-guest` | Generated guest bindings for test plugins |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
+| `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `plugins` | Test and example plugins, outside the workspace |
 | `xtask` | `codegen`, `extract-data`, `docs` |
 | `schema/java` | Packet schema, the source of truth for packets |
