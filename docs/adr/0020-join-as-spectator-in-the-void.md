@@ -1,6 +1,6 @@
 # 0020. Join as a spectator in the void
 
-Status: accepted
+Status: accepted; the `incomplete` flag is superseded by [0021](0021-play-wire-shapes.md)
 
 ## Context
 

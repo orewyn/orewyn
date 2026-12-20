@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
+use loam_protocol::Nbt;
 use loam_protocol::generated::play::Clientbound;
 use loam_protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
 use loam_protocol::generated::types::GameType;
-use loam_protocol::{DecodeErrorKind, Nbt};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
@@ -46,15 +46,15 @@ impl TestClient {
         let mut chunks_load_start = false;
         loop {
             match self.recv_play().await? {
-                Some(Clientbound::Login(l)) => {
+                Clientbound::Login(l) => {
                     joined = Some((
                         l.player_id,
                         l.spawn.game_type,
                         l.spawn.dimension.to_string(),
                     ));
                 }
-                Some(Clientbound::GameEvent(e)) if e.event == 13 => chunks_load_start = true,
-                Some(Clientbound::PlayerPosition(p)) => {
+                Clientbound::GameEvent(e) if e.event == 13 => chunks_load_start = true,
+                Clientbound::PlayerPosition(p) => {
                     let pos = &p.change.position;
                     self.send_packet(&AcceptTeleportation {
                         id: p.id,
@@ -99,13 +99,13 @@ impl TestClient {
                 Ok(p) => p?,
             };
             match packet {
-                Some(Clientbound::KeepAlive(k)) => {
+                Clientbound::KeepAlive(k) => {
                     seen += 1;
                     if answer {
                         self.send_packet(&KeepAlive { id: k.id }).await?;
                     }
                 }
-                Some(Clientbound::Disconnect(d)) => {
+                Clientbound::Disconnect(d) => {
                     let reason = match d.reason.as_nbt() {
                         Nbt::Compound(c) => {
                             c.get("translate").and_then(Nbt::as_str).map(str::to_owned)
@@ -123,16 +123,8 @@ impl TestClient {
         }
     }
 
-    /// The next play packet, or `None` for one the play schema does not list yet.
-    async fn recv_play(&mut self) -> Result<Option<Clientbound>, ClientError> {
-        match self.recv_packet("a play packet", Clientbound::decode).await {
-            Ok(p) => Ok(Some(p)),
-            Err(ClientError::Decode(e))
-                if matches!(e.kind(), DecodeErrorKind::UnknownPacket { .. }) =>
-            {
-                Ok(None)
-            }
-            Err(e) => Err(e),
-        }
+    /// The next play packet.
+    async fn recv_play(&mut self) -> Result<Clientbound, ClientError> {
+        self.recv_packet("a play packet", Clientbound::decode).await
     }
 }

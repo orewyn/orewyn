@@ -1,0 +1,85 @@
+# Play: time, ticking and test blocks.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:set_simulation_distance"
+direction = "clientbound"
+id = 0x72
+versions = [779, 779]
+doc = "Sets the simulation distance."
+fields = [
+  { name = "distance", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:set_time"
+direction = "clientbound"
+id = 0x74
+versions = [779, 779]
+doc = "Sets the game time and world clocks."
+fields = [
+  { name = "game_time", type = "i64" },
+  { name = "clocks", type = "array(ClockUpdate)" },
+]
+
+[[packet]]
+name = "minecraft:start_configuration"
+direction = "clientbound"
+id = 0x79
+versions = [779, 779]
+doc = "Sends the client back to configuration."
+
+[[packet]]
+name = "minecraft:tag_query"
+direction = "clientbound"
+id = 0x7f
+versions = [779, 779]
+doc = "Answers an NBT query."
+fields = [
+  { name = "transaction", type = "varint" },
+  { name = "tag", type = "optional_nbt" },
+]
+
+[[packet]]
+name = "minecraft:test_instance_block_status"
+direction = "clientbound"
+id = 0x82
+versions = [779, 779]
+doc = "The status of a test instance block."
+fields = [
+  { name = "status", type = "text" },
+  { name = "size", type = "option(Vec3i)" },
+]
+
+[[packet]]
+name = "minecraft:ticking_state"
+direction = "clientbound"
+id = 0x83
+versions = [779, 779]
+doc = "Sets the tick rate."
+fields = [
+  { name = "tick_rate", type = "f32" },
+  { name = "frozen", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:ticking_step"
+direction = "clientbound"
+id = 0x84
+versions = [779, 779]
+doc = "Steps frozen ticks."
+fields = [
+  { name = "steps", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:waypoint"
+direction = "clientbound"
+id = 0x8e
+versions = [779, 779]
+doc = "Tracks, untracks or updates a waypoint."
+fields = [
+  { name = "operation", type = "WaypointOperation" },
+  { name = "waypoint", type = "TrackedWaypoint" },
+]

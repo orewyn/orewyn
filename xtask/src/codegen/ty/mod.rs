@@ -43,13 +43,21 @@ pub enum Ty {
     Delimited(Box<Ty>),
     /// `length_prefixed(T, N)`: T inside a VarInt byte length of at most N.
     LengthPrefixed(Box<Ty>, usize),
-    /// `flags`: one byte of presence bits for the `flag` and `if_flag`
-    /// fields after it. It has no Rust field: encoding computes it.
-    Flags,
+    /// `flags` or `flags(REPR)`: presence bits for the `flag` and `if_flag`
+    /// fields after it, one byte unless REPR says otherwise. It has no Rust
+    /// field: encoding computes it.
+    Flags(Prim),
     /// `flag(MASK)`: a boolean stored as bits of the last `flags`.
     Flag(u64),
     /// `if_flag(T, MASK)`: T, present when bits of the last `flags` are set.
     IfFlag(Box<Ty>, u64),
+    /// `terminated(T, END)`: key bytes and T values until the byte END.
+    Terminated(Box<Ty>, u8, usize),
+    /// `chained(T)`: key bytes and T values; a key's high bit says more follow.
+    Chained(Box<Ty>, usize),
+    /// `masked_array(T)`: one presence byte for every T, a VarInt count, then
+    /// the T without their own presence byte. T starts with `flags`.
+    MaskedArray(Box<Ty>, usize),
     /// A shared type from `types.toml`.
     Named(String),
 }
@@ -71,7 +79,7 @@ impl Ty {
     /// The Rust type.
     pub fn rust(&self) -> String {
         match self {
-            Self::Prim(p) => p.rust().to_owned(),
+            Self::Prim(p) | Self::Flags(p) => p.rust().to_owned(),
             Self::String(n) => format!("BoundedString<{}>", lit(*n)),
             Self::Json(n) => format!("JsonText<{}>", lit(*n)),
             Self::Bytes(n) => format!("PrefixedBytes<{}>", lit(*n)),
@@ -87,7 +95,9 @@ impl Ty {
             Self::Patch(a, b) => format!("Patch<{}, {}>", a.rust(), b.rust()),
             Self::Delimited(t) => format!("Delimited<{}>", t.rust()),
             Self::LengthPrefixed(t, n) => format!("LengthPrefixed<{}, {}>", t.rust(), lit(*n)),
-            Self::Flags => "u8".to_owned(),
+            Self::Terminated(t, end, n) => format!("Terminated<{}, {end}, {}>", t.rust(), lit(*n)),
+            Self::Chained(t, n) => format!("Chained<{}, {}>", t.rust(), lit(*n)),
+            Self::MaskedArray(t, n) => format!("MaskedVec<{}, {}>", t.rust(), lit(*n)),
             Self::Flag(_) => "bool".to_owned(),
             Self::Named(n) => n.clone(),
         }
@@ -97,7 +107,7 @@ impl Ty {
     /// used to stop recursive types.
     pub fn strategy(&self) -> String {
         match self {
-            Self::Prim(p) => p.strategy().to_owned(),
+            Self::Prim(p) | Self::Flags(p) => p.strategy().to_owned(),
             Self::String(n) => format!("arb::bounded_string::<{}>()", lit(*n)),
             Self::Json(n) => format!("arb::json_text::<{}>()", lit(*n)),
             Self::Bytes(n) => format!("arb::prefixed_bytes::<{}>()", lit(*n)),
@@ -126,7 +136,17 @@ impl Ty {
             ),
             Self::Delimited(t) => format!("{}.prop_map(Delimited)", t.strategy()),
             Self::LengthPrefixed(t, _) => format!("{}.prop_map(LengthPrefixed)", t.strategy()),
-            Self::Flags => "any::<u8>()".to_owned(),
+            Self::Terminated(t, end, n) => format!(
+                "(if d < arb::MAX_DEPTH {{ arb::terminated::<_, {end}, {n}>({}).boxed() }} else {{ Just(Terminated::empty()).boxed() }})",
+                t.strategy(),
+                n = lit(*n),
+            ),
+            Self::Chained(t, n) => format!("arb::chained::<_, {}>({})", lit(*n), t.strategy()),
+            Self::MaskedArray(t, n) => format!(
+                "(if d < arb::MAX_DEPTH {{ arb::masked_vec::<_, {n}>({}).boxed() }} else {{ arb::masked_vec_empty::<_, {n}>().boxed() }})",
+                t.strategy(),
+                n = lit(*n),
+            ),
             Self::Flag(_) => "any::<bool>()".to_owned(),
             Self::IfFlag(t, _) => Self::Option(t.clone()).strategy(),
             Self::Named(n) => format!("{n}::strategy_at(d + 1)"),
@@ -144,6 +164,9 @@ impl Ty {
             | Self::IdOr(t)
             | Self::Delimited(t)
             | Self::LengthPrefixed(t, _)
+            | Self::Terminated(t, ..)
+            | Self::Chained(t, _)
+            | Self::MaskedArray(t, _)
             | Self::IfFlag(t, _) => t.names(out),
             Self::Either(a, b) | Self::Patch(a, b) => {
                 a.names(out);

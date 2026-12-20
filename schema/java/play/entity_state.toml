@@ -1,0 +1,100 @@
+# Play: entity events, effects and links.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:entity_event"
+direction = "clientbound"
+id = 0x23
+versions = [779, 779]
+doc = "An entity event, such as a death animation."
+fields = [
+  { name = "entity_id", type = "i32" },
+  { name = "event_id", type = "i8" },
+]
+
+[[packet]]
+name = "minecraft:entity_position_sync"
+direction = "clientbound"
+id = 0x24
+versions = [779, 779]
+doc = "An entity's exact position, path and rotation."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "position", type = "PositionPath" },
+  { name = "y_rot", type = "f32" },
+  { name = "x_rot", type = "f32" },
+  { name = "y_head_rot", type = "f32" },
+  { name = "on_ground", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:hurt_animation"
+direction = "clientbound"
+id = 0x2c
+versions = [779, 779]
+doc = "An entity flinches."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "yaw", type = "f32" },
+]
+
+[[packet]]
+name = "minecraft:move_entity_pos"
+direction = "clientbound"
+id = 0x37
+versions = [779, 779]
+doc = "An entity moves."
+fields = [
+  { name = "entity_id", type = "varint" },
+  { name = "delta", type = "move_delta" },
+]
+
+[[packet]]
+name = "minecraft:move_entity_pos_rot"
+direction = "clientbound"
+id = 0x38
+versions = [779, 779]
+doc = "An entity moves and turns."
+fields = [
+  { name = "entity_id", type = "varint" },
+  { name = "delta", type = "move_delta" },
+  { name = "y_rot", type = "angle" },
+  { name = "x_rot", type = "angle" },
+]
+
+[[packet]]
+name = "minecraft:move_entity_rot"
+direction = "clientbound"
+id = 0x3a
+versions = [779, 779]
+doc = "An entity turns."
+fields = [
+  { name = "entity_id", type = "varint" },
+  { name = "on_ground", type = "bool" },
+  { name = "y_rot", type = "angle" },
+  { name = "x_rot", type = "angle" },
+]
+
+[[packet]]
+name = "minecraft:move_minecart_along_track"
+direction = "clientbound"
+id = 0x39
+versions = [779, 779]
+doc = "A minecart's steps along a track."
+fields = [
+  { name = "entity_id", type = "varint" },
+  { name = "steps", type = "array(MinecartStep)" },
+]
+
+[[packet]]
+name = "minecraft:move_vehicle"
+direction = "clientbound"
+id = 0x3b
+versions = [779, 779]
+doc = "The vehicle the player rides moved."
+fields = [
+  { name = "position", type = "Vec3d" },
+  { name = "y_rot", type = "f32" },
+  { name = "x_rot", type = "f32" },
+]

@@ -12,7 +12,7 @@ fields = [
   { name = "redirect", type = "if_flag(varint, 8)", doc = "Index of the node this one redirects to." },
   { name = "literal", type = "if_flag(string(32767), 1)", doc = "A literal node's word." },
   { name = "argument", type = "if_flag(CommandArgument, 2)", doc = "An argument node's name and parser." },
-  { name = "suggestions", type = "if_flag(CommandSuggestion, 16)", doc = "Custom suggestions of an argument node." },
+  { name = "suggestions", type = "if_flag(SuggestionProvider, 16)", doc = "Custom suggestions of an argument node." },
 ]
 
 [[struct]]
@@ -391,7 +391,7 @@ name = "word"
 id = 62
 
 [[union]]
-name = "CommandSuggestion"
+name = "SuggestionProvider"
 versions = [779, 779]
 tag = "varint"
 doc = "Custom suggestions: an ID in the command suggestion type registry, then its options."

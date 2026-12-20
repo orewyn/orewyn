@@ -7,6 +7,8 @@ use proptest::prelude::*;
 macro_rules! round_trip {
     ($name:ident, $any:ty) => {
         proptest! {
+            // Enough cases to reach each of play's 200 packets several times.
+            #![proptest_config(ProptestConfig::with_cases(4096))]
             #[test]
             fn $name(p in <$any>::strategy()) {
                 let mut body = Vec::new();

@@ -1,0 +1,72 @@
+# Play, serverbound: chat and commands.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:chat"
+direction = "serverbound"
+id = 0x09
+versions = [779, 779]
+doc = "A chat message."
+fields = [
+  { name = "message", type = "string(256)" },
+  { name = "timestamp", type = "i64", doc = "Milliseconds since the Unix epoch." },
+  { name = "salt", type = "i64" },
+  { name = "signature", type = "option(MessageSignature)" },
+  { name = "last_seen", type = "LastSeenUpdate" },
+]
+
+[[packet]]
+name = "minecraft:chat_ack"
+direction = "serverbound"
+id = 0x06
+versions = [779, 779]
+doc = "Acknowledges chat messages."
+fields = [
+  { name = "offset", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:chat_command"
+direction = "serverbound"
+id = 0x07
+versions = [779, 779]
+doc = "A command without signed arguments."
+fields = [
+  { name = "command", type = "string(32767)" },
+]
+
+[[packet]]
+name = "minecraft:chat_command_signed"
+direction = "serverbound"
+id = 0x08
+versions = [779, 779]
+doc = "A command with signed arguments."
+fields = [
+  { name = "command", type = "string(32767)" },
+  { name = "timestamp", type = "i64", doc = "Milliseconds since the Unix epoch." },
+  { name = "salt", type = "i64" },
+  { name = "argument_signatures", type = "array(ArgumentSignature, 8)" },
+  { name = "last_seen", type = "LastSeenUpdate" },
+]
+
+[[packet]]
+name = "minecraft:chat_session_update"
+direction = "serverbound"
+id = 0x0a
+versions = [779, 779]
+doc = "The player's chat session key."
+fields = [
+  { name = "session", type = "ChatSessionData" },
+]
+
+[[packet]]
+name = "minecraft:command_suggestion"
+direction = "serverbound"
+id = 0x0f
+versions = [779, 779]
+doc = "Asks for command completions."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "command", type = "string(32500)" },
+]

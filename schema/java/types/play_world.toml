@@ -1,0 +1,149 @@
+# Types of the play state: entities, blocks, bosses and containers.
+
+[[struct]]
+name = "Stat"
+versions = [779, 779]
+doc = "A statistic: an ID in the stat type registry, then an ID in that type's registry."
+fields = [
+  { name = "stat_type", type = "varint" },
+  { name = "value", type = "varint" },
+]
+
+[[struct]]
+name = "StatValue"
+versions = [779, 779]
+doc = "A statistic and its value."
+fields = [
+  { name = "stat", type = "Stat" },
+  { name = "value", type = "varint" },
+]
+
+[[enum]]
+name = "BossBarColor"
+versions = [779, 779]
+repr = "varint"
+doc = "A boss bar's color."
+values = [
+  { name = "pink", value = 0 },
+  { name = "blue", value = 1 },
+  { name = "red", value = 2 },
+  { name = "green", value = 3 },
+  { name = "yellow", value = 4 },
+  { name = "purple", value = 5 },
+  { name = "white", value = 6 },
+]
+
+[[enum]]
+name = "BossBarOverlay"
+versions = [779, 779]
+repr = "varint"
+doc = "How a boss bar is divided."
+values = [
+  { name = "progress", value = 0 },
+  { name = "notched_6", value = 1 },
+  { name = "notched_10", value = 2 },
+  { name = "notched_12", value = 3 },
+  { name = "notched_20", value = 4 },
+]
+
+[[struct]]
+name = "BossBarFlags"
+versions = [779, 779]
+doc = "A boss bar's effects on the world."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "darken_screen", type = "flag(1)" },
+  { name = "play_music", type = "flag(2)" },
+  { name = "create_world_fog", type = "flag(4)" },
+]
+
+[[union]]
+name = "BossEventOperation"
+versions = [779, 779]
+tag = "varint"
+doc = "A change to a boss bar."
+
+[[union.variants]]
+name = "add"
+id = 0
+fields = [
+  { name = "name", type = "text" },
+  { name = "progress", type = "f32" },
+  { name = "color", type = "BossBarColor" },
+  { name = "overlay", type = "BossBarOverlay" },
+  { name = "flags", type = "BossBarFlags" },
+]
+
+[[union.variants]]
+name = "remove"
+id = 1
+
+[[union.variants]]
+name = "update_progress"
+id = 2
+fields = [
+  { name = "progress", type = "f32" },
+]
+
+[[union.variants]]
+name = "update_name"
+id = 3
+fields = [
+  { name = "name", type = "text" },
+]
+
+[[union.variants]]
+name = "update_style"
+id = 4
+fields = [
+  { name = "color", type = "BossBarColor" },
+  { name = "overlay", type = "BossBarOverlay" },
+]
+
+[[union.variants]]
+name = "update_properties"
+id = 5
+fields = [
+  { name = "flags", type = "BossBarFlags" },
+]
+
+[[enum]]
+name = "Difficulty"
+versions = [779, 779]
+repr = "varint"
+doc = "The world's difficulty."
+values = [
+  { name = "peaceful", value = 0 },
+  { name = "easy", value = 1 },
+  { name = "normal", value = 2 },
+  { name = "hard", value = 3 },
+]
+
+[[struct]]
+name = "ChunkBiomeData"
+versions = [779, 779]
+doc = "The biomes of one chunk."
+fields = [
+  { name = "pos", type = "i64", doc = "The chunk position: x in the low 32 bits, z in the high 32 bits." },
+  { name = "buffer", type = "bytes(2097152)" },
+]
+
+[[struct]]
+name = "SuggestionEntry"
+versions = [779, 779]
+doc = "One command completion and its tooltip."
+fields = [
+  { name = "text", type = "string(32767)" },
+  { name = "tooltip", type = "option(text)" },
+]
+
+[[enum]]
+name = "ChatCompletionAction"
+versions = [779, 779]
+repr = "varint"
+doc = "How custom chat completions change."
+values = [
+  { name = "add", value = 0 },
+  { name = "remove", value = 1 },
+  { name = "set", value = 2 },
+]

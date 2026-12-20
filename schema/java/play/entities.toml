@@ -1,0 +1,59 @@
+# Play: entities appear, move and change.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:add_entity"
+direction = "clientbound"
+id = 0x01
+versions = [779, 779]
+doc = "An entity appears."
+fields = [
+  { name = "id", type = "varint", doc = "The entity ID." },
+  { name = "uuid", type = "uuid" },
+  { name = "entity_type", type = "varint", doc = "An ID in the entity type registry." },
+  { name = "x", type = "f64" },
+  { name = "y", type = "f64" },
+  { name = "z", type = "f64" },
+  { name = "movement", type = "lp_vec3" },
+  { name = "x_rot", type = "angle" },
+  { name = "y_rot", type = "angle" },
+  { name = "y_head_rot", type = "angle" },
+  { name = "data", type = "varint", doc = "Type-specific data, such as a falling block's state." },
+]
+
+[[packet]]
+name = "minecraft:add_entity_motion"
+direction = "clientbound"
+id = 0x02
+versions = [779, 779]
+doc = "An entity gets an impulse."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "impulse", type = "lp_vec3" },
+]
+
+[[packet]]
+name = "minecraft:animate"
+direction = "clientbound"
+id = 0x03
+versions = [779, 779]
+doc = "An entity plays an animation."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "action", type = "u8", doc = "0 wake up, 1 critical hit, 2 magic critical hit." },
+]
+
+[[packet]]
+name = "minecraft:damage_event"
+direction = "clientbound"
+id = 0x1a
+versions = [779, 779]
+doc = "An entity takes damage."
+fields = [
+  { name = "entity_id", type = "varint" },
+  { name = "source_type", type = "varint", doc = "An ID in the damage type registry." },
+  { name = "source_cause_id", type = "varint", doc = "The entity ID plus 1, or 0 for none." },
+  { name = "source_direct_id", type = "varint", doc = "The entity ID plus 1, or 0 for none." },
+  { name = "source_position", type = "option(Vec3d)" },
+]

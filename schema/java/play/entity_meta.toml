@@ -1,0 +1,120 @@
+# Play: entity data, equipment and attributes.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:set_entity_data"
+direction = "clientbound"
+id = 0x66
+versions = [779, 779]
+doc = "Changes synced entity data."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "values", type = "terminated(EntityDataValue, 255)" },
+]
+
+[[packet]]
+name = "minecraft:set_entity_link"
+direction = "clientbound"
+id = 0x67
+versions = [779, 779]
+doc = "Leashes an entity to another."
+fields = [
+  { name = "source", type = "i32" },
+  { name = "dest", type = "i32", doc = "0 unleashes." },
+]
+
+[[packet]]
+name = "minecraft:set_entity_motion"
+direction = "clientbound"
+id = 0x68
+versions = [779, 779]
+doc = "Sets an entity's velocity."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "movement", type = "lp_vec3" },
+]
+
+[[packet]]
+name = "minecraft:set_equipment"
+direction = "clientbound"
+id = 0x69
+versions = [779, 779]
+doc = "Changes an entity's equipment."
+fields = [
+  { name = "entity", type = "varint" },
+  { name = "slots", type = "chained(ItemStack)", doc = "The key is the equipment slot's ID." },
+]
+
+[[packet]]
+name = "minecraft:set_passengers"
+direction = "clientbound"
+id = 0x6e
+versions = [779, 779]
+doc = "Sets the entities riding a vehicle."
+fields = [
+  { name = "vehicle", type = "varint" },
+  { name = "passengers", type = "array(varint)" },
+]
+
+[[packet]]
+name = "minecraft:swing_animation"
+direction = "clientbound"
+id = 0x7c
+versions = [779, 779]
+doc = "An entity swings a hand."
+fields = [
+  { name = "entity", type = "varint" },
+  { name = "hand", type = "InteractionHand" },
+  { name = "animation", type = "SwingStyle" },
+]
+
+[[packet]]
+name = "minecraft:take_item_entity"
+direction = "clientbound"
+id = 0x80
+versions = [779, 779]
+doc = "An entity picks up an item."
+fields = [
+  { name = "item", type = "varint" },
+  { name = "collector", type = "varint" },
+  { name = "amount", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:teleport_entity"
+direction = "clientbound"
+id = 0x81
+versions = [779, 779]
+doc = "Moves an entity."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "change", type = "PositionMoveRotation" },
+  { name = "relatives", type = "i32", doc = "Bits of the values that are relative." },
+  { name = "on_ground", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:update_attributes"
+direction = "clientbound"
+id = 0x87
+versions = [779, 779]
+doc = "Changes an entity's attributes."
+fields = [
+  { name = "entity", type = "varint" },
+  { name = "attributes", type = "array(AttributeSnapshot, 128)" },
+]
+
+[[packet]]
+name = "minecraft:update_mob_effect"
+direction = "clientbound"
+id = 0x88
+versions = [779, 779]
+doc = "Adds or changes a mob effect."
+fields = [
+  { name = "entity", type = "varint" },
+  { name = "effect", type = "varint", doc = "An ID in the mob effect registry." },
+  { name = "amplifier", type = "varint" },
+  { name = "duration", type = "varint", doc = "In ticks; -1 is infinite." },
+  { name = "flags", type = "i8", doc = "1 ambient, 2 visible, 4 show icon, 8 blend." },
+]

@@ -1,0 +1,175 @@
+# Types for scoreboards and teams.
+
+[[union]]
+name = "NumberFormat"
+versions = [779, 779]
+tag = "varint"
+doc = "How a score's number is shown."
+
+[[union.variants]]
+name = "blank"
+id = 0
+doc = "No number."
+
+[[union.variants]]
+name = "styled"
+id = 1
+doc = "The number in a style."
+fields = [
+  { name = "style", type = "nbt" },
+]
+
+[[union.variants]]
+name = "fixed"
+id = 2
+doc = "Fixed text instead of the number."
+fields = [
+  { name = "value", type = "text" },
+]
+
+[[enum]]
+name = "ObjectiveRenderType"
+versions = [779, 779]
+repr = "varint"
+doc = "How an objective's scores are drawn."
+values = [
+  { name = "integer", value = 0 },
+  { name = "hearts", value = 1 },
+]
+
+[[struct]]
+name = "ObjectiveDisplay"
+versions = [779, 779]
+doc = "An objective's display settings."
+fields = [
+  { name = "display_name", type = "text" },
+  { name = "render_type", type = "ObjectiveRenderType" },
+  { name = "number_format", type = "option(NumberFormat)" },
+]
+
+[[union]]
+name = "ObjectiveChange"
+versions = [779, 779]
+tag = "i8"
+doc = "What a `set_objective` packet does to the objective."
+
+[[union.variants]]
+name = "add"
+id = 0
+fields = [
+  { name = "display", type = "ObjectiveDisplay" },
+]
+
+[[union.variants]]
+name = "remove"
+id = 1
+
+[[union.variants]]
+name = "change"
+id = 2
+fields = [
+  { name = "display", type = "ObjectiveDisplay" },
+]
+
+[[enum]]
+name = "NameTagVisibility"
+versions = [779, 779]
+repr = "varint"
+doc = "Who sees a team member's name tag."
+values = [
+  { name = "always", value = 0 },
+  { name = "never", value = 1 },
+  { name = "hide_for_other_teams", value = 2 },
+  { name = "hide_for_own_team", value = 3 },
+]
+
+[[enum]]
+name = "CollisionRule"
+versions = [779, 779]
+repr = "varint"
+doc = "Whom a team member pushes."
+values = [
+  { name = "always", value = 0 },
+  { name = "never", value = 1 },
+  { name = "push_other_teams", value = 2 },
+  { name = "push_own_team", value = 3 },
+]
+
+[[enum]]
+name = "TeamColor"
+versions = [779, 779]
+repr = "varint"
+doc = "A team's color."
+values = [
+  { name = "black", value = 0 },
+  { name = "dark_blue", value = 1 },
+  { name = "dark_green", value = 2 },
+  { name = "dark_aqua", value = 3 },
+  { name = "dark_red", value = 4 },
+  { name = "dark_purple", value = 5 },
+  { name = "gold", value = 6 },
+  { name = "gray", value = 7 },
+  { name = "dark_gray", value = 8 },
+  { name = "blue", value = 9 },
+  { name = "green", value = 10 },
+  { name = "aqua", value = 11 },
+  { name = "red", value = 12 },
+  { name = "light_purple", value = 13 },
+  { name = "yellow", value = 14 },
+  { name = "white", value = 15 },
+]
+
+[[struct]]
+name = "TeamParameters"
+versions = [779, 779]
+doc = "A team's settings."
+fields = [
+  { name = "display_name", type = "text" },
+  { name = "prefix", type = "text" },
+  { name = "suffix", type = "text" },
+  { name = "name_tag_visibility", type = "NameTagVisibility" },
+  { name = "collision_rule", type = "CollisionRule" },
+  { name = "color", type = "option(TeamColor)" },
+  { name = "options", type = "i8", doc = "1 friendly fire, 2 sees invisible teammates." },
+]
+
+[[union]]
+name = "TeamChange"
+versions = [779, 779]
+tag = "i8"
+doc = "What a `set_player_team` packet does to the team."
+
+[[union.variants]]
+name = "add"
+id = 0
+fields = [
+  { name = "parameters", type = "TeamParameters" },
+  { name = "players", type = "array(string(32767))" },
+]
+
+[[union.variants]]
+name = "remove"
+id = 1
+
+[[union.variants]]
+name = "change"
+id = 2
+fields = [
+  { name = "parameters", type = "TeamParameters" },
+]
+
+[[union.variants]]
+name = "join"
+id = 3
+doc = "Players join the team."
+fields = [
+  { name = "players", type = "array(string(32767))" },
+]
+
+[[union.variants]]
+name = "leave"
+id = 4
+doc = "Players leave the team."
+fields = [
+  { name = "players", type = "array(string(32767))" },
+]

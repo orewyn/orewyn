@@ -1,0 +1,45 @@
+# Play: what the player sees on screen.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:award_stats"
+direction = "clientbound"
+id = 0x04
+versions = [779, 779]
+doc = "Statistics."
+fields = [
+  { name = "stats", type = "array(StatValue)" },
+]
+
+[[packet]]
+name = "minecraft:boss_event"
+direction = "clientbound"
+id = 0x0a
+versions = [779, 779]
+doc = "A boss bar changes."
+fields = [
+  { name = "id", type = "uuid" },
+  { name = "operation", type = "BossEventOperation" },
+]
+
+[[packet]]
+name = "minecraft:change_difficulty"
+direction = "clientbound"
+id = 0x0b
+versions = [779, 779]
+doc = "The difficulty changed."
+fields = [
+  { name = "difficulty", type = "Difficulty" },
+  { name = "locked", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:clear_titles"
+direction = "clientbound"
+id = 0x0f
+versions = [779, 779]
+doc = "Removes the title."
+fields = [
+  { name = "reset_times", type = "bool" },
+]

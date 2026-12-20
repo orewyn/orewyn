@@ -1,0 +1,74 @@
+# Play: screens, books and signs.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:merchant_offers"
+direction = "clientbound"
+id = 0x36
+versions = [779, 779]
+doc = "A villager's trades."
+fields = [
+  { name = "container_id", type = "varint" },
+  { name = "offers", type = "array(MerchantOffer)" },
+  { name = "villager_level", type = "varint" },
+  { name = "villager_xp", type = "varint" },
+  { name = "show_progress", type = "bool" },
+  { name = "can_restock", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:mount_screen_open"
+direction = "clientbound"
+id = 0x2b
+versions = [779, 779]
+doc = "Opens a mount's inventory."
+fields = [
+  { name = "container_id", type = "varint" },
+  { name = "inventory_columns", type = "varint" },
+  { name = "entity_id", type = "i32" },
+]
+
+[[packet]]
+name = "minecraft:open_book"
+direction = "clientbound"
+id = 0x3c
+versions = [779, 779]
+doc = "Opens the book in a hand."
+fields = [
+  { name = "hand", type = "InteractionHand" },
+]
+
+[[packet]]
+name = "minecraft:open_screen"
+direction = "clientbound"
+id = 0x3d
+versions = [779, 779]
+doc = "Opens a container screen."
+fields = [
+  { name = "container_id", type = "varint" },
+  { name = "menu", type = "varint", doc = "An ID in the menu registry." },
+  { name = "title", type = "text" },
+]
+
+[[packet]]
+name = "minecraft:open_sign_editor"
+direction = "clientbound"
+id = 0x3e
+versions = [779, 779]
+doc = "Opens a sign's editor."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "slot", type = "varint", doc = "0 back, 1 front." },
+]
+
+[[packet]]
+name = "minecraft:place_ghost_recipe"
+direction = "clientbound"
+id = 0x41
+versions = [779, 779]
+doc = "Shows a recipe in the crafting grid."
+fields = [
+  { name = "container_id", type = "varint" },
+  { name = "recipe", type = "RecipeDisplay" },
+]

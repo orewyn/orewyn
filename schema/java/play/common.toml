@@ -1,0 +1,172 @@
+# Play: cookies, resource packs, payloads, links and dialogs.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:cookie_request"
+direction = "clientbound"
+id = 0x16
+versions = [779, 779]
+doc = "Asks for a stored cookie."
+fields = [
+  { name = "key", type = "identifier" },
+]
+
+[[packet]]
+name = "minecraft:custom_payload"
+direction = "clientbound"
+id = 0x19
+versions = [779, 779]
+doc = "A plugin message."
+fields = [
+  { name = "channel", type = "identifier" },
+  { name = "data", type = "rest(1048576)" },
+]
+
+[[packet]]
+name = "minecraft:custom_report_details"
+direction = "clientbound"
+id = 0x8c
+versions = [779, 779]
+doc = "Details for crash reports."
+fields = [
+  { name = "details", type = "array(ReportDetail, 32)" },
+]
+
+[[packet]]
+name = "minecraft:resource_pack_pop"
+direction = "clientbound"
+id = 0x52
+versions = [779, 779]
+doc = "Removes a resource pack."
+fields = [
+  { name = "id", type = "option(uuid)", doc = "None removes all packs." },
+]
+
+[[packet]]
+name = "minecraft:resource_pack_push"
+direction = "clientbound"
+id = 0x53
+versions = [779, 779]
+doc = "Adds a resource pack."
+fields = [
+  { name = "id", type = "uuid" },
+  { name = "url", type = "string(32767)" },
+  { name = "hash", type = "string(40)", doc = "SHA-1 hex." },
+  { name = "required", type = "bool" },
+  { name = "prompt", type = "option(text)" },
+]
+
+[[packet]]
+name = "minecraft:post_effects"
+direction = "clientbound"
+id = 0x54
+versions = [779, 779]
+doc = "Sets the post-processing effects."
+fields = [
+  { name = "effects", type = "array(identifier)" },
+]
+
+[[packet]]
+name = "minecraft:server_links"
+direction = "clientbound"
+id = 0x8d
+versions = [779, 779]
+doc = "Links shown in the pause menu."
+fields = [
+  { name = "links", type = "array(ServerLink)" },
+]
+
+[[packet]]
+name = "minecraft:show_dialog"
+direction = "clientbound"
+id = 0x90
+versions = [779, 779]
+doc = "Shows a dialog."
+fields = [
+  { name = "dialog", type = "id_or(nbt)", doc = "An ID in the dialog registry, or the dialog definition." },
+]
+
+[[packet]]
+name = "minecraft:clear_dialog"
+direction = "clientbound"
+id = 0x8f
+versions = [779, 779]
+doc = "Closes the dialog."
+
+[[packet]]
+name = "minecraft:store_cookie"
+direction = "clientbound"
+id = 0x7b
+versions = [779, 779]
+doc = "Stores a cookie."
+fields = [
+  { name = "key", type = "identifier" },
+  { name = "payload", type = "bytes(5120)" },
+]
+
+[[packet]]
+name = "minecraft:transfer"
+direction = "clientbound"
+id = 0x85
+versions = [779, 779]
+doc = "Sends the client to another instance."
+fields = [
+  { name = "host", type = "string(32767)" },
+  { name = "port", type = "varint" },
+  { name = "properties", type = "array(StringPair)" },
+]
+
+[[packet]]
+name = "minecraft:update_tags"
+direction = "clientbound"
+id = 0x8a
+versions = [779, 779]
+doc = "Sets registry tags."
+fields = [
+  { name = "registries", type = "array(RegistryTags)" },
+]
+
+[[packet]]
+name = "minecraft:cookie_response"
+direction = "serverbound"
+id = 0x15
+versions = [779, 779]
+doc = "The answer to `cookie_request`."
+fields = [
+  { name = "key", type = "identifier" },
+  { name = "payload", type = "option(bytes(5120))" },
+]
+
+[[packet]]
+name = "minecraft:custom_click_action"
+direction = "serverbound"
+id = 0x44
+versions = [779, 779]
+doc = "A click on a custom dialog action."
+fields = [
+  { name = "id", type = "identifier" },
+  { name = "payload", type = "length_prefixed(optional_nbt, 65536)" },
+]
+
+[[packet]]
+name = "minecraft:custom_payload"
+direction = "serverbound"
+id = 0x16
+versions = [779, 779]
+doc = "A plugin message."
+fields = [
+  { name = "channel", type = "identifier" },
+  { name = "data", type = "rest(32767)" },
+]
+
+[[packet]]
+name = "minecraft:resource_pack"
+direction = "serverbound"
+id = 0x32
+versions = [779, 779]
+doc = "The status of a resource pack."
+fields = [
+  { name = "id", type = "uuid" },
+  { name = "action", type = "ResourcePackAction" },
+]

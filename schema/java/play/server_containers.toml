@@ -1,0 +1,183 @@
+# Play, serverbound: containers and items.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:bundle_item_selected"
+direction = "serverbound"
+id = 0x03
+versions = [779, 779]
+doc = "Selects an item in a bundle."
+fields = [
+  { name = "slot", type = "varint" },
+  { name = "index", type = "varint", doc = "-1 for none." },
+]
+
+[[packet]]
+name = "minecraft:container_button_click"
+direction = "serverbound"
+id = 0x11
+versions = [779, 779]
+doc = "Clicks a button in a container screen."
+fields = [
+  { name = "container", type = "varint" },
+  { name = "button", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:container_click"
+direction = "serverbound"
+id = 0x12
+versions = [779, 779]
+doc = "Clicks a slot in a container."
+fields = [
+  { name = "container", type = "varint" },
+  { name = "state_id", type = "varint" },
+  { name = "slot", type = "i16" },
+  { name = "button", type = "i8" },
+  { name = "input", type = "ContainerInput" },
+  { name = "changed_slots", type = "array(ChangedSlot, 128)" },
+  { name = "carried", type = "option(HashedItem)" },
+]
+
+[[packet]]
+name = "minecraft:container_close"
+direction = "serverbound"
+id = 0x13
+versions = [779, 779]
+doc = "Closes a container."
+fields = [
+  { name = "container", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:container_slot_state_changed"
+direction = "serverbound"
+id = 0x14
+versions = [779, 779]
+doc = "Toggles a crafter slot."
+fields = [
+  { name = "slot", type = "varint" },
+  { name = "container", type = "varint" },
+  { name = "enabled", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:edit_book"
+direction = "serverbound"
+id = 0x18
+versions = [779, 779]
+doc = "Edits or signs a book."
+fields = [
+  { name = "slot", type = "varint" },
+  { name = "pages", type = "array(string(1024), 100)" },
+  { name = "title", type = "option(string(32))", doc = "Set when signing." },
+]
+
+[[packet]]
+name = "minecraft:pick_item_from_block"
+direction = "serverbound"
+id = 0x24
+versions = [779, 779]
+doc = "Picks the item of a block."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "include_data", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:pick_item_from_entity"
+direction = "serverbound"
+id = 0x25
+versions = [779, 779]
+doc = "Picks the item of an entity."
+fields = [
+  { name = "entity", type = "varint" },
+  { name = "include_data", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:place_recipe"
+direction = "serverbound"
+id = 0x27
+versions = [779, 779]
+doc = "Fills the crafting grid from a recipe."
+fields = [
+  { name = "container", type = "varint" },
+  { name = "recipe", type = "varint", doc = "The recipe display ID." },
+  { name = "use_max_items", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:recipe_book_change_settings"
+direction = "serverbound"
+id = 0x2f
+versions = [779, 779]
+doc = "Changes a recipe book tab's settings."
+fields = [
+  { name = "book", type = "RecipeBookType" },
+  { name = "open", type = "bool" },
+  { name = "filtering", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:recipe_book_seen_recipe"
+direction = "serverbound"
+id = 0x30
+versions = [779, 779]
+doc = "Marks a recipe as seen."
+fields = [
+  { name = "recipe", type = "varint", doc = "The recipe display ID." },
+]
+
+[[packet]]
+name = "minecraft:rename_item"
+direction = "serverbound"
+id = 0x31
+versions = [779, 779]
+doc = "Renames the item in an anvil."
+fields = [
+  { name = "name", type = "string(32767)" },
+]
+
+[[packet]]
+name = "minecraft:select_trade"
+direction = "serverbound"
+id = 0x34
+versions = [779, 779]
+doc = "Selects a villager trade."
+fields = [
+  { name = "index", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:set_beacon"
+direction = "serverbound"
+id = 0x35
+versions = [779, 779]
+doc = "Sets a beacon's effects."
+fields = [
+  { name = "primary", type = "option(varint)", doc = "An ID in the mob effect registry." },
+  { name = "secondary", type = "option(varint)" },
+]
+
+[[packet]]
+name = "minecraft:set_carried_item"
+direction = "serverbound"
+id = 0x36
+versions = [779, 779]
+doc = "Selects a hotbar slot."
+fields = [
+  { name = "slot", type = "i16" },
+]
+
+[[packet]]
+name = "minecraft:set_creative_mode_slot"
+direction = "serverbound"
+id = 0x39
+versions = [779, 779]
+doc = "Sets a slot in creative mode."
+fields = [
+  { name = "slot", type = "i16" },
+  { name = "item", type = "UntrustedItemStack" },
+]

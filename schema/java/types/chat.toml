@@ -1,0 +1,127 @@
+# Chat: signed messages, chat types and sessions.
+
+[[struct]]
+name = "MessageSignature"
+versions = [779, 779]
+doc = "A message signature."
+fields = [
+  { name = "bytes", type = "fixed(u8, 256)" },
+]
+
+[[union]]
+name = "PackedSignature"
+versions = [779, 779]
+tag = "varint"
+doc = "A signature by its index in the client's cache plus 1, or 0 and the full signature."
+
+[[union.variants]]
+name = "full"
+id = 0
+fields = [
+  { name = "signature", type = "MessageSignature" },
+]
+
+[union.fallback]
+name = "cached"
+tag_field = "index_plus_one"
+
+[[struct]]
+name = "SignedMessageBody"
+versions = [779, 779]
+doc = "The signed part of a chat message."
+fields = [
+  { name = "content", type = "string(256)" },
+  { name = "timestamp", type = "i64", doc = "Milliseconds since the Unix epoch." },
+  { name = "salt", type = "i64" },
+  { name = "last_seen", type = "array(PackedSignature, 20)" },
+]
+
+[[union]]
+name = "FilterMask"
+versions = [779, 779]
+tag = "varint"
+doc = "Which parts of a message the server filtered."
+
+[[union.variants]]
+name = "pass_through"
+id = 0
+
+[[union.variants]]
+name = "fully_filtered"
+id = 1
+
+[[union.variants]]
+name = "partially_filtered"
+id = 2
+fields = [
+  { name = "mask", type = "bitset" },
+]
+
+[[enum]]
+name = "ChatTypeParameter"
+versions = [779, 779]
+repr = "varint"
+doc = "What a chat decoration shows."
+values = [
+  { name = "sender", value = 0 },
+  { name = "target", value = 1 },
+  { name = "content", value = 2 },
+]
+
+[[struct]]
+name = "ChatTypeDecoration"
+versions = [779, 779]
+doc = "How a chat type shows a message."
+fields = [
+  { name = "translation_key", type = "string(32767)" },
+  { name = "parameters", type = "array(ChatTypeParameter)" },
+  { name = "style", type = "nbt" },
+]
+
+[[struct]]
+name = "ChatType"
+versions = [779, 779]
+doc = "A chat type sent inline."
+fields = [
+  { name = "chat", type = "ChatTypeDecoration" },
+  { name = "narration", type = "ChatTypeDecoration" },
+]
+
+[[struct]]
+name = "BoundChatType"
+versions = [779, 779]
+doc = "A chat type and the names it shows."
+fields = [
+  { name = "chat_type", type = "id_or(ChatType)" },
+  { name = "name", type = "text" },
+  { name = "target_name", type = "option(text)" },
+]
+
+[[struct]]
+name = "ProfilePublicKey"
+versions = [779, 779]
+doc = "A player's chat signing key, as Mojang signed it."
+fields = [
+  { name = "expires_at", type = "i64", doc = "Milliseconds since the Unix epoch." },
+  { name = "key", type = "bytes(512)", doc = "An X.509 RSA public key." },
+  { name = "key_signature", type = "bytes(4096)" },
+]
+
+[[struct]]
+name = "ChatSessionData"
+versions = [779, 779]
+doc = "A player's chat session."
+fields = [
+  { name = "session_id", type = "uuid" },
+  { name = "public_key", type = "ProfilePublicKey" },
+]
+
+[[struct]]
+name = "LastSeenUpdate"
+versions = [779, 779]
+doc = "Which recent messages the client saw."
+fields = [
+  { name = "offset", type = "varint" },
+  { name = "acknowledged", type = "fixed_bitset(20)" },
+  { name = "checksum", type = "i8" },
+]

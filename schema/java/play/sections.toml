@@ -1,0 +1,14 @@
+# Play: changes inside a chunk section.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:section_blocks_update"
+direction = "clientbound"
+id = 0x57
+versions = [779, 779]
+doc = "Blocks of one chunk section change."
+fields = [
+  { name = "section_pos", type = "i64", doc = "The section position: x in bits 42 to 63, z in bits 20 to 41, y in bits 0 to 19." },
+  { name = "changes", type = "array(varlong)", doc = "Each a block state ID shifted left 12 bits, with the position in the section in the low 12 bits." },
+]

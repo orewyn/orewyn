@@ -17,10 +17,12 @@ mod types;
 #[cfg(feature = "proptest")]
 pub mod arbitrary;
 #[allow(
+    unused_parens,
     clippy::too_many_lines,
     clippy::match_same_arms,
     clippy::struct_excessive_bools,
-    reason = "generated code follows the schema: one match arm per variant, vanilla field layouts"
+    clippy::large_enum_variant,
+    reason = "generated code follows the schema: one match arm per variant, vanilla field layouts and variant sizes, strategies nested in parentheses"
 )]
 pub mod generated;
 
@@ -29,13 +31,17 @@ pub use codec::{
     write_len, write_varint,
 };
 pub use error::{DecodeError, DecodeErrorKind, DecodeResult};
-pub use generic::{Delimited, Either, IdOr, IdSet, LengthPrefixed, Patch, TaggedUnion};
+pub use generic::{
+    Chained, Delimited, Either, IdOr, IdSet, LengthPrefixed, Masked, MaskedVec, Patch, TaggedUnion,
+    Terminated,
+};
 pub use nbt::{MAX_DEPTH as NBT_MAX_DEPTH, MixedListError, Nbt, NbtCompound, NbtList, OptionalNbt};
 pub use packet::{Direction, Packet, PacketInfo, State, marker};
 pub use text::{JsonText, TextComponent};
 pub use types::{
-    Angle, BitSet, BoundedString, BoundsError, DEFAULT_ARRAY_MAX, FixedBitSet, Identifier,
-    Position, PrefixedBytes, PrefixedVec, RestBytes, read_str, write_str,
+    Angle, BitSet, BoundedString, BoundsError, DEFAULT_ARRAY_MAX, Delta, DeltaStep, FixedBitSet,
+    Identifier, LpVec3, MoveDelta, Movement, Position, PrefixedBytes, PrefixedVec, RestBytes,
+    read_str, write_str,
 };
 pub use uuid::Uuid;
 

@@ -23,6 +23,8 @@ pub enum Prim {
     NbtCompound,
     OptionalNbt,
     Text,
+    LpVec3,
+    MoveDelta,
 }
 
 impl Prim {
@@ -48,6 +50,8 @@ impl Prim {
             "nbt_compound" => Self::NbtCompound,
             "optional_nbt" => Self::OptionalNbt,
             "text" => Self::Text,
+            "lp_vec3" => Self::LpVec3,
+            "move_delta" => Self::MoveDelta,
             _ => return None,
         })
     }
@@ -74,6 +78,8 @@ impl Prim {
             Self::NbtCompound => "NbtCompound",
             Self::OptionalNbt => "OptionalNbt",
             Self::Text => "TextComponent",
+            Self::LpVec3 => "LpVec3",
+            Self::MoveDelta => "MoveDelta",
         }
     }
 
@@ -99,6 +105,8 @@ impl Prim {
             Self::NbtCompound => "arb::nbt_compound()",
             Self::OptionalNbt => "arb::optional_nbt()",
             Self::Text => "arb::text_component()",
+            Self::LpVec3 => "arb::lp_vec3()",
+            Self::MoveDelta => "arb::move_delta()",
         }
     }
 }

@@ -1,0 +1,386 @@
+# Entity data: synchronized entity fields, each an index, a serializer ID and a value.
+
+[[enum]]
+name = "BlockFace"
+versions = [779, 779]
+repr = "varint"
+doc = "A block face."
+values = [
+  { name = "down", value = 0 },
+  { name = "up", value = 1 },
+  { name = "north", value = 2 },
+  { name = "south", value = 3 },
+  { name = "west", value = 4 },
+  { name = "east", value = 5 },
+]
+
+[[enum]]
+name = "Pose"
+versions = [779, 779]
+repr = "varint"
+doc = "An entity's pose."
+values = [
+  { name = "standing", value = 0 },
+  { name = "fall_flying", value = 1 },
+  { name = "sleeping", value = 2 },
+  { name = "swimming", value = 3 },
+  { name = "spin_attack", value = 4 },
+  { name = "crouching", value = 5 },
+  { name = "long_jumping", value = 6 },
+  { name = "dying", value = 7 },
+  { name = "croaking", value = 8 },
+  { name = "using_tongue", value = 9 },
+  { name = "sitting", value = 10 },
+  { name = "roaring", value = 11 },
+  { name = "sniffing", value = 12 },
+  { name = "emerging", value = 13 },
+  { name = "digging", value = 14 },
+  { name = "sliding", value = 15 },
+  { name = "shooting", value = 16 },
+  { name = "inhaling", value = 17 },
+]
+
+[[struct]]
+name = "Vec3f"
+versions = [779, 779]
+doc = "Three floats."
+fields = [
+  { name = "x", type = "f32" },
+  { name = "y", type = "f32" },
+  { name = "z", type = "f32" },
+]
+
+[[struct]]
+name = "Quaternion"
+versions = [779, 779]
+doc = "A rotation as four floats."
+fields = [
+  { name = "x", type = "f32" },
+  { name = "y", type = "f32" },
+  { name = "z", type = "f32" },
+  { name = "w", type = "f32" },
+]
+
+[[struct]]
+name = "VillagerData"
+versions = [779, 779]
+doc = "A villager's type, profession and level."
+fields = [
+  { name = "villager_type", type = "varint", doc = "An ID in the villager type registry." },
+  { name = "profession", type = "varint", doc = "An ID in the villager profession registry." },
+  { name = "level", type = "varint" },
+]
+
+[[union]]
+name = "EntityDataValue"
+versions = [779, 779]
+tag = "varint"
+doc = "One entity data value: a serializer ID, then the value."
+
+[[union.variants]]
+name = "byte"
+id = 0
+fields = [
+  { name = "value", type = "i8" },
+]
+
+[[union.variants]]
+name = "int"
+id = 1
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "long"
+id = 2
+fields = [
+  { name = "value", type = "varlong" },
+]
+
+[[union.variants]]
+name = "float"
+id = 3
+fields = [
+  { name = "value", type = "f32" },
+]
+
+[[union.variants]]
+name = "string"
+id = 4
+fields = [
+  { name = "value", type = "string(32767)" },
+]
+
+[[union.variants]]
+name = "component"
+id = 5
+fields = [
+  { name = "value", type = "text" },
+]
+
+[[union.variants]]
+name = "optional_component"
+id = 6
+fields = [
+  { name = "value", type = "option(text)" },
+]
+
+[[union.variants]]
+name = "item_stack"
+id = 7
+fields = [
+  { name = "value", type = "ItemStack" },
+]
+
+[[union.variants]]
+name = "boolean"
+id = 8
+fields = [
+  { name = "value", type = "bool" },
+]
+
+[[union.variants]]
+name = "rotations"
+id = 9
+fields = [
+  { name = "value", type = "Vec3f" },
+]
+
+[[union.variants]]
+name = "block_pos"
+id = 10
+fields = [
+  { name = "value", type = "position" },
+]
+
+[[union.variants]]
+name = "optional_block_pos"
+id = 11
+fields = [
+  { name = "value", type = "option(position)" },
+]
+
+[[union.variants]]
+name = "direction"
+id = 12
+fields = [
+  { name = "value", type = "BlockFace" },
+]
+
+[[union.variants]]
+name = "optional_living_entity_reference"
+id = 13
+fields = [
+  { name = "value", type = "option(uuid)" },
+]
+
+[[union.variants]]
+name = "block_state"
+id = 14
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the block state registry." },
+]
+
+[[union.variants]]
+name = "optional_block_state"
+id = 15
+fields = [
+  { name = "value", type = "varint", doc = "0 for none, else an ID in the block state registry." },
+]
+
+[[union.variants]]
+name = "particle"
+id = 16
+fields = [
+  { name = "value", type = "Particle" },
+]
+
+[[union.variants]]
+name = "particles"
+id = 17
+fields = [
+  { name = "value", type = "array(Particle)" },
+]
+
+[[union.variants]]
+name = "villager_data"
+id = 18
+fields = [
+  { name = "value", type = "VillagerData" },
+]
+
+[[union.variants]]
+name = "optional_unsigned_int"
+id = 19
+fields = [
+  { name = "value", type = "varint", doc = "0 for none, else the value plus 1." },
+]
+
+[[union.variants]]
+name = "pose"
+id = 20
+fields = [
+  { name = "value", type = "Pose" },
+]
+
+[[union.variants]]
+name = "cat_variant"
+id = 21
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "cat_sound_variant"
+id = 22
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "cow_variant"
+id = 23
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "cow_sound_variant"
+id = 24
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "wolf_variant"
+id = 25
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "wolf_sound_variant"
+id = 26
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "frog_variant"
+id = 27
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "pig_variant"
+id = 28
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "pig_sound_variant"
+id = 29
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "chicken_variant"
+id = 30
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "chicken_sound_variant"
+id = 31
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "zombie_nautilus_variant"
+id = 32
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "optional_global_pos"
+id = 33
+fields = [
+  { name = "value", type = "option(GlobalPos)" },
+]
+
+[[union.variants]]
+name = "painting_variant"
+id = 34
+fields = [
+  { name = "value", type = "id_or(PaintingVariant)" },
+]
+
+[[union.variants]]
+name = "sniffer_state"
+id = 35
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "armadillo_state"
+id = 36
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "copper_golem_state"
+id = 37
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "weathering_copper_state"
+id = 38
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "vector3"
+id = 39
+fields = [
+  { name = "value", type = "Vec3f" },
+]
+
+[[union.variants]]
+name = "quaternion"
+id = 40
+fields = [
+  { name = "value", type = "Quaternion" },
+]
+
+[[union.variants]]
+name = "resolvable_profile"
+id = 41
+fields = [
+  { name = "value", type = "ResolvableProfile" },
+]
+
+[[union.variants]]
+name = "humanoid_arm"
+id = 42
+fields = [
+  { name = "value", type = "HumanoidArm" },
+]
+
+[[union.variants]]
+name = "dye_color"
+id = 43
+fields = [
+  { name = "value", type = "DyeColor" },
+]

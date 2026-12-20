@@ -1,0 +1,215 @@
+# Types for advancements, recipes, waypoints, sounds and attributes.
+
+[[enum]]
+name = "SoundSource"
+versions = [779, 779]
+repr = "varint"
+doc = "The volume slider a sound is under."
+values = [
+  { name = "master", value = 0 },
+  { name = "music", value = 1 },
+  { name = "record", value = 2 },
+  { name = "weather", value = 3 },
+  { name = "block", value = 4 },
+  { name = "hostile", value = 5 },
+  { name = "neutral", value = 6 },
+  { name = "player", value = 7 },
+  { name = "ambient", value = 8 },
+  { name = "voice", value = 9 },
+  { name = "ui", value = 10 },
+]
+
+[[struct]]
+name = "ClockState"
+versions = [779, 779]
+doc = "The state of one world clock."
+fields = [
+  { name = "total_ticks", type = "varlong" },
+  { name = "partial_tick", type = "f32" },
+  { name = "rate", type = "f32" },
+]
+
+[[struct]]
+name = "ClockUpdate"
+versions = [779, 779]
+doc = "A world clock and its state."
+fields = [
+  { name = "clock", type = "varint", doc = "An ID in the world clock registry." },
+  { name = "state", type = "ClockState" },
+]
+
+[[struct]]
+name = "Vec3i"
+versions = [779, 779]
+doc = "A vector of three integers."
+fields = [
+  { name = "x", type = "varint" },
+  { name = "y", type = "varint" },
+  { name = "z", type = "varint" },
+]
+
+[[struct]]
+name = "WaypointIcon"
+versions = [779, 779]
+doc = "How a waypoint is drawn."
+fields = [
+  { name = "style", type = "identifier", doc = "A key in the waypoint style assets." },
+  { name = "color", type = "option(fixed(u8, 3))", doc = "Red, green and blue." },
+]
+
+[[union]]
+name = "WaypointTarget"
+versions = [779, 779]
+tag = "varint"
+doc = "Where a waypoint points."
+
+[[union.variants]]
+name = "empty"
+id = 0
+
+[[union.variants]]
+name = "vec3i"
+id = 1
+fields = [
+  { name = "position", type = "Vec3i" },
+]
+
+[[union.variants]]
+name = "chunk"
+id = 2
+fields = [
+  { name = "x", type = "varint" },
+  { name = "z", type = "varint" },
+]
+
+[[union.variants]]
+name = "azimuth"
+id = 3
+fields = [
+  { name = "angle", type = "f32" },
+]
+
+[[struct]]
+name = "TrackedWaypoint"
+versions = [779, 779]
+doc = "A waypoint shown on the locator bar."
+fields = [
+  { name = "id", type = "or(uuid, string(32767))", doc = "A UUID or a name." },
+  { name = "icon", type = "WaypointIcon" },
+  { name = "target", type = "WaypointTarget" },
+]
+
+[[enum]]
+name = "WaypointOperation"
+versions = [779, 779]
+repr = "varint"
+doc = "What happens to a waypoint."
+values = [
+  { name = "track", value = 0 },
+  { name = "untrack", value = 1 },
+  { name = "update", value = 2 },
+]
+
+[[enum]]
+name = "AdvancementType"
+versions = [779, 779]
+repr = "varint"
+doc = "An advancement's frame."
+values = [
+  { name = "task", value = 0 },
+  { name = "challenge", value = 1 },
+  { name = "goal", value = 2 },
+]
+
+[[struct]]
+name = "AdvancementDisplay"
+versions = [779, 779]
+doc = "How an advancement is shown."
+fields = [
+  { name = "title", type = "text" },
+  { name = "description", type = "text" },
+  { name = "icon", type = "ItemStackTemplate" },
+  { name = "frame", type = "AdvancementType" },
+  { name = "flags", type = "flags(i32)" },
+  { name = "background", type = "if_flag(identifier, 1)" },
+  { name = "show_toast", type = "flag(2)" },
+  { name = "hidden", type = "flag(4)" },
+]
+
+[[struct]]
+name = "Advancement"
+versions = [779, 779]
+doc = "An advancement as the client sees it."
+fields = [
+  { name = "parent", type = "option(identifier)" },
+  { name = "display", type = "option(AdvancementDisplay)" },
+  { name = "requirements", type = "array(array(string(32767)))" },
+  { name = "sends_telemetry", type = "bool" },
+]
+
+[[struct]]
+name = "PositionedAdvancement"
+versions = [779, 779]
+doc = "An advancement and its place in the tree."
+fields = [
+  { name = "id", type = "identifier" },
+  { name = "advancement", type = "Advancement" },
+  { name = "x", type = "f32" },
+  { name = "y", type = "f32" },
+]
+
+[[struct]]
+name = "CriterionProgress"
+versions = [779, 779]
+doc = "One criterion and when it was obtained."
+fields = [
+  { name = "name", type = "string(32767)" },
+  { name = "obtained", type = "option(i64)", doc = "Milliseconds since the Unix epoch." },
+]
+
+[[struct]]
+name = "AdvancementProgress"
+versions = [779, 779]
+doc = "The progress of one advancement."
+fields = [
+  { name = "id", type = "identifier" },
+  { name = "criteria", type = "array(CriterionProgress)" },
+]
+
+[[struct]]
+name = "AttributeModifier"
+versions = [779, 779]
+doc = "A modifier on an attribute."
+fields = [
+  { name = "id", type = "identifier" },
+  { name = "amount", type = "f64" },
+  { name = "operation", type = "AttributeOperation" },
+]
+
+[[struct]]
+name = "AttributeSnapshot"
+versions = [779, 779]
+doc = "An attribute's base value and modifiers."
+fields = [
+  { name = "attribute", type = "varint", doc = "An ID in the attribute registry." },
+  { name = "base", type = "f64" },
+  { name = "modifiers", type = "array(AttributeModifier)" },
+]
+
+[[struct]]
+name = "RecipePropertySet"
+versions = [779, 779]
+doc = "A named set of items used by recipe screens."
+fields = [
+  { name = "key", type = "identifier" },
+  { name = "items", type = "array(varint)", doc = "IDs in the item registry." },
+]
+
+[[struct]]
+name = "StonecutterRecipe"
+versions = [779, 779]
+doc = "A stonecutter recipe without its result recipe."
+fields = [
+  { name = "input", type = "id_set", doc = "Items in the item registry." },
+  { name = "display", type = "SlotDisplay" },
+]

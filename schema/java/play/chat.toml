@@ -1,0 +1,41 @@
+# Play: chat messages.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:delete_chat"
+direction = "clientbound"
+id = 0x20
+versions = [779, 779]
+doc = "Removes a chat message."
+fields = [
+  { name = "signature", type = "PackedSignature" },
+]
+
+[[packet]]
+name = "minecraft:disguised_chat"
+direction = "clientbound"
+id = 0x22
+versions = [779, 779]
+doc = "A chat message without a signature, shown as from a player."
+fields = [
+  { name = "message", type = "text" },
+  { name = "chat_type", type = "BoundChatType" },
+]
+
+[[packet]]
+name = "minecraft:player_chat"
+direction = "clientbound"
+id = 0x43
+versions = [779, 779]
+doc = "A signed chat message."
+fields = [
+  { name = "global_index", type = "varint" },
+  { name = "sender", type = "uuid" },
+  { name = "index", type = "varint" },
+  { name = "signature", type = "option(MessageSignature)" },
+  { name = "body", type = "SignedMessageBody" },
+  { name = "unsigned_content", type = "option(text)" },
+  { name = "filter_mask", type = "FilterMask" },
+  { name = "chat_type", type = "BoundChatType" },
+]

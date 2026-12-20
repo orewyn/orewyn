@@ -1,7 +1,7 @@
 //! Loading and checking the schema files.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
@@ -33,7 +33,7 @@ fn check_flags(fields: &[Field]) -> Result<()> {
     let mut seen = false;
     for f in fields {
         match f.ty {
-            Ty::Flags => seen = true,
+            Ty::Flags(_) => seen = true,
             Ty::Flag(_) | Ty::IfFlag(..) if !seen => {
                 bail!("field {} needs a `flags` field before it", f.name);
             }
@@ -61,10 +61,14 @@ fn in_range(v: Versions, protocol: u32) -> bool {
     v[0] <= protocol && protocol <= v[1]
 }
 
-/// Reads `types.toml` and every file in `types/`, in name order.
-fn read_types(dir: &Path) -> Result<RawTypes> {
-    let mut paths = vec![dir.join("types.toml")];
-    if let Ok(entries) = fs::read_dir(dir.join("types")) {
+/// `<base>.toml`, if it exists, then every `.toml` file in `<base>/`, in name order.
+fn topic_files(dir: &Path, base: &str) -> Vec<PathBuf> {
+    let first = dir.join(format!("{base}.toml"));
+    let mut paths: Vec<PathBuf> = Vec::new();
+    if first.exists() {
+        paths.push(first);
+    }
+    if let Ok(entries) = fs::read_dir(dir.join(base)) {
         let mut more: Vec<_> = entries
             .filter_map(|e| e.ok().map(|e| e.path()))
             .filter(|p| p.extension().is_some_and(|x| x == "toml"))
@@ -72,8 +76,13 @@ fn read_types(dir: &Path) -> Result<RawTypes> {
         more.sort();
         paths.extend(more);
     }
+    paths
+}
+
+/// Reads `types.toml` and every file in `types/`, in name order.
+fn read_types(dir: &Path) -> Result<RawTypes> {
     let mut all = RawTypes::default();
-    for path in paths {
+    for path in topic_files(dir, "types") {
         let raw: RawTypes = toml::from_str(&fs::read_to_string(&path)?)
             .with_context(|| path.display().to_string())?;
         all.structs.extend(raw.structs);
@@ -88,17 +97,12 @@ fn read_types(dir: &Path) -> Result<RawTypes> {
 pub fn load(dir: &Path, protocol: u32) -> Result<Schema> {
     let types = load_types(read_types(dir)?, protocol)?;
     let mut packets = Vec::new();
-    let mut incomplete = Vec::new();
     for state in STATES {
-        let path = dir.join(format!("{state}.toml"));
-        if path.exists() {
+        for path in topic_files(dir, state) {
             let raw: RawStateFile = toml::from_str(&fs::read_to_string(&path)?)
                 .with_context(|| path.display().to_string())?;
             if raw.state != state {
                 bail!("{} declares state {:?}", path.display(), raw.state);
-            }
-            if raw.incomplete {
-                incomplete.push(state.to_owned());
             }
             for p in raw
                 .packets
@@ -117,11 +121,7 @@ pub fn load(dir: &Path, protocol: u32) -> Result<Schema> {
         )
     };
     packets.sort_by_key(order);
-    Ok(Schema {
-        types,
-        packets,
-        incomplete,
-    })
+    Ok(Schema { types, packets })
 }
 
 fn load_types(raw: RawTypes, protocol: u32) -> Result<Vec<TypeDef>> {
@@ -188,7 +188,7 @@ fn load_union(u: RawUnion) -> Result<TypeDef> {
     // `flags` there when a union needs it.
     if variants
         .iter()
-        .any(|v| v.fields.iter().any(|f| matches!(f.ty, Ty::Flags)))
+        .any(|v| v.fields.iter().any(|f| matches!(f.ty, Ty::Flags(_))))
     {
         bail!(
             "union {}: `flags` is not supported in union variants yet",

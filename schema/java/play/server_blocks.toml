@@ -1,0 +1,160 @@
+# Play, serverbound: queries and block editors.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:block_entity_tag_query"
+direction = "serverbound"
+id = 0x02
+versions = [779, 779]
+doc = "Asks for a block entity's NBT."
+fields = [
+  { name = "transaction", type = "varint" },
+  { name = "pos", type = "position" },
+]
+
+[[packet]]
+name = "minecraft:entity_tag_query"
+direction = "serverbound"
+id = 0x19
+versions = [779, 779]
+doc = "Asks for an entity's NBT."
+fields = [
+  { name = "transaction", type = "varint" },
+  { name = "entity", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:debug_subscription_request"
+direction = "serverbound"
+id = 0x17
+versions = [779, 779]
+doc = "Subscribes to debug data."
+fields = [
+  { name = "subscriptions", type = "array(varint, 32)", doc = "IDs in the debug subscription registry." },
+]
+
+[[packet]]
+name = "minecraft:jigsaw_generate"
+direction = "serverbound"
+id = 0x1b
+versions = [779, 779]
+doc = "Generates from a jigsaw block."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "levels", type = "varint" },
+  { name = "keep_jigsaws", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:set_command_block"
+direction = "serverbound"
+id = 0x37
+versions = [779, 779]
+doc = "Sets a command block."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "command", type = "string(32767)" },
+  { name = "mode", type = "CommandBlockMode" },
+  { name = "flags", type = "CommandBlockFlags" },
+]
+
+[[packet]]
+name = "minecraft:set_command_minecart"
+direction = "serverbound"
+id = 0x38
+versions = [779, 779]
+doc = "Sets a command block minecart."
+fields = [
+  { name = "entity", type = "varint" },
+  { name = "command", type = "string(32767)" },
+  { name = "track_output", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:set_game_rule"
+direction = "serverbound"
+id = 0x3a
+versions = [779, 779]
+doc = "Changes game rules."
+fields = [
+  { name = "entries", type = "array(GameRuleChange, 256)" },
+]
+
+[[packet]]
+name = "minecraft:set_jigsaw_block"
+direction = "serverbound"
+id = 0x3b
+versions = [779, 779]
+doc = "Sets a jigsaw block."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "name", type = "identifier" },
+  { name = "target", type = "identifier" },
+  { name = "pool", type = "identifier" },
+  { name = "final_state", type = "string(32767)" },
+  { name = "joint", type = "string(32767)", doc = "rollable or aligned." },
+  { name = "selection_priority", type = "varint" },
+  { name = "placement_priority", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:set_structure_block"
+direction = "serverbound"
+id = 0x3c
+versions = [779, 779]
+doc = "Sets a structure block."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "update_type", type = "StructureUpdateType" },
+  { name = "mode", type = "StructureMode" },
+  { name = "name", type = "string(32767)" },
+  { name = "offset_x", type = "i8", doc = "-48 to 48." },
+  { name = "offset_y", type = "i8" },
+  { name = "offset_z", type = "i8" },
+  { name = "size_x", type = "i8", doc = "0 to 48." },
+  { name = "size_y", type = "i8" },
+  { name = "size_z", type = "i8" },
+  { name = "mirror", type = "Mirror" },
+  { name = "rotation", type = "Rotation" },
+  { name = "data", type = "string(128)" },
+  { name = "integrity", type = "f32" },
+  { name = "seed", type = "varlong" },
+  { name = "flags", type = "StructureBlockFlags" },
+]
+
+[[packet]]
+name = "minecraft:set_test_block"
+direction = "serverbound"
+id = 0x3d
+versions = [779, 779]
+doc = "Sets a test block."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "mode", type = "TestBlockMode" },
+  { name = "message", type = "string(32767)" },
+]
+
+[[packet]]
+name = "minecraft:sign_update"
+direction = "serverbound"
+id = 0x3e
+versions = [779, 779]
+doc = "Sets a sign's text."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "lines", type = "fixed(string(384), 4)" },
+  { name = "slot", type = "varint", doc = "0 back, 1 front." },
+]
+
+[[packet]]
+name = "minecraft:test_instance_block_action"
+direction = "serverbound"
+id = 0x41
+versions = [779, 779]
+doc = "Acts on a test instance block."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "action", type = "TestInstanceAction" },
+  { name = "data", type = "TestInstanceData" },
+]

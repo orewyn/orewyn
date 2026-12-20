@@ -37,6 +37,31 @@ impl Decode for EntityArgumentOptions {
     }
 }
 
+#[allow(unused_variables, reason = "a struct of only flags reads no bytes")]
+impl Masked for EntityArgumentOptions {
+    fn mask(&self) -> u8 {
+        let mut flags = 0u8;
+        if self.single {
+            flags |= 1;
+        }
+        if self.players_only {
+            flags |= 2;
+        }
+        flags
+    }
+
+    fn encode_body(&self, out: &mut Vec<u8>) {}
+
+    fn decode_body(flags: u8, input: &mut &[u8]) -> DecodeResult<Self> {
+        let single = flags & 1 != 0;
+        let players_only = flags & 2 != 0;
+        Ok(Self {
+            single,
+            players_only,
+        })
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl EntityArgumentOptions {
     /// A proptest strategy for any value.

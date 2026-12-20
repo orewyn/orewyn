@@ -1,0 +1,255 @@
+# Play, serverbound: the player's movement and actions.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:attack"
+direction = "serverbound"
+id = 0x01
+versions = [779, 779]
+doc = "Attacks an entity."
+fields = [
+  { name = "entity", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:change_difficulty"
+direction = "serverbound"
+id = 0x04
+versions = [779, 779]
+doc = "Asks to change the difficulty."
+fields = [
+  { name = "difficulty", type = "Difficulty" },
+]
+
+[[packet]]
+name = "minecraft:change_game_mode"
+direction = "serverbound"
+id = 0x05
+versions = [779, 779]
+doc = "Asks to change the game mode."
+fields = [
+  { name = "mode", type = "GameType" },
+]
+
+[[packet]]
+name = "minecraft:client_command"
+direction = "serverbound"
+id = 0x0c
+versions = [779, 779]
+doc = "Respawns or asks for statistics."
+fields = [
+  { name = "action", type = "ClientCommandAction" },
+]
+
+[[packet]]
+name = "minecraft:chunk_batch_received"
+direction = "serverbound"
+id = 0x0b
+versions = [779, 779]
+doc = "Acknowledges a chunk batch."
+fields = [
+  { name = "chunks_per_tick", type = "f32" },
+]
+
+[[packet]]
+name = "minecraft:interact"
+direction = "serverbound"
+id = 0x1a
+versions = [779, 779]
+doc = "Interacts with an entity."
+fields = [
+  { name = "entity", type = "varint" },
+  { name = "hand", type = "InteractionHand" },
+  { name = "location", type = "lp_vec3", doc = "Relative to the entity." },
+  { name = "secondary_action", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:lock_difficulty"
+direction = "serverbound"
+id = 0x1d
+versions = [779, 779]
+doc = "Locks the difficulty."
+fields = [
+  { name = "locked", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:move_player_pos"
+direction = "serverbound"
+id = 0x1e
+versions = [779, 779]
+doc = "The player moved."
+fields = [
+  { name = "x", type = "f64" },
+  { name = "y", type = "f64" },
+  { name = "z", type = "f64" },
+  { name = "flags", type = "MoveFlags" },
+]
+
+[[packet]]
+name = "minecraft:move_player_pos_rot"
+direction = "serverbound"
+id = 0x1f
+versions = [779, 779]
+doc = "The player moved and turned."
+fields = [
+  { name = "x", type = "f64" },
+  { name = "y", type = "f64" },
+  { name = "z", type = "f64" },
+  { name = "y_rot", type = "f32" },
+  { name = "x_rot", type = "f32" },
+  { name = "flags", type = "MoveFlags" },
+]
+
+[[packet]]
+name = "minecraft:move_player_rot"
+direction = "serverbound"
+id = 0x20
+versions = [779, 779]
+doc = "The player turned."
+fields = [
+  { name = "y_rot", type = "f32" },
+  { name = "x_rot", type = "f32" },
+  { name = "flags", type = "MoveFlags" },
+]
+
+[[packet]]
+name = "minecraft:move_player_status_only"
+direction = "serverbound"
+id = 0x21
+versions = [779, 779]
+doc = "The player's ground state changed."
+fields = [
+  { name = "flags", type = "MoveFlags" },
+]
+
+[[packet]]
+name = "minecraft:move_vehicle"
+direction = "serverbound"
+id = 0x22
+versions = [779, 779]
+doc = "The player's vehicle moved."
+fields = [
+  { name = "moving_to", type = "PositionAndRotation" },
+  { name = "on_ground", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:paddle_boat"
+direction = "serverbound"
+id = 0x23
+versions = [779, 779]
+doc = "The boat paddles."
+fields = [
+  { name = "left", type = "bool" },
+  { name = "right", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:player_abilities"
+direction = "serverbound"
+id = 0x28
+versions = [779, 779]
+doc = "The player started or stopped flying."
+fields = [
+  { name = "flags", type = "i8", doc = "2 flying." },
+]
+
+[[packet]]
+name = "minecraft:player_action"
+direction = "serverbound"
+id = 0x29
+versions = [779, 779]
+doc = "Digs a block or drops, uses or swaps an item."
+fields = [
+  { name = "action", type = "PlayerActionKind" },
+  { name = "pos", type = "position" },
+  { name = "face", type = "u8", doc = "The block face's ID." },
+  { name = "sequence", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:player_command"
+direction = "serverbound"
+id = 0x2a
+versions = [779, 779]
+doc = "Sprints, stops sleeping or jumps on a mount."
+fields = [
+  { name = "entity", type = "varint" },
+  { name = "action", type = "PlayerCommandKind" },
+  { name = "data", type = "varint", doc = "The jump boost for riding jumps." },
+]
+
+[[packet]]
+name = "minecraft:player_input"
+direction = "serverbound"
+id = 0x2b
+versions = [779, 779]
+doc = "The movement keys held down."
+fields = [
+  { name = "input", type = "PlayerInputFlags" },
+]
+
+[[packet]]
+name = "minecraft:punch"
+direction = "serverbound"
+id = 0x2e
+versions = [779, 779]
+doc = "The player swings at nothing."
+
+[[packet]]
+name = "minecraft:seen_advancements"
+direction = "serverbound"
+id = 0x33
+versions = [779, 779]
+doc = "The player opened an advancement tab or closed the screen."
+fields = [
+  { name = "action", type = "SeenAdvancementsAction" },
+]
+
+[[packet]]
+name = "minecraft:spectator_action"
+direction = "serverbound"
+id = 0x3f
+versions = [779, 779]
+doc = "Spectates an entity."
+fields = [
+  { name = "entity", type = "varint", doc = "0 for none, else the entity ID + 1." },
+]
+
+[[packet]]
+name = "minecraft:teleport_to_entity"
+direction = "serverbound"
+id = 0x40
+versions = [779, 779]
+doc = "Spectator teleport to an entity."
+fields = [
+  { name = "target", type = "uuid" },
+]
+
+[[packet]]
+name = "minecraft:use_item"
+direction = "serverbound"
+id = 0x43
+versions = [779, 779]
+doc = "Uses the held item."
+fields = [
+  { name = "hand", type = "InteractionHand" },
+  { name = "sequence", type = "varint" },
+  { name = "y_rot", type = "f32" },
+  { name = "x_rot", type = "f32" },
+]
+
+[[packet]]
+name = "minecraft:use_item_on"
+direction = "serverbound"
+id = 0x42
+versions = [779, 779]
+doc = "Uses the held item on a block."
+fields = [
+  { name = "hand", type = "InteractionHand" },
+  { name = "hit", type = "BlockHit" },
+  { name = "sequence", type = "varint" },
+]

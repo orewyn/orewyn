@@ -65,13 +65,37 @@ impl Parser<'_> {
             return Ok(Ty::IdSet);
         }
         if name == "flags" {
-            return Ok(Ty::Flags);
+            if !self.eat(b'(') {
+                return Ok(Ty::Flags(Prim::U8));
+            }
+            let repr = self.word()?;
+            let p = Prim::parse(&repr)
+                .filter(|p| matches!(p, Prim::U8 | Prim::I8 | Prim::I16 | Prim::I32 | Prim::I64))
+                .with_context(|| format!("flags must be a fixed-size integer, not {repr}"))?;
+            self.expect(b')')?;
+            return Ok(Ty::Flags(p));
         }
         if name.starts_with(|c: char| c.is_ascii_uppercase()) {
             return Ok(Ty::Named(name));
         }
         self.expect(b'(')?;
-        let ty = match name.as_str() {
+        let ty = self.applied(&name)?;
+        self.expect(b')')?;
+        Ok(ty)
+    }
+
+    /// `, N` if it follows, else `default`.
+    fn max_or(&mut self, default: usize) -> Result<usize> {
+        if self.eat(b',') {
+            self.number()
+        } else {
+            Ok(default)
+        }
+    }
+
+    /// The arguments of a type constructor, after its `(`.
+    fn applied(&mut self, name: &str) -> Result<Ty> {
+        Ok(match name {
             "string" => Ty::String(self.number()?),
             "json" => Ty::Json(self.number()?),
             "bytes" => Ty::Bytes(self.number()?),
@@ -89,17 +113,23 @@ impl Parser<'_> {
             "delimited" => Ty::Delimited(Box::new(self.ty()?)),
             "array" => {
                 let t = self.ty()?;
-                let n = if self.eat(b',') {
-                    self.number()?
-                } else {
-                    1_048_576
-                };
-                Ty::Array(Box::new(t), n)
+                Ty::Array(Box::new(t), self.max_or(1_048_576)?)
             }
             "fixed" => {
                 let t = self.ty()?;
                 self.expect(b',')?;
                 Ty::Fixed(Box::new(t), self.number()?)
+            }
+            "chained" => Ty::Chained(Box::new(self.ty()?), 64),
+            "masked_array" => {
+                let t = self.ty()?;
+                Ty::MaskedArray(Box::new(t), self.max_or(1_048_576)?)
+            }
+            "terminated" => {
+                let t = self.ty()?;
+                self.expect(b',')?;
+                let end = u8::try_from(self.number()?).context("the end byte is one byte")?;
+                Ty::Terminated(Box::new(t), end, 256)
             }
             "length_prefixed" => {
                 let t = self.ty()?;
@@ -117,9 +147,7 @@ impl Parser<'_> {
                 }
             }
             other => bail!("unknown type constructor {other}"),
-        };
-        self.expect(b')')?;
-        Ok(ty)
+        })
     }
 }
 

@@ -1,0 +1,818 @@
+# Item stacks and their data components.
+
+[[union]]
+name = "ItemStack"
+versions = [779, 779]
+tag = "varint"
+doc = "An item stack that may be empty: a count, then the item and its component changes when the count is not 0."
+
+[[union.variants]]
+name = "empty"
+id = 0
+doc = "No item."
+
+[union.fallback]
+name = "stack"
+tag_field = "count"
+doc = "Some items."
+fields = [
+  { name = "item", type = "varint", doc = "An ID in the item registry." },
+  { name = "components", type = "ComponentPatch" },
+]
+
+[[union]]
+name = "UntrustedItemStack"
+versions = [779, 779]
+tag = "varint"
+doc = "An item stack from the client: as `ItemStack`, but each component value has a byte length."
+
+[[union.variants]]
+name = "empty"
+id = 0
+doc = "No item."
+
+[union.fallback]
+name = "stack"
+tag_field = "count"
+doc = "Some items."
+fields = [
+  { name = "item", type = "varint", doc = "An ID in the item registry." },
+  { name = "components", type = "UntrustedComponentPatch" },
+]
+
+[[struct]]
+name = "ComponentPatch"
+versions = [779, 779]
+doc = "Components added to or removed from an item's defaults."
+fields = [
+  { name = "changes", type = "patch(DataComponent, varint)", doc = "Added components, then removed ones as IDs in the data component type registry." },
+]
+
+[[struct]]
+name = "UntrustedComponentPatch"
+versions = [779, 779]
+doc = "A component patch whose values each have a byte length."
+fields = [
+  { name = "changes", type = "patch(delimited(DataComponent), varint)", doc = "Added components, then removed ones as IDs in the data component type registry." },
+]
+
+[[struct]]
+name = "ItemStackTemplate"
+versions = [779, 779]
+doc = "An item stack that is never empty."
+fields = [
+  { name = "item", type = "varint", doc = "An ID in the item registry." },
+  { name = "count", type = "varint" },
+  { name = "components", type = "ComponentPatch" },
+]
+
+[[struct]]
+name = "SoundEvent"
+versions = [779, 779]
+doc = "A sound sent inline: its name and, if fixed, its range."
+fields = [
+  { name = "location", type = "identifier" },
+  { name = "fixed_range", type = "option(f32)" },
+]
+
+[[struct]]
+name = "EnchantmentLevel"
+versions = [779, 779]
+doc = "One enchantment and its level."
+fields = [
+  { name = "enchantment", type = "varint", doc = "An ID in the enchantment registry." },
+  { name = "level", type = "varint" },
+]
+
+[[struct]]
+name = "FilterableString"
+versions = [779, 779]
+doc = "A text the player wrote, and the filtered version if it differs."
+fields = [
+  { name = "raw", type = "string(1024)" },
+  { name = "filtered", type = "option(string(1024))" },
+]
+
+[[struct]]
+name = "FilterableTitle"
+versions = [779, 779]
+doc = "A book title, and the filtered version if it differs."
+fields = [
+  { name = "raw", type = "string(32)" },
+  { name = "filtered", type = "option(string(32))" },
+]
+
+[[struct]]
+name = "FilterableText"
+versions = [779, 779]
+doc = "A text component, and the filtered version if it differs."
+fields = [
+  { name = "raw", type = "text" },
+  { name = "filtered", type = "option(text)" },
+]
+
+[[struct]]
+name = "TypedEntityData"
+versions = [779, 779]
+doc = "An entity or block entity type and its saved data."
+fields = [
+  { name = "type_id", type = "varint", doc = "An ID in the entity type or block entity type registry." },
+  { name = "data", type = "nbt_compound" },
+]
+
+[[enum]]
+name = "Rarity"
+versions = [779, 779]
+repr = "varint"
+doc = "How rare an item is, which sets its name color."
+values = [
+  { name = "common", value = 0 },
+  { name = "uncommon", value = 1 },
+  { name = "rare", value = 2 },
+  { name = "epic", value = 3 },
+]
+
+[[enum]]
+name = "DyeColor"
+versions = [779, 779]
+repr = "varint"
+doc = "One of the sixteen dye colors."
+values = [
+  { name = "white", value = 0 },
+  { name = "orange", value = 1 },
+  { name = "magenta", value = 2 },
+  { name = "light_blue", value = 3 },
+  { name = "yellow", value = 4 },
+  { name = "lime", value = 5 },
+  { name = "pink", value = 6 },
+  { name = "gray", value = 7 },
+  { name = "light_gray", value = 8 },
+  { name = "cyan", value = 9 },
+  { name = "purple", value = 10 },
+  { name = "blue", value = 11 },
+  { name = "brown", value = 12 },
+  { name = "green", value = 13 },
+  { name = "red", value = 14 },
+  { name = "black", value = 15 },
+]
+
+[[enum]]
+name = "ItemUseAnimation"
+versions = [779, 779]
+repr = "varint"
+doc = "The animation while an item is used."
+values = [
+  { name = "none", value = 0 },
+  { name = "eat", value = 1 },
+  { name = "drink", value = 2 },
+  { name = "block", value = 3 },
+  { name = "bow", value = 4 },
+  { name = "trident", value = 5 },
+  { name = "crossbow", value = 6 },
+  { name = "spyglass", value = 7 },
+  { name = "toot_horn", value = 8 },
+  { name = "brush", value = 9 },
+  { name = "bundle", value = 10 },
+  { name = "spear", value = 11 },
+]
+
+[[enum]]
+name = "SwingAnimationType"
+versions = [779, 779]
+repr = "varint"
+doc = "How an item swings."
+values = [
+  { name = "none", value = 0 },
+  { name = "whack", value = 1 },
+  { name = "stab", value = 2 },
+]
+
+[[enum]]
+name = "EquipmentSlot"
+versions = [779, 779]
+repr = "varint"
+doc = "An equipment slot by its ID."
+values = [
+  { name = "mainhand", value = 0 },
+  { name = "feet", value = 1 },
+  { name = "legs", value = 2 },
+  { name = "chest", value = 3 },
+  { name = "head", value = 4 },
+  { name = "offhand", value = 5 },
+  { name = "body", value = 6 },
+  { name = "saddle", value = 7 },
+]
+
+[[enum]]
+name = "EquipmentSlotGroup"
+versions = [779, 779]
+repr = "varint"
+doc = "The slots an attribute modifier applies in."
+values = [
+  { name = "any", value = 0 },
+  { name = "mainhand", value = 1 },
+  { name = "offhand", value = 2 },
+  { name = "hand", value = 3 },
+  { name = "feet", value = 4 },
+  { name = "legs", value = 5 },
+  { name = "chest", value = 6 },
+  { name = "head", value = 7 },
+  { name = "armor", value = 8 },
+  { name = "body", value = 9 },
+  { name = "saddle", value = 10 },
+]
+
+[[enum]]
+name = "AttributeOperation"
+versions = [779, 779]
+repr = "varint"
+doc = "How an attribute modifier changes the value."
+values = [
+  { name = "add_value", value = 0 },
+  { name = "add_multiplied_base", value = 1 },
+  { name = "add_multiplied_total", value = 2 },
+]
+
+[[union]]
+name = "AttributeDisplay"
+versions = [779, 779]
+tag = "varint"
+doc = "How an attribute modifier shows in the tooltip."
+
+[[union.variants]]
+name = "default"
+id = 0
+
+[[union.variants]]
+name = "hidden"
+id = 1
+
+[[union.variants]]
+name = "override"
+id = 2
+fields = [
+  { name = "text", type = "text" },
+]
+
+[[struct]]
+name = "AttributeModifierEntry"
+versions = [779, 779]
+doc = "One attribute modifier of an item."
+fields = [
+  { name = "attribute", type = "varint", doc = "An ID in the attribute registry." },
+  { name = "id", type = "identifier" },
+  { name = "amount", type = "f64" },
+  { name = "operation", type = "AttributeOperation" },
+  { name = "slot", type = "EquipmentSlotGroup" },
+  { name = "display", type = "AttributeDisplay" },
+]
+
+[[struct]]
+name = "UseEffects"
+versions = [779, 779]
+doc = "What the player can do while using the item."
+fields = [
+  { name = "can_sprint", type = "bool" },
+  { name = "interact_vibrations", type = "bool" },
+  { name = "speed_multiplier", type = "f32" },
+]
+
+[[struct]]
+name = "CustomModelData"
+versions = [779, 779]
+doc = "Values for the item model to select on."
+fields = [
+  { name = "floats", type = "array(f32)" },
+  { name = "flags", type = "array(bool)" },
+  { name = "strings", type = "array(string(32767))" },
+  { name = "colors", type = "array(i32)" },
+]
+
+[[struct]]
+name = "TooltipDisplay"
+versions = [779, 779]
+doc = "Which parts of the tooltip show."
+fields = [
+  { name = "split_lines", type = "bool" },
+  { name = "hide_tooltip", type = "bool" },
+  { name = "hidden_components", type = "array(varint)", doc = "IDs in the data component type registry." },
+]
+
+[[struct]]
+name = "Food"
+versions = [779, 779]
+doc = "What eating the item gives."
+fields = [
+  { name = "nutrition", type = "varint" },
+  { name = "saturation", type = "f32" },
+  { name = "can_always_eat", type = "bool" },
+]
+
+[[struct]]
+name = "MobEffectDetails"
+versions = [779, 779]
+doc = "The strength and length of a status effect, and a weaker one hidden behind it."
+fields = [
+  { name = "amplifier", type = "varint" },
+  { name = "duration", type = "varint" },
+  { name = "ambient", type = "bool" },
+  { name = "show_particles", type = "bool" },
+  { name = "show_icon", type = "bool" },
+  { name = "hidden_effect", type = "option(box(MobEffectDetails))" },
+]
+
+[[struct]]
+name = "MobEffectInstance"
+versions = [779, 779]
+doc = "A status effect and its details."
+fields = [
+  { name = "effect", type = "varint", doc = "An ID in the mob effect registry." },
+  { name = "details", type = "MobEffectDetails" },
+]
+
+[[union]]
+name = "ConsumeEffect"
+versions = [779, 779]
+tag = "varint"
+doc = "What happens when an item is consumed: an ID in the consume effect type registry, then its options."
+
+[[union.variants]]
+name = "apply_effects"
+id = 0
+fields = [
+  { name = "effects", type = "array(MobEffectInstance)" },
+  { name = "probability", type = "f32" },
+]
+
+[[union.variants]]
+name = "remove_effects"
+id = 1
+fields = [
+  { name = "effects", type = "id_set", doc = "Mob effects." },
+]
+
+[[union.variants]]
+name = "clear_all_effects"
+id = 2
+
+[[union.variants]]
+name = "teleport_randomly"
+id = 3
+fields = [
+  { name = "diameter", type = "f32" },
+  { name = "directional_particles", type = "bool" },
+]
+
+[[union.variants]]
+name = "play_sound"
+id = 4
+fields = [
+  { name = "sound", type = "id_or(SoundEvent)" },
+]
+
+[[struct]]
+name = "Consumable"
+versions = [779, 779]
+doc = "How an item is consumed."
+fields = [
+  { name = "consume_seconds", type = "f32" },
+  { name = "animation", type = "ItemUseAnimation" },
+  { name = "sound", type = "option(id_or(SoundEvent))" },
+  { name = "has_consume_particles", type = "bool" },
+  { name = "on_consume_effects", type = "array(ConsumeEffect)" },
+]
+
+[[struct]]
+name = "UseCooldown"
+versions = [779, 779]
+doc = "The cooldown after use."
+fields = [
+  { name = "seconds", type = "f32" },
+  { name = "cooldown_group", type = "option(identifier)" },
+]
+
+[[struct]]
+name = "ToolRule"
+versions = [779, 779]
+doc = "A mining speed for some blocks."
+fields = [
+  { name = "blocks", type = "id_set", doc = "Blocks." },
+  { name = "speed", type = "option(f32)" },
+  { name = "correct_for_drops", type = "option(bool)" },
+]
+
+[[struct]]
+name = "Tool"
+versions = [779, 779]
+doc = "How the item mines."
+fields = [
+  { name = "rules", type = "array(ToolRule)" },
+  { name = "default_mining_speed", type = "f32" },
+  { name = "damage_per_block", type = "varint" },
+  { name = "can_destroy_blocks_in_creative", type = "bool" },
+]
+
+[[struct]]
+name = "Weapon"
+versions = [779, 779]
+doc = "Damage to the item per attack."
+fields = [
+  { name = "item_damage_per_attack", type = "varint" },
+  { name = "disable_blocking_for_seconds", type = "f32" },
+]
+
+[[struct]]
+name = "AttackRange"
+versions = [779, 779]
+doc = "How far the item reaches."
+fields = [
+  { name = "min_reach", type = "f32" },
+  { name = "max_reach", type = "f32" },
+  { name = "min_creative_reach", type = "f32" },
+  { name = "max_creative_reach", type = "f32" },
+  { name = "hitbox_margin", type = "f32" },
+  { name = "mob_factor", type = "f32" },
+]
+
+[[struct]]
+name = "Equippable"
+versions = [779, 779]
+doc = "How the item is worn."
+fields = [
+  { name = "slot", type = "EquipmentSlot" },
+  { name = "equip_sound", type = "option(id_or(SoundEvent))" },
+  { name = "asset_id", type = "option(identifier)" },
+  { name = "camera_overlay", type = "option(identifier)" },
+  { name = "allowed_entities", type = "option(id_set)", doc = "Entity types." },
+  { name = "dispensable", type = "bool" },
+  { name = "swappable", type = "bool" },
+  { name = "damage_on_hurt", type = "bool" },
+  { name = "equip_on_interact", type = "bool" },
+  { name = "can_be_sheared", type = "bool" },
+  { name = "shearing_sound", type = "option(id_or(SoundEvent))" },
+]
+
+[[struct]]
+name = "DamageReduction"
+versions = [779, 779]
+doc = "How much blocking reduces some damage."
+fields = [
+  { name = "horizontal_blocking_angle", type = "f32" },
+  { name = "damage_types", type = "option(id_set)", doc = "Damage types." },
+  { name = "base", type = "f32" },
+  { name = "factor", type = "f32" },
+]
+
+[[struct]]
+name = "ItemDamageFunction"
+versions = [779, 779]
+doc = "How much damage a block costs the item."
+fields = [
+  { name = "threshold", type = "f32" },
+  { name = "base", type = "f32" },
+  { name = "factor", type = "f32" },
+]
+
+[[struct]]
+name = "BlocksAttacks"
+versions = [779, 779]
+doc = "How the item blocks attacks."
+fields = [
+  { name = "block_delay_seconds", type = "f32" },
+  { name = "disable_cooldown_scale", type = "f32" },
+  { name = "damage_reductions", type = "array(DamageReduction)" },
+  { name = "item_damage", type = "ItemDamageFunction" },
+  { name = "bypassed_by", type = "option(id_set)", doc = "Damage types." },
+  { name = "block_sound", type = "option(id_or(SoundEvent))" },
+  { name = "disable_sound", type = "option(id_or(SoundEvent))" },
+]
+
+[[struct]]
+name = "PiercingWeapon"
+versions = [779, 779]
+doc = "A weapon that hits everything in a line."
+fields = [
+  { name = "deals_knockback", type = "bool" },
+  { name = "dismounts", type = "bool" },
+  { name = "sound", type = "option(id_or(SoundEvent))" },
+  { name = "hit_sound", type = "option(id_or(SoundEvent))" },
+]
+
+[[struct]]
+name = "KineticCondition"
+versions = [779, 779]
+doc = "When a kinetic weapon's effect applies."
+fields = [
+  { name = "max_duration_ticks", type = "varint" },
+  { name = "min_speed", type = "f32" },
+  { name = "min_relative_speed", type = "f32" },
+]
+
+[[struct]]
+name = "KineticWeapon"
+versions = [779, 779]
+doc = "A weapon whose damage depends on speed."
+fields = [
+  { name = "contact_cooldown_ticks", type = "varint" },
+  { name = "delay_ticks", type = "varint" },
+  { name = "dismount_conditions", type = "option(KineticCondition)" },
+  { name = "knockback_conditions", type = "option(KineticCondition)" },
+  { name = "damage_conditions", type = "option(KineticCondition)" },
+  { name = "forward_movement", type = "f32" },
+  { name = "damage_multiplier", type = "f32" },
+  { name = "sound", type = "option(id_or(SoundEvent))" },
+  { name = "hit_sound", type = "option(id_or(SoundEvent))" },
+]
+
+[[struct]]
+name = "SwingStyle"
+versions = [779, 779]
+doc = "An item's swing."
+fields = [
+  { name = "kind", type = "SwingAnimationType" },
+  { name = "duration", type = "varint" },
+]
+
+[[struct]]
+name = "PotionContents"
+versions = [779, 779]
+doc = "A potion and its effects."
+fields = [
+  { name = "potion", type = "option(varint)", doc = "An ID in the potion registry." },
+  { name = "custom_color", type = "option(i32)" },
+  { name = "custom_effects", type = "array(MobEffectInstance)" },
+  { name = "custom_name", type = "option(string(32767))" },
+]
+
+[[struct]]
+name = "StewEffect"
+versions = [779, 779]
+doc = "One effect of a suspicious stew."
+fields = [
+  { name = "effect", type = "varint", doc = "An ID in the mob effect registry." },
+  { name = "duration", type = "varint" },
+]
+
+[[struct]]
+name = "WrittenBookContent"
+versions = [779, 779]
+doc = "A signed book."
+fields = [
+  { name = "title", type = "FilterableTitle" },
+  { name = "author", type = "string(32767)" },
+  { name = "generation", type = "varint" },
+  { name = "pages", type = "array(FilterableText)" },
+  { name = "resolved", type = "bool" },
+]
+
+[[struct]]
+name = "TrimMaterial"
+versions = [779, 779]
+doc = "An armor trim material sent inline."
+fields = [
+  { name = "palette_id", type = "identifier" },
+  { name = "description", type = "text" },
+]
+
+[[struct]]
+name = "TrimPattern"
+versions = [779, 779]
+doc = "An armor trim pattern sent inline."
+fields = [
+  { name = "asset_id", type = "identifier" },
+  { name = "description", type = "text" },
+  { name = "decal", type = "bool" },
+]
+
+[[struct]]
+name = "ArmorTrim"
+versions = [779, 779]
+doc = "An armor trim."
+fields = [
+  { name = "material", type = "id_or(TrimMaterial)" },
+  { name = "pattern", type = "id_or(TrimPattern)" },
+]
+
+[[struct]]
+name = "Instrument"
+versions = [779, 779]
+doc = "A goat horn sound sent inline."
+fields = [
+  { name = "sound", type = "id_or(SoundEvent)" },
+  { name = "use_duration", type = "f32" },
+  { name = "range", type = "f32" },
+  { name = "durability_damage", type = "varint" },
+  { name = "description", type = "text" },
+]
+
+[[struct]]
+name = "JukeboxSong"
+versions = [779, 779]
+doc = "A music disc song sent inline."
+fields = [
+  { name = "sound", type = "id_or(SoundEvent)" },
+  { name = "description", type = "text" },
+  { name = "length_in_seconds", type = "f32" },
+  { name = "comparator_output", type = "varint" },
+]
+
+[[struct]]
+name = "LodestoneTracker"
+versions = [779, 779]
+doc = "Where a compass points."
+fields = [
+  { name = "target", type = "option(GlobalPos)" },
+  { name = "tracked", type = "bool" },
+]
+
+[[enum]]
+name = "FireworkShape"
+versions = [779, 779]
+repr = "varint"
+doc = "The shape of a firework explosion."
+values = [
+  { name = "small_ball", value = 0 },
+  { name = "large_ball", value = 1 },
+  { name = "star", value = 2 },
+  { name = "creeper", value = 3 },
+  { name = "burst", value = 4 },
+]
+
+[[struct]]
+name = "FireworkExplosion"
+versions = [779, 779]
+doc = "One firework explosion."
+fields = [
+  { name = "shape", type = "FireworkShape" },
+  { name = "colors", type = "array(i32)" },
+  { name = "fade_colors", type = "array(i32)" },
+  { name = "has_trail", type = "bool" },
+  { name = "has_twinkle", type = "bool" },
+]
+
+[[struct]]
+name = "Fireworks"
+versions = [779, 779]
+doc = "A firework rocket."
+fields = [
+  { name = "flight_duration", type = "varint" },
+  { name = "explosions", type = "array(FireworkExplosion, 256)" },
+]
+
+[[struct]]
+name = "PartialProfile"
+versions = [779, 779]
+doc = "A profile by name or ID, to resolve later."
+fields = [
+  { name = "name", type = "option(string(16))" },
+  { name = "id", type = "option(uuid)" },
+  { name = "properties", type = "array(ProfileProperty, 16)" },
+]
+
+[[struct]]
+name = "PlayerSkinPatch"
+versions = [779, 779]
+doc = "Textures that replace a profile's skin."
+fields = [
+  { name = "body", type = "option(identifier)" },
+  { name = "cape", type = "option(identifier)" },
+  { name = "elytra", type = "option(identifier)" },
+  { name = "slim_model", type = "option(bool)", doc = "True for the slim model." },
+]
+
+[[struct]]
+name = "ResolvableProfile"
+versions = [779, 779]
+doc = "A player profile, complete or to resolve, and skin changes."
+fields = [
+  { name = "profile", type = "or(GameProfile, PartialProfile)" },
+  { name = "skin_patch", type = "PlayerSkinPatch" },
+]
+
+[[struct]]
+name = "BannerPattern"
+versions = [779, 779]
+doc = "A banner pattern sent inline."
+fields = [
+  { name = "asset_id", type = "identifier" },
+  { name = "translation_key", type = "string(32767)" },
+]
+
+[[struct]]
+name = "BannerLayer"
+versions = [779, 779]
+doc = "One pattern layer of a banner."
+fields = [
+  { name = "pattern", type = "id_or(BannerPattern)" },
+  { name = "color", type = "DyeColor" },
+]
+
+[[struct]]
+name = "PotDecorations"
+versions = [779, 779]
+doc = "The sherds on each side of a decorated pot."
+fields = [
+  { name = "back", type = "option(ItemStackTemplate)" },
+  { name = "left", type = "option(ItemStackTemplate)" },
+  { name = "right", type = "option(ItemStackTemplate)" },
+  { name = "front", type = "option(ItemStackTemplate)" },
+]
+
+[[struct]]
+name = "BeeOccupant"
+versions = [779, 779]
+doc = "A bee in a hive."
+fields = [
+  { name = "entity_data", type = "TypedEntityData" },
+  { name = "ticks_in_hive", type = "varint" },
+  { name = "min_ticks_in_hive", type = "varint" },
+]
+
+[[struct]]
+name = "PaintingVariant"
+versions = [779, 779]
+doc = "A painting sent inline."
+fields = [
+  { name = "width", type = "varint" },
+  { name = "height", type = "varint" },
+  { name = "asset_id", type = "identifier" },
+  { name = "title", type = "option(text)" },
+  { name = "author", type = "option(text)" },
+]
+
+[[struct]]
+name = "SignText"
+versions = [779, 779]
+doc = "The text of one side of a sign."
+fields = [
+  { name = "messages", type = "fixed(text, 4)" },
+  { name = "filtered_messages", type = "option(fixed(text, 4))" },
+  { name = "color", type = "DyeColor" },
+  { name = "has_glowing_text", type = "bool" },
+]
+
+[[struct]]
+name = "MobVisibility"
+versions = [779, 779]
+doc = "How visible the wearer is to some mobs."
+fields = [
+  { name = "targeting_entity_types", type = "id_set", doc = "Entity types." },
+  { name = "visibility", type = "f32" },
+]
+
+[[struct]]
+name = "CookingFuel"
+versions = [779, 779]
+doc = "How a fuel burns in a furnace."
+fields = [
+  { name = "burn_time", type = "or(i32, identifier)", doc = "A constant, or an ID of a context int provider." },
+  { name = "speed_multiplier", type = "or(f32, identifier)", doc = "A constant, or an ID of a context float provider." },
+]
+
+[[struct]]
+name = "BrewingFuel"
+versions = [779, 779]
+doc = "How a fuel burns in a brewing stand."
+fields = [
+  { name = "uses", type = "or(i32, identifier)", doc = "A constant, or an ID of a context int provider." },
+  { name = "speed_multiplier", type = "or(f32, identifier)", doc = "A constant, or an ID of a context float provider." },
+]
+
+[[struct]]
+name = "PropertyRange"
+versions = [779, 779]
+doc = "A range of block state values."
+fields = [
+  { name = "min", type = "option(string(32767))" },
+  { name = "max", type = "option(string(32767))" },
+]
+
+[[struct]]
+name = "PropertyMatcher"
+versions = [779, 779]
+doc = "A test of one block state property."
+fields = [
+  { name = "name", type = "string(32767)" },
+  { name = "value", type = "or(string(32767), PropertyRange)", doc = "An exact value, or a range." },
+]
+
+[[struct]]
+name = "ComponentPredicate"
+versions = [779, 779]
+doc = "A test of one component: a predicate type, or any value of a component type, then its options as NBT."
+fields = [
+  { name = "kind", type = "or(varint, varint)", doc = "An ID in the data component predicate type registry, or in the data component type registry." },
+  { name = "value", type = "nbt" },
+]
+
+[[struct]]
+name = "BlockPredicate"
+versions = [779, 779]
+doc = "A test of a block, as in `can_break` and `can_place_on`."
+fields = [
+  { name = "blocks", type = "option(id_set)", doc = "Blocks." },
+  { name = "properties", type = "option(array(PropertyMatcher))" },
+  { name = "nbt", type = "option(nbt_compound)" },
+  { name = "exact_components", type = "array(DataComponent)" },
+  { name = "partial_components", type = "array(ComponentPredicate, 64)" },
+]

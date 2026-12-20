@@ -1,0 +1,348 @@
+# Types of the play state: chunks, light, maps and recipes.
+
+[[struct]]
+name = "Heightmap"
+versions = [779, 779]
+doc = "One heightmap of a chunk."
+fields = [
+  { name = "kind", type = "varint", doc = "0 world surface (worldgen), 1 world surface, 2 ocean floor (worldgen), 3 ocean floor, 4 motion blocking, 5 motion blocking without leaves." },
+  { name = "data", type = "array(i64)" },
+]
+
+[[struct]]
+name = "ChunkBlockEntity"
+versions = [779, 779]
+doc = "A block entity in a chunk."
+fields = [
+  { name = "packed_xz", type = "u8", doc = "The x in the high 4 bits and z in the low 4 bits, inside the chunk." },
+  { name = "y", type = "i16" },
+  { name = "block_entity_type", type = "varint", doc = "An ID in the block entity type registry." },
+  { name = "data", type = "optional_nbt" },
+]
+
+[[struct]]
+name = "ChunkData"
+versions = [779, 779]
+doc = "A chunk's heightmaps, sections and block entities."
+fields = [
+  { name = "heightmaps", type = "array(Heightmap)" },
+  { name = "sections", type = "bytes(2097152)", doc = "The chunk sections, in vanilla's paletted container format." },
+  { name = "block_entities", type = "array(ChunkBlockEntity)" },
+]
+
+[[struct]]
+name = "LightData"
+versions = [779, 779]
+doc = "Sky and block light of a chunk's sections."
+fields = [
+  { name = "sky_y_mask", type = "bitset" },
+  { name = "block_y_mask", type = "bitset" },
+  { name = "empty_sky_y_mask", type = "bitset" },
+  { name = "empty_block_y_mask", type = "bitset" },
+  { name = "sky_updates", type = "array(bytes(2048))" },
+  { name = "block_updates", type = "array(bytes(2048))" },
+]
+
+[[enum]]
+name = "ParticleRandomization"
+versions = [779, 779]
+repr = "varint"
+doc = "How particles of one packet spread."
+values = [
+  { name = "default", value = 0 },
+  { name = "alternative", value = 1 },
+  { name = "alternative_with_speed", value = 2 },
+]
+
+[[struct]]
+name = "MapDecoration"
+versions = [779, 779]
+doc = "A marker on a map."
+fields = [
+  { name = "decoration_type", type = "varint", doc = "An ID in the map decoration type registry." },
+  { name = "x", type = "i8" },
+  { name = "y", type = "i8" },
+  { name = "rot", type = "i8" },
+  { name = "name", type = "option(text)" },
+]
+
+[[union]]
+name = "MapColorPatch"
+versions = [779, 779]
+tag = "u8"
+doc = "Changed map colors: a width, then the rest when it is not 0."
+
+[[union.variants]]
+name = "none"
+id = 0
+
+[union.fallback]
+name = "patch"
+tag_field = "width"
+fields = [
+  { name = "height", type = "u8" },
+  { name = "start_x", type = "u8" },
+  { name = "start_y", type = "u8" },
+  { name = "colors", type = "bytes(16384)" },
+]
+
+[[struct]]
+name = "ItemCost"
+versions = [779, 779]
+doc = "What a trade costs."
+fields = [
+  { name = "item", type = "varint", doc = "An ID in the item registry." },
+  { name = "count", type = "varint" },
+  { name = "components", type = "array(DataComponent)", doc = "Components the item must have." },
+]
+
+[[struct]]
+name = "MerchantOffer"
+versions = [779, 779]
+doc = "One trade."
+fields = [
+  { name = "cost_a", type = "ItemCost" },
+  { name = "result", type = "ItemStack" },
+  { name = "cost_b", type = "option(ItemCost)" },
+  { name = "out_of_stock", type = "bool" },
+  { name = "uses", type = "i32" },
+  { name = "max_uses", type = "i32" },
+  { name = "xp", type = "i32" },
+  { name = "special_price_diff", type = "i32" },
+  { name = "price_multiplier", type = "f32" },
+  { name = "demand", type = "i32" },
+]
+
+[[struct]]
+name = "MinecartStep"
+versions = [779, 779]
+doc = "One step of a minecart's movement."
+fields = [
+  { name = "position", type = "Vec3d" },
+  { name = "movement", type = "Vec3d" },
+  { name = "y_rot", type = "angle" },
+  { name = "x_rot", type = "angle" },
+  { name = "weight", type = "f32" },
+]
+
+[[enum]]
+name = "InteractionHand"
+versions = [779, 779]
+repr = "varint"
+doc = "A hand."
+values = [
+  { name = "main_hand", value = 0 },
+  { name = "off_hand", value = 1 },
+]
+
+[[union]]
+name = "SlotDisplay"
+versions = [779, 779]
+tag = "varint"
+doc = "What a recipe slot shows: an ID in the slot display registry, then its options."
+
+[[union.variants]]
+name = "empty"
+id = 0
+
+[[union.variants]]
+name = "any_fuel"
+id = 1
+
+[[union.variants]]
+name = "with_any_potion"
+id = 2
+fields = [
+  { name = "display", type = "box(SlotDisplay)" },
+]
+
+[[union.variants]]
+name = "only_with_component"
+id = 3
+fields = [
+  { name = "source", type = "box(SlotDisplay)" },
+  { name = "component", type = "varint", doc = "An ID in the data component type registry." },
+]
+
+[[union.variants]]
+name = "item"
+id = 4
+fields = [
+  { name = "item", type = "varint", doc = "An ID in the item registry." },
+]
+
+[[union.variants]]
+name = "item_stack"
+id = 5
+fields = [
+  { name = "stack", type = "ItemStackTemplate" },
+]
+
+[[union.variants]]
+name = "tag"
+id = 6
+fields = [
+  { name = "items", type = "id_set", doc = "Items." },
+]
+
+[[union.variants]]
+name = "dyed"
+id = 7
+fields = [
+  { name = "dye", type = "box(SlotDisplay)" },
+  { name = "target", type = "box(SlotDisplay)" },
+]
+
+[[union.variants]]
+name = "smithing_trim"
+id = 8
+fields = [
+  { name = "base", type = "box(SlotDisplay)" },
+  { name = "material", type = "box(SlotDisplay)" },
+  { name = "pattern", type = "id_or(TrimPattern)" },
+]
+
+[[union.variants]]
+name = "with_remainder"
+id = 9
+fields = [
+  { name = "input", type = "box(SlotDisplay)" },
+  { name = "remainder", type = "box(SlotDisplay)" },
+]
+
+[[union.variants]]
+name = "composite"
+id = 10
+fields = [
+  { name = "contents", type = "array(SlotDisplay)" },
+]
+
+[[union]]
+name = "RecipeDisplay"
+versions = [779, 779]
+tag = "varint"
+doc = "How a recipe shows: an ID in the recipe display registry, then its slots."
+
+[[union.variants]]
+name = "crafting_shapeless"
+id = 0
+fields = [
+  { name = "ingredients", type = "array(SlotDisplay)" },
+  { name = "result", type = "SlotDisplay" },
+  { name = "crafting_station", type = "SlotDisplay" },
+]
+
+[[union.variants]]
+name = "crafting_shaped"
+id = 1
+fields = [
+  { name = "width", type = "varint" },
+  { name = "height", type = "varint" },
+  { name = "ingredients", type = "array(SlotDisplay)" },
+  { name = "result", type = "SlotDisplay" },
+  { name = "crafting_station", type = "SlotDisplay" },
+]
+
+[[union.variants]]
+name = "furnace"
+id = 2
+fields = [
+  { name = "ingredient", type = "SlotDisplay" },
+  { name = "fuel", type = "SlotDisplay" },
+  { name = "result", type = "SlotDisplay" },
+  { name = "crafting_station", type = "SlotDisplay" },
+  { name = "duration", type = "varint" },
+  { name = "experience", type = "f32" },
+]
+
+[[union.variants]]
+name = "stonecutter"
+id = 3
+fields = [
+  { name = "input", type = "SlotDisplay" },
+  { name = "result", type = "SlotDisplay" },
+  { name = "crafting_station", type = "SlotDisplay" },
+]
+
+[[union.variants]]
+name = "smithing"
+id = 4
+fields = [
+  { name = "template", type = "SlotDisplay" },
+  { name = "base", type = "SlotDisplay" },
+  { name = "addition", type = "SlotDisplay" },
+  { name = "result", type = "SlotDisplay" },
+  { name = "crafting_station", type = "SlotDisplay" },
+]
+
+[[struct]]
+name = "RecipeDisplayEntry"
+versions = [779, 779]
+doc = "A recipe in the recipe book."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "display", type = "RecipeDisplay" },
+  { name = "group", type = "varint", doc = "0 for none, else the group plus 1." },
+  { name = "category", type = "varint", doc = "An ID in the recipe book category registry." },
+  { name = "crafting_requirements", type = "option(array(id_set))", doc = "Each an item set." },
+]
+
+[[struct]]
+name = "PositionStep"
+versions = [779, 779]
+doc = "One point of an entity's path."
+fields = [
+  { name = "position", type = "Vec3d" },
+  { name = "tick_offset", type = "varint" },
+]
+
+[[union]]
+name = "PositionPath"
+versions = [779, 779]
+tag = "varint"
+doc = "An entity's position: a point, or steps along a path."
+
+[[union.variants]]
+name = "linear"
+id = 0
+fields = [
+  { name = "end", type = "Vec3d" },
+]
+
+[[union.variants]]
+name = "stepped"
+id = 1
+fields = [
+  { name = "steps", type = "array(PositionStep)" },
+  { name = "start_immediately", type = "bool" },
+]
+
+[[struct]]
+name = "WeightedExplosionParticle"
+versions = [779, 779]
+doc = "A particle an explosion may show, with its weight."
+fields = [
+  { name = "particle", type = "ExplosionParticle" },
+  { name = "weight", type = "varint" },
+]
+
+[[struct]]
+name = "GameRuleValue"
+versions = [779, 779]
+doc = "A game rule and its value as text."
+fields = [
+  { name = "rule", type = "identifier" },
+  { name = "value", type = "string(32767)" },
+]
+
+[[struct]]
+name = "PlayerAbilityFlags"
+versions = [779, 779]
+doc = "What the player may do."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "invulnerable", type = "flag(1)" },
+  { name = "flying", type = "flag(2)" },
+  { name = "can_fly", type = "flag(4)" },
+  { name = "instabuild", type = "flag(8)" },
+]

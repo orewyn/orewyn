@@ -8,12 +8,12 @@ use crate::codegen::ty::Ty;
 
 /// Whether the field has a Rust field: `flags` bytes are computed instead.
 fn has_rust_field(f: &Field) -> bool {
-    !matches!(f.ty, Ty::Flags)
+    !matches!(f.ty, Ty::Flags(_))
 }
 
 /// Whether any field is a `flags` byte, which needs the let-binding decode.
 pub(super) fn uses_flags(fields: &[Field]) -> bool {
-    fields.iter().any(|f| matches!(f.ty, Ty::Flags))
+    fields.iter().any(|f| matches!(f.ty, Ty::Flags(_)))
 }
 
 pub(super) fn field_defs(out: &mut String, fields: &[Field], public: bool) {
@@ -27,27 +27,8 @@ pub(super) fn field_defs(out: &mut String, fields: &[Field], public: bool) {
 pub(super) fn encode_fields(out: &mut String, fields: &[Field], prefix: &str) {
     for (i, f) in fields.iter().enumerate() {
         match &f.ty {
-            Ty::Flags => {
-                out.push_str("let mut flags = 0u8;\n");
-                for g in fields
-                    .iter()
-                    .skip(i + 1)
-                    .take_while(|g| !matches!(g.ty, Ty::Flags))
-                {
-                    match g.ty {
-                        Ty::Flag(m) => {
-                            let _ = writeln!(out, "if {prefix}{} {{ flags |= {m}; }}", g.name);
-                        }
-                        Ty::IfFlag(_, m) => {
-                            let _ = writeln!(
-                                out,
-                                "if {prefix}{}.is_some() {{ flags |= {m}; }}",
-                                g.name
-                            );
-                        }
-                        _ => {}
-                    }
-                }
+            Ty::Flags(repr) => {
+                flags_value(out, &fields[i + 1..], prefix, repr.rust());
                 out.push_str("flags.encode(out);\n");
             }
             Ty::Flag(_) => {}
@@ -65,13 +46,30 @@ pub(super) fn encode_fields(out: &mut String, fields: &[Field], prefix: &str) {
     }
 }
 
+/// Binds `flags` to the presence bits of the `flag` and `if_flag` fields
+/// up to the next `flags`.
+pub(super) fn flags_value(out: &mut String, after: &[Field], prefix: &str, repr: &str) {
+    let _ = writeln!(out, "let mut flags = 0{repr};");
+    for g in after.iter().take_while(|g| !matches!(g.ty, Ty::Flags(_))) {
+        match g.ty {
+            Ty::Flag(m) => {
+                let _ = writeln!(out, "if {prefix}{} {{ flags |= {m}; }}", g.name);
+            }
+            Ty::IfFlag(_, m) => {
+                let _ = writeln!(out, "if {prefix}{}.is_some() {{ flags |= {m}; }}", g.name);
+            }
+            _ => {}
+        }
+    }
+}
+
 /// The body of a decode that binds each field in turn, for fields with
 /// `flags`: ends with `Ok(ctor { .. })`.
 pub(super) fn decode_with_flags(out: &mut String, fields: &[Field], ctor: &str) {
     for f in fields {
         let within = format!(".map_err(|e| e.within(\"{}\"))?", f.name);
         let _ = match &f.ty {
-            Ty::Flags => writeln!(out, "let flags = u8::decode(input){within};"),
+            Ty::Flags(repr) => writeln!(out, "let flags = {}::decode(input){within};", repr.rust()),
             Ty::Flag(m) => writeln!(out, "let {} = flags & {m} != 0;", f.name),
             Ty::IfFlag(_, m) => writeln!(
                 out,

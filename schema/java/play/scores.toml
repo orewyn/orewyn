@@ -1,0 +1,35 @@
+# Play: scoreboards and advancements tabs.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:reset_score"
+direction = "clientbound"
+id = 0x51
+versions = [779, 779]
+doc = "Removes a score."
+fields = [
+  { name = "owner", type = "string(32767)" },
+  { name = "objective_name", type = "option(string(32767))" },
+]
+
+[[packet]]
+name = "minecraft:select_advancements_tab"
+direction = "clientbound"
+id = 0x58
+versions = [779, 779]
+doc = "Opens an advancements tab."
+fields = [
+  { name = "tab", type = "option(identifier)" },
+]
+
+[[packet]]
+name = "minecraft:set_display_objective"
+direction = "clientbound"
+id = 0x65
+versions = [779, 779]
+doc = "Shows an objective in a slot."
+fields = [
+  { name = "slot", type = "varint", doc = "0 list, 1 sidebar, 2 below name, 3 to 18 the team sidebars." },
+  { name = "objective_name", type = "string(32767)" },
+]

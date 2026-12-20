@@ -1,0 +1,64 @@
+# Types of the play state: players and the tab list.
+
+[[struct]]
+name = "PlayerInfoAdd"
+versions = [779, 779]
+doc = "A new player's name and properties."
+fields = [
+  { name = "name", type = "string(16)" },
+  { name = "properties", type = "array(ProfileProperty, 16)" },
+]
+
+[[struct]]
+name = "PlayerInfoEntry"
+versions = [779, 779]
+doc = "One player's changes. The flags byte is shared by every entry of a packet."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "profile_id", type = "uuid" },
+  { name = "add_player", type = "if_flag(PlayerInfoAdd, 1)" },
+  { name = "chat_session", type = "if_flag(option(ChatSessionData), 2)" },
+  { name = "game_mode", type = "if_flag(GameType, 4)" },
+  { name = "listed", type = "if_flag(bool, 8)" },
+  { name = "latency", type = "if_flag(varint, 16)" },
+  { name = "display_name", type = "if_flag(option(text), 32)" },
+  { name = "list_order", type = "if_flag(varint, 64)" },
+  { name = "show_hat", type = "if_flag(bool, 128)" },
+]
+
+[[enum]]
+name = "EntityAnchor"
+versions = [779, 779]
+repr = "varint"
+doc = "A part of an entity to look from or at."
+values = [
+  { name = "feet", value = 0 },
+  { name = "eyes", value = 1 },
+]
+
+[[struct]]
+name = "LookAtEntity"
+versions = [779, 779]
+doc = "The entity to look at."
+fields = [
+  { name = "entity_id", type = "varint" },
+  { name = "anchor", type = "EntityAnchor" },
+]
+
+[[struct]]
+name = "RecipeBookAddEntry"
+versions = [779, 779]
+doc = "A recipe added to the recipe book."
+fields = [
+  { name = "contents", type = "RecipeDisplayEntry" },
+  { name = "flags", type = "i8", doc = "1 show a notification, 2 highlight." },
+]
+
+[[struct]]
+name = "RecipeBookTypeSettings"
+versions = [779, 779]
+doc = "The state of one recipe book."
+fields = [
+  { name = "open", type = "bool" },
+  { name = "filtering", type = "bool" },
+]

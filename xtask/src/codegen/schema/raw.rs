@@ -105,9 +105,6 @@ pub struct RawRegistryId {
 #[serde(deny_unknown_fields)]
 pub struct RawStateFile {
     pub state: String,
-    /// The state lists only some of its packets so far.
-    #[serde(default)]
-    pub incomplete: bool,
     #[serde(default, rename = "packet")]
     pub packets: Vec<RawPacket>,
 }

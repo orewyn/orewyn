@@ -1,0 +1,632 @@
+# Particles: an ID in the particle type registry, then its options.
+
+[[union]]
+name = "Particle"
+versions = [779, 779]
+tag = "varint"
+doc = "A particle and its options."
+
+[[union.variants]]
+name = "angry_villager"
+id = 0
+
+[[union.variants]]
+name = "block"
+id = 1
+fields = [
+  { name = "block_state", type = "varint", doc = "An ID in the block state registry." },
+]
+
+[[union.variants]]
+name = "block_marker"
+id = 2
+fields = [
+  { name = "block_state", type = "varint", doc = "An ID in the block state registry." },
+]
+
+[[union.variants]]
+name = "bubble"
+id = 3
+
+[[union.variants]]
+name = "sulfur_bubbles"
+id = 4
+
+[[union.variants]]
+name = "noxious_gas"
+id = 5
+
+[[union.variants]]
+name = "noxious_gas_cloud"
+id = 6
+
+[[union.variants]]
+name = "geyser"
+id = 7
+fields = [
+  { name = "water_blocks", type = "i32" },
+]
+
+[[union.variants]]
+name = "geyser_base"
+id = 8
+fields = [
+  { name = "water_blocks", type = "i32" },
+  { name = "burst_impulse_base", type = "f32" },
+]
+
+[[union.variants]]
+name = "geyser_poof"
+id = 9
+fields = [
+  { name = "water_blocks", type = "i32" },
+  { name = "burst_impulse_base", type = "f32" },
+]
+
+[[union.variants]]
+name = "geyser_plume"
+id = 10
+fields = [
+  { name = "water_blocks", type = "i32" },
+]
+
+[[union.variants]]
+name = "cloud"
+id = 11
+
+[[union.variants]]
+name = "copper_fire_flame"
+id = 12
+
+[[union.variants]]
+name = "crit"
+id = 13
+
+[[union.variants]]
+name = "damage_indicator"
+id = 14
+
+[[union.variants]]
+name = "dragon_breath"
+id = 15
+fields = [
+  { name = "power", type = "f32" },
+]
+
+[[union.variants]]
+name = "dripping_lava"
+id = 16
+
+[[union.variants]]
+name = "falling_lava"
+id = 17
+
+[[union.variants]]
+name = "landing_lava"
+id = 18
+
+[[union.variants]]
+name = "dripping_water"
+id = 19
+
+[[union.variants]]
+name = "falling_water"
+id = 20
+
+[[union.variants]]
+name = "dust"
+id = 21
+fields = [
+  { name = "color", type = "i32", doc = "RGB." },
+  { name = "scale", type = "f32" },
+]
+
+[[union.variants]]
+name = "dust_color_transition"
+id = 22
+fields = [
+  { name = "from_color", type = "i32", doc = "RGB." },
+  { name = "to_color", type = "i32", doc = "RGB." },
+  { name = "scale", type = "f32" },
+]
+
+[[union.variants]]
+name = "effect"
+id = 23
+fields = [
+  { name = "color", type = "i32", doc = "ARGB." },
+  { name = "power", type = "f32" },
+]
+
+[[union.variants]]
+name = "elder_guardian"
+id = 24
+
+[[union.variants]]
+name = "enchanted_hit"
+id = 25
+
+[[union.variants]]
+name = "enchant"
+id = 26
+
+[[union.variants]]
+name = "end_rod"
+id = 27
+
+[[union.variants]]
+name = "entity_effect"
+id = 28
+fields = [
+  { name = "color", type = "i32", doc = "ARGB." },
+]
+
+[[union.variants]]
+name = "explosion_emitter"
+id = 29
+
+[[union.variants]]
+name = "explosion"
+id = 30
+
+[[union.variants]]
+name = "freezing"
+id = 31
+
+[[union.variants]]
+name = "gust"
+id = 32
+
+[[union.variants]]
+name = "small_gust"
+id = 33
+
+[[union.variants]]
+name = "gust_emitter_large"
+id = 34
+
+[[union.variants]]
+name = "gust_emitter_small"
+id = 35
+
+[[union.variants]]
+name = "sonic_boom"
+id = 36
+
+[[union.variants]]
+name = "falling_dust"
+id = 37
+fields = [
+  { name = "block_state", type = "varint", doc = "An ID in the block state registry." },
+]
+
+[[union.variants]]
+name = "firework"
+id = 38
+
+[[union.variants]]
+name = "fishing"
+id = 39
+
+[[union.variants]]
+name = "flame"
+id = 40
+
+[[union.variants]]
+name = "infested"
+id = 41
+
+[[union.variants]]
+name = "cherry_leaves"
+id = 42
+
+[[union.variants]]
+name = "pale_oak_leaves"
+id = 43
+
+[[union.variants]]
+name = "red_poplar_leaves"
+id = 44
+
+[[union.variants]]
+name = "orange_poplar_leaves"
+id = 45
+
+[[union.variants]]
+name = "yellow_poplar_leaves"
+id = 46
+
+[[union.variants]]
+name = "tinted_leaves"
+id = 47
+fields = [
+  { name = "color", type = "i32", doc = "ARGB." },
+]
+
+[[union.variants]]
+name = "sculk_soul"
+id = 48
+
+[[union.variants]]
+name = "sculk_charge"
+id = 49
+fields = [
+  { name = "roll", type = "f32" },
+]
+
+[[union.variants]]
+name = "sculk_charge_pop"
+id = 50
+
+[[union.variants]]
+name = "soul_fire_flame"
+id = 51
+
+[[union.variants]]
+name = "soul"
+id = 52
+
+[[union.variants]]
+name = "flash"
+id = 53
+fields = [
+  { name = "color", type = "i32", doc = "ARGB." },
+]
+
+[[union.variants]]
+name = "happy_villager"
+id = 54
+
+[[union.variants]]
+name = "composter"
+id = 55
+
+[[union.variants]]
+name = "heart"
+id = 56
+
+[[union.variants]]
+name = "instant_effect"
+id = 57
+fields = [
+  { name = "color", type = "i32", doc = "ARGB." },
+  { name = "power", type = "f32" },
+]
+
+[[union.variants]]
+name = "item"
+id = 58
+fields = [
+  { name = "item", type = "ItemStackTemplate" },
+]
+
+[[union.variants]]
+name = "vibration"
+id = 59
+fields = [
+  { name = "destination", type = "PositionSource" },
+  { name = "arrival_in_ticks", type = "varint" },
+]
+
+[[union.variants]]
+name = "trail"
+id = 60
+fields = [
+  { name = "target", type = "Vec3d" },
+  { name = "color", type = "i32", doc = "RGB." },
+  { name = "duration", type = "varint" },
+]
+
+[[union.variants]]
+name = "pause_mob_growth"
+id = 61
+
+[[union.variants]]
+name = "reset_mob_growth"
+id = 62
+
+[[union.variants]]
+name = "item_slime"
+id = 63
+
+[[union.variants]]
+name = "item_cobweb"
+id = 64
+
+[[union.variants]]
+name = "large_smoke"
+id = 65
+
+[[union.variants]]
+name = "lava"
+id = 66
+
+[[union.variants]]
+name = "mycelium"
+id = 67
+
+[[union.variants]]
+name = "note"
+id = 68
+
+[[union.variants]]
+name = "poof"
+id = 69
+
+[[union.variants]]
+name = "portal"
+id = 70
+
+[[union.variants]]
+name = "rain"
+id = 71
+
+[[union.variants]]
+name = "smoke"
+id = 72
+
+[[union.variants]]
+name = "white_smoke"
+id = 73
+
+[[union.variants]]
+name = "sneeze"
+id = 74
+
+[[union.variants]]
+name = "spit"
+id = 75
+
+[[union.variants]]
+name = "squid_ink"
+id = 76
+
+[[union.variants]]
+name = "sweep_attack"
+id = 77
+
+[[union.variants]]
+name = "totem_of_undying"
+id = 78
+
+[[union.variants]]
+name = "underwater"
+id = 79
+
+[[union.variants]]
+name = "splash"
+id = 80
+
+[[union.variants]]
+name = "witch"
+id = 81
+
+[[union.variants]]
+name = "bubble_pop"
+id = 82
+
+[[union.variants]]
+name = "current_down"
+id = 83
+fields = [
+  { name = "radius", type = "f32" },
+]
+
+[[union.variants]]
+name = "bubble_column_up"
+id = 84
+fields = [
+  { name = "pop_chance", type = "f32" },
+]
+
+[[union.variants]]
+name = "nautilus"
+id = 85
+
+[[union.variants]]
+name = "dolphin"
+id = 86
+
+[[union.variants]]
+name = "campfire_cosy_smoke"
+id = 87
+
+[[union.variants]]
+name = "campfire_signal_smoke"
+id = 88
+
+[[union.variants]]
+name = "dripping_honey"
+id = 89
+
+[[union.variants]]
+name = "falling_honey"
+id = 90
+
+[[union.variants]]
+name = "landing_honey"
+id = 91
+
+[[union.variants]]
+name = "falling_nectar"
+id = 92
+
+[[union.variants]]
+name = "falling_spore_blossom"
+id = 93
+
+[[union.variants]]
+name = "ash"
+id = 94
+
+[[union.variants]]
+name = "crimson_spore"
+id = 95
+
+[[union.variants]]
+name = "warped_spore"
+id = 96
+
+[[union.variants]]
+name = "spore_blossom_air"
+id = 97
+
+[[union.variants]]
+name = "dripping_obsidian_tear"
+id = 98
+
+[[union.variants]]
+name = "falling_obsidian_tear"
+id = 99
+
+[[union.variants]]
+name = "landing_obsidian_tear"
+id = 100
+
+[[union.variants]]
+name = "reverse_portal"
+id = 101
+
+[[union.variants]]
+name = "white_ash"
+id = 102
+
+[[union.variants]]
+name = "small_flame"
+id = 103
+
+[[union.variants]]
+name = "snowflake"
+id = 104
+
+[[union.variants]]
+name = "dripping_dripstone_lava"
+id = 105
+
+[[union.variants]]
+name = "falling_dripstone_lava"
+id = 106
+
+[[union.variants]]
+name = "dripping_dripstone_water"
+id = 107
+
+[[union.variants]]
+name = "falling_dripstone_water"
+id = 108
+
+[[union.variants]]
+name = "glow_squid_ink"
+id = 109
+
+[[union.variants]]
+name = "glow"
+id = 110
+
+[[union.variants]]
+name = "wax_on"
+id = 111
+
+[[union.variants]]
+name = "wax_off"
+id = 112
+
+[[union.variants]]
+name = "electric_spark"
+id = 113
+
+[[union.variants]]
+name = "scrape"
+id = 114
+
+[[union.variants]]
+name = "shriek"
+id = 115
+fields = [
+  { name = "delay", type = "varint" },
+]
+
+[[union.variants]]
+name = "egg_crack"
+id = 116
+
+[[union.variants]]
+name = "dust_plume"
+id = 117
+
+[[union.variants]]
+name = "trial_spawner_detection"
+id = 118
+
+[[union.variants]]
+name = "trial_spawner_detection_ominous"
+id = 119
+
+[[union.variants]]
+name = "vault_connection"
+id = 120
+
+[[union.variants]]
+name = "dust_pillar"
+id = 121
+fields = [
+  { name = "block_state", type = "varint", doc = "An ID in the block state registry." },
+]
+
+[[union.variants]]
+name = "ominous_spawning"
+id = 122
+
+[[union.variants]]
+name = "raid_omen"
+id = 123
+
+[[union.variants]]
+name = "trial_omen"
+id = 124
+
+[[union.variants]]
+name = "block_crumble"
+id = 125
+fields = [
+  { name = "block_state", type = "varint", doc = "An ID in the block state registry." },
+]
+
+[[union.variants]]
+name = "firefly"
+id = 126
+
+[[union.variants]]
+name = "sulfur_cube_goo"
+id = 127
+
+[[union]]
+name = "PositionSource"
+versions = [779, 779]
+tag = "varint"
+doc = "Where a vibration goes: an ID in the position source type registry, then the place."
+
+[[union.variants]]
+name = "block"
+id = 0
+fields = [
+  { name = "pos", type = "position" },
+]
+
+[[union.variants]]
+name = "entity"
+id = 1
+fields = [
+  { name = "entity_id", type = "varint" },
+  { name = "y_offset", type = "f32" },
+]
+
+[[struct]]
+name = "ExplosionParticle"
+versions = [779, 779]
+doc = "A particle an explosion may show, with its weight."
+fields = [
+  { name = "particle", type = "Particle" },
+  { name = "scaling", type = "f32" },
+  { name = "speed", type = "f32" },
+]

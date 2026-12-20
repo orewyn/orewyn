@@ -1,0 +1,830 @@
+# Data components: an ID in the data component type registry, then the value. Components that are not sent to clients have no variant.
+
+[[union]]
+name = "DataComponent"
+versions = [779, 779]
+tag = "varint"
+doc = "A data component and its value."
+
+[[union.variants]]
+name = "max_stack_size"
+id = 1
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "max_damage"
+id = 2
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "damage"
+id = 3
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "unbreakable"
+id = 4
+
+[[union.variants]]
+name = "use_effects"
+id = 5
+fields = [
+  { name = "value", type = "UseEffects" },
+]
+
+[[union.variants]]
+name = "custom_name"
+id = 6
+fields = [
+  { name = "value", type = "text" },
+]
+
+[[union.variants]]
+name = "minimum_attack_charge"
+id = 7
+fields = [
+  { name = "value", type = "f32" },
+]
+
+[[union.variants]]
+name = "damage_type"
+id = 8
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the damage type registry." },
+]
+
+[[union.variants]]
+name = "item_name"
+id = 9
+fields = [
+  { name = "value", type = "text" },
+]
+
+[[union.variants]]
+name = "item_model"
+id = 10
+fields = [
+  { name = "value", type = "identifier" },
+]
+
+[[union.variants]]
+name = "lore"
+id = 11
+fields = [
+  { name = "value", type = "array(text, 256)" },
+]
+
+[[union.variants]]
+name = "rarity"
+id = 12
+fields = [
+  { name = "value", type = "Rarity" },
+]
+
+[[union.variants]]
+name = "enchantments"
+id = 13
+fields = [
+  { name = "value", type = "array(EnchantmentLevel)" },
+]
+
+[[union.variants]]
+name = "can_place_on"
+id = 14
+fields = [
+  { name = "value", type = "array(BlockPredicate)" },
+]
+
+[[union.variants]]
+name = "can_break"
+id = 15
+fields = [
+  { name = "value", type = "array(BlockPredicate)" },
+]
+
+[[union.variants]]
+name = "attribute_modifiers"
+id = 16
+fields = [
+  { name = "value", type = "array(AttributeModifierEntry)" },
+]
+
+[[union.variants]]
+name = "custom_model_data"
+id = 17
+fields = [
+  { name = "value", type = "CustomModelData" },
+]
+
+[[union.variants]]
+name = "tooltip_display"
+id = 18
+fields = [
+  { name = "value", type = "TooltipDisplay" },
+]
+
+[[union.variants]]
+name = "repair_cost"
+id = 19
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "creative_slot_lock"
+id = 20
+
+[[union.variants]]
+name = "enchantment_glint_override"
+id = 21
+fields = [
+  { name = "value", type = "bool" },
+]
+
+[[union.variants]]
+name = "food"
+id = 23
+fields = [
+  { name = "value", type = "Food" },
+]
+
+[[union.variants]]
+name = "consumable"
+id = 24
+fields = [
+  { name = "value", type = "Consumable" },
+]
+
+[[union.variants]]
+name = "use_remainder"
+id = 25
+fields = [
+  { name = "value", type = "ItemStackTemplate" },
+]
+
+[[union.variants]]
+name = "use_cooldown"
+id = 26
+fields = [
+  { name = "value", type = "UseCooldown" },
+]
+
+[[union.variants]]
+name = "damage_resistant"
+id = 27
+fields = [
+  { name = "value", type = "id_set", doc = "Damage types." },
+]
+
+[[union.variants]]
+name = "tool"
+id = 28
+fields = [
+  { name = "value", type = "Tool" },
+]
+
+[[union.variants]]
+name = "weapon"
+id = 29
+fields = [
+  { name = "value", type = "Weapon" },
+]
+
+[[union.variants]]
+name = "attack_range"
+id = 30
+fields = [
+  { name = "value", type = "AttackRange" },
+]
+
+[[union.variants]]
+name = "enchantable"
+id = 31
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "equippable"
+id = 32
+fields = [
+  { name = "value", type = "Equippable" },
+]
+
+[[union.variants]]
+name = "repairable"
+id = 33
+fields = [
+  { name = "value", type = "id_set", doc = "Items." },
+]
+
+[[union.variants]]
+name = "glider"
+id = 34
+
+[[union.variants]]
+name = "tooltip_style"
+id = 35
+fields = [
+  { name = "value", type = "identifier" },
+]
+
+[[union.variants]]
+name = "death_protection"
+id = 36
+fields = [
+  { name = "value", type = "array(ConsumeEffect)" },
+]
+
+[[union.variants]]
+name = "blocks_attacks"
+id = 37
+fields = [
+  { name = "value", type = "BlocksAttacks" },
+]
+
+[[union.variants]]
+name = "piercing_weapon"
+id = 38
+fields = [
+  { name = "value", type = "PiercingWeapon" },
+]
+
+[[union.variants]]
+name = "kinetic_weapon"
+id = 39
+fields = [
+  { name = "value", type = "KineticWeapon" },
+]
+
+[[union.variants]]
+name = "attack_animation"
+id = 40
+fields = [
+  { name = "value", type = "SwingStyle" },
+]
+
+[[union.variants]]
+name = "interact_animation"
+id = 41
+fields = [
+  { name = "value", type = "SwingStyle" },
+]
+
+[[union.variants]]
+name = "additional_trade_cost"
+id = 42
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "block_transformer"
+id = 43
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the block transformer registry." },
+]
+
+[[union.variants]]
+name = "villager_food"
+id = 44
+fields = [
+  { name = "value", type = "varint", doc = "Nutrition." },
+]
+
+[[union.variants]]
+name = "stored_enchantments"
+id = 46
+fields = [
+  { name = "value", type = "array(EnchantmentLevel)" },
+]
+
+[[union.variants]]
+name = "dye"
+id = 47
+fields = [
+  { name = "value", type = "DyeColor" },
+]
+
+[[union.variants]]
+name = "dyed_color"
+id = 48
+fields = [
+  { name = "value", type = "i32", doc = "RGB." },
+]
+
+[[union.variants]]
+name = "map_id"
+id = 49
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "map_post_processing"
+id = 51
+fields = [
+  { name = "value", type = "varint", doc = "0 lock, 1 scale." },
+]
+
+[[union.variants]]
+name = "charged_projectiles"
+id = 52
+fields = [
+  { name = "value", type = "array(ItemStackTemplate, 1024)" },
+]
+
+[[union.variants]]
+name = "bundle_contents"
+id = 53
+fields = [
+  { name = "value", type = "array(ItemStackTemplate)" },
+]
+
+[[union.variants]]
+name = "potion_contents"
+id = 54
+fields = [
+  { name = "value", type = "PotionContents" },
+]
+
+[[union.variants]]
+name = "potion_duration_scale"
+id = 55
+fields = [
+  { name = "value", type = "f32" },
+]
+
+[[union.variants]]
+name = "suspicious_stew_effects"
+id = 56
+fields = [
+  { name = "value", type = "array(StewEffect)" },
+]
+
+[[union.variants]]
+name = "writable_book_content"
+id = 57
+fields = [
+  { name = "value", type = "array(FilterableString, 100)" },
+]
+
+[[union.variants]]
+name = "written_book_content"
+id = 58
+fields = [
+  { name = "value", type = "WrittenBookContent" },
+]
+
+[[union.variants]]
+name = "trim"
+id = 59
+fields = [
+  { name = "value", type = "ArmorTrim" },
+]
+
+[[union.variants]]
+name = "entity_data"
+id = 61
+fields = [
+  { name = "value", type = "TypedEntityData" },
+]
+
+[[union.variants]]
+name = "bucket_entity_data"
+id = 62
+fields = [
+  { name = "value", type = "nbt_compound" },
+]
+
+[[union.variants]]
+name = "block_entity_data"
+id = 63
+fields = [
+  { name = "value", type = "TypedEntityData" },
+]
+
+[[union.variants]]
+name = "instrument"
+id = 64
+fields = [
+  { name = "value", type = "id_or(Instrument)" },
+]
+
+[[union.variants]]
+name = "provides_trim_material"
+id = 65
+fields = [
+  { name = "value", type = "id_or(TrimMaterial)" },
+]
+
+[[union.variants]]
+name = "ominous_bottle_amplifier"
+id = 66
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "jukebox_playable"
+id = 67
+fields = [
+  { name = "value", type = "id_or(JukeboxSong)" },
+]
+
+[[union.variants]]
+name = "provides_banner_patterns"
+id = 68
+fields = [
+  { name = "value", type = "id_set", doc = "Banner patterns." },
+]
+
+[[union.variants]]
+name = "lodestone_tracker"
+id = 70
+fields = [
+  { name = "value", type = "LodestoneTracker" },
+]
+
+[[union.variants]]
+name = "firework_explosion"
+id = 71
+fields = [
+  { name = "value", type = "FireworkExplosion" },
+]
+
+[[union.variants]]
+name = "fireworks"
+id = 72
+fields = [
+  { name = "value", type = "Fireworks" },
+]
+
+[[union.variants]]
+name = "profile"
+id = 73
+fields = [
+  { name = "value", type = "ResolvableProfile" },
+]
+
+[[union.variants]]
+name = "note_block_sound"
+id = 74
+fields = [
+  { name = "value", type = "identifier" },
+]
+
+[[union.variants]]
+name = "banner_patterns"
+id = 75
+fields = [
+  { name = "value", type = "array(BannerLayer)" },
+]
+
+[[union.variants]]
+name = "base_color"
+id = 76
+fields = [
+  { name = "value", type = "DyeColor" },
+]
+
+[[union.variants]]
+name = "pot_decorations"
+id = 77
+fields = [
+  { name = "value", type = "PotDecorations" },
+]
+
+[[union.variants]]
+name = "container"
+id = 78
+fields = [
+  { name = "value", type = "array(option(ItemStackTemplate), 256)" },
+]
+
+[[union.variants]]
+name = "block_state"
+id = 79
+fields = [
+  { name = "value", type = "array(StringPair)", doc = "Block state property names and values." },
+]
+
+[[union.variants]]
+name = "bees"
+id = 80
+fields = [
+  { name = "value", type = "array(BeeOccupant)" },
+]
+
+[[union.variants]]
+name = "sulfur_cube_content"
+id = 81
+fields = [
+  { name = "value", type = "ItemStackTemplate" },
+]
+
+[[union.variants]]
+name = "break_sound"
+id = 84
+fields = [
+  { name = "value", type = "id_or(SoundEvent)" },
+]
+
+[[union.variants]]
+name = "compostable"
+id = 85
+fields = [
+  { name = "value", type = "or(i32, identifier)", doc = "Layers: a constant, or an ID of a context int provider." },
+]
+
+[[union.variants]]
+name = "cooking_fuel"
+id = 86
+fields = [
+  { name = "value", type = "CookingFuel" },
+]
+
+[[union.variants]]
+name = "brewing_fuel"
+id = 87
+fields = [
+  { name = "value", type = "BrewingFuel" },
+]
+
+[[union.variants]]
+name = "mob_visibility"
+id = 88
+fields = [
+  { name = "value", type = "MobVisibility" },
+]
+
+[[union.variants]]
+name = "villager_variant"
+id = 89
+doc = "`villager/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the villager type registry." },
+]
+
+[[union.variants]]
+name = "wolf_variant"
+id = 90
+doc = "`wolf/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the wolf variant registry." },
+]
+
+[[union.variants]]
+name = "wolf_sound_variant"
+id = 91
+doc = "`wolf/sound_variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the wolf sound variant registry." },
+]
+
+[[union.variants]]
+name = "wolf_collar"
+id = 92
+doc = "`wolf/collar`."
+fields = [
+  { name = "value", type = "DyeColor" },
+]
+
+[[union.variants]]
+name = "fox_variant"
+id = 93
+doc = "`fox/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "0 red, 1 snow." },
+]
+
+[[union.variants]]
+name = "salmon_size"
+id = 94
+doc = "`salmon/size`."
+fields = [
+  { name = "value", type = "varint", doc = "0 small, 1 medium, 2 large." },
+]
+
+[[union.variants]]
+name = "parrot_variant"
+id = 95
+doc = "`parrot/variant`."
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "tropical_fish_pattern"
+id = 96
+doc = "`tropical_fish/pattern`."
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "tropical_fish_base_color"
+id = 97
+doc = "`tropical_fish/base_color`."
+fields = [
+  { name = "value", type = "DyeColor" },
+]
+
+[[union.variants]]
+name = "tropical_fish_pattern_color"
+id = 98
+doc = "`tropical_fish/pattern_color`."
+fields = [
+  { name = "value", type = "DyeColor" },
+]
+
+[[union.variants]]
+name = "mooshroom_variant"
+id = 99
+doc = "`mooshroom/variant`."
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "rabbit_variant"
+id = 100
+doc = "`rabbit/variant`."
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "pig_variant"
+id = 101
+doc = "`pig/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the pig variant registry." },
+]
+
+[[union.variants]]
+name = "pig_sound_variant"
+id = 102
+doc = "`pig/sound_variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the pig sound variant registry." },
+]
+
+[[union.variants]]
+name = "cow_variant"
+id = 103
+doc = "`cow/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the cow variant registry." },
+]
+
+[[union.variants]]
+name = "cow_sound_variant"
+id = 104
+doc = "`cow/sound_variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the cow sound variant registry." },
+]
+
+[[union.variants]]
+name = "chicken_variant"
+id = 105
+doc = "`chicken/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the chicken variant registry." },
+]
+
+[[union.variants]]
+name = "chicken_sound_variant"
+id = 106
+doc = "`chicken/sound_variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the chicken sound variant registry." },
+]
+
+[[union.variants]]
+name = "zombie_nautilus_variant"
+id = 107
+doc = "`zombie_nautilus/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the zombie nautilus variant registry." },
+]
+
+[[union.variants]]
+name = "frog_variant"
+id = 108
+doc = "`frog/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the frog variant registry." },
+]
+
+[[union.variants]]
+name = "horse_variant"
+id = 109
+doc = "`horse/variant`."
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "painting_variant"
+id = 110
+doc = "`painting/variant`."
+fields = [
+  { name = "value", type = "id_or(PaintingVariant)" },
+]
+
+[[union.variants]]
+name = "llama_variant"
+id = 111
+doc = "`llama/variant`."
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "axolotl_variant"
+id = 112
+doc = "`axolotl/variant`."
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "cat_variant"
+id = 113
+doc = "`cat/variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the cat variant registry." },
+]
+
+[[union.variants]]
+name = "cat_sound_variant"
+id = 114
+doc = "`cat/sound_variant`."
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the cat sound variant registry." },
+]
+
+[[union.variants]]
+name = "cat_collar"
+id = 115
+doc = "`cat/collar`."
+fields = [
+  { name = "value", type = "DyeColor" },
+]
+
+[[union.variants]]
+name = "sheep_color"
+id = 116
+doc = "`sheep/color`."
+fields = [
+  { name = "value", type = "DyeColor" },
+]
+
+[[union.variants]]
+name = "shulker_color"
+id = 117
+doc = "`shulker/color`."
+fields = [
+  { name = "value", type = "DyeColor" },
+]
+
+[[union.variants]]
+name = "provides_pottery_pattern"
+id = 118
+fields = [
+  { name = "value", type = "varint", doc = "An ID in the decorated pot pattern registry." },
+]
+
+[[union.variants]]
+name = "sign_text_front"
+id = 119
+fields = [
+  { name = "value", type = "SignText" },
+]
+
+[[union.variants]]
+name = "sign_text_back"
+id = 120
+fields = [
+  { name = "value", type = "SignText" },
+]
+
+[[union.variants]]
+name = "waxed"
+id = 121
+
+[[union.variants]]
+name = "cushion_color"
+id = 122
+doc = "`cushion/color`."
+fields = [
+  { name = "value", type = "DyeColor" },
+]

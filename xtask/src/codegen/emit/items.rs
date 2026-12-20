@@ -3,12 +3,12 @@
 use std::fmt::Write as _;
 
 use super::fields::{
-    decode_fields, decode_with_flags, encode_fields, field_defs, fields_strategy, strategy_impl,
-    uses_flags,
+    decode_fields, decode_with_flags, encode_fields, field_defs, fields_strategy, flags_value,
+    strategy_impl, uses_flags,
 };
 use super::{camel, doc, tag_literal, tag_to_i64};
 use crate::codegen::schema::{Field, RawEnumValue};
-use crate::codegen::ty::Ty;
+use crate::codegen::ty::{Prim, Ty};
 
 pub(super) fn emit_struct(
     out: &mut String,
@@ -48,7 +48,37 @@ pub(super) fn emit_struct(
         out.push_str("})\n");
     }
     out.push_str("    }\n}\n\n");
+    if let Some((
+        Field {
+            ty: Ty::Flags(Prim::U8),
+            ..
+        },
+        rest,
+    )) = fields.split_first()
+    {
+        emit_masked(out, name, rest);
+    }
     strategy_impl(out, name, &fields_strategy(fields, "Self"));
+}
+
+/// `Masked` for a struct that starts with a one-byte `flags`, so a list can
+/// share the byte.
+fn emit_masked(out: &mut String, name: &str, rest: &[Field]) {
+    out.push_str(
+        "#[allow(unused_variables, reason = \"a struct of only flags reads no bytes\")]\n",
+    );
+    let _ = writeln!(
+        out,
+        "impl Masked for {name} {{\n    fn mask(&self) -> u8 {{"
+    );
+    flags_value(out, rest, "self.", "u8");
+    out.push_str("flags\n    }\n\n    fn encode_body(&self, out: &mut Vec<u8>) {\n");
+    encode_fields(out, rest, "self.");
+    out.push_str(
+        "    }\n\n    fn decode_body(flags: u8, input: &mut &[u8]) -> DecodeResult<Self> {\n",
+    );
+    decode_with_flags(out, rest, "Self");
+    out.push_str("    }\n}\n\n");
 }
 
 pub(super) fn emit_enum(

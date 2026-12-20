@@ -9,9 +9,7 @@ use loam_protocol::generated::play::clientbound::{
 use loam_protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
 };
-use loam_protocol::{
-    DecodeErrorKind, Identifier, Position, PrefixedVec, TextComponent, VarInt, marker,
-};
+use loam_protocol::{Identifier, Position, PrefixedVec, TextComponent, VarInt, marker};
 
 use crate::context::{Auth, EdgeContext};
 use crate::error::EdgeError;
@@ -55,9 +53,6 @@ pub(crate) async fn run(mut io: Io<marker::Play>, ctx: &EdgeContext) -> Result<(
                 match packet {
                     Ok(Serverbound::KeepAlive(k)) if pending.is_some_and(|(id, _)| id == k.id) => pending = None,
                     Ok(p) => tracing::trace!(packet = p.name(), "play packet"),
-                    // ponytail: the play schema is incomplete, so packets it does
-                    // not list yet are skipped; make this an error once it is full.
-                    Err(EdgeError::Decode(e)) if matches!(e.kind(), DecodeErrorKind::UnknownPacket { .. }) => {}
                     Err(e) => return Err(e),
                 }
             }

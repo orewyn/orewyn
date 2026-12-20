@@ -1,0 +1,39 @@
+# Play: objectives, teams and scores.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:set_objective"
+direction = "clientbound"
+id = 0x6d
+versions = [779, 779]
+doc = "Adds, removes or changes an objective."
+fields = [
+  { name = "name", type = "string(32767)" },
+  { name = "change", type = "ObjectiveChange" },
+]
+
+[[packet]]
+name = "minecraft:set_player_team"
+direction = "clientbound"
+id = 0x70
+versions = [779, 779]
+doc = "Adds, removes or changes a team."
+fields = [
+  { name = "name", type = "string(32767)" },
+  { name = "change", type = "TeamChange" },
+]
+
+[[packet]]
+name = "minecraft:set_score"
+direction = "clientbound"
+id = 0x71
+versions = [779, 779]
+doc = "Sets a score."
+fields = [
+  { name = "owner", type = "string(32767)" },
+  { name = "objective", type = "string(32767)" },
+  { name = "score", type = "varint" },
+  { name = "display", type = "option(text)" },
+  { name = "number_format", type = "option(NumberFormat)" },
+]

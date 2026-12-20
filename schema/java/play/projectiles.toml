@@ -1,0 +1,14 @@
+# Play: projectiles.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:projectile_power"
+direction = "clientbound"
+id = 0x8b
+versions = [779, 779]
+doc = "A projectile's acceleration."
+fields = [
+  { name = "id", type = "varint" },
+  { name = "acceleration_power", type = "f64" },
+]

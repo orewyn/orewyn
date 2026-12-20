@@ -1,0 +1,367 @@
+# Debug values that a client can subscribe to.
+
+[[struct]]
+name = "DebugBeeInfo"
+versions = [779, 779]
+doc = "A bee's hive, flower and travel."
+fields = [
+  { name = "hive_pos", type = "option(position)" },
+  { name = "flower_pos", type = "option(position)" },
+  { name = "travel_ticks", type = "varint" },
+  { name = "blacklisted_hives", type = "array(position)" },
+]
+
+[[struct]]
+name = "DebugBrainDump"
+versions = [779, 779]
+doc = "A mob's brain."
+fields = [
+  { name = "name", type = "string(32767)" },
+  { name = "profession", type = "string(32767)" },
+  { name = "xp", type = "i32" },
+  { name = "health", type = "f32" },
+  { name = "max_health", type = "f32" },
+  { name = "inventory", type = "string(32767)" },
+  { name = "wants_golem", type = "bool" },
+  { name = "anger_level", type = "i32" },
+  { name = "activities", type = "array(string(32767))" },
+  { name = "behaviors", type = "array(string(32767))" },
+  { name = "memories", type = "array(string(32767))" },
+  { name = "gossips", type = "array(string(32767))" },
+  { name = "pois", type = "array(position)" },
+  { name = "potential_pois", type = "array(position)" },
+]
+
+[[struct]]
+name = "DebugBreezeInfo"
+versions = [779, 779]
+doc = "A breeze's target."
+fields = [
+  { name = "attack_target", type = "option(varint)" },
+  { name = "jump_target", type = "option(position)" },
+]
+
+[[struct]]
+name = "DebugGoal"
+versions = [779, 779]
+doc = "One goal of a mob."
+fields = [
+  { name = "priority", type = "varint" },
+  { name = "is_running", type = "bool" },
+  { name = "name", type = "string(255)" },
+]
+
+[[struct]]
+name = "PathNode"
+versions = [779, 779]
+doc = "One node of a path."
+fields = [
+  { name = "x", type = "i32" },
+  { name = "y", type = "i32" },
+  { name = "z", type = "i32" },
+  { name = "walked_distance", type = "f32" },
+  { name = "cost_malus", type = "f32" },
+  { name = "closed", type = "bool" },
+  { name = "path_type", type = "varint", doc = "The node's path type." },
+  { name = "f", type = "f32" },
+]
+
+[[struct]]
+name = "DebugPath"
+versions = [779, 779]
+doc = "A mob's path and the search behind it."
+fields = [
+  { name = "reached", type = "bool" },
+  { name = "next_node_index", type = "i32" },
+  { name = "target", type = "position" },
+  { name = "nodes", type = "array(PathNode)" },
+  { name = "open_set", type = "array(PathNode)" },
+  { name = "closed_set", type = "array(PathNode)" },
+  { name = "target_nodes", type = "array(PathNode)" },
+]
+
+[[struct]]
+name = "DebugPathInfo"
+versions = [779, 779]
+doc = "A mob's path."
+fields = [
+  { name = "path", type = "DebugPath" },
+  { name = "max_node_distance", type = "f32" },
+  { name = "stuck_countdown", type = "varint" },
+]
+
+[[struct]]
+name = "DebugHiveInfo"
+versions = [779, 779]
+doc = "A bee hive."
+fields = [
+  { name = "block", type = "varint", doc = "An ID in the block registry." },
+  { name = "occupant_count", type = "varint" },
+  { name = "honey_level", type = "varint" },
+  { name = "sedated", type = "bool" },
+]
+
+[[struct]]
+name = "DebugPoiInfo"
+versions = [779, 779]
+doc = "A point of interest."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "poi_type", type = "varint", doc = "An ID in the point of interest type registry." },
+  { name = "free_ticket_count", type = "varint" },
+]
+
+[[struct]]
+name = "BoundingBox"
+versions = [779, 779]
+doc = "A box from its smallest corner to its largest."
+fields = [
+  { name = "min", type = "position" },
+  { name = "max", type = "position" },
+]
+
+[[struct]]
+name = "DebugStructurePiece"
+versions = [779, 779]
+doc = "One piece of a structure."
+fields = [
+  { name = "bounding_box", type = "BoundingBox" },
+  { name = "is_start", type = "bool" },
+]
+
+[[struct]]
+name = "DebugStructureInfo"
+versions = [779, 779]
+doc = "A structure and its pieces."
+fields = [
+  { name = "bounding_box", type = "BoundingBox" },
+  { name = "pieces", type = "array(DebugStructurePiece)" },
+]
+
+[[struct]]
+name = "DebugGameEventInfo"
+versions = [779, 779]
+doc = "A game event and where it happened."
+fields = [
+  { name = "event", type = "varint", doc = "An ID in the game event registry." },
+  { name = "pos", type = "Vec3d" },
+]
+
+[[union]]
+name = "DebugValueUpdate"
+versions = [779, 779]
+tag = "varint"
+doc = "A change to a debug value: an ID in the debug subscription registry, then the new value, or none to remove it."
+
+[[union.variants]]
+name = "bees"
+id = 1
+fields = [
+  { name = "value", type = "option(DebugBeeInfo)" },
+]
+
+[[union.variants]]
+name = "brains"
+id = 2
+fields = [
+  { name = "value", type = "option(DebugBrainDump)" },
+]
+
+[[union.variants]]
+name = "breezes"
+id = 3
+fields = [
+  { name = "value", type = "option(DebugBreezeInfo)" },
+]
+
+[[union.variants]]
+name = "goal_selectors"
+id = 4
+fields = [
+  { name = "value", type = "option(array(DebugGoal))" },
+]
+
+[[union.variants]]
+name = "entity_paths"
+id = 5
+fields = [
+  { name = "value", type = "option(DebugPathInfo)" },
+]
+
+[[union.variants]]
+name = "entity_block_intersections"
+id = 6
+fields = [
+  { name = "value", type = "option(varint)" },
+]
+
+[[union.variants]]
+name = "bee_hives"
+id = 7
+fields = [
+  { name = "value", type = "option(DebugHiveInfo)" },
+]
+
+[[union.variants]]
+name = "pois"
+id = 8
+fields = [
+  { name = "value", type = "option(DebugPoiInfo)" },
+]
+
+[[union.variants]]
+name = "redstone_wire_orientations"
+id = 9
+fields = [
+  { name = "value", type = "option(varint)" },
+]
+
+[[union.variants]]
+name = "village_sections"
+id = 10
+fields = [
+  { name = "present", type = "bool", doc = "Unit values: whether the value is set." },
+]
+
+[[union.variants]]
+name = "raids"
+id = 11
+fields = [
+  { name = "value", type = "option(array(position))" },
+]
+
+[[union.variants]]
+name = "structures"
+id = 12
+fields = [
+  { name = "value", type = "option(array(DebugStructureInfo))" },
+]
+
+[[union.variants]]
+name = "game_event_listeners"
+id = 13
+fields = [
+  { name = "value", type = "option(varint)" },
+]
+
+[[union.variants]]
+name = "neighbor_updates"
+id = 14
+fields = [
+  { name = "value", type = "option(position)" },
+]
+
+[[union.variants]]
+name = "game_events"
+id = 15
+fields = [
+  { name = "value", type = "option(DebugGameEventInfo)" },
+]
+
+[[union]]
+name = "DebugEventValue"
+versions = [779, 779]
+tag = "varint"
+doc = "A debug event: an ID in the debug subscription registry, then the value."
+
+[[union.variants]]
+name = "bees"
+id = 1
+fields = [
+  { name = "value", type = "DebugBeeInfo" },
+]
+
+[[union.variants]]
+name = "brains"
+id = 2
+fields = [
+  { name = "value", type = "DebugBrainDump" },
+]
+
+[[union.variants]]
+name = "breezes"
+id = 3
+fields = [
+  { name = "value", type = "DebugBreezeInfo" },
+]
+
+[[union.variants]]
+name = "goal_selectors"
+id = 4
+fields = [
+  { name = "value", type = "array(DebugGoal)" },
+]
+
+[[union.variants]]
+name = "entity_paths"
+id = 5
+fields = [
+  { name = "value", type = "DebugPathInfo" },
+]
+
+[[union.variants]]
+name = "entity_block_intersections"
+id = 6
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "bee_hives"
+id = 7
+fields = [
+  { name = "value", type = "DebugHiveInfo" },
+]
+
+[[union.variants]]
+name = "pois"
+id = 8
+fields = [
+  { name = "value", type = "DebugPoiInfo" },
+]
+
+[[union.variants]]
+name = "redstone_wire_orientations"
+id = 9
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "village_sections"
+id = 10
+
+[[union.variants]]
+name = "raids"
+id = 11
+fields = [
+  { name = "value", type = "array(position)" },
+]
+
+[[union.variants]]
+name = "structures"
+id = 12
+fields = [
+  { name = "value", type = "array(DebugStructureInfo)" },
+]
+
+[[union.variants]]
+name = "game_event_listeners"
+id = 13
+fields = [
+  { name = "value", type = "varint" },
+]
+
+[[union.variants]]
+name = "neighbor_updates"
+id = 14
+fields = [
+  { name = "value", type = "position" },
+]
+
+[[union.variants]]
+name = "game_events"
+id = 15
+fields = [
+  { name = "value", type = "DebugGameEventInfo" },
+]

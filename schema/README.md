@@ -17,9 +17,10 @@
 | `types.toml` | Shared types: enums, structs, tagged unions, registry IDs |
 | `registries.toml` | The registries sent in the configuration state, in order |
 | `types/*.toml` | More shared types, one file per topic, read in name order after `types.toml` |
-| `<state>.toml` | The packets of one state: handshake, status, login, configuration, play |
+| `<state>.toml` | The packets of one state: handshake, status, login, configuration |
+| `<state>/*.toml` | More packets of a state, one file per topic, read in name order after `<state>.toml`; play has only this directory |
 
-A state file may set `incomplete = true` at the top. The generator then accepts that the file lists only some of the state's packets, and reports the ones left out. The play state is incomplete until the rest of its packets are written ([ADR 0020](../docs/adr/0020-join-as-spectator-in-the-void.md)).
+Every state must list every packet of the packets report: `cargo xtask codegen` fails on a missing one.
 
 Every entry has `versions = [from, to]`, an inclusive protocol version range. The generator keeps only entries whose range holds the target version.
 
@@ -61,7 +62,12 @@ fields = [
 | `delimited(U)` | A union's tag, then its body with a VarInt byte length |
 | `length_prefixed(T, N)` | T inside a VarInt byte length of at most N |
 | `box(T)` | T on the heap, to break type cycles |
-| `flags` | One byte of presence bits for the `flag` and `if_flag` fields after it; computed when encoding, so it has no Rust field |
+| `lp_vec3` | A low-precision vector: one zero byte, or 6 bytes of three 15-bit components and a scale, plus a VarInt of more scale bits when bit 2 is set |
+| `move_delta` | A VarInt of the on-ground bit and a step count, then one `i16` delta, or a start flag and the steps (each a VarInt of ticks and a delta) |
+| `terminated(T, END)` | Items, each a key byte below END then T, closed by the END byte (at most 256 items) |
+| `chained(T)` | At least one item, each a key byte then T; the key's 0x80 bit says another item follows (at most 64 items) |
+| `masked_array(T)`, `masked_array(T, N)` | One mask byte, a VarInt count, then the items' bodies; T is a struct whose first field is `flags`, and every item shares the mask |
+| `flags`, `flags(REPR)` | One byte (or REPR: `u8`, `i8`, `i16`, `i32`, `i64`) of presence bits for the `flag` and `if_flag` fields after it; computed when encoding, so it has no Rust field |
 | `flag(MASK)` | A boolean kept in bits of the last `flags` byte; nothing on the wire of its own |
 | `if_flag(T, MASK)` | T, present when the bits of the last `flags` byte are set |
 | `CamelName` | A shared type from `types.toml` |

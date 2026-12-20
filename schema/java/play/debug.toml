@@ -1,0 +1,68 @@
+# Play: debug values and samples.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:debug/block_value"
+direction = "clientbound"
+id = 0x1b
+versions = [779, 779]
+doc = "A debug value of a block changed."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "update", type = "DebugValueUpdate" },
+]
+
+[[packet]]
+name = "minecraft:debug/chunk_value"
+direction = "clientbound"
+id = 0x1c
+versions = [779, 779]
+doc = "A debug value of a chunk changed."
+fields = [
+  { name = "pos", type = "i64", doc = "The chunk position: x in the low 32 bits, z in the high 32 bits." },
+  { name = "update", type = "DebugValueUpdate" },
+]
+
+[[packet]]
+name = "minecraft:debug/entity_value"
+direction = "clientbound"
+id = 0x1d
+versions = [779, 779]
+doc = "A debug value of an entity changed."
+fields = [
+  { name = "entity_id", type = "varint" },
+  { name = "update", type = "DebugValueUpdate" },
+]
+
+[[packet]]
+name = "minecraft:debug/event"
+direction = "clientbound"
+id = 0x1e
+versions = [779, 779]
+doc = "A debug event happened."
+fields = [
+  { name = "event", type = "DebugEventValue" },
+]
+
+[[packet]]
+name = "minecraft:debug_sample"
+direction = "clientbound"
+id = 0x1f
+versions = [779, 779]
+doc = "Samples of a debug chart."
+fields = [
+  { name = "sample", type = "array(i64)" },
+  { name = "sample_type", type = "varint", doc = "0 tick time." },
+]
+
+[[packet]]
+name = "minecraft:game_test_highlight_pos"
+direction = "clientbound"
+id = 0x2a
+versions = [779, 779]
+doc = "Highlights a position of a game test."
+fields = [
+  { name = "absolute_pos", type = "position" },
+  { name = "relative_pos", type = "position" },
+]

@@ -37,26 +37,73 @@ pub(super) fn mod_file(
         );
     }
     out.push_str("];\n\n");
-    out.push_str(PRELUDE);
+    out.push_str(&prelude());
     out
 }
 
-const PRELUDE: &str = "/// Everything generated code refers to.
-pub(crate) mod prelude {
-    #[allow(unused_imports, reason = \"each generated module uses a different part\")]
+/// The protocol crate's names that every generated module imports. A
+/// schema type must not take one of them.
+pub const PRELUDE_NAMES: &[&str] = &[
+    "Angle",
+    "BitSet",
+    "BoundedString",
+    "Chained",
+    "Decode",
+    "DecodeError",
+    "DecodeErrorKind",
+    "DecodeResult",
+    "Delimited",
+    "Direction",
+    "Either",
+    "Encode",
+    "FixedBitSet",
+    "IdOr",
+    "IdSet",
+    "Identifier",
+    "JsonText",
+    "LengthPrefixed",
+    "LpVec3",
+    "Masked",
+    "MaskedVec",
+    "MoveDelta",
+    "Nbt",
+    "NbtCompound",
+    "OptionalNbt",
+    "Packet",
+    "Patch",
+    "Position",
+    "PrefixedBytes",
+    "PrefixedVec",
+    "RestBytes",
+    "State",
+    "TaggedUnion",
+    "Terminated",
+    "TextComponent",
+    "Uuid",
+    "VarInt",
+    "VarLong",
+    "decode_exact",
+    "marker",
+];
+
+fn prelude() -> String {
+    let allow =
+        "#[allow(unused_imports, reason = \"each generated module uses a different part\")]";
+    format!(
+        "/// Everything generated code refers to.
+pub(crate) mod prelude {{
+    {allow}
     pub use super::types::*;
-    #[allow(unused_imports, reason = \"each generated module uses a different part\")]
-    pub use crate::{
-        Angle, BitSet, BoundedString, Decode, DecodeError, DecodeErrorKind, DecodeResult, Delimited, Direction, Either, Encode,
-        FixedBitSet, IdOr, IdSet, Identifier, JsonText, LengthPrefixed, Nbt, NbtCompound, OptionalNbt, Packet, Patch,
-        Position, PrefixedBytes, PrefixedVec, RestBytes, State, TaggedUnion, TextComponent, Uuid, VarInt, VarLong,
-        decode_exact, marker,
-    };
+    {allow}
+    pub use crate::{{{}}};
     #[cfg(feature = \"proptest\")]
-    #[allow(unused_imports, reason = \"each generated module uses a different part\")]
+    {allow}
     pub use crate::arbitrary as arb;
     #[cfg(feature = \"proptest\")]
-    #[allow(unused_imports, reason = \"each generated module uses a different part\")]
+    {allow}
     pub use proptest::prelude::*;
+}}
+",
+        PRELUDE_NAMES.join(", ")
+    )
 }
-";

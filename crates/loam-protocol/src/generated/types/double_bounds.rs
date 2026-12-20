@@ -48,6 +48,43 @@ impl Decode for DoubleBounds {
     }
 }
 
+#[allow(unused_variables, reason = "a struct of only flags reads no bytes")]
+impl Masked for DoubleBounds {
+    fn mask(&self) -> u8 {
+        let mut flags = 0u8;
+        if self.min.is_some() {
+            flags |= 1;
+        }
+        if self.max.is_some() {
+            flags |= 2;
+        }
+        flags
+    }
+
+    fn encode_body(&self, out: &mut Vec<u8>) {
+        if let Some(v) = &self.min {
+            v.encode(out);
+        }
+        if let Some(v) = &self.max {
+            v.encode(out);
+        }
+    }
+
+    fn decode_body(flags: u8, input: &mut &[u8]) -> DecodeResult<Self> {
+        let min = if flags & 1 != 0 {
+            Some(Decode::decode(input).map_err(|e| e.within("min"))?)
+        } else {
+            None
+        };
+        let max = if flags & 2 != 0 {
+            Some(Decode::decode(input).map_err(|e| e.within("max"))?)
+        } else {
+            None
+        };
+        Ok(Self { min, max })
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl DoubleBounds {
     /// A proptest strategy for any value.

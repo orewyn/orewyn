@@ -1,0 +1,34 @@
+# Play: which chunks the client keeps.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:set_chunk_cache_center"
+direction = "clientbound"
+id = 0x61
+versions = [779, 779]
+doc = "The chunk the player is in."
+fields = [
+  { name = "x", type = "varint" },
+  { name = "z", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:set_chunk_cache_radius"
+direction = "clientbound"
+id = 0x62
+versions = [779, 779]
+doc = "The view distance."
+fields = [
+  { name = "radius", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:set_cursor_item"
+direction = "clientbound"
+id = 0x63
+versions = [779, 779]
+doc = "The item on the cursor."
+fields = [
+  { name = "item", type = "ItemStack" },
+]

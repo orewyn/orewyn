@@ -1,0 +1,37 @@
+# Play: the recipe book.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:recipe_book_add"
+direction = "clientbound"
+id = 0x4c
+versions = [779, 779]
+doc = "Recipes join the recipe book."
+fields = [
+  { name = "entries", type = "array(RecipeBookAddEntry)" },
+  { name = "replace", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:recipe_book_remove"
+direction = "clientbound"
+id = 0x4d
+versions = [779, 779]
+doc = "Recipes leave the recipe book."
+fields = [
+  { name = "recipes", type = "array(varint)" },
+]
+
+[[packet]]
+name = "minecraft:recipe_book_settings"
+direction = "clientbound"
+id = 0x4e
+versions = [779, 779]
+doc = "The recipe book's state."
+fields = [
+  { name = "crafting", type = "RecipeBookTypeSettings" },
+  { name = "furnace", type = "RecipeBookTypeSettings" },
+  { name = "blast_furnace", type = "RecipeBookTypeSettings" },
+  { name = "smoker", type = "RecipeBookTypeSettings" },
+]

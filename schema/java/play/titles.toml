@@ -1,0 +1,57 @@
+# Play: titles, the tab list and system chat.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:set_subtitle_text"
+direction = "clientbound"
+id = 0x73
+versions = [779, 779]
+doc = "Sets the subtitle."
+fields = [
+  { name = "text", type = "text" },
+]
+
+[[packet]]
+name = "minecraft:set_title_text"
+direction = "clientbound"
+id = 0x75
+versions = [779, 779]
+doc = "Sets the title."
+fields = [
+  { name = "text", type = "text" },
+]
+
+[[packet]]
+name = "minecraft:set_titles_animation"
+direction = "clientbound"
+id = 0x76
+versions = [779, 779]
+doc = "Sets title timings, in ticks."
+fields = [
+  { name = "fade_in", type = "i32" },
+  { name = "stay", type = "i32" },
+  { name = "fade_out", type = "i32" },
+]
+
+[[packet]]
+name = "minecraft:system_chat"
+direction = "clientbound"
+id = 0x7d
+versions = [779, 779]
+doc = "A chat message from the instance."
+fields = [
+  { name = "content", type = "text" },
+  { name = "overlay", type = "bool", doc = "Shown above the hotbar." },
+]
+
+[[packet]]
+name = "minecraft:tab_list"
+direction = "clientbound"
+id = 0x7e
+versions = [779, 779]
+doc = "The tab list header and footer."
+fields = [
+  { name = "header", type = "text" },
+  { name = "footer", type = "text" },
+]

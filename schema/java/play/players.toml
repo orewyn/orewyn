@@ -1,0 +1,100 @@
+# Play: the players of the instance.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:player_combat_end"
+direction = "clientbound"
+id = 0x44
+versions = [779, 779]
+doc = "The player left combat."
+fields = [
+  { name = "duration", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:player_combat_enter"
+direction = "clientbound"
+id = 0x45
+versions = [779, 779]
+doc = "The player entered combat."
+
+[[packet]]
+name = "minecraft:player_combat_kill"
+direction = "clientbound"
+id = 0x46
+versions = [779, 779]
+doc = "The player died."
+fields = [
+  { name = "player_id", type = "varint" },
+  { name = "message", type = "text" },
+]
+
+[[packet]]
+name = "minecraft:player_info_remove"
+direction = "clientbound"
+id = 0x47
+versions = [779, 779]
+doc = "Players leave the tab list."
+fields = [
+  { name = "profile_ids", type = "array(uuid)" },
+]
+
+[[packet]]
+name = "minecraft:player_info_update"
+direction = "clientbound"
+id = 0x48
+versions = [779, 779]
+doc = "Players join or change in the tab list."
+fields = [
+  { name = "entries", type = "masked_array(PlayerInfoEntry)" },
+]
+
+[[packet]]
+name = "minecraft:player_look_at"
+direction = "clientbound"
+id = 0x49
+versions = [779, 779]
+doc = "Turns the player to look at a point or entity."
+fields = [
+  { name = "from_anchor", type = "EntityAnchor" },
+  { name = "x", type = "f64" },
+  { name = "y", type = "f64" },
+  { name = "z", type = "f64" },
+  { name = "entity", type = "option(LookAtEntity)" },
+]
+
+[[packet]]
+name = "minecraft:player_rotation"
+direction = "clientbound"
+id = 0x4b
+versions = [779, 779]
+doc = "Turns the player."
+fields = [
+  { name = "y_rot", type = "f32" },
+  { name = "relative_y", type = "bool" },
+  { name = "x_rot", type = "f32" },
+  { name = "relative_x", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:respawn"
+direction = "clientbound"
+id = 0x55
+versions = [779, 779]
+doc = "The player respawns or changes dimension."
+fields = [
+  { name = "spawn", type = "PlayerSpawnInfo" },
+  { name = "data_to_keep", type = "i8", doc = "1 attributes, 2 entity data." },
+]
+
+[[packet]]
+name = "minecraft:server_data"
+direction = "clientbound"
+id = 0x59
+versions = [779, 779]
+doc = "The instance's MOTD and icon."
+fields = [
+  { name = "motd", type = "text" },
+  { name = "icon", type = "option(bytes(1048576))" },
+]

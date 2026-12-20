@@ -1,0 +1,15 @@
+# Play: the player's state.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:player_abilities"
+direction = "clientbound"
+id = 0x42
+versions = [779, 779]
+doc = "What the player may do."
+fields = [
+  { name = "flags", type = "PlayerAbilityFlags" },
+  { name = "flying_speed", type = "f32" },
+  { name = "walking_speed", type = "f32" },
+]

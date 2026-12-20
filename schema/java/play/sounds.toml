@@ -1,0 +1,47 @@
+# Play: sounds.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:sound_entity"
+direction = "clientbound"
+id = 0x77
+versions = [779, 779]
+doc = "Plays a sound from an entity."
+fields = [
+  { name = "sound", type = "id_or(SoundEvent)" },
+  { name = "source", type = "SoundSource" },
+  { name = "entity", type = "varint" },
+  { name = "volume", type = "f32" },
+  { name = "pitch", type = "f32" },
+  { name = "seed", type = "i64" },
+]
+
+[[packet]]
+name = "minecraft:sound"
+direction = "clientbound"
+id = 0x78
+versions = [779, 779]
+doc = "Plays a sound at a position."
+fields = [
+  { name = "sound", type = "id_or(SoundEvent)" },
+  { name = "source", type = "SoundSource" },
+  { name = "x", type = "i32", doc = "Block position times 8." },
+  { name = "y", type = "i32" },
+  { name = "z", type = "i32" },
+  { name = "volume", type = "f32" },
+  { name = "pitch", type = "f32" },
+  { name = "seed", type = "i64" },
+]
+
+[[packet]]
+name = "minecraft:stop_sound"
+direction = "clientbound"
+id = 0x7a
+versions = [779, 779]
+doc = "Stops sounds."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "source", type = "if_flag(SoundSource, 1)" },
+  { name = "name", type = "if_flag(identifier, 2)" },
+]

@@ -3,12 +3,142 @@
 
 mod accept_teleportation;
 pub use accept_teleportation::AcceptTeleportation;
+mod attack;
+pub use attack::Attack;
+mod block_entity_tag_query;
+pub use block_entity_tag_query::BlockEntityTagQuery;
+mod bundle_item_selected;
+pub use bundle_item_selected::BundleItemSelected;
+mod change_difficulty;
+pub use change_difficulty::ChangeDifficulty;
+mod change_game_mode;
+pub use change_game_mode::ChangeGameMode;
+mod chat_ack;
+pub use chat_ack::ChatAck;
+mod chat_command;
+pub use chat_command::ChatCommand;
+mod chat_command_signed;
+pub use chat_command_signed::ChatCommandSigned;
+mod chat;
+pub use chat::Chat;
+mod chat_session_update;
+pub use chat_session_update::ChatSessionUpdate;
+mod chunk_batch_received;
+pub use chunk_batch_received::ChunkBatchReceived;
+mod client_command;
+pub use client_command::ClientCommand;
 mod client_tick_end;
 pub use client_tick_end::ClientTickEnd;
+mod client_information;
+pub use client_information::ClientInformation;
+mod command_suggestion;
+pub use command_suggestion::CommandSuggestion;
+mod configuration_acknowledged;
+pub use configuration_acknowledged::ConfigurationAcknowledged;
+mod container_button_click;
+pub use container_button_click::ContainerButtonClick;
+mod container_click;
+pub use container_click::ContainerClick;
+mod container_close;
+pub use container_close::ContainerClose;
+mod container_slot_state_changed;
+pub use container_slot_state_changed::ContainerSlotStateChanged;
+mod cookie_response;
+pub use cookie_response::CookieResponse;
+mod custom_payload;
+pub use custom_payload::CustomPayload;
+mod debug_subscription_request;
+pub use debug_subscription_request::DebugSubscriptionRequest;
+mod edit_book;
+pub use edit_book::EditBook;
+mod entity_tag_query;
+pub use entity_tag_query::EntityTagQuery;
+mod interact;
+pub use interact::Interact;
+mod jigsaw_generate;
+pub use jigsaw_generate::JigsawGenerate;
 mod keep_alive;
 pub use keep_alive::KeepAlive;
+mod lock_difficulty;
+pub use lock_difficulty::LockDifficulty;
+mod move_player_pos;
+pub use move_player_pos::MovePlayerPos;
+mod move_player_pos_rot;
+pub use move_player_pos_rot::MovePlayerPosRot;
+mod move_player_rot;
+pub use move_player_rot::MovePlayerRot;
+mod move_player_status_only;
+pub use move_player_status_only::MovePlayerStatusOnly;
+mod move_vehicle;
+pub use move_vehicle::MoveVehicle;
+mod paddle_boat;
+pub use paddle_boat::PaddleBoat;
+mod pick_item_from_block;
+pub use pick_item_from_block::PickItemFromBlock;
+mod pick_item_from_entity;
+pub use pick_item_from_entity::PickItemFromEntity;
+mod ping_request;
+pub use ping_request::PingRequest;
+mod place_recipe;
+pub use place_recipe::PlaceRecipe;
+mod player_abilities;
+pub use player_abilities::PlayerAbilities;
+mod player_action;
+pub use player_action::PlayerAction;
+mod player_command;
+pub use player_command::PlayerCommand;
+mod player_input;
+pub use player_input::PlayerInput;
 mod player_loaded;
 pub use player_loaded::PlayerLoaded;
+mod pong;
+pub use pong::Pong;
+mod punch;
+pub use punch::Punch;
+mod recipe_book_change_settings;
+pub use recipe_book_change_settings::RecipeBookChangeSettings;
+mod recipe_book_seen_recipe;
+pub use recipe_book_seen_recipe::RecipeBookSeenRecipe;
+mod rename_item;
+pub use rename_item::RenameItem;
+mod resource_pack;
+pub use resource_pack::ResourcePack;
+mod seen_advancements;
+pub use seen_advancements::SeenAdvancements;
+mod select_trade;
+pub use select_trade::SelectTrade;
+mod set_beacon;
+pub use set_beacon::SetBeacon;
+mod set_carried_item;
+pub use set_carried_item::SetCarriedItem;
+mod set_command_block;
+pub use set_command_block::SetCommandBlock;
+mod set_command_minecart;
+pub use set_command_minecart::SetCommandMinecart;
+mod set_creative_mode_slot;
+pub use set_creative_mode_slot::SetCreativeModeSlot;
+mod set_game_rule;
+pub use set_game_rule::SetGameRule;
+mod set_jigsaw_block;
+pub use set_jigsaw_block::SetJigsawBlock;
+mod set_structure_block;
+pub use set_structure_block::SetStructureBlock;
+mod set_test_block;
+pub use set_test_block::SetTestBlock;
+mod sign_update;
+pub use sign_update::SignUpdate;
+mod spectator_action;
+pub use spectator_action::SpectatorAction;
+mod teleport_to_entity;
+pub use teleport_to_entity::TeleportToEntity;
+mod test_instance_block_action;
+pub use test_instance_block_action::TestInstanceBlockAction;
+mod use_item_on;
+pub use use_item_on::UseItemOn;
+mod use_item;
+pub use use_item::UseItem;
+mod custom_click_action;
+pub use custom_click_action::CustomClickAction;
 
 use crate::generated::prelude::*;
 
@@ -18,12 +148,142 @@ use crate::generated::prelude::*;
 pub enum Any {
     /// `minecraft:accept_teleportation`
     AcceptTeleportation(AcceptTeleportation),
+    /// `minecraft:attack`
+    Attack(Attack),
+    /// `minecraft:block_entity_tag_query`
+    BlockEntityTagQuery(BlockEntityTagQuery),
+    /// `minecraft:bundle_item_selected`
+    BundleItemSelected(BundleItemSelected),
+    /// `minecraft:change_difficulty`
+    ChangeDifficulty(ChangeDifficulty),
+    /// `minecraft:change_game_mode`
+    ChangeGameMode(ChangeGameMode),
+    /// `minecraft:chat_ack`
+    ChatAck(ChatAck),
+    /// `minecraft:chat_command`
+    ChatCommand(ChatCommand),
+    /// `minecraft:chat_command_signed`
+    ChatCommandSigned(ChatCommandSigned),
+    /// `minecraft:chat`
+    Chat(Chat),
+    /// `minecraft:chat_session_update`
+    ChatSessionUpdate(ChatSessionUpdate),
+    /// `minecraft:chunk_batch_received`
+    ChunkBatchReceived(ChunkBatchReceived),
+    /// `minecraft:client_command`
+    ClientCommand(ClientCommand),
     /// `minecraft:client_tick_end`
     ClientTickEnd(ClientTickEnd),
+    /// `minecraft:client_information`
+    ClientInformation(ClientInformation),
+    /// `minecraft:command_suggestion`
+    CommandSuggestion(CommandSuggestion),
+    /// `minecraft:configuration_acknowledged`
+    ConfigurationAcknowledged(ConfigurationAcknowledged),
+    /// `minecraft:container_button_click`
+    ContainerButtonClick(ContainerButtonClick),
+    /// `minecraft:container_click`
+    ContainerClick(ContainerClick),
+    /// `minecraft:container_close`
+    ContainerClose(ContainerClose),
+    /// `minecraft:container_slot_state_changed`
+    ContainerSlotStateChanged(ContainerSlotStateChanged),
+    /// `minecraft:cookie_response`
+    CookieResponse(CookieResponse),
+    /// `minecraft:custom_payload`
+    CustomPayload(CustomPayload),
+    /// `minecraft:debug_subscription_request`
+    DebugSubscriptionRequest(DebugSubscriptionRequest),
+    /// `minecraft:edit_book`
+    EditBook(EditBook),
+    /// `minecraft:entity_tag_query`
+    EntityTagQuery(EntityTagQuery),
+    /// `minecraft:interact`
+    Interact(Interact),
+    /// `minecraft:jigsaw_generate`
+    JigsawGenerate(JigsawGenerate),
     /// `minecraft:keep_alive`
     KeepAlive(KeepAlive),
+    /// `minecraft:lock_difficulty`
+    LockDifficulty(LockDifficulty),
+    /// `minecraft:move_player_pos`
+    MovePlayerPos(MovePlayerPos),
+    /// `minecraft:move_player_pos_rot`
+    MovePlayerPosRot(MovePlayerPosRot),
+    /// `minecraft:move_player_rot`
+    MovePlayerRot(MovePlayerRot),
+    /// `minecraft:move_player_status_only`
+    MovePlayerStatusOnly(MovePlayerStatusOnly),
+    /// `minecraft:move_vehicle`
+    MoveVehicle(MoveVehicle),
+    /// `minecraft:paddle_boat`
+    PaddleBoat(PaddleBoat),
+    /// `minecraft:pick_item_from_block`
+    PickItemFromBlock(PickItemFromBlock),
+    /// `minecraft:pick_item_from_entity`
+    PickItemFromEntity(PickItemFromEntity),
+    /// `minecraft:ping_request`
+    PingRequest(PingRequest),
+    /// `minecraft:place_recipe`
+    PlaceRecipe(PlaceRecipe),
+    /// `minecraft:player_abilities`
+    PlayerAbilities(PlayerAbilities),
+    /// `minecraft:player_action`
+    PlayerAction(PlayerAction),
+    /// `minecraft:player_command`
+    PlayerCommand(PlayerCommand),
+    /// `minecraft:player_input`
+    PlayerInput(PlayerInput),
     /// `minecraft:player_loaded`
     PlayerLoaded(PlayerLoaded),
+    /// `minecraft:pong`
+    Pong(Pong),
+    /// `minecraft:punch`
+    Punch(Punch),
+    /// `minecraft:recipe_book_change_settings`
+    RecipeBookChangeSettings(RecipeBookChangeSettings),
+    /// `minecraft:recipe_book_seen_recipe`
+    RecipeBookSeenRecipe(RecipeBookSeenRecipe),
+    /// `minecraft:rename_item`
+    RenameItem(RenameItem),
+    /// `minecraft:resource_pack`
+    ResourcePack(ResourcePack),
+    /// `minecraft:seen_advancements`
+    SeenAdvancements(SeenAdvancements),
+    /// `minecraft:select_trade`
+    SelectTrade(SelectTrade),
+    /// `minecraft:set_beacon`
+    SetBeacon(SetBeacon),
+    /// `minecraft:set_carried_item`
+    SetCarriedItem(SetCarriedItem),
+    /// `minecraft:set_command_block`
+    SetCommandBlock(SetCommandBlock),
+    /// `minecraft:set_command_minecart`
+    SetCommandMinecart(SetCommandMinecart),
+    /// `minecraft:set_creative_mode_slot`
+    SetCreativeModeSlot(SetCreativeModeSlot),
+    /// `minecraft:set_game_rule`
+    SetGameRule(SetGameRule),
+    /// `minecraft:set_jigsaw_block`
+    SetJigsawBlock(SetJigsawBlock),
+    /// `minecraft:set_structure_block`
+    SetStructureBlock(SetStructureBlock),
+    /// `minecraft:set_test_block`
+    SetTestBlock(SetTestBlock),
+    /// `minecraft:sign_update`
+    SignUpdate(SignUpdate),
+    /// `minecraft:spectator_action`
+    SpectatorAction(SpectatorAction),
+    /// `minecraft:teleport_to_entity`
+    TeleportToEntity(TeleportToEntity),
+    /// `minecraft:test_instance_block_action`
+    TestInstanceBlockAction(TestInstanceBlockAction),
+    /// `minecraft:use_item_on`
+    UseItemOn(UseItemOn),
+    /// `minecraft:use_item`
+    UseItem(UseItem),
+    /// `minecraft:custom_click_action`
+    CustomClickAction(CustomClickAction),
 }
 
 impl Any {
@@ -37,15 +297,210 @@ impl Any {
             0x00 => decode_exact(body)
                 .map(Self::AcceptTeleportation)
                 .map_err(|e| e.within("minecraft:accept_teleportation")),
+            0x01 => decode_exact(body)
+                .map(Self::Attack)
+                .map_err(|e| e.within("minecraft:attack")),
+            0x02 => decode_exact(body)
+                .map(Self::BlockEntityTagQuery)
+                .map_err(|e| e.within("minecraft:block_entity_tag_query")),
+            0x03 => decode_exact(body)
+                .map(Self::BundleItemSelected)
+                .map_err(|e| e.within("minecraft:bundle_item_selected")),
+            0x04 => decode_exact(body)
+                .map(Self::ChangeDifficulty)
+                .map_err(|e| e.within("minecraft:change_difficulty")),
+            0x05 => decode_exact(body)
+                .map(Self::ChangeGameMode)
+                .map_err(|e| e.within("minecraft:change_game_mode")),
+            0x06 => decode_exact(body)
+                .map(Self::ChatAck)
+                .map_err(|e| e.within("minecraft:chat_ack")),
+            0x07 => decode_exact(body)
+                .map(Self::ChatCommand)
+                .map_err(|e| e.within("minecraft:chat_command")),
+            0x08 => decode_exact(body)
+                .map(Self::ChatCommandSigned)
+                .map_err(|e| e.within("minecraft:chat_command_signed")),
+            0x09 => decode_exact(body)
+                .map(Self::Chat)
+                .map_err(|e| e.within("minecraft:chat")),
+            0x0a => decode_exact(body)
+                .map(Self::ChatSessionUpdate)
+                .map_err(|e| e.within("minecraft:chat_session_update")),
+            0x0b => decode_exact(body)
+                .map(Self::ChunkBatchReceived)
+                .map_err(|e| e.within("minecraft:chunk_batch_received")),
+            0x0c => decode_exact(body)
+                .map(Self::ClientCommand)
+                .map_err(|e| e.within("minecraft:client_command")),
             0x0d => decode_exact(body)
                 .map(Self::ClientTickEnd)
                 .map_err(|e| e.within("minecraft:client_tick_end")),
+            0x0e => decode_exact(body)
+                .map(Self::ClientInformation)
+                .map_err(|e| e.within("minecraft:client_information")),
+            0x0f => decode_exact(body)
+                .map(Self::CommandSuggestion)
+                .map_err(|e| e.within("minecraft:command_suggestion")),
+            0x10 => decode_exact(body)
+                .map(Self::ConfigurationAcknowledged)
+                .map_err(|e| e.within("minecraft:configuration_acknowledged")),
+            0x11 => decode_exact(body)
+                .map(Self::ContainerButtonClick)
+                .map_err(|e| e.within("minecraft:container_button_click")),
+            0x12 => decode_exact(body)
+                .map(Self::ContainerClick)
+                .map_err(|e| e.within("minecraft:container_click")),
+            0x13 => decode_exact(body)
+                .map(Self::ContainerClose)
+                .map_err(|e| e.within("minecraft:container_close")),
+            0x14 => decode_exact(body)
+                .map(Self::ContainerSlotStateChanged)
+                .map_err(|e| e.within("minecraft:container_slot_state_changed")),
+            0x15 => decode_exact(body)
+                .map(Self::CookieResponse)
+                .map_err(|e| e.within("minecraft:cookie_response")),
+            0x16 => decode_exact(body)
+                .map(Self::CustomPayload)
+                .map_err(|e| e.within("minecraft:custom_payload")),
+            0x17 => decode_exact(body)
+                .map(Self::DebugSubscriptionRequest)
+                .map_err(|e| e.within("minecraft:debug_subscription_request")),
+            0x18 => decode_exact(body)
+                .map(Self::EditBook)
+                .map_err(|e| e.within("minecraft:edit_book")),
+            0x19 => decode_exact(body)
+                .map(Self::EntityTagQuery)
+                .map_err(|e| e.within("minecraft:entity_tag_query")),
+            0x1a => decode_exact(body)
+                .map(Self::Interact)
+                .map_err(|e| e.within("minecraft:interact")),
+            0x1b => decode_exact(body)
+                .map(Self::JigsawGenerate)
+                .map_err(|e| e.within("minecraft:jigsaw_generate")),
             0x1c => decode_exact(body)
                 .map(Self::KeepAlive)
                 .map_err(|e| e.within("minecraft:keep_alive")),
+            0x1d => decode_exact(body)
+                .map(Self::LockDifficulty)
+                .map_err(|e| e.within("minecraft:lock_difficulty")),
+            0x1e => decode_exact(body)
+                .map(Self::MovePlayerPos)
+                .map_err(|e| e.within("minecraft:move_player_pos")),
+            0x1f => decode_exact(body)
+                .map(Self::MovePlayerPosRot)
+                .map_err(|e| e.within("minecraft:move_player_pos_rot")),
+            0x20 => decode_exact(body)
+                .map(Self::MovePlayerRot)
+                .map_err(|e| e.within("minecraft:move_player_rot")),
+            0x21 => decode_exact(body)
+                .map(Self::MovePlayerStatusOnly)
+                .map_err(|e| e.within("minecraft:move_player_status_only")),
+            0x22 => decode_exact(body)
+                .map(Self::MoveVehicle)
+                .map_err(|e| e.within("minecraft:move_vehicle")),
+            0x23 => decode_exact(body)
+                .map(Self::PaddleBoat)
+                .map_err(|e| e.within("minecraft:paddle_boat")),
+            0x24 => decode_exact(body)
+                .map(Self::PickItemFromBlock)
+                .map_err(|e| e.within("minecraft:pick_item_from_block")),
+            0x25 => decode_exact(body)
+                .map(Self::PickItemFromEntity)
+                .map_err(|e| e.within("minecraft:pick_item_from_entity")),
+            0x26 => decode_exact(body)
+                .map(Self::PingRequest)
+                .map_err(|e| e.within("minecraft:ping_request")),
+            0x27 => decode_exact(body)
+                .map(Self::PlaceRecipe)
+                .map_err(|e| e.within("minecraft:place_recipe")),
+            0x28 => decode_exact(body)
+                .map(Self::PlayerAbilities)
+                .map_err(|e| e.within("minecraft:player_abilities")),
+            0x29 => decode_exact(body)
+                .map(Self::PlayerAction)
+                .map_err(|e| e.within("minecraft:player_action")),
+            0x2a => decode_exact(body)
+                .map(Self::PlayerCommand)
+                .map_err(|e| e.within("minecraft:player_command")),
+            0x2b => decode_exact(body)
+                .map(Self::PlayerInput)
+                .map_err(|e| e.within("minecraft:player_input")),
             0x2c => decode_exact(body)
                 .map(Self::PlayerLoaded)
                 .map_err(|e| e.within("minecraft:player_loaded")),
+            0x2d => decode_exact(body)
+                .map(Self::Pong)
+                .map_err(|e| e.within("minecraft:pong")),
+            0x2e => decode_exact(body)
+                .map(Self::Punch)
+                .map_err(|e| e.within("minecraft:punch")),
+            0x2f => decode_exact(body)
+                .map(Self::RecipeBookChangeSettings)
+                .map_err(|e| e.within("minecraft:recipe_book_change_settings")),
+            0x30 => decode_exact(body)
+                .map(Self::RecipeBookSeenRecipe)
+                .map_err(|e| e.within("minecraft:recipe_book_seen_recipe")),
+            0x31 => decode_exact(body)
+                .map(Self::RenameItem)
+                .map_err(|e| e.within("minecraft:rename_item")),
+            0x32 => decode_exact(body)
+                .map(Self::ResourcePack)
+                .map_err(|e| e.within("minecraft:resource_pack")),
+            0x33 => decode_exact(body)
+                .map(Self::SeenAdvancements)
+                .map_err(|e| e.within("minecraft:seen_advancements")),
+            0x34 => decode_exact(body)
+                .map(Self::SelectTrade)
+                .map_err(|e| e.within("minecraft:select_trade")),
+            0x35 => decode_exact(body)
+                .map(Self::SetBeacon)
+                .map_err(|e| e.within("minecraft:set_beacon")),
+            0x36 => decode_exact(body)
+                .map(Self::SetCarriedItem)
+                .map_err(|e| e.within("minecraft:set_carried_item")),
+            0x37 => decode_exact(body)
+                .map(Self::SetCommandBlock)
+                .map_err(|e| e.within("minecraft:set_command_block")),
+            0x38 => decode_exact(body)
+                .map(Self::SetCommandMinecart)
+                .map_err(|e| e.within("minecraft:set_command_minecart")),
+            0x39 => decode_exact(body)
+                .map(Self::SetCreativeModeSlot)
+                .map_err(|e| e.within("minecraft:set_creative_mode_slot")),
+            0x3a => decode_exact(body)
+                .map(Self::SetGameRule)
+                .map_err(|e| e.within("minecraft:set_game_rule")),
+            0x3b => decode_exact(body)
+                .map(Self::SetJigsawBlock)
+                .map_err(|e| e.within("minecraft:set_jigsaw_block")),
+            0x3c => decode_exact(body)
+                .map(Self::SetStructureBlock)
+                .map_err(|e| e.within("minecraft:set_structure_block")),
+            0x3d => decode_exact(body)
+                .map(Self::SetTestBlock)
+                .map_err(|e| e.within("minecraft:set_test_block")),
+            0x3e => decode_exact(body)
+                .map(Self::SignUpdate)
+                .map_err(|e| e.within("minecraft:sign_update")),
+            0x3f => decode_exact(body)
+                .map(Self::SpectatorAction)
+                .map_err(|e| e.within("minecraft:spectator_action")),
+            0x40 => decode_exact(body)
+                .map(Self::TeleportToEntity)
+                .map_err(|e| e.within("minecraft:teleport_to_entity")),
+            0x41 => decode_exact(body)
+                .map(Self::TestInstanceBlockAction)
+                .map_err(|e| e.within("minecraft:test_instance_block_action")),
+            0x42 => decode_exact(body)
+                .map(Self::UseItemOn)
+                .map_err(|e| e.within("minecraft:use_item_on")),
+            0x43 => decode_exact(body)
+                .map(Self::UseItem)
+                .map_err(|e| e.within("minecraft:use_item")),
+            0x44 => decode_exact(body)
+                .map(Self::CustomClickAction)
+                .map_err(|e| e.within("minecraft:custom_click_action")),
             _ => Err(DecodeError::new(DecodeErrorKind::UnknownPacket {
                 state: "play",
                 direction: "serverbound",
@@ -59,9 +514,74 @@ impl Any {
     pub const fn id(&self) -> i32 {
         match self {
             Self::AcceptTeleportation(_) => 0x00,
+            Self::Attack(_) => 0x01,
+            Self::BlockEntityTagQuery(_) => 0x02,
+            Self::BundleItemSelected(_) => 0x03,
+            Self::ChangeDifficulty(_) => 0x04,
+            Self::ChangeGameMode(_) => 0x05,
+            Self::ChatAck(_) => 0x06,
+            Self::ChatCommand(_) => 0x07,
+            Self::ChatCommandSigned(_) => 0x08,
+            Self::Chat(_) => 0x09,
+            Self::ChatSessionUpdate(_) => 0x0a,
+            Self::ChunkBatchReceived(_) => 0x0b,
+            Self::ClientCommand(_) => 0x0c,
             Self::ClientTickEnd(_) => 0x0d,
+            Self::ClientInformation(_) => 0x0e,
+            Self::CommandSuggestion(_) => 0x0f,
+            Self::ConfigurationAcknowledged(_) => 0x10,
+            Self::ContainerButtonClick(_) => 0x11,
+            Self::ContainerClick(_) => 0x12,
+            Self::ContainerClose(_) => 0x13,
+            Self::ContainerSlotStateChanged(_) => 0x14,
+            Self::CookieResponse(_) => 0x15,
+            Self::CustomPayload(_) => 0x16,
+            Self::DebugSubscriptionRequest(_) => 0x17,
+            Self::EditBook(_) => 0x18,
+            Self::EntityTagQuery(_) => 0x19,
+            Self::Interact(_) => 0x1a,
+            Self::JigsawGenerate(_) => 0x1b,
             Self::KeepAlive(_) => 0x1c,
+            Self::LockDifficulty(_) => 0x1d,
+            Self::MovePlayerPos(_) => 0x1e,
+            Self::MovePlayerPosRot(_) => 0x1f,
+            Self::MovePlayerRot(_) => 0x20,
+            Self::MovePlayerStatusOnly(_) => 0x21,
+            Self::MoveVehicle(_) => 0x22,
+            Self::PaddleBoat(_) => 0x23,
+            Self::PickItemFromBlock(_) => 0x24,
+            Self::PickItemFromEntity(_) => 0x25,
+            Self::PingRequest(_) => 0x26,
+            Self::PlaceRecipe(_) => 0x27,
+            Self::PlayerAbilities(_) => 0x28,
+            Self::PlayerAction(_) => 0x29,
+            Self::PlayerCommand(_) => 0x2a,
+            Self::PlayerInput(_) => 0x2b,
             Self::PlayerLoaded(_) => 0x2c,
+            Self::Pong(_) => 0x2d,
+            Self::Punch(_) => 0x2e,
+            Self::RecipeBookChangeSettings(_) => 0x2f,
+            Self::RecipeBookSeenRecipe(_) => 0x30,
+            Self::RenameItem(_) => 0x31,
+            Self::ResourcePack(_) => 0x32,
+            Self::SeenAdvancements(_) => 0x33,
+            Self::SelectTrade(_) => 0x34,
+            Self::SetBeacon(_) => 0x35,
+            Self::SetCarriedItem(_) => 0x36,
+            Self::SetCommandBlock(_) => 0x37,
+            Self::SetCommandMinecart(_) => 0x38,
+            Self::SetCreativeModeSlot(_) => 0x39,
+            Self::SetGameRule(_) => 0x3a,
+            Self::SetJigsawBlock(_) => 0x3b,
+            Self::SetStructureBlock(_) => 0x3c,
+            Self::SetTestBlock(_) => 0x3d,
+            Self::SignUpdate(_) => 0x3e,
+            Self::SpectatorAction(_) => 0x3f,
+            Self::TeleportToEntity(_) => 0x40,
+            Self::TestInstanceBlockAction(_) => 0x41,
+            Self::UseItemOn(_) => 0x42,
+            Self::UseItem(_) => 0x43,
+            Self::CustomClickAction(_) => 0x44,
         }
     }
 
@@ -70,9 +590,74 @@ impl Any {
     pub const fn name(&self) -> &'static str {
         match self {
             Self::AcceptTeleportation(_) => "minecraft:accept_teleportation",
+            Self::Attack(_) => "minecraft:attack",
+            Self::BlockEntityTagQuery(_) => "minecraft:block_entity_tag_query",
+            Self::BundleItemSelected(_) => "minecraft:bundle_item_selected",
+            Self::ChangeDifficulty(_) => "minecraft:change_difficulty",
+            Self::ChangeGameMode(_) => "minecraft:change_game_mode",
+            Self::ChatAck(_) => "minecraft:chat_ack",
+            Self::ChatCommand(_) => "minecraft:chat_command",
+            Self::ChatCommandSigned(_) => "minecraft:chat_command_signed",
+            Self::Chat(_) => "minecraft:chat",
+            Self::ChatSessionUpdate(_) => "minecraft:chat_session_update",
+            Self::ChunkBatchReceived(_) => "minecraft:chunk_batch_received",
+            Self::ClientCommand(_) => "minecraft:client_command",
             Self::ClientTickEnd(_) => "minecraft:client_tick_end",
+            Self::ClientInformation(_) => "minecraft:client_information",
+            Self::CommandSuggestion(_) => "minecraft:command_suggestion",
+            Self::ConfigurationAcknowledged(_) => "minecraft:configuration_acknowledged",
+            Self::ContainerButtonClick(_) => "minecraft:container_button_click",
+            Self::ContainerClick(_) => "minecraft:container_click",
+            Self::ContainerClose(_) => "minecraft:container_close",
+            Self::ContainerSlotStateChanged(_) => "minecraft:container_slot_state_changed",
+            Self::CookieResponse(_) => "minecraft:cookie_response",
+            Self::CustomPayload(_) => "minecraft:custom_payload",
+            Self::DebugSubscriptionRequest(_) => "minecraft:debug_subscription_request",
+            Self::EditBook(_) => "minecraft:edit_book",
+            Self::EntityTagQuery(_) => "minecraft:entity_tag_query",
+            Self::Interact(_) => "minecraft:interact",
+            Self::JigsawGenerate(_) => "minecraft:jigsaw_generate",
             Self::KeepAlive(_) => "minecraft:keep_alive",
+            Self::LockDifficulty(_) => "minecraft:lock_difficulty",
+            Self::MovePlayerPos(_) => "minecraft:move_player_pos",
+            Self::MovePlayerPosRot(_) => "minecraft:move_player_pos_rot",
+            Self::MovePlayerRot(_) => "minecraft:move_player_rot",
+            Self::MovePlayerStatusOnly(_) => "minecraft:move_player_status_only",
+            Self::MoveVehicle(_) => "minecraft:move_vehicle",
+            Self::PaddleBoat(_) => "minecraft:paddle_boat",
+            Self::PickItemFromBlock(_) => "minecraft:pick_item_from_block",
+            Self::PickItemFromEntity(_) => "minecraft:pick_item_from_entity",
+            Self::PingRequest(_) => "minecraft:ping_request",
+            Self::PlaceRecipe(_) => "minecraft:place_recipe",
+            Self::PlayerAbilities(_) => "minecraft:player_abilities",
+            Self::PlayerAction(_) => "minecraft:player_action",
+            Self::PlayerCommand(_) => "minecraft:player_command",
+            Self::PlayerInput(_) => "minecraft:player_input",
             Self::PlayerLoaded(_) => "minecraft:player_loaded",
+            Self::Pong(_) => "minecraft:pong",
+            Self::Punch(_) => "minecraft:punch",
+            Self::RecipeBookChangeSettings(_) => "minecraft:recipe_book_change_settings",
+            Self::RecipeBookSeenRecipe(_) => "minecraft:recipe_book_seen_recipe",
+            Self::RenameItem(_) => "minecraft:rename_item",
+            Self::ResourcePack(_) => "minecraft:resource_pack",
+            Self::SeenAdvancements(_) => "minecraft:seen_advancements",
+            Self::SelectTrade(_) => "minecraft:select_trade",
+            Self::SetBeacon(_) => "minecraft:set_beacon",
+            Self::SetCarriedItem(_) => "minecraft:set_carried_item",
+            Self::SetCommandBlock(_) => "minecraft:set_command_block",
+            Self::SetCommandMinecart(_) => "minecraft:set_command_minecart",
+            Self::SetCreativeModeSlot(_) => "minecraft:set_creative_mode_slot",
+            Self::SetGameRule(_) => "minecraft:set_game_rule",
+            Self::SetJigsawBlock(_) => "minecraft:set_jigsaw_block",
+            Self::SetStructureBlock(_) => "minecraft:set_structure_block",
+            Self::SetTestBlock(_) => "minecraft:set_test_block",
+            Self::SignUpdate(_) => "minecraft:sign_update",
+            Self::SpectatorAction(_) => "minecraft:spectator_action",
+            Self::TeleportToEntity(_) => "minecraft:teleport_to_entity",
+            Self::TestInstanceBlockAction(_) => "minecraft:test_instance_block_action",
+            Self::UseItemOn(_) => "minecraft:use_item_on",
+            Self::UseItem(_) => "minecraft:use_item",
+            Self::CustomClickAction(_) => "minecraft:custom_click_action",
         }
     }
 
@@ -80,9 +665,74 @@ impl Any {
     pub fn encode_body(&self, out: &mut Vec<u8>) {
         match self {
             Self::AcceptTeleportation(p) => p.encode(out),
+            Self::Attack(p) => p.encode(out),
+            Self::BlockEntityTagQuery(p) => p.encode(out),
+            Self::BundleItemSelected(p) => p.encode(out),
+            Self::ChangeDifficulty(p) => p.encode(out),
+            Self::ChangeGameMode(p) => p.encode(out),
+            Self::ChatAck(p) => p.encode(out),
+            Self::ChatCommand(p) => p.encode(out),
+            Self::ChatCommandSigned(p) => p.encode(out),
+            Self::Chat(p) => p.encode(out),
+            Self::ChatSessionUpdate(p) => p.encode(out),
+            Self::ChunkBatchReceived(p) => p.encode(out),
+            Self::ClientCommand(p) => p.encode(out),
             Self::ClientTickEnd(p) => p.encode(out),
+            Self::ClientInformation(p) => p.encode(out),
+            Self::CommandSuggestion(p) => p.encode(out),
+            Self::ConfigurationAcknowledged(p) => p.encode(out),
+            Self::ContainerButtonClick(p) => p.encode(out),
+            Self::ContainerClick(p) => p.encode(out),
+            Self::ContainerClose(p) => p.encode(out),
+            Self::ContainerSlotStateChanged(p) => p.encode(out),
+            Self::CookieResponse(p) => p.encode(out),
+            Self::CustomPayload(p) => p.encode(out),
+            Self::DebugSubscriptionRequest(p) => p.encode(out),
+            Self::EditBook(p) => p.encode(out),
+            Self::EntityTagQuery(p) => p.encode(out),
+            Self::Interact(p) => p.encode(out),
+            Self::JigsawGenerate(p) => p.encode(out),
             Self::KeepAlive(p) => p.encode(out),
+            Self::LockDifficulty(p) => p.encode(out),
+            Self::MovePlayerPos(p) => p.encode(out),
+            Self::MovePlayerPosRot(p) => p.encode(out),
+            Self::MovePlayerRot(p) => p.encode(out),
+            Self::MovePlayerStatusOnly(p) => p.encode(out),
+            Self::MoveVehicle(p) => p.encode(out),
+            Self::PaddleBoat(p) => p.encode(out),
+            Self::PickItemFromBlock(p) => p.encode(out),
+            Self::PickItemFromEntity(p) => p.encode(out),
+            Self::PingRequest(p) => p.encode(out),
+            Self::PlaceRecipe(p) => p.encode(out),
+            Self::PlayerAbilities(p) => p.encode(out),
+            Self::PlayerAction(p) => p.encode(out),
+            Self::PlayerCommand(p) => p.encode(out),
+            Self::PlayerInput(p) => p.encode(out),
             Self::PlayerLoaded(p) => p.encode(out),
+            Self::Pong(p) => p.encode(out),
+            Self::Punch(p) => p.encode(out),
+            Self::RecipeBookChangeSettings(p) => p.encode(out),
+            Self::RecipeBookSeenRecipe(p) => p.encode(out),
+            Self::RenameItem(p) => p.encode(out),
+            Self::ResourcePack(p) => p.encode(out),
+            Self::SeenAdvancements(p) => p.encode(out),
+            Self::SelectTrade(p) => p.encode(out),
+            Self::SetBeacon(p) => p.encode(out),
+            Self::SetCarriedItem(p) => p.encode(out),
+            Self::SetCommandBlock(p) => p.encode(out),
+            Self::SetCommandMinecart(p) => p.encode(out),
+            Self::SetCreativeModeSlot(p) => p.encode(out),
+            Self::SetGameRule(p) => p.encode(out),
+            Self::SetJigsawBlock(p) => p.encode(out),
+            Self::SetStructureBlock(p) => p.encode(out),
+            Self::SetTestBlock(p) => p.encode(out),
+            Self::SignUpdate(p) => p.encode(out),
+            Self::SpectatorAction(p) => p.encode(out),
+            Self::TeleportToEntity(p) => p.encode(out),
+            Self::TestInstanceBlockAction(p) => p.encode(out),
+            Self::UseItemOn(p) => p.encode(out),
+            Self::UseItem(p) => p.encode(out),
+            Self::CustomClickAction(p) => p.encode(out),
         }
     }
 
@@ -93,12 +743,167 @@ impl Any {
             AcceptTeleportation::strategy()
                 .prop_map(Self::AcceptTeleportation)
                 .boxed(),
+            Attack::strategy().prop_map(Self::Attack).boxed(),
+            BlockEntityTagQuery::strategy()
+                .prop_map(Self::BlockEntityTagQuery)
+                .boxed(),
+            BundleItemSelected::strategy()
+                .prop_map(Self::BundleItemSelected)
+                .boxed(),
+            ChangeDifficulty::strategy()
+                .prop_map(Self::ChangeDifficulty)
+                .boxed(),
+            ChangeGameMode::strategy()
+                .prop_map(Self::ChangeGameMode)
+                .boxed(),
+            ChatAck::strategy().prop_map(Self::ChatAck).boxed(),
+            ChatCommand::strategy().prop_map(Self::ChatCommand).boxed(),
+            ChatCommandSigned::strategy()
+                .prop_map(Self::ChatCommandSigned)
+                .boxed(),
+            Chat::strategy().prop_map(Self::Chat).boxed(),
+            ChatSessionUpdate::strategy()
+                .prop_map(Self::ChatSessionUpdate)
+                .boxed(),
+            ChunkBatchReceived::strategy()
+                .prop_map(Self::ChunkBatchReceived)
+                .boxed(),
+            ClientCommand::strategy()
+                .prop_map(Self::ClientCommand)
+                .boxed(),
             ClientTickEnd::strategy()
                 .prop_map(Self::ClientTickEnd)
                 .boxed(),
+            ClientInformation::strategy()
+                .prop_map(Self::ClientInformation)
+                .boxed(),
+            CommandSuggestion::strategy()
+                .prop_map(Self::CommandSuggestion)
+                .boxed(),
+            ConfigurationAcknowledged::strategy()
+                .prop_map(Self::ConfigurationAcknowledged)
+                .boxed(),
+            ContainerButtonClick::strategy()
+                .prop_map(Self::ContainerButtonClick)
+                .boxed(),
+            ContainerClick::strategy()
+                .prop_map(Self::ContainerClick)
+                .boxed(),
+            ContainerClose::strategy()
+                .prop_map(Self::ContainerClose)
+                .boxed(),
+            ContainerSlotStateChanged::strategy()
+                .prop_map(Self::ContainerSlotStateChanged)
+                .boxed(),
+            CookieResponse::strategy()
+                .prop_map(Self::CookieResponse)
+                .boxed(),
+            CustomPayload::strategy()
+                .prop_map(Self::CustomPayload)
+                .boxed(),
+            DebugSubscriptionRequest::strategy()
+                .prop_map(Self::DebugSubscriptionRequest)
+                .boxed(),
+            EditBook::strategy().prop_map(Self::EditBook).boxed(),
+            EntityTagQuery::strategy()
+                .prop_map(Self::EntityTagQuery)
+                .boxed(),
+            Interact::strategy().prop_map(Self::Interact).boxed(),
+            JigsawGenerate::strategy()
+                .prop_map(Self::JigsawGenerate)
+                .boxed(),
             KeepAlive::strategy().prop_map(Self::KeepAlive).boxed(),
+            LockDifficulty::strategy()
+                .prop_map(Self::LockDifficulty)
+                .boxed(),
+            MovePlayerPos::strategy()
+                .prop_map(Self::MovePlayerPos)
+                .boxed(),
+            MovePlayerPosRot::strategy()
+                .prop_map(Self::MovePlayerPosRot)
+                .boxed(),
+            MovePlayerRot::strategy()
+                .prop_map(Self::MovePlayerRot)
+                .boxed(),
+            MovePlayerStatusOnly::strategy()
+                .prop_map(Self::MovePlayerStatusOnly)
+                .boxed(),
+            MoveVehicle::strategy().prop_map(Self::MoveVehicle).boxed(),
+            PaddleBoat::strategy().prop_map(Self::PaddleBoat).boxed(),
+            PickItemFromBlock::strategy()
+                .prop_map(Self::PickItemFromBlock)
+                .boxed(),
+            PickItemFromEntity::strategy()
+                .prop_map(Self::PickItemFromEntity)
+                .boxed(),
+            PingRequest::strategy().prop_map(Self::PingRequest).boxed(),
+            PlaceRecipe::strategy().prop_map(Self::PlaceRecipe).boxed(),
+            PlayerAbilities::strategy()
+                .prop_map(Self::PlayerAbilities)
+                .boxed(),
+            PlayerAction::strategy()
+                .prop_map(Self::PlayerAction)
+                .boxed(),
+            PlayerCommand::strategy()
+                .prop_map(Self::PlayerCommand)
+                .boxed(),
+            PlayerInput::strategy().prop_map(Self::PlayerInput).boxed(),
             PlayerLoaded::strategy()
                 .prop_map(Self::PlayerLoaded)
+                .boxed(),
+            Pong::strategy().prop_map(Self::Pong).boxed(),
+            Punch::strategy().prop_map(Self::Punch).boxed(),
+            RecipeBookChangeSettings::strategy()
+                .prop_map(Self::RecipeBookChangeSettings)
+                .boxed(),
+            RecipeBookSeenRecipe::strategy()
+                .prop_map(Self::RecipeBookSeenRecipe)
+                .boxed(),
+            RenameItem::strategy().prop_map(Self::RenameItem).boxed(),
+            ResourcePack::strategy()
+                .prop_map(Self::ResourcePack)
+                .boxed(),
+            SeenAdvancements::strategy()
+                .prop_map(Self::SeenAdvancements)
+                .boxed(),
+            SelectTrade::strategy().prop_map(Self::SelectTrade).boxed(),
+            SetBeacon::strategy().prop_map(Self::SetBeacon).boxed(),
+            SetCarriedItem::strategy()
+                .prop_map(Self::SetCarriedItem)
+                .boxed(),
+            SetCommandBlock::strategy()
+                .prop_map(Self::SetCommandBlock)
+                .boxed(),
+            SetCommandMinecart::strategy()
+                .prop_map(Self::SetCommandMinecart)
+                .boxed(),
+            SetCreativeModeSlot::strategy()
+                .prop_map(Self::SetCreativeModeSlot)
+                .boxed(),
+            SetGameRule::strategy().prop_map(Self::SetGameRule).boxed(),
+            SetJigsawBlock::strategy()
+                .prop_map(Self::SetJigsawBlock)
+                .boxed(),
+            SetStructureBlock::strategy()
+                .prop_map(Self::SetStructureBlock)
+                .boxed(),
+            SetTestBlock::strategy()
+                .prop_map(Self::SetTestBlock)
+                .boxed(),
+            SignUpdate::strategy().prop_map(Self::SignUpdate).boxed(),
+            SpectatorAction::strategy()
+                .prop_map(Self::SpectatorAction)
+                .boxed(),
+            TeleportToEntity::strategy()
+                .prop_map(Self::TeleportToEntity)
+                .boxed(),
+            TestInstanceBlockAction::strategy()
+                .prop_map(Self::TestInstanceBlockAction)
+                .boxed(),
+            UseItemOn::strategy().prop_map(Self::UseItemOn).boxed(),
+            UseItem::strategy().prop_map(Self::UseItem).boxed(),
+            CustomClickAction::strategy()
+                .prop_map(Self::CustomClickAction)
                 .boxed(),
         ])
         .boxed()
@@ -111,9 +916,165 @@ impl From<AcceptTeleportation> for Any {
     }
 }
 
+impl From<Attack> for Any {
+    fn from(p: Attack) -> Self {
+        Self::Attack(p)
+    }
+}
+
+impl From<BlockEntityTagQuery> for Any {
+    fn from(p: BlockEntityTagQuery) -> Self {
+        Self::BlockEntityTagQuery(p)
+    }
+}
+
+impl From<BundleItemSelected> for Any {
+    fn from(p: BundleItemSelected) -> Self {
+        Self::BundleItemSelected(p)
+    }
+}
+
+impl From<ChangeDifficulty> for Any {
+    fn from(p: ChangeDifficulty) -> Self {
+        Self::ChangeDifficulty(p)
+    }
+}
+
+impl From<ChangeGameMode> for Any {
+    fn from(p: ChangeGameMode) -> Self {
+        Self::ChangeGameMode(p)
+    }
+}
+
+impl From<ChatAck> for Any {
+    fn from(p: ChatAck) -> Self {
+        Self::ChatAck(p)
+    }
+}
+
+impl From<ChatCommand> for Any {
+    fn from(p: ChatCommand) -> Self {
+        Self::ChatCommand(p)
+    }
+}
+
+impl From<ChatCommandSigned> for Any {
+    fn from(p: ChatCommandSigned) -> Self {
+        Self::ChatCommandSigned(p)
+    }
+}
+
+impl From<Chat> for Any {
+    fn from(p: Chat) -> Self {
+        Self::Chat(p)
+    }
+}
+
+impl From<ChatSessionUpdate> for Any {
+    fn from(p: ChatSessionUpdate) -> Self {
+        Self::ChatSessionUpdate(p)
+    }
+}
+
+impl From<ChunkBatchReceived> for Any {
+    fn from(p: ChunkBatchReceived) -> Self {
+        Self::ChunkBatchReceived(p)
+    }
+}
+
+impl From<ClientCommand> for Any {
+    fn from(p: ClientCommand) -> Self {
+        Self::ClientCommand(p)
+    }
+}
+
 impl From<ClientTickEnd> for Any {
     fn from(p: ClientTickEnd) -> Self {
         Self::ClientTickEnd(p)
+    }
+}
+
+impl From<ClientInformation> for Any {
+    fn from(p: ClientInformation) -> Self {
+        Self::ClientInformation(p)
+    }
+}
+
+impl From<CommandSuggestion> for Any {
+    fn from(p: CommandSuggestion) -> Self {
+        Self::CommandSuggestion(p)
+    }
+}
+
+impl From<ConfigurationAcknowledged> for Any {
+    fn from(p: ConfigurationAcknowledged) -> Self {
+        Self::ConfigurationAcknowledged(p)
+    }
+}
+
+impl From<ContainerButtonClick> for Any {
+    fn from(p: ContainerButtonClick) -> Self {
+        Self::ContainerButtonClick(p)
+    }
+}
+
+impl From<ContainerClick> for Any {
+    fn from(p: ContainerClick) -> Self {
+        Self::ContainerClick(p)
+    }
+}
+
+impl From<ContainerClose> for Any {
+    fn from(p: ContainerClose) -> Self {
+        Self::ContainerClose(p)
+    }
+}
+
+impl From<ContainerSlotStateChanged> for Any {
+    fn from(p: ContainerSlotStateChanged) -> Self {
+        Self::ContainerSlotStateChanged(p)
+    }
+}
+
+impl From<CookieResponse> for Any {
+    fn from(p: CookieResponse) -> Self {
+        Self::CookieResponse(p)
+    }
+}
+
+impl From<CustomPayload> for Any {
+    fn from(p: CustomPayload) -> Self {
+        Self::CustomPayload(p)
+    }
+}
+
+impl From<DebugSubscriptionRequest> for Any {
+    fn from(p: DebugSubscriptionRequest) -> Self {
+        Self::DebugSubscriptionRequest(p)
+    }
+}
+
+impl From<EditBook> for Any {
+    fn from(p: EditBook) -> Self {
+        Self::EditBook(p)
+    }
+}
+
+impl From<EntityTagQuery> for Any {
+    fn from(p: EntityTagQuery) -> Self {
+        Self::EntityTagQuery(p)
+    }
+}
+
+impl From<Interact> for Any {
+    fn from(p: Interact) -> Self {
+        Self::Interact(p)
+    }
+}
+
+impl From<JigsawGenerate> for Any {
+    fn from(p: JigsawGenerate) -> Self {
+        Self::JigsawGenerate(p)
     }
 }
 
@@ -123,8 +1084,242 @@ impl From<KeepAlive> for Any {
     }
 }
 
+impl From<LockDifficulty> for Any {
+    fn from(p: LockDifficulty) -> Self {
+        Self::LockDifficulty(p)
+    }
+}
+
+impl From<MovePlayerPos> for Any {
+    fn from(p: MovePlayerPos) -> Self {
+        Self::MovePlayerPos(p)
+    }
+}
+
+impl From<MovePlayerPosRot> for Any {
+    fn from(p: MovePlayerPosRot) -> Self {
+        Self::MovePlayerPosRot(p)
+    }
+}
+
+impl From<MovePlayerRot> for Any {
+    fn from(p: MovePlayerRot) -> Self {
+        Self::MovePlayerRot(p)
+    }
+}
+
+impl From<MovePlayerStatusOnly> for Any {
+    fn from(p: MovePlayerStatusOnly) -> Self {
+        Self::MovePlayerStatusOnly(p)
+    }
+}
+
+impl From<MoveVehicle> for Any {
+    fn from(p: MoveVehicle) -> Self {
+        Self::MoveVehicle(p)
+    }
+}
+
+impl From<PaddleBoat> for Any {
+    fn from(p: PaddleBoat) -> Self {
+        Self::PaddleBoat(p)
+    }
+}
+
+impl From<PickItemFromBlock> for Any {
+    fn from(p: PickItemFromBlock) -> Self {
+        Self::PickItemFromBlock(p)
+    }
+}
+
+impl From<PickItemFromEntity> for Any {
+    fn from(p: PickItemFromEntity) -> Self {
+        Self::PickItemFromEntity(p)
+    }
+}
+
+impl From<PingRequest> for Any {
+    fn from(p: PingRequest) -> Self {
+        Self::PingRequest(p)
+    }
+}
+
+impl From<PlaceRecipe> for Any {
+    fn from(p: PlaceRecipe) -> Self {
+        Self::PlaceRecipe(p)
+    }
+}
+
+impl From<PlayerAbilities> for Any {
+    fn from(p: PlayerAbilities) -> Self {
+        Self::PlayerAbilities(p)
+    }
+}
+
+impl From<PlayerAction> for Any {
+    fn from(p: PlayerAction) -> Self {
+        Self::PlayerAction(p)
+    }
+}
+
+impl From<PlayerCommand> for Any {
+    fn from(p: PlayerCommand) -> Self {
+        Self::PlayerCommand(p)
+    }
+}
+
+impl From<PlayerInput> for Any {
+    fn from(p: PlayerInput) -> Self {
+        Self::PlayerInput(p)
+    }
+}
+
 impl From<PlayerLoaded> for Any {
     fn from(p: PlayerLoaded) -> Self {
         Self::PlayerLoaded(p)
+    }
+}
+
+impl From<Pong> for Any {
+    fn from(p: Pong) -> Self {
+        Self::Pong(p)
+    }
+}
+
+impl From<Punch> for Any {
+    fn from(p: Punch) -> Self {
+        Self::Punch(p)
+    }
+}
+
+impl From<RecipeBookChangeSettings> for Any {
+    fn from(p: RecipeBookChangeSettings) -> Self {
+        Self::RecipeBookChangeSettings(p)
+    }
+}
+
+impl From<RecipeBookSeenRecipe> for Any {
+    fn from(p: RecipeBookSeenRecipe) -> Self {
+        Self::RecipeBookSeenRecipe(p)
+    }
+}
+
+impl From<RenameItem> for Any {
+    fn from(p: RenameItem) -> Self {
+        Self::RenameItem(p)
+    }
+}
+
+impl From<ResourcePack> for Any {
+    fn from(p: ResourcePack) -> Self {
+        Self::ResourcePack(p)
+    }
+}
+
+impl From<SeenAdvancements> for Any {
+    fn from(p: SeenAdvancements) -> Self {
+        Self::SeenAdvancements(p)
+    }
+}
+
+impl From<SelectTrade> for Any {
+    fn from(p: SelectTrade) -> Self {
+        Self::SelectTrade(p)
+    }
+}
+
+impl From<SetBeacon> for Any {
+    fn from(p: SetBeacon) -> Self {
+        Self::SetBeacon(p)
+    }
+}
+
+impl From<SetCarriedItem> for Any {
+    fn from(p: SetCarriedItem) -> Self {
+        Self::SetCarriedItem(p)
+    }
+}
+
+impl From<SetCommandBlock> for Any {
+    fn from(p: SetCommandBlock) -> Self {
+        Self::SetCommandBlock(p)
+    }
+}
+
+impl From<SetCommandMinecart> for Any {
+    fn from(p: SetCommandMinecart) -> Self {
+        Self::SetCommandMinecart(p)
+    }
+}
+
+impl From<SetCreativeModeSlot> for Any {
+    fn from(p: SetCreativeModeSlot) -> Self {
+        Self::SetCreativeModeSlot(p)
+    }
+}
+
+impl From<SetGameRule> for Any {
+    fn from(p: SetGameRule) -> Self {
+        Self::SetGameRule(p)
+    }
+}
+
+impl From<SetJigsawBlock> for Any {
+    fn from(p: SetJigsawBlock) -> Self {
+        Self::SetJigsawBlock(p)
+    }
+}
+
+impl From<SetStructureBlock> for Any {
+    fn from(p: SetStructureBlock) -> Self {
+        Self::SetStructureBlock(p)
+    }
+}
+
+impl From<SetTestBlock> for Any {
+    fn from(p: SetTestBlock) -> Self {
+        Self::SetTestBlock(p)
+    }
+}
+
+impl From<SignUpdate> for Any {
+    fn from(p: SignUpdate) -> Self {
+        Self::SignUpdate(p)
+    }
+}
+
+impl From<SpectatorAction> for Any {
+    fn from(p: SpectatorAction) -> Self {
+        Self::SpectatorAction(p)
+    }
+}
+
+impl From<TeleportToEntity> for Any {
+    fn from(p: TeleportToEntity) -> Self {
+        Self::TeleportToEntity(p)
+    }
+}
+
+impl From<TestInstanceBlockAction> for Any {
+    fn from(p: TestInstanceBlockAction) -> Self {
+        Self::TestInstanceBlockAction(p)
+    }
+}
+
+impl From<UseItemOn> for Any {
+    fn from(p: UseItemOn) -> Self {
+        Self::UseItemOn(p)
+    }
+}
+
+impl From<UseItem> for Any {
+    fn from(p: UseItem) -> Self {
+        Self::UseItem(p)
+    }
+}
+
+impl From<CustomClickAction> for Any {
+    fn from(p: CustomClickAction) -> Self {
+        Self::CustomClickAction(p)
     }
 }

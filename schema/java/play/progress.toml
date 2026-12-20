@@ -1,0 +1,28 @@
+# Play: advancements and recipes.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:update_advancements"
+direction = "clientbound"
+id = 0x86
+versions = [779, 779]
+doc = "Changes advancements and their progress."
+fields = [
+  { name = "reset", type = "bool" },
+  { name = "added", type = "array(PositionedAdvancement)" },
+  { name = "removed", type = "array(identifier)" },
+  { name = "progress", type = "array(AdvancementProgress)" },
+  { name = "show", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:update_recipes"
+direction = "clientbound"
+id = 0x89
+versions = [779, 779]
+doc = "Item sets and stonecutter recipes."
+fields = [
+  { name = "item_sets", type = "array(RecipePropertySet)" },
+  { name = "stonecutter", type = "array(StonecutterRecipe)" },
+]

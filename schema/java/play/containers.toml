@@ -1,0 +1,62 @@
+# Play: inventories and containers.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:container_close"
+direction = "clientbound"
+id = 0x12
+versions = [779, 779]
+doc = "Closes a container screen."
+fields = [
+  { name = "container_id", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:container_set_content"
+direction = "clientbound"
+id = 0x13
+versions = [779, 779]
+doc = "The items of a container."
+fields = [
+  { name = "container_id", type = "varint" },
+  { name = "state_id", type = "varint" },
+  { name = "items", type = "array(ItemStack)" },
+  { name = "carried_item", type = "ItemStack" },
+]
+
+[[packet]]
+name = "minecraft:container_set_data"
+direction = "clientbound"
+id = 0x14
+versions = [779, 779]
+doc = "A container property, such as furnace progress."
+fields = [
+  { name = "container_id", type = "varint" },
+  { name = "id", type = "i16" },
+  { name = "value", type = "i16" },
+]
+
+[[packet]]
+name = "minecraft:container_set_slot"
+direction = "clientbound"
+id = 0x15
+versions = [779, 779]
+doc = "One slot of a container."
+fields = [
+  { name = "container_id", type = "varint" },
+  { name = "state_id", type = "varint" },
+  { name = "slot", type = "i16" },
+  { name = "item", type = "ItemStack" },
+]
+
+[[packet]]
+name = "minecraft:cooldown"
+direction = "clientbound"
+id = 0x17
+versions = [779, 779]
+doc = "An item cooldown."
+fields = [
+  { name = "cooldown_group", type = "identifier" },
+  { name = "duration", type = "varint" },
+]

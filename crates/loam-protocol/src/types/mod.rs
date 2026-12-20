@@ -3,6 +3,8 @@
 mod bitset;
 mod bytes;
 mod identifier;
+mod lp_vec3;
+mod move_delta;
 mod position;
 mod string;
 mod vec;
@@ -10,6 +12,8 @@ mod vec;
 pub use bitset::{BitSet, FixedBitSet};
 pub use bytes::{PrefixedBytes, RestBytes};
 pub use identifier::Identifier;
+pub use lp_vec3::LpVec3;
+pub use move_delta::{Delta, DeltaStep, MoveDelta, Movement};
 pub use position::{Angle, Position};
 pub use string::{BoundedString, read_str, write_str};
 pub use vec::PrefixedVec;

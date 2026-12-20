@@ -1,0 +1,137 @@
+# Play: chunks, light, the world border, sounds and particles.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:explode"
+direction = "clientbound"
+id = 0x25
+versions = [779, 779]
+doc = "An explosion."
+fields = [
+  { name = "center", type = "Vec3d" },
+  { name = "radius", type = "f32" },
+  { name = "block_count", type = "i32" },
+  { name = "explosion_particle", type = "option(Particle)" },
+  { name = "explosion_sound", type = "option(id_or(SoundEvent))" },
+  { name = "block_particles", type = "array(WeightedExplosionParticle)" },
+]
+
+[[packet]]
+name = "minecraft:forget_level_chunk"
+direction = "clientbound"
+id = 0x27
+versions = [779, 779]
+doc = "The client unloads a chunk."
+fields = [
+  { name = "pos", type = "i64", doc = "The chunk position: x in the low 32 bits, z in the high 32 bits." },
+]
+
+[[packet]]
+name = "minecraft:game_rule_values"
+direction = "clientbound"
+id = 0x29
+versions = [779, 779]
+doc = "Game rule values."
+fields = [
+  { name = "values", type = "array(GameRuleValue)" },
+]
+
+[[packet]]
+name = "minecraft:initialize_border"
+direction = "clientbound"
+id = 0x2d
+versions = [779, 779]
+doc = "The world border."
+fields = [
+  { name = "new_center_x", type = "f64" },
+  { name = "new_center_z", type = "f64" },
+  { name = "old_size", type = "f64" },
+  { name = "new_size", type = "f64" },
+  { name = "lerp_time", type = "varlong" },
+  { name = "new_absolute_max_size", type = "varint" },
+  { name = "warning_blocks", type = "varint" },
+  { name = "warning_time", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:level_chunk_with_light"
+direction = "clientbound"
+id = 0x2f
+versions = [779, 779]
+doc = "A chunk and its light."
+fields = [
+  { name = "x", type = "i32" },
+  { name = "z", type = "i32" },
+  { name = "chunk", type = "ChunkData" },
+  { name = "light", type = "LightData" },
+]
+
+[[packet]]
+name = "minecraft:level_event"
+direction = "clientbound"
+id = 0x30
+versions = [779, 779]
+doc = "A world event, such as a sound or particles at a block."
+fields = [
+  { name = "event_type", type = "i32" },
+  { name = "pos", type = "position" },
+  { name = "data", type = "i32" },
+  { name = "global", type = "bool" },
+]
+
+[[packet]]
+name = "minecraft:level_particles"
+direction = "clientbound"
+id = 0x31
+versions = [779, 779]
+doc = "Particles."
+fields = [
+  { name = "particle", type = "Particle" },
+  { name = "override_limiter", type = "bool" },
+  { name = "always_show", type = "bool" },
+  { name = "x", type = "f64" },
+  { name = "y", type = "f64" },
+  { name = "z", type = "f64" },
+  { name = "x_dist", type = "f32" },
+  { name = "y_dist", type = "f32" },
+  { name = "z_dist", type = "f32" },
+  { name = "x_max_speed", type = "f32" },
+  { name = "y_max_speed", type = "f32" },
+  { name = "z_max_speed", type = "f32" },
+  { name = "count", type = "varint" },
+  { name = "randomization", type = "ParticleRandomization" },
+]
+
+[[packet]]
+name = "minecraft:light_update"
+direction = "clientbound"
+id = 0x32
+versions = [779, 779]
+doc = "The light of a chunk."
+fields = [
+  { name = "x", type = "varint" },
+  { name = "z", type = "varint" },
+  { name = "light", type = "LightData" },
+]
+
+[[packet]]
+name = "minecraft:low_disk_space_warning"
+direction = "clientbound"
+id = 0x34
+versions = [779, 779]
+doc = "The integrated server is low on disk space."
+
+[[packet]]
+name = "minecraft:map_item_data"
+direction = "clientbound"
+id = 0x35
+versions = [779, 779]
+doc = "A map's contents."
+fields = [
+  { name = "map_id", type = "varint" },
+  { name = "scale", type = "i8" },
+  { name = "locked", type = "bool" },
+  { name = "decorations", type = "option(array(MapDecoration))" },
+  { name = "colors", type = "MapColorPatch" },
+]

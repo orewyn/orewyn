@@ -1,0 +1,48 @@
+# Play: the player's health, experience and inventory.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:set_experience"
+direction = "clientbound"
+id = 0x6a
+versions = [779, 779]
+doc = "Sets the experience bar."
+fields = [
+  { name = "progress", type = "f32" },
+  { name = "level", type = "varint" },
+  { name = "total", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:set_health"
+direction = "clientbound"
+id = 0x6b
+versions = [779, 779]
+doc = "Sets health and food."
+fields = [
+  { name = "health", type = "f32" },
+  { name = "food", type = "varint" },
+  { name = "saturation", type = "f32" },
+]
+
+[[packet]]
+name = "minecraft:set_held_slot"
+direction = "clientbound"
+id = 0x6c
+versions = [779, 779]
+doc = "Selects a hotbar slot."
+fields = [
+  { name = "slot", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:set_player_inventory"
+direction = "clientbound"
+id = 0x6f
+versions = [779, 779]
+doc = "Sets a slot of the player's inventory."
+fields = [
+  { name = "slot", type = "varint" },
+  { name = "item", type = "ItemStack" },
+]

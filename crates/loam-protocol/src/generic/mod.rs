@@ -1,8 +1,10 @@
 //! Generic wire shapes that the schema combines: ID-or-inline, either,
 //! ID sets, component patches and length-prefixed values.
 
+mod lists;
 mod prefixed;
 
+pub use lists::{Chained, Masked, MaskedVec, Terminated};
 pub use prefixed::{Delimited, LengthPrefixed, TaggedUnion};
 
 use crate::codec::{Decode, Encode, read_len, read_varint, write_len, write_varint};

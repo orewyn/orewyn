@@ -1,0 +1,66 @@
+# Play: text on screen and the world border.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:set_action_bar_text"
+direction = "clientbound"
+id = 0x5a
+versions = [779, 779]
+doc = "Text above the hotbar."
+fields = [
+  { name = "text", type = "text" },
+]
+
+[[packet]]
+name = "minecraft:set_border_center"
+direction = "clientbound"
+id = 0x5b
+versions = [779, 779]
+doc = "The world border's center."
+fields = [
+  { name = "new_center_x", type = "f64" },
+  { name = "new_center_z", type = "f64" },
+]
+
+[[packet]]
+name = "minecraft:set_border_lerp_size"
+direction = "clientbound"
+id = 0x5c
+versions = [779, 779]
+doc = "The world border grows or shrinks."
+fields = [
+  { name = "old_size", type = "f64" },
+  { name = "new_size", type = "f64" },
+  { name = "lerp_time", type = "varlong" },
+]
+
+[[packet]]
+name = "minecraft:set_border_size"
+direction = "clientbound"
+id = 0x5d
+versions = [779, 779]
+doc = "The world border's size."
+fields = [
+  { name = "size", type = "f64" },
+]
+
+[[packet]]
+name = "minecraft:set_border_warning_delay"
+direction = "clientbound"
+id = 0x5e
+versions = [779, 779]
+doc = "The world border's warning time."
+fields = [
+  { name = "warning_delay", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:set_border_warning_distance"
+direction = "clientbound"
+id = 0x5f
+versions = [779, 779]
+doc = "The world border's warning distance."
+fields = [
+  { name = "warning_blocks", type = "varint" },
+]

@@ -1,0 +1,317 @@
+# Types for what the client sends in play.
+
+[[struct]]
+name = "ArgumentSignature"
+versions = [779, 779]
+doc = "A signed command argument."
+fields = [
+  { name = "name", type = "string(16)" },
+  { name = "signature", type = "MessageSignature" },
+]
+
+[[enum]]
+name = "ClientCommandAction"
+versions = [779, 779]
+repr = "varint"
+doc = "A request from the client."
+values = [
+  { name = "perform_respawn", value = 0 },
+  { name = "request_stats", value = 1 },
+  { name = "request_gamerule_values", value = 2 },
+]
+
+[[struct]]
+name = "HashedComponent"
+versions = [779, 779]
+doc = "An added data component and the hash of its value."
+fields = [
+  { name = "component", type = "varint", doc = "An ID in the data component type registry." },
+  { name = "hash", type = "i32" },
+]
+
+[[struct]]
+name = "HashedItem"
+versions = [779, 779]
+doc = "An item, its count and hashes of its component changes."
+fields = [
+  { name = "item", type = "varint", doc = "An ID in the item registry." },
+  { name = "count", type = "varint" },
+  { name = "added", type = "array(HashedComponent, 256)" },
+  { name = "removed", type = "array(varint, 256)", doc = "IDs in the data component type registry." },
+]
+
+[[struct]]
+name = "ChangedSlot"
+versions = [779, 779]
+doc = "A slot changed by a click, with the client's guess of its item."
+fields = [
+  { name = "slot", type = "i16" },
+  { name = "item", type = "option(HashedItem)" },
+]
+
+[[enum]]
+name = "ContainerInput"
+versions = [779, 779]
+repr = "varint"
+doc = "A kind of click in a container."
+values = [
+  { name = "pickup", value = 0 },
+  { name = "quick_move", value = 1 },
+  { name = "swap", value = 2 },
+  { name = "clone", value = 3 },
+  { name = "throw", value = 4 },
+  { name = "quick_craft", value = 5 },
+  { name = "pickup_all", value = 6 },
+]
+
+[[struct]]
+name = "PositionAndRotation"
+versions = [779, 779]
+doc = "A position and a facing."
+fields = [
+  { name = "position", type = "Vec3d" },
+  { name = "y_rot", type = "f32" },
+  { name = "x_rot", type = "f32" },
+]
+
+[[struct]]
+name = "MoveFlags"
+versions = [779, 779]
+doc = "Bits sent with each player move."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "on_ground", type = "flag(1)" },
+  { name = "horizontal_collision", type = "flag(2)" },
+]
+
+[[enum]]
+name = "PlayerActionKind"
+versions = [779, 779]
+repr = "varint"
+doc = "Something the player does with a block or item."
+values = [
+  { name = "start_destroy_block", value = 0 },
+  { name = "change_destroy_direction", value = 1 },
+  { name = "abort_destroy_block", value = 2 },
+  { name = "stop_destroy_block", value = 3 },
+  { name = "drop_all_items", value = 4 },
+  { name = "drop_item", value = 5 },
+  { name = "release_use_item", value = 6 },
+  { name = "cancel_use_item", value = 7 },
+  { name = "swap_item_with_offhand", value = 8 },
+  { name = "stab", value = 9 },
+]
+
+[[enum]]
+name = "PlayerCommandKind"
+versions = [779, 779]
+repr = "varint"
+doc = "A change in what the player is doing."
+values = [
+  { name = "stop_sleeping", value = 0 },
+  { name = "start_sprinting", value = 1 },
+  { name = "stop_sprinting", value = 2 },
+  { name = "start_riding_jump", value = 3 },
+  { name = "stop_riding_jump", value = 4 },
+  { name = "open_inventory", value = 5 },
+  { name = "start_fall_flying", value = 6 },
+]
+
+[[struct]]
+name = "PlayerInputFlags"
+versions = [779, 779]
+doc = "The movement keys held down."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "forward", type = "flag(1)" },
+  { name = "backward", type = "flag(2)" },
+  { name = "left", type = "flag(4)" },
+  { name = "right", type = "flag(8)" },
+  { name = "jump", type = "flag(16)" },
+  { name = "shift", type = "flag(32)" },
+  { name = "sprint", type = "flag(64)" },
+]
+
+[[enum]]
+name = "RecipeBookType"
+versions = [779, 779]
+repr = "varint"
+doc = "A recipe book tab group."
+values = [
+  { name = "crafting", value = 0 },
+  { name = "furnace", value = 1 },
+  { name = "blast_furnace", value = 2 },
+  { name = "smoker", value = 3 },
+]
+
+[[union]]
+name = "SeenAdvancementsAction"
+versions = [779, 779]
+tag = "varint"
+doc = "What the player did on the advancements screen."
+
+[[union.variants]]
+name = "opened_tab"
+id = 0
+fields = [
+  { name = "tab", type = "identifier" },
+]
+
+[[union.variants]]
+name = "closed_screen"
+id = 1
+
+[[enum]]
+name = "CommandBlockMode"
+versions = [779, 779]
+repr = "varint"
+doc = "A command block's kind."
+values = [
+  { name = "sequence", value = 0 },
+  { name = "auto", value = 1 },
+  { name = "redstone", value = 2 },
+]
+
+[[struct]]
+name = "CommandBlockFlags"
+versions = [779, 779]
+doc = "A command block's switches."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "track_output", type = "flag(1)" },
+  { name = "conditional", type = "flag(2)" },
+  { name = "automatic", type = "flag(4)" },
+]
+
+[[struct]]
+name = "GameRuleChange"
+versions = [779, 779]
+doc = "A game rule and its new value as text."
+fields = [
+  { name = "rule", type = "varint", doc = "An ID in the game rule registry." },
+  { name = "value", type = "string(64)" },
+]
+
+[[enum]]
+name = "StructureUpdateType"
+versions = [779, 779]
+repr = "varint"
+doc = "What a structure block update does."
+values = [
+  { name = "update_data", value = 0 },
+  { name = "save_area", value = 1 },
+  { name = "load_area", value = 2 },
+  { name = "scan_area", value = 3 },
+]
+
+[[enum]]
+name = "StructureMode"
+versions = [779, 779]
+repr = "varint"
+doc = "A structure block's mode."
+values = [
+  { name = "save", value = 0 },
+  { name = "load", value = 1 },
+  { name = "corner", value = 2 },
+  { name = "data", value = 3 },
+]
+
+[[enum]]
+name = "Mirror"
+versions = [779, 779]
+repr = "varint"
+doc = "A mirroring of a structure."
+values = [
+  { name = "none", value = 0 },
+  { name = "left_right", value = 1 },
+  { name = "front_back", value = 2 },
+]
+
+[[enum]]
+name = "Rotation"
+versions = [779, 779]
+repr = "varint"
+doc = "A rotation of a structure."
+values = [
+  { name = "none", value = 0 },
+  { name = "clockwise_90", value = 1 },
+  { name = "clockwise_180", value = 2 },
+  { name = "counterclockwise_90", value = 3 },
+]
+
+[[struct]]
+name = "StructureBlockFlags"
+versions = [779, 779]
+doc = "A structure block's switches."
+fields = [
+  { name = "flags", type = "flags" },
+  { name = "ignore_entities", type = "flag(1)" },
+  { name = "show_air", type = "flag(2)" },
+  { name = "show_bounding_box", type = "flag(4)" },
+  { name = "strict", type = "flag(8)" },
+]
+
+[[enum]]
+name = "TestBlockMode"
+versions = [779, 779]
+repr = "varint"
+doc = "A test block's mode."
+values = [
+  { name = "start", value = 0 },
+  { name = "log", value = 1 },
+  { name = "fail", value = 2 },
+  { name = "accept", value = 3 },
+]
+
+[[enum]]
+name = "TestInstanceAction"
+versions = [779, 779]
+repr = "varint"
+doc = "An action on a test instance block."
+values = [
+  { name = "init", value = 0 },
+  { name = "query", value = 1 },
+  { name = "set", value = 2 },
+  { name = "reset", value = 3 },
+  { name = "save", value = 4 },
+  { name = "export", value = 5 },
+  { name = "run", value = 6 },
+]
+
+[[enum]]
+name = "TestInstanceStatus"
+versions = [779, 779]
+repr = "varint"
+doc = "A test instance's status."
+values = [
+  { name = "cleared", value = 0 },
+  { name = "running", value = 1 },
+  { name = "finished", value = 2 },
+]
+
+[[struct]]
+name = "TestInstanceData"
+versions = [779, 779]
+doc = "A test instance block's settings."
+fields = [
+  { name = "test", type = "option(identifier)", doc = "A key in the test instance registry." },
+  { name = "size", type = "Vec3i" },
+  { name = "rotation", type = "Rotation" },
+  { name = "ignore_entities", type = "bool" },
+  { name = "status", type = "TestInstanceStatus" },
+  { name = "error_message", type = "option(text)" },
+]
+
+[[struct]]
+name = "BlockHit"
+versions = [779, 779]
+doc = "Where the player's cursor hit a block."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "face", type = "BlockFace" },
+  { name = "cursor_x", type = "f32", doc = "Relative to the block." },
+  { name = "cursor_y", type = "f32" },
+  { name = "cursor_z", type = "f32" },
+  { name = "inside", type = "bool" },
+  { name = "world_border", type = "bool" },
+]

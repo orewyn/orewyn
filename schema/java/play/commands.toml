@@ -1,0 +1,38 @@
+# Play: commands and chat completions.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:command_suggestions"
+direction = "clientbound"
+id = 0x10
+versions = [779, 779]
+doc = "Completions for a command the client is typing."
+fields = [
+  { name = "id", type = "varint", doc = "The ID of the client's request." },
+  { name = "start", type = "varint" },
+  { name = "length", type = "varint" },
+  { name = "suggestions", type = "array(SuggestionEntry)" },
+]
+
+[[packet]]
+name = "minecraft:commands"
+direction = "clientbound"
+id = 0x11
+versions = [779, 779]
+doc = "The command tree."
+fields = [
+  { name = "nodes", type = "array(CommandNode)" },
+  { name = "root_index", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:custom_chat_completions"
+direction = "clientbound"
+id = 0x18
+versions = [779, 779]
+doc = "Words to complete in chat."
+fields = [
+  { name = "action", type = "ChatCompletionAction" },
+  { name = "entries", type = "array(string(32767))" },
+]

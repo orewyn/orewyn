@@ -19,7 +19,7 @@ pub struct CommandNode {
     /// An argument node's name and parser.
     pub argument: Option<CommandArgument>,
     /// Custom suggestions of an argument node.
-    pub suggestions: Option<CommandSuggestion>,
+    pub suggestions: Option<SuggestionProvider>,
 }
 
 impl Encode for CommandNode {
@@ -98,6 +98,83 @@ impl Decode for CommandNode {
     }
 }
 
+#[allow(unused_variables, reason = "a struct of only flags reads no bytes")]
+impl Masked for CommandNode {
+    fn mask(&self) -> u8 {
+        let mut flags = 0u8;
+        if self.executable {
+            flags |= 4;
+        }
+        if self.restricted {
+            flags |= 32;
+        }
+        if self.redirect.is_some() {
+            flags |= 8;
+        }
+        if self.literal.is_some() {
+            flags |= 1;
+        }
+        if self.argument.is_some() {
+            flags |= 2;
+        }
+        if self.suggestions.is_some() {
+            flags |= 16;
+        }
+        flags
+    }
+
+    fn encode_body(&self, out: &mut Vec<u8>) {
+        self.children.encode(out);
+        if let Some(v) = &self.redirect {
+            v.encode(out);
+        }
+        if let Some(v) = &self.literal {
+            v.encode(out);
+        }
+        if let Some(v) = &self.argument {
+            v.encode(out);
+        }
+        if let Some(v) = &self.suggestions {
+            v.encode(out);
+        }
+    }
+
+    fn decode_body(flags: u8, input: &mut &[u8]) -> DecodeResult<Self> {
+        let executable = flags & 4 != 0;
+        let restricted = flags & 32 != 0;
+        let children = Decode::decode(input).map_err(|e| e.within("children"))?;
+        let redirect = if flags & 8 != 0 {
+            Some(Decode::decode(input).map_err(|e| e.within("redirect"))?)
+        } else {
+            None
+        };
+        let literal = if flags & 1 != 0 {
+            Some(Decode::decode(input).map_err(|e| e.within("literal"))?)
+        } else {
+            None
+        };
+        let argument = if flags & 2 != 0 {
+            Some(Decode::decode(input).map_err(|e| e.within("argument"))?)
+        } else {
+            None
+        };
+        let suggestions = if flags & 16 != 0 {
+            Some(Decode::decode(input).map_err(|e| e.within("suggestions"))?)
+        } else {
+            None
+        };
+        Ok(Self {
+            executable,
+            restricted,
+            children,
+            redirect,
+            literal,
+            argument,
+            suggestions,
+        })
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl CommandNode {
     /// A proptest strategy for any value.
@@ -132,7 +209,7 @@ impl CommandNode {
                 Just(None).boxed()
             }),
             (if d < arb::MAX_DEPTH {
-                proptest::option::of(CommandSuggestion::strategy_at(d + 1)).boxed()
+                proptest::option::of(SuggestionProvider::strategy_at(d + 1)).boxed()
             } else {
                 Just(None).boxed()
             }),

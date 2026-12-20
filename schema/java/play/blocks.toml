@@ -1,0 +1,99 @@
+# Play: blocks change.
+
+state = "play"
+
+[[packet]]
+name = "minecraft:add_transient_block"
+direction = "clientbound"
+id = 0x26
+versions = [779, 779]
+doc = "A block that exists for a short time."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "block_state", type = "varint", doc = "An ID in the block state registry." },
+]
+
+[[packet]]
+name = "minecraft:block_changed_ack"
+direction = "clientbound"
+id = 0x05
+versions = [779, 779]
+doc = "Confirms block changes up to a sequence number."
+fields = [
+  { name = "sequence", type = "varint" },
+]
+
+[[packet]]
+name = "minecraft:block_destruction"
+direction = "clientbound"
+id = 0x06
+versions = [779, 779]
+doc = "A block's breaking progress."
+fields = [
+  { name = "id", type = "varint", doc = "The breaking entity's ID." },
+  { name = "pos", type = "position" },
+  { name = "progress", type = "u8", doc = "0 to 9, or another value to remove." },
+]
+
+[[packet]]
+name = "minecraft:block_entity_data"
+direction = "clientbound"
+id = 0x07
+versions = [779, 779]
+doc = "A block entity's data."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "block_entity_type", type = "varint", doc = "An ID in the block entity type registry." },
+  { name = "data", type = "nbt_compound" },
+]
+
+[[packet]]
+name = "minecraft:block_event"
+direction = "clientbound"
+id = 0x08
+versions = [779, 779]
+doc = "A block action, such as a note block note or a chest lid."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "b0", type = "u8" },
+  { name = "b1", type = "u8" },
+  { name = "block", type = "varint", doc = "An ID in the block registry." },
+]
+
+[[packet]]
+name = "minecraft:block_update"
+direction = "clientbound"
+id = 0x09
+versions = [779, 779]
+doc = "One block changes."
+fields = [
+  { name = "pos", type = "position" },
+  { name = "block_state", type = "varint", doc = "An ID in the block state registry." },
+]
+
+[[packet]]
+name = "minecraft:chunks_biomes"
+direction = "clientbound"
+id = 0x0e
+versions = [779, 779]
+doc = "The biomes of some chunks change."
+fields = [
+  { name = "chunks", type = "array(ChunkBiomeData)" },
+]
+
+[[packet]]
+name = "minecraft:chunk_batch_start"
+direction = "clientbound"
+id = 0x0d
+versions = [779, 779]
+doc = "Chunks follow."
+
+[[packet]]
+name = "minecraft:chunk_batch_finished"
+direction = "clientbound"
+id = 0x0c
+versions = [779, 779]
+doc = "The chunks of a batch were sent."
+fields = [
+  { name = "batch_size", type = "varint" },
+]
