@@ -14,7 +14,7 @@ There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and d
 
 ## Build
 
-You need Rust. The toolchain version is pinned in `rust-toolchain.toml`, so [rustup](https://rustup.rs) installs the right one for you.
+You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.
 
 ```sh
 git clone https://github.com/ImTomEddy/loam.git
@@ -61,6 +61,41 @@ Then add `localhost` (or the server's address) in the Minecraft multiplayer scre
 Set `RUST_LOG=debug` for more detailed logs.
 
 Offline mode (`online-mode = false`) skips the Mojang session check. Use it only for development: anyone can join with any name.
+
+## Plugins
+
+Plugins are WebAssembly components (`.wasm` packages). The only plugins in the repository today are the test and example plugins in `plugins/`. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+
+### Build the bundled plugins
+
+```sh
+rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells you if it is missing
+cargo xtask plugins
+```
+
+This builds every crate in `plugins/` for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`: `loam_example_status.wasm` (server list changes) and `loam_example_lobby.wasm` (lobby and match maker for worlds).
+
+### Install and enable a plugin
+
+1. Copy the package into the plugin folder, `plugins` next to `loam.toml` by default (`plugins.dir` changes it):
+
+   ```sh
+   mkdir -p plugins
+   cp plugins/target/packages/loam_example_status.wasm plugins/
+   ```
+
+2. A plugin with no setting in the config is on. Approve the permissions it requests, or it stays off. For the example status plugin:
+
+   ```toml
+   [plugins."example:status/sample"]
+   enabled = true
+   permissions = { approved = ["host:players/read"] }
+   ```
+
+   Turn a plugin off with `"example:status" = false` under `[plugins]`.
+3. Start the server. The log names each plugin that starts, and why one does not.
+
+See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, scope and worlds.
 
 ## Develop
 

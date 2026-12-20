@@ -67,7 +67,7 @@ A plugin that only fails to load (it imports something its manifest does not dec
 ## Build the test and example plugins
 
 ```sh
-rustup target add wasm32-wasip2   # rust-toolchain.toml does this for you
+rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells you if it is missing
 cargo xtask plugins
 ```
 
