@@ -1,4 +1,6 @@
-//! Length framing and compression, as pure functions on buffers.
+//! Length framing and compression, as pure functions on buffers. Public
+//! so benchmarks can call them; connections use them through
+//! [`crate::Connection`].
 
 use std::io::{Read as _, Write as _};
 
