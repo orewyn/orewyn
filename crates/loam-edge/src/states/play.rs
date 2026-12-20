@@ -4,12 +4,18 @@ use std::time::Instant;
 
 use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::{
-    Disconnect, GameEvent, KeepAlive, Login, PlayerPosition, SetDefaultSpawnPosition,
+    Disconnect, GameEvent, KeepAlive, Login, PlayerInfoUpdate, PlayerPosition,
+    SetDefaultSpawnPosition,
 };
 use loam_protocol::generated::types::{
-    GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
+    GameType, GlobalPos, PlayerInfoAdd, PlayerInfoEntry, PlayerSpawnInfo, PositionMoveRotation,
+    RespawnData, Vec3d,
 };
-use loam_protocol::{Identifier, Position, PrefixedVec, TextComponent, VarInt, marker};
+use loam_protocol::{
+    Identifier, Masked, MaskedVec, Position, PrefixedVec, TextComponent, VarInt, marker,
+};
+
+use loam_auth::session::Profile;
 
 use crate::context::{Auth, EdgeContext};
 use crate::error::EdgeError;
@@ -24,9 +30,13 @@ const VIEW_DISTANCE: i32 = 2;
 
 /// Puts the player in the world and keeps the connection alive until the
 /// client leaves, stops answering, or the instance shuts down.
-pub(crate) async fn run(mut io: Io<marker::Play>, ctx: &EdgeContext) -> Result<(), EdgeError> {
+pub(crate) async fn run(
+    mut io: Io<marker::Play>,
+    ctx: &EdgeContext,
+    profile: &Profile,
+) -> Result<(), EdgeError> {
     let _online = ctx.join();
-    join_world(&mut io, ctx).await?;
+    join_world(&mut io, ctx, profile).await?;
     let s = &ctx.settings;
     let mut ticker = tokio::time::interval(s.keep_alive_interval);
     let mut pending: Option<(i64, Instant)> = None;
@@ -60,7 +70,11 @@ pub(crate) async fn run(mut io: Io<marker::Play>, ctx: &EdgeContext) -> Result<(
     }
 }
 
-async fn join_world(io: &mut Io<marker::Play>, ctx: &EdgeContext) -> Result<(), EdgeError> {
+async fn join_world(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    profile: &Profile,
+) -> Result<(), EdgeError> {
     let overworld =
         Identifier::minecraft("overworld").map_err(|e| EdgeError::Setup(e.to_string()))?;
     io.send(&Login {
@@ -88,6 +102,7 @@ async fn join_world(io: &mut Io<marker::Play>, ctx: &EdgeContext) -> Result<(), 
         enforces_secure_chat: false,
     })
     .await?;
+    show_in_tab_list(io, profile).await?;
     io.send(&GameEvent {
         event: LEVEL_CHUNKS_LOAD_START,
         param: 0.0,
@@ -120,6 +135,31 @@ async fn join_world(io: &mut Io<marker::Play>, ctx: &EdgeContext) -> Result<(), 
         relatives: 0,
     })
     .await
+}
+
+/// Adds the player to its own tab list as a listed spectator. The client
+/// reads its game mode from this entry; without it, the client is no
+/// spectator and waits up to 30 seconds for the chunk under it. It must
+/// come before `level_chunks_load_start`.
+async fn show_in_tab_list(io: &mut Io<marker::Play>, profile: &Profile) -> Result<(), EdgeError> {
+    let wire = super::login::wire_profile(profile);
+    let entry = PlayerInfoEntry {
+        profile_id: wire.id,
+        add_player: Some(PlayerInfoAdd {
+            name: wire.name,
+            properties: wire.properties,
+        }),
+        chat_session: None,
+        game_mode: Some(GameType::Spectator),
+        listed: Some(true),
+        latency: None,
+        display_name: None,
+        list_order: None,
+        show_hat: None,
+    };
+    let entries = MaskedVec::new(entry.mask(), vec![entry])
+        .ok_or_else(|| EdgeError::Setup("tab list entry".into()))?;
+    io.send(&PlayerInfoUpdate { entries }).await
 }
 
 /// Sends a translated disconnect reason and ends the stream.

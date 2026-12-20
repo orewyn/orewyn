@@ -34,6 +34,17 @@ async fn a_player_joins_the_void_as_a_spectator() {
 }
 
 #[tokio::test]
+async fn the_player_is_a_spectator_in_its_own_tab_list_before_chunks_load() {
+    // Regression: the client reads its game mode from its tab-list entry.
+    // Without one it is no spectator, waits for the chunk under it, and
+    // shows "loading terrain" for 30 seconds.
+    let instance = common::start("online-mode = false").await;
+    let mut client = in_play(&instance).await;
+    let joined = client.join().await.unwrap();
+    assert_eq!(joined.own_mode_at_load_start, Some(GameType::Spectator));
+}
+
+#[tokio::test]
 async fn an_answering_client_stays_connected() {
     let instance = common::start(FAST_KEEP_ALIVE).await;
     let mut client = in_play(&instance).await;

@@ -24,6 +24,8 @@ pub struct TestClient {
     addr: SocketAddr,
     /// The state the client is in, for recording.
     pub(crate) state: State,
+    /// The player's profile ID, once login finished.
+    pub(crate) profile_id: Option<loam_protocol::Uuid>,
     /// The received frames, when recording.
     recording: Option<Vec<Captured>>,
 }
@@ -40,6 +42,7 @@ impl TestClient {
             conn: Connection::new(stream, addr, ConnectionConfig::default()),
             addr,
             state: State::Handshake,
+            profile_id: None,
             recording: None,
         })
     }

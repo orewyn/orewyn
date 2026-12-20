@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use loam_auth::session::Profile;
 use loam_net::{Admission, Connection};
 use loam_protocol::marker;
 
@@ -22,9 +23,9 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
-        Ok(Some((io, name))) => {
-            let r = play::run(io, &ctx).await;
-            tracing::info!(%name, "left the game");
+        Ok(Some((io, profile))) => {
+            let r = play::run(io, &ctx, &profile).await;
+            tracing::info!(name = %profile.name, "left the game");
             r
         }
         Ok(None) => Ok(()),
@@ -38,12 +39,12 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
 }
 
 /// Runs the states before play. Returns the play connection and the
-/// player's name, or `None` after a status ping.
+/// player's profile, or `None` after a status ping.
 async fn until_play(
     io: Io<marker::Handshake>,
     admission: Admission,
     ctx: &EdgeContext,
-) -> Result<Option<(Io<marker::Play>, String)>, EdgeError> {
+) -> Result<Option<(Io<marker::Play>, Profile)>, EdgeError> {
     match handshake::run(io, ctx).await? {
         handshake::Next::Status(io) => {
             if let Admission::Refused(_) = admission {
@@ -55,10 +56,10 @@ async fn until_play(
         }
         handshake::Next::Login(io, hello) => {
             let player = login::run(io, &hello, admission, ctx).await?;
-            let name = player.profile.name.clone();
-            tracing::info!(%name, id = %player.profile.id, "logged in");
+            let profile = player.profile;
+            tracing::info!(name = %profile.name, id = %profile.id, "logged in");
             let io = configuration::run(player.io, ctx).await?;
-            Ok(Some((io, name)))
+            Ok(Some((io, profile)))
         }
     }
 }

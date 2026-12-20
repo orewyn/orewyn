@@ -89,6 +89,7 @@ impl TestClient {
                         self.conn
                             .enable_compression(usize::try_from(t).map_err(unexpected)?);
                     }
+                    self.profile_id = Some(f.profile.id);
                     return Ok(LoginOutcome::Finished(f.profile));
                 }
                 Clientbound::LoginDisconnect(d) => {

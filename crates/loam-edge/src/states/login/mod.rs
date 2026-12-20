@@ -143,7 +143,7 @@ async fn finish(
 
 /// The profile in packet form. Values over a limit are cut, which only
 /// happens if the session service breaks its own limits.
-fn wire_profile(p: &Profile) -> GameProfile {
+pub(crate) fn wire_profile(p: &Profile) -> GameProfile {
     let properties = p
         .properties
         .iter()

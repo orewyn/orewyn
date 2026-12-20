@@ -27,6 +27,11 @@ pub struct Joined {
     pub dimension: String,
     /// Whether `level_chunks_load_start` arrived.
     pub chunks_load_start: bool,
+    /// The game mode of the player's own tab-list entry when
+    /// `level_chunks_load_start` arrived. The vanilla client reads its game
+    /// mode from there, and leaves the loading screen at once only as a
+    /// spectator.
+    pub own_mode_at_load_start: Option<GameType>,
     /// The position the player was moved to.
     pub position: (f64, f64, f64),
 }
@@ -50,6 +55,8 @@ impl TestClient {
     pub async fn join(&mut self) -> Result<Joined, ClientError> {
         let mut joined = None;
         let mut chunks_load_start = false;
+        let mut own_mode = None;
+        let mut own_mode_at_load_start = None;
         loop {
             match self.recv_play().await? {
                 Clientbound::Login(l) => {
@@ -59,7 +66,20 @@ impl TestClient {
                         l.spawn.dimension.to_string(),
                     ));
                 }
-                Clientbound::GameEvent(e) if e.event == 13 => chunks_load_start = true,
+                Clientbound::GameEvent(e) if e.event == 13 => {
+                    chunks_load_start = true;
+                    own_mode_at_load_start = own_mode;
+                }
+                Clientbound::PlayerInfoUpdate(u) => {
+                    let own = u
+                        .entries
+                        .items()
+                        .iter()
+                        .filter(|e| Some(e.profile_id) == self.profile_id);
+                    if let Some(mode) = own.filter_map(|e| e.game_mode).next_back() {
+                        own_mode = Some(mode);
+                    }
+                }
                 Clientbound::PlayerPosition(p) => {
                     let pos = &p.change.position;
                     self.send_packet(&AcceptTeleportation {
@@ -79,6 +99,7 @@ impl TestClient {
                         game_type,
                         dimension,
                         chunks_load_start,
+                        own_mode_at_load_start,
                         position: (pos.x, pos.y, pos.z),
                     });
                 }

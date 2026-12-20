@@ -11,6 +11,7 @@ The play state has about 210 packets. The join needs 10 of them. Writing the res
 ## Decision
 
 - The player joins `minecraft:overworld` as a spectator at (0.5, 64, 0.5), after `game_event` 13 (level chunks load start). The client leaves the loading screen at once, with no chunks.
+- Before `game_event` 13, the player gets its own tab-list entry (`player_info_update`: add player, game mode spectator, listed). The client reads its own game mode from that entry, not from the join packet; without it the client is no spectator and shows "loading terrain" for 30 seconds.
 - The view distance and simulation distance are 2.
 - A state file can say `incomplete = true`. The generator then reports, and does not reject, the packets the file leaves out. `play.toml` is incomplete until step 7. Until then the edge and the test client skip play packets they cannot decode.
 
