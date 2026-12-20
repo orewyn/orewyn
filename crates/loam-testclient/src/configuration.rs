@@ -81,6 +81,7 @@ impl TestClient {
                 }
                 Clientbound::FinishConfiguration(_) => {
                     self.send_packet(&FinishConfiguration).await?;
+                    self.state = loam_protocol::State::Play;
                     return Ok(seen);
                 }
                 _ => {}

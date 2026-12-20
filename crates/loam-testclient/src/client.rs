@@ -8,10 +8,11 @@ use loam_protocol::generated::handshake::serverbound::Intention;
 use loam_protocol::generated::types::Intent;
 use loam_protocol::marker::Serverbound;
 use loam_protocol::{
-    BoundedString, DecodeResult, PROTOCOL_VERSION, Packet, VarInt, read_varint, write_varint,
+    BoundedString, DecodeResult, PROTOCOL_VERSION, Packet, State, VarInt, read_varint, write_varint,
 };
 use tokio::net::TcpStream;
 
+use crate::capture::Captured;
 use crate::error::ClientError;
 
 /// How long the client waits for each packet.
@@ -21,6 +22,10 @@ const RECV_TIMEOUT: Duration = Duration::from_secs(10);
 pub struct TestClient {
     pub(crate) conn: Connection,
     addr: SocketAddr,
+    /// The state the client is in, for recording.
+    pub(crate) state: State,
+    /// The received frames, when recording.
+    recording: Option<Vec<Captured>>,
 }
 
 impl TestClient {
@@ -34,7 +39,23 @@ impl TestClient {
         Ok(Self {
             conn: Connection::new(stream, addr, ConnectionConfig::default()),
             addr,
+            state: State::Handshake,
+            recording: None,
         })
+    }
+
+    /// Starts keeping every frame the client receives.
+    pub fn record(&mut self) {
+        self.recording.get_or_insert_with(Vec::new);
+    }
+
+    /// The frames received since [`TestClient::record`], which keeps
+    /// recording.
+    pub fn take_recording(&mut self) -> Vec<Captured> {
+        self.recording
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 
     /// Sends the handshake with this client's protocol version.
@@ -52,6 +73,10 @@ impl TestClient {
     ///
     /// Fails if the write fails.
     pub async fn handshake_as(&mut self, protocol: i32, intent: Intent) -> Result<(), ClientError> {
+        self.state = match intent {
+            Intent::Status => State::Status,
+            _ => State::Login,
+        };
         let host = self.addr.ip().to_string();
         self.send_packet(&Intention {
             protocol_version: VarInt(protocol),
@@ -100,6 +125,12 @@ impl TestClient {
         let frame = tokio::time::timeout(RECV_TIMEOUT, self.conn.read_frame())
             .await
             .map_err(|_| ClientError::Timeout(what))??;
+        if let Some(frames) = &mut self.recording {
+            frames.push(Captured {
+                state: self.state,
+                payload: frame.clone(),
+            });
+        }
         let mut body = frame.as_slice();
         let id = read_varint(&mut body)?;
         Ok(decode(id, body)?)

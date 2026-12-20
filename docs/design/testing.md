@@ -25,7 +25,7 @@ Rules:
 
 - **Integration tests**: `crates/loam-server/tests/`. Each test starts an instance in the same process on a free port and drives it with `loam-testclient`.
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
-- **Capture tests**: traffic recorded from a vanilla server decodes and encodes again to the same bytes.
+- **Capture tests**: traffic recorded from a vanilla server (`cargo xtask capture`) decodes and encodes again to the same bytes. Without a capture, the test prints a note and passes.
 - **Fuzz tests**: `fuzz/` has one target per state and direction. They must not panic or allocate above the limits.
 - **Benchmarks**: criterion benchmarks in `crates/loam-protocol/benches/`.
 

@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod capture;
 mod client;
 mod configuration;
 mod error;
@@ -13,6 +14,7 @@ mod play;
 mod status;
 mod stub;
 
+pub use capture::{Captured, read_capture, write_capture};
 pub use client::TestClient;
 pub use configuration::Configured;
 pub use error::ClientError;

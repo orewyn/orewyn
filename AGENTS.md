@@ -35,6 +35,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Codegen | `cargo xtask codegen` (`--check` to verify) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
+| Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz | `cargo +nightly fuzz run <target>` in `fuzz/` |
 | Licences, advisories (by hand) | `cargo deny check` |
 | Mutants, coverage (by hand) | `cargo mutants -p loam-protocol`, `cargo llvm-cov nextest --workspace` |

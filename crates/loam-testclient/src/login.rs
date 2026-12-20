@@ -83,6 +83,7 @@ impl TestClient {
                 Clientbound::SetupCompression(c) => threshold = Some(c.threshold.0),
                 Clientbound::LoginFinished(f) => {
                     self.send_packet(&LoginAcknowledged).await?;
+                    self.state = loam_protocol::State::Configuration;
                     if f.options & 2 != 0 {
                         let t = threshold.ok_or_else(|| unexpected("no threshold"))?;
                         self.conn

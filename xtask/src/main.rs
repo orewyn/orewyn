@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod capture;
 mod check;
 mod codegen;
 mod docs;
@@ -21,7 +22,12 @@ tasks:
   docs [--check]          generate docs/reference/
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
-      --java <path>       the java binary to run the data generator (default: $JAVA or java)";
+      --java <path>       the java binary to run the data generator (default: $JAVA or java)
+  capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
+      --version <id>      the release (default: the schema's target)
+      --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
+      --seconds <n>       seconds of play to record (default: 10)
+      --java <path>       the java binary (default: $JAVA or java)";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -35,6 +41,7 @@ fn main() -> Result<()> {
         "codegen" => codegen::run(rest),
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
+        "capture" => capture::run(rest),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }
 }
