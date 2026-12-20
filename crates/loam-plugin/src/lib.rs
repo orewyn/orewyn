@@ -14,6 +14,7 @@ mod graph;
 mod id;
 mod manifest;
 mod permissions;
+mod scope;
 mod section;
 mod toggles;
 
@@ -26,6 +27,9 @@ pub use manifest::{
     ComponentDef, EventSub, Kind, Manifest, Permissions, Query, Role, Scaling, parse_version_loose,
 };
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
+pub use scope::{
+    Scope, ScopeSettings, WorldSelect, check_scope, declares, valid_pattern, world_matches,
+};
 pub use section::{
     MANIFEST_SECTION, SEPARATOR, manifests_from_section, manifests_from_wasm, wasm_with_manifests,
 };

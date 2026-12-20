@@ -55,6 +55,9 @@ fn limits() -> PluginLimits {
         hard_deadline: Duration::from_millis(20),
         memory_mib: 64,
         traps_before_disable: 3,
+        max_copies: 256,
+        bus_payload_bytes: 65_536,
+        bus_messages_per_tick: 1024,
     }
 }
 
@@ -66,11 +69,14 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
             "bench:wasm".to_owned(),
             BTreeSet::from(["host:log/write".to_owned()]),
         )]),
+        scopes: BTreeMap::new(),
+        worlds: BTreeMap::new(),
     };
     let (_link, events) = loam_model::edge_channel(8, 8, Duration::from_millis(100));
     Host::start(
         &settings,
         limits(),
+        &loam_model::WorldSet::default(),
         natives,
         events,
         Duration::from_millis(50),

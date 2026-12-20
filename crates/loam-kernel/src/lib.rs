@@ -10,6 +10,7 @@
 
 mod handles;
 mod kernel;
+mod lifecycle;
 mod plugin;
 mod presence;
 mod query;
@@ -17,18 +18,24 @@ mod slot;
 mod status;
 mod store;
 mod tick;
+mod traps;
+mod world_plugin;
+mod worlds;
 mod writes;
 
 pub mod players;
 
-pub use handles::SharedHandles;
+pub use handles::{SharedHandles, Target};
 pub use kernel::{Kernel, KernelConfig, KernelParts, KernelStats};
+pub use lifecycle::{ENTERED, LEFT};
 pub use loam_contracts::Registry;
 pub use plugin::{
-    ColumnInput, Command, PluginFault, PluginInstance, QueryInput, TickInput, TickOutput,
-    WriteColumn,
+    BusMessage, ColumnInput, Command, CopyFactory, PluginFault, PluginInstance, QueryInput,
+    ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,
 };
 pub use query::{QueryState, matching_rows, pack_column};
 pub use slot::PluginSlot;
 pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::PING;
+pub use world_plugin::WorldPlugin;
+pub use worlds::{Sent, WorldLimits, WorldRow, Worlds};

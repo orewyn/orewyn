@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::time::Duration;
 
 use loam_auth::session::SessionService;
-use loam_model::EdgeLink;
+use loam_model::{EdgeLink, WorldSet};
 use loam_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
@@ -27,6 +27,8 @@ pub struct EdgeSettings {
     pub compression: Option<u32>,
     /// Accept clients that arrive by a transfer.
     pub allow_transfers: bool,
+    /// The persistent worlds and the world that players join.
+    pub worlds: WorldSet,
     /// Time between keep-alives in play.
     pub keep_alive_interval: Duration,
     /// How long a client has to answer a keep-alive.

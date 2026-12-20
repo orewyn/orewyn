@@ -1,8 +1,9 @@
-package loam:plugin@0.2.0;
+package loam:plugin@0.3.0;
 
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use loam:status/ping@0.2.0.{ping-request, ping-decision};
+  use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
   /// another. When `unchanged` is true, `data` is empty and the plugin
@@ -47,10 +48,40 @@ interface types {
     raise(raise-event),
   }
 
+  /// What a copy learns once, when it starts. `scope` is `instance` or
+  /// `world`. At instance scope `world-name` is empty and `world-handle` is not valid.
+  record scope-context {
+    scope: string,
+    world-name: string,
+    world-handle: world-handle,
+  }
+
+  /// A world event: `loam:world/player-entered` or `loam:world/player-left`.
+  /// `other-world` is the world the player came from (entered) or goes to (left),
+  /// or empty at join and at disconnect. After a disconnect the player
+  /// handle is stale.
+  record world-event {
+    event: string,
+    player: player-handle,
+    world-name: string,
+    other-world: string,
+  }
+
+  /// A message from another copy of the same plugin.
+  record message {
+    from-world: string,
+    seq: u64,
+    payload: list<u8>,
+  }
+
   record tick-input {
     tick: u64,
     queries: list<query-result>,
     pings: list<ping-request>,
+    /// The world events of the worlds the copy sees, in order.
+    events: list<world-event>,
+    /// Bus messages sent in the last tick, sorted by source world, then sequence.
+    messages: list<message>,
   }
 
   /// `decisions` holds one decision for each ping of the input, in order.
@@ -70,11 +101,15 @@ interface types {
 
 /// The entry point of every plugin.
 interface entry {
-  use types.{requirements, tick-input, tick-output};
+  use types.{requirements, scope-context, tick-input, tick-output};
 
   /// Called once for each plugin copy. `id` is the plugin ID, so one package
   /// can supply many plugins.
   init: func(id: string) -> result<requirements, string>;
+
+  /// Called once for each copy, after `init`, with the scope context. A
+  /// copy started after a trap gets it again.
+  start: func(context: scope-context) -> result<_, string>;
 
   /// Called at most once each tick.
   tick: func(input: tick-input) -> result<tick-output, string>;
@@ -97,4 +132,27 @@ world greeter-consumer {
 world greeter-provider {
   include logging-extension;
   export test:greeter/api@1.0.0;
+}
+
+world world-plugin {
+  include logging-extension;
+  import host:worlds/read@0.3.0;
+  import host:worlds/manage@0.3.0;
+  import host:players/message@0.3.0;
+  import host:bus/send@0.3.0;
+}
+
+world world-api-provider {
+  include world-plugin;
+  export test:world-api/api@1.0.0;
+}
+
+world world-api-caller {
+  include world-plugin;
+  import test:world-api/api@1.0.0;
+}
+
+world unroutable-provider {
+  include world-plugin;
+  export test:unroutable/api@1.0.0;
 }

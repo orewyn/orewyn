@@ -8,4 +8,11 @@ interface handles {
     slot: u32,
     generation: u32,
   }
+
+  /// A world handle: the same kind of token for a world. It goes stale
+  /// when the world unloads.
+  record world-handle {
+    slot: u32,
+    generation: u32,
+  }
 }

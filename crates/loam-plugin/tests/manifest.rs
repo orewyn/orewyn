@@ -65,9 +65,8 @@ fn refused(body: &str) -> String {
 }
 
 #[test]
-fn another_scope_is_refused_and_names_the_milestone() {
-    assert!(refused("[scaling]\nsafe = [\"world\"]").contains("0.0.3"));
-    assert!(refused("[scaling]\nsafe = [\"region\"]").contains("0.0.6"));
+fn an_unknown_scope_is_refused() {
+    assert!(refused("[scaling]\nsafe = [\"galaxy\"]").contains("unknown scaling scope"));
 }
 
 #[test]

@@ -15,11 +15,11 @@ use std::time::Duration;
 use loam_contracts::{Handle, HandleCheck, Registry};
 use loam_kernel::{
     Kernel, KernelConfig, KernelParts, PluginFault, PluginInstance, PluginSlot, SharedHandles,
-    TickInput, TickOutput,
+    TickInput, TickOutput, WorldLimits, WorldPlugin, Worlds,
 };
 use loam_model::{
     ConnectionInfo, EdgeLink, PlayerProfile, StatusDecision, StatusRequest, StatusView, Text,
-    edge_channel,
+    WorldSet, edge_channel,
 };
 use loam_plugin::{ContractCatalog, Manifest, resolve};
 use uuid::Uuid;
@@ -82,18 +82,44 @@ pub struct Running {
     pub link: EdgeLink,
     pub handles: SharedHandles,
     pub registry: Arc<Registry>,
+    pub worlds: Arc<Worlds>,
 }
 
 pub fn start(slots: Vec<PluginSlot>, traps_before_disable: u32) -> Running {
+    start_in(slots, Vec::new(), WorldSet::default(), traps_before_disable)
+}
+
+pub fn start_in(
+    slots: Vec<PluginSlot>,
+    world_plugins: Vec<WorldPlugin>,
+    world_set: WorldSet,
+    traps_before_disable: u32,
+) -> Running {
     let (link, events) = edge_channel(64, 64, Duration::from_secs(5));
     let handles = SharedHandles::new();
     let check: Arc<dyn HandleCheck> = Arc::new(handles.clone());
     let registry = Arc::new(Registry::new(check));
-    let manifests: Vec<Manifest> = slots.iter().map(|s| s.manifest.clone()).collect();
+    let worlds = Arc::new(Worlds::new(
+        handles.clone(),
+        world_set.default.clone(),
+        WorldLimits {
+            max_worlds: world_set.max,
+            bus_payload: 64 * 1024,
+            bus_per_tick: 1024,
+        },
+    ));
+    let manifests: Vec<Manifest> = slots
+        .iter()
+        .map(|s| s.manifest.clone())
+        .chain(world_plugins.iter().map(|w| w.manifest.clone()))
+        .collect();
     let graph = resolve(&manifests, &BTreeMap::new(), &Catalog).unwrap();
     let kernel = Kernel::start(KernelParts {
         events,
         slots,
+        world_plugins,
+        worlds: Arc::clone(&worlds),
+        world_set,
         graph,
         registry: Arc::clone(&registry),
         handles: handles.clone(),
@@ -101,6 +127,7 @@ pub fn start(slots: Vec<PluginSlot>, traps_before_disable: u32) -> Running {
             tick: Duration::from_millis(5),
             status_batch: 16,
             traps_before_disable,
+            max_copies: 256,
         },
     })
     .unwrap();
@@ -109,6 +136,7 @@ pub fn start(slots: Vec<PluginSlot>, traps_before_disable: u32) -> Running {
         link,
         handles,
         registry,
+        worlds,
     }
 }
 
@@ -138,16 +166,23 @@ pub fn request() -> StatusRequest {
 }
 
 pub fn join(link: &EdgeLink, name: &str) -> Uuid {
+    join_rx(link, name).0
+}
+
+pub fn join_rx(
+    link: &EdgeLink,
+    name: &str,
+) -> (Uuid, tokio::sync::mpsc::Receiver<loam_model::PlayerCommand>) {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     let uuid = Uuid::from_u128(u128::from(NEXT.fetch_add(1, Ordering::Relaxed)));
-    link.joined(
+    let rx = link.joined(
         PlayerProfile {
             uuid,
             name: name.to_owned(),
         },
         request().connection,
     );
-    uuid
+    (uuid, rx)
 }
 
 pub async fn ping(link: &EdgeLink) -> StatusDecision {

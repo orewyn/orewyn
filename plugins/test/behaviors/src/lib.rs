@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 
 use loam_guest::columns::{Cache, Column, handles, padded_str};
 use loam_guest::logging_extension::exports::loam::plugin::entry::{
-    Guest, Requirements, TickInput, TickOutput,
+    Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
 use loam_guest::logging_extension::host::log::log as host_log;
 use loam_guest::logging_extension::loam::plugin::types::{Command, LogLine, WriteColumn};
@@ -75,6 +75,10 @@ impl Guest for Behaviors {
             reads,
             contracts: Vec::new(),
         })
+    }
+
+    fn start(_context: ScopeContext) -> Result<(), String> {
+        Ok(())
     }
 
     fn tick(input: TickInput) -> Result<TickOutput, String> {

@@ -115,3 +115,53 @@ fn a_missing_file_is_created_with_the_defaults() {
     assert!(!created);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn no_worlds_table_gives_one_world() {
+    let c = Config::from_toml("").unwrap();
+    assert_eq!(c.worlds.default, "loam:world");
+    assert_eq!(c.worlds.worlds.len(), 1);
+    assert_eq!(c.worlds.worlds[0].spawn, (0.5, 64.0, 0.5));
+}
+
+#[test]
+fn worlds_come_in_id_order_with_a_default() {
+    let c = Config::from_toml(
+        "[worlds]\ndefault = \"loam:lobby\"\nmax = 8\n[worlds.\"loam:lobby\"]\nspawn = [1.0, 70.0, 2.0]\n[worlds.\"loam:arena\"]\nspawn = [0.5, 100.0, 0.5]\n",
+    )
+    .unwrap();
+    let ids: Vec<&str> = c.worlds.worlds.iter().map(|w| w.id.as_str()).collect();
+    assert_eq!(ids, ["loam:arena", "loam:lobby"]);
+    assert_eq!(c.worlds.max, 8);
+    assert_eq!(c.worlds.worlds[1].spawn, (1.0, 70.0, 2.0));
+}
+
+fn worlds_error(body: &str) -> String {
+    Config::from_toml(body)
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default()
+}
+
+#[test]
+fn bad_worlds_are_refused_with_a_reason() {
+    assert!(worlds_error("[worlds.\"minecraft:the_end\"]\n").contains("reserved"));
+    assert!(worlds_error("[worlds.\"nope\"]\n").contains("not a world ID"));
+    assert!(worlds_error("[worlds]\ndefault = \"a:b\"\n[worlds.\"a:c\"]\n").contains("default"));
+    assert!(
+        worlds_error("[worlds]\nmax = 1\n[worlds.\"a:b\"]\n[worlds.\"a:c\"]\n").contains("max")
+    );
+}
+
+#[test]
+fn scope_and_worlds_of_a_plugin_are_read() {
+    let c = Config::from_toml(
+        "[plugins.\"acme:bedwars\"]\nscope = \"world\"\nworlds = [\"loam:arena\", \"acme:match-*\"]\n",
+    )
+    .unwrap();
+    assert_eq!(c.plugins.scopes["acme:bedwars"], "world");
+    assert_eq!(
+        c.plugins.worlds["acme:bedwars"],
+        ["loam:arena", "acme:match-*"]
+    );
+}

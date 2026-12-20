@@ -27,7 +27,7 @@ async fn a_player_joins_the_void_as_a_spectator() {
     let mut client = in_play(&instance).await;
     let joined = client.join().await.unwrap();
     assert_eq!(joined.game_type, GameType::Spectator);
-    assert_eq!(joined.dimension, "minecraft:overworld");
+    assert_eq!(joined.dimension, "loam:world");
     assert!(joined.chunks_load_start);
     assert_eq!(joined.position, (0.5, 64.0, 0.5));
     instance.shutdown().await;

@@ -13,6 +13,7 @@ loam-contracts = { path = "../loam-contracts" }
 loam-model = { path = "../loam-model" }
 loam-plugin = { path = "../loam-plugin" }
 thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["sync"] }
 tracing = "0.1.45"
 uuid = "1.29.3"
 

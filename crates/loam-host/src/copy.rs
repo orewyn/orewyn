@@ -5,13 +5,13 @@ use std::sync::Arc;
 
 use loam_config::PluginLimits;
 use loam_contracts::{ContractError, Value};
-use loam_kernel::{PluginFault, TickInput, TickOutput};
+use loam_kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
 use wasmtime::component::{Component, Func, Instance, Linker, Val};
 use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
 
 use crate::bindings::Extension;
-use crate::convert::{input_to_wit, output_from_wit};
-use crate::ctx::Ctx;
+use crate::convert::{context_to_wit, input_to_wit, output_from_wit};
+use crate::ctx::{Caller, Ctx};
 use crate::val::{from_result_val, to_val};
 
 /// What every copy of one plugin ID shares.
@@ -48,7 +48,7 @@ impl Copy {
     ///
     /// A reason for the log: instantiation failed, `init` failed or trapped,
     /// or the plugin uses more than its manifest declares.
-    pub fn new(shared: &Arc<Shared>) -> Result<Self, String> {
+    pub fn new(shared: &Arc<Shared>, context: &ScopeContext) -> Result<Self, String> {
         let limits = shared.limits;
         let mut store = Store::new(
             &shared.engine,
@@ -58,6 +58,10 @@ impl Copy {
                     .trap_on_grow_failure(true)
                     .build(),
                 overrun: false,
+                caller: Caller {
+                    plugin: shared.manifest.id.to_string(),
+                    world: (!context.world.is_empty()).then(|| context.world.clone()),
+                },
             },
         );
         store.limiter(|c| &mut c.limits);
@@ -73,6 +77,7 @@ impl Copy {
         });
         let mut copy = Self::arm_new(shared, store)?;
         copy.init()?;
+        copy.start(context)?;
         Ok(copy)
     }
 
@@ -118,6 +123,15 @@ impl Copy {
             }
         }
         Ok(())
+    }
+
+    fn start(&mut self, context: &ScopeContext) -> Result<(), String> {
+        arm(&mut self.store, self.shared.limits);
+        self.entry
+            .loam_plugin_entry()
+            .call_start(&mut self.store, &context_to_wit(context))
+            .map_err(|e| format!("start trapped: {e}"))?
+            .map_err(|e| format!("start failed: {e}"))
     }
 
     /// Runs one tick.

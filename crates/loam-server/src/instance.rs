@@ -74,7 +74,15 @@ impl Instance {
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
         let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
-        let host = Host::start(&config.plugins, config.plugin_limits, natives, events, TICK)?;
+        let worlds = world_set(config);
+        let host = Host::start(
+            &config.plugins,
+            config.plugin_limits,
+            &worlds,
+            natives,
+            events,
+            TICK,
+        )?;
         for (plugin, why) in &host.report().disabled {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
@@ -91,6 +99,7 @@ impl Instance {
                 allow_transfers: config.allow_transfers,
                 keep_alive_interval: config.keep_alive_interval,
                 keep_alive_timeout: config.keep_alive_timeout,
+                worlds,
             },
             auth,
             link,
@@ -181,4 +190,21 @@ fn random_uuid() -> anyhow::Result<uuid::Uuid> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("no randomness: {e}"))?;
     Ok(uuid::Builder::from_random_bytes(bytes).into_uuid())
+}
+
+/// The persistent worlds of the config, as the kernel and the edge read them.
+fn world_set(config: &Config) -> loam_model::WorldSet {
+    loam_model::WorldSet {
+        default: config.worlds.default.clone(),
+        max: config.worlds.max,
+        worlds: config
+            .worlds
+            .worlds
+            .iter()
+            .map(|w| loam_model::WorldInfo {
+                id: w.id.clone(),
+                spawn: w.spawn,
+            })
+            .collect(),
+    }
 }

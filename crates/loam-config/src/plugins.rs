@@ -51,6 +51,11 @@ pub struct PluginTable {
     pub enabled: Option<bool>,
     /// What the admin approves for this plugin.
     pub permissions: ApprovedFile,
+    /// `instance` (default), `world` or `region`. Missing follows the parent ID.
+    pub scope: Option<String>,
+    /// The worlds where the plugin runs; an entry can end with `*`. Missing
+    /// follows the parent ID.
+    pub worlds: Option<Vec<String>>,
 }
 
 /// `permissions.approved`.
@@ -73,6 +78,12 @@ pub struct LimitsFile {
     pub memory_mib: u32,
     /// Traps before the plugin is disabled.
     pub traps_before_disable: u32,
+    /// Most plugin copies in the instance, over all worlds.
+    pub max_copies: u32,
+    /// Largest message payload on the message bus, in bytes.
+    pub bus_payload_bytes: u32,
+    /// Most bus messages that one copy sends in one tick.
+    pub bus_messages_per_tick: u32,
 }
 
 impl Default for LimitsFile {
@@ -82,6 +93,9 @@ impl Default for LimitsFile {
             hard_deadline_ms: 20,
             memory_mib: 64,
             traps_before_disable: 3,
+            max_copies: 256,
+            bus_payload_bytes: 64 * 1024,
+            bus_messages_per_tick: 1024,
         }
     }
 }
@@ -95,6 +109,10 @@ pub struct PluginSettings {
     pub toggles: BTreeMap<String, bool>,
     /// The approved permissions of each plugin ID.
     pub approved: BTreeMap<String, BTreeSet<String>>,
+    /// The scope of each plugin ID that has one: `instance`, `world` or `region`.
+    pub scopes: BTreeMap<String, String>,
+    /// The `worlds` list of each plugin ID that has one.
+    pub worlds: BTreeMap<String, Vec<String>>,
 }
 
 /// Time and memory limits for plugin calls, checked.
@@ -108,6 +126,12 @@ pub struct PluginLimits {
     pub memory_mib: u32,
     /// Traps before the plugin is disabled.
     pub traps_before_disable: u32,
+    /// Most plugin copies in the instance.
+    pub max_copies: u32,
+    /// Largest bus payload, in bytes.
+    pub bus_payload_bytes: u32,
+    /// Most bus messages that one copy sends in one tick.
+    pub bus_messages_per_tick: u32,
 }
 
 /// Half a tick at 20 TPS: the hard deadline stays under it.
@@ -123,6 +147,8 @@ fn bad(key: &'static str, reason: &str) -> ConfigError {
 pub(crate) fn settings(f: PluginsFile) -> PluginSettings {
     let mut toggles = BTreeMap::new();
     let mut approved = BTreeMap::new();
+    let mut scopes = BTreeMap::new();
+    let mut worlds = BTreeMap::new();
     for (id, entry) in f.entries {
         match entry {
             PluginEntry::Toggle(on) => {
@@ -132,6 +158,12 @@ pub(crate) fn settings(f: PluginsFile) -> PluginSettings {
                 if let Some(on) = t.enabled {
                     toggles.insert(id.clone(), on);
                 }
+                if let Some(scope) = t.scope {
+                    scopes.insert(id.clone(), scope);
+                }
+                if let Some(list) = t.worlds {
+                    worlds.insert(id.clone(), list);
+                }
                 approved.insert(id, t.permissions.approved.into_iter().collect());
             }
         }
@@ -140,6 +172,8 @@ pub(crate) fn settings(f: PluginsFile) -> PluginSettings {
         dir: PathBuf::from(f.dir),
         toggles,
         approved,
+        scopes,
+        worlds,
     }
 }
 
@@ -165,10 +199,25 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
             "must be at least 1",
         ));
     }
+    for (key, n) in [
+        ("plugin-limits.max-copies", f.max_copies),
+        ("plugin-limits.bus-payload-bytes", f.bus_payload_bytes),
+        (
+            "plugin-limits.bus-messages-per-tick",
+            f.bus_messages_per_tick,
+        ),
+    ] {
+        if n == 0 {
+            return Err(bad(key, "must be at least 1"));
+        }
+    }
     Ok(PluginLimits {
         soft_deadline: Duration::from_millis(f.soft_deadline_ms),
         hard_deadline: Duration::from_millis(f.hard_deadline_ms),
         memory_mib: f.memory_mib,
         traps_before_disable: f.traps_before_disable,
+        max_copies: f.max_copies,
+        bus_payload_bytes: f.bus_payload_bytes,
+        bus_messages_per_tick: f.bus_messages_per_tick,
     })
 }

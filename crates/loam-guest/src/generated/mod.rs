@@ -9,7 +9,11 @@
     not(any(
         feature = "logging-extension",
         feature = "greeter-consumer",
-        feature = "greeter-provider"
+        feature = "greeter-provider",
+        feature = "world-plugin",
+        feature = "world-api-provider",
+        feature = "world-api-caller",
+        feature = "unroutable-provider"
     ))
 ))]
 #[allow(
@@ -23,7 +27,16 @@
     unsafe_code
 )]
 pub mod extension;
-#[cfg(all(feature = "greeter-consumer", not(any(feature = "greeter-provider"))))]
+#[cfg(all(
+    feature = "greeter-consumer",
+    not(any(
+        feature = "greeter-provider",
+        feature = "world-plugin",
+        feature = "world-api-provider",
+        feature = "world-api-caller",
+        feature = "unroutable-provider"
+    ))
+))]
 #[allow(
     warnings,
     clippy::all,
@@ -35,7 +48,15 @@ pub mod extension;
     unsafe_code
 )]
 pub mod greeter_consumer;
-#[cfg(all(feature = "greeter-provider"))]
+#[cfg(all(
+    feature = "greeter-provider",
+    not(any(
+        feature = "world-plugin",
+        feature = "world-api-provider",
+        feature = "world-api-caller",
+        feature = "unroutable-provider"
+    ))
+))]
 #[allow(
     warnings,
     clippy::all,
@@ -49,7 +70,14 @@ pub mod greeter_consumer;
 pub mod greeter_provider;
 #[cfg(all(
     feature = "logging-extension",
-    not(any(feature = "greeter-consumer", feature = "greeter-provider"))
+    not(any(
+        feature = "greeter-consumer",
+        feature = "greeter-provider",
+        feature = "world-plugin",
+        feature = "world-api-provider",
+        feature = "world-api-caller",
+        feature = "unroutable-provider"
+    ))
 ))]
 #[allow(
     warnings,
@@ -62,3 +90,64 @@ pub mod greeter_provider;
     unsafe_code
 )]
 pub mod logging_extension;
+#[cfg(all(feature = "unroutable-provider"))]
+#[allow(
+    warnings,
+    clippy::all,
+    clippy::pedantic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    missing_docs,
+    unsafe_code
+)]
+pub mod unroutable_provider;
+#[cfg(all(
+    feature = "world-api-caller",
+    not(any(feature = "unroutable-provider"))
+))]
+#[allow(
+    warnings,
+    clippy::all,
+    clippy::pedantic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    missing_docs,
+    unsafe_code
+)]
+pub mod world_api_caller;
+#[cfg(all(
+    feature = "world-api-provider",
+    not(any(feature = "world-api-caller", feature = "unroutable-provider"))
+))]
+#[allow(
+    warnings,
+    clippy::all,
+    clippy::pedantic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    missing_docs,
+    unsafe_code
+)]
+pub mod world_api_provider;
+#[cfg(all(
+    feature = "world-plugin",
+    not(any(
+        feature = "world-api-provider",
+        feature = "world-api-caller",
+        feature = "unroutable-provider"
+    ))
+))]
+#[allow(
+    warnings,
+    clippy::all,
+    clippy::pedantic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    missing_docs,
+    unsafe_code
+)]
+pub mod world_plugin;

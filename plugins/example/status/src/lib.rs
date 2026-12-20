@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 
 use loam_guest::columns::{Column, padded_str};
 use loam_guest::extension::exports::loam::plugin::entry::{
-    Guest, Requirements, TickInput, TickOutput,
+    Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
 use loam_guest::extension::loam::status::ping::{PingDecision, SampleEntry, Span};
 use loam_guest::png::gradient_64;
@@ -60,6 +60,10 @@ impl Guest for Example {
             reads,
             contracts: Vec::new(),
         })
+    }
+
+    fn start(_context: ScopeContext) -> Result<(), String> {
+        Ok(())
     }
 
     fn tick(input: TickInput) -> Result<TickOutput, String> {

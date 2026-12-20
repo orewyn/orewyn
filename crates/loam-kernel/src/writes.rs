@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use loam_plugin::{Manifest, PluginId};
+use loam_plugin::Manifest;
 
 use crate::plugin::WriteColumn;
 use crate::store::{ComponentArray, EntityId, Store};
@@ -45,6 +45,7 @@ fn refusal(
 /// Checks the writes of one plugin. A refused write is logged and dropped.
 pub fn check(
     manifest: &Manifest,
+    world: Option<&str>,
     store: &Store,
     rows: &BTreeMap<String, &[EntityId]>,
     writes: Vec<WriteColumn>,
@@ -52,7 +53,7 @@ pub fn check(
     let mut out = Vec::new();
     for w in writes {
         if let Some(why) = refusal(manifest, store, rows, &w) {
-            tracing::warn!(plugin = %manifest.id, "write refused: {why}");
+            tracing::warn!(plugin = %manifest.id, world = world.unwrap_or(""), "write refused: {why}");
             continue;
         }
         out.push(Checked {
@@ -69,8 +70,8 @@ pub fn check(
 
 /// Applies the checked writes of every plugin, in plugin-ID order. A row
 /// for an entity that is gone is skipped.
-pub fn apply(store: &mut Store, writes: &BTreeMap<PluginId, Vec<Checked>>) {
-    for list in writes.values() {
+pub fn apply(store: &mut Store, writes: &[Vec<Checked>]) {
+    for list in writes {
         for w in list {
             let size = store.array(&w.component).map_or(0, ComponentArray::size);
             if size == 0 {

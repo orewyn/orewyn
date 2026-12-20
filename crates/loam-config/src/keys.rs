@@ -77,8 +77,16 @@ pub const KEYS: &[Key] = &[
         doc: "Directory created by `cargo xtask extract-data`.",
     },
     Key {
+        name: "worlds.default",
+        doc: "The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`.",
+    },
+    Key {
+        name: "worlds.max",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]` with `spawn = [x, y, z]`. The `minecraft` namespace is reserved.",
+    },
+    Key {
         name: "plugins.dir",
-        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions.",
+        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only.",
     },
     Key {
         name: "plugin-limits.soft-deadline-ms",
@@ -95,6 +103,18 @@ pub const KEYS: &[Key] = &[
     Key {
         name: "plugin-limits.traps-before-disable",
         doc: "Traps before the host disables the plugin and the plugins that need it.",
+    },
+    Key {
+        name: "plugin-limits.max-copies",
+        doc: "Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit.",
+    },
+    Key {
+        name: "plugin-limits.bus-payload-bytes",
+        doc: "Largest payload of one message on the message bus, in bytes.",
+    },
+    Key {
+        name: "plugin-limits.bus-messages-per-tick",
+        doc: "Most bus messages that one plugin copy sends in one tick.",
     },
 ];
 

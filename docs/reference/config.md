@@ -22,8 +22,13 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `services-discovery-url` | `"https://discovery.minecraftservices.com/minecraft/client"` | URL of the Minecraft services discovery document, which names the session check endpoint. |
 | `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |
 | `data-dir` | `"data/vanilla"` | Directory created by `cargo xtask extract-data`. |
-| `plugins.dir` | `"plugins"` | Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `"vendor:name" = false` turns a plugin and its children off, and `[plugins."vendor:name"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. |
+| `worlds.default` | `""` | The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`. |
+| `worlds.max` | `64` | Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds."namespace:name"]` with `spawn = [x, y, z]`. The `minecraft` namespace is reserved. |
+| `plugins.dir` | `"plugins"` | Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `"vendor:name" = false` turns a plugin and its children off, and `[plugins."vendor:name"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = "world"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = ["loam:arena", "acme:match-*"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. |
 | `plugin-limits.soft-deadline-ms` | `5` | A plugin call over this many milliseconds logs an overrun and continues. |
 | `plugin-limits.hard-deadline-ms` | `20` | A plugin call over this many milliseconds traps. Must be under 25, half a tick. |
 | `plugin-limits.memory-mib` | `64` | Memory for each plugin copy, in MiB. A plugin that grows past it traps. |
 | `plugin-limits.traps-before-disable` | `3` | Traps before the host disables the plugin and the plugins that need it. |
+| `plugin-limits.max-copies` | `256` | Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit. |
+| `plugin-limits.bus-payload-bytes` | `65536` | Largest payload of one message on the message bus, in bytes. |
+| `plugin-limits.bus-messages-per-tick` | `1024` | Most bus messages that one plugin copy sends in one tick. |

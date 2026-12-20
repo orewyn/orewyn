@@ -5,11 +5,26 @@ use std::sync::Arc;
 
 use crate::{ContractInfo, DynContract, Registry, RegistryError};
 
+pub mod host_bus_send;
 pub mod host_log_log;
+pub mod host_players_message;
+pub mod host_worlds_manage;
+pub mod host_worlds_read;
 pub mod test_greeter_api;
+pub mod test_unroutable_api;
+pub mod test_world_api_api;
 
 /// Every contract that `wit/` defines.
-pub const CONTRACTS: &[ContractInfo] = &[host_log_log::INFO, test_greeter_api::INFO];
+pub const CONTRACTS: &[ContractInfo] = &[
+    host_bus_send::INFO,
+    host_log_log::INFO,
+    host_players_message::INFO,
+    host_worlds_manage::INFO,
+    host_worlds_read::INFO,
+    test_greeter_api::INFO,
+    test_unroutable_api::INFO,
+    test_world_api_api::INFO,
+];
 
 /// Registers a dynamic provider of the contract with this ID.
 ///
@@ -23,8 +38,14 @@ pub fn provide_dynamic(
     provider: Arc<dyn DynContract>,
 ) -> Result<(), RegistryError> {
     match contract {
+        "host:bus/send" => host_bus_send::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
+        "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
+        "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
+        "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
         "test:greeter/api" => test_greeter_api::provide_dynamic(reg, plugin, provider),
+        "test:unroutable/api" => test_unroutable_api::provide_dynamic(reg, plugin, provider),
+        "test:world-api/api" => test_world_api_api::provide_dynamic(reg, plugin, provider),
         other => Err(RegistryError::Unknown(other.to_owned())),
     }
 }

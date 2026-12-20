@@ -6,11 +6,15 @@
 use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, TrySendError, sync_channel};
 use std::time::Duration;
 
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
 use crate::profile::{ConnectionInfo, PlayerProfile};
 use crate::status::{StatusDecision, StatusRequest};
+use crate::world::PlayerCommand;
+
+/// Commands the kernel may queue for one player before it drops the newest.
+pub const COMMAND_QUEUE: usize = 256;
 
 /// A change in who is playing.
 #[derive(Debug)]
@@ -21,6 +25,8 @@ pub enum EdgeEvent {
         profile: PlayerProfile,
         /// How they connected.
         connection: ConnectionInfo,
+        /// Where the kernel sends what the player's client must show.
+        commands: mpsc::Sender<PlayerCommand>,
     },
     /// A player left.
     Left {
@@ -76,12 +82,21 @@ pub fn edge_channel(
 }
 
 impl EdgeLink {
-    /// Tells the kernel that a player entered play.
-    pub fn joined(&self, profile: PlayerProfile, connection: ConnectionInfo) {
+    /// Tells the kernel that a player entered play. The edge reads what the
+    /// kernel wants the client to show from the returned receiver.
+    #[must_use]
+    pub fn joined(
+        &self,
+        profile: PlayerProfile,
+        connection: ConnectionInfo,
+    ) -> mpsc::Receiver<PlayerCommand> {
+        let (commands, rx) = mpsc::channel(COMMAND_QUEUE);
         self.presence_event(EdgeEvent::Joined {
             profile,
             connection,
+            commands,
         });
+        rx
     }
 
     /// Tells the kernel that a player left.

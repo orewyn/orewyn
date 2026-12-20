@@ -38,6 +38,9 @@ pub enum BootError {
     /// The dependency graph has a problem.
     #[error("{0}")]
     Graph(#[from] GraphError),
+    /// The scope or the worlds of a plugin are not allowed.
+    #[error("{0}")]
+    Scope(String),
     /// Wasmtime refused the engine configuration.
     #[error("the plugin engine: {0}")]
     Engine(String),

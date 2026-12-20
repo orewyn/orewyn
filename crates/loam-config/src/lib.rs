@@ -7,6 +7,7 @@ mod file;
 mod keys;
 mod plugins;
 mod settings;
+mod worlds;
 
 pub use create::default_file_text;
 pub use file::ConfigFile;
@@ -15,3 +16,4 @@ pub use plugins::{
     ApprovedFile, LimitsFile, PluginEntry, PluginLimits, PluginSettings, PluginTable, PluginsFile,
 };
 pub use settings::{Compression, Config, ConfigError, Mode};
+pub use worlds::{FALLBACK_WORLD, WorldDef, WorldSettings, WorldTable, WorldsFile, valid_world_id};

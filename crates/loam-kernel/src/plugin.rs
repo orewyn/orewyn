@@ -2,7 +2,9 @@
 //! plugin (in `loam-host`) and a native foundation both implement
 //! [`PluginInstance`], so the kernel never knows which it runs.
 
+use loam_contracts::Handle;
 use loam_model::{StatusDecision, StatusRequest};
+use loam_plugin::Scope;
 
 /// The rows of one query, as packed for one plugin.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +28,67 @@ pub struct ColumnInput {
     pub data: Option<Vec<u8>>,
 }
 
+/// A world event for a plugin, as the plugin reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorldEvent {
+    /// `loam:world/player-entered` or `loam:world/player-left`.
+    pub event: &'static str,
+    /// The player's handle. It is stale after a disconnect.
+    pub player: Handle,
+    /// The world where it happened.
+    pub world: String,
+    /// The world the player came from (entered) or goes to (left); empty at
+    /// join and at disconnect.
+    pub other: String,
+}
+
+/// A message from another copy of the same plugin.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BusMessage {
+    /// The world of the sending copy.
+    pub from: String,
+    /// The sender's sequence number.
+    pub seq: u64,
+    /// The bytes.
+    pub payload: Vec<u8>,
+}
+
+/// What a copy learns once, when it starts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScopeContext {
+    /// The scope the copy runs at.
+    pub scope: Scope,
+    /// The world ID; empty at instance scope.
+    pub world: String,
+    /// The world handle; meaningless at instance scope.
+    pub handle: Handle,
+}
+
+impl ScopeContext {
+    /// The context of the one copy at instance scope.
+    #[must_use]
+    pub const fn instance() -> Self {
+        Self {
+            scope: Scope::Instance,
+            world: String::new(),
+            handle: Handle {
+                slot: u32::MAX,
+                generation: 0,
+            },
+        }
+    }
+}
+
+/// Makes the copies of a world-scope plugin, one for each world.
+pub trait CopyFactory: Send {
+    /// Starts a copy for a world and runs its `start` with the context.
+    ///
+    /// # Errors
+    ///
+    /// Why the copy did not start; the world runs without it.
+    fn start(&self, context: &ScopeContext) -> Result<Box<dyn PluginInstance>, String>;
+}
+
 /// Everything for one plugin call.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TickInput {
@@ -35,6 +98,10 @@ pub struct TickInput {
     pub queries: Vec<QueryInput>,
     /// The status requests of this tick, if the plugin subscribes.
     pub pings: Vec<StatusRequest>,
+    /// The world events that the plugin subscribes to, for the worlds it sees.
+    pub events: Vec<WorldEvent>,
+    /// Bus messages sent in the last tick, sorted by source world, then sequence.
+    pub messages: Vec<BusMessage>,
 }
 
 /// New rows for one component of one query.

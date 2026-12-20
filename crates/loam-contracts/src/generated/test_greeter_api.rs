@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "test:greeter/api",
     version: "1.0.0",
     exclusive: true,
+    functions: &[("greet", true), ("count", false)],
 };
 
 /// The contract `test:greeter/api`.

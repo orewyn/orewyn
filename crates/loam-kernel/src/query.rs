@@ -98,20 +98,23 @@ impl QueryState {
     }
 
     /// Packs every query of a plugin. A column is `None` when it is the
-    /// same as the last one sent.
+    /// same as the last one sent. `visible` says which entities the plugin
+    /// sees: those of its world, or of the worlds it is enabled in.
     pub fn pack(
         &mut self,
         store: &Store,
         handles: &SharedHandles,
         queries: &BTreeMap<String, Query>,
+        visible: &dyn Fn(EntityId) -> bool,
     ) -> Vec<QueryInput> {
         let layout = store.layout_version();
         let mut out = Vec::with_capacity(queries.len());
         for (name, q) in queries {
             let cached = self.rows.get(name).is_some_and(|(l, _)| *l == layout);
             if !cached {
-                self.rows
-                    .insert(name.clone(), (layout, matching_rows(store, q)));
+                let mut rows = matching_rows(store, q);
+                rows.retain(|e| visible(*e));
+                self.rows.insert(name.clone(), (layout, rows));
             }
             let rows = self.rows(name).to_vec();
             let sent = self.sent.entry(name.clone()).or_default();

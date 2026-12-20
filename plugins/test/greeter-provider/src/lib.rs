@@ -7,7 +7,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use loam_guest::greeter_provider::exports::loam::plugin::entry::{
-    Guest as Entry, Requirements, TickInput, TickOutput,
+    Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
 };
 use loam_guest::greeter_provider::exports::test::greeter::api::{Guest as Api, PlayerHandle};
 use loam_guest::state::Single;
@@ -22,6 +22,10 @@ impl Entry for Provider {
             reads: Vec::new(),
             contracts: Vec::new(),
         })
+    }
+
+    fn start(_context: ScopeContext) -> Result<(), String> {
+        Ok(())
     }
 
     fn tick(_input: TickInput) -> Result<TickOutput, String> {

@@ -26,14 +26,14 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     };
     let result = match before_play {
         Ok(Some((io, profile, connection))) => {
-            ctx.link.joined(
+            let commands = ctx.link.joined(
                 PlayerProfile {
                     uuid: profile.id,
                     name: profile.name.clone(),
                 },
                 connection,
             );
-            let r = play::run(io, &ctx, &profile).await;
+            let r = play::run(io, &ctx, &profile, commands).await;
             ctx.link.left(profile.id);
             tracing::info!(name = %profile.name, "left the game");
             r

@@ -8,3 +8,4 @@ pub(crate) mod handshake;
 pub(crate) mod login;
 pub(crate) mod play;
 pub(crate) mod status;
+pub(crate) mod world;

@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use loam_guest::columns::handles;
 use loam_guest::greeter_consumer::exports::loam::plugin::entry::{
-    Guest, Requirements, TickInput, TickOutput,
+    Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
 use loam_guest::greeter_consumer::host::types::handles::PlayerHandle;
 use loam_guest::greeter_consumer::loam::status::ping::{PingDecision, Span};
@@ -23,6 +23,10 @@ impl Guest for Consumer {
             reads: vec!["host:player/profile".to_string()],
             contracts: vec!["test:greeter/api".to_string()],
         })
+    }
+
+    fn start(_context: ScopeContext) -> Result<(), String> {
+        Ok(())
     }
 
     fn tick(input: TickInput) -> Result<TickOutput, String> {

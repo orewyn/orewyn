@@ -1,0 +1,14 @@
+package test:world-api@1.0.0;
+
+/// A contract for the tests of world scope: every function is routable.
+///
+/// loam:contract exclusive
+interface api {
+  use host:types/handles@0.2.0.{player-handle, world-handle};
+
+  /// The ID of the world of the copy that answers, for a player.
+  where-is: func(who: player-handle) -> result<string, string>;
+
+  /// The ID of the world of the copy that answers, for a world.
+  answer-for: func(target: world-handle) -> result<string, string>;
+}

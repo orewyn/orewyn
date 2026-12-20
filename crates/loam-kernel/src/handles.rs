@@ -7,12 +7,45 @@ use loam_contracts::{Handle, HandleCheck};
 
 use crate::store::EntityId;
 
+/// What a handle refers to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    /// A player, as an entity.
+    Entity(EntityId),
+    /// A world, by its ID.
+    World(String),
+}
+
 #[derive(Debug, Default)]
 struct Table {
-    /// The generation of each slot, and the entity it refers to now.
-    slots: Vec<(u32, Option<EntityId>)>,
+    /// The generation of each slot, and what it refers to now.
+    slots: Vec<(u32, Option<Target>)>,
     free: Vec<u32>,
     by_entity: BTreeMap<EntityId, u32>,
+    by_world: BTreeMap<String, u32>,
+}
+
+impl Table {
+    fn issue(&mut self, target: Target) -> Handle {
+        let slot = self.free.pop().unwrap_or_else(|| {
+            self.slots.push((0, None));
+            u32::try_from(self.slots.len().saturating_sub(1)).unwrap_or(u32::MAX)
+        });
+        let mut generation = 0;
+        if let Some(s) = self.slots.get_mut(slot as usize) {
+            s.1 = Some(target);
+            generation = s.0;
+        }
+        Handle { slot, generation }
+    }
+
+    fn end(&mut self, slot: u32) {
+        if let Some(s) = self.slots.get_mut(slot as usize) {
+            s.0 = s.0.wrapping_add(1);
+            s.1 = None;
+        }
+        self.free.push(slot);
+    }
 }
 
 /// The handle table, shared between the kernel thread and the registry.
@@ -39,44 +72,78 @@ impl SharedHandles {
             let generation = t.slots.get(slot as usize).map_or(0, |s| s.0);
             return Handle { slot, generation };
         }
-        let slot = t.free.pop().unwrap_or_else(|| {
-            t.slots.push((0, None));
-            u32::try_from(t.slots.len().saturating_sub(1)).unwrap_or(u32::MAX)
-        });
-        let mut generation = 0;
-        if let Some(s) = t.slots.get_mut(slot as usize) {
-            s.1 = Some(entity);
-            generation = s.0;
-        }
-        t.by_entity.insert(entity, slot);
-        Handle { slot, generation }
+        let h = t.issue(Target::Entity(entity));
+        t.by_entity.insert(entity, h.slot);
+        h
     }
 
     /// Ends the handle of an entity: old copies of it become stale.
     pub fn release(&self, entity: EntityId) {
         let Ok(mut t) = self.0.write() else { return };
         if let Some(slot) = t.by_entity.remove(&entity) {
-            if let Some(s) = t.slots.get_mut(slot as usize) {
-                s.0 = s.0.wrapping_add(1);
-                s.1 = None;
-            }
-            t.free.push(slot);
+            t.end(slot);
         }
     }
 
-    /// The entity of a live handle.
+    /// The handle of a world, issuing one the first time.
+    #[must_use]
+    pub fn ensure_world(&self, id: &str) -> Handle {
+        let Ok(mut t) = self.0.write() else {
+            return Handle {
+                slot: u32::MAX,
+                generation: 0,
+            };
+        };
+        if let Some(&slot) = t.by_world.get(id) {
+            let generation = t.slots.get(slot as usize).map_or(0, |s| s.0);
+            return Handle { slot, generation };
+        }
+        let h = t.issue(Target::World(id.to_owned()));
+        t.by_world.insert(id.to_owned(), h.slot);
+        h
+    }
+
+    /// Ends the handle of a world.
+    pub fn release_world(&self, id: &str) {
+        let Ok(mut t) = self.0.write() else { return };
+        if let Some(slot) = t.by_world.remove(id) {
+            t.end(slot);
+        }
+    }
+
+    /// What a live handle refers to.
+    #[must_use]
+    pub fn target(&self, handle: Handle) -> Option<Target> {
+        let t = self.0.read().ok()?;
+        let (generation, target) = t.slots.get(handle.slot as usize)?;
+        if *generation == handle.generation {
+            target.clone()
+        } else {
+            None
+        }
+    }
+
+    /// The entity of a live player handle.
     #[must_use]
     pub fn resolve(&self, handle: Handle) -> Option<EntityId> {
-        let t = self.0.read().ok()?;
-        let (generation, entity) = t.slots.get(handle.slot as usize)?;
-        (*generation == handle.generation)
-            .then_some(*entity)
-            .flatten()
+        match self.target(handle)? {
+            Target::Entity(e) => Some(e),
+            Target::World(_) => None,
+        }
+    }
+
+    /// The ID of the world of a live world handle.
+    #[must_use]
+    pub fn resolve_world(&self, handle: Handle) -> Option<String> {
+        match self.target(handle)? {
+            Target::World(w) => Some(w),
+            Target::Entity(_) => None,
+        }
     }
 }
 
 impl HandleCheck for SharedHandles {
     fn is_valid(&self, handle: Handle) -> bool {
-        self.resolve(handle).is_some()
+        self.target(handle).is_some()
     }
 }

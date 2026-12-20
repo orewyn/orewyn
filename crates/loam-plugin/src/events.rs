@@ -19,28 +19,49 @@ pub struct EventDef {
     pub roles: &'static [Role],
     /// The fields that plugins can set. The merge rule of each is Value.
     pub fields: &'static [FieldDef],
+    /// Whether the event names a world. A copy at world scope receives
+    /// only events that do.
+    pub scoped: bool,
 }
 
-/// Every event of 0.0.2. The status ping is the first.
-pub const EVENTS: &[EventDef] = &[EventDef {
-    id: "loam:status/ping",
-    roles: &[Role::Proxy, Role::Game],
-    fields: &[
-        FieldDef { name: "motd" },
-        FieldDef {
-            name: "version-name",
-        },
-        FieldDef { name: "protocol" },
-        FieldDef { name: "online" },
-        FieldDef { name: "max" },
-        FieldDef { name: "sample" },
-        FieldDef { name: "favicon" },
-    ],
-}];
+/// The events that plugins can subscribe to. The status ping has no world.
+pub const EVENTS: &[EventDef] = &[
+    EventDef {
+        id: "loam:status/ping",
+        roles: &[Role::Proxy, Role::Game],
+        fields: &[
+            FieldDef { name: "motd" },
+            FieldDef {
+                name: "version-name",
+            },
+            FieldDef { name: "protocol" },
+            FieldDef { name: "online" },
+            FieldDef { name: "max" },
+            FieldDef { name: "sample" },
+            FieldDef { name: "favicon" },
+        ],
+        scoped: false,
+    },
+    EventDef {
+        id: "loam:world/player-entered",
+        roles: &[Role::Proxy, Role::Game],
+        fields: &[],
+        scoped: true,
+    },
+    EventDef {
+        id: "loam:world/player-left",
+        roles: &[Role::Proxy, Role::Game],
+        fields: &[],
+        scoped: true,
+    },
+];
 
 /// The components that the host defines, with the size of each row in bytes.
-pub const HOST_COMPONENTS: &[(&str, u32)] =
-    &[("host:player/profile", 32), ("host:player/connection", 80)];
+pub const HOST_COMPONENTS: &[(&str, u32)] = &[
+    ("host:player/profile", 32),
+    ("host:player/connection", 80),
+    ("host:player/world", 8),
+];
 
 /// The permission that reads `host:player/*` components.
 pub const PLAYERS_READ: &str = "host:players/read";

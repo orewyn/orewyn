@@ -1,0 +1,61 @@
+//! Worlds and what the kernel tells the edge about a player.
+
+use crate::text::Text;
+
+/// A world as the edge needs it: the dimension name and the spawn point.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorldInfo {
+    /// The world ID, `namespace:name`. It is the dimension name that the client sees.
+    pub id: String,
+    /// Where a player appears.
+    pub spawn: (f64, f64, f64),
+}
+
+/// What the kernel asks the edge to do for one player.
+#[derive(Debug, Clone, PartialEq)]
+pub enum PlayerCommand {
+    /// Show another world: the respawn sequence
+    /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
+    Respawn(WorldInfo),
+    /// A system message (not chat).
+    Message(Text),
+}
+
+/// The worlds that an instance starts with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorldSet {
+    /// The world players join.
+    pub default: String,
+    /// The most worlds, persistent and temporary.
+    pub max: usize,
+    /// The persistent worlds, in world-ID order.
+    pub worlds: Vec<WorldInfo>,
+}
+
+impl Default for WorldSet {
+    /// One world, `loam:world`, at the spawn point of 0.0.1.
+    fn default() -> Self {
+        Self {
+            default: "loam:world".to_owned(),
+            max: 64,
+            worlds: vec![WorldInfo {
+                id: "loam:world".to_owned(),
+                spawn: (0.5, 64.0, 0.5),
+            }],
+        }
+    }
+}
+
+impl WorldSet {
+    /// The world with this ID.
+    #[must_use]
+    pub fn get(&self, id: &str) -> Option<&WorldInfo> {
+        self.worlds.iter().find(|w| w.id == id)
+    }
+
+    /// The default world.
+    #[must_use]
+    pub fn default_world(&self) -> Option<&WorldInfo> {
+        self.get(&self.default)
+    }
+}

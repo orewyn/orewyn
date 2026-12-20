@@ -1,0 +1,121 @@
+//! The host contracts: worlds, player messages and the message bus. A
+//! plugin imports them like any contract; the host answers them itself, so
+//! each call knows which copy made it.
+
+use loam_contracts::{ContractError, Handle, Value};
+use loam_kernel::Worlds;
+use loam_model::Text;
+
+use crate::ctx::Caller;
+
+/// Each host contract with the permission that its manifest must ask for.
+pub const HOST_CONTRACTS: &[(&str, &str)] = &[
+    ("host:log/log", "host:log/write"),
+    ("host:worlds/read", "host:worlds/read"),
+    ("host:worlds/manage", "host:worlds/manage"),
+    ("host:players/message", "host:players/message"),
+    ("host:bus/send", "host:bus/send"),
+];
+
+fn failed(e: impl Into<String>) -> ContractError {
+    ContractError::Failed(e.into())
+}
+
+fn bad(function: &str) -> ContractError {
+    ContractError::BadCall(format!(
+        "{function}: the arguments do not match the contract"
+    ))
+}
+
+fn parse_spawn(text: &str, default: (f64, f64, f64)) -> Result<(f64, f64, f64), ContractError> {
+    if text.trim().is_empty() {
+        return Ok(default);
+    }
+    let n: Vec<f64> = text
+        .split_whitespace()
+        .filter_map(|p| p.parse::<f64>().ok().filter(|v| v.is_finite()))
+        .collect();
+    match n.as_slice() {
+        [x, y, z] if text.split_whitespace().count() == 3 => Ok((*x, *y, *z)),
+        _ => Err(failed(format!("spawn `{text}` is not `x y z`"))),
+    }
+}
+
+/// Answers one call of a host contract.
+///
+/// # Errors
+///
+/// The refusal of the host, as the contract's error string.
+pub fn call(
+    worlds: &Worlds,
+    caller: &Caller,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match (contract, function, args) {
+        ("host:worlds/read", "all", []) => Ok(Value::Str(worlds.list().join("\n"))),
+        ("host:worlds/read", "lookup", [Value::Str(id)]) => worlds
+            .row(id)
+            .map(|r| Value::Handle(r.handle))
+            .ok_or_else(|| failed(format!("no world `{id}`"))),
+        ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
+        ("host:worlds/manage", "create", [Value::Str(id), Value::Str(spawn)]) => {
+            let default = worlds
+                .row(worlds.default_world())
+                .map_or((0.5, 64.0, 0.5), |r| r.spawn);
+            worlds
+                .create(id, parse_spawn(spawn, default)?)
+                .map(Value::Handle)
+                .map_err(failed)
+        }
+        ("host:worlds/manage", "unload", [Value::Handle(w)]) => {
+            worlds.unload(*w).map(|()| Value::Unit).map_err(failed)
+        }
+        ("host:worlds/manage", "move-player", [Value::Handle(p), Value::Handle(w)]) => worlds
+            .move_player(*p, *w)
+            .map(|()| Value::Unit)
+            .map_err(failed),
+        ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
+            .message(*p, Text::plain(text.clone()))
+            .map(|()| Value::Unit)
+            .map_err(failed),
+        ("host:bus/send", "send", [Value::Handle(to), Value::Bytes(payload)]) => worlds
+            .bus_send(&caller.plugin, caller.world.as_deref(), *to, payload)
+            .map(|()| Value::Unit)
+            .map_err(failed),
+        (_, f, _) => Err(bad(f)),
+    }
+}
+
+fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {
+    if function == "world-of" {
+        let id = worlds
+            .world_of(h)
+            .ok_or_else(|| failed("not a live player handle"))?;
+        return worlds
+            .row(&id)
+            .map(|r| Value::Handle(r.handle))
+            .ok_or_else(|| failed("the world is gone"));
+    }
+    let (id, row) = worlds
+        .row_of(h)
+        .ok_or_else(|| failed("not a live world handle"))?;
+    match function {
+        "id" => Ok(Value::Str(id)),
+        "kind" => Ok(Value::Str(
+            if row.persistent {
+                "persistent"
+            } else {
+                "temporary"
+            }
+            .to_owned(),
+        )),
+        "spawn" => Ok(Value::Str(format!(
+            "{} {} {}",
+            row.spawn.0, row.spawn.1, row.spawn.2
+        ))),
+        "player-count" => Ok(Value::U32(row.players)),
+        other => Err(bad(other)),
+    }
+}

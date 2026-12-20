@@ -6,16 +6,15 @@ use std::sync::Arc;
 
 use loam_contracts::generated::CONTRACTS;
 use loam_contracts::{ContractError, Registry};
+use loam_kernel::Worlds;
 use loam_plugin::Manifest;
 use wasmtime::Engine;
 use wasmtime::component::types::ComponentItem;
 use wasmtime::component::{Component, Linker, Val};
 
 use crate::ctx::Ctx;
+use crate::host_api::{self, HOST_CONTRACTS};
 use crate::val::{result_val, to_value};
-
-/// The permission that the logging import needs.
-pub const LOG_PERMISSION: &str = "host:log/write";
 
 /// The contract of the log import.
 const LOG: &str = "host:log/log";
@@ -30,8 +29,9 @@ pub fn build(
     component: &Component,
     manifest: &Manifest,
     registry: &Arc<Registry>,
+    worlds: &Arc<Worlds>,
 ) -> Result<Linker<Ctx>, String> {
-    let mut linker = Linker::new(engine);
+    let mut linker: Linker<Ctx> = Linker::new(engine);
     for (name, item) in component.component_type().imports(engine) {
         let ComponentItem::ComponentInstance(inst) = item.ty else {
             return Err(format!("it imports `{name}`, which is not an interface"));
@@ -55,6 +55,20 @@ pub fn build(
                 let plugin = manifest.id.to_string();
                 def.func_new(&f.clone(), move |_, _, p, r| {
                     log(&plugin, p, r);
+                    Ok(())
+                })
+            } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
+                let (worlds, c, fname) = (Arc::clone(worlds), contract.to_owned(), f.clone());
+                def.func_new(&f, move |cx, _, p, r| {
+                    let args = p
+                        .iter()
+                        .map(to_value)
+                        .collect::<Result<Vec<_>, _>>()
+                        .map_err(ContractError::BadCall);
+                    r[0] =
+                        result_val(args.and_then(|a| {
+                            host_api::call(&worlds, &cx.data().caller, &c, &fname, &a)
+                        }));
                     Ok(())
                 })
             } else {
@@ -83,12 +97,12 @@ fn allow(manifest: &Manifest, contract: &str, version: &str, import: &str) -> Re
             known.version
         ));
     }
-    if contract == LOG {
-        if manifest.permissions.request.contains(LOG_PERMISSION) {
+    if let Some((_, permission)) = HOST_CONTRACTS.iter().find(|(c, _)| *c == contract) {
+        if manifest.permissions.request.contains(*permission) {
             return Ok(());
         }
         return Err(format!(
-            "it imports `{import}` but the manifest does not ask for the permission `{LOG_PERMISSION}`"
+            "it imports `{import}` but the manifest does not ask for the permission `{permission}`"
         ));
     }
     if manifest.requires.contains_key(contract) || manifest.optional.contains_key(contract) {

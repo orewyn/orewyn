@@ -1,6 +1,6 @@
 //! One plugin in the kernel's schedule.
 
-use loam_plugin::{Manifest, PluginId};
+use loam_plugin::{Manifest, PluginId, WorldSelect};
 
 use crate::plugin::PluginInstance;
 use crate::query::QueryState;
@@ -17,6 +17,10 @@ pub struct PluginSlot {
     pub(crate) traps: u32,
     /// Whether the plugin still runs.
     pub(crate) on: bool,
+    /// The world of this copy; `None` at instance scope.
+    pub(crate) world: Option<String>,
+    /// The worlds that the plugin sees. A world copy sees its own.
+    pub(crate) select: WorldSelect,
 }
 
 impl PluginSlot {
@@ -29,7 +33,23 @@ impl PluginSlot {
             state: QueryState::default(),
             traps: 0,
             on: true,
+            world: None,
+            select: WorldSelect::All,
         }
+    }
+
+    /// Limits an instance-scope plugin to the worlds that match.
+    #[must_use]
+    pub fn selecting(mut self, select: WorldSelect) -> Self {
+        self.select = select;
+        self
+    }
+
+    /// Whether this copy sees a world: its own, or any selected world.
+    pub(crate) fn sees(&self, world: &str) -> bool {
+        self.world
+            .as_deref()
+            .map_or_else(|| self.select.selects(world), |w| w == world)
     }
 
     /// The plugin ID.

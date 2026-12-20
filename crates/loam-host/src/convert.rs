@@ -1,9 +1,10 @@
 //! Between the kernel's types and the generated WIT types.
 
-use loam_kernel::{Command, QueryInput, TickInput, TickOutput, WriteColumn};
+use loam_kernel::{Command, QueryInput, ScopeContext, TickInput, TickOutput, WriteColumn};
 use loam_model::{SampleEntry, Span, StatusDecision, StatusRequest, StatusView, Style, Text};
 use uuid::Uuid;
 
+use crate::bindings::host::types::handles;
 use crate::bindings::loam::plugin::types as wit;
 use crate::bindings::loam::status::ping;
 
@@ -86,6 +87,41 @@ pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
         tick: input.tick,
         queries: input.queries.iter().map(query_to_wit).collect(),
         pings: input.pings.iter().map(request_to_wit).collect(),
+        events: input
+            .events
+            .iter()
+            .map(|e| wit::WorldEvent {
+                event: e.event.to_owned(),
+                player: handles::PlayerHandle {
+                    slot: e.player.slot,
+                    generation: e.player.generation,
+                },
+                world_name: e.world.clone(),
+                other_world: e.other.clone(),
+            })
+            .collect(),
+        messages: input
+            .messages
+            .iter()
+            .map(|m| wit::Message {
+                from_world: m.from.clone(),
+                seq: m.seq,
+                payload: m.payload.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// The scope context as the guest reads it.
+#[must_use]
+pub fn context_to_wit(c: &ScopeContext) -> wit::ScopeContext {
+    wit::ScopeContext {
+        scope: c.scope.as_str().to_owned(),
+        world_name: c.world.clone(),
+        world_handle: handles::WorldHandle {
+            slot: c.handle.slot,
+            generation: c.handle.generation,
+        },
     }
 }
 

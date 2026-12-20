@@ -5,16 +5,19 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use loam_contracts::Registry;
-use loam_model::{EdgeEvents, StatusDecision, StatusEvent, StatusRequest};
-use loam_plugin::{PluginId, Resolved};
+use loam_model::{EdgeEvents, PlayerCommand, StatusDecision, StatusEvent, StatusRequest};
+use loam_plugin::{PluginId, Resolved, WorldSelect};
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::handles::SharedHandles;
 use crate::kernel::{KernelConfig, KernelStats};
-use crate::plugin::{Command, PluginFault, TickInput, TickOutput};
+use crate::plugin::{BusMessage, Command, PluginFault, TickInput, TickOutput, WorldEvent};
 use crate::slot::PluginSlot;
 use crate::status::{Declared, merge};
 use crate::store::{EntityId, Store};
+use crate::world_plugin::WorldPlugin;
+use crate::worlds::Worlds;
 use crate::writes::{self, Checked};
 
 /// The status ping event.
@@ -29,6 +32,14 @@ pub(crate) struct State {
     pub graph: Resolved,
     pub registry: Arc<Registry>,
     pub players: BTreeMap<Uuid, EntityId>,
+    pub clients: BTreeMap<EntityId, mpsc::Sender<PlayerCommand>>,
+    pub worlds: Arc<Worlds>,
+    /// The partition: the world of each player entity.
+    pub members: BTreeMap<EntityId, String>,
+    pub world_plugins: Vec<WorldPlugin>,
+    pub pending_events: Vec<WorldEvent>,
+    pub inboxes: BTreeMap<(String, String), Vec<BusMessage>>,
+    pub trap_totals: BTreeMap<PluginId, u32>,
     pub tick: u64,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
@@ -42,34 +53,70 @@ impl State {
         let pings = self.events.drain_status(self.cfg.status_batch);
         let requests: Vec<StatusRequest> = pings.iter().map(|p| p.request.clone()).collect();
         let mut decisions = vec![StatusDecision::default(); requests.len()];
-        let mut writes: BTreeMap<PluginId, Vec<Checked>> = BTreeMap::new();
+        let events = std::mem::take(&mut self.pending_events);
+        let mut writes: Vec<Vec<Checked>> = Vec::new();
         for i in 0..self.slots.len() {
-            if let Some(out) = self.call(i, &requests) {
+            if let Some(out) = self.call(i, &requests, &events) {
                 self.accept(i, out, &mut decisions, &mut writes);
             }
         }
         self.settle_traps();
         writes::apply(&mut self.store, &writes);
+        self.apply_requests();
         answer(pings, decisions);
     }
 
     /// Calls one plugin if it has a query or a batch to handle.
-    fn call(&mut self, i: usize, requests: &[StatusRequest]) -> Option<TickOutput> {
+    fn call(
+        &mut self,
+        i: usize,
+        requests: &[StatusRequest],
+        events: &[WorldEvent],
+    ) -> Option<TickOutput> {
         let slot = self.slots.get_mut(i)?;
-        let wants_ping = slot.subscribes(PING) && !requests.is_empty();
-        if !slot.on || (slot.manifest.queries.is_empty() && !wants_ping) {
+        if !slot.on {
             return None;
         }
+        let wants_ping = slot.world.is_none() && slot.subscribes(PING) && !requests.is_empty();
+        let seen: Vec<WorldEvent> = events
+            .iter()
+            .filter(|e| slot.subscribes(e.event) && slot.sees(&e.world))
+            .cloned()
+            .collect();
+        let messages = slot
+            .world
+            .clone()
+            .and_then(|w| self.inboxes.remove(&(slot.manifest.id.to_string(), w)));
+        let messages = messages.unwrap_or_default();
+        if slot.manifest.queries.is_empty() && !wants_ping && seen.is_empty() && messages.is_empty()
+        {
+            return None;
+        }
+        let members = &self.members;
+        let (world, select) = (slot.world.clone(), slot.select.clone());
+        let visible = |e: EntityId| {
+            members.get(&e).map_or_else(
+                || world.is_none() && matches!(select, WorldSelect::All),
+                |w| {
+                    world
+                        .as_deref()
+                        .map_or_else(|| select.selects(w), |own| own == w)
+                },
+            )
+        };
+        let queries = slot
+            .state
+            .pack(&self.store, &self.handles, &slot.manifest.queries, &visible);
         let input = TickInput {
             tick: self.tick,
-            queries: slot
-                .state
-                .pack(&self.store, &self.handles, &slot.manifest.queries),
+            queries,
             pings: if wants_ping {
                 requests.to_vec()
             } else {
                 Vec::new()
             },
+            events: seen,
+            messages,
         };
         match slot.instance.tick(&input) {
             Ok(out) => Some(out),
@@ -89,7 +136,7 @@ impl State {
         i: usize,
         out: TickOutput,
         decisions: &mut [StatusDecision],
-        writes: &mut BTreeMap<PluginId, Vec<Checked>>,
+        writes: &mut Vec<Vec<Checked>>,
     ) {
         let Some(slot) = self.slots.get(i) else {
             return;
@@ -111,55 +158,15 @@ impl State {
             .keys()
             .map(|q| (q.clone(), slot.state.rows(q)))
             .collect();
-        let checked = writes::check(&slot.manifest, &self.store, &rows, out.writes);
-        writes.insert(id.clone(), checked);
+        let checked = writes::check(
+            &slot.manifest,
+            slot.world.as_deref(),
+            &self.store,
+            &rows,
+            out.writes,
+        );
+        writes.push(checked);
         run_commands(&id, out.commands);
-    }
-
-    /// Counts traps, and turns a plugin off after too many.
-    fn settle_traps(&mut self) {
-        let limit = self.cfg.traps_before_disable;
-        let mut off = Vec::new();
-        for slot in self.slots.iter_mut().filter(|s| s.on) {
-            let n = slot.instance.take_traps();
-            if n > 0 {
-                slot.traps = slot.traps.saturating_add(n);
-                slot.state.reset();
-                tracing::warn!(plugin = %slot.manifest.id, traps = slot.traps, limit, "the plugin trapped; a new copy runs it");
-                if slot.traps >= limit {
-                    off.push(slot.manifest.id.clone());
-                }
-            }
-        }
-        for id in off {
-            self.disable(&id);
-        }
-    }
-
-    /// Turns a plugin off, and every plugin that cannot run without it.
-    fn disable(&mut self, id: &PluginId) {
-        for gone in self.graph.disabling(id) {
-            let Some(slot) = self
-                .slots
-                .iter_mut()
-                .find(|s| s.manifest.id == gone && s.on)
-            else {
-                continue;
-            };
-            slot.on = false;
-            slot.instance.disabled();
-            self.registry.remove_plugin(gone.as_str());
-            let why = if &gone == id {
-                format!(
-                    "{} traps, the limit is {}",
-                    slot.traps, self.cfg.traps_before_disable
-                )
-            } else {
-                format!("it needs {id}, which was disabled")
-            };
-            tracing::error!(target: "loam::alert", plugin = %gone, "plugin disabled: {why}");
-            self.stats.disabled(gone.to_string(), why);
-        }
     }
 }
 

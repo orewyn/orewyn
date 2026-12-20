@@ -1,0 +1,12 @@
+package host:bus@0.3.0;
+
+/// The message bus between the copies of one plugin. Needs the permission
+/// `host:bus/send`. A message sent in tick N arrives at the start of tick N+1.
+///
+/// loam:contract host
+interface send {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Sends bytes to the copy of the same plugin in a world.
+  send: func(to: world-handle, payload: list<u8>) -> result<_, string>;
+}

@@ -3,9 +3,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::plugins::{LimitsFile, PluginsFile};
+use crate::worlds::WorldsFile;
 
 /// The config file. Every key is optional; missing keys take the defaults.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 #[allow(
     clippy::struct_excessive_bools,
@@ -45,6 +46,8 @@ pub struct ConfigFile {
     pub session_timeout_ms: u64,
     /// Directory created by `cargo xtask extract-data`.
     pub data_dir: String,
+    /// The persistent worlds and the default world.
+    pub worlds: WorldsFile,
     /// Plugin folder, toggles and approvals.
     pub plugins: PluginsFile,
     /// Time and memory limits for plugin calls.
@@ -71,6 +74,7 @@ impl Default for ConfigFile {
                 .to_owned(),
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
+            worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),
         }

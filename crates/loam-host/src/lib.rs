@@ -13,11 +13,14 @@ mod ctx;
 mod discover;
 mod engine;
 mod error;
+mod factory;
 mod host;
+mod host_api;
 mod linker;
 mod load;
 mod logs;
 mod native;
+mod placement;
 mod plan;
 mod val;
 

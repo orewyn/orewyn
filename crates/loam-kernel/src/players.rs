@@ -6,6 +6,8 @@ use loam_model::{ConnectionInfo, PlayerProfile};
 pub const PROFILE: &str = "host:player/profile";
 /// The connection component: see [`connection_row`].
 pub const CONNECTION: &str = "host:player/connection";
+/// The world component: the handle of the world that the player is in.
+pub const WORLD: &str = "host:player/world";
 /// Bytes in a profile row.
 pub const PROFILE_SIZE: usize = 32;
 /// Bytes in a connection row.

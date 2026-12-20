@@ -7,13 +7,15 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use loam_contracts::Registry;
-use loam_model::EdgeEvents;
+use loam_model::{EdgeEvents, WorldSet};
 use loam_plugin::Resolved;
 
 use crate::handles::SharedHandles;
 use crate::slot::PluginSlot;
 use crate::store::Store;
 use crate::tick::State;
+use crate::world_plugin::WorldPlugin;
+use crate::worlds::Worlds;
 
 /// Kernel settings.
 #[derive(Debug, Clone, Copy)]
@@ -24,6 +26,8 @@ pub struct KernelConfig {
     pub status_batch: usize,
     /// Traps before a plugin is disabled.
     pub traps_before_disable: u32,
+    /// Most plugin copies at world scope, over all worlds.
+    pub max_copies: usize,
 }
 
 impl Default for KernelConfig {
@@ -32,6 +36,7 @@ impl Default for KernelConfig {
             tick: Duration::from_millis(50),
             status_batch: 256,
             traps_before_disable: 3,
+            max_copies: 256,
         }
     }
 }
@@ -79,6 +84,12 @@ pub struct KernelParts {
     pub registry: Arc<Registry>,
     /// The handle table that the registry checks.
     pub handles: SharedHandles,
+    /// The world-scope plugins, which get a copy in each world they are enabled in.
+    pub world_plugins: Vec<WorldPlugin>,
+    /// The worlds that plugins reach, shared with the plugin host.
+    pub worlds: Arc<Worlds>,
+    /// The persistent worlds.
+    pub world_set: WorldSet,
     /// Settings.
     pub config: KernelConfig,
 }
@@ -110,11 +121,21 @@ impl Kernel {
             graph: parts.graph,
             registry: parts.registry,
             players: BTreeMap::new(),
+            clients: BTreeMap::new(),
+            worlds: parts.worlds,
+            members: BTreeMap::new(),
+            world_plugins: parts.world_plugins,
+            pending_events: Vec::new(),
+            inboxes: BTreeMap::new(),
+            trap_totals: BTreeMap::new(),
             tick: 0,
             cfg: parts.config,
             stats: Arc::clone(&stats),
         };
         st.define_host_components();
+        for w in &parts.world_set.worlds {
+            st.load_world(w, true);
+        }
         let flag = Arc::clone(&stop);
         let thread = std::thread::Builder::new()
             .name("loam-kernel".to_owned())

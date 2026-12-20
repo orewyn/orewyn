@@ -14,6 +14,10 @@ extension = []
 logging-extension = []
 greeter-consumer = []
 greeter-provider = []
+world-plugin = []
+world-api-provider = []
+world-api-caller = []
+unroutable-provider = []
 # The allocator, the panic handler and cabi_realloc that a no_std plugin needs.
 runtime = ["dep:dlmalloc"]
 

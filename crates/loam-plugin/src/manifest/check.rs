@@ -40,16 +40,14 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
 
 fn scaling(m: &Manifest, plugin: &str) -> Result<(), ManifestError> {
     for scope in &m.scaling.safe {
-        let reason = match scope.as_str() {
-            "instance" => continue,
-            "world" => "scaling scope `world` comes in milestone 0.0.3".to_owned(),
-            "region" => "scaling scope `region` comes in milestone 0.0.6".to_owned(),
-            other => format!("unknown scaling scope `{other}`; 0.0.2 runs `instance` only"),
-        };
-        return Err(ManifestError::Unsupported {
-            plugin: plugin.to_owned(),
-            reason,
-        });
+        if !matches!(scope.as_str(), "instance" | "world" | "region") {
+            return Err(ManifestError::Unsupported {
+                plugin: plugin.to_owned(),
+                reason: format!(
+                    "unknown scaling scope `{scope}`; use `instance`, `world` or `region`"
+                ),
+            });
+        }
     }
     Ok(())
 }

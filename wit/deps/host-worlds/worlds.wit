@@ -1,0 +1,46 @@
+package host:worlds@0.3.0;
+
+/// Reads worlds. Needs the permission `host:worlds/read`.
+///
+/// loam:contract host
+interface read {
+  use host:types/handles@0.2.0.{player-handle, world-handle};
+
+  /// The IDs of all worlds, one on each line, in world-ID order.
+  all: func() -> result<string, string>;
+
+  /// The handle of the world with this ID.
+  lookup: func(world-name: string) -> result<world-handle, string>;
+
+  /// The ID of a world.
+  id: func(target: world-handle) -> result<string, string>;
+
+  /// `persistent` or `temporary`.
+  kind: func(target: world-handle) -> result<string, string>;
+
+  /// The spawn point as `x y z`.
+  spawn: func(target: world-handle) -> result<string, string>;
+
+  /// The players in a world.
+  player-count: func(target: world-handle) -> result<u32, string>;
+
+  /// The world a player is in now.
+  world-of: func(player: player-handle) -> result<world-handle, string>;
+}
+
+/// Creates, unloads and moves. Needs the permission `host:worlds/manage`.
+///
+/// loam:contract host
+interface manage {
+  use host:types/handles@0.2.0.{player-handle, world-handle};
+
+  /// Creates a temporary void world. `spawn` is `x y z`, or empty for the
+  /// spawn point of the default world. The world starts at the next tick.
+  create: func(world-name: string, spawn: string) -> result<world-handle, string>;
+
+  /// Unloads a temporary world. Its players go to the default world.
+  unload: func(target: world-handle) -> result<_, string>;
+
+  /// Moves a player to a world. The client shows it after this tick.
+  move-player: func(player: player-handle, target: world-handle) -> result<_, string>;
+}

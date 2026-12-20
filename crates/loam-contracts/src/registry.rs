@@ -18,6 +18,10 @@ pub struct ContractInfo {
     pub version: &'static str,
     /// One provider (`true`) or all providers (`false`).
     pub exclusive: bool,
+    /// Each function with whether it is routable: a parameter is a host
+    /// handle that belongs to a world, so a call can go to the copy of that
+    /// world. The generator marks it from the WIT.
+    pub functions: &'static [(&'static str, bool)],
 }
 
 /// One registered provider.

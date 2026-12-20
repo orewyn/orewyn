@@ -10,7 +10,11 @@ use crate::tick::State;
 impl State {
     /// Defines the host components.
     pub(crate) fn define_host_components(&mut self) {
-        for (name, size) in [(PROFILE, PROFILE_SIZE), (CONNECTION, CONNECTION_SIZE)] {
+        for (name, size) in [
+            (PROFILE, PROFILE_SIZE),
+            (CONNECTION, CONNECTION_SIZE),
+            (crate::players::WORLD, 8),
+        ] {
             if let Err(e) = self.store.define(name, size) {
                 tracing::error!("cannot define {name}: {e}");
             }
@@ -31,9 +35,12 @@ impl State {
                 EdgeEvent::Joined {
                     profile,
                     connection,
+                    commands,
                 } => {
                     if let Some(old) = self.players.remove(&profile.uuid) {
                         // The edge ends the old connection first; this is a late leave.
+                        self.leave(old);
+                        self.clients.remove(&old);
                         self.handles.release(old);
                         self.store.despawn(old);
                     }
@@ -43,9 +50,13 @@ impl State {
                     let _ = self.store.set(entity, CONNECTION, &row);
                     let _ = self.handles.ensure(entity);
                     self.players.insert(profile.uuid, entity);
+                    self.clients.insert(entity, commands);
+                    self.enter_default(entity);
                 }
                 EdgeEvent::Left { uuid } => {
                     if let Some(entity) = self.players.remove(&uuid) {
+                        self.leave(entity);
+                        self.clients.remove(&entity);
                         self.handles.release(entity);
                         self.store.despawn(entity);
                     }

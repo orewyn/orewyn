@@ -1,0 +1,12 @@
+package host:players@0.3.0;
+
+/// Sends a system message. Needs the permission `host:players/message`.
+/// This is not chat: chat and commands come in 0.2.4.
+///
+/// loam:contract host
+interface message {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Sends a plain text system message to a player.
+  send: func(player: player-handle, text: string) -> result<_, string>;
+}

@@ -146,6 +146,12 @@ impl Store {
         self.layout
     }
 
+    /// Marks the layout as changed, for a change that queries see through
+    /// something other than the arrays: a player moved to another world.
+    pub fn touch_layout(&mut self) {
+        self.layout = self.layout.wrapping_add(1);
+    }
+
     /// Whether the entity exists.
     #[must_use]
     pub fn exists(&self, id: EntityId) -> bool {
