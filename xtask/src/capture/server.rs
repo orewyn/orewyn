@@ -17,6 +17,8 @@ const START_TIMEOUT: Duration = Duration::from_mins(5);
 const PROPERTIES: &str = "online-mode=false
 level-type=minecraft\\:flat
 spawn-protection=0
+white-list=false
+enforce-whitelist=false
 view-distance=4
 simulation-distance=4
 motd=Loam capture

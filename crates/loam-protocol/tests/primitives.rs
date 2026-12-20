@@ -3,7 +3,7 @@
 
 use loam_protocol::arbitrary as arb;
 use loam_protocol::{
-    BoundedString, Decode, DecodeErrorKind, Encode, Nbt, TextComponent, VarInt, VarLong,
+    BitSet, BoundedString, Decode, DecodeErrorKind, Encode, Nbt, TextComponent, VarInt, VarLong,
     decode_exact, encode_to_vec,
 };
 use proptest::prelude::*;
@@ -98,4 +98,14 @@ fn deeply_nested_nbt_fails() {
     bytes.extend_from_slice(&[0, 0, 0, 0, 0]);
     let err = decode_exact::<Nbt>(&bytes).unwrap_err();
     assert_eq!(err.kind(), &DecodeErrorKind::NbtTooDeep);
+}
+
+#[test]
+fn bitset_is_a_byte_array_as_vanilla_sends_it() {
+    // Vanilla's BitSet codec writes `BitSet.toByteArray()` with a VarInt
+    // length: bits 0 and 2 are one byte, 0x05.
+    let bytes = [0x01, 0x05];
+    let set: BitSet = decode_exact(&bytes).unwrap();
+    assert!(set.get(0) && !set.get(1) && set.get(2) && !set.get(8));
+    assert_eq!(encode_to_vec(&set), bytes);
 }

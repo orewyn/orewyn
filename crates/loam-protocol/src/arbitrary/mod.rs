@@ -100,7 +100,7 @@ pub fn position() -> impl Strategy<Value = Position> {
 
 /// A bit set of up to 4 longs.
 pub fn bitset() -> impl Strategy<Value = BitSet> {
-    vec(any::<u64>(), 0..=TEST_LEN).prop_filter_map("within bounds", |v| BitSet::from_longs(v).ok())
+    vec(any::<u8>(), 0..=TEST_LEN).prop_filter_map("within bounds", |v| BitSet::from_bytes(v).ok())
 }
 
 /// A fixed bit set.

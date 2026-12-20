@@ -5,60 +5,58 @@ use crate::error::DecodeResult;
 
 use super::BoundsError;
 
-/// A bit set sent as a VarInt-prefixed array of longs.
+/// A bit set sent as a VarInt-prefixed byte array, lowest bits first, as
+/// vanilla's `BitSet.toByteArray` gives it.
+///
+/// The type keeps the bytes as sent, so decoding and encoding give the
+/// same bytes even with trailing zero bytes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
-pub struct BitSet(Vec<u64>);
+pub struct BitSet(Vec<u8>);
 
 impl BitSet {
-    /// The most longs a bit set may have when decoded.
-    pub const MAX_LONGS: usize = 65_536;
+    /// The most bytes a bit set may have when decoded.
+    pub const MAX_BYTES: usize = 524_288;
 
-    /// Makes a bit set from its longs, lowest bits first.
+    /// Makes a bit set from its bytes, lowest bits first.
     ///
     /// # Errors
     ///
-    /// Fails if there are more than [`Self::MAX_LONGS`] longs.
-    pub fn from_longs(longs: Vec<u64>) -> Result<Self, BoundsError> {
-        if longs.len() > Self::MAX_LONGS {
+    /// Fails if there are more than [`Self::MAX_BYTES`] bytes.
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, BoundsError> {
+        if bytes.len() > Self::MAX_BYTES {
             return Err(BoundsError {
                 what: "bit set",
-                len: longs.len(),
-                max: Self::MAX_LONGS,
+                len: bytes.len(),
+                max: Self::MAX_BYTES,
             });
         }
-        Ok(Self(longs))
+        Ok(Self(bytes))
     }
 
-    /// The longs, lowest bits first.
+    /// The bytes, lowest bits first.
     #[must_use]
-    pub fn longs(&self) -> &[u64] {
+    pub fn bytes(&self) -> &[u8] {
         &self.0
     }
 
     /// Whether bit `i` is set.
     #[must_use]
     pub fn get(&self, i: usize) -> bool {
-        self.0.get(i / 64).is_some_and(|l| l >> (i % 64) & 1 == 1)
+        self.0.get(i / 8).is_some_and(|b| b >> (i % 8) & 1 == 1)
     }
 }
 
 impl Encode for BitSet {
     fn encode(&self, out: &mut Vec<u8>) {
         write_len(out, self.0.len());
-        for l in &self.0 {
-            l.encode(out);
-        }
+        out.extend_from_slice(&self.0);
     }
 }
 
 impl Decode for BitSet {
     fn decode(input: &mut &[u8]) -> DecodeResult<Self> {
-        let len = read_len(input, Self::MAX_LONGS, 8, "bit set")?;
-        let mut longs = Vec::with_capacity(len);
-        for _ in 0..len {
-            longs.push(u64::decode(input)?);
-        }
-        Ok(Self(longs))
+        let len = read_len(input, Self::MAX_BYTES, 1, "bit set")?;
+        Ok(Self(take(input, len)?.to_vec()))
     }
 }
 

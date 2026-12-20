@@ -48,7 +48,7 @@ fields = [
 | `string(N)` | VarInt byte length, UTF-8, at most N UTF-16 units |
 | `json(N)` | A `string(N)` that holds JSON |
 | `identifier`, `uuid`, `position`, `angle` | As vanilla |
-| `bitset`, `fixed_bitset(BITS)` | VarInt count of longs; or BITS/8 bytes |
+| `bitset`, `fixed_bitset(BITS)` | VarInt byte length, then the bytes, lowest bits first; or BITS/8 bytes |
 | `nbt`, `nbt_compound`, `optional_nbt` | Network NBT (nameless root); `optional_nbt` may be an end tag |
 | `text` | A text component as network NBT |
 | `bytes(N)`, `rest(N)` | VarInt-prefixed bytes; the rest of the packet |
