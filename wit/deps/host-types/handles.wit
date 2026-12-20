@@ -1,0 +1,11 @@
+package host:types@0.2.0;
+
+interface handles {
+  /// A player handle: an opaque token that the host issues and checks on
+  /// every call. A plugin cannot make one up, and one goes stale when the
+  /// player leaves.
+  record player-handle {
+    slot: u32,
+    generation: u32,
+  }
+}

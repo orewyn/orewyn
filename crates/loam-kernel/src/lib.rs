@@ -1,3 +1,34 @@
-//! The kernel: entity and component store, tick loop, event queue and contract registry.
+//! The kernel: the entity and component store, the 20 TPS tick loop, the
+//! queries that give plugins their data, and the plugin scheduler.
+//!
+//! The kernel knows no Java packet and no Wasmtime. The edge reaches it
+//! through the bounded channels of `loam-model`; plugins reach it through
+//! the [`PluginInstance`] trait
+//! ([ADR 0028](../../docs/adr/0029-tick-loop-and-channels.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+
+mod handles;
+mod kernel;
+mod plugin;
+mod presence;
+mod query;
+mod slot;
+mod status;
+mod store;
+mod tick;
+mod writes;
+
+pub mod players;
+
+pub use handles::SharedHandles;
+pub use kernel::{Kernel, KernelConfig, KernelParts, KernelStats};
+pub use loam_contracts::Registry;
+pub use plugin::{
+    ColumnInput, Command, PluginFault, PluginInstance, QueryInput, TickInput, TickOutput,
+    WriteColumn,
+};
+pub use query::{QueryState, matching_rows, pack_column};
+pub use slot::PluginSlot;
+pub use store::{ComponentArray, EntityId, Store, StoreError};
+pub use tick::PING;

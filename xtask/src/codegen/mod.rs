@@ -1,7 +1,7 @@
 //! `cargo xtask codegen [--check]`: generate the packet codecs from `schema/java/`.
 
 mod emit;
-mod files;
+pub(crate) mod files;
 mod schema;
 mod ty;
 mod verify;

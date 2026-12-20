@@ -1,0 +1,8 @@
+package host:log@0.2.0;
+
+/// loam:contract host
+interface log {
+  /// Writes a line to the instance log. Level: 0 trace, 1 debug, 2 info,
+  /// 3 warn, 4 error. Needs the permission `host:log/write`.
+  write: func(level: u8, message: string) -> result<_, string>;
+}

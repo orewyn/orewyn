@@ -1,0 +1,137 @@
+//! The contract registry: one `Arc<dyn Trait>` for each contract, with a
+//! native or a WebAssembly provider behind it.
+
+use std::any::Any;
+use std::collections::BTreeMap;
+use std::sync::{Arc, RwLock};
+
+use crate::dynamic::DynContract;
+use crate::error::RegistryError;
+use crate::value::HandleCheck;
+
+/// What the generator knows about a contract.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ContractInfo {
+    /// The ID, such as `test:greeter/api`.
+    pub id: &'static str,
+    /// The version of its WIT package.
+    pub version: &'static str,
+    /// One provider (`true`) or all providers (`false`).
+    pub exclusive: bool,
+}
+
+/// One registered provider.
+#[derive(Clone)]
+pub(crate) struct Provider {
+    pub plugin: String,
+    /// An `Arc<dyn Trait>`, boxed so it can be stored without its type.
+    pub typed: Arc<dyn Any + Send + Sync>,
+    pub dynamic: Arc<dyn DynContract>,
+}
+
+/// The registry. Callers look up a trait object and cannot tell a native
+/// provider from a WebAssembly one.
+pub struct Registry {
+    pub(crate) handles: Arc<dyn HandleCheck>,
+    providers: RwLock<BTreeMap<&'static str, Vec<Provider>>>,
+}
+
+impl std::fmt::Debug for Registry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let ids: Vec<&str> = self
+            .providers
+            .read()
+            .map(|p| p.keys().copied().collect())
+            .unwrap_or_default();
+        f.debug_struct("Registry")
+            .field("contracts", &ids)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Registry {
+    /// An empty registry that checks handles with `handles`.
+    #[must_use]
+    pub fn new(handles: Arc<dyn HandleCheck>) -> Self {
+        Self {
+            handles,
+            providers: RwLock::new(BTreeMap::new()),
+        }
+    }
+
+    /// The handle check that guards every call.
+    pub(crate) fn handles(&self) -> Arc<dyn HandleCheck> {
+        Arc::clone(&self.handles)
+    }
+
+    /// Adds a provider. For an exclusive contract a second provider is refused.
+    ///
+    /// # Errors
+    ///
+    /// Fails when an exclusive contract has a provider.
+    pub(crate) fn insert(
+        &self,
+        info: &ContractInfo,
+        plugin: &str,
+        typed: Arc<dyn Any + Send + Sync>,
+        dynamic: Arc<dyn DynContract>,
+    ) -> Result<(), RegistryError> {
+        let Ok(mut all) = self.providers.write() else {
+            return Err(RegistryError::Unknown(info.id.to_owned()));
+        };
+        let list = all.entry(info.id).or_default();
+        if let (true, Some(first)) = (info.exclusive, list.first()) {
+            return Err(RegistryError::Exclusive {
+                contract: info.id.to_owned(),
+                first: first.plugin.clone(),
+                second: plugin.to_owned(),
+            });
+        }
+        list.push(Provider {
+            plugin: plugin.to_owned(),
+            typed,
+            dynamic,
+        });
+        list.sort_by(|a, b| a.plugin.cmp(&b.plugin));
+        Ok(())
+    }
+
+    /// Removes every contract that `plugin` provides, such as when it is disabled.
+    pub fn remove_plugin(&self, plugin: &str) {
+        if let Ok(mut all) = self.providers.write() {
+            for list in all.values_mut() {
+                list.retain(|p| p.plugin != plugin);
+            }
+            all.retain(|_, l| !l.is_empty());
+        }
+    }
+
+    /// The typed providers of a contract, in plugin-ID order.
+    pub(crate) fn typed(&self, id: &str) -> Vec<Arc<dyn Any + Send + Sync>> {
+        self.providers
+            .read()
+            .ok()
+            .and_then(|all| {
+                all.get(id)
+                    .map(|l| l.iter().map(|p| p.typed.clone()).collect())
+            })
+            .unwrap_or_default()
+    }
+
+    /// The first provider of a contract as a dynamic call, for a WebAssembly caller.
+    #[must_use]
+    pub fn dynamic(&self, id: &str) -> Option<Arc<dyn DynContract>> {
+        self.providers
+            .read()
+            .ok()?
+            .get(id)?
+            .first()
+            .map(|p| p.dynamic.clone())
+    }
+
+    /// Whether any plugin provides the contract.
+    #[must_use]
+    pub fn provided(&self, id: &str) -> bool {
+        self.dynamic(id).is_some()
+    }
+}

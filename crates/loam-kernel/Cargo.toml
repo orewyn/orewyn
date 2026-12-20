@@ -9,6 +9,17 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+loam-contracts = { path = "../loam-contracts" }
+loam-model = { path = "../loam-model" }
+loam-plugin = { path = "../loam-plugin" }
+thiserror = "2.0.21"
+tracing = "0.1.45"
+uuid = "1.29.3"
+
+[dev-dependencies]
+loam-guest = { path = "../loam-guest" }
+proptest = "1.12.0"
+tokio = { version = "1.54.2", features = ["macros", "rt", "time"] }
 
 [lints]
 workspace = true

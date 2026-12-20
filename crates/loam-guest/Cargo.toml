@@ -8,7 +8,28 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
-[dependencies]
+[features]
+# One feature for each world in wit/. A plugin enables the feature of its world.
+extension = []
+logging-extension = []
+greeter-consumer = []
+greeter-provider = []
+# The allocator, the panic handler and cabi_realloc that a no_std plugin needs.
+runtime = ["dep:dlmalloc"]
 
-[lints]
-workspace = true
+[dependencies]
+dlmalloc = { version = "0.2.12", features = ["global"], optional = true }
+wit-bindgen = { version = "0.64.1", default-features = false, features = ["macros", "bitflags"] }
+
+# Generated bindings contain unsafe code, so this crate does not forbid it.
+[lints.rust]
+missing_docs = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"

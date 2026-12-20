@@ -1,0 +1,15 @@
+//! The untyped side of a contract: the call that a WebAssembly caller
+//! makes and a WebAssembly provider answers.
+
+use crate::error::ContractError;
+use crate::value::Value;
+
+/// A contract seen as named functions over [`Value`]s.
+pub trait DynContract: Send + Sync {
+    /// Calls `function` (a WIT function name such as `greet`) with `args`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call could not be made.
+    fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError>;
+}

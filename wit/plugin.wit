@@ -1,0 +1,100 @@
+package loam:plugin@0.2.0;
+
+/// The types that cross the plugin entry point, once for each tick.
+interface types {
+  use loam:status/ping@0.2.0.{ping-request, ping-decision};
+
+  /// One component of the rows of a query. `data` holds one row after
+  /// another. When `unchanged` is true, `data` is empty and the plugin
+  /// keeps the bytes of its last call.
+  record column {
+    component: string,
+    data: list<u8>,
+    unchanged: bool,
+  }
+
+  /// The rows of one static query. `handles` holds one host handle for each
+  /// row, eight bytes each (slot, then generation, little-endian); when
+  /// `handles-unchanged` is true it is empty and the plugin keeps its last list.
+  record query-result {
+    query: string,
+    rows: u32,
+    handles: list<u8>,
+    handles-unchanged: bool,
+    columns: list<column>,
+  }
+
+  /// New rows for one component of one query, one row for each row of the query.
+  record write-column {
+    query: string,
+    component: string,
+    data: list<u8>,
+  }
+
+  record log-line {
+    level: u8,
+    message: string,
+  }
+
+  record raise-event {
+    event: string,
+    payload: list<u8>,
+  }
+
+  /// The command buffer of a call.
+  variant command {
+    log(log-line),
+    raise(raise-event),
+  }
+
+  record tick-input {
+    tick: u64,
+    queries: list<query-result>,
+    pings: list<ping-request>,
+  }
+
+  /// `decisions` holds one decision for each ping of the input, in order.
+  record tick-output {
+    writes: list<write-column>,
+    commands: list<command>,
+    decisions: list<ping-decision>,
+  }
+
+  /// What the plugin's code uses. The host refuses the plugin when the
+  /// manifest does not declare all of it.
+  record requirements {
+    reads: list<string>,
+    contracts: list<string>,
+  }
+}
+
+/// The entry point of every plugin.
+interface entry {
+  use types.{requirements, tick-input, tick-output};
+
+  /// Called once for each plugin copy. `id` is the plugin ID, so one package
+  /// can supply many plugins.
+  init: func(id: string) -> result<requirements, string>;
+
+  /// Called at most once each tick.
+  tick: func(input: tick-input) -> result<tick-output, string>;
+}
+
+world extension {
+  export entry;
+}
+
+world logging-extension {
+  include extension;
+  import host:log/log@0.2.0;
+}
+
+world greeter-consumer {
+  include logging-extension;
+  import test:greeter/api@1.0.0;
+}
+
+world greeter-provider {
+  include logging-extension;
+  export test:greeter/api@1.0.0;
+}

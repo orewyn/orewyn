@@ -1,0 +1,56 @@
+//! Players are entities while they are connected.
+
+use loam_model::EdgeEvent;
+
+use crate::players::{
+    CONNECTION, CONNECTION_SIZE, PROFILE, PROFILE_SIZE, connection_row, profile_row,
+};
+use crate::tick::State;
+
+impl State {
+    /// Defines the host components.
+    pub(crate) fn define_host_components(&mut self) {
+        for (name, size) in [(PROFILE, PROFILE_SIZE), (CONNECTION, CONNECTION_SIZE)] {
+            if let Err(e) = self.store.define(name, size) {
+                tracing::error!("cannot define {name}: {e}");
+            }
+        }
+        for slot in &self.slots {
+            for (name, def) in &slot.manifest.components {
+                if let Err(e) = self.store.define(name, def.size as usize) {
+                    tracing::error!(plugin = %slot.manifest.id, "cannot define {name}: {e}");
+                }
+            }
+        }
+    }
+
+    /// Applies the joins and leaves that the edge queued since the last tick.
+    pub(crate) fn apply_presence(&mut self) {
+        for event in self.events.drain_presence() {
+            match event {
+                EdgeEvent::Joined {
+                    profile,
+                    connection,
+                } => {
+                    if let Some(old) = self.players.remove(&profile.uuid) {
+                        // The edge ends the old connection first; this is a late leave.
+                        self.handles.release(old);
+                        self.store.despawn(old);
+                    }
+                    let entity = self.store.spawn();
+                    let _ = self.store.set(entity, PROFILE, &profile_row(&profile));
+                    let row = connection_row(&connection, self.tick);
+                    let _ = self.store.set(entity, CONNECTION, &row);
+                    let _ = self.handles.ensure(entity);
+                    self.players.insert(profile.uuid, entity);
+                }
+                EdgeEvent::Left { uuid } => {
+                    if let Some(entity) = self.players.remove(&uuid) {
+                        self.handles.release(entity);
+                        self.store.despawn(entity);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,14 @@
+package test:greeter@1.0.0;
+
+/// A contract for the tests of the plugin host.
+///
+/// loam:contract exclusive
+interface api {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Greets a player.
+  greet: func(who: player-handle, greeting: string) -> result<string, string>;
+
+  /// Counts calls. For benchmarks and for tests of calls.
+  count: func() -> result<u32, string>;
+}

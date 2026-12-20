@@ -1,0 +1,154 @@
+//! The entity and component store.
+//!
+//! An entity is a stable 64-bit ID. A component type is one dense array of
+//! fixed-size rows, sorted by entity ID, so every iteration is in stable ID
+//! order and never touches a hash map.
+
+mod array;
+
+use std::collections::BTreeMap;
+
+pub use array::ComponentArray;
+
+/// A stable 64-bit entity ID.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct EntityId(pub u64);
+
+/// Why a store call failed.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum StoreError {
+    /// The component type is not defined.
+    #[error("unknown component {0}")]
+    UnknownComponent(String),
+    /// The row has the wrong size.
+    #[error("component {component} rows are {expected} bytes, not {got}")]
+    WrongSize {
+        /// The component.
+        component: String,
+        /// The size of a row.
+        expected: usize,
+        /// The size given.
+        got: usize,
+    },
+    /// The entity does not exist.
+    #[error("no entity {0:?}")]
+    NoEntity(EntityId),
+}
+
+/// The store.
+#[derive(Debug, Default)]
+pub struct Store {
+    next: u64,
+    live: Vec<EntityId>,
+    arrays: BTreeMap<String, ComponentArray>,
+    layout: u64,
+}
+
+impl Store {
+    /// An empty store.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Defines a component type with `size` bytes in each row. Defining it
+    /// again with the same size changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the type exists with another size.
+    pub fn define(&mut self, name: &str, size: usize) -> Result<(), StoreError> {
+        match self.arrays.get(name) {
+            Some(a) if a.size() != size => Err(StoreError::WrongSize {
+                component: name.to_owned(),
+                expected: a.size(),
+                got: size,
+            }),
+            Some(_) => Ok(()),
+            None => {
+                self.arrays
+                    .insert(name.to_owned(), ComponentArray::new(size));
+                Ok(())
+            }
+        }
+    }
+
+    /// A new entity with the next ID.
+    pub fn spawn(&mut self) -> EntityId {
+        self.next = self.next.saturating_add(1);
+        let id = EntityId(self.next);
+        self.live.push(id);
+        self.layout = self.layout.wrapping_add(1);
+        id
+    }
+
+    /// Removes an entity and all its components. Returns whether it existed.
+    pub fn despawn(&mut self, id: EntityId) -> bool {
+        let Ok(at) = self.live.binary_search(&id) else {
+            return false;
+        };
+        self.live.remove(at);
+        for a in self.arrays.values_mut() {
+            a.remove(id);
+        }
+        self.layout = self.layout.wrapping_add(1);
+        true
+    }
+
+    /// Sets a component of an entity, adding it if the entity has none.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the entity or the type does not exist or the row has the wrong size.
+    pub fn set(&mut self, id: EntityId, component: &str, row: &[u8]) -> Result<(), StoreError> {
+        if self.live.binary_search(&id).is_err() {
+            return Err(StoreError::NoEntity(id));
+        }
+        let array = self
+            .arrays
+            .get_mut(component)
+            .ok_or_else(|| StoreError::UnknownComponent(component.to_owned()))?;
+        if row.len() != array.size() {
+            return Err(StoreError::WrongSize {
+                component: component.to_owned(),
+                expected: array.size(),
+                got: row.len(),
+            });
+        }
+        if array.set(id, row) {
+            self.layout = self.layout.wrapping_add(1);
+        }
+        Ok(())
+    }
+
+    /// The component of an entity.
+    #[must_use]
+    pub fn get(&self, id: EntityId, component: &str) -> Option<&[u8]> {
+        self.arrays.get(component)?.get(id)
+    }
+
+    /// The array of a component type.
+    #[must_use]
+    pub fn array(&self, component: &str) -> Option<&ComponentArray> {
+        self.arrays.get(component)
+    }
+
+    /// Every live entity, in ID order.
+    #[must_use]
+    pub fn entities(&self) -> &[EntityId] {
+        &self.live
+    }
+
+    /// Changes whenever an entity appears or goes, or a component appears or goes.
+    #[must_use]
+    pub const fn layout_version(&self) -> u64 {
+        self.layout
+    }
+
+    /// Whether the entity exists.
+    #[must_use]
+    pub fn exists(&self, id: EntityId) -> bool {
+        self.live.binary_search(&id).is_ok()
+    }
+}
