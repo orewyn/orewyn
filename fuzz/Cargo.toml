@@ -13,9 +13,11 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 loam-config = { path = "../crates/loam-config" }
 loam-contracts = { path = "../crates/loam-contracts" }
+loam-model = { path = "../crates/loam-model" }
 loam-kernel = { path = "../crates/loam-kernel" }
 loam-plugin = { path = "../crates/loam-plugin" }
 loam-protocol = { path = "../crates/loam-protocol" }
+uuid = "1"
 
 # Not part of the main workspace: it builds on nightly with cargo-fuzz.
 [workspace]
@@ -121,6 +123,27 @@ bench = false
 [[bin]]
 name = "bus_payload"
 path = "fuzz_targets/bus_payload.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sidecar"
+path = "fuzz_targets/sidecar.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "manifest_events"
+path = "fuzz_targets/manifest_events.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decision_lists"
+path = "fuzz_targets/decision_lists.rs"
 test = false
 doc = false
 bench = false

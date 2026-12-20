@@ -52,11 +52,25 @@ impl Default for KernelConfig {
 #[derive(Debug, Default)]
 pub struct KernelStats {
     ticks: AtomicU64,
+    busy_ns: AtomicU64,
     disabled: Mutex<Vec<(String, String)>>,
     inspector: Mutex<Option<Arc<Inspector>>>,
 }
 
 impl KernelStats {
+    pub(crate) fn add_busy(&self, took: Duration) {
+        self.busy_ns.fetch_add(
+            u64::try_from(took.as_nanos()).unwrap_or(u64::MAX),
+            Ordering::Relaxed,
+        );
+    }
+
+    /// Time the kernel thread has spent running ticks, for benchmarks.
+    #[must_use]
+    pub fn busy(&self) -> Duration {
+        Duration::from_nanos(self.busy_ns.load(Ordering::Relaxed))
+    }
+
     pub(crate) fn set_tick(&self, tick: u64) {
         self.ticks.store(tick, Ordering::Relaxed);
     }
@@ -216,6 +230,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
         let started = Instant::now();
         state.run_tick();
         let took = started.elapsed();
+        state.stats.add_busy(took);
         if took > interval {
             tracing::warn!(?took, "a tick took longer than {interval:?}");
         }

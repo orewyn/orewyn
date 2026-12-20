@@ -115,7 +115,7 @@ pub fn start_full(
     traps_before_disable: u32,
     events_settings: EventSettings,
 ) -> Running {
-    let (link, events) = edge_channel(64, 64, Duration::from_secs(5));
+    let (link, events) = edge_channel(4096, 64, Duration::from_secs(5));
     let handles = SharedHandles::new();
     let check: Arc<dyn HandleCheck> = Arc::new(handles.clone());
     let registry = Arc::new(Registry::new(check));
@@ -145,7 +145,7 @@ pub fn start_full(
         handles: handles.clone(),
         config: KernelConfig {
             tick: Duration::from_millis(5),
-            status_batch: 16,
+            status_batch: 256,
             traps_before_disable,
             max_copies: 256,
             max_players: 20,

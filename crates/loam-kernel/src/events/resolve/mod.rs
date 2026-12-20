@@ -4,7 +4,7 @@ mod describe;
 mod lists;
 mod value;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use loam_plugin::{DecisionKind, EventDef, FieldDef, MergeRule};
 
@@ -136,17 +136,21 @@ fn finish(
 ) {
     out.cancelled |= r.cancelled;
     out.notes.extend(r.note);
-    let mut used = vec![false; live.len()];
+    // Each ranked record belongs to the first unclaimed decision with the same origin and value.
+    let mut unclaimed: BTreeMap<(&Origin, String), VecDeque<usize>> = BTreeMap::new();
+    for (i, d) in live {
+        unclaimed
+            .entry((&d.origin, describe(&d.decision.op)))
+            .or_default()
+            .push_back(*i);
+    }
     let mut winners = Vec::new();
     for rec in &r.ranked {
-        let hit = live.iter().enumerate().find(|(k, (_, d))| {
-            !used[*k] && d.origin == rec.origin && describe(&d.decision.op) == rec.value
-        });
-        if let Some((k, (i, _))) = hit {
-            used[k] = true;
-            if matches!(rec.outcome, Outcome::Won | Outcome::Agreed) {
-                winners.push(*i);
-            }
+        let hit = unclaimed
+            .get_mut(&(&rec.origin, rec.value.clone()))
+            .and_then(VecDeque::pop_front);
+        if let (Some(i), true) = (hit, matches!(rec.outcome, Outcome::Won | Outcome::Agreed)) {
+            winners.push(i);
         }
     }
     out.records.extend(r.ranked);

@@ -27,5 +27,12 @@ harness = false
 name = "worlds"
 harness = false
 
+[[bench]]
+name = "events"
+harness = false
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["rt", "time"] }
+
 [lints]
 workspace = true

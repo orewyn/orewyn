@@ -1446,6 +1446,7 @@ dependencies = [
  "loam-model",
  "loam-plugin",
  "thiserror",
+ "tokio",
  "tracing",
  "uuid",
  "wasmtime",
