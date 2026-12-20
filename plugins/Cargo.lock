@@ -95,6 +95,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
+name = "loam-example-lobby"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
 name = "loam-example-status"
 version = "0.0.2"
 dependencies = [
@@ -125,6 +132,34 @@ dependencies = [
 
 [[package]]
 name = "loam-test-greeter-provider"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-unroutable"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-world-api-caller"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-world-api-provider"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-worlds"
 version = "0.0.2"
 dependencies = [
  "loam-guest",

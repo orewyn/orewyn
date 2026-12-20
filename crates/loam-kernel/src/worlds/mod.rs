@@ -173,4 +173,5 @@ impl Worlds {
 }
 
 mod kernel_side;
+pub(crate) use kernel_side::sort_bus;
 mod requests;

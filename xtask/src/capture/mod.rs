@@ -45,7 +45,11 @@ pub fn run(args: &[String]) -> Result<()> {
     let out = out_dir.join("vanilla-server.bin");
 
     let mut server = server::Vanilla::start(&java, &jar, &root.join(".cache"), &version, PORT)?;
-    let status = Command::new(env!("CARGO"))
+    // With `--dimension-change` the server console moves the player to the End
+    // half way through the recording, so the capture holds a vanilla dimension change.
+    let change = args.iter().any(|a| a == "--dimension-change");
+    let seconds = if change { "14" } else { seconds };
+    let child = Command::new(env!("CARGO"))
         .current_dir(&root)
         .args([
             "run",
@@ -59,10 +63,20 @@ pub fn run(args: &[String]) -> Result<()> {
         .arg(format!("127.0.0.1:{PORT}"))
         .arg(&out)
         .arg(seconds)
-        .status()
+        .spawn()
         .context("could not run the capture client");
+    let status = child.and_then(|mut c| {
+        if change {
+            std::thread::sleep(std::time::Duration::from_secs(8));
+            server.command("execute in minecraft:the_end run tp Capture 0 100 0")?;
+        }
+        c.wait().context("the capture client did not finish")
+    });
     server.stop()?;
     ensure!(status?.success(), "the capture client failed");
+    if change {
+        eprintln!("the capture holds a dimension change: see `dump_capture`");
+    }
     eprintln!("wrote {}", out.display());
     Ok(())
 }

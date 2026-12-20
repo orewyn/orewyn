@@ -7,3 +7,5 @@ Public API: `Host::start`, `Host::report` (`LoadReport`), `Host::stats`, `Host::
 Notes: a provider call uses `try_lock` and gives `busy` when the plugin is in a call; the trap counter is outside the lock. Only this crate uses Wasmtime ([ADR 0025](../../docs/adr/0025-wasmtime-version.md)). Benchmark: `cargo bench -p loam-host` after `cargo xtask plugins`.
 
 Must not depend on: `loam-protocol`, `loam-edge`.
+
+Since 0.0.3: the placement of each plugin (`scope`, `worlds`) with its refusals, the copies of world-scope plugins, the router for calls to them, and the host contracts for worlds, player messages and the bus (`host_api`). `Host::start` takes the persistent worlds.

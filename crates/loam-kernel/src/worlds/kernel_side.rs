@@ -77,3 +77,48 @@ impl Worlds {
             .unwrap_or_default()
     }
 }
+
+/// Puts bus messages in delivery order: by plugin, destination world, source
+/// world, then the sender's sequence number. The order does not depend on
+/// the order in which the copies ran.
+pub(crate) fn sort_bus(bus: &mut [Sent]) {
+    bus.sort_by(|a, b| (&a.plugin, &a.to, &a.from, a.seq).cmp(&(&b.plugin, &b.to, &b.from, b.seq)));
+}
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::{Sent, sort_bus};
+
+    fn sent(from: &str, seq: u64) -> Sent {
+        Sent {
+            plugin: "a:p".to_owned(),
+            from: from.to_owned(),
+            to: "x:dest".to_owned(),
+            seq,
+            payload: Vec::new(),
+        }
+    }
+
+    proptest! {
+        /// Whatever order the sends were made in, delivery is by source world, then sequence.
+        #[test]
+        fn delivery_is_sorted_by_source_world_then_sequence(
+            sends in proptest::collection::vec(("[a-c]:[a-c]", 1u64..50), 0..40),
+            seed in any::<u64>(),
+        ) {
+            let mut unique: Vec<(String, u64)> = sends;
+            unique.sort();
+            unique.dedup();
+            let canonical: Vec<Sent> = unique.iter().map(|(f, s)| sent(f, *s)).collect();
+            // A deterministic shuffle: sort by a hash of the seed and the position.
+            let mut shuffled = canonical.clone();
+            shuffled.sort_by_key(|m| {
+                m.seq.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ seed ^ u64::from(m.from.as_bytes()[0])
+            });
+            sort_bus(&mut shuffled);
+            prop_assert_eq!(shuffled, canonical);
+        }
+    }
+}

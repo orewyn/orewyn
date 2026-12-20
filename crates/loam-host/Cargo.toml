@@ -23,5 +23,9 @@ wasmtime = { version = "=51.0.2", default-features = false, features = ["runtime
 name = "calls"
 harness = false
 
+[[bench]]
+name = "worlds"
+harness = false
+
 [lints]
 workspace = true

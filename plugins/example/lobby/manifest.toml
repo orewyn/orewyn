@@ -1,0 +1,27 @@
+# The lobby: greets each player with the world and the number of players in it.
+# It is world-safe: one copy for each world where the admin enables it.
+id = "example:lobby"
+version = "0.0.3"
+kind = "extension"
+roles = ["game"]
+
+[scaling]
+safe = ["world"]
+
+[permissions]
+request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+
+[events."loam:world/player-entered"]
+---
+# The match maker: two players who join go to a temporary world, and the
+# world unloads when both have left. It runs at instance scope.
+id = "example:matches"
+version = "0.0.3"
+kind = "extension"
+roles = ["game"]
+
+[permissions]
+request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+
+[events."loam:world/player-entered"]
+[events."loam:world/player-left"]

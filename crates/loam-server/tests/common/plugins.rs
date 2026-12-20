@@ -27,12 +27,20 @@ pub struct Dir {
     /// Permissions that are requested and that the config does not approve.
     pub withheld: Vec<(String, String)>,
     requested: Vec<(String, Vec<String>)>,
+    /// Extra lines for the table of a plugin: `scope`, `worlds`.
+    pub extra: Vec<(String, String)>,
 }
 
 impl Dir {
     /// Turns a plugin off or on in the config.
     pub fn toggle(mut self, id: &str, on: bool) -> Self {
         self.toggles.push((id.to_owned(), on));
+        self
+    }
+
+    /// Adds lines to the config table of a plugin, such as `scope = "world"`.
+    pub fn set(mut self, id: &str, lines: &str) -> Self {
+        self.extra.push((id.to_owned(), format!("{lines}\n")));
         self
     }
 
@@ -56,8 +64,14 @@ impl Dir {
                 .rev()
                 .find(|(t, _)| t == id)
                 .map_or(String::new(), |(_, on)| format!("enabled = {on}\n"));
+            let extra: String = self
+                .extra
+                .iter()
+                .filter(|(i, _)| i == id)
+                .map(|(_, l)| l.clone())
+                .collect();
             out += &format!(
-                "[plugins.{id:?}]\n{enabled}permissions = {{ approved = [{}] }}\n",
+                "[plugins.{id:?}]\n{enabled}{extra}permissions = {{ approved = [{}] }}\n",
                 approved.join(", ")
             );
         }
@@ -105,6 +119,7 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
         toggles: Vec::new(),
         withheld: Vec::new(),
         requested,
+        extra: Vec::new(),
     }
 }
 
@@ -170,11 +185,16 @@ pub async fn try_start(
 
 /// A directory with the example package that `cargo xtask plugins` builds.
 pub fn example() -> Dir {
+    example_of("loam_example_status")
+}
+
+/// A directory with one built example package, such as `loam_example_lobby`.
+pub fn example_of(name: &str) -> Dir {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("loam-example-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let from = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/loam_example_status.wasm");
+        .join(format!("../../plugins/target/packages/{name}.wasm"));
     let bytes = std::fs::read(&from)
         .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", from.display()));
     let requested = loam_plugin::manifests_from_wasm(&bytes)
@@ -193,5 +213,31 @@ pub fn example() -> Dir {
         toggles: Vec::new(),
         withheld: Vec::new(),
         requested,
+        extra: Vec::new(),
     }
+}
+
+/// Every permission that the world test plugins may use.
+pub const WORLD_PERMS: &[&str] = &[
+    "host:log/write",
+    "host:players/read",
+    "host:worlds/read",
+    "host:worlds/manage",
+    "host:players/message",
+    "host:bus/send",
+];
+
+/// A manifest for a plugin of the world tests: it asks for every permission
+/// that the component might link, subscribes to the two world events, and
+/// declares `safe` scopes. `kind` is `extension` or `foundation`.
+pub fn world(id: &str, kind: &str, safe: &[&str], extra: &str) -> String {
+    let perms: Vec<String> = WORLD_PERMS.iter().map(|p| format!("\"{p}\"")).collect();
+    let safe: Vec<String> = safe.iter().map(|s| format!("\"{s}\"")).collect();
+    format!(
+        "id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"{kind}\"\n\
+         [scaling]\nsafe = [{}]\n[permissions]\nrequest = [{}]\n\
+         [events.\"loam:world/player-entered\"]\n[events.\"loam:world/player-left\"]\n{extra}\n",
+        safe.join(", "),
+        perms.join(", ")
+    )
 }

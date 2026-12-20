@@ -5,3 +5,5 @@ Purpose: neutral types that the edge and the kernel share, so the edge never han
 Public API: `Text`, `StatusView`, `StatusRequest`, `StatusDecision`, `PlayerProfile`, `ConnectionInfo`, `check_png_64x64`, `edge_channel`, `EdgeLink`, `EdgeEvents`.
 
 Must not depend on: `loam-protocol`, Wasmtime.
+
+Since 0.0.3: `WorldInfo`, `WorldSet` and `PlayerCommand` (respawn and system message), and the per-player command channel that `EdgeLink::joined` returns.

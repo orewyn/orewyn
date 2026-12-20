@@ -11,6 +11,9 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+loam-config = { path = "../crates/loam-config" }
+loam-contracts = { path = "../crates/loam-contracts" }
+loam-kernel = { path = "../crates/loam-kernel" }
 loam-plugin = { path = "../crates/loam-plugin" }
 loam-protocol = { path = "../crates/loam-protocol" }
 
@@ -97,6 +100,27 @@ bench = false
 [[bin]]
 name = "manifest_package"
 path = "fuzz_targets/manifest_package.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "config_worlds"
+path = "fuzz_targets/config_worlds.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "scope_settings"
+path = "fuzz_targets/scope_settings.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bus_payload"
+path = "fuzz_targets/bus_payload.rs"
 test = false
 doc = false
 bench = false

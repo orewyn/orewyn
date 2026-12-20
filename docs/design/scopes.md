@@ -1,5 +1,7 @@
 # Scopes and parallelism
 
+Status: instance and world scope exist since 0.0.3 ([plugins](plugins.md)). Region scope, parallel ticks and the merge and split hooks come in 0.0.6. World copies run one after another on the tick thread, in plugin-ID order and then world-ID order. Each world is a partition of the store, so 0.0.6 can split a world into regions without a change to the plugin API ([ADR 0034](../adr/0034-worlds-as-store-partitions.md)).
+
 Each plugin runs once per instance by default. A plugin can declare that it is world-safe or region-safe. The admin can then split it into more copies.
 
 | Scope | Copies | Requirement | Typical use |

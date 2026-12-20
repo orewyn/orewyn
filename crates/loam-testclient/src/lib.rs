@@ -13,6 +13,7 @@ mod login;
 mod play;
 mod status;
 mod stub;
+mod world;
 
 pub use capture::{Captured, read_capture, write_capture};
 pub use client::TestClient;
@@ -21,6 +22,7 @@ pub use error::ClientError;
 pub use login::LoginOutcome;
 pub use play::{Joined, KeptAlive};
 pub use stub::StubSessionService;
+pub use world::Seen;
 
 /// The protocol crate, so tests can name packets and types without
 /// depending on it directly.

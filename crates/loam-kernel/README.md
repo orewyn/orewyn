@@ -7,3 +7,5 @@ Public API: `Store`, `Kernel`, `KernelParts`, `KernelConfig`, `KernelStats`, `Pl
 Notes: the kernel thread is the only writer of the store and of the handle table. Benchmark: `cargo bench -p loam-kernel` (column packing at 1, 100 and 10,000 rows).
 
 Must not depend on: `loam-protocol`, `loam-edge`, Wasmtime.
+
+Since 0.0.3: worlds. Each world is a partition of the store (a membership list), with `Worlds` as the directory and request queue that plugins reach, world-scope plugins (`WorldPlugin`, `CopyFactory`) that get a copy in each world where they are enabled, world events, query routing by world, and the message bus ([ADR 0034](../../docs/adr/0034-worlds-as-store-partitions.md), [ADR 0038](../../docs/adr/0038-the-message-bus-order.md)). New API: `Worlds`, `WorldLimits`, `WorldPlugin`, `CopyFactory`, `ScopeContext`, `WorldEvent`, `BusMessage`.

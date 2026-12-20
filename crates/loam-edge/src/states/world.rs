@@ -91,11 +91,7 @@ async fn load_start(io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
     .await
 }
 
-async fn place(
-    io: &mut Io<marker::Play>,
-    world: &WorldInfo,
-    teleports: &mut i32,
-) -> Result<(), EdgeError> {
+async fn default_spawn(io: &mut Io<marker::Play>, world: &WorldInfo) -> Result<(), EdgeError> {
     io.send(&SetDefaultSpawnPosition {
         respawn: RespawnData {
             pos: GlobalPos {
@@ -112,7 +108,14 @@ async fn place(
             pitch: 0.0,
         },
     })
-    .await?;
+    .await
+}
+
+async fn position(
+    io: &mut Io<marker::Play>,
+    world: &WorldInfo,
+    teleports: &mut i32,
+) -> Result<(), EdgeError> {
     *teleports += 1;
     let (x, y, z) = world.spawn;
     io.send(&PlayerPosition {
@@ -140,7 +143,8 @@ pub(crate) async fn arrive(
     teleports: &mut i32,
 ) -> Result<(), EdgeError> {
     load_start(io).await?;
-    place(io, world, teleports).await
+    default_spawn(io, world).await?;
+    position(io, world, teleports).await
 }
 
 /// A world change: `respawn` with the new dimension name, the spawn point,
@@ -156,7 +160,10 @@ pub(crate) async fn respawn(
         data_to_keep: 0,
     })
     .await?;
-    place(io, world, teleports).await?;
+    // The order of a vanilla dimension change (ADR 0035): respawn, the player's
+    // position, the spawn point, then level chunks load start.
+    position(io, world, teleports).await?;
+    default_spawn(io, world).await?;
     load_start(io).await
 }
 

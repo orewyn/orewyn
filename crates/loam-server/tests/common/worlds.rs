@@ -1,0 +1,49 @@
+//! Setup for the tests of worlds and world copies.
+
+#![allow(
+    dead_code,
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "test setup fails loudly; each test file uses some helpers"
+)]
+
+use std::time::Duration;
+
+use loam_server::Instance;
+use loam_testclient::{Joined, LoginOutcome, Seen, TestClient};
+
+/// Two persistent worlds; players join the lobby.
+pub const TWO_WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
+    [worlds]\ndefault = \"loam:lobby\"\n\
+    [worlds.\"loam:lobby\"]\nspawn = [0.5, 64.0, 0.5]\n\
+    [worlds.\"loam:arena\"]\nspawn = [0.5, 100.0, 0.5]\n";
+
+pub const WORLD_SCOPE: &str = "scope = \"world\"\nworlds = [\"loam:lobby\", \"loam:arena\"]";
+pub const BOTH_WORLDS: &str = "worlds = [\"loam:lobby\", \"loam:arena\"]";
+
+/// Logs in a player, finishes configuration and joins.
+pub async fn join(instance: &Instance, name: &str) -> (TestClient, Joined) {
+    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
+    let outcome = client.login(name, |_, _| {}).await.unwrap();
+    assert!(matches!(outcome, LoginOutcome::Finished(_)));
+    client.configure(None).await.unwrap();
+    let joined = client.join().await.unwrap();
+    (client, joined)
+}
+
+/// What the client sees in the next `ms` milliseconds.
+pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
+    client.seen_for(Duration::from_millis(ms)).await.unwrap()
+}
+
+pub fn message(text: &str) -> Seen {
+    Seen::Message(text.to_owned())
+}
+
+pub fn respawn(dimension: &str, position: (f64, f64, f64)) -> Seen {
+    Seen::Respawn {
+        dimension: dimension.to_owned(),
+        position,
+        chunks_load_start: true,
+    }
+}

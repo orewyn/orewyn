@@ -75,4 +75,47 @@ The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packa
 
 ## Write a plugin
 
-0.0.2 has no SDK. A plugin is a Rust `no_std` crate that uses `loam-guest` for its bindings, as `plugins/test/*` do, with a `manifest.toml` that `cargo xtask plugins` adds to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each build supports one world, chosen by a feature of `loam-guest`. The entry point is `init(id)` and `tick(input)`, in `wit/plugin.wit`.
+0.0.2 and 0.0.3 have no SDK. A plugin is a Rust `no_std` crate that uses `loam-guest` for its bindings, as `plugins/test/*` do, with a `manifest.toml` that `cargo xtask plugins` adds to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each build supports one world, chosen by a feature of `loam-guest`. The entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`. `plugins/test/worlds` and `plugins/example/lobby` are examples for world scope.
+
+## Scope and worlds
+
+A plugin runs at instance scope by default: one copy. A plugin that declares itself world-safe can run at world scope: one copy in each world where it is enabled.
+
+```toml
+# the manifest
+[scaling]
+safe = ["world"]
+```
+
+```toml
+# the config
+[plugins."acme:bedwars"]
+scope = "world"                              # instance (default) or world
+worlds = ["loam:arena", "acme:match-*"]     # an entry can end with *
+```
+
+- A plugin at world scope is world-safe: it keeps no state that depends on other worlds. Each copy sees only the events, the query rows and the contract calls of its world. Copies talk through `host:bus/send`.
+- `worlds` applies at every scope. An instance-scope plugin with `worlds` gets the events and rows of the listed worlds only. A foundation with no `worlds` runs in all worlds. An extension with none runs in the default world only, and the log says so once.
+- A child ID inherits `scope` and `worlds` from its parent. A setting on the child wins.
+- Scope is fixed at start. Changing it needs a restart until hot reload (0.0.7).
+
+### Read a scope refusal
+
+The instance does not start, and the message names the plugin, when:
+
+- `scope` is not one the manifest declares: `acme:bedwars is set to scope = "world", but its manifest declares only: instance`;
+- `scope = "region"`: region scope comes in milestone 0.0.6;
+- a world-scope plugin subscribes to `loam:status/ping`, which has no world;
+- a world-scope plugin provides a contract with a function that has no handle, so a call cannot find its copy (the message names the function);
+- a `worlds` entry without `*` names no persistent world.
+
+### Host contracts for worlds
+
+| Contract | Permission | What it does |
+|---|---|---|
+| `host:worlds/read` | `host:worlds/read` | `all`, `lookup`, `id`, `kind`, `spawn`, `player-count`, `world-of` |
+| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world, `unload` it, `move-player` |
+| `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
+| `host:bus/send` | `host:bus/send` | `send` bytes to the copy of the same plugin in another world |
+
+Limits, under `[plugin-limits]`: `max-copies` (256), `bus-payload-bytes` (65536) and `bus-messages-per-tick` (1024).

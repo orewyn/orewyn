@@ -53,7 +53,7 @@ pub fn check(
     let mut out = Vec::new();
     for w in writes {
         if let Some(why) = refusal(manifest, store, rows, &w) {
-            tracing::warn!(plugin = %manifest.id, world = world.unwrap_or(""), "write refused: {why}");
+            tracing::warn!(plugin = %manifest.id, world = %world.unwrap_or(""), "write refused: {why}");
             continue;
         }
         out.push(Checked {

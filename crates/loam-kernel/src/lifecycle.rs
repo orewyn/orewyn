@@ -182,9 +182,7 @@ impl State {
                 }
             }
         }
-        bus.sort_by(|a, b| {
-            (&a.plugin, &a.to, &a.from, a.seq).cmp(&(&b.plugin, &b.to, &b.from, b.seq))
-        });
+        crate::worlds::sort_bus(&mut bus);
         for m in bus {
             let live = self.slots.iter().any(|s| {
                 s.on && s.id().as_str() == m.plugin && s.world.as_deref() == Some(m.to.as_str())

@@ -158,7 +158,7 @@ impl TestClient {
     }
 
     /// The next play packet.
-    async fn recv_play(&mut self) -> Result<Clientbound, ClientError> {
+    pub(crate) async fn recv_play(&mut self) -> Result<Clientbound, ClientError> {
         self.recv_packet("a play packet", Clientbound::decode).await
     }
 }

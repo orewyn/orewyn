@@ -21,3 +21,4 @@ pub async fn start(toml: &str) -> Instance {
 pub mod logs;
 pub mod natives;
 pub mod plugins;
+pub mod worlds;

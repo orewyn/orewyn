@@ -1,0 +1,52 @@
+//! Provides `test:world-api/api` at world scope: each copy answers with its own world.
+#![no_std]
+extern crate alloc;
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use loam_guest::state::Single;
+use loam_guest::world_api_provider::exports::loam::plugin::entry::{
+    Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
+};
+use loam_guest::world_api_provider::exports::test::world_api::api::{
+    Guest as Api, PlayerHandle, WorldHandle,
+};
+
+static WORLD: Single<String> = Single::new();
+
+struct Provider;
+
+impl Entry for Provider {
+    fn init(_id: String) -> Result<Requirements, String> {
+        Ok(Requirements {
+            reads: Vec::new(),
+            contracts: Vec::new(),
+        })
+    }
+
+    fn start(context: ScopeContext) -> Result<(), String> {
+        WORLD.with(String::new, |w| *w = context.world_name);
+        Ok(())
+    }
+
+    fn tick(_input: TickInput) -> Result<TickOutput, String> {
+        Ok(TickOutput {
+            writes: Vec::new(),
+            commands: Vec::new(),
+            decisions: Vec::new(),
+        })
+    }
+}
+
+impl Api for Provider {
+    fn where_is(_who: PlayerHandle) -> Result<String, String> {
+        Ok(WORLD.with(String::new, |w| w.clone()))
+    }
+
+    fn answer_for(_target: WorldHandle) -> Result<String, String> {
+        Ok(WORLD.with(String::new, |w| w.clone()))
+    }
+}
+
+loam_guest::world_api_provider::export!(Provider with_types_in loam_guest::world_api_provider);

@@ -12,7 +12,19 @@ Milestone 0.0.2 builds the plugin host at instance scope. It works for one event
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native foundations use the same manifest and registry through the `NativeFoundation` trait in `loam-host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
-- Not yet: hot reload, world and region scope (`scaling.safe` accepts only `instance`), the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
+- Not yet: hot reload, region scope, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
+
+## What exists in 0.0.3
+
+Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md), and [plugins](../guides/plugins.md) for the settings.
+
+- The `scope` setting. `scope = "world"` in a plugin's config table runs one copy of the plugin in each world where it is enabled. The manifest must declare it in `scaling.safe`; region-safe includes world-safe. `scope = "region"` is refused until 0.0.6. A scope that is not allowed stops the start, with a message that names the plugin and the reason.
+- The `worlds` setting. A list of world IDs, where an entry can end with `*`. It applies at every scope. A foundation with no list runs in all worlds, an extension with none in the default world only ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)). A child ID inherits `scope` and `worlds` from its parent, and its own setting wins.
+- Each copy gets its scope context at `start`, its own memory, deadlines and trap recovery, the events of its world, and the query rows of its world ([ADR 0034](../adr/0034-worlds-as-store-partitions.md), [ADR 0041](../adr/0041-world-plugin-abi.md)). Copies run one after another, in plugin-ID order and then world-ID order.
+- A call to a world-scope provider goes to the copy of the world of the call's first handle ([ADR 0037](../adr/0037-the-routable-mark-in-the-contract-generator.md)). A world-scope plugin cannot subscribe to the status ping, which has no world.
+- Copies of one plugin talk through the message bus ([ADR 0038](../adr/0038-the-message-bus-order.md)). Traps count across all copies ([ADR 0039](../adr/0039-trap-counting-across-copies.md)).
+- The scope comparison test runs a scenario at instance and at world scope ([ADR 0040](../adr/0040-the-scope-comparison-test.md)).
+- New events `loam:world/player-entered` and `loam:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage`, `host:players/message` and `host:bus/send`, each with a permission of the same name.
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 

@@ -7,3 +7,5 @@ Public API: `PluginId`, `Manifest`, `manifests_from_wasm`, `manifests_from_secti
 Notes: fuzz targets for the manifest and the section are in `fuzz/` (`cargo +nightly fuzz run manifest`, `manifest_section`, `manifest_package`).
 
 Must not depend on: `loam-protocol`, Wasmtime.
+
+Since 0.0.3: `Scope`, `ScopeSettings`, `WorldSelect`, `check_scope` and the world pattern rules, and the events `loam:world/player-entered` and `loam:world/player-left`.

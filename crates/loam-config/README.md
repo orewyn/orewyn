@@ -9,3 +9,5 @@ Public API:
 - `ConfigError`.
 
 Must not depend on: other Loam crates, or any Java packet type.
+
+Since 0.0.3: the `[worlds]` table (`WorldSettings`), `scope` and `worlds` in a plugin's table, and `max-copies`, `bus-payload-bytes` and `bus-messages-per-tick` in `[plugin-limits]`.

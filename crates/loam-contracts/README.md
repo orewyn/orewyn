@@ -5,3 +5,5 @@ Purpose: the Rust side of the WIT contracts. `cargo xtask contracts` writes one 
 Public API: `Registry`, `Value`, `Handle`, `HandleCheck`, `ContractError`, `RegistryError`, `DynContract`, `CONTRACTS`, and the generated modules (`generated::<package>_<interface>`).
 
 Must not depend on: `loam-protocol`.
+
+Since 0.0.3: `ContractInfo::functions` marks each function routable or not, and `ContractError::UnavailableInWorld`.

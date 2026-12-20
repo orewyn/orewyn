@@ -68,9 +68,22 @@ impl Worlds {
             .handles
             .resolve(player)
             .ok_or("not a live player handle")?;
-        let (id, _) = self
-            .row_of(world)
-            .ok_or("unavailable in this world: it is not loaded")?;
+        let id = self
+            .handles
+            .resolve_world(world)
+            .ok_or("not a live world handle")?;
+        // A world created in this tick counts: the changes apply in the order asked, so the
+        // move comes after the create.
+        let known = self.row(&id).is_some()
+            || self
+                .queue
+                .lock()
+                .map_err(|_| lock_err())?
+                .pending
+                .contains(&id);
+        if !known {
+            return Err("unavailable in this world: it is not loaded".to_owned());
+        }
         self.push(Op::Move { entity, world: id })
     }
 

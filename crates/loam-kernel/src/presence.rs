@@ -19,10 +19,15 @@ impl State {
                 tracing::error!("cannot define {name}: {e}");
             }
         }
-        for slot in &self.slots {
-            for (name, def) in &slot.manifest.components {
+        let manifests = self
+            .slots
+            .iter()
+            .map(|s| &s.manifest)
+            .chain(self.world_plugins.iter().map(|w| &w.manifest));
+        for m in manifests {
+            for (name, def) in &m.components {
                 if let Err(e) = self.store.define(name, def.size as usize) {
-                    tracing::error!(plugin = %slot.manifest.id, "cannot define {name}: {e}");
+                    tracing::error!(plugin = %m.id, "cannot define {name}: {e}");
                 }
             }
         }

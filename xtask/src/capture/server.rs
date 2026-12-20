@@ -73,6 +73,15 @@ impl Vanilla {
         Ok(server)
     }
 
+    /// Runs a console command, such as `execute in minecraft:the_end run tp Capture 0 100 0`.
+    pub fn command(&mut self, line: &str) -> Result<()> {
+        let stdin = self.stdin.as_mut().context("the server has no console")?;
+        stdin.write_all(line.as_bytes())?;
+        stdin.write_all(b"\n")?;
+        stdin.flush()?;
+        Ok(())
+    }
+
     /// Asks the server to stop and waits for it.
     pub fn stop(&mut self) -> Result<()> {
         if let Some(mut stdin) = self.stdin.take() {

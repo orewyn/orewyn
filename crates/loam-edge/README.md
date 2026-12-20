@@ -11,3 +11,5 @@ Public API:
 Layout: `states/` holds one module per protocol state. Each takes `Io<State>` by value and returns the next state's `Io`, so a packet can only be sent in its own state ([ADR 0007](../../docs/adr/0007-typestate-connection.md)).
 
 Must not depend on: `loam-server`, `loam-config` (the instance maps config into `EdgeSettings`).
+
+Since 0.0.3: the edge reads the persistent worlds from `EdgeSettings::worlds`, lists them in the join packet, and shows a world change with the respawn sequence of [ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md) and a system message.
