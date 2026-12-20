@@ -5,7 +5,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 ## 0.0.x Core and plugin host
 
 - 0.0.1: The latest Java version connects, shows the MOTD, and encodes and decodes all packets. Codecs come from the versioned packet schema.
-- 0.0.2: Plugin support at instance scope, with the data-access design.
+- 0.0.2: Plugin support at instance scope, with the data-access design. First event: the status ping, which lets plugins set the MOTD, player counts, player sample and version text ([requirements](../milestones/0.0.2.md)).
 - 0.0.3: Plugin support at world scope.
 - 0.0.4: Event pipeline: decide, resolve, apply, react. Merge rules. Conflict reports at load.
 - 0.0.5: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate in CI. Deterministic replay.
