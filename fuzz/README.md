@@ -1,0 +1,12 @@
+# loam-fuzz
+
+Purpose: fuzz targets for the generated packet codecs, one for each state and direction. Each target reads a VarInt packet ID and a body. Decoding must never panic, and a body that decodes must re-encode to bytes that decode and encode to the same bytes.
+
+Run one target (needs nightly and `cargo install cargo-fuzz`):
+
+```sh
+cd fuzz
+cargo +nightly fuzz run play_serverbound -- -max_total_time=60 -malloc_limit_mb=128
+```
+
+`-malloc_limit_mb` fails the run on any single allocation over the limit, which checks that decoders respect their length limits. The crate is not in the main workspace.
