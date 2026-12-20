@@ -884,6 +884,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-contracts"
+version = "0.0.1"
+
+[[package]]
 name = "loam-edge"
 version = "0.0.1"
 dependencies = [
@@ -898,6 +902,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-guest"
+version = "0.0.1"
+
+[[package]]
+name = "loam-host"
+version = "0.0.1"
+
+[[package]]
+name = "loam-kernel"
+version = "0.0.1"
+
+[[package]]
+name = "loam-model"
+version = "0.0.1"
+
+[[package]]
 name = "loam-net"
 version = "0.0.1"
 dependencies = [
@@ -909,6 +929,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "loam-plugin"
+version = "0.0.1"
 
 [[package]]
 name = "loam-protocol"

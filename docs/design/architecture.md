@@ -52,6 +52,24 @@ xtask ──> loam-config, loam-protocol (docs); schema/java (codegen)
 - `loam-config` parses the TOML config into typed values.
 - `loam-server` is the instance binary. It wires config, listener and edge together, and handles shutdown.
 
+## Crates added in 0.0.2
+
+```
+loam-server ──> loam-host ──> loam-kernel ──> loam-contracts
+                    │              ├────────> loam-model
+                    ├────────> loam-plugin    └─> loam-plugin
+                    └────────> Wasmtime
+loam-edge ──────> loam-model
+loam-guest (generated bindings; plugins under plugins/ depend on it)
+```
+
+- `loam-model` holds neutral types. The edge turns Java packets into them and the kernel never sees anything else.
+- `loam-kernel` owns the store, the 20 TPS tick loop and the plugin scheduler. It talks to the edge through bounded channels and to plugins through the `PluginInstance` trait.
+- `loam-plugin` parses manifests, resolves toggles and the dependency graph.
+- `loam-host` is the only crate that uses Wasmtime.
+- `loam-contracts` holds the generated contract traits and the registry.
+- The layering rules are checked by `cargo xtask check` ([ADR 0024](../adr/0024-plugin-host-crate-layout.md)).
+
 ## Data flow for one connection
 
 1. The listener in `loam-net` accepts a socket, checks the connection limits and hands over a `Connection`.

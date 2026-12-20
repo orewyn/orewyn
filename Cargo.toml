@@ -8,6 +8,12 @@ members = [
     "crates/loam-config",
     "crates/loam-server",
     "crates/loam-testclient",
+    "crates/loam-model",
+    "crates/loam-kernel",
+    "crates/loam-plugin",
+    "crates/loam-host",
+    "crates/loam-contracts",
+    "crates/loam-guest",
     "xtask",
 ]
 

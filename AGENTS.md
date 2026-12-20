@@ -17,6 +17,14 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-config` | Config file and defaults |
 | `crates/loam-server` | The binary; integration tests in `tests/` |
 | `crates/loam-testclient` | Client on the generated codecs |
+| `crates/loam-model` | Neutral types shared by the edge and the kernel |
+| `crates/loam-kernel` | Store, tick loop, queries, plugin scheduler |
+| `crates/loam-plugin` | Manifest, IDs, toggles, dependency graph |
+| `crates/loam-host` | Wasmtime host: load, link, isolate, time-limit |
+| `crates/loam-contracts` | Generated contract traits, adapters, proxies; the registry |
+| `crates/loam-guest` | Generated guest bindings for test plugins |
+| `wit` | Contract sources (WIT), the source of truth for contracts |
+| `plugins` | Test and example plugins, outside the workspace |
 | `xtask` | `codegen`, `extract-data`, `docs` |
 | `schema/java` | Packet schema, the source of truth for packets |
 | `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |

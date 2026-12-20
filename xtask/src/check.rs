@@ -37,6 +37,7 @@ pub fn run(args: &[String]) -> Result<()> {
     step(&root, "codegen", &["xtask", "codegen", "--check"])?;
     step(&root, "reference docs", &["xtask", "docs", "--check"])?;
     file_lengths(&root)?;
+    crate::layering::run()?;
     if !fast {
         step(&root, "tests", &["test", "--workspace", "--all-features"])?;
     }

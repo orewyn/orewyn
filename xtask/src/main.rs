@@ -7,6 +7,7 @@ mod check;
 mod codegen;
 mod docs;
 mod extract_data;
+mod layering;
 
 use std::path::PathBuf;
 
