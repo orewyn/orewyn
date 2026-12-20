@@ -54,6 +54,8 @@ pub struct ConfigFile {
     pub plugins: PluginsFile,
     /// Time and memory limits for plugin calls.
     pub plugin_limits: LimitsFile,
+    /// Reloading plugins while the instance runs.
+    pub plugin_reload: crate::reload::ReloadFile,
     /// The event pipeline and the inspector.
     pub events: EventsFile,
     /// Recording for deterministic replay.
@@ -87,6 +89,7 @@ impl Default for ConfigFile {
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),
+            plugin_reload: crate::reload::ReloadFile::default(),
             events: EventsFile::default(),
             replay: crate::replay::ReplayFile::default(),
             regions: crate::regions::RegionsFile::default(),

@@ -66,6 +66,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
     let settings = PluginSettings {
         approve_all: false,
         dir: dir.to_path_buf(),
+        cache_dir: std::path::PathBuf::new(),
         toggles: BTreeMap::new(),
         approved: BTreeMap::from([(
             "bench:wasm".to_owned(),

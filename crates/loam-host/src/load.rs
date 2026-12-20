@@ -133,8 +133,26 @@ fn drop_failed(
     }
 }
 
-fn compile(engine: &HostEngine, pkg: &Package) -> Result<Component, String> {
-    Component::new(engine.engine(), &pkg.bytes).map_err(|e| format!("{}: {e:#}", pkg.file))
+/// Compiles a package, through the cache when there is one, and logs which.
+pub(crate) fn compile(engine: &HostEngine, pkg: &Package) -> Result<Component, String> {
+    let before = engine.cache_dir().map(crate::cache::entries);
+    let dir = engine
+        .cache_dir()
+        .map_or_else(String::new, |d| d.display().to_string());
+    let started = loam_kernel::replay::clock::now();
+    let c =
+        Component::new(engine.engine(), &pkg.bytes).map_err(|e| format!("{}: {e:#}", pkg.file))?;
+    let took = started.elapsed();
+    match (before, engine.cache_dir().map(crate::cache::entries)) {
+        (Some(a), Some(b)) if a == b => {
+            tracing::info!(package = %pkg.file, cache = %dir, ?took, "package loaded from the cache, nothing compiled");
+        }
+        (Some(_), _) => {
+            tracing::info!(package = %pkg.file, cache = %dir, ?took, "package compiled and cached");
+        }
+        _ => tracing::info!(package = %pkg.file, ?took, "package compiled"),
+    }
+    Ok(c)
 }
 
 fn native(

@@ -183,3 +183,34 @@ fn plugin_permissions_are_approved_by_default() {
     assert!(!off.plugins.approve_all);
     assert!(default_file_text().contains("approve-all-permissions = true"));
 }
+
+#[test]
+fn the_reload_defaults_are_the_documented_ones() {
+    let c = Config::default();
+    assert!(c.reload.enabled);
+    assert_eq!(c.reload.poll, std::time::Duration::from_secs(1));
+    assert_eq!(c.reload.debounce, std::time::Duration::from_millis(500));
+    assert_eq!(c.reload.budget, std::time::Duration::from_millis(25));
+    assert_eq!(c.reload.save_interval_ticks, 100);
+    assert_eq!(c.reload.state_max_bytes, 16 << 20);
+    assert_eq!(
+        c.plugins.cache_dir,
+        std::path::PathBuf::from("cache/plugins")
+    );
+}
+
+#[test]
+fn a_reload_budget_of_a_whole_tick_is_refused() {
+    let e = Config::from_toml("[plugin-reload]\nbudget-ms = 50\n").unwrap_err();
+    assert!(e.to_string().contains("plugin-reload.budget-ms"), "{e}");
+    assert!(Config::from_toml("[plugin-reload]\nbudget-ms = 49\n").is_ok());
+}
+
+#[test]
+fn a_save_interval_of_zero_is_refused() {
+    let e = Config::from_toml("[plugin-reload]\nsave-interval-ticks = 0\n").unwrap_err();
+    assert!(
+        e.to_string().contains("plugin-reload.save-interval-ticks"),
+        "{e}"
+    );
+}

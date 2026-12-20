@@ -17,7 +17,7 @@ loam-plugin = { path = "../loam-plugin" }
 thiserror = "2.0.21"
 tracing = "0.1.45"
 uuid = "1.29.3"
-wasmtime = { version = "=51.0.2", default-features = false, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std"] }
+wasmtime = { version = "=51.0.2", default-features = false, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache"] }
 
 [[bench]]
 name = "calls"

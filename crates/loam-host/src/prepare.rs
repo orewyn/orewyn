@@ -70,6 +70,7 @@ pub(crate) fn prepare(
     let engine = HostEngine::new(
         &limits,
         graph.enabled.len().saturating_sub(world_scoped) + world_copies,
+        &settings.cache_dir,
     )
     .map_err(|e| BootError::Engine(format!("{e:#}")))?;
     let handles = SharedHandles::new();

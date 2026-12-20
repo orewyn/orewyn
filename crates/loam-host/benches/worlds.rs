@@ -68,6 +68,7 @@ fn run(dir: &std::path::Path, n: usize) {
     let settings = PluginSettings {
         approve_all: false,
         dir: dir.to_path_buf(),
+        cache_dir: std::path::PathBuf::new(),
         toggles: BTreeMap::new(),
         approved: BTreeMap::from([(
             ID.to_owned(),

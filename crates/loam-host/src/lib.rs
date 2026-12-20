@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 
 mod bindings;
+mod cache;
 mod cell;
 mod convert;
 mod copy;

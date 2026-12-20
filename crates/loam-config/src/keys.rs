@@ -89,6 +89,10 @@ pub const KEYS: &[Key] = &[
         doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only.",
     },
     Key {
+        name: "plugins.cache-dir",
+        doc: "Directory for the precompiled plugin cache. The host compiles each package once and keeps the machine code here; a start or a reload of an unchanged package reads it. The directory holds native code: only the instance's user may write to it. Empty turns the cache off. A cache that cannot be written is skipped with a warning.",
+    },
+    Key {
         name: "plugins.approve-all-permissions",
         doc: "Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. On by default to keep local testing easy; the server logs a warning at start. Set it to false on a server with plugins you do not trust: then each plugin stays off until the config approves its permissions one by one.",
     },
@@ -147,6 +151,30 @@ pub const KEYS: &[Key] = &[
     Key {
         name: "tick.max-call-rounds",
         doc: "Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins.",
+    },
+    Key {
+        name: "plugin-reload.enabled",
+        doc: "Look for changed, added and removed plugin files, and for changed toggles, permissions and scopes in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only.",
+    },
+    Key {
+        name: "plugin-reload.poll-ms",
+        doc: "Milliseconds between two looks at the plugin directory and the config file.",
+    },
+    Key {
+        name: "plugin-reload.debounce-ms",
+        doc: "Changes that are seen within this many milliseconds of each other make one reload.",
+    },
+    Key {
+        name: "plugin-reload.budget-ms",
+        doc: "Milliseconds that the save, migrate and restore steps of one reload may take together. A reload over the budget is rolled back. Must be under 50, one tick.",
+    },
+    Key {
+        name: "plugin-reload.save-interval-ticks",
+        doc: "Ticks between two saves of each plugin copy that has a save hook. After a trap the new copy restores the last good save. At least 1.",
+    },
+    Key {
+        name: "plugin-reload.state-max-mib",
+        doc: "Most MiB that the save hook of one plugin copy may return. A copy over the limit keeps its previous save, and a reload that needs it is rolled back.",
     },
     Key {
         name: "plugin-limits.soft-deadline-ms",

@@ -61,6 +61,7 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
     PluginSettings {
         approve_all: false,
         dir: dir.to_path_buf(),
+        cache_dir: std::path::PathBuf::new(),
         toggles: BTreeMap::new(),
         approved,
         scopes: BTreeMap::new(),
