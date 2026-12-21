@@ -3,11 +3,12 @@
 //! predicts what a click does to its items, so after every click the edge
 //! sends the contents again: a click never moves an item.
 
-use loam_model::{Menu, MenuId, MenuItem};
+use loam_model::{Menu, MenuClick, MenuId, MenuItem};
 use loam_protocol::generated::play::clientbound::{
     ContainerClose, ContainerSetContent, OpenScreen,
 };
-use loam_protocol::generated::types::{ComponentPatch, DataComponent, ItemStack};
+use loam_protocol::generated::play::serverbound::ContainerClick;
+use loam_protocol::generated::types::{ComponentPatch, ContainerInput, DataComponent, ItemStack};
 use loam_protocol::{Patch, PrefixedVec, VarInt, marker};
 
 use crate::error::EdgeError;
@@ -33,12 +34,12 @@ pub(crate) struct MenuView {
 
 impl MenuView {
     /// Opens the menu, or changes the contents when the client already has
-    /// this screen open.
+    /// this screen open. Returns the other menu that this one replaced.
     pub(crate) async fn open(
         &mut self,
         io: &mut Io<marker::Play>,
         menu: Menu,
-    ) -> Result<(), EdgeError> {
+    ) -> Result<Option<MenuId>, EdgeError> {
         let same = self
             .open
             .as_ref()
@@ -53,8 +54,13 @@ impl MenuView {
             })
             .await?;
         }
-        self.open = Some(menu);
-        self.send_contents(io).await
+        let replaced = self
+            .open
+            .replace(menu)
+            .map(|o| o.id)
+            .filter(|old| self.open.as_ref().is_some_and(|o| o.id != *old));
+        self.send_contents(io).await?;
+        Ok(replaced)
     }
 
     /// Closes the menu if it is this one.
@@ -74,8 +80,39 @@ impl MenuView {
     }
 
     /// The client's screen is gone without a packet, as after a respawn.
-    pub(crate) fn forget(&mut self) {
-        self.open = None;
+    pub(crate) fn forget(&mut self) -> Option<MenuId> {
+        self.open.take().map(|o| o.id)
+    }
+
+    /// The client closed the screen with this container ID.
+    pub(crate) fn closed(&mut self, container: i32) -> Option<MenuId> {
+        (container == self.container).then(|| self.forget())?
+    }
+
+    /// The client clicked: the contents go again, which puts back what the
+    /// client moved. A click on a slot of the menu is returned; the player's
+    /// own slots, drags and drops are not reported.
+    pub(crate) async fn clicked(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        click: &ContainerClick,
+    ) -> Result<Option<MenuClick>, EdgeError> {
+        let seen = self.open.as_ref().and_then(|menu| {
+            let shift = match click.input {
+                ContainerInput::Pickup => false,
+                ContainerInput::QuickMove => true,
+                _ => return None,
+            };
+            let slot = u8::try_from(click.slot).ok()?;
+            (click.container.0 == self.container && slot < menu.rows * 9).then(|| MenuClick {
+                menu: menu.id.clone(),
+                slot,
+                button: u8::try_from(click.button).unwrap_or(0),
+                shift,
+            })
+        });
+        self.send_contents(io).await?;
+        Ok(seen)
     }
 
     /// Sends the contents again, with an empty cursor.

@@ -54,6 +54,7 @@ impl State {
                         self.clients.remove(&old);
                         self.handles.release(old);
                         self.parts.forget(old);
+                        self.actions.forget(old);
                         self.store.despawn(old);
                     }
                     let entity = self.store.spawn();
@@ -95,6 +96,7 @@ impl State {
                         self.clients.remove(&entity);
                         self.handles.release(entity);
                         self.parts.forget(entity);
+                        self.actions.forget(entity);
                         self.store.despawn(entity);
                     }
                 }

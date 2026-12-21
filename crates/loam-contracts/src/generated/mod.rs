@@ -20,6 +20,7 @@ pub mod host_worlds_read;
 pub mod loam_lighting_api;
 pub mod loam_world_gen_api;
 pub mod loam_world_storage_api;
+pub mod loam_world_upgrade_api;
 pub mod test_engine_collision_api;
 pub mod test_engine_motion_api;
 pub mod test_greeter_api;
@@ -43,6 +44,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     loam_lighting_api::INFO,
     loam_world_gen_api::INFO,
     loam_world_storage_api::INFO,
+    loam_world_upgrade_api::INFO,
     test_engine_collision_api::INFO,
     test_engine_motion_api::INFO,
     test_greeter_api::INFO,
@@ -79,6 +81,7 @@ pub fn provide_dynamic(
         "loam:lighting/api" => loam_lighting_api::provide_dynamic(reg, plugin, provider),
         "loam:world-gen/api" => loam_world_gen_api::provide_dynamic(reg, plugin, provider),
         "loam:world-storage/api" => loam_world_storage_api::provide_dynamic(reg, plugin, provider),
+        "loam:world-upgrade/api" => loam_world_upgrade_api::provide_dynamic(reg, plugin, provider),
         "test:engine-collision/api" => {
             test_engine_collision_api::provide_dynamic(reg, plugin, provider)
         }

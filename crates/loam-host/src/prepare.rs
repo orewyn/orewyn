@@ -83,8 +83,7 @@ pub(crate) fn prepare(
         .map(|(id, _)| id.clone())
         .collect();
     let handles = SharedHandles::new();
-    let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings));
-    worlds.set_item_registry(Arc::clone(&pipeline.items));
+    let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings, pipeline));
     let registry = Arc::new(loam_kernel::Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
     let loaded = load(
@@ -158,6 +157,7 @@ fn worlds_for(
     world_set: &WorldSet,
     limits: &PluginLimits,
     settings: &PluginSettings,
+    pipeline: &PipelineSettings<'_>,
 ) -> Worlds {
     let worlds = Worlds::new(
         handles.clone(),
@@ -171,5 +171,6 @@ fn worlds_for(
     // ponytail: plugin settings are read at start only. Upgrade path: hand
     // them to the kernel with the swap of a reload, at a tick boundary.
     worlds.set_plugin_values(settings.values.clone());
+    worlds.set_item_registry(Arc::clone(&pipeline.items));
     worlds
 }

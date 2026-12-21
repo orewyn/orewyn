@@ -24,6 +24,35 @@ Raised with a world: no.
 | `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
 | `reason` | text | value | override, set | open: the field keeps its default |
 
+## `loam:player/menu-click`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+
+## `loam:player/menu-closed`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+
+## `loam:player/move`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `loam:player/pong`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+
 ## `loam:status/ping`
 
 Raised with a world: no.

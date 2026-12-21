@@ -3,10 +3,14 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::client::client;
 use super::decisions::{Modifier, Op, Step, Value};
-use super::player::{PlayerJoin, PlayerLogin};
+use super::player::{
+    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+};
 use super::status::{SampleEntry, StatusPing, StatusView};
-use super::{Decision, Event, WorldEvent, WorldEventKind};
+pub(crate) use super::world_events::world_event;
+use super::{Decision, Event};
 use crate::handles::PlayerHandle;
 use crate::text::{Span, Text};
 use crate::world::loam::plugin::types as t;
@@ -21,6 +25,14 @@ pub enum Raised {
     PlayerLogin(PlayerLogin),
     /// A join.
     PlayerJoin(PlayerJoin),
+    /// A movement packet.
+    PlayerMove(PlayerMove),
+    /// The answer to a ping.
+    PlayerPong(PlayerPong),
+    /// `loam:player/menu-click`.
+    PlayerMenuClick(PlayerMenuClick),
+    /// `loam:player/menu-closed`.
+    PlayerMenuClosed(PlayerMenuClosed),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.
@@ -150,25 +162,12 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             uuid: r.uuid,
             name: r.name,
         }),
+        t::Body::Client(c) => client(c),
         t::Body::Custom(payload) => Raised::Custom {
             event: event.into(),
             payload,
         },
     }
-}
-
-pub(crate) fn world_event(e: t::WorldEvent) -> Option<WorldEvent> {
-    let kind = match e.event.as_str() {
-        "loam:world/player-entered" => WorldEventKind::PlayerEntered,
-        "loam:world/player-left" => WorldEventKind::PlayerLeft,
-        _ => return None,
-    };
-    Some(WorldEvent {
-        kind,
-        player: PlayerHandle::from_wit(e.player),
-        world: e.world_name,
-        other_world: e.other_world,
-    })
 }
 
 fn value_in(v: t::Value) -> Value {

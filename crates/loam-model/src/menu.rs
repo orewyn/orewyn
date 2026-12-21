@@ -21,7 +21,7 @@ pub struct Menu {
 }
 
 /// The identity of a menu: each plugin numbers its own menus.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct MenuId {
     /// The plugin ID.
     pub plugin: String,

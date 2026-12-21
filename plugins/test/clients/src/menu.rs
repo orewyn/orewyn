@@ -6,7 +6,7 @@ use crate::joined;
 
 /// Says the operator level of each player who joins.
 #[loam::plugin(id = "test:operator")]
-struct Operator;
+pub struct Operator;
 
 #[loam::handlers(id = "test:operator")]
 impl Operator {
@@ -34,7 +34,7 @@ fn shop(bread: u8) -> Menu {
 /// it 10 ticks later, and says what the host refuses.
 #[loam::plugin(id = "test:menu")]
 #[derive(Default)]
-struct Shop {
+pub struct Shop {
     shown: Vec<(PlayerHandle, u64)>,
 }
 
@@ -52,6 +52,23 @@ impl Shop {
         if ctx.open_menu(event.player, 1, &shop(1)).is_ok() {
             self.shown.push((event.player, ctx.tick()));
         }
+    }
+
+    #[loam::react("loam:player/menu-click")]
+    fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMenuClick>) {
+        let c = &r.event;
+        if c.plugin == "test:menu" {
+            let text = format!("click {} {} {} {}", c.menu, c.slot, c.button, c.shift);
+            let _ = ctx.tell(c.player, &text);
+        }
+    }
+
+    #[loam::react("loam:player/menu-closed")]
+    fn closed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMenuClosed>) {
+        let c = &r.event;
+        let _ = ctx.tell(c.player, &format!("closed {}", c.menu));
+        // The player closed it: stop changing it.
+        self.shown.retain(|(p, _)| *p != c.player);
     }
 
     #[loam::tick]

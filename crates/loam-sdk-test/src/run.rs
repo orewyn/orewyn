@@ -14,7 +14,7 @@ use crate::config::{self, ScopeKind};
 use crate::observe::ObservationLog;
 use crate::package::{self, Staged};
 use crate::reports::{read_blocks, read_items};
-use crate::scenario::{Action, Plan, Scripted};
+use crate::scenario::{Action, Persona, Plan, Scripted};
 
 /// Server ticks that one scenario step lasts.
 const STEP_TICKS: u64 = 3;
@@ -66,29 +66,16 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         Seen2::default(),
     );
     let joined = Arc::new(AtomicU64::new(0));
-    let blocks = Arc::new(read_blocks(&config.data_dir)?);
-    let items = Arc::new(read_items(&config.data_dir)?);
-    let mut senders = Vec::new();
-    let mut tasks = Vec::new();
-    for name in &plan.players {
-        let (tx, rx) = mpsc::unbounded_channel();
-        senders.push((name.clone(), tx));
-        let shared = Shared {
-            step: step.clone(),
-            log: log.clone(),
-            halt: halt.clone(),
-            joined: joined.clone(),
-            blocks: Arc::clone(&blocks),
-            items: Arc::clone(&items),
-            persona: plan.personas.get(name).cloned().unwrap_or_default(),
-        };
-        tasks.push(tokio::spawn(player(
-            name.clone(),
-            instance.local_addr(),
-            shared,
-            rx,
-        )));
-    }
+    let shared = Shared {
+        step: Arc::clone(&step),
+        log: Arc::clone(&log),
+        halt: Arc::clone(&halt),
+        joined: Arc::clone(&joined),
+        blocks: Arc::new(read_blocks(&config.data_dir)?),
+        items: Arc::new(read_items(&config.data_dir)?),
+        persona: Persona::default(),
+    };
+    let (senders, tasks) = spawn_players(plan, instance.local_addr(), &shared);
     for _ in 0..4000 {
         if joined.load(Ordering::Relaxed) >= plan.players.len() as u64 {
             break;
@@ -131,6 +118,23 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         config: text,
         disabled,
     })
+}
+
+type Senders = Vec<(String, mpsc::UnboundedSender<Action>)>;
+type Players = Vec<tokio::task::JoinHandle<Result<(), String>>>;
+
+/// Starts the simulated players, each with its own persona.
+fn spawn_players(plan: &Plan, addr: std::net::SocketAddr, shared: &Shared) -> (Senders, Players) {
+    let mut senders = Vec::new();
+    let mut tasks = Vec::new();
+    for name in &plan.players {
+        let (tx, rx) = mpsc::unbounded_channel();
+        senders.push((name.clone(), tx));
+        let mut own = shared.clone();
+        own.persona = plan.personas.get(name).cloned().unwrap_or_default();
+        tasks.push(tokio::spawn(player(name.clone(), addr, own, rx)));
+    }
+    (senders, tasks)
 }
 
 /// The `ops.json` of the run: the players that the scenario made operators.

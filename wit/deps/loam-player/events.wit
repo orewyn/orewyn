@@ -26,4 +26,65 @@ interface events {
     uuid: string,
     name: string,
   }
+
+  record position {
+    x: f64,
+    y: f64,
+    z: f64,
+  }
+
+  record rotation {
+    yaw: f32,
+    pitch: f32,
+  }
+
+  /// One movement packet. A packet that only turns has no position, one that
+  /// only moves has no rotation.
+  record movement {
+    position: option<position>,
+    rotation: option<rotation>,
+    on-ground: bool,
+    horizontal-collision: bool,
+  }
+
+  /// A click on a slot of a menu of `host:menus`.
+  record menu-click {
+    /// The ID of the plugin that opened the menu.
+    plugin: string,
+    /// The plugin's number for the menu.
+    menu: u32,
+    /// The slot, 0 at the top left.
+    slot: u8,
+    /// The mouse button: 0 left, 1 right.
+    button: u8,
+    shift: bool,
+  }
+
+  /// A menu of `host:menus` that closed: the player closed it, another menu
+  /// took its place or the player changed worlds.
+  record menu-closed {
+    plugin: string,
+    menu: u32,
+  }
+
+  /// Something a client did. Each case is an event of its own.
+  variant client-action {
+    /// `loam:player/move`.
+    movement(movement),
+    /// `loam:player/pong`: the id of the ping it answers.
+    pong(s32),
+    /// `loam:player/menu-click`.
+    menu-click(menu-click),
+    /// `loam:player/menu-closed`.
+    menu-closed(menu-closed),
+  }
+
+  /// The body of every client event.
+  record client-event {
+    player: player-handle,
+    /// Orders the actions of clients across event types: the events of one
+    /// type come in a batch of their own.
+    seq: u64,
+    action: client-action,
+  }
 }

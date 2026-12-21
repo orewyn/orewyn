@@ -2,13 +2,13 @@
 
 use std::time::Instant;
 
-use loam_model::{ClientChange, ClientInfo, PlayerCommand, PlayerMoved};
+use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
 
 use crate::states::client_info;
 use crate::states::control::Control;
 use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
-use loam_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
+use loam_protocol::generated::types::{GameType, MoveFlags, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
 
@@ -68,8 +68,10 @@ pub(crate) async fn run(
             packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
                 let packet = packet?;
                 // Only a click needs an answer at once: it must be undone.
-                if matches!(packet, Serverbound::ContainerClick(_)) {
-                    control.menu.send_contents(&mut io).await?;
+                if let Serverbound::ContainerClick(c) = &packet
+                    && let Some(click) = control.menu.clicked(&mut io, c).await?
+                {
+                    acted(ctx, profile, ClientAction::MenuClick(click));
                 }
                 incoming(ctx, profile, &mut control, &mut info, &mut pending, packet);
             }
@@ -97,23 +99,37 @@ fn incoming(
                 ctx.link.client(me, ClientChange::Latency(ms));
             }
         }
-        Serverbound::AcceptTeleportation(t) => control.confirmed(t.id.0),
-        Serverbound::ContainerClose(_) => control.menu.forget(),
+        Serverbound::AcceptTeleportation(t) => {
+            if let Some(n) = control.confirmed(t.id.0) {
+                acted(ctx, profile, ClientAction::Confirmed(n));
+            }
+        }
+        Serverbound::ContainerClose(c) => {
+            if let Some(menu) = control.menu.closed(c.container.0) {
+                acted(ctx, profile, ClientAction::MenuClosed(menu));
+            }
+        }
         Serverbound::ChunkBatchReceived(b) => control.batch_received(b.chunks_per_tick),
+        Serverbound::Pong(p) => acted(ctx, profile, ClientAction::Pong(p.id)),
         Serverbound::MovePlayerPos(_)
         | Serverbound::MovePlayerPosRot(_)
         | Serverbound::MovePlayerRot(_)
+        | Serverbound::MovePlayerStatusOnly(_)
             if !control.takes_moves() => {}
-        Serverbound::MovePlayerPos(p) => moved(ctx, profile, Some([p.x, p.y, p.z]), None),
-        Serverbound::MovePlayerPosRot(p) => {
-            moved(
-                ctx,
-                profile,
-                Some([p.x, p.y, p.z]),
-                Some([p.y_rot, p.x_rot]),
-            );
+        Serverbound::MovePlayerPos(p) => {
+            moved(ctx, profile, Some([p.x, p.y, p.z]), None, &p.flags);
         }
-        Serverbound::MovePlayerRot(p) => moved(ctx, profile, None, Some([p.y_rot, p.x_rot])),
+        Serverbound::MovePlayerPosRot(p) => moved(
+            ctx,
+            profile,
+            Some([p.x, p.y, p.z]),
+            Some([p.y_rot, p.x_rot]),
+            &p.flags,
+        ),
+        Serverbound::MovePlayerRot(p) => {
+            moved(ctx, profile, None, Some([p.y_rot, p.x_rot]), &p.flags);
+        }
+        Serverbound::MovePlayerStatusOnly(p) => moved(ctx, profile, None, None, &p.flags),
         Serverbound::ClientInformation(c) => {
             client_info::options(info, &c.information);
             ctx.link.client(me, ClientChange::Info(info.clone()));
@@ -127,14 +143,27 @@ fn incoming(
 
 /// Tells the kernel where the client says it is. `ponytail:` the position is
 /// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
+/// A plugin can cancel a move ([ADR 0126](../../../../docs/adr/0126-client-events.md)).
 fn moved(
     ctx: &EdgeContext,
     profile: &Profile,
     position: Option<[f64; 3]>,
     rotation: Option<[f32; 2]>,
+    flags: &MoveFlags,
 ) {
-    if let Some(m) = PlayerMoved::new(profile.id, position, rotation) {
-        ctx.link.moved(m);
+    let movement = Movement {
+        position,
+        rotation,
+        on_ground: flags.on_ground,
+        horizontal_collision: flags.horizontal_collision,
+    };
+    acted(ctx, profile, ClientAction::Move(movement));
+}
+
+/// Queues what the client did, in packet order.
+fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
+    if let Some(a) = Acted::new(profile.id, action) {
+        ctx.link.acted(a);
     }
 }
 

@@ -3,9 +3,11 @@
 use alloc::vec::Vec;
 use proptest::prelude::*;
 
-use super::player::{JOIN_FIELDS, LOGIN_FIELDS};
+use super::player::{JOIN_FIELDS, LOGIN_FIELDS, MOVE_FIELDS};
 use super::status::PING_FIELDS;
-use super::{Decisions, Modifier, PlayerJoin, PlayerLogin, SampleEntry, StatusPing, Step};
+use super::{
+    Decisions, Modifier, PlayerJoin, PlayerLogin, PlayerMove, SampleEntry, StatusPing, Step,
+};
 use crate::text::Text;
 
 fn ping(pick: u8, n: u32) -> Decisions<StatusPing> {
@@ -60,6 +62,8 @@ fn login_and_join_builders_make_accepted_kinds() {
         .transform_tab_header(Step::Color("gold".into()))
         .transform_tab_footer(Step::Prefix(Text::plain("x")));
     assert!(accepted(JOIN_FIELDS, join.as_slice()));
+    let movement = Decisions::<PlayerMove>::new().cancel().allow();
+    assert!(accepted(MOVE_FIELDS, movement.as_slice()));
 }
 
 #[test]

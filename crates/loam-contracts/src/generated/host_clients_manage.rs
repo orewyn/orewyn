@@ -21,6 +21,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("teleport", true),
         ("set-game-mode", true),
         ("set-abilities", true),
+        ("ping", true),
     ],
 };
 
@@ -50,6 +51,12 @@ pub trait ClientsManage: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn set_abilities(&self, player: Handle, abilities: String) -> Result<(), ContractError>;
+    /// `ping`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn ping(&self, player: Handle, number: i32) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -82,6 +89,12 @@ impl ClientsManage for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.set_abilities(player, abilities)
+    }
+    fn ping(&self, player: Handle, number: i32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.ping(player, number)
     }
 }
 
@@ -119,6 +132,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.set_abilities(player, abilities).map(Value::from)
             }
+            "ping" => {
+                let mut a = Args::new("ping", args);
+                let player = a.handle()?;
+                let number = a.s32()?;
+                a.done()?;
+                self.0.ping(player, number).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -151,6 +171,12 @@ impl ClientsManage for Proxy {
             "set-abilities",
             vec![Value::from(player), Value::from(abilities)],
         )?)
+    }
+    fn ping(&self, player: Handle, number: i32) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("ping", vec![Value::from(player), Value::from(number)])?,
+        )
     }
 }
 

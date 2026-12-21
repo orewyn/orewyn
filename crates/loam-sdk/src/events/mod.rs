@@ -20,6 +20,7 @@
 //! let _ = Decisions::<StatusPing>::new().cancel();
 //! ```
 
+mod client;
 pub(crate) mod convert;
 mod decisions;
 mod player;
@@ -33,9 +34,11 @@ use alloc::vec::Vec;
 use core::marker::PhantomData;
 
 pub use convert::{Raised, RawReaction, Reaction};
-pub use decisions::{FieldDef, Kind, Modifier, Op, Rule, Step, Value};
+pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
-pub use player::{PlayerJoin, PlayerLogin};
+pub use player::{
+    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+};
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
 pub use world_events::{WorldEvent, WorldEventKind};

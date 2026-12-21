@@ -25,6 +25,10 @@ impl State {
                 self.reserved.insert(l.profile.uuid);
                 Applied::Ok(Vec::new())
             }
+            Body::Client(e) => match self.apply_action(e) {
+                Ok(()) => Applied::Ok(Vec::new()),
+                Err(why) => Applied::Refused(why),
+            },
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),
             Body::Ping(_) | Body::Join(_) | Body::World(_) => Applied::Ok(Vec::new()),
         }

@@ -108,8 +108,7 @@ mod calls {
     fn pack(out: &mut Vec<u8>, slot: u8, item: &MenuItem) -> Result<(), Error> {
         let name =
             u8::try_from(item.item.len()).map_err(|_| Error::new("an item name is too long"))?;
-        let lines =
-            u8::try_from(item.lore.len()).map_err(|_| Error::new("too many lore lines"))?;
+        let lines = u8::try_from(item.lore.len()).map_err(|_| Error::new("too many lore lines"))?;
         out.extend_from_slice(&[slot, item.count, name]);
         out.extend_from_slice(item.item.as_bytes());
         block(

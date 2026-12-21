@@ -52,4 +52,8 @@ interface manage {
   /// Changes abilities: `key=value` lines as `read.abilities` gives them.
   /// A key left out keeps its value.
   set-abilities: func(player: player-handle, abilities: string) -> result<_, string>;
+
+  /// Sends a ping. The client answers when it has read everything sent
+  /// before it, and the answer raises `loam:player/pong` with this `number`.
+  ping: func(player: player-handle, number: s32) -> result<_, string>;
 }
