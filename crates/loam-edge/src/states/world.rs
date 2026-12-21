@@ -170,7 +170,7 @@ pub(crate) async fn respawn(
 /// A system message.
 /// A neutral text as a network text component: one span is a compound,
 /// more are the `extra` list of an empty compound.
-fn component(text: &Text) -> Result<TextComponent, EdgeError> {
+pub(crate) fn component(text: &Text) -> Result<TextComponent, EdgeError> {
     fn span(s: &loam_model::Span) -> Nbt {
         let mut c = NbtCompound::default().with("text", Nbt::String(s.text.clone()));
         if let Some(color) = &s.color {

@@ -4,6 +4,7 @@
 //! [`Io`]: crate::io::Io
 
 pub(crate) mod configuration;
+pub(crate) mod control;
 pub(crate) mod handshake;
 pub(crate) mod login;
 pub(crate) mod play;

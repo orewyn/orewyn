@@ -144,6 +144,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-test-clients"
+version = "0.0.2"
+dependencies = [
+ "loam-sdk",
+]
+
+[[package]]
 name = "loam-test-greeter-consumer"
 version = "0.0.2"
 dependencies = [

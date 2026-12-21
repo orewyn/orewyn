@@ -24,6 +24,29 @@ pub enum Seen {
     Message(String),
     /// The instance disconnected the client.
     Disconnected(String),
+    /// A teleport outside a world change: a setback. The client does not
+    /// confirm it; call [`TestClient::confirm_teleport`].
+    Teleport {
+        /// The teleport ID.
+        id: i32,
+        /// The target.
+        position: (f64, f64, f64),
+        /// `(yaw, pitch)`.
+        rotation: (f32, f32),
+    },
+    /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
+    GameMode(u8),
+    /// The abilities packet.
+    Abilities {
+        /// May start flying.
+        may_fly: bool,
+        /// Flies now.
+        flying: bool,
+        /// Breaks blocks at once.
+        instabuild: bool,
+        /// The flying speed.
+        fly_speed: f32,
+    },
 }
 
 impl TestClient {
@@ -70,6 +93,30 @@ impl TestClient {
                         w.1 = Some((pos.x, pos.y, pos.z));
                     }
                 }
+                Clientbound::PlayerPosition(p) => {
+                    let pos = &p.change.position;
+                    return Ok(Some(Seen::Teleport {
+                        id: p.id.0,
+                        position: (pos.x, pos.y, pos.z),
+                        rotation: (p.change.y_rot, p.change.x_rot),
+                    }));
+                }
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    clippy::cast_sign_loss,
+                    reason = "a game mode ID"
+                )]
+                Clientbound::GameEvent(e) if e.event == 3 => {
+                    return Ok(Some(Seen::GameMode(e.param as u8)));
+                }
+                Clientbound::PlayerAbilities(a) => {
+                    return Ok(Some(Seen::Abilities {
+                        may_fly: a.flags.can_fly,
+                        flying: a.flags.flying,
+                        instabuild: a.flags.instabuild,
+                        fly_speed: a.flying_speed,
+                    }));
+                }
                 Clientbound::GameEvent(e) if e.event == 13 && pending.is_some() => {
                     if let Some((dimension, Some(position), _)) = pending.take() {
                         return Ok(Some(Seen::Respawn {
@@ -82,6 +129,27 @@ impl TestClient {
                 _ => {}
             }
         }
+    }
+
+    /// Confirms a teleport, as a vanilla client does once it moved there.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn confirm_teleport(
+        &mut self,
+        id: i32,
+        (x, y, z): (f64, f64, f64),
+    ) -> Result<(), ClientError> {
+        self.send_packet(&AcceptTeleportation {
+            id: loam_protocol::VarInt(id),
+            x,
+            y,
+            z,
+            y_rot: 0.0,
+            x_rot: 0.0,
+        })
+        .await
     }
 
     /// Every thing seen within `time`, in order.

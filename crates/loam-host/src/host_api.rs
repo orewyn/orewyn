@@ -15,12 +15,17 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:worlds/manage", "host:worlds/manage"),
     ("host:players/message", "host:players/message"),
     ("host:bus/send", "host:bus/send"),
+    ("host:clients/read", "host:clients/read"),
+    ("host:clients/manage", "host:clients/manage"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
 #[must_use]
 pub fn read_only(contract: &str, _function: &str) -> bool {
-    matches!(contract, "host:log/log" | "host:worlds/read")
+    matches!(
+        contract,
+        "host:log/log" | "host:worlds/read" | "host:clients/read"
+    )
 }
 
 fn failed(e: impl Into<String>) -> ContractError {
@@ -100,6 +105,9 @@ pub fn call(
             .bus_send_region(&by, *to, payload)
             .map(|()| Value::Unit)
             .map_err(failed),
+        ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
+            crate::host_clients::call(worlds, &by, contract, f, *p, rest)
+        }
         (_, f, _) => Err(bad(f)),
     }
 }

@@ -1,0 +1,89 @@
+//! The test plugins of `host:clients`: each acts on a player who joins.
+#![no_std]
+
+use loam::prelude::*;
+
+fn joined(event: &WorldEvent) -> bool {
+    event.other_world.is_empty()
+}
+
+/// Kicks every player who joins.
+#[loam::plugin(id = "test:kicker")]
+struct Kicker;
+
+#[loam::handlers(id = "test:kicker")]
+impl Kicker {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if joined(event) {
+            let _ = ctx.kick(event.player, "Flying is not enabled on this server");
+        }
+    }
+}
+
+/// Moves every player who joins back to a fixed point, and 20 ticks later
+/// says where the player is.
+#[loam::plugin(id = "test:setback")]
+#[derive(Default)]
+struct Setback {
+    sent: Vec<(PlayerHandle, u64)>,
+}
+
+#[loam::handlers(id = "test:setback")]
+impl Setback {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if joined(event) && ctx.teleport(event.player, [3.5, 70.0, -2.5], [90.0, 10.0]).is_ok() {
+            self.sent.push((event.player, ctx.tick()));
+        }
+    }
+
+    #[loam::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        let now = ctx.tick();
+        let Some(here) = ctx.query("here") else { return };
+        let rows: Vec<(PlayerHandle, [u8; 40])> =
+            here.players().zip(here.column::<[u8; 40]>("host:player/position").iter()).collect();
+        let (due, keep): (Vec<_>, Vec<_>) = self.sent.drain(..).partition(|(_, at)| now >= at + 20);
+        self.sent = keep;
+        for (p, _) in due {
+            if let Some((_, row)) = rows.iter().find(|(h, _)| *h == p) {
+                let f = |i: usize| f64::from_le_bytes(row[i..i + 8].try_into().unwrap_or([0; 8]));
+                let _ = ctx.tell(p, &format!("at {} {} {}", f(8), f(16), f(24)));
+            }
+        }
+    }
+}
+
+/// Makes every player who joins creative, then says what it reads back.
+#[loam::plugin(id = "test:creative")]
+#[derive(Default)]
+struct Creative {
+    waiting: Vec<PlayerHandle>,
+}
+
+#[loam::handlers(id = "test:creative")]
+impl Creative {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if joined(event) && ctx.set_game_mode(event.player, GameMode::Creative).is_ok() {
+            self.waiting.push(event.player);
+        }
+    }
+
+    #[loam::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        let waiting = core::mem::take(&mut self.waiting);
+        for p in waiting {
+            let mode = ctx.game_mode(p);
+            if mode != Ok(GameMode::Creative) {
+                self.waiting.push(p);
+                continue;
+            }
+            let instabuild = ctx.abilities(p).is_ok_and(|a| a.instabuild);
+            let _ = ctx.tell(p, &format!("creative, instabuild {instabuild}"));
+        }
+    }
+}
+
+loam::export!(Kicker, Setback, Creative);

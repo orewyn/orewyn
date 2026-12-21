@@ -185,7 +185,7 @@ impl State {
     }
 
     /// Queues a command for a player's client and tees it to the replay tap.
-    fn send_command(&mut self, entity: EntityId, command: PlayerCommand) {
+    pub(crate) fn send_command(&mut self, entity: EntityId, command: PlayerCommand) {
         self.tee(|| format!("command {entity:?} {command:?}"));
         if let Some(tx) = self.clients.get(&entity)
             && tx.try_send(command).is_err()
@@ -218,6 +218,7 @@ impl State {
                         self.send_command(entity, PlayerCommand::Message(text));
                     }
                 }
+                Op::Client { entity, op } => self.apply_client(entity, op),
             }
         }
         crate::worlds::sort_bus(&mut bus);

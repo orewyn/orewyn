@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod client;
 mod hash;
 mod link;
 mod login;
@@ -18,6 +19,7 @@ mod status;
 mod text;
 mod world;
 
+pub use client::{Abilities, GameMode};
 pub use hash::{StableHasher, hash_bytes};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use login::{LoginDecision, LoginRequest};

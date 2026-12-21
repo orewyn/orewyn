@@ -1,0 +1,43 @@
+# The plugins of the host:clients tests (milestone 0.0.10), one for each
+# behaviour. Each acts on a player when the player joins. They share one
+# component, so each asks for every permission that the component imports.
+[[plugin]]
+id = "test:kicker"
+version = "0.0.10"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message"]
+
+[plugin.events."loam:world/player-entered"]
+
+[[plugin]]
+id = "test:setback"
+version = "0.0.10"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:players/read"]
+
+[plugin.events."loam:world/player-entered"]
+
+# Where each player is, to say it a second after the setback.
+[plugin.queries.here]
+read = ["host:player/position"]
+
+[[plugin]]
+id = "test:creative"
+version = "0.0.10"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:players/read"]
+
+[plugin.events."loam:world/player-entered"]
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]

@@ -7,12 +7,14 @@ use loam_plugin::Manifest;
 use wasmparser::{Chunk, Parser, Payload};
 
 /// Each host contract with the permission that asks for it.
-const HOST_CONTRACTS: [(&str, &str); 5] = [
+const HOST_CONTRACTS: [(&str, &str); 7] = [
     ("host:log/log", "host:log/write"),
     ("host:worlds/read", "host:worlds/read"),
     ("host:worlds/manage", "host:worlds/manage"),
     ("host:players/message", "host:players/message"),
     ("host:bus/send", "host:bus/send"),
+    ("host:clients/read", "host:clients/read"),
+    ("host:clients/manage", "host:clients/manage"),
 ];
 
 /// The interfaces that the component imports, without versions.

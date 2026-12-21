@@ -3,6 +3,8 @@
 use std::time::Instant;
 
 use loam_model::{PlayerCommand, PlayerMoved};
+
+use crate::states::control::Control;
 use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
 use loam_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
@@ -25,7 +27,7 @@ pub(crate) async fn run(
     mut commands: mpsc::Receiver<PlayerCommand>,
 ) -> Result<(), EdgeError> {
     let _online = ctx.join();
-    let mut teleports = 0;
+    let mut control = Control::default();
     let Some(first) = ctx.settings.worlds.default_world() else {
         return Err(EdgeError::Setup(
             "the default world is not configured".into(),
@@ -33,7 +35,7 @@ pub(crate) async fn run(
     };
     world::join(&mut io, ctx, profile, first).await?;
     show_in_tab_list(&mut io, profile).await?;
-    world::arrive(&mut io, first, &mut teleports).await?;
+    world::arrive(&mut io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
     let mut ticker = tokio::time::interval(s.keep_alive_interval);
     let mut pending: Option<(i64, Instant)> = None;
@@ -44,11 +46,8 @@ pub(crate) async fn run(
                 disconnect(&mut io, "multiplayer.disconnect.server_shutdown").await;
                 return Err(EdgeError::Shutdown);
             }
-            command = commands.recv() => match command {
-                Some(PlayerCommand::Respawn(w)) => world::respawn(&mut io, ctx, &w, &mut teleports).await?,
-                Some(PlayerCommand::Message(t)) => world::message(&mut io, &t).await?,
-                Some(PlayerCommand::TabList { header, footer }) => world::tab_list(&mut io, &header, &footer).await?,
-                None => {}
+            command = commands.recv() => if let Some(c) = command {
+                control.run(&mut io, ctx, profile.id, c).await?;
             },
             _ = ticker.tick() => {
                 if let Some((_, sent)) = pending {
@@ -65,6 +64,12 @@ pub(crate) async fn run(
             packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
                 match packet {
                     Ok(Serverbound::KeepAlive(k)) if pending.is_some_and(|(id, _)| id == k.id) => pending = None,
+                    Ok(Serverbound::AcceptTeleportation(t)) => control.confirmed(t.id.0),
+                    Ok(
+                        Serverbound::MovePlayerPos(_)
+                        | Serverbound::MovePlayerPosRot(_)
+                        | Serverbound::MovePlayerRot(_),
+                    ) if !control.takes_moves() => {}
                     Ok(Serverbound::MovePlayerPos(p)) => moved(ctx, profile, Some([p.x, p.y, p.z]), None),
                     Ok(Serverbound::MovePlayerPosRot(p)) => {
                         moved(ctx, profile, Some([p.x, p.y, p.z]), Some([p.y_rot, p.x_rot]));

@@ -1,0 +1,68 @@
+//! The host contract `host:clients`: a player's game mode and abilities,
+//! kicks and teleports
+//! ([ADR 0111](../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+
+use loam_contracts::{ContractError, Handle, Value};
+use loam_kernel::{ClientOp, Sender, Worlds};
+use loam_model::{Abilities, GameMode, Text};
+
+fn failed(e: impl Into<String>) -> ContractError {
+    ContractError::Failed(e.into())
+}
+
+/// Answers one call of `host:clients/read` or `host:clients/manage`; the
+/// player handle is the first argument of every function.
+pub(crate) fn call(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    player: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    let row = worlds.client(player).map_err(failed)?;
+    let op = match (contract, function, rest) {
+        ("host:clients/read", "game-mode", []) => return Ok(Value::Str(row.mode.name().into())),
+        ("host:clients/read", "abilities", []) => return Ok(Value::Str(row.abilities.to_text())),
+        ("host:clients/manage", "kick", [Value::Str(reason)]) => {
+            ClientOp::Kick(Text::plain(reason.clone()))
+        }
+        ("host:clients/manage", "teleport", [Value::Str(at)]) => teleport(at)?,
+        ("host:clients/manage", "set-game-mode", [Value::Str(mode)]) => ClientOp::GameMode(
+            GameMode::parse(mode).ok_or_else(|| failed(format!("no game mode `{mode}`")))?,
+        ),
+        ("host:clients/manage", "set-abilities", [Value::Str(text)]) => {
+            ClientOp::Abilities(Abilities::from_text(text, row.abilities).map_err(failed)?)
+        }
+        (_, f, _) => {
+            return Err(ContractError::BadCall(format!(
+                "{f}: the arguments do not match the contract"
+            )));
+        }
+    };
+    worlds
+        .client_op(by, player, op)
+        .map(|()| Value::Unit)
+        .map_err(failed)
+}
+
+/// `x y z yaw pitch`, all finite.
+fn teleport(text: &str) -> Result<ClientOp, ContractError> {
+    let n: Vec<f64> = text
+        .split_whitespace()
+        .map(str::parse::<f64>)
+        .collect::<Result<_, _>>()
+        .map_err(|_| failed(format!("`{text}` is not `x y z yaw pitch`")))?;
+    let [x, y, z, yaw, pitch] = n.as_slice() else {
+        return Err(failed(format!("`{text}` is not `x y z yaw pitch`")));
+    };
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "a rotation is an f32 on the wire"
+    )]
+    let rotation = [*yaw as f32, *pitch as f32];
+    Ok(ClientOp::Teleport {
+        position: [*x, *y, *z],
+        rotation,
+    })
+}

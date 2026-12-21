@@ -7,7 +7,7 @@ use loam_plugin::PluginId;
 use super::{Op, Queue, Sender, Sent, Worlds, lock_err};
 
 impl Worlds {
-    fn push(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
+    pub(super) fn push(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         Self::push_locked(&mut q, by, op);
         Ok(())
