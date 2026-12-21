@@ -1,0 +1,121 @@
+//! From flags to actions: set the player back, kick, alert.
+//!
+//! A pitch or speed flag sets the player back to the last good sample, so
+//! the cheat never moves the player: the host drops the client's moves
+//! until it confirms the setback. After [`KICK_AT`] such flags the player
+//! is kicked. An aim flag only alerts, because the cinematic camera can
+//! look like computed aim.
+
+use alloc::vec::Vec;
+
+use super::state::{Sample, State};
+use super::{Flag, aim, motion};
+
+/// Pitch and speed flags before a kick.
+pub const KICK_AT: u16 = 5;
+/// Ticks between two alerts to one player: two seconds.
+pub const ALERT_COOLDOWN: u64 = 40;
+/// A setback never sends a pitch outside the vanilla range.
+const PITCH_RANGE: f32 = 90.0;
+
+/// What to do about one player in one tick.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Verdict {
+    /// Move the player back here.
+    pub setback: Option<Sample>,
+    /// End the connection; the reason names this check.
+    pub kick: Option<Flag>,
+    /// Tell about this flag.
+    pub alert: Option<Flag>,
+}
+
+/// Runs every check on one player's new sample, counts the flags in
+/// `state` and decides. `limit` is the player's speed limit in blocks a tick.
+pub fn judge(state: &mut State, now: Sample, limit: f64, tick: u64) -> Verdict {
+    let mut flags = Vec::new();
+    flags.extend(motion::pitch(&now));
+    flags.extend(motion::speed(&state.last, &now, limit));
+    flags.extend(aim::observe(state, &now));
+    for flag in &flags {
+        let i = index(*flag);
+        state.vl[i] = state.vl[i].saturating_add(1);
+    }
+    let moved = flags.iter().find(|f| !matches!(f, Flag::Aim(_))).copied();
+    let mut verdict = Verdict::default();
+    if moved.is_some() {
+        let mut back = state.last;
+        back.rot[1] = back.rot[1].clamp(-PITCH_RANGE, PITCH_RANGE);
+        verdict.setback = Some(back);
+        state.last = back;
+    } else {
+        state.last = now;
+    }
+    if state.vl[0].saturating_add(state.vl[1]) >= KICK_AT {
+        verdict.kick = moved;
+    }
+    let quiet = state.last_alert != 0 && tick.saturating_sub(state.last_alert) < ALERT_COOLDOWN;
+    if let Some(flag) = flags.first().filter(|_| !quiet) {
+        state.last_alert = tick;
+        verdict.alert = Some(*flag);
+    }
+    verdict
+}
+
+/// The place of a check in [`State::vl`].
+const fn index(flag: Flag) -> usize {
+    match flag {
+        Flag::Pitch(_) => 0,
+        Flag::Speed(_) => 1,
+        Flag::Aim(_) => 2,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(x: f64, pitch: f32) -> Sample {
+        Sample {
+            world: [1; 8],
+            pos: [x, 64.0, 0.0],
+            rot: [0.0, pitch],
+        }
+    }
+
+    #[test]
+    fn a_legal_move_is_kept_and_nothing_happens() {
+        let mut state = State::start(at(0.0, 0.0));
+        let v = judge(&mut state, at(3.0, 10.0), motion::MAX_FLYING, 100);
+        assert_eq!(v, Verdict::default());
+        assert_eq!(state.last, at(3.0, 10.0));
+    }
+
+    #[test]
+    fn a_teleport_is_set_back_to_the_last_good_place_and_alerted() {
+        let mut state = State::start(at(0.0, 0.0));
+        let v = judge(&mut state, at(1000.0, 0.0), motion::MAX_FLYING, 100);
+        assert_eq!(v.setback, Some(at(0.0, 0.0)));
+        assert!(matches!(v.alert, Some(Flag::Speed(_))));
+        assert_eq!(v.kick, None);
+        assert_eq!(state.last, at(0.0, 0.0));
+    }
+
+    #[test]
+    fn a_bad_pitch_is_set_back_with_a_pitch_in_range() {
+        let mut state = State::start(at(0.0, 0.0));
+        let v = judge(&mut state, at(0.0, 120.0), motion::MAX_FLYING, 100);
+        assert_eq!(v.setback, Some(at(0.0, 0.0)));
+    }
+
+    #[test]
+    fn the_fifth_flag_kicks_and_alerts_wait_for_the_cooldown() {
+        let mut state = State::start(at(0.0, 0.0));
+        let mut alerts = 0;
+        for t in 0..u64::from(KICK_AT) {
+            let v = judge(&mut state, at(500.0, 0.0), motion::MAX_FLYING, 100 + t);
+            alerts += usize::from(v.alert.is_some());
+            assert_eq!(v.kick.is_some(), t + 1 == u64::from(KICK_AT), "tick {t}");
+        }
+        assert_eq!(alerts, 1);
+    }
+}

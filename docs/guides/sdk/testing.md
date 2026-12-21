@@ -30,7 +30,7 @@ A scenario holds **inputs only**: `seed`, `worlds`, `player`, `at(step, player, 
 cargo loam test --replay target/replays/<test>-region.loamrpl
 ```
 
-The scope applies to every plugin of the package under test. Put plugins that declare different scopes in separate packages. At region scope the harness places the players with client moves, thousands of blocks apart, so a plugin that checks how far a player moves sees those moves too.
+The scope applies to every plugin of the package under test. Put plugins that declare different scopes in separate packages. At region scope the harness places the players with client moves, thousands of blocks apart, so a plugin that checks how far a player moves sees those moves too. The simulated players do not confirm a setback teleport, so the host drops every later move of that player.
 
 ## Reload
 

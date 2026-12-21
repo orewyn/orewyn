@@ -4,6 +4,7 @@
 pub mod aim;
 pub mod motion;
 pub mod state;
+pub mod verdict;
 
 /// What one check found in one tick.
 #[derive(Debug, Clone, Copy, PartialEq)]

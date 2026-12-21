@@ -1,5 +1,6 @@
 # The movement checks of the Loam anti-cheat: impossible pitch, moves too far
-# for one tick, and aim that no mouse can produce. It reads positions, so it
+# for one tick, and aim that no mouse can produce. Pitch and speed flags set
+# the player back; five of them kick. It reads positions, so it
 # runs on a game instance. Its state is a component, so it is world-safe.
 
 [[plugin]]
@@ -16,7 +17,7 @@ roles = ["game"]
 safe = ["world"]
 
 [plugin.permissions]
-request = ["host:log/write", "host:players/read", "host:players/message"]
+request = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage"]
 
 [plugin.components."anticheat:movement/state"]
 size = 64

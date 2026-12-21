@@ -1,4 +1,4 @@
-# 0102. The anti-cheat as SDK plugins
+# 0112. The anti-cheat as SDK plugins
 
 Status: accepted
 
@@ -12,11 +12,11 @@ The owner asked for an anti-cheat that runs on a proxy or a game instance, borro
 - Two packages: `gate` (`anticheat:gate`, login, roles game and proxy, instance scope) and `movement` (`anticheat:movement`, a tick system, game only, world-safe). Separate packages because the test harness sets one scope for every plugin of a package, and because the host checks each plugin of a package against all of the package's imports.
 - Each check is a plain function over plain data in its own module, tested natively; the plugin file only joins it to the host. Scenario tests assert what a player sees.
 - Ideas are reimplemented from public descriptions. No code is copied from GPL projects.
-- Until the host can kick or set back in play, a movement flag only logs and tells the player. The gate cancels the login.
+- A pitch or speed flag sets the player back with `host:clients` ([ADR 0111](0111-host-clients-and-the-setback-rule.md)), and the fifth one kicks. An aim flag only alerts, because the cinematic camera can look like computed aim. The gate cancels the login.
 - Each package is its own crate, like a crate from `cargo loam new`. `cargo xtask templates`, part of `cargo xtask check`, runs clippy and `cargo loam test` on both, and the layering check limits them to the SDK crates.
 
 ## Consequences
 
 - The anti-cheat grows as the host adds events, without changes to the host for its sake.
-- Today it blocks bot floods at login and warns on pitch, teleport and computed aim. Movement prediction, reach, timer and client checks wait for host features.
+- Today it blocks bot floods at login, sets back and kicks on impossible pitch and distance, and warns on computed aim. Movement prediction, reach, timer and client checks wait for host features.
 - `cargo xtask check` takes longer: two more packages build and test.

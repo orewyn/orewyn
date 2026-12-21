@@ -7,14 +7,29 @@ use super::state::Sample;
 /// client. A small margin covers `f32` rounding.
 const PITCH_LIMIT: f32 = 90.0 + 1e-3;
 
-/// The most blocks a player may cover in one tick, on any axis together.
+/// The most blocks a flying player may cover in one tick at the vanilla
+/// fly speed: a spectator at the fastest scroll speed (about 4.4 blocks a
+/// tick), with room for one late packet.
+pub const MAX_FLYING: f64 = 10.0;
+/// The most blocks a player who may not fly covers in one tick: above the
+/// terminal speed of a fall (3.92) and of a sprint jump with speed effects.
+pub const MAX_WALKING: f64 = 5.0;
+/// The vanilla fly speed of the abilities.
+const VANILLA_FLY_SPEED: f32 = 0.05;
+
+/// The most blocks a player may cover in one tick, from its abilities. A
+/// plugin that raises the fly speed raises the limit with it.
 ///
-/// ponytail: players are spectators until 0.2.0, so this is the ceiling of a
-/// spectator flying at the fastest scroll speed (about 4.4 blocks a tick),
-/// with room for one late packet. Upgrade path: a vanilla movement
-/// prediction from the abilities, effects and collisions of 0.2.0, as the
+/// ponytail: a ceiling, not a prediction. Upgrade path: a vanilla movement
+/// prediction from the inputs, effects and collisions of 0.2.0, as the
 /// prediction engines of modern anti-cheats do.
-pub const MAX_BLOCKS_PER_TICK: f64 = 10.0;
+#[must_use]
+pub fn limit(may_fly: bool, fly_speed: f32) -> f64 {
+    if !may_fly {
+        return MAX_WALKING;
+    }
+    MAX_FLYING * f64::from((fly_speed / VANILLA_FLY_SPEED).max(1.0))
+}
 
 /// Flags a pitch outside the range vanilla allows.
 #[must_use]
@@ -22,10 +37,10 @@ pub fn pitch(now: &Sample) -> Option<Flag> {
     (now.rot[1].abs() > PITCH_LIMIT).then_some(Flag::Pitch(now.rot[1]))
 }
 
-/// Flags a move of more than [`MAX_BLOCKS_PER_TICK`] since the last tick.
-/// A move to another world is the host's doing, never a flag.
+/// Flags a move of more than `limit` blocks since the last tick. A move to
+/// another world is the host's doing, never a flag.
 #[must_use]
-pub fn speed(last: &Sample, now: &Sample) -> Option<Flag> {
+pub fn speed(last: &Sample, now: &Sample, limit: f64) -> Option<Flag> {
     if last.world != now.world {
         return None;
     }
@@ -35,7 +50,7 @@ pub fn speed(last: &Sample, now: &Sample) -> Option<Flag> {
         .zip(now.pos.iter())
         .map(|(a, b)| (b - a) * (b - a))
         .sum();
-    (squared > MAX_BLOCKS_PER_TICK * MAX_BLOCKS_PER_TICK).then(|| Flag::Speed(sqrt(squared)))
+    (squared > limit * limit).then(|| Flag::Speed(sqrt(squared)))
 }
 
 /// The square root by Newton's method: `no_std` has no `f64::sqrt`. Only
@@ -77,9 +92,9 @@ mod tests {
 
     #[test]
     fn a_fast_flight_passes_and_a_jump_of_a_thousand_blocks_is_flagged() {
-        assert_eq!(speed(&at(0.0, 0.0), &at(4.4, 0.0)), None);
+        assert_eq!(speed(&at(0.0, 0.0), &at(4.4, 0.0), MAX_FLYING), None);
         assert_eq!(
-            speed(&at(0.0, 0.0), &at(1000.0, 0.0)),
+            speed(&at(0.0, 0.0), &at(1000.0, 0.0), MAX_FLYING),
             Some(Flag::Speed(1000.0))
         );
     }
@@ -88,6 +103,18 @@ mod tests {
     fn a_move_to_another_world_is_not_flagged() {
         let mut far = at(5000.0, 0.0);
         far.world = [2; 8];
-        assert_eq!(speed(&at(0.0, 0.0), &far), None);
+        assert_eq!(speed(&at(0.0, 0.0), &far, MAX_FLYING), None);
+    }
+
+    #[test]
+    fn the_limit_follows_the_abilities() {
+        assert!((limit(false, 0.05) - MAX_WALKING).abs() < 1e-9);
+        assert!((limit(true, 0.05) - MAX_FLYING).abs() < 1e-9);
+        assert!((limit(true, 0.2) - 4.0 * MAX_FLYING).abs() < 1e-6);
+        assert!((limit(true, 0.01) - MAX_FLYING).abs() < 1e-9);
+        assert!(matches!(
+            speed(&at(0.0, 0.0), &at(7.0, 0.0), limit(false, 0.05)),
+            Some(Flag::Speed(d)) if (d - 7.0).abs() < 1e-9
+        ));
     }
 }

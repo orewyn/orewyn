@@ -12,15 +12,15 @@ pub mod checks;
 use alloc::vec::Vec;
 
 use checks::state::{POSITION_SIZE, STATE_SIZE, Sample, State};
-use checks::{Flag, aim, motion};
+use checks::verdict::{self, Verdict};
+use checks::{Flag, motion};
 use loam::prelude::*;
 
 const POSITION: &str = "host:player/position";
 const STATE: &str = "anticheat:movement/state";
-/// Ticks between two alerts to one player: two seconds.
-const ALERT_COOLDOWN: u64 = 40;
 
-/// Checks pitch, speed and aim each tick. All state is in a component.
+/// Checks pitch, speed and aim each tick, sets cheaters back and kicks
+/// repeat offenders. All state is in a component.
 #[loam::plugin(id = "anticheat:movement")]
 struct Movement;
 
@@ -42,48 +42,49 @@ impl Movement {
             return;
         };
         let tick = ctx.tick();
-        let mut rows = Vec::new();
-        let mut alerts = Vec::new();
+        let handles: Vec<PlayerHandle> = players.players().collect();
         let positions = players.column::<[u8; POSITION_SIZE]>(POSITION);
         let states = players.column::<[u8; STATE_SIZE]>(STATE);
-        for ((player, p), s) in players.players().zip(positions.iter()).zip(states.iter()) {
+        let mut rows = Vec::new();
+        let mut verdicts = Vec::new();
+        for ((player, p), s) in handles.iter().zip(positions.iter()).zip(states.iter()) {
             let mut state = State::decode(&s);
-            let flags = step(&mut state, Sample::decode(&p));
-            let quiet = state.last_alert != 0 && tick - state.last_alert < ALERT_COOLDOWN;
-            if let Some(flag) = flags.first().filter(|_| !quiet) {
-                state.last_alert = tick;
-                alerts.push((player, *flag, state.vl));
-            }
+            let limit = ctx.abilities(*player).map_or(motion::MAX_FLYING, |a| {
+                motion::limit(a.may_fly, a.fly_speed)
+            });
+            let v = verdict::judge(&mut state, Sample::decode(&p), limit, tick);
             rows.push(state.encode());
+            verdicts.push((*player, v, state.vl));
         }
         let _ = ctx.write("players", STATE, &rows);
-        for (player, flag, vl) in alerts {
-            let text = alert(flag, vl);
-            ctx.warn(format!("anti-cheat: {player:?}: {text}"));
-            // ponytail: the flagged player reads the alert, because there are
-            // no staff or kick yet. Upgrade path: alert operators (0.2.4) and
-            // kick or set back (host gaps listed in the README).
-            let _ = ctx.tell(player, &text);
+        for (player, v, vl) in verdicts {
+            act(ctx, player, v, vl);
         }
     }
 }
 
-/// Runs every check on one player's new sample and counts the flags.
-fn step(state: &mut State, now: Sample) -> Vec<Flag> {
-    let mut flags = Vec::new();
-    flags.extend(motion::pitch(&now));
-    flags.extend(motion::speed(&state.last, &now));
-    flags.extend(aim::observe(state, &now));
-    for flag in &flags {
-        let i = match flag {
-            Flag::Pitch(_) => 0,
-            Flag::Speed(_) => 1,
-            Flag::Aim(_) => 2,
-        };
-        state.vl[i] = state.vl[i].saturating_add(1);
+/// Carries out one verdict: alert, set back, kick.
+fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 3]) {
+    if let Some(flag) = v.alert {
+        let text = alert(flag, vl);
+        ctx.warn(format!("anti-cheat: {player:?}: {text}"));
+        // ponytail: the flagged player reads the alert, because there is no
+        // list of staff yet. Upgrade path: alert operators (0.2.4).
+        let _ = ctx.tell(player, &text);
     }
-    state.last = now;
-    flags
+    if let Some(back) = v.setback {
+        let _ = ctx.teleport(player, back.pos, back.rot);
+    }
+    if let Some(flag) = v.kick {
+        ctx.warn(format!(
+            "anti-cheat: kicked {player:?} for {}",
+            flag.check()
+        ));
+        let _ = ctx.kick(
+            player,
+            &format!("Kicked by the anti-cheat: {} check", flag.check()),
+        );
+    }
 }
 
 /// The alert text for one flag.

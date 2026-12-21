@@ -29,6 +29,7 @@ Scenario::new()
 - A step is three ticks. What a player sees while joining (step 0) is not recorded, so assert on the server list, or on something after step 0.
 - Only the plugin under test changes scope; siblings stay at instance scope. The scope applies to every plugin of the package: plugins that declare different scopes go in separate packages.
 - At region scope the harness places players with client moves thousands of blocks apart; a plugin that checks distances sees them.
+- Simulated players do not confirm a setback (`ctx.teleport`), so the host drops their later moves.
 - A step is real time. A heavily loaded machine can shift a message by one step and fail a scope comparison; run again before you change the plugin.
 - A plugin cannot call its own contracts: add a caller crate and load it with `.sibling`.
 

@@ -4,7 +4,7 @@ use loam_sdk_test::prelude::*;
 
 /// The spawn of the default world is 0.5, 64, 0.5.
 #[test]
-fn a_teleport_is_flagged_and_a_short_move_is_not_in_every_declared_scope() {
+fn a_teleport_is_set_back_and_a_short_move_is_not_in_every_declared_scope() {
     Scenario::new()
         .plugin_under_test()
         .player("alice")
@@ -19,6 +19,21 @@ fn a_teleport_is_flagged_and_a_short_move_is_not_in_every_declared_scope() {
             assert_eq!(alice.len(), 1, "{alice:?}");
             assert!(alice[0].contains("speed check"), "{alice:?}");
             assert!(alice[0].contains("1000.0 blocks"), "{alice:?}");
+            let back: Vec<&str> = view
+                .log()
+                .of_kind("teleport")
+                .into_iter()
+                .filter(|o| o.subject == "alice")
+                .map(|o| o.value.as_str())
+                .collect();
+            assert_eq!(back.len(), 1, "{back:?}");
+            assert!(back[0].starts_with("0.5,64.0,0.5"), "{back:?}");
             assert!(view.messages("bob").is_empty());
+            assert!(
+                view.log()
+                    .of_kind("teleport")
+                    .iter()
+                    .all(|o| o.subject != "bob")
+            );
         });
 }
