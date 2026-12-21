@@ -19,6 +19,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
+    ("host:blocks/read", "host:blocks/read"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -26,7 +27,11 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
 pub fn read_only(contract: &str, _function: &str) -> bool {
     matches!(
         contract,
-        "host:log/log" | "host:worlds/read" | "host:clients/read" | "host:settings/read"
+        "host:log/log"
+            | "host:worlds/read"
+            | "host:clients/read"
+            | "host:settings/read"
+            | "host:blocks/read"
     )
 }
 
@@ -109,6 +114,15 @@ pub fn call(
             .map_err(failed),
         ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_clients::call(worlds, &by, contract, f, *p, rest)
+        }
+        ("host:blocks/read", "state-id", [Value::Str(s)]) => {
+            worlds.state_id(s).map(Value::U32).map_err(failed)
+        }
+        ("host:blocks/read", "state-name", [Value::U32(id)]) => {
+            worlds.state_name(*id).map(Value::Str).map_err(failed)
+        }
+        ("host:blocks/read", f, [Value::Handle(w), rest @ ..]) => {
+            crate::host_blocks::call(worlds, f, *w, rest)
         }
         ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_display::call(worlds, &by, f, *p, rest)

@@ -1558,6 +1558,7 @@ dependencies = [
  "loam-kernel",
  "loam-model",
  "loam-plugin",
+ "loam-world",
  "thiserror",
  "tokio",
  "tracing",

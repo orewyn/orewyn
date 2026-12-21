@@ -49,6 +49,7 @@
 
 extern crate alloc;
 
+pub mod blocks;
 pub mod clients;
 pub mod commands;
 pub mod components;
@@ -97,6 +98,7 @@ pub mod prelude {
     pub use alloc::vec;
     pub use alloc::vec::Vec;
 
+    pub use crate::blocks::{BiomeId, BlockState, HeightKind};
     pub use crate::clients::{Abilities, ClientInfo, GameMode};
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};

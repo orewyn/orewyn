@@ -1,0 +1,34 @@
+package host:blocks@0.1.0;
+
+/// Reads blocks, biomes and heights of loaded chunks. Needs the permission
+/// `host:blocks/read`. A call never loads a chunk: a position in a chunk that is
+/// not loaded answers `none`. Answers come from the chunks as the phase began.
+///
+/// Positions are packed as three little-endian `s32` (x, y, z), 12 bytes each. A
+/// block answer is a little-endian `u32` for each position, the block state ID of
+/// the vanilla block report, or `ffffffff` for none. The same holds for biomes
+/// (the ID in the biome registry). Columns are two little-endian `s32` (x, z), and
+/// a height is a little-endian `s32` for each column: the y of the first free block
+/// above the top block, or `80000000` (the smallest `s32`) for none.
+///
+/// loam:contract host
+interface read {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// The block state ID of a state written as `minecraft:oak_log[axis=y]`; the
+  /// properties may be left out for the default state.
+  state-id: func(state: string) -> result<u32, string>;
+
+  /// The state of an ID, written as `minecraft:oak_log[axis=y]`.
+  state-name: func(state: u32) -> result<string, string>;
+
+  /// The block states at positions.
+  blocks: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
+
+  /// The biomes at positions.
+  biomes: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
+
+  /// The heights of columns for a heightmap kind: 1 world surface, 3 ocean floor,
+  /// 4 motion blocking, 5 motion blocking without leaves.
+  height: func(target: world-handle, kind: u8, columns: list<u8>) -> result<list<u8>, string>;
+}

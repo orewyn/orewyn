@@ -143,7 +143,7 @@ pub(crate) fn chunked(
 
 struct Shared<'a> {
     config: &'a Config,
-    blocks: &'a BlockRegistry,
+    blocks: &'a Arc<BlockRegistry>,
     biomes: &'a BiomeRegistry,
     formats: Formats,
     tick: Duration,
@@ -207,6 +207,7 @@ fn one_world(
         dimension: Dimension::OVERWORLD,
         formats,
         air,
+        blocks: Some(Arc::clone(blocks)),
         biome: biomes.id("minecraft:plains").unwrap_or(0),
         view_distance: config.worlds.view_distance,
         unload_delay: u64::from(config.worlds.unload_delay),
