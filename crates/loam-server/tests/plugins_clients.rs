@@ -11,7 +11,7 @@ use common::plugins::{self, Dir};
 use common::worlds::{TWO_WORLDS, join, seen};
 use loam_testclient::Seen;
 
-const ALL: [&str; 3] = ["test:kicker", "test:setback", "test:creative"];
+const ALL: [&str; 4] = ["test:kicker", "test:setback", "test:creative", "test:info"];
 
 /// The test package with only `on` turned on.
 fn only(on: &str) -> Dir {
@@ -82,6 +82,30 @@ async fn a_plugin_sets_creative_and_reads_the_game_mode_and_abilities_back() {
                 fly_speed: 0.05,
             },
             Seen::Message("creative, instabuild true".into()),
+        ]
+    );
+    // The client's own abilities packet tells the host that it flies.
+    ann.set_flying(true).await.unwrap();
+    assert_eq!(seen(&mut ann, 600).await, [Seen::Message("flying".into())]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_reads_the_client_information_and_the_latency() {
+    let instance = plugins::start(&only("test:info"), TWO_WORLDS).await;
+    let mut ann = loam_testclient::TestClient::connect(instance.local_addr())
+        .await
+        .unwrap();
+    ann.hello.locale = "en_gb".into();
+    ann.hello.channels = vec!["acme:one".into(), "acme:two".into()];
+    ann.login("Ann", |_, _| {}).await.unwrap();
+    ann.configure(None).await.unwrap();
+    ann.join().await.unwrap();
+    assert_eq!(
+        seen(&mut ann, 1000).await,
+        [
+            Seen::Message("vanilla en_gb [acme:one acme:two] right".into()),
+            Seen::Message("latency measured".into()),
         ]
     );
     instance.shutdown().await;

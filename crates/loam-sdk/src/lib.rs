@@ -19,7 +19,7 @@
 //! | [`messages`] | The host message bus |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
-//! | [`text`] | Text components and the `text!` macro |
+//! | [`text`] | Text components, the `text!` macro, `mini`, `legacy`, `gradient` |
 //! | [`kit`] | Pure helpers: shapes, particle patterns, text to blocks, cooldowns ([`loam-kit`](kit)) |
 //!
 //! ```
@@ -95,7 +95,7 @@ pub mod prelude {
     pub use alloc::vec;
     pub use alloc::vec::Vec;
 
-    pub use crate::clients::{Abilities, GameMode};
+    pub use crate::clients::{Abilities, ClientInfo, GameMode};
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
     pub use crate::events::{

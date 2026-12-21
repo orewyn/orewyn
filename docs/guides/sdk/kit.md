@@ -67,3 +67,92 @@ fn aura(feet: Vec3, yaw: f64) -> Result<Vec<Vec3>, TooMany> {
 | `rotate(points, pivot, yaw)` | Turns points about a vertical line, as a player turns |
 
 Showing particles needs a particle call in the host ([0.0.11](../../milestones/0.0.11.md)).
+
+## Text to blocks
+
+`kit::blocktext` draws a string with an 8×8 bitmap font (basic Latin and Latin-1; any other character is drawn as `?`) and gives the block positions. `top_left` is the block that a reader sees at the text's top left, and `facing` is the side the text is read from: on a wall it runs down, on a floor (`Up`) or a ceiling (`Down`) its top is to the north.
+
+```rust
+use loam::kit::blocktext::{self, Spacing};
+use loam::kit::geom::{BlockPos, Facing};
+use loam::kit::shapes::TooLarge;
+
+fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
+    let title = "LOBBY";
+    // Centre the text over the spawn point, two blocks per pixel.
+    let half = i32::try_from(blocktext::width(title, Spacing::Proportional)?).unwrap_or(0);
+    blocktext::render(title, spawn.offset(-half, 24, -10), Facing::South, 2, Spacing::Proportional)
+}
+# assert!(banner(BlockPos::new(0, 64, 0)).is_ok_and(|b| !b.is_empty()));
+```
+
+`pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.
+
+## Schematics
+
+`kit::schematic::Schematic::read` reads a Sponge schematic (`.schem`, versions 2 and 3), the format the common world editors save. A plugin has no files, so the bytes come from your package (`include_bytes!`) or from another plugin. You get the size, the offset, the palette and each block's state, by `y`, then `z`, then `x`.
+
+```rust
+use loam::kit::geom::BlockPos;
+use loam::kit::schematic::{Error, Schematic};
+
+fn solid_blocks(bytes: &[u8], at: BlockPos) -> Result<Vec<(BlockPos, String)>, Error> {
+    let house = Schematic::read(bytes)?;
+    let [ox, oy, oz] = house.offset;
+    Ok(house
+        .blocks()
+        .filter(|(_, state)| *state != "minecraft:air")
+        .map(|(p, state)| (at.offset(p.x + ox, p.y + oy, p.z + oz), String::from(state)))
+        .collect())
+}
+# assert!(solid_blocks(&[], BlockPos::default()).is_err());
+```
+
+A schematic over `shapes::MAX_VOLUME` blocks, or that inflates past `schematic::MAX_BYTES`, fails with an `Error` that names the problem; nothing is read in part. Block entities, entities and biomes are not read yet.
+
+## Cooldowns and rate limits
+
+`kit::cooldowns` measures time in ticks, because a plugin has no clock: pass `ctx.tick()`. `Cooldowns<K>` holds one cooldown per key, and `RateLimit<K>` allows at most `max` uses per key in any window of ticks. Keys are any ordered type, such as a `PlayerHandle`.
+
+```rust
+use loam::kit::cooldowns::{Cooldowns, RateLimit, seconds};
+use loam::prelude::*;
+
+struct Abilities {
+    dash: Cooldowns<PlayerHandle>,
+    shouts: RateLimit<PlayerHandle>,
+}
+
+impl Abilities {
+    fn dash(&mut self, ctx: &Ctx, player: PlayerHandle) -> Result<(), u64> {
+        self.dash.try_use(player, ctx.tick(), seconds(5))
+    }
+
+    fn shout(&mut self, ctx: &Ctx, player: PlayerHandle) -> bool {
+        self.shouts.try_use(player, ctx.tick())
+    }
+}
+# let _ = (Abilities::dash, Abilities::shout);
+# let _ = Abilities { dash: Cooldowns::new(), shouts: RateLimit::new(3, seconds(10)) };
+```
+
+Both live in the plugin's memory. Call `prune(now)` now and then so that players who left do not pile up, and write `Cooldowns::iter` in a save hook and `Cooldowns::insert` in the restore hook if cooldowns must survive a reload ([reload](reload.md)).
+
+## Formatted text
+
+`loam::text` builds the SDK's `Text` from the formats plugin authors write in configs and messages. Colours are the sixteen names or hex (`#ff8800`).
+
+```rust
+use loam::text::{Rgb, gradient, legacy, mini};
+
+let motd = mini("<gold>Loam</gold> <gray>|</gray> <gradient:#55ff55:#5555ff>a modular cluster</gradient>");
+let old = legacy("&aGreen &lbold&r plain &#ff8800orange", '&');
+let rainbow = gradient("Rainbow", &[Rgb(0xff, 0, 0), Rgb(0, 0xff, 0), Rgb(0, 0, 0xff)], 0);
+assert_eq!(motd.plain_text(), "Loam | a modular cluster");
+assert_eq!(old.plain_text(), "Green bold plain orange");
+assert_eq!(rainbow.0.len(), 7);
+```
+
+`mini` reads a subset of [MiniMessage](https://docs.advntr.dev/minimessage/format.html): colour tags (`<red>`, `<#ff8800>`, `<color:red>`), style tags (`<b>`, `<i>`, `<u>`, `<st>`, `<obf>` and their long names), `<gradient:a:b:...>`, closing tags and `<reset>`. A tag it does not know stays as text, and `\<` is a plain `<`. `legacy` reads `&` or `§` codes, with `&#rrggbb` for hex; a colour code clears the style, as the client does.
+
+The status ping's MOTD takes a `Text` now; system messages, titles and the action bar take one from [0.0.11](../../milestones/0.0.11.md).

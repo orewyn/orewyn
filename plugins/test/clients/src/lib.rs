@@ -60,6 +60,7 @@ impl Setback {
 #[derive(Default)]
 struct Creative {
     waiting: Vec<PlayerHandle>,
+    flying: Vec<PlayerHandle>,
 }
 
 #[loam::handlers(id = "test:creative")]
@@ -82,8 +83,51 @@ impl Creative {
             }
             let instabuild = ctx.abilities(p).is_ok_and(|a| a.instabuild);
             let _ = ctx.tell(p, &format!("creative, instabuild {instabuild}"));
+            self.flying.push(p);
+        }
+        let watching = core::mem::take(&mut self.flying);
+        for p in watching {
+            if ctx.abilities(p).is_ok_and(|a| a.flying) {
+                let _ = ctx.tell(p, "flying");
+            } else {
+                self.flying.push(p);
+            }
         }
     }
 }
 
-loam::export!(Kicker, Setback, Creative);
+/// Says what each client said about itself, then that its latency is known.
+#[loam::plugin(id = "test:info")]
+#[derive(Default)]
+struct Info {
+    waiting: Vec<PlayerHandle>,
+}
+
+#[loam::handlers(id = "test:info")]
+impl Info {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !joined(event) {
+            return;
+        }
+        if let Ok(c) = ctx.client_info(event.player) {
+            let text = format!("{} {} [{}] {}", c.brand, c.locale, c.channels.join(" "), c.main_hand);
+            let _ = ctx.tell(event.player, &text);
+        }
+        self.waiting.push(event.player);
+    }
+
+    #[loam::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        let waiting = core::mem::take(&mut self.waiting);
+        for p in waiting {
+            if ctx.latency(p).is_ok_and(|l| l.is_some()) {
+                let _ = ctx.tell(p, "latency measured");
+            } else {
+                self.waiting.push(p);
+            }
+        }
+    }
+}
+
+loam::export!(Kicker, Setback, Creative, Info);

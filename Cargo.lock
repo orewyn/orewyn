@@ -877,6 +877,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
+name = "font8x8"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "875488b8711a968268c7cf5d139578713097ca4635a76044e8fe8eedf831d07e"
+
+[[package]]
 name = "form_urlencoded"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1567,6 +1573,7 @@ dependencies = [
  "loam-guest",
  "loam-model",
  "loam-plugin",
+ "loam-world",
  "proptest",
  "rayon",
  "serde",
@@ -1581,7 +1588,9 @@ dependencies = [
 name = "loam-kit"
 version = "0.0.1"
 dependencies = [
+ "font8x8",
  "libm",
+ "miniz_oxide 0.9.1",
  "proptest",
 ]
 

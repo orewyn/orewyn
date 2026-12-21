@@ -1,0 +1,103 @@
+//! Saving changed chunks, and unloading the ones that nobody watches.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use loam_world::{Chunk, ChunkPos};
+
+use super::world::{Report, WorldChunks};
+use crate::tick::pool::Pool;
+
+/// Chunks that one storage call saves.
+const SAVE_BATCH: usize = 32;
+
+struct Batch {
+    chunks: Vec<Chunk>,
+    versions: Vec<(ChunkPos, u64)>,
+    result: Option<Result<(), String>>,
+}
+
+impl WorldChunks {
+    fn dirty(&self, only: Option<&[ChunkPos]>) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
+        self.entries
+            .iter()
+            .filter(|(p, _)| only.is_none_or(|o| o.contains(p)))
+            .filter(|(_, e)| !e.failed && e.version != e.saved)
+            .filter_map(|(p, e)| Some((*p, e.version, Arc::clone(e.chunk.as_ref()?))))
+            .collect()
+    }
+
+    /// Writes these chunks (or every changed one) as pool jobs on a snapshot, and records what
+    /// was saved. A save that fails is logged; the chunk stays changed and is tried again.
+    fn save(&mut self, pool: &Pool, only: Option<&[ChunkPos]>) {
+        let Some(storage) = self.providers.storage.clone() else {
+            return;
+        };
+        let snapshot = self.dirty(only);
+        let mut batches: Vec<Batch> = snapshot
+            .chunks(SAVE_BATCH)
+            .map(|part| Batch {
+                chunks: part.iter().map(|(_, _, c)| (**c).clone()).collect(),
+                versions: part.iter().map(|(p, v, _)| (*p, *v)).collect(),
+                result: None,
+            })
+            .collect();
+        let world = self.ctx.world.clone();
+        pool.map(&mut batches, |b| {
+            b.result = Some(storage.save(&world, &b.chunks));
+        });
+        for b in batches {
+            match b.result {
+                Some(Ok(())) => {
+                    for (pos, version) in b.versions {
+                        if let Some(e) = self.entries.get_mut(&pos) {
+                            e.saved = version;
+                        }
+                    }
+                }
+                Some(Err(why)) => {
+                    tracing::error!(world = %self.ctx.world, "a save failed, trying again later: {why}");
+                }
+                None => {}
+            }
+        }
+    }
+
+    pub(super) fn unload_and_save(&mut self, pool: &Pool, report: &mut Report) {
+        let s = &self.settings;
+        if s.save_interval > 0 && self.tick.is_multiple_of(s.save_interval) {
+            self.save(pool, None);
+        }
+        let gone: Vec<ChunkPos> = self
+            .entries
+            .iter()
+            .filter(|(_, e)| e.loaded && self.tick > e.wanted_at + self.settings.unload_delay)
+            .map(|(p, _)| *p)
+            .collect();
+        // ponytail: with no storage a chunk is never dropped, so nothing that changed is lost.
+        // Upgrade path: drop chunks that the generator can make again.
+        if gone.is_empty() || self.providers.storage.is_none() {
+            return;
+        }
+        self.save(pool, Some(&gone));
+        for pos in gone {
+            let clean = self
+                .entries
+                .get(&pos)
+                .is_some_and(|e| e.failed || e.version == e.saved);
+            if clean
+                && let Some(e) = self.entries.remove(&pos)
+                && e.reported
+            {
+                report.unloaded.push(pos);
+            }
+        }
+    }
+
+    /// Saves every changed chunk, at shutdown. Returns how long it took.
+    pub fn flush(&mut self, pool: &Pool) -> Duration {
+        let started = crate::replay::clock::now();
+        self.save(pool, None);
+        started.elapsed()
+    }
+}

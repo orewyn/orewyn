@@ -152,6 +152,17 @@ impl TestClient {
         .await
     }
 
+    /// Tells the instance that the player starts or stops flying.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn set_flying(&mut self, flying: bool) -> Result<(), ClientError> {
+        let flags = if flying { 2 } else { 0 };
+        self.send_packet(&loam_protocol::generated::play::serverbound::PlayerAbilities { flags })
+            .await
+    }
+
     /// Every thing seen within `time`, in order.
     ///
     /// # Errors

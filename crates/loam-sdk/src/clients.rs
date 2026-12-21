@@ -1,6 +1,7 @@
-//! A player's client: kick, setback teleport, game mode and abilities
-//! (`host:clients`). Reads need `host:clients/read` and may run in decide;
-//! changes need `host:clients/manage` and apply after this tick's calls.
+//! A player's client: kick, setback teleport, game mode and abilities,
+//! what the client said about itself and its latency (`host:clients`).
+//! Reads need `host:clients/read` and may run in decide; changes need
+//! `host:clients/manage` and apply after this tick's calls.
 //!
 //! ```
 //! use loam::prelude::*;
@@ -17,6 +18,9 @@
 
 use alloc::format;
 use alloc::string::String;
+
+mod info;
+pub use info::ClientInfo;
 
 /// A game mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

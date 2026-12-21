@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod chunks;
 mod client_ops;
 mod config;
 mod copies;
@@ -36,6 +37,7 @@ mod writes;
 
 pub mod players;
 
+pub use chunks::{ChunkWorld, Providers, Report, Settings, WorldChunks};
 pub use config::KernelConfig;
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};

@@ -9,6 +9,7 @@ use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
+use crate::client_info::ClientChange;
 use crate::login::{LoginDecision, LoginRequest};
 use crate::moved::PlayerMoved;
 use crate::profile::{ConnectionInfo, PlayerProfile};
@@ -40,6 +41,13 @@ pub enum EdgeEvent {
         /// Who.
         uuid: Uuid,
     },
+    /// A player's client changed in play.
+    Client {
+        /// Who.
+        uuid: Uuid,
+        /// What changed.
+        change: ClientChange,
+    },
 }
 
 /// One status request waiting for plugin decisions.
@@ -64,8 +72,8 @@ pub struct LoginEvent {
 #[derive(Debug, Clone)]
 pub struct EdgeLink {
     presence: SyncSender<EdgeEvent>,
-    status: SyncSender<StatusEvent>,
-    login: SyncSender<LoginEvent>,
+    pub(crate) status: SyncSender<StatusEvent>,
+    pub(crate) login: SyncSender<LoginEvent>,
     moves: SyncSender<PlayerMoved>,
     status_wait: Duration,
 }
@@ -133,6 +141,11 @@ impl EdgeLink {
         }
     }
 
+    /// Tells the kernel that a player's client changed.
+    pub fn client(&self, uuid: Uuid, change: ClientChange) {
+        self.presence_event(EdgeEvent::Client { uuid, change });
+    }
+
     /// Tells the kernel that a player left.
     pub fn left(&self, uuid: Uuid) {
         self.presence_event(EdgeEvent::Left { uuid });
@@ -164,26 +177,6 @@ impl EdgeLink {
 }
 
 impl EdgeLink {
-    pub(crate) fn feed_status(&self, request: StatusRequest) -> crate::recorded::Fed {
-        let (reply, answer) = oneshot::channel();
-        if self
-            .status
-            .try_send(StatusEvent { request, reply })
-            .is_err()
-        {
-            tracing::warn!("a replayed status request found the queue full");
-        }
-        crate::recorded::Fed::Status(answer)
-    }
-
-    pub(crate) fn feed_login(&self, request: LoginRequest) -> crate::recorded::Fed {
-        let (reply, answer) = oneshot::channel();
-        if self.login.try_send(LoginEvent { request, reply }).is_err() {
-            tracing::warn!("a replayed login found the queue full");
-        }
-        crate::recorded::Fed::Login(answer)
-    }
-
     /// Raises the login event and waits for the answer. A full queue, a
     /// kernel that is gone or a wait that ends refuses the login: a login
     /// that no plugin could check does not go through.

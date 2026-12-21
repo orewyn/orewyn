@@ -1,0 +1,67 @@
+//! What a client says about itself: its brand, the plugin channels it
+//! registers and its settings, and what changes in play
+//! ([ADR 0112](../../docs/adr/0114-client-information-and-latency.md)).
+
+use std::fmt::Write as _;
+
+use serde::{Deserialize, Serialize};
+
+/// What the client sent in configuration, and the settings it sent since.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", default)]
+pub struct ClientInfo {
+    /// The brand from `minecraft:brand`, such as `vanilla`; empty if none.
+    pub brand: String,
+    /// The channels from `minecraft:register`, in the order sent.
+    pub channels: Vec<String>,
+    /// The language, such as `en_us`.
+    pub locale: String,
+    /// The view distance in chunks.
+    pub view_distance: u8,
+    /// `full`, `system` or `hidden`.
+    pub chat_mode: String,
+    /// Whether chat shows colours.
+    pub chat_colors: bool,
+    /// The bits of the visible skin parts.
+    pub skin_parts: u8,
+    /// `left` or `right`.
+    pub main_hand: String,
+    /// Whether the client filters text.
+    pub text_filtering: bool,
+    /// Whether the player may be listed in the server list sample.
+    pub allows_listing: bool,
+    /// `all`, `decreased` or `minimal`.
+    pub particles: String,
+}
+
+impl ClientInfo {
+    /// The information as `key=value` lines; `channels` is space-separated.
+    #[must_use]
+    pub fn to_text(&self) -> String {
+        let mut out = String::new();
+        let _ = writeln!(out, "brand={}", self.brand);
+        let _ = writeln!(out, "channels={}", self.channels.join(" "));
+        let _ = writeln!(out, "locale={}", self.locale);
+        let _ = writeln!(out, "view-distance={}", self.view_distance);
+        let _ = writeln!(out, "chat-mode={}", self.chat_mode);
+        let _ = writeln!(out, "chat-colors={}", self.chat_colors);
+        let _ = writeln!(out, "skin-parts={}", self.skin_parts);
+        let _ = writeln!(out, "main-hand={}", self.main_hand);
+        let _ = writeln!(out, "text-filtering={}", self.text_filtering);
+        let _ = writeln!(out, "allows-listing={}", self.allows_listing);
+        let _ = write!(out, "particles={}", self.particles);
+        out
+    }
+}
+
+/// A change of a client in play, which the edge tells the kernel.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ClientChange {
+    /// The round trip of the last keep-alive, in milliseconds.
+    Latency(u32),
+    /// The client sent its settings again.
+    Info(ClientInfo),
+    /// The client started or stopped flying.
+    Flying(bool),
+}

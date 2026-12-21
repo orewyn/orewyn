@@ -1,0 +1,21 @@
+//! Chunk loading for one world: tickets, statuses, pool jobs, unloading and saving
+//! ([worlds design](../../../../docs/design/worlds.md)).
+//!
+//! The kernel owns the chunks of a world in a [`WorldChunks`]. Players hold tickets (a square of
+//! `view-distance` chunks around them); a ticketed chunk is taken to `full` through the steps that
+//! the generator's plan gives, and the lighting provider. Generation, lighting, loading and saving
+//! run as jobs on the pool; their results are applied at the end of the tick in chunk position
+//! order, so the chunks are the same on one worker and on sixteen.
+
+mod jobs;
+mod load;
+mod plan;
+mod save;
+mod state;
+#[cfg(test)]
+mod tests;
+mod world;
+
+pub use state::ChunkWorld;
+pub(crate) use state::build;
+pub use world::{Providers, Report, Settings, WorldChunks};

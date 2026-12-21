@@ -36,6 +36,7 @@ pub fn request() -> StatusRequest {
             host: "localhost".to_owned(),
             port: 25565,
             remote_ip: IpAddr::V4(Ipv4Addr::LOCALHOST),
+            client: loam_model::ClientInfo::default(),
         },
         online: 0,
         defaults: view(),

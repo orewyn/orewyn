@@ -14,6 +14,17 @@ interface read {
   /// `may-fly`, `instabuild` (`true` or `false`), `fly-speed` and
   /// `walk-speed` (numbers).
   abilities: func(player: player-handle) -> result<string, string>;
+
+  /// What the client said about itself in configuration, with the settings
+  /// it sent since, as `key=value` lines: `brand`, `channels` (the
+  /// `minecraft:register` channels, separated by spaces), `locale`,
+  /// `view-distance`, `chat-mode`, `chat-colors`, `skin-parts`, `main-hand`,
+  /// `text-filtering`, `allows-listing`, `particles`.
+  client-info: func(player: player-handle) -> result<string, string>;
+
+  /// The round trip time of the last answered keep-alive, in
+  /// milliseconds; -1 before the client answered one.
+  latency: func(player: player-handle) -> result<s32, string>;
 }
 
 /// Changes a player's client. Needs the permission `host:clients/manage`.

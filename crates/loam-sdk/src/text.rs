@@ -1,4 +1,6 @@
-//! Text components: runs of text with a colour and a style.
+//! Text components: runs of text with a colour and a style, and parsers
+//! for the formats that plugin authors write them in: [`mini`] for
+//! MiniMessage-style tags, [`legacy`] for `&` codes, and [`gradient`].
 //!
 //! ```
 //! use loam::prelude::*;
@@ -9,6 +11,14 @@
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
+
+mod color;
+mod legacy;
+mod mini;
+
+pub use color::{Rgb, gradient};
+pub use legacy::legacy;
+pub use mini::mini;
 
 /// The style bits of a [`Span`]: 1 bold, 2 italic, 4 underlined,
 /// 8 strikethrough, 16 obfuscated.
@@ -104,6 +114,17 @@ impl From<&str> for Text {
 impl From<String> for Text {
     fn from(s: String) -> Self {
         Self::plain(s)
+    }
+}
+
+/// Appends a span, or grows the last one when colour and style are the same.
+fn push_span(out: &mut Text, text: String, color: Option<String>, style: u8) {
+    if text.is_empty() {
+        return;
+    }
+    match out.0.last_mut() {
+        Some(last) if last.color == color && last.style == style => last.text.push_str(&text),
+        _ => out.0.push(Span { text, color, style }),
     }
 }
 

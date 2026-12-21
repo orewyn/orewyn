@@ -17,7 +17,7 @@ Paper and Spigot plugin authors lean on a handful of shared libraries for the wo
 |---|---|---|---|---|
 | [XSeries](https://github.com/CryptoMorin/XSeries) (XParticle, ParticleDisplay) | Bukkit | MIT | Particle shapes: circles, helices, spheres, lines, polygons | Points: `kit::patterns` now; emitting waits for a particle feature |
 | [WorldEdit](https://github.com/EngineHub/WorldEdit) | Bukkit, Fabric | GPL-3.0 | Shapes (sphere, cylinder, walls), schematics | Idea only, no code: GPL is not compatible with MIT. Shapes in `kit::shapes` |
-| [Sponge Schematic Specification](https://github.com/SpongePowered/Schematic-Specification) v3 | Format | No licence file; a file format spec | The `.schem` format that WorldEdit and FAWE write | `kit::schematic` reader, written from the spec (step 6) |
+| [Sponge Schematic Specification](https://github.com/SpongePowered/Schematic-Specification) v3 | Format | No licence file; a file format spec | The `.schem` format that WorldEdit and FAWE write | `kit::schematic` reader, written from the spec |
 | [Adventure](https://github.com/KyoriPowered/adventure) and MiniMessage | Paper | MIT | Text components; `<red>`, `<bold>`, `<gradient>` tags | `loam::text::mini`, a subset of the tag syntax |
 | Legacy `&` colour codes | Bukkit | n/a (client format) | Config files written as `&aHello &lWorld` | `loam::text::legacy` |
 | [FastBoard](https://github.com/MrMicky-FR/FastBoard) | Bukkit | MIT | Flicker-free sidebar scoreboards | Waits for a scoreboard feature |
@@ -25,21 +25,21 @@ Paper and Spigot plugin authors lean on a handful of shared libraries for the wo
 | Cooldown maps (hand-written in most plugins) | Any | n/a | Ability and command cooldowns | `kit::cooldowns`, measured in ticks |
 | [font8x8](https://crates.io/crates/font8x8) | Rust | MIT | 8×8 bitmap glyphs for ASCII | Dependency of `kit::blocktext` |
 | [libm](https://crates.io/crates/libm) | Rust | MIT | `sin`, `cos`, `sqrt` in `no_std` | Dependency of `kit::patterns` and `kit::shapes` |
-| [miniz_oxide](https://crates.io/crates/miniz_oxide) | Rust | MIT OR Zlib OR Apache-2.0 | Inflate, `no_std` with `alloc` | Dependency of `kit::schematic` (step 6) |
+| [miniz_oxide](https://crates.io/crates/miniz_oxide) | Rust | MIT OR Zlib OR Apache-2.0 | Inflate, `no_std` with `alloc` | Dependency of `kit::schematic` |
 
 Licences were read from each project's repository or crates.io page on 2026-12-21.
 
 ## Chosen set
 
-| Module | What it gives | Step |
+| Module | What it gives | Status |
 |---|---|---|
-| `kit::geom` | `BlockPos`, `Vec3`, `Facing`: the kit's own neutral position types (the SDK cannot use `loam-world`, which needs `std`) | 1 |
-| `kit::shapes` | Block positions of a cuboid, its walls or its edges, a sphere, a cylinder, a circle and a line, filled or hollow, in a fixed order, capped at `shapes::MAX_BLOCKS` | 1 |
-| `kit::patterns` | Points for particle effects: circle, helix, line, Fibonacci sphere, regular polygon, rotated by yaw | 2 |
-| `kit::blocktext` | Text to blocks: a string drawn with the 8×8 font, proportional spacing, a scale, on a vertical or horizontal plane facing a direction | 3 |
-| `text::mini`, `text::legacy`, `text::gradient` | Parse MiniMessage-style tags and `&` codes into `Text`; colour a text with a gradient | 4 |
-| `kit::cooldowns` | `Cooldowns<K>`: per-key cooldowns in ticks from `Ctx::tick`, and `RateLimit<K>`: at most N uses in a window of ticks, both savable in a save hook | 5 |
-| `kit::schematic` | Read a Sponge v3 `.schem` (gzip, NBT): size, offset, palette, blocks in order | 6 |
+| `kit::geom` | `BlockPos`, `Vec3`, `Facing`: the kit's own neutral position types (the SDK cannot use `loam-world`, which needs `std`) | Built |
+| `kit::shapes` | Block positions of a cuboid, its walls or its edges, a sphere, a cylinder, a circle and a line, filled or hollow, in a fixed order, capped at `shapes::MAX_BLOCKS` | Built |
+| `kit::patterns` | Points for particle effects: circle, helix, line, Fibonacci sphere, regular polygon, rotated by yaw | Built |
+| `kit::blocktext` | Text to blocks: a string drawn with the 8×8 font, proportional spacing, a scale, on a vertical or horizontal plane facing a direction | Built |
+| `text::mini`, `text::legacy`, `text::gradient` | Parse MiniMessage-style tags and `&` codes into `Text`; colour a text with a gradient | Built |
+| `kit::cooldowns` | `Cooldowns<K>`: per-key cooldowns in ticks from `Ctx::tick`, and `RateLimit<K>`: at most N uses in a window of ticks, both savable in a save hook | Built |
+| `kit::schematic` | Read a Sponge `.schem`, versions 2 and 3 (gzip, NBT): size, offset, palette, blocks in order | Built |
 
 The kit is a separate crate, `loam-kit`, re-exported by the SDK as `loam::kit` ([ADR 0113](../adr/0113-the-loam-kit-crate.md)). The text helpers live in the SDK's `text` module because they build the SDK's `Text`.
 

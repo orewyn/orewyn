@@ -26,6 +26,7 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     };
     let result = match before_play {
         Ok(Some((io, profile, connection))) => {
+            let info = connection.client.clone();
             let commands = ctx.link.joined(
                 PlayerProfile {
                     uuid: profile.id,
@@ -33,7 +34,7 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
                 },
                 connection,
             );
-            let r = play::run(io, &ctx, &profile, commands).await;
+            let r = play::run(io, &ctx, &profile, commands, info).await;
             ctx.link.left(profile.id);
             tracing::info!(name = %profile.name, "left the game");
             r
@@ -68,12 +69,15 @@ async fn until_play(
                 .map(|()| None)
         }
         handshake::Next::Login(io, hello) => {
-            let connection = connection_info(&hello, remote_ip);
+            let mut connection = connection_info(&hello, remote_ip);
             let player = login::run(io, &hello, connection.clone(), admission, ctx).await?;
             let profile = player.profile;
             tracing::info!(name = %profile.name, id = %profile.id, "logged in");
             let io = match configuration::run(player.io, ctx).await {
-                Ok(io) => io,
+                Ok((io, client)) => {
+                    connection.client = client;
+                    io
+                }
                 Err(e) => {
                     ctx.link.left(profile.id);
                     return Err(e);
@@ -91,5 +95,6 @@ fn connection_info(hello: &Intention, remote_ip: std::net::IpAddr) -> Connection
         host: hello.host_name.as_str().to_owned(),
         port: hello.port,
         remote_ip,
+        client: loam_model::ClientInfo::default(),
     }
 }

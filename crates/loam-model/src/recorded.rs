@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
-use crate::link::EdgeLink;
+use crate::client_info::ClientChange;
+use crate::link::{EdgeLink, LoginEvent, StatusEvent};
 use crate::login::{LoginDecision, LoginRequest};
 use crate::moved::PlayerMoved;
 use crate::profile::{ConnectionInfo, PlayerProfile};
@@ -27,6 +28,13 @@ pub enum Input {
     Left {
         /// Who.
         uuid: Uuid,
+    },
+    /// A player's client changed.
+    Client {
+        /// Who.
+        uuid: Uuid,
+        /// What changed.
+        change: ClientChange,
     },
     /// A player moved: the last position of the tick.
     Moved(PlayerMoved),
@@ -65,6 +73,10 @@ impl EdgeLink {
                 self.left(uuid);
                 Fed::Nothing
             }
+            Input::Client { uuid, change } => {
+                self.client(uuid, change);
+                Fed::Nothing
+            }
             Input::Moved(moved) => {
                 self.moved(moved);
                 Fed::Nothing
@@ -72,5 +84,27 @@ impl EdgeLink {
             Input::Login(request) => self.feed_login(request),
             Input::Status(request) => self.feed_status(request),
         }
+    }
+}
+
+impl EdgeLink {
+    pub(crate) fn feed_status(&self, request: StatusRequest) -> crate::recorded::Fed {
+        let (reply, answer) = oneshot::channel();
+        if self
+            .status
+            .try_send(StatusEvent { request, reply })
+            .is_err()
+        {
+            tracing::warn!("a replayed status request found the queue full");
+        }
+        crate::recorded::Fed::Status(answer)
+    }
+
+    pub(crate) fn feed_login(&self, request: LoginRequest) -> crate::recorded::Fed {
+        let (reply, answer) = oneshot::channel();
+        if self.login.try_send(LoginEvent { request, reply }).is_err() {
+            tracing::warn!("a replayed login found the queue full");
+        }
+        crate::recorded::Fed::Login(answer)
     }
 }

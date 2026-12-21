@@ -1,6 +1,6 @@
 ---
 name: loam-kit
-description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, and what waits for host features.
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, schematics, and what waits for host features.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -10,7 +10,7 @@ Preview: this API changes before 0.7.3.
 
 ## Steps
 
-1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::patterns` for particle points, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`.
+1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::patterns` for particle points, `loam::kit::blocktext` for text drawn in blocks, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`.
 2. Handle the limit error: a shape over `MAX_VOLUME` or `MAX_BLOCKS` returns `TooLarge`, a pattern over `MAX_POINTS` returns `TooMany`, at once instead of running past the call's deadline.
 3. Rely on the order: shapes come by `y`, then `z`, then `x`; a line comes from its start. Two copies of a plugin get the same list.
 4. Keep big builds across ticks: take a slice of the list each tick.
@@ -31,6 +31,49 @@ use loam::kit::patterns;
 let mut halo = patterns::circle(Vec3::new(0.5, 66.0, 0.5), 0.6, 24).unwrap_or_default();
 patterns::rotate(&mut halo, Vec3::new(0.5, 66.0, 0.5), 90.0);
 assert_eq!(halo.len(), 24);
+```
+
+`blocktext::render(text, top_left, facing, scale, spacing)` draws text in blocks; `facing` is the side it is read from. `blocktext::width` helps centre it.
+
+```rust,fn
+use loam::kit::blocktext::{self, Spacing};
+use loam::kit::geom::{BlockPos, Facing};
+
+let sign = blocktext::render("GO", BlockPos::new(0, 70, 5), Facing::North, 1, Spacing::Fixed);
+assert!(sign.is_ok_and(|b| b.iter().all(|p| p.z == 5)));
+```
+
+## Cooldowns
+
+`loam::kit::cooldowns::Cooldowns` and `loam::kit::cooldowns::RateLimit` count in ticks: pass `ctx.tick()` as `now`, and `seconds(n)` for a duration. `try_use` fails with the ticks left and changes nothing. Call `prune` now and then; save `iter()` in `#[loam::save]` if cooldowns must survive a reload (`loam-reload`).
+
+```rust,fn
+use loam::kit::cooldowns::{Cooldowns, seconds};
+
+let mut heal: Cooldowns<u64> = Cooldowns::new();
+assert!(heal.try_use(1, 0, seconds(10)).is_ok());
+assert_eq!(heal.try_use(1, 50, seconds(10)), Err(150));
+```
+
+## Schematics
+
+`Schematic::read(bytes)` in `loam::kit::schematic` reads a `.schem` (Sponge versions 2 and 3); `blocks()` yields each position and block state, and `offset` says where the origin sits. Embed the file with `include_bytes!`: a plugin has no files.
+
+```rust,fn
+use loam::kit::schematic::Schematic;
+
+assert!(Schematic::read(b"not gzip").is_err());
+```
+
+## Formatted text
+
+`loam::text::mini` parses MiniMessage-style tags, `loam::text::legacy` parses `&` codes, and `loam::text::gradient` colours each character along `loam::text::Rgb` stops. All three give a `Text`; unknown tags stay as text.
+
+```rust,fn
+let motd = loam::text::mini("<gold>Welcome</gold> <gradient:red:blue>home</gradient>");
+let config = loam::text::legacy("&cRed &lalert", '&');
+assert_eq!(motd.plain_text(), "Welcome home");
+assert_eq!(config.plain_text(), "Red alert");
 ```
 
 ## What waits for the host

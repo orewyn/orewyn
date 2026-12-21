@@ -27,6 +27,28 @@ pub struct Configured {
     pub disconnected: Option<String>,
 }
 
+/// What the client says about itself in configuration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hello {
+    /// Sent on `minecraft:brand`.
+    pub brand: String,
+    /// The language of the client settings.
+    pub locale: String,
+    /// Sent on `minecraft:register` when not empty.
+    pub channels: Vec<String>,
+}
+
+impl Default for Hello {
+    /// A vanilla client in American English.
+    fn default() -> Self {
+        Self {
+            brand: "vanilla".to_owned(),
+            locale: "en_us".to_owned(),
+            channels: Vec::new(),
+        }
+    }
+}
+
 impl TestClient {
     /// Runs configuration as a vanilla client does: sends its settings and
     /// brand, answers known packs with `answer_packs` (or the offered packs
@@ -39,17 +61,7 @@ impl TestClient {
         &mut self,
         answer_packs: Option<Vec<KnownPack>>,
     ) -> Result<Configured, ClientError> {
-        self.send_packet(&ClientInformation {
-            information: default_options(),
-        })
-        .await?;
-        let mut brand = Vec::new();
-        write_str(&mut brand, "vanilla");
-        self.send_packet(&CustomPayload {
-            channel: Identifier::minecraft("brand").map_err(unexpected)?,
-            data: RestBytes::new(brand).map_err(unexpected)?,
-        })
-        .await?;
+        self.send_hello().await?;
         let mut seen = Configured::default();
         loop {
             match self
@@ -90,9 +102,34 @@ impl TestClient {
     }
 }
 
-fn default_options() -> ClientOptions {
+impl TestClient {
+    async fn send_hello(&mut self) -> Result<(), ClientError> {
+        let hello = self.hello.clone();
+        self.send_packet(&ClientInformation {
+            information: options(&hello.locale),
+        })
+        .await?;
+        let mut brand = Vec::new();
+        write_str(&mut brand, &hello.brand);
+        self.send_packet(&CustomPayload {
+            channel: Identifier::minecraft("brand").map_err(unexpected)?,
+            data: RestBytes::new(brand).map_err(unexpected)?,
+        })
+        .await?;
+        if !hello.channels.is_empty() {
+            self.send_packet(&CustomPayload {
+                channel: Identifier::minecraft("register").map_err(unexpected)?,
+                data: RestBytes::new(hello.channels.join("\0").into_bytes()).map_err(unexpected)?,
+            })
+            .await?;
+        }
+        Ok(())
+    }
+}
+
+fn options(locale: &str) -> ClientOptions {
     ClientOptions {
-        language: BoundedString::truncated("en_us"),
+        language: BoundedString::truncated(locale),
         view_distance: 10,
         chat_visibility: ChatVisibility::Full,
         chat_colors: true,

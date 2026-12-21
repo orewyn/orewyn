@@ -58,6 +58,8 @@ pub(crate) struct State {
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
     pub world_plugins: Vec<WorldPlugin>,
+    /// The chunks of the worlds that load them.
+    pub chunks: BTreeMap<String, crate::chunks::WorldChunks>,
     /// Reload sets that wait for the next tick boundary.
     pub reload: Option<crate::reload::ReloadReceiver>,
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
@@ -126,6 +128,7 @@ impl State {
                 reply: None,
             })
             .collect();
+        self.tick_chunks();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();

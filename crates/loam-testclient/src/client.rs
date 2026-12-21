@@ -30,6 +30,8 @@ pub struct TestClient {
     recording: Option<Vec<Captured>>,
     /// Whether every received frame is checked to encode again unchanged.
     verify: bool,
+    /// What the client says about itself in configuration.
+    pub hello: crate::configuration::Hello,
 }
 
 impl TestClient {
@@ -47,6 +49,7 @@ impl TestClient {
             profile_id: None,
             recording: None,
             verify: false,
+            hello: crate::configuration::Hello::default(),
         })
     }
 
