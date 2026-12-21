@@ -62,7 +62,7 @@ fn subset(path: &str, ours: &NbtCompound, vanillas: &NbtCompound, out: &mut Vec<
 fn compare(world: &Path, out: &mut Vec<String>) {
     let mut ours = read_gzip_nbt(&world.join("input/level.dat")).unwrap();
     let want = child(
-        &read_gzip_nbt(&world.join("expected/level.dat")).unwrap(),
+        &read_gzip_nbt(&world.join("forced/level.dat")).unwrap(),
         "Data",
     );
     let from = super::version_of(&child(&ours, "Data"));
@@ -77,7 +77,7 @@ fn compare(world: &Path, out: &mut Vec<String>) {
         }
     }
     for (key, file) in MOVED {
-        let path = world.join(format!("expected/data/minecraft/{file}.dat"));
+        let path = world.join(format!("forced/data/minecraft/{file}.dat"));
         if path.is_file() {
             let want = child(&read_gzip_nbt(&path).unwrap(), "data");
             subset(&format!("{file}.dat"), &child(&data, key), &want, out);

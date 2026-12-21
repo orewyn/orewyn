@@ -85,10 +85,16 @@ fn from_json(value: &Value) -> Option<Nbt> {
         Value::Number(n) => number(n)?,
         Value::String(s) => text_tag(s.clone()),
         Value::Array(items) => list(items.iter().filter_map(from_json).collect()),
-        Value::Object(map) => compound(
-            map.iter()
-                .filter_map(|(k, v)| Some((k.as_str(), from_json(v)?))),
-        ),
+        // Sorted, so the result does not depend on the `preserve_order` feature of serde_json.
+        Value::Object(map) => {
+            let mut entries: Vec<_> = map.iter().collect();
+            entries.sort_by_key(|(k, _)| k.as_str());
+            compound(
+                entries
+                    .into_iter()
+                    .filter_map(|(k, v)| Some((k.as_str(), from_json(v)?))),
+            )
+        }
     })
 }
 

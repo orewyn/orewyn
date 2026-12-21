@@ -82,7 +82,7 @@ fn upgraded_chunks_equal_vanillas() {
     for world in references() {
         let mut out = Vec::new();
         for (old, dimension) in DIMENSIONS {
-            let new = world.join(format!("expected/dimensions/minecraft/{dimension}/region"));
+            let new = world.join(format!("forced/dimensions/minecraft/{dimension}/region"));
             let Ok(files) = std::fs::read_dir(world.join("input").join(old)) else {
                 continue;
             };
