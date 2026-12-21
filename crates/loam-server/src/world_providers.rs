@@ -17,9 +17,9 @@ use loam_world::{BiomeRegistry, BlockRegistry, Dimension, Formats, Strategy, see
 /// a test adds its own.
 #[derive(Clone, Default)]
 pub struct WorldProviders {
-    generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
-    storages: BTreeMap<String, Arc<dyn WorldStorage>>,
-    lightings: BTreeMap<String, Arc<dyn Lighting>>,
+    pub(crate) generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
+    pub(crate) storages: BTreeMap<String, Arc<dyn WorldStorage>>,
+    pub(crate) lightings: BTreeMap<String, Arc<dyn Lighting>>,
 }
 
 impl WorldProviders {
@@ -105,7 +105,7 @@ pub(crate) fn chunked(
         return Ok(out);
     }
     let mut p = p.clone();
-    first_party(&mut p, config)?;
+    crate::first_party::add(&mut p, config)?;
     let p = &p;
     let blocks = Arc::new(read_blocks(&config.data_dir)?);
     let names = sync
@@ -231,30 +231,4 @@ pub(crate) fn with_spawns(mut set: loam_model::WorldSet, found: &Chunked) -> loa
         }
     }
     set
-}
-
-/// Adds the first-party providers that a world names and the caller did not give.
-fn first_party(p: &mut WorldProviders, config: &Config) -> anyhow::Result<()> {
-    const LIGHT: &str = "vanilla:lighting";
-    let wants = config
-        .worlds
-        .worlds
-        .iter()
-        .any(|w| w.lighting.as_deref() == Some(LIGHT));
-    if wants && !p.lightings.contains_key(LIGHT) {
-        let path = config
-            .data_dir
-            .join(loam_edge::VERSION_NAME)
-            .join("reports/light.json");
-        let text = std::fs::read_to_string(&path).with_context(|| {
-            format!("reading {}: run `cargo xtask extract-data`", path.display())
-        })?;
-        let props = loam_light::LightProps::from_report(&text)
-            .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
-        p.lightings.insert(
-            LIGHT.to_owned(),
-            Arc::new(loam_light::VanillaLighting::new(Arc::new(props))),
-        );
-    }
-    Ok(())
 }

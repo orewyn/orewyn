@@ -64,7 +64,7 @@ async fn vanilla_lighting_lights_the_chunks_the_client_gets() {
     let mut client = joined(&instance).await;
     assert!(
         client
-            .wait_for_chunks(25, Duration::from_secs(60))
+            .wait_for_chunks(25, Duration::from_mins(1))
             .await
             .unwrap()
     );
