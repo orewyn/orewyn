@@ -79,6 +79,7 @@ pub fn headless(dir: &Path, cache: &Path, save_every: u64) -> Headless {
             config_path: None,
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
+            templates: loam_kernel::TemplateWorlds::default(),
             generators: Vec::new(),
         },
         false,

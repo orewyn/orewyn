@@ -6,6 +6,7 @@ use std::sync::Arc;
 use crate::{ContractInfo, DynContract, Registry, RegistryError};
 
 pub mod host_blocks_read;
+pub mod host_blocks_write;
 pub mod host_bus_send;
 pub mod host_clients_manage;
 pub mod host_clients_read;
@@ -14,6 +15,7 @@ pub mod host_log_log;
 pub mod host_players_message;
 pub mod host_scope_region_hooks;
 pub mod host_settings_read;
+pub mod host_templates_write;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
 pub mod loam_lighting_api;
@@ -28,6 +30,7 @@ pub mod test_world_api_api;
 /// Every contract that `wit/` defines.
 pub const CONTRACTS: &[ContractInfo] = &[
     host_blocks_read::INFO,
+    host_blocks_write::INFO,
     host_bus_send::INFO,
     host_clients_manage::INFO,
     host_clients_read::INFO,
@@ -36,6 +39,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_players_message::INFO,
     host_scope_region_hooks::INFO,
     host_settings_read::INFO,
+    host_templates_write::INFO,
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
     loam_lighting_api::INFO,
@@ -61,6 +65,7 @@ pub fn provide_dynamic(
 ) -> Result<(), RegistryError> {
     match contract {
         "host:blocks/read" => host_blocks_read::provide_dynamic(reg, plugin, provider),
+        "host:blocks/write" => host_blocks_write::provide_dynamic(reg, plugin, provider),
         "host:bus/send" => host_bus_send::provide_dynamic(reg, plugin, provider),
         "host:clients/manage" => host_clients_manage::provide_dynamic(reg, plugin, provider),
         "host:clients/read" => host_clients_read::provide_dynamic(reg, plugin, provider),
@@ -71,6 +76,7 @@ pub fn provide_dynamic(
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)
         }
         "host:settings/read" => host_settings_read::provide_dynamic(reg, plugin, provider),
+        "host:templates/write" => host_templates_write::provide_dynamic(reg, plugin, provider),
         "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
         "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
         "loam:lighting/api" => loam_lighting_api::provide_dynamic(reg, plugin, provider),

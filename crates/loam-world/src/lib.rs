@@ -18,6 +18,7 @@ mod prelude {
 mod bits;
 mod chunk;
 pub mod codec;
+mod columns;
 mod error;
 mod heightmap;
 mod light;

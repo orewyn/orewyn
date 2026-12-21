@@ -3,12 +3,13 @@
 //! the message bus
 //! ([ADR 0034](../../../docs/adr/0034-worlds-as-store-partitions.md)).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::{Mutex, RwLock};
 
 use loam_contracts::Handle;
 use loam_model::Text;
 
+use crate::chunks::{BlockWrite, CopyRequest};
 use crate::handles::{SharedHandles, Target};
 use crate::store::EntityId;
 
@@ -23,6 +24,8 @@ pub struct WorldRow {
     pub players: u32,
     /// Its handle.
     pub handle: Handle,
+    /// What a plugin can change in it.
+    pub blocks: BlocksKind,
 }
 
 #[derive(Debug, Default)]
@@ -45,6 +48,29 @@ pub enum Op {
         id: String,
         /// Its spawn point.
         spawn: (f64, f64, f64),
+        /// What its chunks are made of.
+        from: CopyRequest,
+    },
+    /// Set blocks of a world.
+    SetBlocks {
+        /// The world ID.
+        world: String,
+        /// The positions and states.
+        writes: Vec<BlockWrite>,
+    },
+    /// Put a copy back to its template.
+    Reset {
+        /// The world ID.
+        world: String,
+    },
+    /// Save a copy as a new template.
+    SaveTemplate {
+        /// The world ID.
+        world: String,
+        /// The new template ID.
+        id: String,
+        /// Its folder.
+        path: String,
     },
     /// End a temporary world.
     Unload {
@@ -110,7 +136,7 @@ pub struct Sent {
 struct Queue {
     ops: Vec<((String, String, u64, u64), Op)>,
     op_seq: BTreeMap<(String, String, u64), u64>,
-    pending: BTreeSet<String>,
+    pending: BTreeMap<String, BlocksKind>,
     bus: Vec<Sent>,
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
@@ -141,6 +167,8 @@ pub struct Worlds {
     chunks: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<loam_world::BlockRegistry>>>,
+    /// The templates and generators that temporary worlds can name.
+    catalog: RwLock<copies::Catalog>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -160,6 +188,7 @@ impl Worlds {
             values: RwLock::default(),
             chunks: RwLock::default(),
             registry: RwLock::default(),
+            catalog: RwLock::default(),
         }
     }
 
@@ -223,6 +252,8 @@ impl Worlds {
 
 mod blocks;
 mod clients;
+mod copies;
+pub use copies::{BlocksKind, Catalog, MAX_WRITES, check_template_path};
 mod settings;
 pub use clients::{ClientOp, ClientRow};
 mod kernel_side;

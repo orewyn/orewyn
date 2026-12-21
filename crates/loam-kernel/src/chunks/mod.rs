@@ -7,17 +7,23 @@
 //! run as jobs on the pool; their results are applied at the end of the tick in chunk position
 //! order, so the chunks are the same on one worker and on sixteen.
 
+mod copy;
+mod factory;
 mod jobs;
 mod load;
 mod plan;
 mod save;
 mod state;
 mod stream;
+mod template;
 #[cfg(test)]
 mod tests;
 mod world;
 
+pub use copy::{BlockWrite, Written};
+pub use factory::{CopyRequest, TemplateWorlds};
 pub use state::ChunkWorld;
 pub(crate) use state::build;
 pub(crate) use stream::Stream;
+pub use template::{Template, storage_key};
 pub use world::{Providers, Report, Settings, WorldChunks};

@@ -1,0 +1,122 @@
+//! Drives the temporary worlds of the template tests, one step for each player that joins. A
+//! failed step is told to the player.
+#![no_std]
+extern crate alloc;
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use loam::prelude::*;
+
+const TEMPLATE: &str = "test:arena";
+/// A block in the template's chunks, above its ground.
+const AT: [i32; 3] = [1, 70, 1];
+/// A spawn point far outside the template.
+const OUTSIDE: &str = "80.5 70 0.5";
+
+#[loam::plugin(id = "test:templates")]
+#[derive(Default)]
+struct Templates {
+    joined: u32,
+    first: Option<(WorldHandle, PlayerHandle)>,
+}
+
+fn options(template: &str, generator: Option<&str>, spawn: &str) -> WorldOptions {
+    WorldOptions {
+        spawn: String::from(spawn),
+        generator: generator.map(String::from),
+        ..WorldOptions::template(template)
+    }
+}
+
+impl Templates {
+    fn create(
+        ctx: &mut Ctx,
+        player: PlayerHandle,
+        name: &str,
+        options: &WorldOptions,
+    ) -> Result<WorldHandle, Error> {
+        let world = ctx.create_world_from(name, options)?;
+        ctx.move_player(player, world)?;
+        Ok(world)
+    }
+
+    /// The step of the `world-template-copies` benchmark: a copy for each player, with 100
+    /// blocks written in it.
+    fn own_copy(&self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+        let gold = ctx.block_state("minecraft:gold_block")?;
+        let name = format!("test:copy-{}", self.joined);
+        let world = Self::create(ctx, player, &name, &options(TEMPLATE, None, ""))?;
+        let blocks: Vec<_> = (0..100).map(|i| ([i % 10, 70, i / 10], gold)).collect();
+        ctx.set_blocks(world, &blocks)
+    }
+
+    fn step(&mut self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+        let gold = ctx.block_state("minecraft:gold_block")?;
+        let arena = options(TEMPLATE, None, "");
+        match self.joined {
+            1 => {
+                let world = Self::create(ctx, player, "test:a", &arena)?;
+                ctx.set_blocks(world, &[(AT, gold)])?;
+                self.first = Some((world, player));
+            }
+            2 => {
+                Self::create(ctx, player, "test:b", &arena)?;
+            }
+            3 => {
+                if let Some((world, _)) = self.first {
+                    ctx.reset_world(world)?;
+                }
+            }
+            4 => {
+                if let Some((world, _)) = self.first {
+                    ctx.set_blocks(world, &[([2, 70, 2], gold)])?;
+                    let path = ctx.setting("save-to").unwrap_or_default();
+                    ctx.save_template(world, "test:saved", &path)?;
+                }
+            }
+            5 => {
+                Self::create(ctx, player, "test:c", &options("test:saved", None, ""))?;
+            }
+            6 => {
+                let made = options(TEMPLATE, Some("test:other"), OUTSIDE);
+                Self::create(ctx, player, "test:made", &made)?;
+            }
+            7 => {
+                Self::create(ctx, player, "test:void", &options(TEMPLATE, None, OUTSIDE))?;
+            }
+            _ => {
+                Self::create(ctx, player, "test:none", &options("test:missing", None, ""))?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[loam::handlers(id = "test:templates")]
+impl Templates {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !event.other_world.is_empty() {
+            return;
+        }
+        self.joined += 1;
+        let done = if ctx.setting("bench").is_some() {
+            self.own_copy(ctx, event.player)
+        } else {
+            self.step(ctx, event.player)
+        };
+        if let Err(e) = done {
+            let _ = ctx.tell(event.player, &format!("failed: {e}"));
+        }
+    }
+
+    #[loam::on_world("loam:world/reset")]
+    fn reset(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if let Some((_, player)) = self.first {
+            let _ = ctx.tell(player, &format!("reset {}", event.world));
+        }
+    }
+}
+

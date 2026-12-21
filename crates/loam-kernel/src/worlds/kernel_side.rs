@@ -23,7 +23,7 @@ impl Worlds {
     pub(crate) fn add_world(&self, id: &str, spawn: (f64, f64, f64), persistent: bool) {
         let handle = self.handles.ensure_world(id);
         if let (Ok(mut d), Ok(mut q)) = (self.dir.write(), self.queue.lock()) {
-            q.pending.remove(id);
+            let blocks = q.pending.remove(id).unwrap_or_default();
             d.worlds.insert(
                 id.to_owned(),
                 WorldRow {
@@ -31,8 +31,25 @@ impl Worlds {
                     persistent,
                     players: 0,
                     handle,
+                    blocks,
                 },
             );
+        }
+    }
+
+    /// Marks a world as having chunks that blocks can be written in.
+    pub(crate) fn set_blocks_kind(&self, id: &str, kind: super::BlocksKind) {
+        if let Ok(mut d) = self.dir.write()
+            && let Some(w) = d.worlds.get_mut(id)
+        {
+            w.blocks = kind;
+        }
+    }
+
+    /// Forgets the chunks of a world that unloads.
+    pub(crate) fn drop_chunks(&self, id: &str) {
+        if let Ok(mut s) = self.chunks.write() {
+            s.remove(id);
         }
     }
 

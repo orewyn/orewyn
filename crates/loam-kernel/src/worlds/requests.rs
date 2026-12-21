@@ -2,7 +2,6 @@
 
 use loam_contracts::Handle;
 use loam_model::Text;
-use loam_plugin::PluginId;
 
 use super::{Op, Queue, Sender, Sent, Worlds, lock_err};
 
@@ -13,7 +12,7 @@ impl Worlds {
         Ok(())
     }
 
-    fn push_locked(q: &mut Queue, by: &Sender<'_>, op: Op) {
+    pub(super) fn push_locked(q: &mut Queue, by: &Sender<'_>, op: Op) {
         let who = (
             by.plugin.to_owned(),
             by.world.unwrap_or_default().to_owned(),
@@ -23,48 +22,6 @@ impl Worlds {
         *n += 1;
         let key = (who.0, who.1, who.2, *n);
         q.ops.push((key, op));
-    }
-
-    /// Asks for a temporary world. It starts at the end of the tick.
-    ///
-    /// # Errors
-    ///
-    /// A bad or used ID, or no room under `worlds.max`.
-    pub fn create(
-        &self,
-        by: &Sender<'_>,
-        id: &str,
-        spawn: (f64, f64, f64),
-    ) -> Result<Handle, String> {
-        let valid = id.parse::<PluginId>().is_ok() && !id.starts_with("minecraft:");
-        if !valid {
-            return Err(format!(
-                "`{id}` is not a world ID (`namespace:name`, not `minecraft`)"
-            ));
-        }
-        let dir = self.dir.read().map_err(|_| lock_err())?;
-        let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        if dir.worlds.contains_key(id) || q.pending.contains(id) {
-            return Err(format!("world `{id}` exists"));
-        }
-        if dir.worlds.len() + q.pending.len() >= self.limits.max_worlds {
-            return Err(format!(
-                "too many worlds: `worlds.max` is {}",
-                self.limits.max_worlds
-            ));
-        }
-        q.pending.insert(id.to_owned());
-        Self::push_locked(
-            &mut q,
-            by,
-            Op::Create {
-                id: id.to_owned(),
-                spawn,
-            },
-        );
-        drop(q);
-        drop(dir);
-        Ok(self.handles.ensure_world(id))
     }
 
     /// Asks to unload a temporary world.
@@ -107,7 +64,7 @@ impl Worlds {
                 .lock()
                 .map_err(|_| lock_err())?
                 .pending
-                .contains(&id);
+                .contains_key(&id);
         if !known {
             return Err("unavailable in this world: it is not loaded".to_owned());
         }

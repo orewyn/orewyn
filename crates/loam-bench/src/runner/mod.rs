@@ -4,6 +4,7 @@ mod build;
 mod process;
 mod result;
 mod stage;
+mod template;
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};

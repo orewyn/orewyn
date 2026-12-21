@@ -67,6 +67,25 @@ pub trait WorldStorage: Send + Sync {
     /// Returns a message if the world cannot be opened.
     fn open(&self, world: &str, settings: &str) -> Result<WorldMeta, String>;
 
+    /// Opens a world to read it only, as a template is read: nothing is created, written or
+    /// locked, and [`WorldStorage::save`] fails on it. The default refuses.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the storage cannot open read-only or the world cannot be opened.
+    fn open_read_only(&self, _world: &str, _settings: &str) -> Result<WorldMeta, String> {
+        Err("this storage cannot open a world read-only".into())
+    }
+
+    /// The positions of every stored chunk of an open world. The default refuses.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the storage cannot list its chunks.
+    fn stored_chunks(&self, _world: &str) -> Result<Vec<ChunkPos>, String> {
+        Err("this storage cannot list its chunks".into())
+    }
+
     /// Loads chunks; `None` for a chunk that is not stored.
     ///
     /// # Errors

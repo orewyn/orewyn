@@ -10,7 +10,7 @@ use anyhow::{Context as _, bail};
 use loam_config::Config;
 use loam_edge::RegistrySync;
 use loam_host::WasmGenerator;
-use loam_kernel::{ChunkWorld, Providers, Settings};
+use loam_kernel::{ChunkWorld, Providers, Settings, TemplateWorlds};
 use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
 use loam_world::{BiomeRegistry, BlockRegistry, Dimension, Formats, Strategy, seed_from_text};
 
@@ -54,6 +54,8 @@ pub(crate) struct Chunked {
     pub spawns: BTreeMap<String, (f64, f64, f64)>,
     /// The block states, for the edge.
     pub blocks: Option<Arc<BlockRegistry>>,
+    /// What temporary worlds are made from.
+    pub templates: TemplateWorlds,
     /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
     pub generators: BTreeMap<String, Arc<WasmGenerator>>,
 }
@@ -116,12 +118,13 @@ pub(crate) fn chunked(
         worlds: BTreeMap::new(),
         spawns: BTreeMap::new(),
         blocks: None,
+        templates: TemplateWorlds::default(),
         generators: BTreeMap::new(),
     };
     let loads = |w: &loam_config::WorldDef| {
         w.generator.is_some() || w.storage.is_some() || w.lighting.is_some()
     };
-    if !config.worlds.worlds.iter().any(loads) {
+    if !config.worlds.worlds.iter().any(loads) && config.templates.templates.is_empty() {
         return Ok(out);
     }
     let blocks = Arc::new(read_blocks(&config.data_dir)?);
@@ -157,7 +160,14 @@ pub(crate) fn chunked(
         }
         out.worlds.insert(w.id.clone(), world);
     }
-    out.blocks = Some(blocks);
+    // Temporary worlds can also name a generator plugin that a configured world names.
+    let mut p = p.clone();
+    for (id, g) in &out.generators {
+        p.generators
+            .insert(id.clone(), Arc::clone(g) as Arc<dyn WorldGenerator>);
+    }
+    out.templates = crate::templates::open(config, &p, settings(&shared, &blocks)?)?;
+    out.blocks = Some(blocks.clone());
     Ok(out)
 }
 
@@ -177,9 +187,7 @@ fn one_world(
     w: &loam_config::WorldDef,
     wasm: &mut BTreeMap<String, Arc<WasmGenerator>>,
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
-    let (config, blocks, biomes, formats, tick) =
-        (sh.config, sh.blocks, sh.biomes, sh.formats, sh.tick);
-    let share = u32::min(config.worlds.job_share, 100);
+    let blocks = sh.blocks;
     let providers = Providers {
         generator: w.generator.as_deref().map(|id| generator(p, wasm, id)),
         storage: w
@@ -223,20 +231,7 @@ fn one_world(
         s.world_ready(&w.id, seed, found_spawn)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
-    let Some(air) = blocks.state_id("minecraft:air", &[]) else {
-        bail!("the block report has no `minecraft:air`");
-    };
-    let settings = Settings {
-        dimension: Dimension::OVERWORLD,
-        formats,
-        air,
-        blocks: Some(Arc::clone(blocks)),
-        biome: biomes.id("minecraft:plains").unwrap_or(0),
-        view_distance: config.worlds.view_distance,
-        unload_delay: u64::from(config.worlds.unload_delay),
-        save_interval: u64::from(config.worlds.save_interval),
-        job_budget: Some(tick * share / 100),
-    };
+    let settings = settings(sh, blocks)?;
     Ok((
         ChunkWorld {
             providers,
@@ -245,4 +240,23 @@ fn one_world(
         },
         spawn,
     ))
+}
+
+/// How the chunks of a world load, from the `[worlds]` table.
+fn settings(sh: &Shared<'_>, blocks: &Arc<BlockRegistry>) -> anyhow::Result<Settings> {
+    let worlds = &sh.config.worlds;
+    let Some(air) = blocks.state_id("minecraft:air", &[]) else {
+        bail!("the block report has no `minecraft:air`");
+    };
+    Ok(Settings {
+        dimension: Dimension::OVERWORLD,
+        formats: sh.formats,
+        air,
+        blocks: Some(Arc::clone(blocks)),
+        biome: sh.biomes.id("minecraft:plains").unwrap_or(0),
+        view_distance: worlds.view_distance,
+        unload_delay: u64::from(worlds.unload_delay),
+        save_interval: u64::from(worlds.save_interval),
+        job_budget: Some(sh.tick * u32::min(worlds.job_share, 100) / 100),
+    })
 }

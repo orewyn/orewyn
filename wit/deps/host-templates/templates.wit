@@ -1,0 +1,14 @@
+package host:templates@0.1.0;
+
+/// Saves a copy of a template as a new template. Needs the permission
+/// `host:templates/write`.
+///
+/// loam:contract host
+interface write {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Writes the chunks of the copy, at the end of the tick, to `path`: a folder
+  /// relative to the instance, without `..`, that does not hold anything. After
+  /// that `template-name` names a template until the instance stops.
+  save-template: func(target: world-handle, template-name: string, path: string) -> result<_, string>;
+}

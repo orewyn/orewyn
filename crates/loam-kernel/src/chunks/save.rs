@@ -72,11 +72,13 @@ impl WorldChunks {
             .entries
             .iter()
             .filter(|(_, e)| e.loaded && self.tick > e.wanted_at + self.settings.unload_delay)
+            // A copy has no storage: what a plugin wrote exists only here.
+            .filter(|(_, e)| self.template.is_none() || !e.written)
             .map(|(p, _)| *p)
             .collect();
         // ponytail: with no storage a chunk is never dropped, so nothing that changed is lost.
         // Upgrade path: drop chunks that the generator can make again.
-        if gone.is_empty() || self.providers.storage.is_none() {
+        if gone.is_empty() || (self.providers.storage.is_none() && self.template.is_none()) {
             return;
         }
         self.save(pool, Some(&gone));
@@ -84,7 +86,7 @@ impl WorldChunks {
             let clean = self
                 .entries
                 .get(&pos)
-                .is_some_and(|e| e.failed || e.version == e.saved);
+                .is_some_and(|e| self.template.is_some() || e.failed || e.version == e.saved);
             if clean
                 && let Some(e) = self.entries.remove(&pos)
                 && e.reported

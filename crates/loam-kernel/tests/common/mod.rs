@@ -174,6 +174,7 @@ pub fn parts_full(
         world_plugins,
         worlds,
         world_set,
+        templates: loam_kernel::TemplateWorlds::default(),
         chunk_worlds: std::collections::BTreeMap::new(),
         graph,
         registry,

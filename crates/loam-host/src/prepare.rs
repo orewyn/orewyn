@@ -104,7 +104,6 @@ pub(crate) fn prepare(
     );
     let report = crate::collect::report_of(&graph, &loaded);
     let graph_copy = graph.clone();
-    let providers = loaded.providers;
     let worlds_ctx = Arc::clone(&worlds);
     let parts = KernelParts {
         events,
@@ -113,6 +112,7 @@ pub(crate) fn prepare(
         worlds,
         world_set: world_set.clone(),
         chunk_worlds: std::collections::BTreeMap::new(),
+        templates: loam_kernel::TemplateWorlds::default(),
         graph,
         registry: Arc::clone(&registry),
         handles,
@@ -132,7 +132,7 @@ pub(crate) fn prepare(
             manifests,
             graph: graph_copy,
             placements,
-            providers,
+            providers: loaded.providers,
             natives: natives_ids,
         },
     );

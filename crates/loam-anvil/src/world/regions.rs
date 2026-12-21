@@ -14,6 +14,7 @@ use crate::region::{REGION_CHUNKS, RegionFile};
 pub struct Regions {
     dir: PathBuf,
     create: bool,
+    read_only: bool,
     files: BTreeMap<(i32, i32), RegionFile>,
 }
 
@@ -22,7 +23,16 @@ impl Regions {
         Self {
             dir,
             create,
+            read_only: false,
             files: BTreeMap::new(),
+        }
+    }
+
+    /// The same folder with no write access: nothing is created or written.
+    pub(super) fn read_only(dir: PathBuf) -> Self {
+        Self {
+            read_only: true,
+            ..Self::new(dir, false)
         }
     }
 
@@ -53,6 +63,11 @@ impl Regions {
         timestamp: u32,
     ) -> Result<(), AnvilError> {
         let (key, x, z) = split(cx, cz);
+        if self.read_only {
+            return Err(AnvilError::Invalid(format!(
+                "chunk ({cx}, {cz}) cannot be written: the world is read-only"
+            )));
+        }
         let create = self.create;
         if create && !self.dir.exists() {
             std::fs::create_dir_all(&self.dir).map_err(|e| AnvilError::io(&self.dir, e))?;
@@ -102,10 +117,12 @@ impl Regions {
             let path = self.dir.join(format!("r.{}.{}.mca", key.0, key.1));
             let file = if self.create && for_write {
                 RegionFile::open_or_create(&path)?
-            } else if path.exists() {
-                RegionFile::open(&path)?
-            } else {
+            } else if !path.exists() {
                 return Ok(None);
+            } else if self.read_only {
+                RegionFile::open_read_only(&path)?
+            } else {
+                RegionFile::open(&path)?
             };
             self.files.insert(key, file);
         }

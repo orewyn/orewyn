@@ -52,6 +52,13 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 
+## `loam:world/reset`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+
 ## Rules
 
 - **Kinds**: Allow (admin band only), Cancel, Override, Set, Modify, Add, Remove, Transform.

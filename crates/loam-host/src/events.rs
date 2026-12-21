@@ -26,6 +26,8 @@ pub struct PipelineSettings<'a> {
     pub recording: Option<loam_kernel::replay::RecordingRequest>,
     /// The worlds that load chunks, with their providers.
     pub chunk_worlds: BTreeMap<String, loam_kernel::ChunkWorld>,
+    /// What temporary worlds are made from.
+    pub templates: loam_kernel::TemplateWorlds,
     /// Generators that are WebAssembly plugins: each is bound to its plugin once the plugins load.
     pub generators: Vec<std::sync::Arc<crate::wasm_generator::WasmGenerator>>,
 }

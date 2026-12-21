@@ -14,6 +14,8 @@ There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and d
 
 Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. See the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
+Also done: 0.1.3 makes temporary worlds from templates. A plugin creates a copy of an Anvil world declared in `[templates]`, writes blocks in it, resets it or saves it as a new template, and copies share the template's chunks until they write them ([worlds guide](docs/guides/worlds.md#templates-and-copies)).
+
 ## Build
 
 You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.

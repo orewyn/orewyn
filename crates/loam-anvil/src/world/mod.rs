@@ -76,6 +76,15 @@ impl WorldFolder {
         Ok(Regions::new(self.dimension_dir(id)?.join("region"), create))
     }
 
+    /// Opens the chunks of a dimension with no write access.
+    ///
+    /// # Errors
+    ///
+    /// Fails if `id` is not a dimension ID.
+    pub fn dimension_read_only(&self, id: &str) -> Result<Regions, AnvilError> {
+        Ok(Regions::read_only(self.dimension_dir(id)?.join("region")))
+    }
+
     /// Reads `level.dat`: gzip-compressed NBT.
     ///
     /// # Errors

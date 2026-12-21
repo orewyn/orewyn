@@ -18,7 +18,7 @@ pub const ENTERED: &str = "loam:world/player-entered";
 pub const LEFT: &str = "loam:world/player-left";
 
 impl State {
-    fn raise(&mut self, event: &'static str, player: Handle, world: &str, other: &str) {
+    pub(crate) fn raise(&mut self, event: &'static str, player: Handle, world: &str, other: &str) {
         // A player that leaves is still in the partition of the last tick.
         let region = if event == LEFT {
             self.region_of_handle(player)
@@ -102,6 +102,7 @@ impl State {
             w != id
         });
         self.worlds.remove_world(id);
+        self.unload_chunks(id);
         self.store.touch_layout();
         tracing::info!(world = id, "world unloaded");
     }
@@ -200,13 +201,12 @@ impl State {
         let (ops, mut bus) = self.worlds.take();
         for op in ops {
             match op {
-                Op::Create { id, spawn } => {
-                    if self.worlds.row(&id).is_some() {
-                        self.worlds.drop_pending(&id);
-                    } else {
-                        self.load_world(&WorldInfo { id, spawn }, false);
-                    }
+                Op::Create { id, spawn, from } => {
+                    self.create_temporary(&WorldInfo { id, spawn }, &from);
                 }
+                Op::SetBlocks { world, writes } => self.set_blocks(&world, &writes),
+                Op::Reset { world } => self.reset_world(&world),
+                Op::SaveTemplate { world, id, path } => self.save_template(&world, &id, &path),
                 Op::Unload { id } => {
                     if self.worlds.row(&id).is_some_and(|r| !r.persistent) {
                         self.unload_world(&id);

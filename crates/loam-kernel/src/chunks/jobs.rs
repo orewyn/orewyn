@@ -25,7 +25,7 @@ struct Job {
 }
 
 /// Full sky light and no block light: what a world with no lighting provider sends.
-fn default_light(sections: usize) -> ChunkLight {
+pub(super) fn default_light(sections: usize) -> ChunkLight {
     ChunkLight {
         sky: vec![SectionLight::Uniform(15); sections + 2],
         block: vec![SectionLight::Uniform(0); sections + 2],

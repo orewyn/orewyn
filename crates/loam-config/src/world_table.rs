@@ -86,16 +86,24 @@ pub struct WorldDef {
     pub path: String,
 }
 
-fn plugin_id(id: &str, key: &str, value: &str) -> Result<Option<String>, ConfigError> {
+pub(crate) fn plugin_id(
+    table: &'static str,
+    id: &str,
+    key: &str,
+    value: &str,
+) -> Result<Option<String>, ConfigError> {
     if value.is_empty() {
         return Ok(None);
     }
     if valid_world_id(value) {
         Ok(Some(value.to_owned()))
     } else {
-        Err(bad(format!(
-            "`{id}` has `{key} = \"{value}\"`, which is not a plugin ID (`vendor:name`)"
-        )))
+        Err(ConfigError::Value {
+            key: table,
+            reason: format!(
+                "`{id}` has `{key} = \"{value}\"`, which is not a plugin ID (`vendor:name`)"
+            ),
+        })
     }
 }
 
@@ -120,14 +128,14 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
             t.dimension
         )));
     }
-    let storage = plugin_id(&id, "storage", &t.storage)?;
+    let storage = plugin_id("worlds", &id, "storage", &t.storage)?;
     if storage.is_some() && t.path.is_empty() {
         return Err(bad(format!("`{id}` has a `storage` but no `path` to open")));
     }
     let spawn = t.spawn.map_or(FALLBACK_SPAWN, |s| (s[0], s[1], s[2]));
     Ok(WorldDef {
-        generator: plugin_id(&id, "generator", &t.generator)?,
-        lighting: plugin_id(&id, "lighting", &t.lighting)?,
+        generator: plugin_id("worlds", &id, "generator", &t.generator)?,
+        lighting: plugin_id("worlds", &id, "lighting", &t.lighting)?,
         spawn_set: t.spawn.is_some(),
         dimension: t.dimension,
         seed: t.seed,

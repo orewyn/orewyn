@@ -9,6 +9,14 @@ use loam_protocol::{DecodeResult, Packet, read_varint, write_varint};
 
 use crate::error::EdgeError;
 
+/// The payload of a packet: its ID, then its body.
+pub(crate) fn encode<P: Packet>(packet: &P) -> Vec<u8> {
+    let mut payload = Vec::with_capacity(64);
+    write_varint(&mut payload, P::ID);
+    packet.encode(&mut payload);
+    payload
+}
+
 /// A connection in state `S`. [`Io::send`] only takes clientbound packets
 /// of state `S`, so the compiler rejects a packet sent in the wrong state.
 pub struct Io<S> {
@@ -30,10 +38,12 @@ impl<S> Io<S> {
     where
         P: Packet<StateMarker = S, DirectionMarker = Clientbound>,
     {
-        let mut payload = Vec::with_capacity(64);
-        write_varint(&mut payload, P::ID);
-        packet.encode(&mut payload);
-        self.conn.write_frame(&payload).await?;
+        self.send_encoded(&encode(packet)).await
+    }
+
+    /// Sends a payload that [`encode`] made of a packet of this state.
+    pub(crate) async fn send_encoded(&mut self, payload: &[u8]) -> Result<(), EdgeError> {
+        self.conn.write_frame(payload).await?;
         Ok(())
     }
 

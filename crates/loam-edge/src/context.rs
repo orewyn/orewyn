@@ -9,6 +9,7 @@ use loam_model::{EdgeLink, WorldSet};
 use loam_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
+use crate::chunk_cache::ChunkCache;
 use crate::error::EdgeError;
 use crate::registries::{RegistrySync, SyncPackets};
 
@@ -71,6 +72,8 @@ pub struct EdgeContext {
     pub session_id: Uuid,
     /// The registry and tag packets of the configuration state.
     pub(crate) sync: SyncPackets,
+    /// The encoded packets of the chunks that clients share.
+    pub(crate) chunk_cache: ChunkCache,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -99,6 +102,7 @@ impl EdgeContext {
             link,
             session_id,
             sync: SyncPackets::build(registries)?,
+            chunk_cache: ChunkCache::default(),
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             shutdown,

@@ -10,6 +10,7 @@ mod instance;
 pub mod metrics;
 pub mod replay;
 mod settings;
+mod templates;
 mod vanilla;
 mod world_providers;
 

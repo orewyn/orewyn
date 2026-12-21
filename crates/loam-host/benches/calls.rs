@@ -97,6 +97,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
             config_path: None,
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
+            templates: loam_kernel::TemplateWorlds::default(),
             generators: Vec::new(),
         },
     )

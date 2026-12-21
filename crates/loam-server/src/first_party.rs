@@ -23,6 +23,8 @@ pub(crate) fn add(
         .worlds
         .iter()
         .any(|w| w.lighting.as_deref() == Some(LIGHT));
+    // Temporary worlds with a generator light what it makes.
+    let wants = wants || !config.templates.templates.is_empty();
     if wants && !p.lightings.contains_key(LIGHT) {
         let path = config
             .data_dir
@@ -79,7 +81,12 @@ fn anvil(
         .worlds
         .worlds
         .iter()
-        .any(|w| w.storage.as_deref() == Some(ANVIL));
+        .any(|w| w.storage.as_deref() == Some(ANVIL))
+        || config
+            .templates
+            .templates
+            .iter()
+            .any(|t| t.storage == ANVIL);
     if !wants || p.storages.contains_key(ANVIL) {
         return Ok(());
     }

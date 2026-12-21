@@ -122,6 +122,7 @@ impl Instance {
                 config_path: config.source.clone(),
                 recording,
                 chunk_worlds: chunked.worlds,
+                templates: chunked.templates,
                 generators: chunked.generators.into_values().collect(),
             },
         )?;

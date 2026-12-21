@@ -150,6 +150,19 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 
 Curves: every counter is linear in the players in both scenarios. The median tick of `world:explore` grows faster than linearly (exponent 1.6 at 1 to 64 players, up to 3.7 at the gate sizes 2 to 8). `example:flat` has one copy, so the pool jobs of a wave wait on it one at a time, and the kernel's wave budget does not hide that. Whether the wait is the whole cause has not been measured; the expected class of that one metric is `quadratic` in `bench/curves.toml` so that the gate catches growth beyond what is seen. The fix is one copy of the generator for each pool worker ([ADR 0122](../adr/0122-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 
+### Temporary worlds from templates (0.1.3)
+
+`world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p loam-bench -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):
+
+| Unit cost, for each copy | Value |
+|---|---|
+| Memory, with its one player (`peak-rss-kib`) | about 180 KiB |
+| Tick time (`tick-median-ms`) | about 0.013 ms |
+| CPU for each tick (`cpu-ms-per-tick`) | about 0.06 ms |
+| Bytes to the player | about 37,000 (81 chunks) |
+
+The memory for each copy is far below the size of the template: a copy holds the chunks that it changed and a reference for each chunk in view. Tick time and CPU grow no faster than the copies (exponent 0.72 to 0.73), so creating a copy costs the same whichever number it is. Creation time has no metric of its own.
+
 ### `vanilla:overworld` (0.1.0)
 
 Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test vanilla_world light_cost -- --ignored --nocapture`:

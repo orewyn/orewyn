@@ -8,6 +8,7 @@ use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
 use loam_world::{Chunk, ChunkPos, Dimension, Formats, Status};
 
 use super::plan::{self, Pipeline};
+use super::template::Template;
 use crate::tick::pool::Pool;
 
 /// The three providers of a world. A missing one has the defaults of the world config: a void
@@ -54,6 +55,7 @@ pub struct Report {
     pub unloaded: Vec<ChunkPos>,
 }
 
+#[allow(clippy::struct_excessive_bools, reason = "four independent facts")]
 pub(super) struct Entry {
     /// `None` while a job holds it, and before it is loaded.
     pub chunk: Option<Arc<Chunk>>,
@@ -65,6 +67,23 @@ pub(super) struct Entry {
     pub version: u64,
     pub saved: u64,
     pub reported: bool,
+    /// A plugin wrote blocks in it: a copy keeps it until it is reset.
+    pub written: bool,
+}
+
+impl Entry {
+    pub(super) fn new() -> Self {
+        Self {
+            chunk: None,
+            loaded: false,
+            failed: false,
+            wanted_at: 0,
+            version: 0,
+            saved: 0,
+            reported: false,
+            written: false,
+        }
+    }
 }
 
 /// The chunks of one world.
@@ -75,6 +94,8 @@ pub struct WorldChunks {
     pub(super) settings: Settings,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
     pub(super) tick: u64,
+    /// The template that this world is a copy of.
+    pub(super) template: Option<Arc<Template>>,
 }
 
 impl WorldChunks {
@@ -93,7 +114,22 @@ impl WorldChunks {
             settings,
             entries: BTreeMap::new(),
             tick: 0,
+            template: None,
         }
+    }
+
+    /// Makes this world a copy of a template: chunks that the template stores come from it, and
+    /// the generator, if there is one, makes the others.
+    #[must_use]
+    pub fn copy_of(mut self, template: Arc<Template>) -> Self {
+        self.template = Some(template);
+        self
+    }
+
+    /// The template that this world is a copy of.
+    #[must_use]
+    pub fn template(&self) -> Option<&Arc<Template>> {
+        self.template.as_ref()
     }
 
     /// The chunk at `pos` if it is at `full`.
@@ -117,6 +153,12 @@ impl WorldChunks {
             .filter_map(|(p, e)| Some((*p, Arc::clone(e.chunk.as_ref()?))))
             .filter(|(_, c)| c.status == Status::Full)
             .collect()
+    }
+
+    /// The seed that the providers get.
+    #[must_use]
+    pub fn seed(&self) -> i64 {
+        self.ctx.seed
     }
 
     /// The chunks around a player that it holds tickets for.
@@ -152,15 +194,7 @@ impl WorldChunks {
         });
         let need = plan::required(&self.pipeline, ticketed);
         for pos in need.keys() {
-            let e = self.entries.entry(*pos).or_insert_with(|| Entry {
-                chunk: None,
-                loaded: false,
-                failed: false,
-                wanted_at: 0,
-                version: 0,
-                saved: 0,
-                reported: false,
-            });
+            let e = self.entries.entry(*pos).or_insert_with(Entry::new);
             e.wanted_at = self.tick;
         }
         self.load(pool);

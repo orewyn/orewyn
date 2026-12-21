@@ -11,8 +11,8 @@ use std::time::Duration;
 
 use common::{Native, Running, join_rx, manifest, start_in, until};
 use loam_kernel::{
-    CopyFactory, PluginFault, PluginInstance, ScopeContext, TickInput, TickOutput, WorldEvent,
-    WorldPlugin,
+    CopyFactory, CopyRequest, PluginFault, PluginInstance, ScopeContext, TickInput, TickOutput,
+    WorldEvent, WorldPlugin,
 };
 use loam_model::{PlayerCommand, WorldInfo, WorldSet};
 use loam_plugin::WorldSelect;
@@ -137,7 +137,12 @@ async fn unloading_a_world_moves_its_players_to_the_default_world_and_ends_its_c
     let r = running(8, vec![rec]);
     let temp = r
         .worlds
-        .create(&by(None), "t:temp-1", (1.0, 2.0, 3.0))
+        .create(
+            &by(None),
+            "t:temp-1",
+            Some((1.0, 2.0, 3.0)),
+            CopyRequest::default(),
+        )
         .unwrap();
     until(|| r.worlds.row("t:temp-1").is_some()).await;
     let (_uuid, mut rx) = join_rx(&r.link, "Ann");
@@ -164,25 +169,58 @@ async fn unloading_a_world_moves_its_players_to_the_default_world_and_ends_its_c
 #[tokio::test]
 async fn worlds_max_bounds_temporary_worlds_and_ids_are_checked() {
     let r = running(3, Vec::new());
-    assert!(r.worlds.create(&by(None), "t:one", (0.0, 0.0, 0.0)).is_ok());
+    assert!(
+        r.worlds
+            .create(
+                &by(None),
+                "t:one",
+                Some((0.0, 0.0, 0.0)),
+                CopyRequest::default()
+            )
+            .is_ok()
+    );
     let over = r
         .worlds
-        .create(&by(None), "t:two", (0.0, 0.0, 0.0))
+        .create(
+            &by(None),
+            "t:two",
+            Some((0.0, 0.0, 0.0)),
+            CopyRequest::default(),
+        )
         .unwrap_err();
     assert!(over.contains("worlds.max"), "{over}");
     until(|| r.worlds.row("t:one").is_some()).await;
     assert!(
         r.worlds
-            .create(&by(None), "t:one", (0.0, 0.0, 0.0))
+            .create(
+                &by(None),
+                "t:one",
+                Some((0.0, 0.0, 0.0)),
+                CopyRequest::default()
+            )
             .unwrap_err()
             .contains("exists")
     );
     assert!(
         r.worlds
-            .create(&by(None), "minecraft:the_end", (0.0, 0.0, 0.0))
+            .create(
+                &by(None),
+                "minecraft:the_end",
+                Some((0.0, 0.0, 0.0)),
+                CopyRequest::default()
+            )
             .is_err()
     );
-    assert!(r.worlds.create(&by(None), "nope", (0.0, 0.0, 0.0)).is_err());
+    assert!(
+        r.worlds
+            .create(
+                &by(None),
+                "nope",
+                Some((0.0, 0.0, 0.0)),
+                CopyRequest::default()
+            )
+            .is_err()
+    );
     r.kernel.shutdown();
 }
 

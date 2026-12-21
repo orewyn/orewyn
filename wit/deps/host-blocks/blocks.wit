@@ -32,3 +32,18 @@ interface read {
   /// 4 motion blocking, 5 motion blocking without leaves.
   height: func(target: world-handle, kind: u8, columns: list<u8>) -> result<list<u8>, string>;
 }
+
+/// Writes blocks. Needs the permission `host:blocks/write`. Positions are packed
+/// as in `read`; states are a little-endian `u32` for each position.
+///
+/// The writes apply at the end of the tick. A copy of a template loads the chunks
+/// that it needs; in other worlds a write to a chunk that is not loaded is
+/// dropped. There are no block updates, light updates or neighbour reactions.
+///
+/// loam:contract host
+interface write {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Sets the block states at positions.
+  set: func(target: world-handle, positions: list<u8>, states: list<u8>) -> result<_, string>;
+}

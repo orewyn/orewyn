@@ -118,3 +118,6 @@ tick-median-ms = "quadratic"
 
 [scenario."world:join-burst"]
 default = "linear"
+
+[scenario."world:template-copies"]
+default = "linear"

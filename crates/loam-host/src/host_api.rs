@@ -20,6 +20,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
     ("host:blocks/read", "host:blocks/read"),
+    ("host:blocks/write", "host:blocks/write"),
+    ("host:templates/write", "host:templates/write"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -35,28 +37,14 @@ pub fn read_only(contract: &str, _function: &str) -> bool {
     )
 }
 
-fn failed(e: impl Into<String>) -> ContractError {
+pub(crate) fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
 }
 
-fn bad(function: &str) -> ContractError {
+pub(crate) fn bad(function: &str) -> ContractError {
     ContractError::BadCall(format!(
         "{function}: the arguments do not match the contract"
     ))
-}
-
-fn parse_spawn(text: &str, default: (f64, f64, f64)) -> Result<(f64, f64, f64), ContractError> {
-    if text.trim().is_empty() {
-        return Ok(default);
-    }
-    let n: Vec<f64> = text
-        .split_whitespace()
-        .filter_map(|p| p.parse::<f64>().ok().filter(|v| v.is_finite()))
-        .collect();
-    match n.as_slice() {
-        [x, y, z] if text.split_whitespace().count() == 3 => Ok((*x, *y, *z)),
-        _ => Err(failed(format!("spawn `{text}` is not `x y z`"))),
-    }
 }
 
 /// Answers one call of a host contract.
@@ -84,22 +72,9 @@ pub fn call(
             .map(|r| Value::Handle(r.handle))
             .ok_or_else(|| failed(format!("no world `{id}`"))),
         ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
-        ("host:worlds/manage", "create", [Value::Str(id), Value::Str(spawn)]) => {
-            let default = worlds
-                .row(worlds.default_world())
-                .map_or((0.5, 64.0, 0.5), |r| r.spawn);
-            worlds
-                .create(&by, id, parse_spawn(spawn, default)?)
-                .map(Value::Handle)
-                .map_err(failed)
+        ("host:worlds/manage" | "host:templates/write" | "host:blocks/write", f, args) => {
+            crate::host_worlds::call(worlds, &by, contract, f, args)
         }
-        ("host:worlds/manage", "unload", [Value::Handle(w)]) => {
-            worlds.unload(&by, *w).map(|()| Value::Unit).map_err(failed)
-        }
-        ("host:worlds/manage", "move-player", [Value::Handle(p), Value::Handle(w)]) => worlds
-            .move_player(&by, *p, *w)
-            .map(|()| Value::Unit)
-            .map_err(failed),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)

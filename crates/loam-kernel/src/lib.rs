@@ -12,6 +12,7 @@ mod chunks;
 mod client_ops;
 mod config;
 mod copies;
+mod copy_ops;
 mod event_settings;
 pub mod events;
 mod handles;
@@ -37,7 +38,10 @@ mod writes;
 
 pub mod players;
 
-pub use chunks::{ChunkWorld, Providers, Report, Settings, WorldChunks};
+pub use chunks::{
+    BlockWrite, ChunkWorld, CopyRequest, Providers, Report, Settings, Template, TemplateWorlds,
+    WorldChunks, Written, storage_key,
+};
 pub use config::KernelConfig;
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
@@ -55,4 +59,7 @@ pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
-pub use worlds::{ClientOp, ClientRow, Sender, Sent, WorldLimits, WorldRow, Worlds};
+pub use worlds::{
+    BlocksKind, ClientOp, ClientRow, MAX_WRITES, Sender, Sent, WorldLimits, WorldRow, Worlds,
+    check_template_path,
+};

@@ -101,6 +101,10 @@ pub const KEYS: &[Key] = &[
         doc: "Ticks that a chunk with no player near it stays loaded before it saves and unloads.",
     },
     Key {
+        name: "templates.max-chunks",
+        doc: "Most stored chunks of one template; a template over the limit stops the start. Each template is a table `[templates.\"namespace:name\"]`. Its keys: `storage` (a plugin ID that provides `loam:world-storage/api` and can open a world read-only, for example `vanilla:anvil`), `path` (the storage settings, for example the folder of an Anvil world) and `preload` (load every chunk at start; default `false`: a chunk loads when a copy first uses it). A template is never written.",
+    },
+    Key {
         name: "plugins.dir",
         doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. `[plugins.\"vendor:name\".settings]` holds values that the plugin reads with `host:settings/read`: strings, numbers, booleans and lists of them, read as text; a restart applies a change.",
     },

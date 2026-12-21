@@ -20,7 +20,8 @@ const OVERWORLD: &str = "minecraft:overworld";
 struct Open {
     folder: WorldFolder,
     regions: Regions,
-    _lock: SessionLock,
+    /// `None` for a world opened read-only, which also refuses writes.
+    lock: Option<SessionLock>,
 }
 
 /// Reads and writes worlds in the vanilla folder layout. The `path` setting of a world is its folder.
@@ -51,15 +52,20 @@ impl AnvilStorage {
             .ok_or_else(|| format!("world `{id}` is not open"))
     }
 
-    fn open_world(&self, settings: &str) -> Result<(Open, WorldMeta), AnvilError> {
+    fn open_world(&self, settings: &str, read_only: bool) -> Result<(Open, WorldMeta), AnvilError> {
         if settings.is_empty() {
             return Err(AnvilError::Invalid(
                 "the world has no `path` setting".into(),
             ));
         }
         let folder = WorldFolder::new(settings);
-        std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
-        let session = SessionLock::acquire(&folder.session_lock())?;
+        let lock = if read_only {
+            check_exists(&folder)?;
+            None
+        } else {
+            std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
+            Some(SessionLock::acquire(&folder.session_lock())?)
+        };
         let info = folder.read_level_info()?;
         if let Some(found) = info.data_version
             && found != self.codec.data_version
@@ -71,7 +77,11 @@ impl AnvilStorage {
                 self.codec.data_version
             )));
         }
-        let regions = folder.dimension(OVERWORLD, true)?;
+        let regions = if read_only {
+            folder.dimension_read_only(OVERWORLD)?
+        } else {
+            folder.dimension(OVERWORLD, true)?
+        };
         let meta = WorldMeta {
             seed: info.seed,
             spawn: info.spawn,
@@ -80,18 +90,47 @@ impl AnvilStorage {
             Open {
                 folder,
                 regions,
-                _lock: session,
+                lock,
             },
             meta,
         ))
     }
+
+    fn insert(&self, world: &str, settings: &str, read_only: bool) -> Result<WorldMeta, String> {
+        let (open, meta) = self
+            .open_world(settings, read_only)
+            .map_err(|e| e.to_string())?;
+        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
+        Ok(meta)
+    }
+}
+
+/// A read-only world must be there already: a `level.dat` or overworld region files.
+fn check_exists(folder: &WorldFolder) -> Result<(), AnvilError> {
+    let region = folder.dimension_dir(OVERWORLD)?.join("region");
+    if folder.level_dat().is_file() || region.is_dir() {
+        return Ok(());
+    }
+    Err(AnvilError::Invalid(format!(
+        "{} is not a world: it has no level.dat and no region folder",
+        folder.root().display()
+    )))
 }
 
 impl WorldStorage for AnvilStorage {
     fn open(&self, world: &str, settings: &str) -> Result<WorldMeta, String> {
-        let (open, meta) = self.open_world(settings).map_err(|e| e.to_string())?;
-        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
-        Ok(meta)
+        self.insert(world, settings, false)
+    }
+
+    fn open_read_only(&self, world: &str, settings: &str) -> Result<WorldMeta, String> {
+        self.insert(world, settings, true)
+    }
+
+    fn stored_chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {
+        let open = self.world(world)?;
+        let mut open = lock(&open);
+        let chunks = open.regions.chunks().map_err(|e| e.to_string())?;
+        Ok(chunks.into_iter().map(|(x, z)| ChunkPos { x, z }).collect())
     }
 
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
@@ -115,6 +154,9 @@ impl WorldStorage for AnvilStorage {
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
         let mut open = lock(&open);
+        if open.lock.is_none() {
+            return Err(format!("world `{world}` is open read-only"));
+        }
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
@@ -137,6 +179,9 @@ impl WorldStorage for AnvilStorage {
     ) -> Result<(), String> {
         let open = self.world(world)?;
         let open = lock(&open);
+        if open.lock.is_none() {
+            return Err(format!("world `{world}` is open read-only"));
+        }
         let info = open.folder.read_level_info().map_err(|e| e.to_string())?;
         // A world that already has a seed is not changed, also when it came from vanilla.
         if info.seed.is_some() {

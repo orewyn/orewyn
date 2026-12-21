@@ -44,6 +44,43 @@ A plugin moves a player with `host:worlds/manage`. The client gets `respawn` wit
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 
+## Templates and copies
+
+A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in Loam. Loam never writes to it.
+
+```toml
+[templates]
+max-chunks = 4096            # the size limit of each template
+
+[templates."example:arena"]
+storage = "vanilla:anvil"
+path    = "templates/arena"
+preload = true               # load every chunk at start; default false: load on first use
+```
+
+- A template over `max-chunks` stops the start, with its size and the limit. The count is of stored chunks. A chunk that vanilla did not finish (below status `full`) is not part of the template.
+- A storage that cannot open a world read-only cannot hold a template.
+- Entities in a template are ignored.
+
+A plugin with `host:worlds/manage` creates a copy. With the SDK:
+
+```rust,ignore
+let arena = ctx.create_world_from("example:match-1", &loam::WorldOptions::template("example:arena"))?;
+```
+
+| Option | Meaning |
+|---|---|
+| `spawn` | `x y z`. Empty: the spawn point of the template, or else of the default world. |
+| `template` | A template ID. Without it the world starts empty. |
+| `generator` | A generator for the chunks outside the template. Without it they are empty. It is a generator linked into the instance, such as `vanilla:overworld`, or a plugin generator that a configured world names. |
+| `seed` | The seed for the generator, read as the config `seed` is. |
+
+A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
+
+- `ctx.set_blocks(world, &blocks)` (permission `host:blocks/write`) sets block states at the end of the tick. There are no block or light updates yet.
+- `ctx.reset_world(world)` puts the template's blocks back and raises `loam:world/reset`. The event's `player` field carries the world handle.
+- `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new Anvil template. The path is relative, with no `..`, and does not exist yet or is empty. Add the template to the config to keep it after a restart.
+
 ## Run a plugin in each world
 
 See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...]` in the plugin's table. An extension with no `worlds` list runs in the default world only.
@@ -64,11 +101,16 @@ default = "loam:lobby"
 [plugins."example:lobby"]
 scope = "world"
 worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"] }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send", "host:settings/read"] }
+
+[templates."example:arena"]
+storage = "vanilla:anvil"
+path = "templates/arena"
 
 [plugins."example:matches"]
 worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"] }
+settings = { template = "example:arena" }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send", "host:settings/read"] }
 ```
 
-A player who joins is greeted with the world and the number of players in it. Two players who join go to a temporary world `example:match-1`, where the lobby copy greets them again. The world unloads when both have left.
+A player who joins is greeted with the world and the number of players in it. Two players who join go to a temporary world `example:match-1`, where the lobby copy greets them again. The match world is a copy of the template that the `template` setting names, or void without it. It unloads when both have left.

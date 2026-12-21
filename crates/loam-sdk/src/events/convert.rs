@@ -161,6 +161,7 @@ pub(crate) fn world_event(e: t::WorldEvent) -> Option<WorldEvent> {
     let kind = match e.event.as_str() {
         "loam:world/player-entered" => WorldEventKind::PlayerEntered,
         "loam:world/player-left" => WorldEventKind::PlayerLeft,
+        "loam:world/reset" => WorldEventKind::Reset,
         _ => return None,
     };
     Some(WorldEvent {

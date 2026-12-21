@@ -60,6 +60,8 @@ pub(crate) struct State {
     pub world_plugins: Vec<WorldPlugin>,
     /// The chunks of the worlds that load them.
     pub chunks: BTreeMap<String, crate::chunks::WorldChunks>,
+    /// What temporary worlds are made from.
+    pub templates: crate::chunks::TemplateWorlds,
     /// What each client has been told about, by player.
     pub streams: BTreeMap<EntityId, crate::chunks::Stream>,
     /// Reload sets that wait for the next tick boundary.

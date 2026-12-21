@@ -34,7 +34,8 @@ struct Match {
     present: u32,
 }
 
-/// Two players who join go to a temporary world that unloads when both have left.
+/// Two players who join go to a temporary world that unloads when both have left. The world is
+/// a copy of the template that the `template` setting names, or void with no setting.
 #[loam::plugin(id = "example:matches")]
 #[derive(Default)]
 struct Matches {
@@ -68,7 +69,11 @@ impl Matches {
             let players: Vec<PlayerHandle> = self.waiting.drain(..2).collect();
             self.next += 1;
             let name = format!("example:match-{}", self.next);
-            if let Ok(handle) = ctx.create_world(&name, "") {
+            let options = WorldOptions {
+                template: ctx.setting("template"),
+                ..WorldOptions::default()
+            };
+            if let Ok(handle) = ctx.create_world_from(&name, &options) {
                 self.matches.push(Match { name, handle, players, moved: false, present: 0 });
             }
         }

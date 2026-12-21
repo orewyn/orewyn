@@ -66,3 +66,5 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 ## World scenarios (0.1.0)
 
 `world:explore` and `world:join-burst` use `bench/instances/flat.toml` and `example:flat` (`cargo xtask plugins` builds it). The behaviour `flyer` uses the `fly` option of the `move` step: each move goes that many blocks further along x, in the lane at `z = index * spread`, so players with a spread of 64 or more never share a chunk. The scenario puts the world in `instance.extra`, because the runner adds the port to the end of the instance file. The numbers are in [performance](../design/performance.md#worlds-010).
+
+`world:template-copies` (0.1.3) sets `instance.template-chunks = 1024`: the runner writes a flat Anvil template of that many chunks into the run folder and declares it as `test:arena`. Its stressor is the copies, one player each, with the setting `bench` of `test:templates`. The numbers are in [performance](../design/performance.md#temporary-worlds-from-templates-013).

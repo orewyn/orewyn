@@ -13,6 +13,7 @@ mod regions;
 mod reload;
 mod replay;
 mod settings;
+mod templates;
 mod world_table;
 mod worlds;
 
@@ -26,5 +27,6 @@ pub use regions::{RegionSettings, RegionsFile, TickFile};
 pub use reload::{ReloadFile, ReloadSettings};
 pub use replay::{ReplayFile, ReplaySettings};
 pub use settings::{Compression, Config, ConfigError, Mode};
+pub use templates::{TemplateDef, TemplateSettings, TemplateTable, TemplatesFile};
 pub use world_table::{FALLBACK_SPAWN, OVERWORLD, WorldDef, WorldTable};
 pub use worlds::{FALLBACK_WORLD, WorldSettings, WorldsFile, valid_world_id};

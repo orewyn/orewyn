@@ -22,6 +22,18 @@ pub(crate) struct Stream {
 }
 
 impl State {
+    /// Sends these chunks of a world again, or all of them, to the clients that have them.
+    pub(crate) fn resend_chunks(&mut self, world: &str, only: Option<&[ChunkPos]>) {
+        for stream in self.streams.values_mut().filter(|s| s.world == world) {
+            match only {
+                Some(chunks) => chunks.iter().for_each(|p| {
+                    stream.sent.remove(p);
+                }),
+                None => stream.sent.clear(),
+            }
+        }
+    }
+
     fn push(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
         self.tee(|| match &command {
             PlayerCommand::Chunks(c) => {

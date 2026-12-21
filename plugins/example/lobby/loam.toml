@@ -10,7 +10,7 @@ roles = ["game"]
 safe = ["world"]
 
 [plugin.permissions]
-request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send", "host:settings/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -23,7 +23,7 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send", "host:settings/read"]
 
 [plugin.events."loam:world/player-entered"]
 [plugin.events."loam:world/player-left"]

@@ -13,7 +13,6 @@ use loam_protocol::generated::play::clientbound::{
 use loam_protocol::{VarInt, marker};
 use loam_world::Chunk;
 
-use crate::chunk_wire::level_chunk;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
@@ -117,8 +116,10 @@ impl ChunkOut {
         let n = (self.quota.floor() as usize).min(self.outbox.len());
         io.send(&ChunkBatchStart).await?;
         for chunk in self.outbox.drain(..n) {
-            io.send(&level_chunk(&chunk, ctx.settings.blocks.as_deref())?)
-                .await?;
+            let packet = ctx
+                .chunk_cache
+                .packet(&chunk, ctx.settings.blocks.as_deref())?;
+            io.send_encoded(&packet).await?;
         }
         io.send(&ChunkBatchFinished {
             batch_size: VarInt(i32::try_from(n).unwrap_or(0)),
