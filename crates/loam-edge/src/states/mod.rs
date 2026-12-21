@@ -3,8 +3,8 @@
 //!
 //! [`Io`]: crate::io::Io
 
-pub(crate) mod client_info;
 pub(crate) mod chunks;
+pub(crate) mod client_info;
 pub(crate) mod configuration;
 pub(crate) mod control;
 pub(crate) mod handshake;

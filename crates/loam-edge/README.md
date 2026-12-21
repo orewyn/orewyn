@@ -18,4 +18,4 @@ Since 0.0.4: login asks the kernel (`EdgeLink::login`) after the session check a
 
 Since 0.0.6: the move packets become `PlayerMoved` for the kernel (`EdgeLink::moved`); they are not validated ([ADR 0070](../../docs/adr/0070-positions-without-validation.md)).
 
-Since 0.1.0: chunks to the client (`chunk_wire`, batches paced by the client rate), the view distance from `EdgeSettings`, and the `ViewCenter`, `Chunks` and `Forget` commands ([ADR 0115](../../docs/adr/0117-chunks-to-the-client.md)).
+Since 0.1.0: chunks to the client (`chunk_wire`, batches paced by the client rate), the view distance from `EdgeSettings`, and the `ViewCenter`, `Chunks` and `Forget` commands ([ADR 0117](../../docs/adr/0117-chunks-to-the-client.md)).
