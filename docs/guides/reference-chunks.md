@@ -1,0 +1,37 @@
+# Reference chunks
+
+Reference chunks are chunks that the vanilla server wrote for a seed. The parity check compares Loam's world generation with them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)).
+
+## Record them
+
+You need the vanilla server and its data, Java 25 or newer, and a network connection for the first step:
+
+```
+cargo xtask extract-data
+cargo xtask reference-chunks --accept-eula
+```
+
+`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local, throwaway server that the task starts. The full run starts the server for every set and seed and takes a long time (about two runs of 1,100 chunks for each of three seeds and two sets). Options:
+
+| Option | Meaning |
+|---|---|
+| `--set terrain` or `--set features` | Record one set (default: both) |
+| `--seed <n>` | Record one seed instead of the three fixed ones |
+| `--quick` | A small chunk set, to try the recorder |
+| `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
+| `--version <id>` | The release (default: the one `schema/java/version.toml` targets) |
+
+## What you get
+
+For each set and seed, `data/vanilla/<version>/reference/<set>/<seed>/` holds a vanilla world folder with the first run's chunks (the target chunks and the lower-status chunks around them), `level.dat` and `data/`, and `manifest.json`:
+
+- `targets`: the chunks to compare, all at status `full`.
+- `spawn_chunk`: the chunk of the world spawn.
+- `order_dependent`: target chunks whose generated data differs between the two load orders. The parity check skips them.
+- `seconds_forward` and `seconds_reverse`: how long vanilla took for each run. These are the baseline for the benchmark of `vanilla:overworld`.
+
+Only generated data is compared (status, sections, heightmaps, block entities, ticks). `LastUpdate` and `InhabitedTime` are the clock of the run.
+
+## How it works
+
+For each seed the recorder first starts the server once to read the world spawn from `level.dat` (`Data.spawn.pos`), because the chunk set is planned around it. It then starts a fresh world, forces one batch of up to 16 by 16 chunks to load with `forceload add`, saves, and reads the region files with `loam-anvil` until every chunk of the batch has status `full`, then the next batch. The second run does the same with the batches in reverse order.

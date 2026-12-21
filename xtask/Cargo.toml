@@ -9,9 +9,11 @@ publish = false
 
 [dependencies]
 anyhow = "1.0.105"
+loam-anvil = { path = "../crates/loam-anvil" }
 loam-config = { path = "../crates/loam-config" }
 loam-model = { path = "../crates/loam-model" }
 loam-plugin = { path = "../crates/loam-plugin" }
+loam-protocol = { path = "../crates/loam-protocol" }
 loam-witgen = { path = "../crates/loam-witgen" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }

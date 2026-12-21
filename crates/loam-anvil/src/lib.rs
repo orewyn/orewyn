@@ -9,7 +9,9 @@ mod compression;
 mod error;
 mod lz4;
 mod region;
+mod world;
 
 pub use compression::{Compression, MAX_DECOMPRESSED};
 pub use error::AnvilError;
 pub use region::{REGION_CHUNKS, RegionFile, SECTOR_BYTES};
+pub use world::{Regions, WorldFolder, read_gzip_nbt};

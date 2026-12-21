@@ -1,0 +1,139 @@
+//! Reads the two runs with `loam-anvil`, finds the chunks that depend on the
+//! load order, and writes the reference into `data/vanilla/`.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use loam_anvil::{Compression, WorldFolder};
+use loam_model::hash_bytes;
+use loam_protocol::NbtCompound;
+use serde_json::json;
+
+use super::plan::Batch;
+use super::run::Set;
+
+const OVERWORLD: &str = "minecraft:overworld";
+/// The chunk keys that generation decides. The others (`LastUpdate`,
+/// `InhabitedTime`) are the clock of the run.
+const GENERATED: [&str; 6] = [
+    "status",
+    "sections",
+    "Heightmaps",
+    "block_entities",
+    "block_ticks",
+    "fluid_ticks",
+];
+
+/// What the two runs gave.
+pub struct Outcome {
+    pub stored: usize,
+    pub targets: usize,
+    pub order_dependent: Vec<(i32, i32)>,
+}
+
+/// The digest of what generation decided for one chunk.
+fn digest(chunk: &NbtCompound) -> u64 {
+    let mut picked = NbtCompound::new();
+    for key in GENERATED {
+        if let Some(value) = chunk.get(key) {
+            picked.insert(key, value.clone());
+        }
+    }
+    let mut bytes = Vec::new();
+    picked.encode_named("", &mut bytes);
+    hash_bytes(&bytes)
+}
+
+/// Copies the first run into `out` as a world folder, and lists the chunks
+/// that differ from the second run.
+pub fn record(
+    first: &WorldFolder,
+    second: &WorldFolder,
+    out: &Path,
+    batches: &[Batch],
+) -> Result<Outcome> {
+    let mut a = first.dimension(OVERWORLD, false)?;
+    let mut b = second.dimension(OVERWORLD, false)?;
+    let world = WorldFolder::new(out);
+    if out.exists() {
+        fs::remove_dir_all(out)?;
+    }
+    let mut dst = world.dimension(OVERWORLD, true)?;
+    let targets: BTreeSet<_> = batches.iter().flat_map(Batch::chunks).collect();
+    let mut order_dependent = BTreeSet::new();
+    let mut stored = 0;
+    for (x, z) in a.chunks()? {
+        let chunk = a.read_nbt(x, z)?.context("a listed chunk vanished")?;
+        let other = b.read_nbt(x, z)?;
+        // Only the targets are compared: the chunks around them stop at lower
+        // statuses that depend on how far each run reached. A target that only
+        // one run stored would count as different too.
+        if targets.contains(&(x, z)) && other.as_ref().map(digest) != Some(digest(&chunk)) {
+            order_dependent.insert((x, z));
+        }
+        let mut bytes = Vec::new();
+        chunk.encode_named("", &mut bytes);
+        dst.write_chunk(x, z, &bytes, Compression::Zlib, 0)?;
+        stored += 1;
+    }
+    fs::copy(first.level_dat(), world.level_dat())?;
+    copy_dir(&first.root().join("data"), &out.join("data"))?;
+    Ok(Outcome {
+        stored,
+        targets: targets.len(),
+        order_dependent: order_dependent.into_iter().collect(),
+    })
+}
+
+fn copy_dir(from: &Path, to: &Path) -> Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+/// What `manifest.json` says about one recorded set.
+pub struct Manifest<'a> {
+    pub version: &'a str,
+    pub set: Set,
+    pub seed: i64,
+    pub spawn_chunk: (i32, i32),
+    pub batches: &'a [Batch],
+    pub outcome: &'a Outcome,
+    /// Seconds of the forward and the reverse run.
+    pub seconds: [f64; 2],
+}
+
+/// Writes `manifest.json` next to the world folder.
+pub fn write_manifest(out: &Path, m: &Manifest) -> Result<()> {
+    let targets: BTreeSet<_> = m.batches.iter().flat_map(Batch::chunks).collect();
+    let pairs = |chunks: &mut dyn Iterator<Item = &(i32, i32)>| {
+        chunks.map(|(x, z)| [*x, *z]).collect::<Vec<_>>()
+    };
+    let manifest = json!({
+        "version": m.version,
+        "set": m.set.name(),
+        "seed": m.seed,
+        "generate_structures": false,
+        "spawn_chunk": [m.spawn_chunk.0, m.spawn_chunk.1],
+        "targets": pairs(&mut targets.iter()),
+        "stored_chunks": m.outcome.stored,
+        "order_dependent": pairs(&mut m.outcome.order_dependent.iter()),
+        "seconds_forward": m.seconds[0],
+        "seconds_reverse": m.seconds[1],
+    });
+    fs::write(
+        out.join("manifest.json"),
+        serde_json::to_string_pretty(&manifest)?,
+    )?;
+    Ok(())
+}
