@@ -4,6 +4,7 @@ mod bamboo;
 mod blob;
 mod column;
 mod disk;
+mod geode;
 mod ice;
 mod lake;
 mod magma;
@@ -11,8 +12,11 @@ mod multiface;
 mod mushroom;
 mod ore;
 mod patch;
+mod room;
+mod root;
 mod select;
 mod simple;
+mod snow;
 mod spring;
 mod vines;
 
@@ -69,6 +73,14 @@ pub enum Feature {
     Magma(magma::Magma),
     /// `huge_brown_mushroom`, `huge_red_mushroom`.
     Mushroom(Box<mushroom::Mushroom>),
+    /// `geode`.
+    Geode(Box<geode::Geode>),
+    /// `monster_room`.
+    MonsterRoom,
+    /// `root_system`.
+    RootSystem(Box<root::RootSystem>),
+    /// `freeze_top_layer`.
+    FreezeTopLayer,
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -106,6 +118,10 @@ impl Feature {
             "huge_brown_mushroom" | "huge_red_mushroom" => {
                 Self::Mushroom(Box::new(mushroom::Mushroom::parse(lib, ty, v)?))
             }
+            "geode" => Self::Geode(Box::new(geode::Geode::parse(lib, v)?)),
+            "monster_room" => Self::MonsterRoom,
+            "root_system" => Self::RootSystem(Box::new(root::RootSystem::parse(lib, v)?)),
+            "freeze_top_layer" => Self::FreezeTopLayer,
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -133,6 +149,10 @@ impl Feature {
             Self::BlueIce => ice::place(ctx, origin),
             Self::Magma(f) => f.place(ctx, origin),
             Self::Mushroom(f) => f.place(ctx, origin),
+            Self::Geode(f) => f.place(ctx, origin),
+            Self::MonsterRoom => room::place(ctx, origin),
+            Self::RootSystem(f) => f.place(ctx, origin),
+            Self::FreezeTopLayer => snow::place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }
