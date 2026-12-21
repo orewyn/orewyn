@@ -34,7 +34,7 @@ Loam needs some data from the vanilla game (registries and tags). It is Mojang's
 cargo xtask extract-data
 ```
 
-This needs [Java 25](https://adoptium.net) or newer and network access. It downloads the official server jar from Mojang, checks it, runs Mojang's data generator and writes `data/vanilla/26.4.1/`. Run the binary from the repository root, or set `data-dir` in the config to point at `data/vanilla`.
+This needs [Java 25](https://adoptium.net) or newer and network access. It downloads the official server jar from Mojang, checks it, runs Mojang's data generator and writes `data/vanilla/26.4.1/`, including the light properties of every block and a set of worlds that the vanilla light engine lit, which the lighting tests compare with. Run the binary from the repository root, or set `data-dir` in the config to point at `data/vanilla`.
 
 ## Configure
 

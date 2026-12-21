@@ -20,6 +20,7 @@
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
 //! | [`text`] | Text components and the `text!` macro |
+//! | [`kit`] | Pure helpers: shapes, particle patterns, text to blocks, cooldowns ([`loam-kit`](kit)) |
 //!
 //! ```
 //! use loam::prelude::*;
@@ -71,6 +72,8 @@ pub mod world;
 
 pub use ctx::{Ctx, Query};
 pub use error::Error;
+/// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/ImTomEddy/loam/blob/main/docs/guides/sdk/kit.md).
+pub use loam_kit as kit;
 pub use loam_sdk_macros::{contract, handlers, plugin, provides};
 pub use scope::Scope;
 
@@ -126,4 +129,5 @@ mod guides {
     guide!(Reload, "reload.md");
     guide!(Testing, "testing.md");
     guide!(Limits, "limits.md");
+    guide!(Kit, "kit.md");
 }

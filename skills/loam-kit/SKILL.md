@@ -1,0 +1,42 @@
+---
+name: loam-kit
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, and what waits for host features.
+---
+Preview: this API changes before 0.7.3.
+
+# Use the kit helpers
+
+`loam::kit` is the SDK's set of pure helpers, in place of the shared libraries that plugins on other platforms use (WorldEdit shapes, XParticle, FastBoard). A kit helper computes and never calls the host. Guide: [docs/guides/sdk/kit.md](../../docs/guides/sdk/kit.md). Design and survey: [docs/design/sdk-kit.md](../../docs/design/sdk-kit.md).
+
+## Steps
+
+1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::patterns` for particle points, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`.
+2. Handle the limit error: a shape over `MAX_VOLUME` or `MAX_BLOCKS` returns `TooLarge`, a pattern over `MAX_POINTS` returns `TooMany`, at once instead of running past the call's deadline.
+3. Rely on the order: shapes come by `y`, then `z`, then `x`; a line comes from its start. Two copies of a plugin get the same list.
+4. Keep big builds across ticks: take a slice of the list each tick.
+
+```rust,fn
+use loam::kit::geom::BlockPos;
+use loam::kit::shapes::{self, Fill};
+
+let tower = shapes::cylinder(BlockPos::new(0, 64, 0), 3.5, 10, Fill::Hollow);
+let ring = shapes::circle(BlockPos::new(0, 74, 0), 5.0);
+assert!(tower.is_ok() && ring.is_ok());
+```
+
+```rust,fn
+use loam::kit::geom::Vec3;
+use loam::kit::patterns;
+
+let mut halo = patterns::circle(Vec3::new(0.5, 66.0, 0.5), 0.6, 24).unwrap_or_default();
+patterns::rotate(&mut halo, Vec3::new(0.5, 66.0, 0.5), 90.0);
+assert_eq!(halo.len(), 24);
+```
+
+## What waits for the host
+
+Placing blocks (0.2.1), particles, scoreboards, menus (0.2.2) and holograms need host features that are not built yet. Do not work around them with a plugin of your own; the design lists each one.
+
+## Does not cover
+
+Event handlers and text: `loam-extension`. Tests: `loam-testing`.

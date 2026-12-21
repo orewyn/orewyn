@@ -1,0 +1,283 @@
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.IdMapper;
+import net.minecraft.core.SectionPos;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.LightChunk;
+import net.minecraft.world.level.chunk.LightChunkGetter;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.Strategy;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+
+/**
+ * The oracle for `loam-light`: random worlds of 3 by 3 chunks, lit by the vanilla light engine.
+ *
+ * Writes `scene-<n>.bin` for each scene: big-endian, the chunk x and z of the middle chunk, then
+ * the block state IDs of the 9 chunks (rows of z, then x, each 24 chunk sections of 4096 in
+ * `y * 256 + z * 16 + x` order), then the sky light and the block light of the middle chunk for
+ * 26 chunk sections (one below and one above), one byte for each block.
+ *
+ * Usage: LightOracle.java OUTDIR SCENES SEED. Run by `cargo xtask extract-data`.
+ */
+public final class LightOracle {
+    private static final int MIN_Y = -64;
+    private static final int HEIGHT = 384;
+    private static final int SECTIONS = HEIGHT / 16;
+
+    public static void main(String[] args) throws Exception {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        Bootstrap.validate();
+        Path out = Path.of(args[0]);
+        Files.createDirectories(out);
+        int scenes = Integer.parseInt(args[1]);
+        long seed = Long.parseLong(args[2]);
+        PalettedContainerFactory factory = factory();
+        List<Integer> special = special();
+        for (int n = 0; n < scenes; n++) {
+            Random rng = new Random(seed * 1000003L + n);
+            int[][][] blocks = scene(rng, special, n);
+            // Light in two orders: all chunks together, and one at a time as vanilla does.
+            byte[][] lit = light(factory, blocks, 5 + n, -3 - n, n % 2 == 0);
+            try (OutputStream os = Files.newOutputStream(out.resolve("scene-" + n + ".bin"));
+                    DataOutputStream d = new DataOutputStream(new java.io.BufferedOutputStream(os))) {
+                d.writeInt(5 + n);
+                d.writeInt(-3 - n);
+                for (int[][] chunk : blocks) {
+                    for (int[] section : chunk) {
+                        for (int s : section) {
+                            d.writeInt(s);
+                        }
+                    }
+                }
+                d.write(lit[0]);
+                d.write(lit[1]);
+            }
+        }
+    }
+
+    /** States whose light behaviour is not the plain kind, to sprinkle through the scenes. */
+    private static List<Integer> special() {
+        List<Integer> ids = new ArrayList<>();
+        for (int id = 0; id < Block.BLOCK_STATE_REGISTRY.size(); id++) {
+            BlockState s = Block.BLOCK_STATE_REGISTRY.byId(id);
+            boolean shape = s.canOcclude() && s.useShapeForLightOcclusion();
+            if (s.getLightEmission() > 0 || shape || (s.getLightDampening() > 0 && s.getLightDampening() < 15)) {
+                ids.add(id);
+            }
+        }
+        return ids;
+    }
+
+    private static int[][][] scene(Random rng, List<Integer> special, int n) {
+        int[][][] chunks = new int[9][SECTIONS][4096];
+        int stone = Block.getId(Blocks.STONE.defaultBlockState());
+        int water = Block.getId(Blocks.WATER.defaultBlockState());
+        int glass = Block.getId(Blocks.GLASS.defaultBlockState());
+        int leaves = Block.getId(Blocks.OAK_LEAVES.defaultBlockState());
+        int bedrock = Block.getId(Blocks.BEDROCK.defaultBlockState());
+        double fx = 0.02 + rng.nextDouble() * 0.08;
+        double fz = 0.02 + rng.nextDouble() * 0.08;
+        double px = rng.nextDouble() * 100, pz = rng.nextDouble() * 100;
+        int base = rng.nextInt(120) - 40;
+        int amp = 4 + rng.nextInt(40);
+        int sea = base + rng.nextInt(10) - 5;
+        double holes = rng.nextDouble() * 0.12;
+        double sprinkle = rng.nextDouble() * (n % 3 == 0 ? 0.05 : 0.01);
+        double cave = 0.6 + rng.nextDouble() * 1.2;
+        double island = 0.5 + rng.nextDouble() * 0.5;
+        boolean openBottom = n % 5 == 4;
+        for (int cz = 0; cz < 3; cz++) {
+            for (int cx = 0; cx < 3; cx++) {
+                int[][] sections = chunks[cz * 3 + cx];
+                for (int lx = 0; lx < 16; lx++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        int wx = cx * 16 + lx, wz = cz * 16 + lz;
+                        int h = base + (int) (amp * (Math.sin(wx * fx + px) * Math.cos(wz * fz + pz)));
+                        for (int y = MIN_Y; y < MIN_Y + HEIGHT; y++) {
+                            int state = 0;
+                            if (y <= h) {
+                                state = stone;
+                                if (y == MIN_Y && !openBottom) {
+                                    state = bedrock;
+                                } else if (y == MIN_Y) {
+                                    state = 0;
+                                } else if (rng.nextDouble() < holes) {
+                                    state = 0;
+                                }
+                            } else if (y <= sea) {
+                                state = water;
+                            } else if (y <= h + 6 && rng.nextDouble() < 0.02) {
+                                state = rng.nextBoolean() ? glass : leaves;
+                            }
+                            if (rng.nextDouble() < sprinkle) {
+                                state = special.get(rng.nextInt(special.size()));
+                            }
+                            double wob = Math.sin(wx * 0.15) + Math.sin(y * 0.2) + Math.cos(wz * 0.17 + y * 0.1);
+                            if (y <= h && y > MIN_Y && wob > cave) {
+                                state = 0;
+                            } else if (y > h && y < h + 40 && wob < -island * 2.2) {
+                                state = stone;
+                            }
+                            // carve a few vertical shafts and tunnels
+                            if ((wx * 7 + wz * 13 + n) % 29 == 0 && y <= h && y > h - 40) {
+                                state = 0;
+                            }
+                            int idx = ((y - MIN_Y) & 15) << 8 | (lz << 4) | lx;
+                            sections[(y - MIN_Y) >> 4][idx] = state;
+                        }
+                    }
+                }
+            }
+        }
+        return chunks;
+    }
+
+    private static PalettedContainerFactory factory() throws Exception {
+        Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        sun.misc.Unsafe unsafe = (sun.misc.Unsafe) f.get(null);
+        Biome biome = (Biome) unsafe.allocateInstance(Biome.class);
+        Holder<Biome> holder = Holder.direct(biome);
+        IdMapper<Holder<Biome>> ids = new IdMapper<>();
+        ids.add(holder);
+        return new PalettedContainerFactory(
+            Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY),
+            Blocks.AIR.defaultBlockState(),
+            null,
+            holder,
+            Strategy.createForNoiseBiomes(ids),
+            null,
+            Strategy.createForBiomes(ids),
+            null);
+    }
+
+    private static byte[][] light(PalettedContainerFactory factory, int[][][] blocks, int mx, int mz, boolean together) {
+        LevelHeightAccessor height = LevelHeightAccessor.create(MIN_Y, HEIGHT);
+        Map<Long, ProtoChunk> chunks = new HashMap<>();
+        for (int cz = 0; cz < 3; cz++) {
+            for (int cx = 0; cx < 3; cx++) {
+                ChunkPos pos = new ChunkPos(mx - 1 + cx, mz - 1 + cz);
+                ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, height, factory, null);
+                int[][] sections = blocks[cz * 3 + cx];
+                for (int s = 0; s < SECTIONS; s++) {
+                    LevelChunkSection section = chunk.getSection(s);
+                    for (int i = 0; i < 4096; i++) {
+                        int id = sections[s][i];
+                        if (id != 0) {
+                            section.setBlockState(i & 15, (i >> 8) & 15, (i >> 4) & 15, Block.stateById(id), false);
+                        }
+                    }
+                }
+                chunk.initializeLightSources();
+                chunks.put(pos.pack(), chunk);
+            }
+        }
+        BlockGetter level = new BlockGetter() {
+            @Override
+            public BlockEntity getBlockEntity(BlockPos p) {
+                return null;
+            }
+
+            @Override
+            public BlockState getBlockState(BlockPos p) {
+                ProtoChunk c = chunks.get(ChunkPos.pack(p.getX() >> 4, p.getZ() >> 4));
+                return c == null ? Blocks.VOID_AIR.defaultBlockState() : c.getBlockState(p);
+            }
+
+            @Override
+            public FluidState getFluidState(BlockPos p) {
+                return Fluids.EMPTY.defaultFluidState();
+            }
+
+            @Override
+            public int getHeight() {
+                return HEIGHT;
+            }
+
+            @Override
+            public int getMinY() {
+                return MIN_Y;
+            }
+        };
+        LightChunkGetter getter = new LightChunkGetter() {
+            @Override
+            public LightChunk getChunkForLighting(int x, int z) {
+                return chunks.get(ChunkPos.pack(x, z));
+            }
+
+            @Override
+            public BlockGetter getLevel() {
+                return level;
+            }
+        };
+        LevelLightEngine engine = new LevelLightEngine(getter, true, true);
+        List<ProtoChunk> order = new ArrayList<>();
+        // The middle chunk goes last when lighting one at a time, so it has to pull light in.
+        for (int cz = 0; cz < 3; cz++) {
+            for (int cx = 0; cx < 3; cx++) {
+                if (cx != 1 || cz != 1) {
+                    order.add(chunks.get(ChunkPos.pack(mx - 1 + cx, mz - 1 + cz)));
+                }
+            }
+        }
+        order.add(chunks.get(ChunkPos.pack(mx, mz)));
+        for (ProtoChunk chunk : order) {
+            ChunkPos cp = chunk.getPos();
+            LevelChunkSection[] sections = chunk.getSections();
+            for (int i = 0; i < sections.length; i++) {
+                if (!sections[i].hasOnlyAir()) {
+                    engine.updateSectionStatus(SectionPos.of(cp, chunk.getSectionYFromSectionIndex(i)), false);
+                }
+            }
+            engine.setLightEnabled(cp, true);
+            engine.retainData(cp, true);
+            if (!together) {
+                engine.propagateLightSources(cp);
+                engine.runLightUpdates();
+            }
+        }
+        if (together) {
+            for (ProtoChunk chunk : order) {
+                engine.propagateLightSources(chunk.getPos());
+            }
+            engine.runLightUpdates();
+        }
+        byte[][] out = new byte[2][(SECTIONS + 2) * 4096];
+        for (int s = 0; s < SECTIONS + 2; s++) {
+            for (int i = 0; i < 4096; i++) {
+                BlockPos p = new BlockPos(mx * 16 + (i & 15), MIN_Y - 16 + s * 16 + ((i >> 8) & 15), mz * 16 + ((i >> 4) & 15));
+                out[0][s * 4096 + i] = (byte) engine.getLayerListener(LightLayer.SKY).getLightValue(p);
+                out[1][s * 4096 + i] = (byte) engine.getLayerListener(LightLayer.BLOCK).getLightValue(p);
+            }
+        }
+        return out;
+    }
+}

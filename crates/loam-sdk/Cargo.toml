@@ -27,6 +27,7 @@ scoped-plugin = ["loam-guest/scoped-plugin"]
 
 [dependencies]
 loam-guest = { path = "../loam-guest", default-features = false, features = ["runtime"] }
+loam-kit = { path = "../loam-kit" }
 loam-sdk-macros = { path = "../loam-sdk-macros" }
 # The generated bindings of a plugin with its own WIT use it.
 wit-bindgen = { version = "0.64.1", default-features = false, features = ["macros", "bitflags"] }

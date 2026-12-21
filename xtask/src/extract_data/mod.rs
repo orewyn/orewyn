@@ -4,6 +4,7 @@
 
 mod copy;
 mod generator;
+mod light;
 mod mojang;
 mod network;
 
@@ -48,6 +49,7 @@ pub fn run(args: &[String]) -> Result<()> {
         fs::remove_dir_all(&out)?;
     }
     write_output(&root, &jar, &generated, &out)?;
+    light::run(&java, &cache, &id, &out)?;
     eprintln!("wrote {}", out.display());
     Ok(())
 }

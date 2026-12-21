@@ -1,0 +1,30 @@
+//! Preview: this API changes before 0.7.3.
+//!
+//! Pure helpers for Loam plugins, re-exported by the SDK as `loam::kit`.
+//! A helper computes and never calls the host: it turns a centre, a radius,
+//! a string or a tick into positions, points or a yes or no. The same input
+//! gives the same output, in a documented order, on every instance.
+//!
+//! | Module | What it gives |
+//! |---|---|
+//! | [`geom`] | `BlockPos`, `Vec3`, `Facing` |
+//! | [`shapes`] | Block positions of cuboids, spheres, cylinders, circles and lines |
+//! | [`patterns`] | Points for particle effects: circles, helices, lines, spheres, polygons |
+//!
+//! ```
+//! use loam_kit::geom::BlockPos;
+//! use loam_kit::shapes::{self, Fill};
+//!
+//! let ball = shapes::sphere(BlockPos::new(0, 64, 0), 1.0, Fill::Solid)?;
+//! assert_eq!(ball.len(), 7);
+//! # Ok::<(), loam_kit::shapes::TooLarge>(())
+//! ```
+#![no_std]
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+extern crate alloc;
+
+pub mod geom;
+pub mod patterns;
+pub mod shapes;

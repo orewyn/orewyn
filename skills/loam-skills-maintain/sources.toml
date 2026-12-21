@@ -4,7 +4,7 @@
 sources = ["crates/loam-sdk/src/lib.rs", "crates/cargo-loam/src/**", "templates/**", "crates/loam-plugin/src/manifest.rs", "docs/guides/sdk/*.md", "xtask/src/skills/**", "AGENTS.md"]
 
 [fingerprint]
-"AGENTS.md" = "f4d3ab363ad1b217"
+"AGENTS.md" = "c937b2069fca7df3"
 "crates/cargo-loam/src/bindings.rs" = "8af2a1ad48c331a7"
 "crates/cargo-loam/src/imports.rs" = "fba72684e8c1fd2b"
 "crates/cargo-loam/src/main.rs" = "3be6c82f22a40d0e"
@@ -16,12 +16,13 @@ sources = ["crates/loam-sdk/src/lib.rs", "crates/cargo-loam/src/**", "templates/
 "crates/cargo-loam/src/skills/tests.rs" = "b53316710fd02b77"
 "crates/cargo-loam/src/test.rs" = "8f7a4a14dc6aa3f9"
 "crates/loam-plugin/src/manifest.rs" = "2254fb342e40fb2d"
-"crates/loam-sdk/src/lib.rs" = "ea31a70f0dee8559"
+"crates/loam-sdk/src/lib.rs" = "379f84b5235bab05"
 "docs/guides/sdk/concepts.md" = "d0ba6ce240e1ae26"
 "docs/guides/sdk/contracts.md" = "94f17a8067728853"
 "docs/guides/sdk/data.md" = "261f0e76915228b5"
 "docs/guides/sdk/events.md" = "e722b249f76b20cf"
 "docs/guides/sdk/getting-started.md" = "f6a10a2410e77d6e"
+"docs/guides/sdk/kit.md" = "855684c55faa0e3b"
 "docs/guides/sdk/limits.md" = "ff4640a4f931b894"
 "docs/guides/sdk/reload.md" = "a6e21da82e13e47e"
 "docs/guides/sdk/scopes.md" = "714fca99c4b6c33b"
