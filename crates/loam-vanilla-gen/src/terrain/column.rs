@@ -36,8 +36,8 @@ pub struct NoiseColumn {
     pub surface_gradient_z: i32,
 }
 
-/// Vanilla's `WAY_BELOW_MIN_Y`.
-pub const WAY_BELOW_MIN_Y: i32 = i32::MIN / 2;
+/// `DimensionType.WAY_BELOW_MIN_Y`: `MIN_Y << 4`, with `MIN_Y` of -2032.
+pub const WAY_BELOW_MIN_Y: i32 = -2032 << 4;
 
 impl NoiseColumn {
     /// An all-air column.

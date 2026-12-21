@@ -2,11 +2,12 @@
 //! `ChunkTerrainBuilder`, and the material rules that decide each solid block (ore veins,
 //! bedrock, surface and stone), which 26.4.1 evaluates as one tree.
 
+pub mod aquifer;
 mod block;
 mod bound;
-mod column;
+pub(crate) mod column;
 pub mod material;
 
 pub use block::Block;
 pub use bound::Bound;
-pub use column::NoiseColumn;
+pub use column::{Cell, NoiseColumn};
