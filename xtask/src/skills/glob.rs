@@ -26,6 +26,9 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<String>) {
         if matches!(name.as_str(), "target" | ".git" | "node_modules") {
             continue;
         }
+        if name == "Cargo.lock" {
+            continue;
+        }
         let path = if rel.is_empty() {
             name
         } else {

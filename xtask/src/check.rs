@@ -39,12 +39,18 @@ pub fn run(args: &[String]) -> Result<()> {
     step(&root, "reference docs", &["xtask", "docs", "--check"])?;
     crate::events::check()?;
     crate::guides::check()?;
+    crate::skills::check_all()?;
     file_lengths(&root)?;
     crate::layering::run()?;
     if !fast {
         step(&root, "plugins build", &["xtask", "plugins"])?;
         step(&root, "tests", &["test", "--workspace", "--all-features"])?;
         step(&root, "templates", &["xtask", "templates"])?;
+        step(
+            &root,
+            "skill examples and install",
+            &["xtask", "skills-examples"],
+        )?;
         // The growth-curve gate ([ADR 0058](../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
         step(
             &root,

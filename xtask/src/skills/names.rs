@@ -174,7 +174,7 @@ fn cargo_loam(line: &str, at: &str, known: &Known, problems: &mut Vec<String>) {
     };
     let mut words = rest.split_whitespace();
     let Some(command) = words.next() else { return };
-    let command = command.trim_matches('`');
+    let command = command.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-');
     if command.starts_with(['<', '[', '(']) || command.is_empty() {
         return;
     }

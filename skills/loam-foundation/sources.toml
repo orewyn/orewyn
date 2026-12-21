@@ -1,0 +1,31 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept loam-foundation`.
+sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/test-engine-motion/api.wit", "wit/deps/test-engine-collision/api.wit", "templates/foundation/**", "crates/loam-plugin/src/manifest/kinds.rs", "skills/loam-foundation/examples/**"]
+
+[fingerprint]
+"crates/loam-plugin/src/manifest/kinds.rs" = "ca4889298840ff27"
+"docs/design/plugins.md" = "b6a40b82939c67f2"
+"docs/guides/sdk/contracts.md" = "94f17a8067728853"
+"skills/loam-foundation/examples/physics/Cargo.toml" = "8539de1b1f2ed864"
+"skills/loam-foundation/examples/physics/README.md" = "b1cddf1bff713ce4"
+"skills/loam-foundation/examples/physics/caller/Cargo.toml" = "daf8839a6b7a7a6b"
+"skills/loam-foundation/examples/physics/caller/loam.toml" = "9aca2e09eb890b09"
+"skills/loam-foundation/examples/physics/caller/src/lib.rs" = "17b3e664aec5ed13"
+"skills/loam-foundation/examples/physics/clippy.toml" = "ed22a16db49a56e0"
+"skills/loam-foundation/examples/physics/engine/Cargo.toml" = "14ddd6049ca7c1bf"
+"skills/loam-foundation/examples/physics/engine/loam.toml" = "ab398ad73434eba4"
+"skills/loam-foundation/examples/physics/engine/src/lib.rs" = "beff7817147349a3"
+"skills/loam-foundation/examples/physics/engine/tests/scenario.rs" = "a088b16f2e6c1be3"
+"templates/foundation/Cargo.toml" = "675637e344b63104"
+"templates/foundation/README.md" = "b1cddf1bff713ce4"
+"templates/foundation/caller/Cargo.toml" = "c218102d1c0978dc"
+"templates/foundation/caller/loam.toml" = "5745de76a9e37278"
+"templates/foundation/caller/src/lib.rs" = "17b3e664aec5ed13"
+"templates/foundation/clippy.toml" = "ed22a16db49a56e0"
+"templates/foundation/engine/Cargo.toml" = "408a8c4b4fb345ba"
+"templates/foundation/engine/loam.toml" = "31622be52c58e853"
+"templates/foundation/engine/src/lib.rs" = "beff7817147349a3"
+"templates/foundation/engine/tests/scenario.rs" = "d697f90f365e0116"
+"wit/deps/test-engine-collision/api.wit" = "08697b0cf4f8b1b6"
+"wit/deps/test-engine-motion/api.wit" = "c4a1f2fc35f2f83c"

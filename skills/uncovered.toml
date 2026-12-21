@@ -1,0 +1,4 @@
+# SDK items that a plugin author never needs, each with the reason. Starts empty.
+# [[uncovered]]
+# item = "name"
+# reason = "why no skill needs it"

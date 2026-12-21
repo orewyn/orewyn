@@ -21,6 +21,8 @@ cargo loam test                     # builds, then runs tests/ with the harness
 
 `cargo loam new` copies a template from `templates/` ([ADR 0092](../../adr/0092-templates.md)): `extension` (one handler, one component), `contract` (a provider and a consumer plugin), `scoped` (safe at world and region scope) and `foundation` (one plugin that is a foundation and an extension, with a caller for its tests). It sets the crate name and the plugin ID (`acme:my-plugin`) and points the path dependencies at your checkout.
 
+`cargo loam new` also installs the agent [skills](skills.md) into the crate (`--no-skills` leaves them out).
+
 ## 3. Read the plugin
 
 A plugin has two files. `loam.toml` is the manifest: the ID, the permissions, the events and queries the plugin uses. `src/lib.rs` is the code. The manifest is the source of truth, and the macros check your code against it at compile time ([ADR 0086](../../adr/0086-loam-toml.md)).
@@ -51,3 +53,4 @@ Copy `target/loam/my-plugin.wasm` into the `plugins/` folder of an instance. The
 - [Events](events.md), [contracts](contracts.md), [data](data.md): the three ways a plugin talks to the server.
 - [Scopes](scopes.md) and [reload](reload.md): running more than one copy, and keeping state.
 - [Testing](testing.md) and [limits](limits.md).
+- [Skills](skills.md): how an agent learns to build plugins.

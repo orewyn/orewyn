@@ -17,6 +17,7 @@ pub fn run(args: &[String]) -> Result<Vec<PathBuf>> {
     let release = args.iter().any(|a| a == "--release");
     ensure_target()?;
     let here = std::env::current_dir()?;
+    crate::skills::warn_if_stale(&here);
     let mut out = Vec::new();
     for krate in project::find(&here)? {
         out.push(build(&krate, release)?);

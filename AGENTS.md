@@ -36,6 +36,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `schema/java` | Packet schema, the source of truth for packets |
 | `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |
 | `fuzz` | cargo-fuzz targets |
+| `skills` | The agent skills for building plugins; `.claude/skills/` and `.agent/skills/` hold one symlink for each |
 | `docs` | Design, ADRs, milestones, guides, generated reference ([index](docs/README.md)) |
 
 ## Commands
@@ -58,6 +59,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Benchmark gate, full suite | `cargo xtask check` runs the gate; `cargo xtask bench [--accept]` runs every scenario ([guide](docs/guides/benchmarks.md)) |
 | Replay a recording | `cargo xtask replay <file> [--config loam.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
 | Templates build and pass their tests | `cargo xtask templates` (part of `cargo xtask check` without `--fast`) |
+| Skills drift check | `cargo xtask skills`; `--accept <name>` after you read a skill against a change |
 | Run the server | `cargo run -p loam-server -- --config loam.toml` |
 
 ## Rules
@@ -65,6 +67,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](docs/adr/0014-pre-commit-checks-instead-of-ci.md)): formatting, clippy (`pedantic`, no unwrap/expect/panic, at most 80 lines per function), generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
 
 
+- A change to the SDK, `cargo-loam`, the templates, the manifest, WIT contracts or the SDK guides updates the affected skills in the same commit. `cargo xtask skills` names them.
 - Principles and engineering rules: [docs/design/principles.md](docs/design/principles.md). Read it before you write code.
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
 - Never edit `crates/loam-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
@@ -81,6 +84,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 2. Behaviour changes have an integration test that asserts what a client observes.
 3. Docs change in the same commit as the behaviour.
 4. Each decision has an ADR.
+5. Skills match the change (`cargo xtask skills` passes).
 
 ## Where documents go
 
