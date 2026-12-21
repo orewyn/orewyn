@@ -130,9 +130,11 @@ fn force(cfg: &Config, server: &mut Server, batch: Batch) -> Result<()> {
 fn all_full(cfg: &Config, batch: Batch) -> Result<bool> {
     let mut regions = cfg.world().dimension(OVERWORLD, false)?;
     for (x, z) in batch.chunks() {
-        let status = regions
-            .read_nbt(x, z)?
-            .and_then(|c| c.get("status").and_then(Nbt::as_str).map(str::to_owned));
+        // The server may be writing the file: an unreadable chunk counts as not yet full.
+        let Ok(chunk) = regions.read_nbt(x, z) else {
+            return Ok(false);
+        };
+        let status = chunk.and_then(|c| c.get("status").and_then(Nbt::as_str).map(str::to_owned));
         if status.as_deref() != Some("minecraft:full") {
             return Ok(false);
         }
