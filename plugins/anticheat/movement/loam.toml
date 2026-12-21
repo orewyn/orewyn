@@ -1,0 +1,31 @@
+# The movement checks of the Loam anti-cheat: impossible pitch, moves too far
+# for one tick, and aim that no mouse can produce. It reads positions, so it
+# runs on a game instance. Its state is a component, so it is world-safe.
+
+[[plugin]]
+id = "anticheat:movement"
+version = "0.1.0"
+kind = "extension"
+roles = ["game"]
+
+# ponytail: region scope is safe by design (all state is in a component), but
+# the test harness places players with client moves at region scope, which this
+# plugin rightly flags as teleports. Upgrade path: declare "region" once the
+# harness can move players from the server side.
+[plugin.scaling]
+safe = ["world"]
+
+[plugin.permissions]
+request = ["host:log/write", "host:players/read", "host:players/message"]
+
+[plugin.components."anticheat:movement/state"]
+size = 64
+
+[plugin.queries.fresh]
+read = ["host:player/position"]
+without = ["anticheat:movement/state"]
+write = ["anticheat:movement/state"]
+
+[plugin.queries.players]
+read = ["host:player/position", "anticheat:movement/state"]
+write = ["anticheat:movement/state"]

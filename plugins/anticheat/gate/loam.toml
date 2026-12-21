@@ -1,0 +1,15 @@
+# The login gate of the Loam anti-cheat: refuses bursts of logins from one
+# address and floods of new names (bot attacks) before they reach play. It
+# runs on a game instance or a proxy, at instance scope: login has no world.
+
+[[plugin]]
+id = "anticheat:gate"
+version = "0.1.0"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[plugin.permissions]
+request = ["host:log/write"]
+
+[plugin.events."loam:player/login"]
+sets = ["cancel", "reason"]

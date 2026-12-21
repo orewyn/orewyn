@@ -30,6 +30,8 @@ A scenario holds **inputs only**: `seed`, `worlds`, `player`, `at(step, player, 
 cargo loam test --replay target/replays/<test>-region.loamrpl
 ```
 
+The scope applies to every plugin of the package under test. Put plugins that declare different scopes in separate packages. At region scope the harness places the players with client moves, thousands of blocks apart, so a plugin that checks how far a player moves sees those moves too.
+
 ## Reload
 
 `.reload_at(step)` reloads your plugin at that step and fails the test if players saw anything different from a run with no reload.

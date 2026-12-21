@@ -66,7 +66,7 @@ Offline mode (`online-mode = false`) skips the Mojang session check. Use it only
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The only plugins in the repository today are the test and example plugins in `plugins/`. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test and example plugins in `plugins/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): a login gate against bot attacks (game or proxy) and movement checks (game). Build each with `cargo loam build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Build the bundled plugins
 

@@ -1,0 +1,24 @@
+//! Scenario tests: run with `cargo loam test`, which builds the package first.
+
+use loam_sdk_test::prelude::*;
+
+/// The spawn of the default world is 0.5, 64, 0.5.
+#[test]
+fn a_teleport_is_flagged_and_a_short_move_is_not_in_every_declared_scope() {
+    Scenario::new()
+        .plugin_under_test()
+        .player("alice")
+        .player("bob")
+        .steps(12)
+        .at(3, "alice", Action::MoveTo(1000.5, 64.0, 0.5))
+        .at(3, "bob", Action::MoveTo(3.5, 64.0, 0.5))
+        .at(6, "bob", Action::MoveTo(6.5, 64.0, 2.5))
+        .at_every_declared_scope()
+        .assert(|view| {
+            let alice = view.messages("alice");
+            assert_eq!(alice.len(), 1, "{alice:?}");
+            assert!(alice[0].contains("speed check"), "{alice:?}");
+            assert!(alice[0].contains("1000.0 blocks"), "{alice:?}");
+            assert!(view.messages("bob").is_empty());
+        });
+}

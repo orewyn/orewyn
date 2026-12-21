@@ -24,6 +24,7 @@ Design topics:
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate
+- [anticheat.md](design/anticheat.md): the anti-cheat plugins, cheat patterns and the host features they need
 
 - [testing.md](design/testing.md): the testing diamond
 - [technology.md](design/technology.md): technology choices and licence

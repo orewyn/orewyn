@@ -1,6 +1,7 @@
 //! `cargo xtask templates`: every template builds and passes `cargo loam test`
-//! after `cargo loam new`, and the broken example fails the way it should
-//! ([ADR 0092](../../docs/adr/0092-templates.md)).
+//! after `cargo loam new`, the broken example fails the way it should
+//! ([ADR 0092](../../docs/adr/0092-templates.md)), and the first-party SDK
+//! plugins pass clippy and `cargo loam test` in place.
 
 use std::path::Path;
 use std::process::{Command, Output};
@@ -11,6 +12,8 @@ use crate::workspace_root;
 
 /// The templates that `cargo loam new` offers.
 const TEMPLATES: [&str; 4] = ["extension", "contract", "scoped", "foundation"];
+/// The first-party plugins built on the SDK, each its own crate.
+const SDK_PLUGINS: [&str; 2] = ["plugins/anticheat/gate", "plugins/anticheat/movement"];
 
 pub fn run() -> Result<()> {
     let root = workspace_root();
@@ -42,7 +45,34 @@ pub fn run() -> Result<()> {
             text(&out)
         );
     }
-    wrong_scope(&root, &work)
+    wrong_scope(&root, &work)?;
+    sdk_plugins(&root)
+}
+
+/// Each first-party SDK plugin passes clippy and its tests where it lives.
+fn sdk_plugins(root: &Path) -> Result<()> {
+    for plugin in SDK_PLUGINS {
+        let dir = root.join(plugin);
+        eprintln!("check: plugin {plugin}: clippy, build, test");
+        let out = Command::new(env!("CARGO"))
+            .current_dir(&dir)
+            .env("CARGO_TARGET_DIR", root.join("target/templates-target"))
+            .args(["clippy", "--quiet", "--all-targets", "--", "-D", "warnings"])
+            .output()
+            .context("cargo clippy")?;
+        ensure!(
+            out.status.success(),
+            "{plugin} fails clippy:\n{}",
+            text(&out)
+        );
+        let out = loam(root, &dir, &["test"])?;
+        ensure!(
+            out.status.success(),
+            "{plugin} does not pass its tests:\n{}",
+            text(&out)
+        );
+    }
+    Ok(())
 }
 
 /// The broken example must fail, and the message must say the declaration is wrong.

@@ -4,7 +4,7 @@
 sources = ["crates/loam-sdk/src/lib.rs", "crates/cargo-loam/src/**", "templates/**", "crates/loam-plugin/src/manifest.rs", "docs/guides/sdk/*.md", "xtask/src/skills/**", "AGENTS.md"]
 
 [fingerprint]
-"AGENTS.md" = "9579989f04d41cef"
+"AGENTS.md" = "a8eac957775c018e"
 "crates/cargo-loam/src/bindings.rs" = "c40903ec74bd1cfa"
 "crates/cargo-loam/src/imports.rs" = "18a7404058d9370b"
 "crates/cargo-loam/src/main.rs" = "3be6c82f22a40d0e"
@@ -26,7 +26,7 @@ sources = ["crates/loam-sdk/src/lib.rs", "crates/cargo-loam/src/**", "templates/
 "docs/guides/sdk/reload.md" = "a6e21da82e13e47e"
 "docs/guides/sdk/scopes.md" = "714fca99c4b6c33b"
 "docs/guides/sdk/skills.md" = "62a7e21549c3519e"
-"docs/guides/sdk/testing.md" = "c814c91c56bde8a1"
+"docs/guides/sdk/testing.md" = "3c28cc475b534bbe"
 "templates/contract/Cargo.toml" = "e7d3fa5846026497"
 "templates/contract/README.md" = "622bb4bce05d1f3f"
 "templates/contract/clippy.toml" = "ed22a16db49a56e0"
