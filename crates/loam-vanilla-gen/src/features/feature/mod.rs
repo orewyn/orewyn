@@ -3,6 +3,7 @@
 mod ore;
 mod select;
 mod simple;
+pub(crate) mod tree;
 
 use serde_json::Value;
 
@@ -33,6 +34,10 @@ pub enum Feature {
     /// `random_selector`, `simple_random_selector`, `random_boolean_selector`, `sequence`,
     /// `overlay`.
     Select(select::Select),
+    /// `tree`.
+    Tree(Box<tree::Tree>),
+    /// `fallen_tree`.
+    FallenTree(Box<tree::Fallen>),
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -53,6 +58,8 @@ impl Feature {
             | "random_boolean_selector"
             | "sequence"
             | "overlay" => Self::Select(select::Select::parse(lib, ty, v)?),
+            "fallen_tree" => Self::FallenTree(Box::new(tree::Fallen::parse(lib, v)?)),
+            "tree" => Self::Tree(Box::new(tree::Tree::parse(lib, v)?)),
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -68,6 +75,8 @@ impl Feature {
             Self::ScatteredOre(o) => o.place_scattered(ctx, origin),
             Self::SimpleBlock(s) => s.place(ctx, origin),
             Self::Select(s) => s.place(ctx, origin),
+            Self::Tree(t) => t.place(ctx, origin),
+            Self::FallenTree(t) => t.place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }

@@ -3,13 +3,10 @@
 //! The rules follow the Java class of each block (`block_classes.json`). A class without a rule
 //! survives anywhere, as vanilla's default does.
 
+use super::pos::below;
 use super::predicate::Dir;
 use super::region::Region;
 use super::registry::{State, flag};
-
-fn below(p: [i32; 3]) -> [i32; 3] {
-    [p[0], p[1] - 1, p[2]]
-}
 
 fn sturdy(region: &Region, state: State, dir: Dir) -> bool {
     let at = Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0) as u32;

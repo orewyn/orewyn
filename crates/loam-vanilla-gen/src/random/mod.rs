@@ -15,7 +15,7 @@ mod worldgen_tests;
 
 pub use java_random::JavaRandom;
 pub use legacy::{LegacyPositionalFactory, LegacyRandom};
-pub use support::{get_seed, java_string_hash, seed_from_text};
+pub use support::{get_seed, java_string_hash, seed_from_text, shuffle};
 pub use worldgen::{WorldgenFactory, WorldgenRandom};
 pub use xoroshiro::{XoroshiroFactory, XoroshiroRandom};
 
