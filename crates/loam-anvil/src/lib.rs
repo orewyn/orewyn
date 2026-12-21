@@ -6,12 +6,14 @@
 #![deny(missing_docs)]
 
 mod compression;
+mod convert;
 mod error;
 mod lz4;
 mod region;
 mod world;
 
 pub use compression::{Compression, MAX_DECOMPRESSED};
+pub use convert::{ChunkCodec, Registries};
 pub use error::AnvilError;
 pub use region::{REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use world::{Regions, WorldFolder, read_gzip_nbt};
