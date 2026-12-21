@@ -1,7 +1,7 @@
 //! Reads the chunks that the vanilla server wrote (`cargo xtask reference-chunks`)
 //! into the chunk model and back. Without a recording the test says so and passes:
 //! recording needs Java 25 and takes minutes.
-#![allow(missing_docs, reason = "a test file")]
+#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
 use std::path::{Path, PathBuf};
 
