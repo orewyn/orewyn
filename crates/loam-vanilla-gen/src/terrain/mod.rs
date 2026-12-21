@@ -5,10 +5,16 @@
 pub mod aquifer;
 mod block;
 mod bound;
+mod buffer;
+mod builder;
 pub(crate) mod column;
 pub mod material;
+mod noise_chunk;
 pub mod surface;
 
 pub use block::Block;
 pub use bound::Bound;
+pub use buffer::ChunkBuffer;
+pub use builder::fill_column;
 pub use column::{Cell, NoiseColumn};
+pub use noise_chunk::NoiseChunk;

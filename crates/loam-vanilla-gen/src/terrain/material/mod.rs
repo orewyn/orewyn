@@ -8,6 +8,7 @@
 
 mod context;
 mod env;
+mod ore_vein;
 mod rules;
 
 pub use context::{LazyXz, LazyY, MaterialContext};
@@ -15,6 +16,7 @@ pub use env::{BiomeLookup, SurfaceEnv, SurfaceLookup};
 #[cfg(test)]
 mod tests;
 
+pub use ore_vein::OreVeinRule;
 pub use rules::{BlockRule, ConditionRule, SequenceRule};
 
 use crate::terrain::Block;
