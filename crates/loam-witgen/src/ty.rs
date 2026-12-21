@@ -3,16 +3,27 @@
 /// A WIT type that 0.0.2 contracts can carry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ty {
+    /// No value.
     Unit,
+    /// `bool`.
     Bool,
+    /// `u8`.
     U8,
+    /// `u16`.
     U16,
+    /// `u32`.
     U32,
+    /// `u64`.
     U64,
+    /// `s32`.
     S32,
+    /// `s64`.
     S64,
+    /// `string`.
     Str,
+    /// `list<u8>`.
     Bytes,
+    /// A host handle.
     Handle,
 }
 

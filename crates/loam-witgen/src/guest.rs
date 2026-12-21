@@ -5,10 +5,12 @@ use std::fmt::Write as _;
 
 use anyhow::{Context, Result, bail};
 use wit_bindgen_core::{Files, WorldGenerator};
+use wit_parser::WorldId;
 
-use super::model::Wit;
+use crate::model::Wit;
 
 /// One file for each world, and the `mod.rs` that gates each by a feature.
+/// The text of `mod.rs` and of each world file, by file name.
 pub fn files(wit: &mut Wit) -> Result<BTreeMap<String, String>> {
     let mut out = BTreeMap::new();
     let mut module = String::from(
@@ -23,22 +25,7 @@ pub fn files(wit: &mut Wit) -> Result<BTreeMap<String, String>> {
     );
     for (k, (name, id)) in worlds.into_iter().enumerate() {
         let file = name.replace('-', "_");
-        let opts = wit_bindgen_rust::Opts {
-            pub_export_macro: true,
-            default_bindings_module: Some(format!("loam_guest::{file}")),
-            generate_all: true,
-            ..Default::default()
-        };
-        let mut generator = opts.build();
-        let mut files = Files::default();
-        generator
-            .generate(&mut wit.resolve, id, &mut files)
-            .with_context(|| format!("generating the guest bindings of world {name}"))?;
-        let mut parts = files.iter();
-        let (Some((_, bytes)), None) = (parts.next(), parts.next()) else {
-            bail!("world {name} gave more than one file");
-        };
-        let text = String::from_utf8(bytes.to_vec())?;
+        let text = world_bindings(wit, &name, id, &format!("loam_guest::{file}"))?;
         let later: Vec<String> = names
             .iter()
             .skip(k + 1)
@@ -53,8 +40,29 @@ pub fn files(wit: &mut Wit) -> Result<BTreeMap<String, String>> {
             module,
             "#[cfg(all({gate}))]\n#[allow(warnings, clippy::all, clippy::pedantic, clippy::unwrap_used, clippy::expect_used, clippy::panic, missing_docs, unsafe_code)]\npub mod {file};\n"
         );
-        out.insert(format!("{file}.rs"), super::rustfmt_or_raw(&text));
+        out.insert(format!("{file}.rs"), crate::rustfmt_or_raw(&text));
     }
-    out.insert("mod.rs".to_owned(), super::rustfmt_or_raw(&module));
+    out.insert("mod.rs".to_owned(), crate::rustfmt_or_raw(&module));
     Ok(out)
+}
+
+/// The guest bindings of one world, as Rust text. `module` is the path of
+/// the module that holds the text, as seen from the plugin's code.
+pub fn world_bindings(wit: &mut Wit, name: &str, id: WorldId, module: &str) -> Result<String> {
+    let opts = wit_bindgen_rust::Opts {
+        pub_export_macro: true,
+        default_bindings_module: Some(module.to_owned()),
+        generate_all: true,
+        ..Default::default()
+    };
+    let mut generator = opts.build();
+    let mut files = Files::default();
+    generator
+        .generate(&mut wit.resolve, id, &mut files)
+        .with_context(|| format!("generating the guest bindings of world {name}"))?;
+    let mut parts = files.iter();
+    let (Some((_, bytes)), None) = (parts.next(), parts.next()) else {
+        bail!("world {name} gave more than one file");
+    };
+    Ok(String::from_utf8(bytes.to_vec())?)
 }

@@ -5,18 +5,15 @@
 //! each world in `crates/loam-guest/src/generated/`
 //! ([ADR 0028](../../../docs/adr/0028-contract-generator-output.md)).
 
-mod emit;
-mod guest;
-mod model;
-mod ty;
-
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use crate::codegen::files::{list_rs, rustfmt};
+use loam_witgen::{emit, guest, model, rustfmt};
+
+use crate::codegen::files::list_rs;
 use crate::workspace_root;
 
 pub fn run(args: &[String]) -> Result<()> {
@@ -50,12 +47,6 @@ pub fn run(args: &[String]) -> Result<()> {
         }
     );
     Ok(())
-}
-
-/// Formats with rustfmt when the text parses; the guest bindings are
-/// large and rustfmt can give up on them, so fall back to the raw text.
-pub fn rustfmt_or_raw(text: &str) -> String {
-    rustfmt(text).unwrap_or_else(|_| text.to_owned())
 }
 
 fn check_dir(dir: &Path, files: &BTreeMap<String, String>) -> Result<()> {

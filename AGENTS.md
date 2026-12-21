@@ -24,6 +24,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-host` | Wasmtime host: load, link, isolate, time-limit |
 | `crates/loam-contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/loam-guest` | Generated guest bindings for test plugins |
+| `crates/loam-witgen` | The contract generator (WIT to contract code and guest bindings) |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `plugins` | Test and example plugins, outside the workspace |

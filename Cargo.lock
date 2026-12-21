@@ -1633,6 +1633,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-witgen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "wit-bindgen-core",
+ "wit-bindgen-rust",
+ "wit-parser 0.264.0",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3842,14 +3852,12 @@ dependencies = [
  "anyhow",
  "loam-config",
  "loam-plugin",
+ "loam-witgen",
  "serde",
  "serde_json",
  "sha1",
  "toml",
  "ureq",
- "wit-bindgen-core",
- "wit-bindgen-rust",
- "wit-parser 0.264.0",
 ]
 
 [[package]]

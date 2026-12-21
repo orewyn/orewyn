@@ -16,6 +16,7 @@ members = [
     "crates/loam-host",
     "crates/loam-contracts",
     "crates/loam-guest",
+    "crates/loam-witgen",
     "xtask",
 ]
 

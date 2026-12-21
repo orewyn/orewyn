@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-pub use super::ty::Ty;
+pub use crate::ty::Ty;
 use anyhow::{Context, Result, bail};
 use wit_parser::{
     Function, InterfaceId, PackageId, Resolve, Type, TypeDefKind, TypeOwner, WorldId,
@@ -10,16 +10,22 @@ use wit_parser::{
 
 /// One function of a contract.
 pub struct Func {
+    /// The name in WIT.
     pub wit_name: String,
+    /// The name in Rust.
     pub rust_name: String,
+    /// Parameter names and types.
     pub params: Vec<(String, Ty)>,
+    /// The ok type of the result.
     pub ok: Ty,
 }
 
 /// How many providers a contract has.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
+    /// One provider.
     Exclusive,
+    /// Many providers.
     Shared,
     /// Implemented by the host itself.
     Host,
@@ -27,18 +33,27 @@ pub enum Kind {
 
 /// A contract: one WIT interface with functions and a `loam:contract` marker.
 pub struct Contract {
+    /// `namespace:package/interface`.
     pub id: String,
+    /// The package version.
     pub version: String,
+    /// The kind of the `loam:contract` marker.
     pub kind: Kind,
+    /// The Rust module name.
     pub module: String,
+    /// The Rust trait name.
     pub trait_name: String,
+    /// The functions.
     pub funcs: Vec<Func>,
 }
 
 /// Everything the generator reads.
 pub struct Wit {
+    /// The parsed WIT.
     pub resolve: Resolve,
+    /// The contracts of the packages that were read.
     pub contracts: Vec<Contract>,
+    /// The worlds of the root package.
     pub worlds: Vec<(String, WorldId)>,
 }
 
@@ -59,6 +74,7 @@ fn snake(s: &str) -> String {
 }
 
 /// Reads `wit/` and checks the rules that the platform sets for contracts.
+/// Reads `dir` (the root package and its `deps`).
 pub fn load(dir: &Path) -> Result<Wit> {
     let mut resolve = Resolve::default();
     let (root, _) = resolve

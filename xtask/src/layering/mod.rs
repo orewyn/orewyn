@@ -14,30 +14,55 @@ use serde_json::Value;
 use crate::workspace_root;
 
 /// Crates that may depend on `loam-protocol`, directly or not.
-const PROTOCOL_USERS: [&str; 5] = [
+const PROTOCOL_USERS: [&str; 6] = [
     "loam-protocol",
     "loam-edge",
     "loam-server",
     "loam-testclient",
+    "loam-sdk-test",
     "xtask",
 ];
 
 /// Crates that must not depend directly on each forbidden crate. `loam-bench`
 /// reaches the protocol only through `loam-testclient`
 /// ([ADR 0053](../../../docs/adr/0053-the-loam-bench-crate-layout.md)).
-const DIRECT_FORBIDDEN: [(&str, &[&str]); 1] = [(
-    "loam-bench",
-    &[
-        "loam-protocol",
-        "loam-edge",
-        "loam-kernel",
-        "loam-host",
-        "loam-server",
-    ],
-)];
+const DIRECT_FORBIDDEN: [(&str, &[&str]); 2] = [
+    (
+        "loam-bench",
+        &[
+            "loam-protocol",
+            "loam-edge",
+            "loam-kernel",
+            "loam-host",
+            "loam-server",
+        ],
+    ),
+    // The harness observes through the neutral methods of `loam-testclient`
+    // ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-loam-crate-name.md)).
+    ("loam-sdk-test", &["loam-protocol", "loam-edge"]),
+];
+
+/// The crates that a guest-side SDK crate must not reach.
+pub const HOST_CRATES: [&str; 12] = [
+    "loam-protocol",
+    "loam-net",
+    "loam-auth",
+    "loam-edge",
+    "loam-config",
+    "loam-server",
+    "loam-model",
+    "loam-kernel",
+    "loam-plugin",
+    "loam-host",
+    "loam-contracts",
+    "wasmtime",
+];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 9] = [
+const FORBIDDEN: [(&str, &[&str]); 12] = [
+    ("loam-sdk", &HOST_CRATES),
+    ("loam-sdk-macros", &HOST_CRATES),
+    ("cargo-loam", &["loam-protocol", "wasmtime"]),
     (
         "loam-bench",
         &["loam-edge", "loam-kernel", "loam-host", "loam-server"],
