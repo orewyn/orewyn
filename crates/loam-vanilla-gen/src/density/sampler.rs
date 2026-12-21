@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use super::end::{EndIslands, Metric};
 use super::gradient::Gradient;
 use super::java_float::{clamp, lerp, max, min, signum};
 use super::misc::{FindTop, IntervalSelect};
@@ -114,6 +115,10 @@ pub enum Sampler {
     Upscale(Box<Upscale>),
     /// `lerp`.
     Lerp(Box<Sampler>, Box<Sampler>, Box<Sampler>),
+    /// `end_outer_islands`.
+    EndIslands(EndIslands),
+    /// `distance_to_point`: the point and the metric.
+    DistanceToPoint([i32; 3], Metric),
 }
 
 impl Sampler {
@@ -167,6 +172,10 @@ impl Sampler {
             Self::SliceY(i, at) => i.sample_value(x, *at, z),
             Self::Upscale(u) => u.sample_value(x, y, z),
             Self::Gradient(g) => g.sample(x, y, z),
+            Self::EndIslands(e) => e.sample_value(x, z),
+            Self::DistanceToPoint([px, py, pz], metric) => {
+                metric.compute((px - x) as f32, (py - y) as f32, (pz - z) as f32)
+            }
             Self::Spline(s) => s.sample(x, y, z),
             Self::Lerp(alpha, first, second) => {
                 let a = alpha.sample_value(x, y, z);
