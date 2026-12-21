@@ -11,6 +11,7 @@ pub(crate) mod control;
 pub(crate) mod display;
 pub(crate) mod handshake;
 pub(crate) mod login;
+pub(crate) mod menu;
 pub(crate) mod play;
 pub(crate) mod status;
 pub(crate) mod world;

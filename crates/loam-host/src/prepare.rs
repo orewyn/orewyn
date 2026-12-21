@@ -84,6 +84,7 @@ pub(crate) fn prepare(
         .collect();
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings));
+    worlds.set_item_registry(Arc::clone(&pipeline.items));
     let registry = Arc::new(loam_kernel::Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
     let loaded = load(

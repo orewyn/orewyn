@@ -105,6 +105,7 @@ fn run(dir: &std::path::Path, n: usize) {
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
             generators: Vec::new(),
+            items: std::sync::Arc::default(),
         },
     )
     .expect("host starts");

@@ -94,6 +94,17 @@ pub enum Seen {
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
+    /// A menu screen opened: its rows of 9 slots and its title as markup.
+    MenuOpened {
+        /// Rows.
+        rows: i32,
+        /// The title.
+        title: String,
+    },
+    /// The items of the open menu, when they are sent.
+    MenuItems(Vec<crate::menu::ShownItem>),
+    /// The instance closed the menu.
+    MenuClosed,
     /// The abilities packet.
     Abilities {
         /// May start flying.
@@ -163,7 +174,8 @@ impl TestClient {
                     }
                 }
                 other => {
-                    if let Some(seen) = simple(&other) {
+                    let menu = crate::menu::seen(&mut self.menu, &other);
+                    if let Some(seen) = menu.or_else(|| simple(&other)) {
                         return Ok(Some(seen));
                     }
                 }

@@ -8,86 +8,11 @@ use loam_testclient::{Seen, TestClient};
 use loam_world::BlockRegistry;
 use tokio::sync::mpsc;
 
+use crate::describe::{ItemNames, describe};
 use crate::observe::Observation;
-use crate::scenario::Action;
+use crate::scenario::{Action, Persona};
 
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
-
-fn describe(seen: Seen) -> (&'static str, String) {
-    match seen {
-        Seen::Message(t) => ("message", t),
-        Seen::ActionBar(t) => ("action-bar", t),
-        Seen::BossBar {
-            name,
-            progress,
-            color,
-        } => ("boss-bar", format!("{name} {progress:.2} {color}")),
-        Seen::BossBarName(n) => ("boss-bar-name", n),
-        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
-        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
-        Seen::Sidebar(t) => ("sidebar", t),
-        Seen::SidebarLine(t, score) => ("sidebar-line", format!("{score} {t}")),
-        Seen::SidebarLineRemoved => ("sidebar-line-removed", String::new()),
-        Seen::SidebarRemoved => ("sidebar-removed", String::new()),
-        Seen::Team {
-            prefix,
-            suffix,
-            color,
-            members,
-            ..
-        } => (
-            "team",
-            format!(
-                "{prefix}|{suffix} {} {}",
-                color.unwrap_or_default(),
-                members.join(",")
-            ),
-        ),
-        Seen::TeamJoined(_, names) => ("team-joined", names.join(",")),
-        Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
-        Seen::TeamRemoved(_) => ("team-removed", String::new()),
-        Seen::Particles(name, (x, y, z), _, count) => (
-            "particles",
-            format!("{count} {name} at {x:.1},{y:.1},{z:.1}"),
-        ),
-        Seen::Title {
-            title, subtitle, ..
-        } => ("title", format!("{title} / {subtitle}")),
-        Seen::Respawn {
-            dimension,
-            position,
-            ..
-        } => (
-            "respawn",
-            format!(
-                "{dimension} at {:.1},{:.1},{:.1}",
-                position.0, position.1, position.2
-            ),
-        ),
-        Seen::Disconnected(r) => ("disconnected", r),
-        Seen::Teleport {
-            position, rotation, ..
-        } => (
-            "teleport",
-            format!(
-                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
-                position.0, position.1, position.2, rotation.0, rotation.1
-            ),
-        ),
-        Seen::GameMode(m) => ("game-mode", m.to_string()),
-        Seen::Abilities {
-            may_fly,
-            flying,
-            instabuild,
-            fly_speed,
-        } => (
-            "abilities",
-            format!(
-                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
-            ),
-        ),
-    }
-}
 
 /// The text of a block state: `name[k=v,...]`.
 fn block_text(blocks: &BlockRegistry, id: u32) -> String {
@@ -143,6 +68,10 @@ pub struct Shared {
     pub joined: Arc<AtomicU64>,
     /// The block states, to name what a player observes.
     pub blocks: Arc<BlockRegistry>,
+    /// What this player's client says about itself.
+    pub persona: Persona,
+    /// The item names, to name what a menu shows.
+    pub items: Arc<ItemNames>,
 }
 
 /// A player: joins, then reads what the instance shows and does what the script says.
@@ -158,8 +87,14 @@ pub async fn player(
         halt,
         joined,
         blocks,
+        persona,
+        items,
     } = shared;
     let mut client = TestClient::connect(addr).await.map_err(|e| e.to_string())?;
+    if let Some(brand) = persona.brand {
+        client.hello.brand = brand;
+        client.hello.channels = persona.channels;
+    }
     client
         .login(&name, |_, _| {})
         .await
@@ -174,6 +109,13 @@ pub async fn player(
                 Action::MoveTo(x, y, z) => {
                     client.move_to(x, y, z).await.map_err(|e| e.to_string())?;
                 }
+                Action::ClickMenu(slot) => {
+                    client
+                        .click_menu(slot, 0)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
+                Action::CloseMenu => client.close_menu().await.map_err(|e| e.to_string())?,
                 Action::ObserveBlock(x, y, z) => {
                     pending.push((step.load(Ordering::Relaxed), (x, y, z)));
                 }
@@ -185,7 +127,14 @@ pub async fn player(
             .await
             .map_err(|e| e.to_string())?
         {
-            let (kind, value) = describe(seen);
+            // A vanilla client confirms a setback; until it does, its moves are dropped.
+            if let Seen::Teleport { id, position, .. } = &seen {
+                client
+                    .confirm_teleport(*id, *position)
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
+            let (kind, value) = describe(seen, &items);
             // Step 0 is the warm-up: joining and placement are not part of the scenario.
             let now = step.load(Ordering::Relaxed);
             if now > 0 {

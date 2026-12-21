@@ -66,7 +66,12 @@ pub(crate) async fn run(
                 }
             }
             packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
-                incoming(ctx, profile, &mut control, &mut info, &mut pending, packet?);
+                let packet = packet?;
+                // Only a click needs an answer at once: it must be undone.
+                if matches!(packet, Serverbound::ContainerClick(_)) {
+                    control.menu.send_contents(&mut io).await?;
+                }
+                incoming(ctx, profile, &mut control, &mut info, &mut pending, packet);
             }
         }
     }
@@ -93,6 +98,7 @@ fn incoming(
             }
         }
         Serverbound::AcceptTeleportation(t) => control.confirmed(t.id.0),
+        Serverbound::ContainerClose(_) => control.menu.forget(),
         Serverbound::ChunkBatchReceived(b) => control.batch_received(b.chunks_per_tick),
         Serverbound::MovePlayerPos(_)
         | Serverbound::MovePlayerPosRot(_)

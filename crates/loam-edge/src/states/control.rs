@@ -18,6 +18,7 @@ use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
+use crate::states::menu::MenuView;
 use crate::states::{display, world};
 
 /// Game event: the client's game mode changes to the parameter.
@@ -37,6 +38,8 @@ pub(crate) struct Control {
     bars: std::collections::BTreeSet<Uuid>,
     /// The sidebar and the teams.
     board: Board,
+    /// The menu that is open.
+    pub menu: MenuView,
 }
 
 impl Control {
@@ -77,6 +80,7 @@ impl Control {
         match command {
             PlayerCommand::Respawn(w) => {
                 self.chunks.clear();
+                self.menu.forget();
                 world::respawn(io, ctx, &w, &mut self.teleports).await?;
                 // The respawn packet makes the client a spectator again.
                 if self.mode != GameMode::Spectator {
@@ -136,6 +140,8 @@ impl Control {
                     .await
             }
             PlayerCommand::RemoveTeam(name) => self.board.remove_team(io, &name).await,
+            PlayerCommand::OpenMenu(menu) => self.menu.open(io, *menu).await,
+            PlayerCommand::CloseMenu(id) => self.menu.close(io, &id).await,
         }
     }
 

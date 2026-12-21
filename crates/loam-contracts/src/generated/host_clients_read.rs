@@ -21,6 +21,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("abilities", true),
         ("client-info", true),
         ("latency", true),
+        ("operator-level", true),
     ],
 };
 
@@ -50,6 +51,12 @@ pub trait ClientsRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn latency(&self, player: Handle) -> Result<i32, ContractError>;
+    /// `operator-level`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn operator_level(&self, player: Handle) -> Result<u32, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -83,6 +90,12 @@ impl ClientsRead for Guard {
         }
         self.inner.latency(player)
     }
+    fn operator_level(&self, player: Handle) -> Result<u32, ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.operator_level(player)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -115,6 +128,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.latency(player).map(Value::from)
             }
+            "operator-level" => {
+                let mut a = Args::new("operator-level", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.operator_level(player).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -135,6 +154,9 @@ impl ClientsRead for Proxy {
     }
     fn latency(&self, player: Handle) -> Result<i32, ContractError> {
         from_value(self.0.call("latency", vec![Value::from(player)])?)
+    }
+    fn operator_level(&self, player: Handle) -> Result<u32, ContractError> {
+        from_value(self.0.call("operator-level", vec![Value::from(player)])?)
     }
 }
 

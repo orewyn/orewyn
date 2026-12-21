@@ -39,6 +39,8 @@ pub struct EdgeSettings {
     pub simulation_distance: u32,
     /// The block states, for the block counts of chunk sections. Without it only state 0 is air.
     pub blocks: Option<Arc<loam_world::BlockRegistry>>,
+    /// The operator level of each operator, from `ops.json`.
+    pub operators: std::collections::BTreeMap<loam_protocol::Uuid, u8>,
 }
 
 /// How players are checked.

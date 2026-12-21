@@ -27,4 +27,7 @@ pub struct ConnectionInfo {
     /// What the client said about itself in configuration.
     #[serde(default)]
     pub client: crate::client_info::ClientInfo,
+    /// The operator level from `ops.json`; 0 for a player who is not an operator.
+    #[serde(default)]
+    pub operator: u8,
 }

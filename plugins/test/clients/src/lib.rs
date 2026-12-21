@@ -5,6 +5,7 @@
 use loam::prelude::*;
 
 mod board;
+mod menu;
 
 use board::{Board, Particles};
 

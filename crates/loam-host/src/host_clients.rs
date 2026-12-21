@@ -31,6 +31,9 @@ pub(crate) fn call(
                 .map_or(-1, |ms| i32::try_from(ms).unwrap_or(i32::MAX));
             return Ok(Value::S32(ms));
         }
+        ("host:clients/read", "operator-level", []) => {
+            return Ok(Value::U32(row.operator.into()));
+        }
         ("host:clients/manage", "kick", [Value::Str(reason)]) => {
             ClientOp::Kick(Text::plain(reason.clone()))
         }

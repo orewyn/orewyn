@@ -30,6 +30,7 @@ loam-vanilla-gen = { path = "../loam-vanilla-gen" }
 loam-world = { path = "../loam-world" }
 loam-net = { path = "../loam-net" }
 loam-plugin = { path = "../loam-plugin" }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 stats_alloc = { version = "0.1.10", optional = true }
 thiserror = "2.0.21"

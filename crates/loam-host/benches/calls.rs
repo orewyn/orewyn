@@ -98,6 +98,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
             generators: Vec::new(),
+            items: std::sync::Arc::default(),
         },
     )
     .expect("host starts")

@@ -65,8 +65,10 @@ impl State {
                     self.clients.insert(entity, commands);
                     self.reserved.remove(&profile.uuid);
                     self.enter_default(entity);
-                    self.worlds
-                        .set_client(entity, |r| r.info = connection.client.clone());
+                    self.worlds.set_client(entity, |r| {
+                        r.info = connection.client.clone();
+                        r.operator = connection.operator;
+                    });
                     self.place_at_spawn(entity);
                     let player = self.handles.ensure(entity);
                     self.pending_joins
