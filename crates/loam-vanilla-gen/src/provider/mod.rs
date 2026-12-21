@@ -74,7 +74,7 @@ impl VanillaOverworld {
             .with_terrain(seed, |t| t.generate_with_biomes(cx, cz))?
             .map_err(|e| format!("vanilla:overworld chunk {cx} {cz}: {e}"))?;
         convert::fill(chunk, &buffer, &biomes, &self.blocks, &self.biomes)?;
-        convert::heightmaps(chunk, &self.blocks);
+        chunk.prime_heightmaps(&self.blocks);
         Ok(())
     }
 }

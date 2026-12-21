@@ -26,6 +26,17 @@ impl Regions {
         }
     }
 
+    /// The region file that holds, or would hold, a chunk.
+    #[must_use]
+    pub fn file_path(&self, cx: i32, cz: i32) -> PathBuf {
+        let (key, ..) = split(cx, cz);
+        self.path(key)
+    }
+
+    fn path(&self, key: (i32, i32)) -> PathBuf {
+        self.dir.join(format!("r.{}.{}.mca", key.0, key.1))
+    }
+
     /// The chunk's NBT, or `None` if it is not stored.
     ///
     /// # Errors
@@ -99,7 +110,7 @@ impl Regions {
         for_write: bool,
     ) -> Result<Option<&mut RegionFile>, AnvilError> {
         if !self.files.contains_key(&key) {
-            let path = self.dir.join(format!("r.{}.{}.mca", key.0, key.1));
+            let path = self.path(key);
             let file = if self.create && for_write {
                 RegionFile::open_or_create(&path)?
             } else if path.exists() {

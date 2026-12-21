@@ -23,6 +23,7 @@ mod heightmap;
 mod light;
 pub mod palette;
 mod pos;
+mod prime;
 pub mod provider;
 mod registry;
 mod section;

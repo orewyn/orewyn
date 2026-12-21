@@ -15,6 +15,11 @@ use loam_world::{Chunk, ChunkLight, ChunkPos, Dimension, Status};
 
 pub use registries::Registries;
 
+/// Whether reading this chunk makes its biomes from the 4x4x4 ones.
+pub(crate) fn needs_biomes(nbt: &NbtCompound) -> bool {
+    noise_biomes::finished_status(nbt).is_some()
+}
+
 use crate::error::AnvilError;
 
 fn bad(what: &str, reason: impl Into<String>) -> AnvilError {

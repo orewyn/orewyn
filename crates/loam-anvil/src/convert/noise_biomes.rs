@@ -27,8 +27,7 @@ pub fn finished_status(chunk: &NbtCompound) -> Option<&str> {
 }
 
 /// Reads `noise_biomes` and gives each block the biome of its cell.
-// ponytail: vanilla moves the borders between cells with a noise of the world seed
-// (`BiomeManager`); zoom like that once the load path has the seed and the neighbours.
+/// Storage then zooms the cells with the world seed, as vanilla does.
 pub fn read(
     nbt: &NbtCompound,
     strategy: Strategy,

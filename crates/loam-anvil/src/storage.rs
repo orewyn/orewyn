@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use loam_protocol::NbtCompound;
 use loam_world::codec::WorldMeta;
 use loam_world::provider::WorldStorage;
 use loam_world::{Chunk, ChunkPos};
@@ -12,7 +11,9 @@ use loam_world::{Chunk, ChunkPos};
 use crate::compression::Compression;
 use crate::convert::ChunkCodec;
 use crate::error::AnvilError;
+use crate::level::LevelInfo;
 use crate::lock::SessionLock;
+use crate::upgrade::{Backup, RegionJob, Source, Upgrade, upgrade_world};
 use crate::world::{Regions, WorldFolder};
 
 const OVERWORLD: &str = "minecraft:overworld";
@@ -20,12 +21,14 @@ const OVERWORLD: &str = "minecraft:overworld";
 struct Open {
     folder: WorldFolder,
     regions: Regions,
-    _lock: SessionLock,
+    seed: Option<i64>,
+    lock: SessionLock,
 }
 
 /// Reads and writes worlds in the vanilla folder layout. The `path` setting of a world is its folder.
 pub struct AnvilStorage {
     codec: ChunkCodec,
+    upgrade: Option<Upgrade>,
     worlds: Mutex<BTreeMap<String, Arc<Mutex<Open>>>>,
 }
 
@@ -40,7 +43,46 @@ impl AnvilStorage {
     pub fn new(codec: ChunkCodec) -> Self {
         Self {
             codec,
+            upgrade: None,
             worlds: Mutex::new(BTreeMap::new()),
+        }
+    }
+
+    /// Upgrades worlds and chunks of an older `DataVersion` instead of refusing them.
+    #[must_use]
+    pub fn with_upgrade(mut self, upgrade: Upgrade) -> Self {
+        self.upgrade = Some(upgrade);
+        self
+    }
+
+    /// Prepares the world at `settings` and lists what a full upgrade of its chunks has
+    /// to do: one job for each region file. The jobs can run in parallel.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the world cannot be opened, or has no upgrade provider.
+    pub fn upgrade_jobs(
+        &self,
+        settings: &str,
+    ) -> Result<(Vec<RegionJob>, SessionLock), AnvilError> {
+        let Some(upgrade) = &self.upgrade else {
+            return Err(AnvilError::Invalid("there is no upgrade provider".into()));
+        };
+        let (open, _) = self.open_world(settings)?;
+        let jobs = RegionJob::all(open.folder.root(), upgrade, self.codec.data_version)?;
+        Ok((jobs, open.lock))
+    }
+
+    /// Ends a full upgrade of the world at `settings`: removes the backup unless the
+    /// config keeps it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the backup cannot be removed.
+    pub fn upgrade_done(&self, settings: &str) -> Result<(), AnvilError> {
+        match &self.upgrade {
+            Some(u) if !u.keeps_backup() => Backup::remove_all(std::path::Path::new(settings)),
+            _ => Ok(()),
         }
     }
 
@@ -49,6 +91,26 @@ impl AnvilStorage {
             .get(id)
             .cloned()
             .ok_or_else(|| format!("world `{id}` is not open"))
+    }
+
+    /// The level info of the world, upgraded first if the world is older.
+    fn current_level(&self, folder: &WorldFolder) -> Result<LevelInfo, AnvilError> {
+        let info = folder.read_level_info()?;
+        let current = self.codec.data_version;
+        let Some(found) = info.data_version.filter(|v| *v != current) else {
+            return Ok(info);
+        };
+        match &self.upgrade {
+            Some(upgrade) if found < current => {
+                upgrade_world(folder, upgrade, found, current)?;
+                folder.read_level_info()
+            }
+            _ => Err(AnvilError::Invalid(format!(
+                "{} has DataVersion {found}, but this version of Loam reads {current}: \
+                 upgrading older worlds arrives in milestone 0.1.4",
+                folder.level_dat().display(),
+            ))),
+        }
     }
 
     fn open_world(&self, settings: &str) -> Result<(Open, WorldMeta), AnvilError> {
@@ -60,17 +122,7 @@ impl AnvilStorage {
         let folder = WorldFolder::new(settings);
         std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
         let session = SessionLock::acquire(&folder.session_lock())?;
-        let info = folder.read_level_info()?;
-        if let Some(found) = info.data_version
-            && found != self.codec.data_version
-        {
-            return Err(AnvilError::Invalid(format!(
-                "{} has DataVersion {found}, but this version of Loam reads {}: \
-                 upgrading older worlds arrives in milestone 0.1.4",
-                folder.level_dat().display(),
-                self.codec.data_version
-            )));
-        }
+        let info = self.current_level(&folder)?;
         let regions = folder.dimension(OVERWORLD, true)?;
         let meta = WorldMeta {
             seed: info.seed,
@@ -80,7 +132,8 @@ impl AnvilStorage {
             Open {
                 folder,
                 regions,
-                _lock: session,
+                seed: info.seed,
+                lock: session,
             },
             meta,
         ))
@@ -98,16 +151,21 @@ impl WorldStorage for AnvilStorage {
         let open = self.world(world)?;
         let mut open = lock(&open);
         let mut out = Vec::with_capacity(chunks.len());
+        let Open {
+            folder,
+            regions,
+            seed,
+            ..
+        } = &mut *open;
+        let mut source = Source {
+            codec: &self.codec,
+            upgrade: self.upgrade.as_ref(),
+            folder,
+            regions,
+            seed: *seed,
+        };
         for pos in chunks {
-            let nbt: Option<NbtCompound> = open
-                .regions
-                .read_nbt(pos.x, pos.z)
-                .map_err(|e| e.to_string())?;
-            out.push(
-                nbt.map(|n| self.codec.decode(&n))
-                    .transpose()
-                    .map_err(|e| e.to_string())?,
-            );
+            out.push(source.load(*pos).map_err(|e| e.to_string())?);
         }
         Ok(out)
     }
