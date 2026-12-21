@@ -4,16 +4,17 @@
 //! `session.lock` at the top, `data/` for world-wide state, and for each
 //! dimension `dimensions/<namespace>/<path>/region/r.<x>.<z>.mca`.
 
-use std::collections::BTreeMap;
+mod regions;
+
 use std::path::{Path, PathBuf};
 
 use flate2::read::GzDecoder;
 use loam_protocol::NbtCompound;
 use std::io::Read;
 
-use crate::compression::{Compression, MAX_DECOMPRESSED};
+use crate::compression::MAX_DECOMPRESSED;
 use crate::error::AnvilError;
-use crate::region::{REGION_CHUNKS, RegionFile};
+pub use regions::Regions;
 
 /// A world folder.
 #[derive(Debug, Clone)]
@@ -72,11 +73,7 @@ impl WorldFolder {
     ///
     /// Fails if `id` is not a dimension ID.
     pub fn dimension(&self, id: &str, create: bool) -> Result<Regions, AnvilError> {
-        Ok(Regions {
-            dir: self.dimension_dir(id)?.join("region"),
-            create,
-            files: BTreeMap::new(),
-        })
+        Ok(Regions::new(self.dimension_dir(id)?.join("region"), create))
     }
 
     /// Reads `level.dat`: gzip-compressed NBT.
@@ -110,115 +107,10 @@ pub fn read_gzip_nbt(path: &Path) -> Result<NbtCompound, AnvilError> {
         })
 }
 
-/// The region files of one dimension, opened when first used.
-#[derive(Debug)]
-pub struct Regions {
-    dir: PathBuf,
-    create: bool,
-    files: BTreeMap<(i32, i32), RegionFile>,
-}
-
-impl Regions {
-    /// The chunk's NBT, or `None` if it is not stored.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the region file or the chunk is invalid.
-    pub fn read_nbt(&mut self, cx: i32, cz: i32) -> Result<Option<NbtCompound>, AnvilError> {
-        let (key, x, z) = split(cx, cz);
-        match self.file(key)? {
-            Some(file) => file.read_nbt(x, z),
-            None => Ok(None),
-        }
-    }
-
-    /// Writes a chunk: `nbt` is uncompressed named-root NBT.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the region file cannot be created or written.
-    pub fn write_chunk(
-        &mut self,
-        cx: i32,
-        cz: i32,
-        nbt: &[u8],
-        compression: Compression,
-        timestamp: u32,
-    ) -> Result<(), AnvilError> {
-        let (key, x, z) = split(cx, cz);
-        let create = self.create;
-        if create && !self.dir.exists() {
-            std::fs::create_dir_all(&self.dir).map_err(|e| AnvilError::io(&self.dir, e))?;
-        }
-        match self.file(key)? {
-            Some(file) => file.write_chunk(x, z, nbt, compression, timestamp),
-            None => Err(AnvilError::Invalid(format!(
-                "no region file for chunk ({cx}, {cz}) and the dimension is read-only"
-            ))),
-        }
-    }
-
-    /// Every stored chunk of every region file in the folder, sorted by region then position.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the folder or a region file cannot be read.
-    pub fn chunks(&mut self) -> Result<Vec<(i32, i32)>, AnvilError> {
-        let mut keys = Vec::new();
-        if let Ok(entries) = std::fs::read_dir(&self.dir) {
-            for entry in entries.flatten() {
-                let name = entry.file_name();
-                if let Some(key) = region_key(&name.to_string_lossy()) {
-                    keys.push(key);
-                }
-            }
-        }
-        keys.sort_unstable();
-        let mut out = Vec::new();
-        for key in keys {
-            if let Some(file) = self.file(key)? {
-                for (x, z) in file.chunks() {
-                    out.push((key.0 * REGION_CHUNKS + x, key.1 * REGION_CHUNKS + z));
-                }
-            }
-        }
-        Ok(out)
-    }
-
-    fn file(&mut self, key: (i32, i32)) -> Result<Option<&mut RegionFile>, AnvilError> {
-        if !self.files.contains_key(&key) {
-            let path = self.dir.join(format!("r.{}.{}.mca", key.0, key.1));
-            let file = if self.create {
-                RegionFile::open_or_create(&path)?
-            } else if path.exists() {
-                RegionFile::open(&path)?
-            } else {
-                return Ok(None);
-            };
-            self.files.insert(key, file);
-        }
-        Ok(self.files.get_mut(&key))
-    }
-}
-
-/// The region of a chunk and its position inside it.
-const fn split(cx: i32, cz: i32) -> ((i32, i32), i32, i32) {
-    (
-        (cx.div_euclid(REGION_CHUNKS), cz.div_euclid(REGION_CHUNKS)),
-        cx.rem_euclid(REGION_CHUNKS),
-        cz.rem_euclid(REGION_CHUNKS),
-    )
-}
-
-fn region_key(name: &str) -> Option<(i32, i32)> {
-    let rest = name.strip_prefix("r.")?.strip_suffix(".mca")?;
-    let (x, z) = rest.split_once('.')?;
-    Some((x.parse().ok()?, z.parse().ok()?))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Compression;
     use loam_protocol::Nbt;
 
     #[test]
