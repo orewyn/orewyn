@@ -9,7 +9,7 @@ use crate::random::RandomSource;
 
 pub(super) fn tree(ctx: &mut Ctx, part: &PlacedFeature, origin: [i32; 3]) -> bool {
     let mut pos = origin;
-    for _ in 0..ctx.random.next_int_bounded(3) + 1 {
+    for _ in 0..=ctx.random.next_int_bounded(3) {
         if !place_placed(ctx, part, pos, None) {
             return true;
         }
