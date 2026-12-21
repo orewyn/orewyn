@@ -12,7 +12,7 @@ pub mod checks;
 use alloc::vec::Vec;
 
 use checks::state::{POSITION_SIZE, STATE_SIZE, Sample, State};
-use checks::verdict::{self, Verdict};
+use checks::verdict::{self, Context, Verdict};
 use checks::{Flag, motion};
 use loam::prelude::*;
 
@@ -49,22 +49,46 @@ impl Movement {
         let mut verdicts = Vec::new();
         for ((player, p), s) in handles.iter().zip(positions.iter()).zip(states.iter()) {
             let mut state = State::decode(&s);
-            let limit = ctx.abilities(*player).map_or(motion::MAX_FLYING, |a| {
-                motion::limit(a.may_fly, a.fly_speed)
-            });
-            let v = verdict::judge(&mut state, Sample::decode(&p), limit, tick);
+            let cx = context(ctx, *player, tick);
+            let v = verdict::judge(&mut state, Sample::decode(&p), cx);
             rows.push(state.encode());
-            verdicts.push((*player, v, state.vl));
+            verdicts.push((*player, v, state.vl, cx.illegal_fly));
         }
         let _ = ctx.write("players", STATE, &rows);
-        for (player, v, vl) in verdicts {
+        for (player, v, vl, illegal_fly) in verdicts {
+            if illegal_fly {
+                land(ctx, player);
+            }
             act(ctx, player, v, vl);
         }
     }
 }
 
+/// What the host says about one player: the speed limit from the
+/// abilities and the round trip, and whether it flies without permission.
+fn context(ctx: &Ctx, player: PlayerHandle, tick: u64) -> Context {
+    let latency = ctx.latency(player).ok().flatten();
+    match ctx.abilities(player) {
+        Ok(a) => Context {
+            limit: motion::with_latency(motion::limit(a.may_fly, a.fly_speed), latency),
+            illegal_fly: motion::fly(a.flying, a.may_fly).is_some(),
+            tick,
+        },
+        Err(_) => Context::at(motion::with_latency(motion::MAX_FLYING, latency), tick),
+    }
+}
+
+/// Stops a client that flies without permission: the host sends the
+/// abilities again with flying off.
+fn land(ctx: &mut Ctx, player: PlayerHandle) {
+    if let Ok(mut a) = ctx.abilities(player) {
+        a.flying = false;
+        let _ = ctx.set_abilities(player, a);
+    }
+}
+
 /// Carries out one verdict: alert, set back, kick.
-fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 3]) {
+fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 4]) {
     if let Some(flag) = v.alert {
         let text = alert(flag, vl);
         ctx.warn(format!("anti-cheat: {player:?}: {text}"));
@@ -88,11 +112,12 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 3]) {
 }
 
 /// The alert text for one flag.
-fn alert(flag: Flag, vl: [u16; 3]) -> String {
+fn alert(flag: Flag, vl: [u16; 4]) -> String {
     let what = match flag {
         Flag::Pitch(p) => format!("pitch {p:.1} is past straight up or down"),
         Flag::Speed(d) => format!("moved {d:.1} blocks in one tick"),
         Flag::Aim(g) => format!("pitch changes share no mouse step (step {g:.4})"),
+        Flag::Fly => "flying without permission".into(),
     };
     let total: u32 = vl.iter().copied().map(u32::from).sum();
     format!(

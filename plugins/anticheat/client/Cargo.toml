@@ -1,0 +1,35 @@
+[package]
+name = "loam-anticheat-client"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# A plugin is a WebAssembly component (cdylib); the rlib lets `cargo test` link it.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# This crate is its own workspace, like a crate from `cargo loam new`.
+[workspace]
+
+[dependencies]
+loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["scoped-plugin"] }
+
+[dev-dependencies]
+loam-sdk-test = { path = "../../../crates/loam-sdk-test" }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

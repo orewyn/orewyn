@@ -37,6 +37,35 @@ pub fn pitch(now: &Sample) -> Option<Flag> {
     (now.rot[1].abs() > PITCH_LIMIT).then_some(Flag::Pitch(now.rot[1]))
 }
 
+/// Flags a client that flies although the player may not fly.
+#[must_use]
+pub const fn fly(flying: bool, may_fly: bool) -> Option<Flag> {
+    if flying && !may_fly {
+        Some(Flag::Fly)
+    } else {
+        None
+    }
+}
+
+/// Ticks of movement that one tick may carry when packets arrive late,
+/// from the round trip in milliseconds: a packet held back by the network
+/// arrives with the next ones. At most 20 ticks (one second).
+///
+/// ponytail: the round trip stands in for the jitter, which the host does
+/// not measure. Upgrade path: a ping-and-answer bracket (0.2.0), so moves are
+/// checked against the tick the client had seen.
+#[must_use]
+pub fn late_ticks(latency_ms: Option<u32>) -> f64 {
+    f64::from(latency_ms.unwrap_or(0).min(1000) / 50)
+}
+
+/// The limit of [`limit`] widened for a late connection: half of the
+/// limit for each tick that may arrive late.
+#[must_use]
+pub fn with_latency(limit: f64, latency_ms: Option<u32>) -> f64 {
+    limit + late_ticks(latency_ms) * limit / 2.0
+}
+
 /// Flags a move of more than `limit` blocks since the last tick. A move to
 /// another world is the host's doing, never a flag.
 #[must_use]
@@ -104,6 +133,21 @@ mod tests {
         let mut far = at(5000.0, 0.0);
         far.world = [2; 8];
         assert_eq!(speed(&at(0.0, 0.0), &far, MAX_FLYING), None);
+    }
+
+    #[test]
+    fn flying_is_flagged_only_without_permission() {
+        assert_eq!(fly(true, false), Some(Flag::Fly));
+        assert_eq!(fly(true, true), None);
+        assert_eq!(fly(false, false), None);
+    }
+
+    #[test]
+    fn a_late_connection_widens_the_limit() {
+        assert!((with_latency(10.0, None) - 10.0).abs() < 1e-9);
+        assert!((with_latency(10.0, Some(40)) - 10.0).abs() < 1e-9);
+        assert!((with_latency(10.0, Some(100)) - 20.0).abs() < 1e-9);
+        assert!((with_latency(10.0, Some(60_000)) - 110.0).abs() < 1e-9);
     }
 
     #[test]

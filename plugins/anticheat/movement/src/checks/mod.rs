@@ -20,6 +20,9 @@ pub enum Flag {
     /// came from code (aimbots, kill aura, smooth aim assist). The value is
     /// the largest step that fits all the changes of the window.
     Aim(f32),
+    /// The client says it flies, but the player may not fly: vanilla only
+    /// starts flying when the host allows it (fly hacks).
+    Fly,
 }
 
 impl Flag {
@@ -30,6 +33,7 @@ impl Flag {
             Self::Pitch(_) => "pitch",
             Self::Speed(_) => "speed",
             Self::Aim(_) => "aim",
+            Self::Fly => "fly",
         }
     }
 }

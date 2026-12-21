@@ -41,8 +41,8 @@ pub struct State {
     pub samples: u16,
     /// Windows in a row whose step no mouse can make.
     pub aim_buffer: u16,
-    /// Flags so far, for each check: pitch, speed, aim.
-    pub vl: [u16; 3],
+    /// Flags so far, for each check: pitch, speed, aim, fly.
+    pub vl: [u16; 4],
     /// The tick of the last alert, to keep alerts from flooding chat.
     pub last_alert: u64,
 }
@@ -67,12 +67,17 @@ impl State {
             gcd: f32_at(row, 40),
             samples: u16_at(row, 44),
             aim_buffer: u16_at(row, 46),
-            vl: [u16_at(row, 48), u16_at(row, 50), u16_at(row, 52)],
+            vl: [
+                u16_at(row, 48),
+                u16_at(row, 50),
+                u16_at(row, 52),
+                u16_at(row, 54),
+            ],
             last_alert: u64::from_le_bytes(bytes(row, 56)),
         }
     }
 
-    /// Writes a state row. Bytes 54 and 55 are spare.
+    /// Writes a state row.
     #[must_use]
     pub fn encode(&self) -> [u8; STATE_SIZE] {
         let mut row = [0u8; STATE_SIZE];
@@ -128,7 +133,7 @@ mod tests {
             gcd: 0.15,
             samples: 7,
             aim_buffer: 2,
-            vl: [1, 2, 3],
+            vl: [1, 2, 3, 4],
             last_alert: 12_345,
         };
         assert_eq!(State::decode(&state.encode()), state);

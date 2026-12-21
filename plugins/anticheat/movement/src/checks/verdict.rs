@@ -1,6 +1,6 @@
 //! From flags to actions: set the player back, kick, alert.
 //!
-//! A pitch or speed flag sets the player back to the last good sample, so
+//! A pitch, speed or fly flag sets the player back to the last good sample, so
 //! the cheat never moves the player: the host drops the client's moves
 //! until it confirms the setback. After [`KICK_AT`] such flags the player
 //! is kicked. An aim flag only alerts, because the cinematic camera can
@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 use super::state::{Sample, State};
 use super::{Flag, aim, motion};
 
-/// Pitch and speed flags before a kick.
+/// Pitch, speed and fly flags before a kick.
 pub const KICK_AT: u16 = 5;
 /// Ticks between two alerts to one player: two seconds.
 pub const ALERT_COOLDOWN: u64 = 40;
@@ -29,10 +29,35 @@ pub struct Verdict {
     pub alert: Option<Flag>,
 }
 
+/// What the host says about the player this tick.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Context {
+    /// The speed limit in blocks a tick, latency included.
+    pub limit: f64,
+    /// The client flies without the permission to.
+    pub illegal_fly: bool,
+    /// The tick.
+    pub tick: u64,
+}
+
+impl Context {
+    /// A context for a player who does not fly.
+    #[must_use]
+    pub const fn at(limit: f64, tick: u64) -> Self {
+        Self {
+            limit,
+            illegal_fly: false,
+            tick,
+        }
+    }
+}
+
 /// Runs every check on one player's new sample, counts the flags in
-/// `state` and decides. `limit` is the player's speed limit in blocks a tick.
-pub fn judge(state: &mut State, now: Sample, limit: f64, tick: u64) -> Verdict {
+/// `state` and decides.
+pub fn judge(state: &mut State, now: Sample, cx: Context) -> Verdict {
+    let (limit, tick) = (cx.limit, cx.tick);
     let mut flags = Vec::new();
+    flags.extend(cx.illegal_fly.then_some(Flag::Fly));
     flags.extend(motion::pitch(&now));
     flags.extend(motion::speed(&state.last, &now, limit));
     flags.extend(aim::observe(state, &now));
@@ -50,7 +75,11 @@ pub fn judge(state: &mut State, now: Sample, limit: f64, tick: u64) -> Verdict {
     } else {
         state.last = now;
     }
-    if state.vl[0].saturating_add(state.vl[1]) >= KICK_AT {
+    if state.vl[0]
+        .saturating_add(state.vl[1])
+        .saturating_add(state.vl[3])
+        >= KICK_AT
+    {
         verdict.kick = moved;
     }
     let quiet = state.last_alert != 0 && tick.saturating_sub(state.last_alert) < ALERT_COOLDOWN;
@@ -67,6 +96,7 @@ const fn index(flag: Flag) -> usize {
         Flag::Pitch(_) => 0,
         Flag::Speed(_) => 1,
         Flag::Aim(_) => 2,
+        Flag::Fly => 3,
     }
 }
 
@@ -85,7 +115,11 @@ mod tests {
     #[test]
     fn a_legal_move_is_kept_and_nothing_happens() {
         let mut state = State::start(at(0.0, 0.0));
-        let v = judge(&mut state, at(3.0, 10.0), motion::MAX_FLYING, 100);
+        let v = judge(
+            &mut state,
+            at(3.0, 10.0),
+            Context::at(motion::MAX_FLYING, 100),
+        );
         assert_eq!(v, Verdict::default());
         assert_eq!(state.last, at(3.0, 10.0));
     }
@@ -93,7 +127,11 @@ mod tests {
     #[test]
     fn a_teleport_is_set_back_to_the_last_good_place_and_alerted() {
         let mut state = State::start(at(0.0, 0.0));
-        let v = judge(&mut state, at(1000.0, 0.0), motion::MAX_FLYING, 100);
+        let v = judge(
+            &mut state,
+            at(1000.0, 0.0),
+            Context::at(motion::MAX_FLYING, 100),
+        );
         assert_eq!(v.setback, Some(at(0.0, 0.0)));
         assert!(matches!(v.alert, Some(Flag::Speed(_))));
         assert_eq!(v.kick, None);
@@ -103,8 +141,24 @@ mod tests {
     #[test]
     fn a_bad_pitch_is_set_back_with_a_pitch_in_range() {
         let mut state = State::start(at(0.0, 0.0));
-        let v = judge(&mut state, at(0.0, 120.0), motion::MAX_FLYING, 100);
+        let v = judge(
+            &mut state,
+            at(0.0, 120.0),
+            Context::at(motion::MAX_FLYING, 100),
+        );
         assert_eq!(v.setback, Some(at(0.0, 0.0)));
+    }
+
+    #[test]
+    fn flying_without_permission_is_set_back() {
+        let mut state = State::start(at(0.0, 0.0));
+        let cx = Context {
+            illegal_fly: true,
+            ..Context::at(motion::MAX_FLYING, 100)
+        };
+        let v = judge(&mut state, at(1.0, 0.0), cx);
+        assert_eq!(v.setback, Some(at(0.0, 0.0)));
+        assert_eq!(v.alert, Some(Flag::Fly));
     }
 
     #[test]
@@ -112,7 +166,11 @@ mod tests {
         let mut state = State::start(at(0.0, 0.0));
         let mut alerts = 0;
         for t in 0..u64::from(KICK_AT) {
-            let v = judge(&mut state, at(500.0, 0.0), motion::MAX_FLYING, 100 + t);
+            let v = judge(
+                &mut state,
+                at(500.0, 0.0),
+                Context::at(motion::MAX_FLYING, 100 + t),
+            );
             alerts += usize::from(v.alert.is_some());
             assert_eq!(v.kick.is_some(), t + 1 == u64::from(KICK_AT), "tick {t}");
         }
