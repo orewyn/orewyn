@@ -100,6 +100,37 @@ impl Registry {
         Ok(())
     }
 
+    /// Adds a provider of a contract that a plugin defines in its own WIT.
+    /// The host has no trait for it, so only dynamic calls reach it. Such a
+    /// contract has one provider.
+    ///
+    /// ponytail: the ID is leaked to fit the `&'static str` key of the
+    /// registry; a plugin defines few contracts. Upgrade path: key by `String`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the contract already has a provider.
+    pub fn insert_plugin_defined(
+        &self,
+        id: &str,
+        plugin: &str,
+        dynamic: Arc<dyn DynContract>,
+    ) -> Result<(), RegistryError> {
+        let known = self
+            .providers
+            .read()
+            .ok()
+            .and_then(|all| all.get_key_value(id).map(|(k, _)| *k));
+        let id: &'static str = known.unwrap_or_else(|| Box::leak(id.to_owned().into_boxed_str()));
+        let info = ContractInfo {
+            id,
+            version: "",
+            exclusive: true,
+            functions: &[],
+        };
+        self.insert(&info, plugin, Arc::new(()), dynamic)
+    }
+
     /// Removes every contract that `plugin` provides, such as when it is disabled.
     pub fn remove_plugin(&self, plugin: &str) {
         if let Ok(mut all) = self.providers.write() {

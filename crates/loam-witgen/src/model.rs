@@ -109,7 +109,11 @@ pub fn load(dir: &Path) -> Result<Wit> {
     })
 }
 
-fn contract_of(resolve: &Resolve, id: InterfaceId, root: PackageId) -> Result<Option<Contract>> {
+pub(crate) fn contract_of(
+    resolve: &Resolve,
+    id: InterfaceId,
+    root: PackageId,
+) -> Result<Option<Contract>> {
     let iface = &resolve.interfaces[id];
     let (Some(name), Some(pkg)) = (&iface.name, iface.package) else {
         return Ok(None);

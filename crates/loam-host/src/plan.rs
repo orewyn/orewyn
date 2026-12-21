@@ -11,7 +11,9 @@ use loam_plugin::{
 
 use crate::error::BootError;
 
-struct Catalog;
+/// The contracts of the host, and the contracts that the plugins define in
+/// their own WIT: those have one provider.
+struct Catalog(BTreeSet<String>);
 
 impl ContractCatalog for Catalog {
     fn exclusive(&self, contract: &str) -> Option<bool> {
@@ -19,6 +21,7 @@ impl ContractCatalog for Catalog {
             .iter()
             .find(|c| c.id == contract)
             .map(|c| c.exclusive)
+            .or_else(|| self.0.contains(contract).then_some(true))
     }
 }
 
@@ -79,7 +82,7 @@ pub fn plan(
     settings: &PluginSettings,
     events: &loam_config::EventSettings,
 ) -> Result<(Resolved, loam_plugin::Report), BootError> {
-    let graph = resolve(manifests, off, &Catalog)?;
+    let graph = resolve(manifests, off, &defined(manifests))?;
     let on: Vec<&Manifest> = manifests
         .iter()
         .filter(|m| graph.enabled.contains(&m.id))
@@ -87,4 +90,15 @@ pub fn plan(
     field_conflicts(&on)?;
     let report = crate::events::report(manifests, &graph, settings, events)?;
     Ok((graph, report))
+}
+
+/// The catalogue with the contracts that the manifests provide and the host does not know.
+fn defined(manifests: &[Manifest]) -> Catalog {
+    Catalog(
+        manifests
+            .iter()
+            .flat_map(|m| m.provides.keys().cloned())
+            .filter(|c| !CONTRACTS.iter().any(|k| k.id == c))
+            .collect(),
+    )
 }

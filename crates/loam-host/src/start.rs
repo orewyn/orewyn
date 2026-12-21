@@ -41,10 +41,17 @@ fn provide_all(
     (scope, routes): (loam_plugin::Scope, &Arc<Routes>),
 ) -> Result<(), String> {
     for contract in manifest.provides.keys() {
-        let version = CONTRACTS
-            .iter()
-            .find(|c| c.id == contract)
-            .map_or_else(String::new, |c| c.version.to_owned());
+        let known = CONTRACTS.iter().find(|c| c.id == contract);
+        // A contract that the plugin defines in its own WIT has the version of the manifest.
+        let version = known.map_or_else(
+            || {
+                manifest
+                    .provides
+                    .get(contract)
+                    .map_or_else(String::new, ToString::to_string)
+            },
+            |c| c.version.to_owned(),
+        );
         let provider: Arc<dyn loam_contracts::DynContract> = match cell {
             Some(cell) => Arc::new(WasmProvider {
                 cell: Arc::clone(cell),
@@ -59,8 +66,13 @@ fn provide_all(
                 version,
             }),
         };
-        provide_dynamic(registry, contract, &manifest.id.to_string(), provider)
-            .map_err(|e| e.to_string())?;
+        let plugin = manifest.id.to_string();
+        if known.is_some() {
+            provide_dynamic(registry, contract, &plugin, provider)
+        } else {
+            registry.insert_plugin_defined(contract, &plugin, provider)
+        }
+        .map_err(|e| e.to_string())?;
     }
     Ok(())
 }

@@ -110,8 +110,13 @@ fn read_only_error(contract: &str, function: &str) -> ContractError {
 fn allow(manifest: &Manifest, contract: &str, version: &str, import: &str) -> Result<(), String> {
     let known = CONTRACTS.iter().find(|c| c.id == contract);
     let Some(known) = known else {
+        // A contract that another plugin defines: the manifest must name it,
+        // and the dependency graph has checked that a plugin provides it.
+        if manifest.requires.contains_key(contract) || manifest.optional.contains_key(contract) {
+            return Ok(());
+        }
         return Err(format!(
-            "it imports `{import}`, which the host does not offer"
+            "it imports `{import}`, which the host does not offer and the manifest neither requires nor lists as optional"
         ));
     };
     if !version.is_empty() && known.version != version {

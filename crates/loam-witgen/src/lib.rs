@@ -14,6 +14,7 @@
 pub mod emit;
 pub mod guest;
 pub mod model;
+pub mod plugin;
 pub mod ty;
 
 use std::io::Write as _;
