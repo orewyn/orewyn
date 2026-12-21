@@ -1,11 +1,11 @@
 # loam-vanilla-gen
 
-Purpose: `vanilla:overworld`, the vanilla overworld generator, native and Tier 1 ([ADR 0102](../../docs/adr/0102-the-vanilla-generator-crate-and-java-exact-maths.md)). It computes the same numbers as the vanilla server, bit for bit, so its maths follows Java's rules.
+Purpose: `vanilla:overworld`, the vanilla overworld generator, native and Tier 1 ([ADR 0103](../../docs/adr/0103-the-vanilla-generator-crate-and-java-exact-maths.md)). It computes the same numbers as the vanilla server, bit for bit, so its maths follows Java's rules.
 
 Public API (milestone 0.1.0, track B, in progress):
 
 - `random`: `RandomSource` and `PositionalFactory`, with `LegacyRandom`, `XoroshiroRandom` and their factories, `JavaRandom` (`java.util.Random`), `get_seed` (`Mth.getSeed`), `java_string_hash` and `seed_from_text`.
-- `noise`: `PerlinNoise`, `SmearedPerlinNoise`, `NoiseStack`, `NormalNoise` (including the old `firstOctave` and `amplitudes` form) and the octave stacks of the blended terrain noise. They compute in `f32` as 26.4.1 does, and have a batch path over a `Volume` ([ADR 0103](../../docs/adr/0103-vanilla-26-noise-is-float-and-batched.md)).
+- `noise`: `PerlinNoise`, `SmearedPerlinNoise`, `NoiseStack`, `NormalNoise` (including the old `firstOctave` and `amplitudes` form) and the octave stacks of the blended terrain noise. They compute in `f32` as 26.4.1 does, and have a batch path over a `Volume` ([ADR 0104](../../docs/adr/0104-vanilla-26-noise-is-float-and-batched.md)).
 - `volume`: `Volume`, the grid of sample points of the batch path.
 - `math`: `floor`, `lerp`, `lerp2`, `lerp3`, `smoothstep`, `pow2` and `log`, a port of fdlibm's `__ieee754_log`, which is what `StrictMath.log` runs.
 
