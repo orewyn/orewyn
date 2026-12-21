@@ -1627,6 +1627,7 @@ dependencies = [
  "cfb8",
  "criterion",
  "flate2",
+ "stats_alloc",
  "thiserror",
  "tokio",
  "tracing",
