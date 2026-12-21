@@ -3,6 +3,7 @@
 use serde_json::Value;
 
 use super::compile_more as more;
+use super::end;
 use super::gradient::Gradient;
 use super::sampler::{Binary, Sampler, Unary};
 use super::spline::Spline;
@@ -113,7 +114,7 @@ fn typed(state: &RandomState, v: &Value) -> Result<Compiled, DataError> {
         }
         "cache" | "blend_density" => Compiled::of(child(state, v, "input", ty)?.sampler),
         "noise" => Compiled::of(noise(state, v)?),
-        "shift_a" | "shift_b" | "shift" => Compiled::of(shift(state, v, ty)?),
+        "shift_a" | "shift_b" | "shift" => Compiled::of(more::shift(state, v, ty)?),
         "add" | "sub" | "mul" | "div" | "min" | "max" => Compiled::of(binary(state, v, ty)?),
         "abs" | "square" | "cube" | "sqrt" | "half_negative" | "quarter_negative"
         | "reciprocal" | "negate" | "squeeze" | "sign" => {
@@ -143,6 +144,9 @@ fn typed(state: &RandomState, v: &Value) -> Result<Compiled, DataError> {
         "interval_select" => Compiled::of(more::interval_select(state, v)?),
         "find_top_surface" => Compiled::of(more::find_top_surface(state, v)?),
         "upscale" => Compiled::of(more::upscale(state, v)?),
+        "end_outer_islands" => Compiled::of(end::end_outer_islands(state)),
+        "distance_to_point" => Compiled::of(end::distance_to_point(v)?),
+        "slice" => Compiled::of(end::slice(state, v)?),
         "old_blended_noise" => Compiled::of(more::old_blended_noise(state, v)?),
         other => {
             return Err(DataError::invalid(format!(
@@ -196,25 +200,6 @@ fn noise(state: &RandomState, v: &Value) -> Result<Sampler, DataError> {
         y_scale: scale("y_scale")?,
         shifts,
     })
-}
-
-fn shift(state: &RandomState, v: &Value, ty: &str) -> Result<Sampler, DataError> {
-    let name = v
-        .get("noise")
-        .and_then(Value::as_str)
-        .ok_or_else(|| DataError::invalid("shift function without `noise`"))?;
-    let noise = state.noise(name)?;
-    if ty == "shift_b" {
-        return Ok(Sampler::ShiftB(noise));
-    }
-    let y_scale = if ty == "shift" { 0.25 } else { 0.0 };
-    let plain = Sampler::Noise {
-        noise,
-        xz_scale: 0.25,
-        y_scale,
-        shifts: [None, None, None],
-    };
-    Ok(Sampler::ConstMul(Box::new(plain), 4.0))
 }
 
 fn binary(state: &RandomState, v: &Value, ty: &str) -> Result<Sampler, DataError> {

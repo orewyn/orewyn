@@ -53,6 +53,10 @@ impl Sampler {
             Self::FindTop(f) => f.sample_volume(out, volume),
             Self::SliceY(input, at) => slice_y(input, *at, out, volume),
             Self::Upscale(u) => u.sample_volume(out, volume),
+            Self::EndIslands(e) => e.sample_volume(out, volume),
+            Self::DistanceToPoint(..) => {
+                each_point(out, volume, |x, y, z| self.sample_value(x, y, z));
+            }
         }
     }
 
