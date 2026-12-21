@@ -1,7 +1,5 @@
-use loam_protocol::{Nbt, NbtCompound};
 use loam_world::{
-    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, Chunk, ChunkPos, Dimension, HeightmapKind,
-    SectionLight, Status,
+    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, HeightmapKind, SectionLight,
 };
 
 use super::*;
@@ -155,7 +153,7 @@ fn another_data_version_is_refused_with_the_chunk_and_0_1_4() {
 fn an_unknown_block_or_biome_names_the_chunk() {
     let codec = codec();
     let nbt = codec.encode(&chunk(&codec)).unwrap();
-    let mut other = codec.clone();
+    let mut other = codec;
     other.registries.biomes = BiomeRegistry::new(vec!["minecraft:plains".into()]);
     let err = other.decode(&nbt).unwrap_err().to_string();
     assert!(
@@ -168,7 +166,7 @@ fn an_unknown_block_or_biome_names_the_chunk() {
 fn an_unlit_chunk_stays_unlit() {
     let codec = codec();
     let mut c = chunk(&codec);
-    c.light = loam_world::ChunkLight::unlit(24);
+    c.light = ChunkLight::unlit(24);
     let nbt = codec.encode(&c).unwrap();
     assert_eq!(nbt.get("isLightOn"), Some(&Nbt::Byte(0)));
     assert_eq!(codec.decode(&nbt).unwrap().light, c.light);

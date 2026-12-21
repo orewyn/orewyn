@@ -112,7 +112,7 @@ pub(crate) fn prepare(
         world_plugins: loaded.world_plugins,
         worlds,
         world_set: world_set.clone(),
-        chunk_worlds: std::collections::BTreeMap::new(),
+        chunk_worlds: BTreeMap::new(),
         graph,
         registry: Arc::clone(&registry),
         handles,

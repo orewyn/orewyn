@@ -76,7 +76,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
         preset: loam_config::Preset::None,
-        values: std::collections::BTreeMap::new(),
+        values: BTreeMap::new(),
     };
     let (_link, events) = loam_model::edge_channel(8, 8, Duration::from_millis(100));
     Host::start(
@@ -96,7 +96,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
             reload: loam_config::ReloadSettings::default(),
             config_path: None,
             recording: None,
-            chunk_worlds: std::collections::BTreeMap::new(),
+            chunk_worlds: BTreeMap::new(),
             generators: Vec::new(),
         },
     )

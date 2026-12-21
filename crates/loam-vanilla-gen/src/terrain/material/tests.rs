@@ -1,5 +1,4 @@
 use super::*;
-use crate::terrain::Block;
 
 struct YAbove(i32);
 struct YAboveEval(i32);
