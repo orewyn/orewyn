@@ -27,6 +27,8 @@ pub struct Plan {
     pub(crate) seed: u64,
     pub(crate) packages: Vec<PathBuf>,
     pub(crate) under_test: bool,
+    /// A package under test by path, instead of `LOAM_PACKAGE`.
+    pub(crate) tested: Option<PathBuf>,
     pub(crate) worlds: Vec<String>,
     pub(crate) generator: Option<String>,
     pub(crate) players: Vec<String>,
@@ -42,6 +44,7 @@ impl Plan {
             seed: 0,
             packages: Vec::new(),
             under_test: false,
+            tested: None,
             worlds: Vec::new(),
             generator: None,
             players: Vec::new(),

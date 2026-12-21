@@ -138,6 +138,7 @@ impl State {
         self.periodic_saves();
         self.stats.set_players(self.players.len());
         self.close_tap();
+        self.mark_tick();
     }
 
     /// Everything raised since the last tick, in raise order: what the last

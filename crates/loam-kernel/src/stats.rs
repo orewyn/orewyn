@@ -18,6 +18,7 @@ pub struct KernelStats {
     tick_ns: Mutex<Vec<u64>>,
     disabled: Mutex<Vec<(String, String)>>,
     inspector: Mutex<Option<Arc<Inspector>>>,
+    pace: crate::pace::Pace,
 }
 
 impl KernelStats {
@@ -79,6 +80,12 @@ impl KernelStats {
     #[must_use]
     pub fn inspector(&self) -> Option<Arc<Inspector>> {
         self.inspector.lock().ok().and_then(|i| i.clone())
+    }
+
+    /// The controls of a test harness over the tick loop.
+    #[must_use]
+    pub const fn pace(&self) -> &crate::pace::Pace {
+        &self.pace
     }
 
     /// Ticks run so far.

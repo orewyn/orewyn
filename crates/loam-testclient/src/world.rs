@@ -22,6 +22,8 @@ pub enum Seen {
         /// Whether `level_chunks_load_start` followed.
         chunks_load_start: bool,
     },
+    /// A ping. The instance sends one after each tick to a test harness that asks.
+    Ping(i32),
     /// A system message, as [`crate::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),

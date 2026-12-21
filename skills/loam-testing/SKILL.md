@@ -22,13 +22,14 @@ Scenario::new()
     .player("alice")
 ```
 
-`Scenario`, `View`, `ObservationLog`, `Action` and `ScopeKind` are the prelude of `loam_sdk_test`. `.sibling("crate")` loads another crate of the workspace; `.plugin(path)` loads a package; `.worlds([...])` sets the worlds; `.at(step, "alice", Action::MoveTo(x, y, z))` moves a player; `.status_at(step)` looks at the server list; `.generator("vendor:id")` gives every world that generator so players get chunks, and `.observe_block(step, "alice", x, y, z)` records the block that the player's client holds (`view.blocks("alice")`, as `x,y,z name[properties]`, or `unloaded`).
+`Scenario`, `View`, `ObservationLog`, `Action` and `ScopeKind` are the prelude of `loam_sdk_test`. `.sibling("crate")` loads another crate of the workspace; `.plugin(path)` loads a package; `.package_under_test(path)` tests a package that `cargo loam test` did not build; `.worlds([...])` sets the worlds; `.at(step, "alice", Action::MoveTo(x, y, z))` moves a player; `.status_at(step)` looks at the server list; `.generator("vendor:id")` gives every world that generator so players get chunks, and `.observe_block(step, "alice", x, y, z)` records the block that the player's client holds (`view.blocks("alice")`, as `x,y,z name[properties]`, or `unloaded`).
 
 ## Know the limits
 
-- A step is three ticks. What a player sees while joining (step 0) is not recorded, so assert on the server list, or on something after step 0.
+- A step is three server ticks, and an observation belongs to the step of the tick that sent it. What a player sees while joining (step 0) is not recorded, so assert on the server list, or on something after step 0.
 - Only the plugin under test changes scope; siblings stay at instance scope.
-- A step is real time. A heavily loaded machine can shift a message by one step and fail a scope comparison; run again before you change the plugin.
+- An action that the scenario sends travels in real time: on a heavily loaded machine it can take effect a tick or two late. Do not assert the exact step of an answer to an action.
+- All players join in one tick; a plugin that acts every N ticks has the same phase in every run only if N divides 20.
 - A plugin cannot call its own contracts: add a caller crate and load it with `.sibling`.
 
 ## Replays
@@ -37,7 +38,7 @@ A failed scope or reload test writes two recordings to `target/replays/`. Play o
 
 ## Failures to read
 
-`the declaration is wrong` means the scope promise is false (see `loam-scopes`). `the reload changed what players see` means state was lost (see `loam-reload`).
+`the declaration is wrong` means the scope promise is false (see `loam-scopes`). `the reload changed what players see` means state was lost; `the reload at step N was rolled back` means `restore` failed, and the reason follows (see `loam-reload`).
 
 ## Does not cover
 

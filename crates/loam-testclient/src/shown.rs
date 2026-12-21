@@ -1,5 +1,5 @@
 //! What one play packet shows a client on its own: messages, titles, boss
-//! bars, the sidebar, teams, particles, teleports, game modes and abilities.
+//! bars, the sidebar, teams, particles, teleports, game modes, abilities and pings.
 
 use loam_protocol::generated::play::Clientbound;
 use loam_protocol::generated::play::clientbound::SetPlayerTeam;
@@ -16,6 +16,7 @@ use crate::world::Seen;
 )]
 pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
+        Clientbound::Ping(p) => Seen::Ping(p.id),
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
         Clientbound::Disconnect(d) => {
