@@ -73,7 +73,7 @@ async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
     let want: Vec<(i32, i32)> = (-2..=2)
         .flat_map(|dz| (8..=12).map(move |x| (x, dz)))
         .collect();
-    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    let deadline = std::time::Instant::now() + Duration::from_mins(1);
     loop {
         let mut at = client.chunk_positions();
         at.sort_by_key(|&(x, z)| (z, x));
