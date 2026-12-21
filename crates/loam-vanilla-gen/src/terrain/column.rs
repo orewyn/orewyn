@@ -17,6 +17,12 @@ impl Cell {
     pub fn is_air(&self) -> bool {
         matches!(self, Self::Block(b) if b.is_air())
     }
+
+    /// Whether this is the plain air block, which is what vanilla's `== AIR` tests.
+    #[must_use]
+    pub fn is_plain_air(&self) -> bool {
+        matches!(self, Self::Block(b) if b.as_str() == "minecraft:air")
+    }
 }
 
 /// One column of noise results.
