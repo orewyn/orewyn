@@ -67,7 +67,7 @@ assert!(Schematic::read(b"not gzip").is_err());
 
 ## Formatted text
 
-`loam::text::mini` parses MiniMessage-style tags, `loam::text::legacy` parses `&` codes, and `loam::text::gradient` colours each character along `loam::text::Rgb` stops. All three give a `Text`; unknown tags stay as text.
+`loam::text::mini` parses MiniMessage-style tags, `loam::text::legacy` parses `&` codes, and `loam::text::gradient` colours each character along `loam::text::Rgb` stops. All three give a `Text`; unknown tags stay as text. Show it with `ctx.tell_styled`, `ctx.action_bar` or `ctx.title` (`host:display/write`, see `loam-extension`); `ctx.tell` drops the styles.
 
 ```rust,fn
 let motd = loam::text::mini("<gold>Welcome</gold> <gradient:red:blue>home</gradient>");
@@ -78,7 +78,7 @@ assert_eq!(config.plain_text(), "Red alert");
 
 ## What waits for the host
 
-Placing blocks (0.2.1), particles, scoreboards, menus (0.2.2) and holograms need host features that are not built yet. Do not work around them with a plugin of your own; the design lists each one.
+Placing blocks (0.2.1), particles, boss bars, scoreboards and teams (0.0.11), menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Do not work around them with a plugin of your own; the design lists each one.
 
 ## Does not cover
 

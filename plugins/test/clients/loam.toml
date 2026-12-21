@@ -1,4 +1,5 @@
-# The plugins of the host:clients tests (milestone 0.0.10), one for each
+# The plugins of the host:clients, host:settings and host:display tests
+# (milestones 0.0.10 and 0.0.11), one for each
 # behaviour, safe at every scope; the tests run each at all three. Each
 # acts on a player when the player joins. They share one
 # component, so each asks for every permission that the component imports.
@@ -12,7 +13,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -26,7 +27,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -44,7 +45,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -62,7 +63,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -80,6 +81,20 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write"]
+
+[plugin.events."loam:world/player-entered"]
+
+[[plugin]]
+id = "test:display"
+version = "0.0.11"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write"]
 
 [plugin.events."loam:world/player-entered"]

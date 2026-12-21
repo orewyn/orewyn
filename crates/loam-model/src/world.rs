@@ -52,6 +52,19 @@ pub enum PlayerCommand {
     Chunks(Vec<std::sync::Arc<loam_world::Chunk>>),
     /// Chunks that left the view, as `(x, z)`.
     Forget(Vec<(i32, i32)>),
+    /// Text above the hotbar.
+    ActionBar(Text),
+    /// A title and a subtitle in the middle of the screen.
+    Title {
+        /// The large line.
+        title: Text,
+        /// The line below it.
+        subtitle: Text,
+        /// Fade in, stay and fade out, in ticks.
+        times: [i32; 3],
+    },
+    /// Takes the title off the screen.
+    ClearTitle,
 }
 
 /// The worlds that an instance starts with.

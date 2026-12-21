@@ -7,7 +7,7 @@
 //! of a tick.
 
 use loam_contracts::Handle;
-use loam_model::{Abilities, ClientInfo, GameMode, Text};
+use loam_model::{Abilities, ClientInfo, GameMode, PlayerCommand, Text};
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::store::EntityId;
@@ -41,6 +41,9 @@ pub enum ClientOp {
     GameMode(GameMode),
     /// New abilities.
     Abilities(Abilities),
+    /// Something to show the client that changes no state of the kernel:
+    /// an action bar, a title.
+    Show(PlayerCommand),
 }
 
 impl Worlds {

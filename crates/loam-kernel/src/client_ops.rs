@@ -34,6 +34,7 @@ impl State {
                 });
                 PlayerCommand::GameMode(mode, abilities)
             }
+            ClientOp::Show(command) => command,
             ClientOp::Abilities(abilities) => {
                 self.worlds
                     .set_client(entity, |row| row.abilities = abilities);

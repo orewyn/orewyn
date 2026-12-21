@@ -18,6 +18,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:clients/read", "host:clients/read"),
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
+    ("host:display/write", "host:display/write"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -108,6 +109,9 @@ pub fn call(
             .map_err(failed),
         ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_clients::call(worlds, &by, contract, f, *p, rest)
+        }
+        ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
+            crate::host_display::call(worlds, &by, f, *p, rest)
         }
         ("host:settings/read", "get", [Value::Str(key)]) => worlds
             .plugin_values(&caller.plugin)

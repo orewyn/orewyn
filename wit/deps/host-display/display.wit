@@ -1,0 +1,26 @@
+package host:display@0.1.0;
+
+/// Shows a player things that are not chat. Needs the permission
+/// `host:display/write`. Each call applies after the plugin calls of this
+/// tick, in the order asked.
+///
+/// A `text` is the SDK's wire form of styled text: for each span its style
+/// bits, the colour's length (one byte, 0 for none) and bytes, then the
+/// text's length (four bytes, little-endian) and bytes.
+///
+/// loam:contract host
+interface write {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// A system message with colours and styles.
+  message: func(player: player-handle, text: list<u8>) -> result<_, string>;
+
+  /// Text above the hotbar.
+  action-bar: func(player: player-handle, text: list<u8>) -> result<_, string>;
+
+  /// A title and a subtitle; the times are in ticks.
+  title: func(player: player-handle, title: list<u8>, subtitle: list<u8>, fade-in: u32, stay: u32, fade-out: u32) -> result<_, string>;
+
+  /// Takes the title off the screen.
+  clear-title: func(player: player-handle) -> result<_, string>;
+}

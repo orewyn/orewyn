@@ -1,0 +1,32 @@
+//! The test package of `host:clients`, `host:settings` and `host:display`.
+
+#![allow(dead_code, reason = "each test file uses some helpers")]
+
+use super::plugins::{self, Dir};
+use super::worlds::WORLD_SCOPE;
+
+const ALL: [&str; 6] = [
+    "test:kicker",
+    "test:setback",
+    "test:creative",
+    "test:info",
+    "test:settings",
+    "test:display",
+];
+
+/// Each test runs at instance, world and region scope.
+pub const SCOPES: [&str; 3] = ["", WORLD_SCOPE, "scope = \"region\""];
+
+/// The test package with only `on` turned on, at `scope`.
+pub fn only(on: &str, scope: &str) -> Dir {
+    let dir = ALL
+        .iter()
+        .fold(plugins::example_of("loam_test_clients"), |d, id| {
+            d.toggle(id, *id == on)
+        });
+    if scope.is_empty() {
+        dir
+    } else {
+        dir.set(on, scope)
+    }
+}

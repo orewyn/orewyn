@@ -267,6 +267,7 @@ world world-plugin {
   import host:clients/read@0.1.0;
   import host:clients/manage@0.1.0;
   import host:settings/read@0.1.0;
+  import host:display/write@0.1.0;
 }
 
 /// A plugin that keeps memory state across a hot reload and after a trap.

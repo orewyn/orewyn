@@ -21,6 +21,7 @@ mod factory;
 mod host;
 mod host_api;
 mod host_clients;
+mod host_display;
 mod lifecycle;
 mod linker;
 mod load;

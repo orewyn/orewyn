@@ -1,4 +1,5 @@
-//! The test plugins of `host:clients`: each acts on a player who joins.
+//! The test plugins of `host:clients`, `host:settings` and `host:display`:
+//! each acts on a player who joins.
 #![no_std]
 
 use loam::prelude::*;
@@ -144,4 +145,24 @@ impl Settings {
     }
 }
 
-loam::export!(Kicker, Setback, Creative, Info, Settings);
+/// Shows each player who joins a styled message, an action bar and a title.
+#[loam::plugin(id = "test:display")]
+struct Display;
+
+#[loam::handlers(id = "test:display")]
+impl Display {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !joined(event) {
+            return;
+        }
+        let p = event.player;
+        let hi = text!("Hi").color("gold").bold().then(Text::plain(" there"));
+        let _ = ctx.tell_styled(p, &hi);
+        let _ = ctx.action_bar(p, &text!("{} online", 3));
+        let title = text!("Welcome").color("gold");
+        let _ = ctx.title(p, &title, &Text::plain("to the lobby"), [5, 40, 5]);
+    }
+}
+
+loam::export!(Kicker, Setback, Creative, Info, Settings, Display);

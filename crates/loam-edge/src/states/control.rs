@@ -17,7 +17,7 @@ use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::chunks::ChunkOut;
-use crate::states::world;
+use crate::states::{display, world};
 
 /// Game event: the client's game mode changes to the parameter.
 const CHANGE_GAME_MODE: u8 = 3;
@@ -106,6 +106,9 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
+            c @ (PlayerCommand::ActionBar(_)
+            | PlayerCommand::Title { .. }
+            | PlayerCommand::ClearTitle) => display::show(io, &c).await,
         }
     }
 

@@ -54,6 +54,7 @@ pub mod commands;
 pub mod components;
 pub mod contracts;
 mod ctx;
+pub mod display;
 mod error;
 pub mod events;
 mod export;

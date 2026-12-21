@@ -7,6 +7,7 @@ use loam_protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive
 
 use crate::client::TestClient;
 use crate::error::ClientError;
+use crate::markup::markup;
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -20,8 +21,20 @@ pub enum Seen {
         /// Whether `level_chunks_load_start` followed.
         chunks_load_start: bool,
     },
-    /// A system message, as plain text.
+    /// A system message, as [`crate::markup`]: its text, with `[colour]`
+    /// before a coloured span and `*` around a bold one.
     Message(String),
+    /// The action bar, as markup.
+    ActionBar(String),
+    /// A title: the title and the subtitle, as markup, and the times in ticks.
+    Title {
+        /// The large line.
+        title: String,
+        /// The line below it.
+        subtitle: String,
+        /// Fade in, stay and fade out.
+        times: (i32, i32, i32),
+    },
     /// The instance disconnected the client.
     Disconnected(String),
     /// A teleport outside a world change: a setback. The client does not
@@ -59,6 +72,7 @@ impl TestClient {
     pub async fn next_seen(&mut self, time: Duration) -> Result<Option<Seen>, ClientError> {
         let deadline = tokio::time::Instant::now() + time;
         let mut pending: Option<Pending> = None;
+        let (mut subtitle, mut times) = (String::new(), (10, 70, 20));
         loop {
             let packet = match tokio::time::timeout_at(deadline, self.recv_play()).await {
                 Err(_) => return Ok(None),
@@ -66,13 +80,14 @@ impl TestClient {
             };
             match packet {
                 Clientbound::KeepAlive(k) => self.send_packet(&KeepAlive { id: k.id }).await?,
-                Clientbound::SystemChat(m) => {
-                    let text = m.content.plain_text().unwrap_or_default().to_owned();
-                    return Ok(Some(Seen::Message(text)));
-                }
-                Clientbound::Disconnect(d) => {
-                    let text = d.reason.plain_text().unwrap_or_default().to_owned();
-                    return Ok(Some(Seen::Disconnected(text)));
+                Clientbound::SetTitlesAnimation(a) => times = (a.fade_in, a.stay, a.fade_out),
+                Clientbound::SetSubtitleText(s) => subtitle = markup(&s.text),
+                Clientbound::SetTitleText(t) => {
+                    return Ok(Some(Seen::Title {
+                        title: markup(&t.text),
+                        subtitle: core::mem::take(&mut subtitle),
+                        times,
+                    }));
                 }
                 Clientbound::Respawn(r) => {
                     pending = Some((r.spawn.dimension.to_string(), None, false));
@@ -93,30 +108,6 @@ impl TestClient {
                         w.1 = Some((pos.x, pos.y, pos.z));
                     }
                 }
-                Clientbound::PlayerPosition(p) => {
-                    let pos = &p.change.position;
-                    return Ok(Some(Seen::Teleport {
-                        id: p.id.0,
-                        position: (pos.x, pos.y, pos.z),
-                        rotation: (p.change.y_rot, p.change.x_rot),
-                    }));
-                }
-                #[allow(
-                    clippy::cast_possible_truncation,
-                    clippy::cast_sign_loss,
-                    reason = "a game mode ID"
-                )]
-                Clientbound::GameEvent(e) if e.event == 3 => {
-                    return Ok(Some(Seen::GameMode(e.param as u8)));
-                }
-                Clientbound::PlayerAbilities(a) => {
-                    return Ok(Some(Seen::Abilities {
-                        may_fly: a.flags.can_fly,
-                        flying: a.flags.flying,
-                        instabuild: a.flags.instabuild,
-                        fly_speed: a.flying_speed,
-                    }));
-                }
                 Clientbound::GameEvent(e) if e.event == 13 && pending.is_some() => {
                     if let Some((dimension, Some(position), _)) = pending.take() {
                         return Ok(Some(Seen::Respawn {
@@ -126,7 +117,11 @@ impl TestClient {
                         }));
                     }
                 }
-                _ => {}
+                other => {
+                    if let Some(seen) = simple(&other) {
+                        return Ok(Some(seen));
+                    }
+                }
             }
         }
     }
@@ -183,3 +178,35 @@ impl TestClient {
 
 /// A respawn being read: the world, the position once seen, and the spawn flag.
 type Pending = (String, Option<(f64, f64, f64)>, bool);
+
+/// What one packet shows on its own, if anything.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a game mode ID"
+)]
+fn simple(packet: &Clientbound) -> Option<Seen> {
+    Some(match packet {
+        Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
+        Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
+        Clientbound::Disconnect(d) => {
+            Seen::Disconnected(d.reason.plain_text().unwrap_or_default().to_owned())
+        }
+        Clientbound::PlayerPosition(p) => {
+            let pos = &p.change.position;
+            Seen::Teleport {
+                id: p.id.0,
+                position: (pos.x, pos.y, pos.z),
+                rotation: (p.change.y_rot, p.change.x_rot),
+            }
+        }
+        Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
+        Clientbound::PlayerAbilities(a) => Seen::Abilities {
+            may_fly: a.flags.can_fly,
+            flying: a.flags.flying,
+            instabuild: a.flags.instabuild,
+            fly_speed: a.flying_speed,
+        },
+        _ => return None,
+    })
+}

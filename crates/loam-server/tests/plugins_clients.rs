@@ -8,34 +8,10 @@ mod common;
 
 use std::time::Duration;
 
-use common::plugins::{self, Dir};
-use common::worlds::{TWO_WORLDS, WORLD_SCOPE, join, seen};
+use common::clients::{SCOPES, only};
+use common::plugins;
+use common::worlds::{TWO_WORLDS, join, seen};
 use loam_testclient::Seen;
-
-const ALL: [&str; 5] = [
-    "test:kicker",
-    "test:setback",
-    "test:creative",
-    "test:info",
-    "test:settings",
-];
-
-/// Each test runs at instance, world and region scope.
-const SCOPES: [&str; 3] = ["", WORLD_SCOPE, "scope = \"region\""];
-
-/// The test package with only `on` turned on, at `scope`.
-fn only(on: &str, scope: &str) -> Dir {
-    let dir = ALL
-        .iter()
-        .fold(plugins::example_of("loam_test_clients"), |d, id| {
-            d.toggle(id, *id == on)
-        });
-    if scope.is_empty() {
-        dir
-    } else {
-        dir.set(on, scope)
-    }
-}
 
 #[tokio::test]
 async fn a_plugin_kicks_a_player_in_play_with_a_reason() {

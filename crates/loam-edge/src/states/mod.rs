@@ -7,6 +7,7 @@ pub(crate) mod chunks;
 pub(crate) mod client_info;
 pub(crate) mod configuration;
 pub(crate) mod control;
+pub(crate) mod display;
 pub(crate) mod handshake;
 pub(crate) mod login;
 pub(crate) mod play;

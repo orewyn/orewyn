@@ -217,9 +217,8 @@ pub(crate) async fn tab_list(
 }
 
 pub(crate) async fn message(io: &mut Io<marker::Play>, text: &Text) -> Result<(), EdgeError> {
-    let nbt = Nbt::Compound(NbtCompound::default().with("text", Nbt::String(text.to_plain())));
     io.send(&SystemChat {
-        content: TextComponent::from_nbt(nbt).map_err(|e| setup(&e))?,
+        content: component(text)?,
         overlay: false,
     })
     .await

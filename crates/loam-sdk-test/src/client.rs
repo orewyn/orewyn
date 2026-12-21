@@ -15,6 +15,10 @@ pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
 fn describe(seen: Seen) -> (&'static str, String) {
     match seen {
         Seen::Message(t) => ("message", t),
+        Seen::ActionBar(t) => ("action-bar", t),
+        Seen::Title {
+            title, subtitle, ..
+        } => ("title", format!("{title} / {subtitle}")),
         Seen::Respawn {
             dimension,
             position,

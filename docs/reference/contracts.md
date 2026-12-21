@@ -29,6 +29,15 @@ Version 0.1.0; implemented by the host.
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
 
+## `host:display/write`
+
+Version 0.1.0; implemented by the host.
+
+- `message(player: Handle, text: Vec<u8>) -> ()`
+- `action-bar(player: Handle, text: Vec<u8>) -> ()`
+- `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
+- `clear-title(player: Handle) -> ()`
+
 ## `host:log/log`
 
 Version 0.2.0; implemented by the host.

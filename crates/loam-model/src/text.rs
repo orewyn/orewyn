@@ -53,6 +53,40 @@ impl Text {
         }
     }
 
+    /// Reads the bytes that carry a text across a host contract (the SDK
+    /// writes them): for each span its style bits, the colour's length (one
+    /// byte, 0 for none) and bytes, then the text's length (four bytes,
+    /// little-endian) and bytes.
+    ///
+    /// # Errors
+    ///
+    /// Bytes that end inside a span, or that are not UTF-8.
+    pub fn from_wire(mut bytes: &[u8]) -> Result<Self, String> {
+        fn take<'a>(b: &mut &'a [u8], n: usize) -> Result<&'a [u8], String> {
+            let (head, rest) = b.split_at_checked(n).ok_or("the text ends inside a span")?;
+            *b = rest;
+            Ok(head)
+        }
+        fn utf8(b: &[u8]) -> Result<String, String> {
+            String::from_utf8(b.to_vec()).map_err(|_| "the text is not UTF-8".to_owned())
+        }
+        let mut spans = Vec::new();
+        while !bytes.is_empty() {
+            let head = take(&mut bytes, 2)?;
+            let (style, color_len) = (head[0], usize::from(head[1]));
+            let color = utf8(take(&mut bytes, color_len)?)?;
+            let len = take(&mut bytes, 4)?;
+            let len = u32::from_le_bytes([len[0], len[1], len[2], len[3]]) as usize;
+            let text = utf8(take(&mut bytes, len)?)?;
+            spans.push(Span {
+                text,
+                color: (!color.is_empty()).then_some(color),
+                style: Style(style),
+            });
+        }
+        Ok(Self { spans })
+    }
+
     /// The text without styles.
     #[must_use]
     pub fn to_plain(&self) -> String {
