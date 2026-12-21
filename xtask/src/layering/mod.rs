@@ -69,6 +69,8 @@ const FORBIDDEN: [(&str, &[&str]); 13] = [
         &["loam-edge", "loam-kernel", "loam-host", "loam-server"],
     ),
     ("loam-model", &["loam-protocol", "wasmtime"]),
+    // The chunk model is neutral and has no I/O ([ADR 0105](../../../docs/adr/0105-the-chunk-model-and-its-crate.md)).
+    ("loam-world", &["loam-protocol", "wasmtime"]),
     ("loam-kernel", &["loam-protocol", "loam-edge", "wasmtime"]),
     ("loam-plugin", &["loam-protocol", "wasmtime"]),
     ("loam-host", &["loam-protocol", "loam-edge"]),

@@ -52,6 +52,29 @@ Version 0.3.0; implemented by the host.
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 
+## `loam:lighting/api`
+
+Version 0.1.0; exclusive: one provider.
+
+- `light(target: Handle, chunk: Vec<u8>, neighbours: Vec<u8>) -> Vec<u8>`
+
+## `loam:world-gen/api`
+
+Version 0.1.0; exclusive: one provider.
+
+- `statuses(target: Handle) -> Vec<u8>`
+- `generate(target: Handle, seed: i64, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
+- `spawn(target: Handle, seed: i64) -> Vec<u8>`
+
+## `loam:world-storage/api`
+
+Version 0.1.0; exclusive: one provider.
+
+- `open(target: Handle, settings: String) -> Vec<u8>`
+- `load(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `save(target: Handle, chunks: Vec<u8>) -> ()`
+- `close(target: Handle) -> ()`
+
 ## `test:engine-collision/api`
 
 Version 1.0.0; shared: many providers.

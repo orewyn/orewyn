@@ -1,0 +1,58 @@
+//! The keys of a world and the `[worlds]` limits.
+
+use loam_config::Config;
+
+fn worlds_error(body: &str) -> String {
+    Config::from_toml(body)
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_world_names_its_generator_storage_lighting_seed_and_path() {
+    let c = Config::from_toml(
+        "[worlds]\nview-distance = 6\nsave-interval = 100\n[worlds.\"loam:world\"]\nseed = \"loam\"\ngenerator = \"vanilla:overworld\"\nstorage = \"vanilla:anvil\"\nlighting = \"vanilla:lighting\"\npath = \"worlds/world\"\n",
+    )
+    .expect("config");
+    let w = &c.worlds.worlds[0];
+    assert_eq!(w.generator.as_deref(), Some("vanilla:overworld"));
+    assert_eq!(w.storage.as_deref(), Some("vanilla:anvil"));
+    assert_eq!(w.lighting.as_deref(), Some("vanilla:lighting"));
+    assert_eq!((w.seed.as_str(), w.path.as_str()), ("loam", "worlds/world"));
+    assert!(!w.spawn_set, "no spawn is set: the generator finds it");
+    assert_eq!((c.worlds.view_distance, c.worlds.save_interval), (6, 100));
+}
+
+#[test]
+fn old_configs_keep_their_void_worlds_and_the_new_defaults_apply() {
+    let c =
+        Config::from_toml("[worlds.\"loam:lobby\"]\nspawn = [1.0, 70.0, 2.0]\n").expect("config");
+    let w = &c.worlds.worlds[0];
+    assert_eq!(
+        (w.generator.clone(), w.storage.clone(), w.lighting.clone()),
+        (None, None, None)
+    );
+    assert!(w.spawn_set);
+    assert_eq!(w.dimension, "minecraft:overworld");
+    let s = &c.worlds;
+    assert_eq!(
+        (
+            s.view_distance,
+            s.save_interval,
+            s.job_share,
+            s.unload_delay
+        ),
+        (10, 6000, 50, 600)
+    );
+}
+
+#[test]
+fn bad_world_keys_are_refused_with_a_reason() {
+    assert!(worlds_error("[worlds.\"a:b\"]\ntype = \"minecraft:the_nether\"\n").contains("0.1.1"));
+    assert!(worlds_error("[worlds.\"a:b\"]\ngenerator = \"Not An Id\"\n").contains("generator"));
+    assert!(worlds_error("[worlds.\"a:b\"]\nstorage = \"vanilla:anvil\"\n").contains("path"));
+    assert!(worlds_error("[worlds]\nview-distance = 1\n").contains("view-distance"));
+    assert!(worlds_error("[worlds]\nview-distance = 33\n").contains("view-distance"));
+    assert!(worlds_error("[worlds]\njob-share = 0\n").contains("job-share"));
+}

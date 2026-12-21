@@ -10,6 +10,9 @@ use crate::error::ManifestError;
 /// marked `loam:contract engine` in its WIT; a test in `loam-host` checks that
 /// this list and the marks agree.
 pub const ENGINE_CONTRACTS: &[&str] = &[
+    "loam:world-gen/api",
+    "loam:world-storage/api",
+    "loam:lighting/api",
     "test:engine-motion/api",
     "test:engine-collision/api",
     "test:greeter/api",

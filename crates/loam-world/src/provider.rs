@@ -1,0 +1,104 @@
+//! The typed form of the three engine contracts, for native providers.
+//!
+//! The WIT contracts carry bytes (see [`crate::codec`]); a native provider implements these
+//! traits and the kernel calls them without encoding. A WebAssembly provider goes through the
+//! contract and the codec. Generation, storage and light code depend on these traits and on this
+//! crate, not on each other.
+//!
+//! `ponytail:` the traits take and return owned chunks. Upgrade path: borrowed sections when the
+//! benchmarks show the copy costs more than it saves.
+
+use crate::chunk::Chunk;
+use crate::codec::WorldMeta;
+use crate::light::ChunkLight;
+use crate::pos::ChunkPos;
+use crate::status::{Status, StatusPlan};
+
+/// A neighbour chunk, with its offset from the chunk that is made.
+#[derive(Debug, Clone, Copy)]
+pub struct NeighbourRef<'a> {
+    /// Chunk offset in x.
+    pub dx: i8,
+    /// Chunk offset in z.
+    pub dz: i8,
+    /// The chunk.
+    pub chunk: &'a Chunk,
+}
+
+/// What a provider is asked for one world.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorldCtx {
+    /// The world ID, `namespace:name`.
+    pub world: String,
+    /// The world seed, after storage and config have agreed on it.
+    pub seed: i64,
+}
+
+/// `loam:world-gen/api`. A generator is pure: its output depends only on the seed, the chunk
+/// position, the status and the neighbours, so it is the same on any worker.
+pub trait WorldGenerator: Send + Sync {
+    /// The steps that the generator can take, with the neighbours each needs.
+    fn plan(&self, world: &WorldCtx) -> StatusPlan;
+
+    /// Takes `chunk` (at the status before) to `status`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the step fails.
+    fn generate(
+        &self,
+        world: &WorldCtx,
+        chunk: Chunk,
+        status: Status,
+        neighbours: &[NeighbourRef<'_>],
+    ) -> Result<Chunk, String>;
+
+    /// The spawn point, if the generator finds one.
+    fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)>;
+}
+
+/// `loam:world-storage/api`.
+pub trait WorldStorage: Send + Sync {
+    /// Opens the world with the settings string of the config (`path`).
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the world cannot be opened.
+    fn open(&self, world: &str, settings: &str) -> Result<WorldMeta, String>;
+
+    /// Loads chunks; `None` for a chunk that is not stored.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if a chunk cannot be read, for example one of another `DataVersion`.
+    fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String>;
+
+    /// Saves chunks.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if a chunk cannot be written.
+    fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String>;
+
+    /// Closes the world and releases its files.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if closing fails.
+    fn close(&self, world: &str) -> Result<(), String>;
+}
+
+/// `loam:lighting/api`.
+pub trait Lighting: Send + Sync {
+    /// The light of `chunk`, with its neighbours at `features` or higher.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the light cannot be calculated.
+    fn light(
+        &self,
+        world: &WorldCtx,
+        chunk: &Chunk,
+        neighbours: &[NeighbourRef<'_>],
+    ) -> Result<ChunkLight, String>;
+}

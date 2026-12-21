@@ -1,6 +1,6 @@
 # Worlds
 
-An instance runs one or more worlds. In 0.0.3 every world is a void world: a name, a spawn point and its players. Chunks, generation and storage come in 0.1.0.
+An instance runs one or more worlds. A world is a void world until you give it a generator: a name, a spawn point and its players. 0.1.0 adds the keys that pick a generator, storage and lighting for each world; the first-party providers arrive during 0.1.0, and until then a world with a generator that no plugin provides stops the start.
 
 ## Configure worlds
 
@@ -16,6 +16,20 @@ spawn = [0.5, 64.0, 0.5]
 spawn = [0.5, 100.0, 0.5]
 ```
 
+- The keys of a world, all optional:
+
+  | Key | Meaning |
+  |---|---|
+  | `type` | The dimension type. Only `minecraft:overworld` works in 0.1.0. |
+  | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
+  | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
+  | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
+  | `lighting` | A plugin ID that provides `loam:lighting/api`. Empty: full sky light, no block light. |
+  | `path` | The settings that storage gets, for example the folder of an Anvil world. |
+  | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
+
+- The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
+- A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
 - With no `[worlds]` table the instance has one world, `loam:world`, with the spawn point `[0.5, 64.0, 0.5]`.
 - `default` must name a configured world. It can stay empty when only one world is configured.

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::settings::ConfigError;
+use crate::world_table::{self, WorldDef, WorldTable};
 
 /// The ID of the one world that an instance has when the config names none.
 pub const FALLBACK_WORLD: &str = "loam:world";
@@ -17,6 +18,18 @@ pub struct WorldsFile {
     pub default: String,
     /// The most worlds, persistent and temporary.
     pub max: u32,
+    /// Chunks around a player that the client sees and the instance loads.
+    #[serde(rename = "view-distance")]
+    pub view_distance: u32,
+    /// Ticks between saves of changed chunks.
+    #[serde(rename = "save-interval")]
+    pub save_interval: u32,
+    /// The share of each tick, in percent, that generation and lighting jobs may use.
+    #[serde(rename = "job-share")]
+    pub job_share: u32,
+    /// Ticks that a chunk with no player near it stays loaded.
+    #[serde(rename = "unload-delay")]
+    pub unload_delay: u32,
     /// One table for each persistent world.
     #[serde(flatten)]
     pub entries: BTreeMap<String, WorldTable>,
@@ -27,34 +40,13 @@ impl Default for WorldsFile {
         Self {
             default: String::new(),
             max: 64,
+            view_distance: 10,
+            save_interval: 6000,
+            job_share: 50,
+            unload_delay: 600,
             entries: BTreeMap::new(),
         }
     }
-}
-
-/// `[worlds."namespace:name"]`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, default)]
-pub struct WorldTable {
-    /// Where a player appears: x, y, z.
-    pub spawn: [f64; 3],
-}
-
-impl Default for WorldTable {
-    fn default() -> Self {
-        Self {
-            spawn: [0.5, 64.0, 0.5],
-        }
-    }
-}
-
-/// One persistent world, checked.
-#[derive(Debug, Clone, PartialEq)]
-pub struct WorldDef {
-    /// The world ID.
-    pub id: String,
-    /// The spawn point.
-    pub spawn: (f64, f64, f64),
 }
 
 /// The worlds, checked.
@@ -66,9 +58,17 @@ pub struct WorldSettings {
     pub max: usize,
     /// The persistent worlds in world-ID order.
     pub worlds: Vec<WorldDef>,
+    /// Chunks around a player that the client sees and the instance loads.
+    pub view_distance: u32,
+    /// Ticks between saves.
+    pub save_interval: u32,
+    /// The share of a tick for jobs, in percent.
+    pub job_share: u32,
+    /// Ticks before an unwatched chunk unloads.
+    pub unload_delay: u32,
 }
 
-fn bad(reason: String) -> ConfigError {
+pub(crate) fn bad(reason: String) -> ConfigError {
     ConfigError::Value {
         key: "worlds",
         reason,
@@ -104,15 +104,7 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
                 "`{id}` uses the reserved namespace `minecraft`"
             )));
         }
-        if t.spawn.iter().any(|v| !v.is_finite()) {
-            return Err(bad(format!(
-                "`{id}` has a spawn point that is not a number"
-            )));
-        }
-        worlds.push(WorldDef {
-            id,
-            spawn: (t.spawn[0], t.spawn[1], t.spawn[2]),
-        });
+        worlds.push(world_table::check(id, t)?);
     }
     if worlds.is_empty() {
         if !f.default.is_empty() && f.default != FALLBACK_WORLD {
@@ -121,11 +113,10 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
                 f.default
             )));
         }
-        let d = WorldTable::default();
-        worlds.push(WorldDef {
-            id: FALLBACK_WORLD.to_owned(),
-            spawn: (d.spawn[0], d.spawn[1], d.spawn[2]),
-        });
+        worlds.push(world_table::check(
+            FALLBACK_WORLD.to_owned(),
+            WorldTable::default(),
+        )?);
     }
     if worlds.len() > max {
         return Err(bad(format!(
@@ -143,9 +134,23 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
             "`default` must name a configured world, not `{default}`"
         )));
     }
+    for (key, v, low, high) in [
+        ("view-distance", f.view_distance, 2, 32),
+        ("save-interval", f.save_interval, 1, u32::MAX),
+        ("job-share", f.job_share, 1, 100),
+        ("unload-delay", f.unload_delay, 0, u32::MAX),
+    ] {
+        if !(low..=high).contains(&v) {
+            return Err(bad(format!("`{key}` must be {low} to {high}, not {v}")));
+        }
+    }
     Ok(WorldSettings {
         default,
         max,
         worlds,
+        view_distance: f.view_distance,
+        save_interval: f.save_interval,
+        job_share: f.job_share,
+        unload_delay: f.unload_delay,
     })
 }
