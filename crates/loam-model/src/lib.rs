@@ -7,6 +7,7 @@
 #![deny(missing_docs)]
 
 mod client;
+mod client_info;
 mod hash;
 mod link;
 mod login;
@@ -20,6 +21,7 @@ mod text;
 mod world;
 
 pub use client::{Abilities, GameMode};
+pub use client_info::{ClientChange, ClientInfo};
 pub use hash::{StableHasher, hash_bytes};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use login::{LoginDecision, LoginRequest};

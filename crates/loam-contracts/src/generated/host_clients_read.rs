@@ -16,7 +16,12 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("game-mode", true), ("abilities", true)],
+    functions: &[
+        ("game-mode", true),
+        ("abilities", true),
+        ("client-info", true),
+        ("latency", true),
+    ],
 };
 
 /// The contract `host:clients/read`.
@@ -33,6 +38,18 @@ pub trait ClientsRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn abilities(&self, player: Handle) -> Result<String, ContractError>;
+    /// `client-info`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn client_info(&self, player: Handle) -> Result<String, ContractError>;
+    /// `latency`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn latency(&self, player: Handle) -> Result<i32, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -54,6 +71,18 @@ impl ClientsRead for Guard {
         }
         self.inner.abilities(player)
     }
+    fn client_info(&self, player: Handle) -> Result<String, ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.client_info(player)
+    }
+    fn latency(&self, player: Handle) -> Result<i32, ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.latency(player)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -74,6 +103,18 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.abilities(player).map(Value::from)
             }
+            "client-info" => {
+                let mut a = Args::new("client-info", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.client_info(player).map(Value::from)
+            }
+            "latency" => {
+                let mut a = Args::new("latency", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.latency(player).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -88,6 +129,12 @@ impl ClientsRead for Proxy {
     }
     fn abilities(&self, player: Handle) -> Result<String, ContractError> {
         from_value(self.0.call("abilities", vec![Value::from(player)])?)
+    }
+    fn client_info(&self, player: Handle) -> Result<String, ContractError> {
+        from_value(self.0.call("client-info", vec![Value::from(player)])?)
+    }
+    fn latency(&self, player: Handle) -> Result<i32, ContractError> {
+        from_value(self.0.call("latency", vec![Value::from(player)])?)
     }
 }
 

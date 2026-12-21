@@ -26,6 +26,8 @@ Version 0.1.0; implemented by the host.
 
 - `game-mode(player: Handle) -> String`
 - `abilities(player: Handle) -> String`
+- `client-info(player: Handle) -> String`
+- `latency(player: Handle) -> i32`
 
 ## `host:log/log`
 

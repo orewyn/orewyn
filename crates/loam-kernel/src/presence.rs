@@ -1,6 +1,6 @@
 //! Players are entities while they are connected.
 
-use loam_model::{EdgeEvent, Input};
+use loam_model::{ClientChange, EdgeEvent, Input};
 
 use crate::players::{
     CONNECTION, CONNECTION_SIZE, POSITION, POSITION_SIZE, PROFILE, PROFILE_SIZE, connection_row,
@@ -65,10 +65,25 @@ impl State {
                     self.clients.insert(entity, commands);
                     self.reserved.remove(&profile.uuid);
                     self.enter_default(entity);
+                    self.worlds
+                        .set_client(entity, |r| r.info = connection.client.clone());
                     self.place_at_spawn(entity);
                     let player = self.handles.ensure(entity);
                     self.pending_joins
                         .push(crate::events::wire::JoinInfo { player, profile });
+                }
+                EdgeEvent::Client { uuid, change } => {
+                    self.note(|| Input::Client {
+                        uuid,
+                        change: change.clone(),
+                    });
+                    if let Some(entity) = self.players.get(&uuid).copied() {
+                        self.worlds.set_client(entity, |r| match change {
+                            ClientChange::Latency(ms) => r.latency = Some(ms),
+                            ClientChange::Info(info) => r.info = info,
+                            ClientChange::Flying(f) => r.abilities.flying = f,
+                        });
+                    }
                 }
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });

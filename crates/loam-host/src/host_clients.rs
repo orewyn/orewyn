@@ -24,6 +24,13 @@ pub(crate) fn call(
     let op = match (contract, function, rest) {
         ("host:clients/read", "game-mode", []) => return Ok(Value::Str(row.mode.name().into())),
         ("host:clients/read", "abilities", []) => return Ok(Value::Str(row.abilities.to_text())),
+        ("host:clients/read", "client-info", []) => return Ok(Value::Str(row.info.to_text())),
+        ("host:clients/read", "latency", []) => {
+            let ms = row
+                .latency
+                .map_or(-1, |ms| i32::try_from(ms).unwrap_or(i32::MAX));
+            return Ok(Value::S32(ms));
+        }
         ("host:clients/manage", "kick", [Value::Str(reason)]) => {
             ClientOp::Kick(Text::plain(reason.clone()))
         }

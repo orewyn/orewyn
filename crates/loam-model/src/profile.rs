@@ -24,4 +24,7 @@ pub struct ConnectionInfo {
     pub port: u16,
     /// The address of the client.
     pub remote_ip: IpAddr,
+    /// What the client said about itself in configuration.
+    #[serde(default)]
+    pub client: crate::client_info::ClientInfo,
 }

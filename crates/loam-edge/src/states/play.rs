@@ -2,8 +2,9 @@
 
 use std::time::Instant;
 
-use loam_model::{PlayerCommand, PlayerMoved};
+use loam_model::{ClientChange, ClientInfo, PlayerCommand, PlayerMoved};
 
+use crate::states::client_info;
 use crate::states::control::Control;
 use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
@@ -25,6 +26,7 @@ pub(crate) async fn run(
     ctx: &EdgeContext,
     profile: &Profile,
     mut commands: mpsc::Receiver<PlayerCommand>,
+    mut info: ClientInfo,
 ) -> Result<(), EdgeError> {
     let _online = ctx.join();
     let mut control = Control::default();
@@ -62,24 +64,55 @@ pub(crate) async fn run(
                 }
             }
             packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
-                match packet {
-                    Ok(Serverbound::KeepAlive(k)) if pending.is_some_and(|(id, _)| id == k.id) => pending = None,
-                    Ok(Serverbound::AcceptTeleportation(t)) => control.confirmed(t.id.0),
-                    Ok(
-                        Serverbound::MovePlayerPos(_)
-                        | Serverbound::MovePlayerPosRot(_)
-                        | Serverbound::MovePlayerRot(_),
-                    ) if !control.takes_moves() => {}
-                    Ok(Serverbound::MovePlayerPos(p)) => moved(ctx, profile, Some([p.x, p.y, p.z]), None),
-                    Ok(Serverbound::MovePlayerPosRot(p)) => {
-                        moved(ctx, profile, Some([p.x, p.y, p.z]), Some([p.y_rot, p.x_rot]));
-                    }
-                    Ok(Serverbound::MovePlayerRot(p)) => moved(ctx, profile, None, Some([p.y_rot, p.x_rot])),
-                    Ok(p) => tracing::trace!(packet = p.name(), "play packet"),
-                    Err(e) => return Err(e),
-                }
+                incoming(ctx, profile, &mut control, &mut info, &mut pending, packet?);
             }
         }
+    }
+}
+
+/// Handles one packet from the client.
+fn incoming(
+    ctx: &EdgeContext,
+    profile: &Profile,
+    control: &mut Control,
+    info: &mut ClientInfo,
+    pending: &mut Option<(i64, Instant)>,
+    packet: Serverbound,
+) {
+    let me = profile.id;
+    match packet {
+        Serverbound::KeepAlive(k) => {
+            if let Some((id, sent)) = *pending
+                && id == k.id
+            {
+                *pending = None;
+                let ms = u32::try_from(sent.elapsed().as_millis()).unwrap_or(u32::MAX);
+                ctx.link.client(me, ClientChange::Latency(ms));
+            }
+        }
+        Serverbound::AcceptTeleportation(t) => control.confirmed(t.id.0),
+        Serverbound::MovePlayerPos(_)
+        | Serverbound::MovePlayerPosRot(_)
+        | Serverbound::MovePlayerRot(_)
+            if !control.takes_moves() => {}
+        Serverbound::MovePlayerPos(p) => moved(ctx, profile, Some([p.x, p.y, p.z]), None),
+        Serverbound::MovePlayerPosRot(p) => {
+            moved(
+                ctx,
+                profile,
+                Some([p.x, p.y, p.z]),
+                Some([p.y_rot, p.x_rot]),
+            );
+        }
+        Serverbound::MovePlayerRot(p) => moved(ctx, profile, None, Some([p.y_rot, p.x_rot])),
+        Serverbound::ClientInformation(c) => {
+            client_info::options(info, &c.information);
+            ctx.link.client(me, ClientChange::Info(info.clone()));
+        }
+        Serverbound::PlayerAbilities(a) => {
+            ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
+        }
+        p => tracing::trace!(packet = p.name(), "play packet"),
     }
 }
 

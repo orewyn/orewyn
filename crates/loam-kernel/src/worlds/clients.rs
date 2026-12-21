@@ -7,18 +7,22 @@
 //! of a tick.
 
 use loam_contracts::Handle;
-use loam_model::{Abilities, GameMode, Text};
+use loam_model::{Abilities, ClientInfo, GameMode, Text};
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::store::EntityId;
 
 /// What the kernel knows about a player's client.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ClientRow {
     /// The game mode.
     pub mode: GameMode,
     /// The abilities.
     pub abilities: Abilities,
+    /// What the client said about itself.
+    pub info: ClientInfo,
+    /// The round trip of the last keep-alive in milliseconds; `None` before the first.
+    pub latency: Option<u32>,
 }
 
 /// A change of a player's client, as a plugin asked for it.
@@ -58,7 +62,7 @@ impl Worlds {
             .map_err(|_| lock_err())?
             .player_client
             .get(&entity)
-            .copied()
+            .cloned()
             .ok_or_else(|| "not a live player handle".to_owned())
     }
 

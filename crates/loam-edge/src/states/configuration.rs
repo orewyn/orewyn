@@ -11,18 +11,23 @@ use loam_protocol::{
     write_str,
 };
 
+use loam_model::ClientInfo;
+
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::client_info;
 
 /// The brand the client shows in its debug screen.
 const BRAND: &str = "loam";
 
-/// Runs configuration and returns the connection in the play state.
+/// Runs configuration and returns the connection in the play state, with
+/// what the client said about itself.
 pub(crate) async fn run(
     mut io: Io<marker::Configuration>,
     ctx: &EdgeContext,
-) -> Result<Io<marker::Play>, EdgeError> {
+) -> Result<(Io<marker::Play>, ClientInfo), EdgeError> {
+    let mut info = ClientInfo::default();
     let mut brand = Vec::new();
     write_str(&mut brand, BRAND);
     io.send(&CustomPayload {
@@ -42,7 +47,9 @@ pub(crate) async fn run(
     })
     .await?;
     let packs = loop {
-        if let Serverbound::SelectKnownPacks(p) = next(&mut io, ctx, "select_known_packs").await? {
+        if let Serverbound::SelectKnownPacks(p) =
+            next(&mut io, ctx, &mut info, "select_known_packs").await?
+        {
             break p.packs;
         }
     };
@@ -59,18 +66,19 @@ pub(crate) async fn run(
     io.send(&FinishConfiguration).await?;
     loop {
         if let Serverbound::FinishConfiguration(_) =
-            next(&mut io, ctx, "finish_configuration").await?
+            next(&mut io, ctx, &mut info, "finish_configuration").await?
         {
-            return Ok(io.into_state());
+            return Ok((io.into_state(), info));
         }
     }
 }
 
-/// Waits for the next packet. Packets the edge has no use for yet, such
-/// as the client's brand and settings, are skipped by the caller.
+/// Waits for the next packet. The client's brand, channels and settings go
+/// into `info`; the caller skips the packets it has no use for.
 async fn next(
     io: &mut Io<marker::Configuration>,
     ctx: &EdgeContext,
+    info: &mut ClientInfo,
     waiting_for: &'static str,
 ) -> Result<Serverbound, EdgeError> {
     let packet = io
@@ -81,6 +89,11 @@ async fn next(
         )
         .await?;
     tracing::trace!(packet = packet.name(), "configuration packet");
+    match &packet {
+        Serverbound::ClientInformation(c) => client_info::options(info, &c.information),
+        Serverbound::CustomPayload(p) => client_info::payload(info, p.channel.as_str(), &p.data),
+        _ => {}
+    }
     Ok(packet)
 }
 

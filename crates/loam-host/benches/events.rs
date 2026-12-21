@@ -30,6 +30,7 @@ fn request() -> StatusRequest {
             host: "localhost".to_owned(),
             port: 25565,
             remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
+            client: loam_model::ClientInfo::default(),
         },
         online: 0,
         defaults: StatusView {
