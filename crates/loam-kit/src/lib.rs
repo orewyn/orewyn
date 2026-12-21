@@ -9,6 +9,7 @@
 //! |---|---|
 //! | [`geom`] | `BlockPos`, `Vec3`, `Facing` |
 //! | [`shapes`] | Block positions of cuboids, spheres, cylinders, circles and lines |
+//! | [`patterns`] | Points for particle effects: circles, helices, lines, spheres, polygons |
 //!
 //! ```
 //! use loam_kit::geom::BlockPos;
@@ -25,4 +26,5 @@
 extern crate alloc;
 
 pub mod geom;
+pub mod patterns;
 pub mod shapes;

@@ -1,6 +1,6 @@
 ---
 name: loam-kit
-description: Use when a Loam plugin needs shapes or other pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, and what waits for host features.
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, and what waits for host features.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -10,8 +10,8 @@ Preview: this API changes before 0.7.3.
 
 ## Steps
 
-1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`.
-2. Handle `TooLarge`: a shape over `MAX_VOLUME` or `MAX_BLOCKS` fails at once instead of running past the call's deadline.
+1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::patterns` for particle points, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`.
+2. Handle the limit error: a shape over `MAX_VOLUME` or `MAX_BLOCKS` returns `TooLarge`, a pattern over `MAX_POINTS` returns `TooMany`, at once instead of running past the call's deadline.
 3. Rely on the order: shapes come by `y`, then `z`, then `x`; a line comes from its start. Two copies of a plugin get the same list.
 4. Keep big builds across ticks: take a slice of the list each tick.
 
@@ -22,6 +22,15 @@ use loam::kit::shapes::{self, Fill};
 let tower = shapes::cylinder(BlockPos::new(0, 64, 0), 3.5, 10, Fill::Hollow);
 let ring = shapes::circle(BlockPos::new(0, 74, 0), 5.0);
 assert!(tower.is_ok() && ring.is_ok());
+```
+
+```rust,fn
+use loam::kit::geom::Vec3;
+use loam::kit::patterns;
+
+let mut halo = patterns::circle(Vec3::new(0.5, 66.0, 0.5), 0.6, 24).unwrap_or_default();
+patterns::rotate(&mut halo, Vec3::new(0.5, 66.0, 0.5), 90.0);
+assert_eq!(halo.len(), 24);
 ```
 
 ## What waits for the host
