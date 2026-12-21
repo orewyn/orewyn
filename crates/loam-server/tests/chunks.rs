@@ -58,6 +58,23 @@ async fn a_player_gets_the_chunks_around_it_with_blocks_and_light() {
 }
 
 #[tokio::test]
+async fn vanilla_lighting_lights_the_chunks_the_client_gets() {
+    let cfg = format!("{CONFIG}lighting = \"vanilla:lighting\"\n");
+    let instance = start(&cfg).await;
+    let mut client = joined(&instance).await;
+    assert!(
+        client
+            .wait_for_chunks(25, Duration::from_secs(60))
+            .await
+            .unwrap()
+    );
+    assert_eq!(client.light_at(true, 5, 100, 5), Some(15));
+    assert_eq!(client.light_at(true, 5, -30, 5), Some(0));
+    assert_eq!(client.light_at(false, 5, 100, 5), Some(0));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
     let instance = start(CONFIG).await;
     let mut client = joined(&instance).await;
