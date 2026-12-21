@@ -1,6 +1,7 @@
 //! The fluid of an aquifer centre, and the pressure between two of them.
 
 use super::FluidStatus;
+use super::maths::{clamped_map, floor, map};
 use super::noise_based::{NoiseBasedAquifer, similarity};
 use crate::terrain::column::WAY_BELOW_MIN_Y;
 use crate::terrain::{Block, Bound, Cell};
@@ -21,32 +22,6 @@ const SURFACE_OFFSETS: [[i32; 2]; 13] = [
     [0, 1],
     [1, 1],
 ];
-
-fn floor(v: f32) -> i32 {
-    f64::from(v).floor() as i32
-}
-
-/// `Mth.lerp` on doubles.
-fn lerp(a: f64, p0: f64, p1: f64) -> f64 {
-    p0 + a * (p1 - p0)
-}
-
-/// `Mth.map`.
-fn map(v: f64, from_min: f64, from_max: f64, to_min: f64, to_max: f64) -> f64 {
-    lerp((v - from_min) / (from_max - from_min), to_min, to_max)
-}
-
-/// `Mth.clampedMap`.
-fn clamped_map(v: f64, from_min: f64, from_max: f64, to_min: f64, to_max: f64) -> f64 {
-    let f = (v - from_min) / (from_max - from_min);
-    if f < 0.0 {
-        to_min
-    } else if f > 1.0 {
-        to_max
-    } else {
-        lerp(f, to_min, to_max)
-    }
-}
 
 impl NoiseBasedAquifer {
     pub(super) fn surface_level(&mut self, bx: i32, bz: i32) -> i32 {
@@ -187,46 +162,6 @@ impl NoiseBasedAquifer {
             }
         }
         global.fluid_type.clone()
-    }
-
-    /// `calculatePressure`; `barrier` caches the barrier noise for this position.
-    pub(super) fn pressure(
-        &self,
-        pos: [i32; 3],
-        barrier: &mut Option<f64>,
-        s1: &FluidStatus,
-        s2: &FluidStatus,
-    ) -> f64 {
-        let y = pos[1];
-        let (t1, t2) = (s1.at(y), s2.at(y));
-        if (t1.is("minecraft:lava") && t2.is("minecraft:water"))
-            || (t1.is("minecraft:water") && t2.is("minecraft:lava"))
-        {
-            return 2.0;
-        }
-        let diff = (s1.fluid_level.wrapping_sub(s2.fluid_level)).wrapping_abs();
-        if diff == 0 {
-            return 0.0;
-        }
-        let average = 0.5 * f64::from(s1.fluid_level.wrapping_add(s2.fluid_level));
-        let above = f64::from(y) + 0.5 - average;
-        let base = f64::from(diff) / 2.0;
-        let edge = base - above.abs();
-        let gradient = if above > 0.0 {
-            let c = 0.0 + edge;
-            if c > 0.0 { c / 1.5 } else { c / 2.5 }
-        } else {
-            let c = 3.0 + edge;
-            if c > 0.0 { c / 3.0 } else { c / 10.0 }
-        };
-        let noise = if (-2.0..=2.0).contains(&gradient) {
-            *barrier.get_or_insert_with(|| {
-                f64::from(self.c.barrier.sample_value(pos[0], pos[1], pos[2]))
-            })
-        } else {
-            0.0
-        };
-        2.0 * (noise + gradient)
     }
 
     pub(super) fn decide(
