@@ -1,11 +1,15 @@
 # The plugins of the host:clients tests (milestone 0.0.10), one for each
-# behaviour. Each acts on a player when the player joins. They share one
+# behaviour, safe at every scope; the tests run each at all three. Each
+# acts on a player when the player joins. They share one
 # component, so each asks for every permission that the component imports.
 [[plugin]]
 id = "test:kicker"
 version = "0.0.10"
 kind = "extension"
 roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read"]
@@ -17,6 +21,9 @@ id = "test:setback"
 version = "0.0.10"
 kind = "extension"
 roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
@@ -33,6 +40,9 @@ version = "0.0.10"
 kind = "extension"
 roles = ["game"]
 
+[plugin.scaling]
+safe = ["world", "region"]
+
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
 
@@ -48,6 +58,9 @@ version = "0.0.10"
 kind = "extension"
 roles = ["game"]
 
+[plugin.scaling]
+safe = ["world", "region"]
+
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
 
@@ -62,6 +75,9 @@ id = "test:settings"
 version = "0.0.10"
 kind = "extension"
 roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read"]

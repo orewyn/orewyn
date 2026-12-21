@@ -13,7 +13,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 - 0.0.7: Hot reload: save and restore hooks, schema versions, precompiled plugin cache ([prompt](../milestones/0.0.7.md)). Done.
 - 0.0.8: Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/0.0.8.md)). Done.
 - 0.0.9: Agent skills for building plugins, kept current by a drift check. A plugin can be a foundation and an extension at once ([prompt](../milestones/0.0.9.md)). Done.
-- 0.0.10: Player control for plugins: kick, setback teleport, game mode and abilities, client information, keep-alive latency, per-plugin settings. Raised on the critical path for the anti-cheat plugin; runs beside 0.1.0 ([prompt](../milestones/0.0.10.md)).
+- 0.0.10: Player control for plugins: kick, setback teleport, game mode and abilities, client information, keep-alive latency, per-plugin settings. Raised on the critical path for the anti-cheat plugin; runs beside 0.1.0 ([prompt](../milestones/0.0.10.md)). Done.
 - 0.0.11: Display for plugins: styled system messages, action bar, titles, boss bars, sidebar objectives and teams, particles. Raised on the critical path for the SDK helper library `loam-kit`; runs beside 0.1.0 after 0.0.10 ([prompt](../milestones/0.0.11.md)).
 
 ## 0.1.x Worlds
