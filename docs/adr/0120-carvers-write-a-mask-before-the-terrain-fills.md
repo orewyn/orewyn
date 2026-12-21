@@ -1,4 +1,4 @@
-# 0119. Carvers write a mask before the terrain fills, and `Mth` trigonometry is a table
+# 0120. Carvers write a mask before the terrain fills, and `Mth` trigonometry is a table
 
 Status: accepted
 
