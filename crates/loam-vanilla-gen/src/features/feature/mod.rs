@@ -1,10 +1,14 @@
 //! Configured features: the type, its parsed config and `place`.
 
+mod bamboo;
 mod blob;
 mod column;
 mod disk;
+mod ice;
 mod lake;
+mod magma;
 mod multiface;
+mod mushroom;
 mod ore;
 mod patch;
 mod select;
@@ -57,6 +61,14 @@ pub enum Feature {
     Multiface(Box<multiface::Multiface>),
     /// `vines`.
     Vines,
+    /// `bamboo`.
+    Bamboo(bamboo::Bamboo),
+    /// `blue_ice`.
+    BlueIce,
+    /// `underwater_magma`.
+    Magma(magma::Magma),
+    /// `huge_brown_mushroom`, `huge_red_mushroom`.
+    Mushroom(Box<mushroom::Mushroom>),
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -73,6 +85,7 @@ impl Feature {
             "scattered_ore" => Self::ScatteredOre(ore::Ore::parse(lib, v)?),
             "simple_block" => Self::SimpleBlock(simple::SimpleBlock::parse(lib, v)?),
             "random_selector"
+            | "weighted_random_selector"
             | "simple_random_selector"
             | "random_boolean_selector"
             | "sequence"
@@ -87,6 +100,12 @@ impl Feature {
             }
             "multiface_growth" => Self::Multiface(Box::new(multiface::Multiface::parse(lib, v)?)),
             "vines" => Self::Vines,
+            "bamboo" => Self::Bamboo(bamboo::Bamboo::parse(v)?),
+            "blue_ice" => Self::BlueIce,
+            "underwater_magma" => Self::Magma(magma::Magma::parse(v)?),
+            "huge_brown_mushroom" | "huge_red_mushroom" => {
+                Self::Mushroom(Box::new(mushroom::Mushroom::parse(lib, ty, v)?))
+            }
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -110,6 +129,10 @@ impl Feature {
             Self::Patch(f) => f.place(ctx, origin),
             Self::Multiface(f) => f.place(ctx, origin),
             Self::Vines => vines::place(ctx, origin),
+            Self::Bamboo(f) => f.place(ctx, origin),
+            Self::BlueIce => ice::place(ctx, origin),
+            Self::Magma(f) => f.place(ctx, origin),
+            Self::Mushroom(f) => f.place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }
