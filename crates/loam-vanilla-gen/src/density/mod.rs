@@ -7,6 +7,7 @@
 
 mod compile;
 mod compile_more;
+mod end;
 mod eval_volume;
 mod gradient;
 mod java_float;
