@@ -2,10 +2,10 @@
 //! data generator and copy what Loam needs into `data/vanilla/<version>/`.
 //! Nothing it writes is committed (ADR 0012).
 
-mod copy;
-mod generator;
+pub mod copy;
+pub mod generator;
 mod light;
-mod mojang;
+pub mod mojang;
 mod network;
 
 use std::collections::BTreeMap;

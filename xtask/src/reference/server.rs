@@ -5,7 +5,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 
@@ -13,17 +13,29 @@ const START_TIMEOUT: Duration = Duration::from_mins(5);
 /// The port of the reference server. The server has no client.
 const PORT: u16 = 25_598;
 
+/// How long a console command may take to answer.
+const REPLY_TIMEOUT: Duration = Duration::from_mins(2);
+
 pub struct Server {
     child: Child,
     stdin: Option<ChildStdin>,
-    /// The `WARN` and `ERROR` lines of the log, without the offline-mode notice.
-    problems: Arc<Mutex<Vec<String>>>,
+    /// Every line of the log so far.
+    log: Arc<Mutex<Vec<String>>>,
+    /// How many replies were asked for, to mark the end of each.
+    asked: u32,
 }
 
 impl Server {
     /// Starts the server of `jar` in `dir` and waits until it is ready.
-    /// `extra` lines go into `server.properties`.
-    pub fn start(java: &str, jar: &Path, dir: &Path, seed: i64, extra: &str) -> Result<Self> {
+    /// `extra` lines go into `server.properties`, `args` follow `nogui`.
+    pub fn start(
+        java: &str,
+        jar: &Path,
+        dir: &Path,
+        seed: i64,
+        extra: &str,
+        args: &[&str],
+    ) -> Result<Self> {
         fs::create_dir_all(dir)?;
         // The caller passed --accept-eula: the person running the task
         // accepts the Minecraft EULA for this local, throwaway server.
@@ -41,6 +53,7 @@ impl Server {
             .arg("-jar")
             .arg(jar)
             .arg("nogui")
+            .args(args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -48,24 +61,14 @@ impl Server {
         let stdin = child.stdin.take();
         let stdout = child.stdout.take().context("no server output")?;
         let (ready, wait) = mpsc::channel();
-        let problems = Arc::new(Mutex::new(Vec::new()));
-        let sink = Arc::clone(&problems);
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&log);
         std::thread::spawn(move || {
             for line in BufReader::new(stdout).lines().map_while(Result::ok) {
                 if line.contains("Done (") {
                     let _ = ready.send(());
                 }
-                let offline = [
-                    "OFFLINE/INSECURE",
-                    "no attempt to authenticate",
-                    "While this makes",
-                    "Can't keep up",
-                    "To change this",
-                ];
-                if (line.contains("/WARN]") || line.contains("/ERROR]"))
-                    && !offline.iter().any(|o| line.contains(o))
-                    && let Ok(mut sink) = sink.lock()
-                {
+                if let Ok(mut sink) = sink.lock() {
                     sink.push(line);
                 }
             }
@@ -73,7 +76,8 @@ impl Server {
         let mut server = Self {
             child,
             stdin,
-            problems,
+            log,
+            asked: 0,
         };
         if wait.recv_timeout(START_TIMEOUT).is_err() {
             server.stop()?;
@@ -82,9 +86,51 @@ impl Server {
         Ok(server)
     }
 
-    /// The warnings and errors that the server logged so far.
+    /// The warnings and errors that the server logged so far, without the
+    /// offline-mode notice and "Can't keep up".
     pub fn problems(&self) -> Vec<String> {
-        self.problems.lock().map(|p| p.clone()).unwrap_or_default()
+        let ignored = [
+            "OFFLINE/INSECURE",
+            "no attempt to authenticate",
+            "While this makes",
+            "Can't keep up",
+            "To change this",
+        ];
+        let mut lines = self.lines_from(0);
+        lines.retain(|line| {
+            (line.contains("/WARN]") || line.contains("/ERROR]"))
+                && !ignored.iter().any(|o| line.contains(o))
+        });
+        lines
+    }
+
+    fn lines_from(&self, start: usize) -> Vec<String> {
+        self.log
+            .lock()
+            .map(|log| log.iter().skip(start).cloned().collect())
+            .unwrap_or_default()
+    }
+
+    /// Runs a console command and returns what the server logged for it: the
+    /// lines up to the echo of a `say` that follows it.
+    pub fn reply(&mut self, line: &str) -> Result<Vec<String>> {
+        let start = self.log.lock().map(|log| log.len()).unwrap_or_default();
+        self.asked += 1;
+        let mark = format!("loam-mark-{}-end", self.asked);
+        self.command(line)?;
+        self.command(&format!("say {mark}"))?;
+        let started = Instant::now();
+        loop {
+            let mut lines = self.lines_from(start);
+            if let Some(end) = lines.iter().position(|l| l.contains(&mark)) {
+                lines.truncate(end);
+                return Ok(lines);
+            }
+            if started.elapsed() > REPLY_TIMEOUT {
+                bail!("the server did not answer {line:?} within {REPLY_TIMEOUT:?}");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 
     /// Runs a console command.

@@ -9,6 +9,7 @@ use anyhow::{Context, Result, bail};
 use loam_anvil::WorldFolder;
 
 use super::server::Server;
+use crate::extract_data::copy::copy_dir;
 
 const OVERWORLD: &str = "minecraft:overworld";
 
@@ -32,7 +33,7 @@ pub fn run(java: &str, jar: &Path, scratch: &Path, world: &Path) -> Result<()> {
         "starting the vanilla server on a copy of {}",
         world.display()
     );
-    let mut server = Server::start(java, jar, scratch, 0, "")?;
+    let mut server = Server::start(java, jar, scratch, 0, "", &[])?;
     for (x, z) in &chunks {
         server.command(&format!("forceload add {} {}", x * 16, z * 16))?;
     }
@@ -55,18 +56,4 @@ pub fn run(java: &str, jar: &Path, scratch: &Path, world: &Path) -> Result<()> {
         "the vanilla server logged {} warnings or errors",
         problems.len()
     )
-}
-
-fn copy_dir(from: &Path, to: &Path) -> Result<()> {
-    fs::create_dir_all(to)?;
-    for entry in fs::read_dir(from)? {
-        let entry = entry?;
-        let target = to.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_dir(&entry.path(), &target)?;
-        } else {
-            fs::copy(entry.path(), target)?;
-        }
-    }
-    Ok(())
 }

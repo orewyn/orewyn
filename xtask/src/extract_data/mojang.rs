@@ -25,6 +25,9 @@ pub struct ManifestVersion {
     pub id: String,
     pub url: String,
     pub sha1: String,
+    /// `release`, `snapshot`, `old_beta` or `old_alpha`.
+    #[serde(rename = "type")]
+    pub kind: String,
 }
 
 #[derive(Deserialize)]
@@ -49,6 +52,19 @@ pub struct Download {
 pub struct JavaVersion {
     #[serde(rename = "majorVersion")]
     pub major_version: u32,
+}
+
+/// The release that came out before release `id`.
+pub fn previous_release(id: &str) -> Result<String> {
+    let manifest: Manifest = get_json(MANIFEST_URL)?;
+    manifest
+        .versions
+        .iter()
+        .filter(|v| v.kind == "release")
+        .skip_while(|v| v.id != id)
+        .nth(1)
+        .map(|v| v.id.clone())
+        .with_context(|| format!("no release before {id} in the Mojang version manifest"))
 }
 
 /// The server download and the Java version of release `id` (or the latest).

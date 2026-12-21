@@ -63,7 +63,7 @@ impl Config {
             )?;
             extra = format!("initial-enabled-packs=vanilla,file/{}\n", pack::NAME);
         }
-        Server::start(&self.java, &self.jar, &self.dir, self.seed, &extra)
+        Server::start(&self.java, &self.jar, &self.dir, self.seed, &extra, &[])
     }
 
     pub fn world(&self) -> WorldFolder {
