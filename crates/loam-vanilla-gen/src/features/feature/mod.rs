@@ -3,6 +3,7 @@
 mod bamboo;
 mod blob;
 mod column;
+mod coral;
 mod disk;
 mod geode;
 mod ice;
@@ -23,9 +24,11 @@ mod spike;
 mod spring;
 mod vines;
 
+use std::sync::Arc;
+
 use serde_json::Value;
 
-use super::library::Library;
+use super::library::{Library, PlacedFeature};
 use super::provider::{bad, type_of};
 use super::region::Region;
 use crate::data::DataError;
@@ -94,6 +97,12 @@ pub enum Feature {
     Cluster(Box<speleothem::Cluster>),
     /// `large_speleothem`.
     Large(Box<speleothem::Large>),
+    /// `coral_tree`.
+    CoralTree(Arc<PlacedFeature>),
+    /// `coral_claw`.
+    CoralClaw(Arc<PlacedFeature>),
+    /// `no_op`.
+    NoOp,
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -140,6 +149,9 @@ impl Feature {
             "speleothem" => Self::Speleothem(Box::new(speleothem::Single::parse(lib, v)?)),
             "speleothem_cluster" => Self::Cluster(Box::new(speleothem::Cluster::parse(lib, v)?)),
             "large_speleothem" => Self::Large(Box::new(speleothem::Large::parse(lib, v)?)),
+            "coral_tree" => Self::CoralTree(lib.placed_from(&v["feature"])?),
+            "coral_claw" => Self::CoralClaw(lib.placed_from(&v["feature"])?),
+            "no_op" => Self::NoOp,
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -176,6 +188,9 @@ impl Feature {
             Self::Speleothem(f) => f.place(ctx, origin),
             Self::Cluster(f) => f.place(ctx, origin),
             Self::Large(f) => f.place(ctx, origin),
+            Self::CoralTree(part) => coral::tree(ctx, part, origin),
+            Self::CoralClaw(part) => coral::claw(ctx, part, origin),
+            Self::NoOp => true,
             Self::Unsupported(_) => false,
         }
     }

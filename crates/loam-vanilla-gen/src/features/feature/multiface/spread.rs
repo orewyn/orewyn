@@ -1,8 +1,9 @@
 //! `MultifaceSpreader`: the block's states and one spread step.
 
-use super::{Multiface, shuffle};
+use super::Multiface;
 use crate::features::feature::Ctx;
 use crate::features::predicate::Dir;
+use crate::features::provider::shuffle;
 use crate::features::registry::{State, flag};
 
 /// Whether the two directions lie on one axis.

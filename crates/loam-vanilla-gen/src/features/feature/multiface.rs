@@ -9,9 +9,9 @@ use crate::data::DataError;
 use crate::features::blockset::{BlockSet, parse_state};
 use crate::features::library::Library;
 use crate::features::predicate::Dir;
-use crate::features::provider::bad;
+use crate::features::provider::{bad, shuffle};
 use crate::features::registry::{State, flag};
-use crate::random::{RandomSource, WorldgenRandom};
+use crate::random::RandomSource;
 
 /// The config of `multiface_growth`.
 pub struct Multiface {
@@ -22,14 +22,6 @@ pub struct Multiface {
     directions: Vec<Dir>,
     spread_chance: f32,
     placed_on: BlockSet,
-}
-
-/// `Util.shuffle`.
-fn shuffle<T>(list: &mut [T], random: &mut WorldgenRandom) {
-    for i in (2..=list.len()).rev() {
-        let to = random.next_int_bounded(i as i32) as usize;
-        list.swap(i - 1, to);
-    }
 }
 
 impl Multiface {
