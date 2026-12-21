@@ -23,7 +23,7 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 ## Lighting (0.1.0)
 
-`vanilla:lighting` is the crate `loam-light` ([ADR 0110](../adr/0110-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
+`vanilla:lighting` is the crate `loam-light` ([ADR 0111](../adr/0111-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
 
 ## World storage
 
