@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use super::gradient::Gradient;
 use super::java_float::{clamp, lerp, max, min, signum};
+use super::misc::{FindTop, IntervalSelect};
 use super::spline::Spline;
+use super::upscale::Upscale;
 use crate::noise::{Noise, NoiseStack};
 
 /// A unary operator.
@@ -102,6 +104,14 @@ pub enum Sampler {
     Gradient(Gradient),
     /// `spline`.
     Spline(Box<Spline>),
+    /// `interval_select`.
+    IntervalSelect(Box<IntervalSelect>),
+    /// `find_top_surface` (without its slice).
+    FindTop(Box<FindTop>),
+    /// `SliceFunction.YSampler`: the input at a fixed Y.
+    SliceY(Box<Sampler>, i32),
+    /// `upscale`.
+    Upscale(Box<Upscale>),
     /// `lerp`.
     Lerp(Box<Sampler>, Box<Sampler>, Box<Sampler>),
 }
@@ -135,29 +145,7 @@ impl Sampler {
             Self::ConstDiv(c, i) => c / i.sample_value(x, y, z),
             Self::ConstMin(i, c) => min(i.sample_value(x, y, z), *c),
             Self::ConstMax(i, c) => max(i.sample_value(x, y, z), *c),
-            Self::Binary(op, l, r) => {
-                let left = l.sample_value(x, y, z);
-                match op {
-                    Binary::Add => left + r.sample_value(x, y, z),
-                    Binary::Sub => left - r.sample_value(x, y, z),
-                    Binary::Mul => {
-                        if left == 0.0 {
-                            0.0
-                        } else {
-                            left * r.sample_value(x, y, z)
-                        }
-                    }
-                    Binary::Div => {
-                        if left == 0.0 {
-                            0.0
-                        } else {
-                            left / r.sample_value(x, y, z)
-                        }
-                    }
-                    Binary::Min => min(left, r.sample_value(x, y, z)),
-                    Binary::Max => max(left, r.sample_value(x, y, z)),
-                }
-            }
+            Self::Binary(op, l, r) => binary_value(*op, l, r, x, y, z),
             Self::Unary(op, i) => unary(*op, i.sample_value(x, y, z)),
             Self::Clamp(i, lo, hi) => clamp(i.sample_value(x, y, z), *lo, *hi),
             Self::RangeChoice {
@@ -174,6 +162,10 @@ impl Sampler {
                     outside.sample_value(x, y, z)
                 }
             }
+            Self::IntervalSelect(i) => i.sample_value(x, y, z),
+            Self::FindTop(f) => f.sample_value(x, y, z),
+            Self::SliceY(i, at) => i.sample_value(x, *at, z),
+            Self::Upscale(u) => u.sample_value(x, y, z),
             Self::Gradient(g) => g.sample(x, y, z),
             Self::Spline(s) => s.sample(x, y, z),
             Self::Lerp(alpha, first, second) => {
@@ -190,7 +182,7 @@ impl Sampler {
     }
 }
 
-fn unary(op: Unary, v: f32) -> f32 {
+pub(super) fn unary(op: Unary, v: f32) -> f32 {
     match op {
         Unary::Abs => v.abs(),
         Unary::Square => v * v,
@@ -217,5 +209,18 @@ fn unary(op: Unary, v: f32) -> f32 {
             c / 2.0 - c * c * c / 24.0
         }
         Unary::Sign => signum(v),
+    }
+}
+
+fn binary_value(op: Binary, l: &Sampler, r: &Sampler, x: i32, y: i32, z: i32) -> f32 {
+    let left = l.sample_value(x, y, z);
+    match op {
+        Binary::Add => left + r.sample_value(x, y, z),
+        Binary::Sub => left - r.sample_value(x, y, z),
+        Binary::Mul | Binary::Div if left == 0.0 => 0.0,
+        Binary::Mul => left * r.sample_value(x, y, z),
+        Binary::Div => left / r.sample_value(x, y, z),
+        Binary::Min => min(left, r.sample_value(x, y, z)),
+        Binary::Max => max(left, r.sample_value(x, y, z)),
     }
 }

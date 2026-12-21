@@ -8,6 +8,7 @@ use super::java_float::lerp;
 use super::sampler::Sampler;
 use crate::data::DataError;
 use crate::state::RandomState;
+use crate::volume::Volume;
 
 /// `CubicSpline`.
 #[derive(Clone)]
@@ -77,6 +78,11 @@ impl Spline {
 
     /// `CubicSpline.sample` at a block position.
     pub(super) fn sample(&self, x: i32, y: i32, z: i32) -> f32 {
+        self.sample_with(&|s: &Sampler| s.sample_value(x, y, z))
+    }
+
+    /// `CubicSpline.sample`, reading each coordinate through `coordinate_value`.
+    pub(super) fn sample_with(&self, coordinate_value: &dyn Fn(&Sampler) -> f32) -> f32 {
         let Self::Multipoint {
             coordinate,
             locations,
@@ -89,13 +95,13 @@ impl Spline {
                 Self::Multipoint { .. } => 0.0,
             };
         };
-        let input = coordinate.sample_value(x, y, z);
+        let input = coordinate_value(coordinate);
         if input.is_nan() {
             return f32::NAN;
         }
         let last = locations.len() - 1;
         let extend = |i: usize| {
-            let value = values[i].sample(x, y, z);
+            let value = values[i].sample_with(coordinate_value);
             if derivatives[i] == 0.0 {
                 value
             } else {
@@ -114,12 +120,53 @@ impl Spline {
         }
         let i1 = i2 - 1;
         let (x1, x2) = (locations[i1], locations[i2]);
-        let (y1, y2) = (values[i1].sample(x, y, z), values[i2].sample(x, y, z));
+        let (y1, y2) = (
+            values[i1].sample_with(coordinate_value),
+            values[i2].sample_with(coordinate_value),
+        );
         let dx = x2 - x1;
         let dy = y2 - y1;
         let t = (input - x1) / dx;
         let a = derivatives[i1] * dx - dy;
         let b = -derivatives[i2] * dx + dy;
         lerp(t, y1, y2) + t * (1.0 - t) * lerp(t, a, b)
+    }
+}
+
+impl Spline {
+    fn collect<'a>(&'a self, out: &mut Vec<&'a Sampler>) {
+        if let Self::Multipoint {
+            coordinate, values, ..
+        } = self
+        {
+            out.push(coordinate);
+            for v in values {
+                v.collect(out);
+            }
+        }
+    }
+
+    /// The volume path: every coordinate is sampled as a volume once, then the spline is
+    /// evaluated at each point from those buffers.
+    pub(super) fn sample_volume(&self, out: &mut [f32], volume: &Volume) {
+        let mut coordinates = Vec::new();
+        self.collect(&mut coordinates);
+        let buffers: Vec<(*const Sampler, Vec<f32>)> = coordinates
+            .into_iter()
+            .map(|c| {
+                let mut b = vec![0.0_f32; volume.size()];
+                c.sample_volume(&mut b, volume);
+                (std::ptr::from_ref(c), b)
+            })
+            .collect();
+        for (i, o) in out.iter_mut().enumerate().take(volume.size()) {
+            *o = self.sample_with(&|c: &Sampler| {
+                let p = std::ptr::from_ref(c);
+                buffers
+                    .iter()
+                    .find(|(q, _)| *q == p)
+                    .map_or(f32::NAN, |(_, b)| b[i])
+            });
+        }
     }
 }

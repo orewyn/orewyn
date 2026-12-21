@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 
+use super::compile_more as more;
 use super::gradient::Gradient;
 use super::sampler::{Binary, Sampler, Unary};
 use super::spline::Spline;
@@ -12,13 +13,13 @@ use crate::state::RandomState;
 ///
 /// Vanilla picks the constant variants of an operator only when a child is a literal
 /// constant, not when it is a reference to a function that happens to be constant.
-struct Compiled {
-    sampler: Sampler,
-    literal: Option<f32>,
+pub(super) struct Compiled {
+    pub(super) sampler: Sampler,
+    pub(super) literal: Option<f32>,
 }
 
 impl Compiled {
-    fn of(sampler: Sampler) -> Self {
+    pub(super) fn of(sampler: Sampler) -> Self {
         Self {
             sampler,
             literal: None,
@@ -40,14 +41,19 @@ pub(super) fn node_sampler(state: &RandomState, value: &Value) -> Result<Sampler
     Ok(node(state, value)?.sampler)
 }
 
-fn float(v: &Value, key: &str, what: &str) -> Result<f32, DataError> {
+pub(super) fn float(v: &Value, key: &str, what: &str) -> Result<f32, DataError> {
     v.get(key)
         .and_then(Value::as_f64)
         .map(|f| f as f32)
         .ok_or_else(|| DataError::invalid(format!("{what}: missing number `{key}`")))
 }
 
-fn child(state: &RandomState, v: &Value, key: &str, what: &str) -> Result<Compiled, DataError> {
+pub(super) fn child(
+    state: &RandomState,
+    v: &Value,
+    key: &str,
+    what: &str,
+) -> Result<Compiled, DataError> {
     let c = v
         .get(key)
         .ok_or_else(|| DataError::invalid(format!("{what}: missing `{key}`")))?;
@@ -134,6 +140,10 @@ fn typed(state: &RandomState, v: &Value) -> Result<Compiled, DataError> {
             boxed(child(state, v, "first", ty)?),
             boxed(child(state, v, "second", ty)?),
         )),
+        "interval_select" => Compiled::of(more::interval_select(state, v)?),
+        "find_top_surface" => Compiled::of(more::find_top_surface(state, v)?),
+        "upscale" => Compiled::of(more::upscale(state, v)?),
+        "old_blended_noise" => Compiled::of(more::old_blended_noise(state, v)?),
         other => {
             return Err(DataError::invalid(format!(
                 "density function type `{other}` is not ported yet"
