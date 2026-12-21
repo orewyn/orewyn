@@ -67,7 +67,7 @@ async fn main() {
             .map(|i| format!("[plugins.\"bench:p{i}\"]\npermissions = {{ approved = [\"host:log/write\"] }}\n"))
             .collect();
         let text = format!(
-            "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n[plugins]\ndir = {:?}\n{approved}",
+            "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n[plugins]\ndir = {:?}\n{approved}[worlds.\"loam:world\"]\n",
             dir.display().to_string()
         );
         let instance = Instance::start(&Config::from_toml(&text).unwrap())

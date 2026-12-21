@@ -1688,6 +1688,7 @@ dependencies = [
  "loam-plugin",
  "loam-server",
  "loam-testclient",
+ "loam-world",
  "proptest",
  "serde_json",
  "tokio",
@@ -1712,6 +1713,7 @@ dependencies = [
  "loam-net",
  "loam-plugin",
  "loam-testclient",
+ "loam-vanilla-gen",
  "loam-world",
  "serde_json",
  "stats_alloc",
@@ -1741,6 +1743,7 @@ dependencies = [
 name = "loam-vanilla-gen"
 version = "0.0.1"
 dependencies = [
+ "loam-world",
  "md-5",
  "serde_json",
  "sha2 0.11.3",

@@ -29,6 +29,7 @@ pub mod density;
 pub mod features;
 pub mod math;
 pub mod noise;
+pub mod provider;
 pub mod random;
 pub mod spawn;
 pub mod state;

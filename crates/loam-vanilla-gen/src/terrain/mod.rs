@@ -15,6 +15,7 @@ mod fill_tests;
 mod generator;
 pub mod material;
 mod noise_chunk;
+mod spawn_search;
 pub mod surface;
 
 pub use block::Block;

@@ -44,11 +44,14 @@ pub fn text(
     let mut out = format!(
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n\
          keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
-         [worlds]\ndefault = {:?}\n",
+         [worlds]\ndefault = {:?}\nview-distance = 2\n",
         worlds[0]
     );
     for w in &worlds {
         let _ = writeln!(out, "[worlds.{w:?}]\nspawn = [0.5, 64.0, 0.5]");
+        if let Some(g) = &plan.generator {
+            let _ = writeln!(out, "generator = {g:?}");
+        }
     }
     out.push_str("[regions]\nmerge-buffer-sections = 1\nsplit-delay-ticks = 4\n");
     out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\n");

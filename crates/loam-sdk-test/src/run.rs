@@ -9,7 +9,7 @@ use loam_kernel::replay::{MemorySink, RecordingRequest};
 use loam_server::Instance;
 use tokio::sync::mpsc;
 
-use crate::client::{Seen2, player, push, status};
+use crate::client::{Seen2, Shared, player, push, status};
 use crate::config::{self, ScopeKind};
 use crate::observe::ObservationLog;
 use crate::package::{self, Staged};
@@ -64,19 +64,24 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         Seen2::default(),
     );
     let joined = Arc::new(AtomicU64::new(0));
+    let blocks = Arc::new(read_blocks(&config.data_dir)?);
     let mut senders = Vec::new();
     let mut tasks = Vec::new();
     for name in &plan.players {
         let (tx, rx) = mpsc::unbounded_channel();
         senders.push((name.clone(), tx));
+        let shared = Shared {
+            step: step.clone(),
+            log: log.clone(),
+            halt: halt.clone(),
+            joined: joined.clone(),
+            blocks: Arc::clone(&blocks),
+        };
         tasks.push(tokio::spawn(player(
             name.clone(),
             instance.local_addr(),
-            step.clone(),
-            log.clone(),
-            halt.clone(),
+            shared,
             rx,
-            joined.clone(),
         )));
     }
     for _ in 0..4000 {
@@ -121,6 +126,27 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         config: text,
         disabled,
     })
+}
+
+/// The block states of the vanilla report (the first version under `data-dir`), to name what a
+/// player observes.
+fn read_blocks(data_dir: &std::path::Path) -> Result<loam_world::BlockRegistry, String> {
+    let missing = || {
+        format!(
+            "{} has no `reports/blocks.json`; run `cargo xtask extract-data`",
+            data_dir.display()
+        )
+    };
+    let mut versions: Vec<_> = std::fs::read_dir(data_dir)
+        .map_err(|_| missing())?
+        .flatten()
+        .map(|e| e.path().join("reports/blocks.json"))
+        .filter(|p| p.exists())
+        .collect();
+    versions.sort();
+    let path = versions.first().ok_or_else(missing)?;
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    loam_world::BlockRegistry::from_report(&text).map_err(|e| e.to_string())
 }
 
 fn script_step(senders: &[(String, mpsc::UnboundedSender<Action>)], who: &str, actions: &[Action]) {

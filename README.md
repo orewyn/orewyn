@@ -8,7 +8,7 @@ Loam is at milestone **0.0.1**. A vanilla Java Edition **26.4.1** client (protoc
 
 - see the server in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
-- join an empty void world and stay connected.
+- join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet, and slow to generate) saved as Anvil in `worlds/world`, or a void world that the config names, and stay connected.
 
 There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 

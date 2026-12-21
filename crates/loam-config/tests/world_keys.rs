@@ -56,3 +56,22 @@ fn bad_world_keys_are_refused_with_a_reason() {
     assert!(worlds_error("[worlds]\nview-distance = 33\n").contains("view-distance"));
     assert!(worlds_error("[worlds]\njob-share = 0\n").contains("job-share"));
 }
+
+#[test]
+fn a_config_with_no_world_gets_the_vanilla_world_and_an_empty_table_is_void() {
+    let c = Config::from_toml("").expect("config");
+    let w = &c.worlds.worlds[0];
+    assert_eq!(w.id, "loam:world");
+    assert_eq!(w.generator.as_deref(), Some("vanilla:overworld"));
+    assert_eq!(w.storage.as_deref(), Some("vanilla:anvil"));
+    assert_eq!(w.lighting.as_deref(), Some("vanilla:lighting"));
+    assert_eq!(w.path, "worlds/world");
+    assert!(!w.spawn_set, "the generator finds the spawn");
+
+    let c = Config::from_toml("[worlds.\"loam:world\"]\n").expect("config");
+    let w = &c.worlds.worlds[0];
+    assert_eq!(
+        (w.generator.clone(), w.storage.clone(), w.lighting.clone()),
+        (None, None, None)
+    );
+}

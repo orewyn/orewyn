@@ -105,7 +105,7 @@ async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
 
 #[tokio::test]
 async fn a_world_with_no_generator_sends_no_chunks() {
-    let instance = start("online-mode = false\n").await;
+    let instance = start("online-mode = false\n[worlds.\"loam:world\"]\n").await;
     let mut client = joined(&instance).await;
     let seen = client.seen_for(Duration::from_millis(500)).await.unwrap();
     assert!(seen.is_empty());

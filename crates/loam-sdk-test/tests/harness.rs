@@ -44,3 +44,33 @@ fn the_plugin_under_test_needs_cargo_loam_test() {
     };
     assert!(message.contains("cargo loam test"), "{message}");
 }
+
+fn flat_package() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../plugins/target/packages/loam_example_flat.wasm")
+}
+
+#[test]
+fn a_player_observes_the_blocks_that_a_generator_made() {
+    Scenario::new()
+        .plugin(flat_package())
+        .generator("example:flat")
+        .player("alice")
+        .steps(8)
+        .observe_block(2, "alice", 5, -64, 5)
+        .observe_block(2, "alice", 5, 62, -3)
+        .observe_block(3, "alice", 5, 63, 5)
+        .observe_block(3, "alice", 4000, 0, 0)
+        .assert(|view| {
+            assert_eq!(
+                view.blocks("alice"),
+                [
+                    "5,-64,5 minecraft:bedrock",
+                    "5,62,-3 minecraft:stone",
+                    // The log sorts a step's observations by text.
+                    "4000,0,0 unloaded",
+                    "5,63,5 minecraft:air",
+                ]
+            );
+        });
+}

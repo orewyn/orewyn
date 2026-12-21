@@ -12,11 +12,12 @@ use crate::world_providers::WorldProviders;
 pub(crate) fn add(
     p: &mut WorldProviders,
     config: &Config,
-    blocks: &BlockRegistry,
+    blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     anvil(p, config, blocks, biomes)?;
+    overworld(p, config, blocks, biomes);
     let wants = config
         .worlds
         .worlds
@@ -38,6 +39,32 @@ pub(crate) fn add(
         );
     }
     Ok(())
+}
+
+/// `vanilla:overworld`, for worlds that name it in `generator`.
+fn overworld(
+    p: &mut WorldProviders,
+    config: &Config,
+    blocks: &Arc<BlockRegistry>,
+    biomes: &BiomeRegistry,
+) {
+    const OVERWORLD: &str = "vanilla:overworld";
+    let wants = config
+        .worlds
+        .worlds
+        .iter()
+        .any(|w| w.generator.as_deref() == Some(OVERWORLD));
+    if wants && !p.generators.contains_key(OVERWORLD) {
+        let dir = config.data_dir.join(loam_edge::VERSION_NAME);
+        p.generators.insert(
+            OVERWORLD.to_owned(),
+            Arc::new(loam_vanilla_gen::provider::VanillaOverworld::new(
+                dir,
+                Arc::clone(blocks),
+                biomes.clone(),
+            )),
+        );
+    }
 }
 
 /// `vanilla:anvil`, for worlds that name it in `storage`.

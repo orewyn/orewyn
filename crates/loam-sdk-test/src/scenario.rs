@@ -7,6 +7,10 @@ use std::path::PathBuf;
 pub enum Action {
     /// The player stands at a position (a movement packet).
     MoveTo(f64, f64, f64),
+    /// The player reads the block at a position from the chunks the instance sent, and the log
+    /// gets a `block` observation, `x,y,z name[properties]`, or `unloaded` when the player
+    /// never received that chunk. Use [`Scenario::observe_block`](crate::Scenario::observe_block).
+    ObserveBlock(i32, i32, i32),
 }
 
 /// A scripted step: an action of one player, or a look at the server list.
@@ -24,6 +28,7 @@ pub struct Plan {
     pub(crate) packages: Vec<PathBuf>,
     pub(crate) under_test: bool,
     pub(crate) worlds: Vec<String>,
+    pub(crate) generator: Option<String>,
     pub(crate) players: Vec<String>,
     pub(crate) steps: u64,
     pub(crate) script: Vec<(u64, Scripted)>,
@@ -38,6 +43,7 @@ impl Plan {
             packages: Vec::new(),
             under_test: false,
             worlds: Vec::new(),
+            generator: None,
             players: Vec::new(),
             steps: 10,
             script: Vec::new(),

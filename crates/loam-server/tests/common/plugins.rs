@@ -165,9 +165,15 @@ pub fn config_text(dir: &Dir, extra: &str) -> String {
         || "cache-dir = \"\"\n".to_owned(),
         |c| format!("cache-dir = {:?}\n", c.display().to_string()),
     );
+    // The default world is vanilla; these tests want the void unless they name a world.
+    let void = if extra.contains("[worlds.\"") {
+        ""
+    } else {
+        "\n[worlds.\"loam:world\"]\n"
+    };
     format!(
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n\
-         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{preset}{cache}{}",
+         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{preset}{cache}{}{void}",
         dir.path.display().to_string(),
         dir.plugin_tables()
     )

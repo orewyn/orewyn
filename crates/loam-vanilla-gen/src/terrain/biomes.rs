@@ -1,5 +1,6 @@
 //! The biomes of a chunk: the noise biomes of the batch path, and the zoomed block biomes.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -9,7 +10,33 @@ use crate::biome::{ChunkBiomes, SearchMemory, TargetPoint, obfuscate_seed};
 use crate::state::Anchors;
 use crate::volume::Volume;
 
+/// The noise biome grids of the chunks that were asked for last. A chunk reads the grids of its
+/// eight neighbours, so a worker that makes chunks near each other computes each grid about once.
+// ponytail: a map that is cleared when it is full. Upgrade path: least recently used eviction.
+#[derive(Default)]
+pub(super) struct GridCache(RefCell<BTreeMap<(i32, i32), Grid>>);
+
+/// The noise biomes of one chunk.
+type Grid = Arc<Vec<Arc<str>>>;
+
+/// Grids kept before the cache starts again.
+const GRIDS: usize = 512;
+
 impl TerrainGenerator {
+    /// [`Self::noise_biomes`] of a chunk, from the cache when a neighbour already asked for it.
+    fn cached_biomes(&self, cx: i32, cz: i32, anchors: Anchors) -> Grid {
+        if let Some(grid) = self.grids.0.borrow().get(&(cx, cz)) {
+            return Arc::clone(grid);
+        }
+        let grid = Arc::new(self.noise_biomes(cx, cz, anchors));
+        let mut cache = self.grids.0.borrow_mut();
+        if cache.len() >= GRIDS {
+            cache.clear();
+        }
+        cache.insert((cx, cz), Arc::clone(&grid));
+        grid
+    }
+
     /// The block biomes of one chunk (vanilla's `CachedChunkBiomeResolver`): the zoomed noise
     /// biomes, one for each block position.
     #[must_use]
@@ -20,7 +47,7 @@ impl TerrainGenerator {
             for dz in -1..=1 {
                 grids.insert(
                     (cx + dx, cz + dz),
-                    self.noise_biomes(cx + dx, cz + dz, anchors),
+                    self.cached_biomes(cx + dx, cz + dz, anchors),
                 );
             }
         }

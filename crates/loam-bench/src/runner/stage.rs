@@ -41,6 +41,10 @@ pub fn stage(
         text += extra;
         text.push('\n');
     }
+    if !text.contains("[worlds.\"") {
+        // The default world is vanilla; a scenario that names no world measures the void.
+        text.push_str("[worlds.\"loam:world\"]\n");
+    }
     if scenario.instance.inspector {
         let path = dir.join("inspector.jsonl");
         let _ = write!(

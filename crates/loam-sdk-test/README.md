@@ -21,6 +21,7 @@ fn the_motd_counts_pings() {
 
 - `plugin_under_test()` loads the package that `cargo loam test` built (`LOAM_PACKAGE`); `plugin(path)` loads another package.
 - A scenario holds inputs only: seed, worlds, players, what they do, other plugins, steps and reloads. A step lasts three server ticks. Step 1 starts two ticks after a whole number of steps past the join, so that a plugin that acts a fixed number of ticks after the join does not sit on a step boundary.
+- `generator("vendor:id")` gives every world of the run a generator, and `observe_block(step, player, x, y, z)` records the block that a player's client holds (`x,y,z name[properties]`, or `unloaded`), for tests of generators and of plugins that change blocks.
 - The result is an observation log ([ADR 0090](../../docs/adr/0090-the-observation-log.md)): what players saw, sorted by step.
 - `at_every_declared_scope()` runs the scenario at instance scope and at each scope of `[scaling] safe`, forcing regions to merge and split ([ADR 0091](../../docs/adr/0091-how-the-harness-forces-regions-merges-and-splits.md)). Different logs fail the test with "the declaration is wrong" and two replay files.
 - `reload_at(step)` reloads the plugin between two ticks and compares with a run without a reload.

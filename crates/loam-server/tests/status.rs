@@ -83,7 +83,7 @@ async fn a_favicon_of_the_wrong_size_fails_at_start() {
     png[19] = 32; // width 32
     std::fs::write(&path, png).unwrap();
     let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nfavicon = {:?}",
+        "bind = \"127.0.0.1\"\nport = 0\nfavicon = {:?}\n[worlds.\"loam:world\"]\n",
         path.display().to_string()
     );
     let config = loam_config::Config::from_toml(&text).unwrap();

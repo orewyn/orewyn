@@ -82,7 +82,7 @@ pub const KEYS: &[Key] = &[
     },
     Key {
         name: "worlds.max",
-        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, only `minecraft:overworld`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage` and `lighting` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api`; empty means a void world, chunks in memory only, and full sky light), `path` (the storage settings, for example the folder of an Anvil world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise). The `minecraft` namespace is reserved.",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, only `minecraft:overworld`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage` and `lighting` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api`; empty means a void world, chunks in memory only, and full sky light; a config with no world tables gets one world `loam:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world` and `vanilla:lighting`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of an Anvil world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise). The `minecraft` namespace is reserved.",
     },
     Key {
         name: "worlds.view-distance",

@@ -17,3 +17,5 @@ A world needs to say which generator, storage and lighting it uses, its seed and
 ## Consequences
 
 The keys are in the config reference (`cargo xtask docs`). Track A reads `view-distance`, `job-share` and `unload-delay`; until it lands they have no effect.
+
+Update: [ADR 0125](0125-the-vanilla-overworld-provider.md) switched the default. A config with no world table gets the vanilla world; a table that the config writes keeps the keys it writes, so an empty table is a void world.

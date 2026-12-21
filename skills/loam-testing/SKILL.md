@@ -22,7 +22,7 @@ Scenario::new()
     .player("alice")
 ```
 
-`Scenario`, `View`, `ObservationLog`, `Action` and `ScopeKind` are the prelude of `loam_sdk_test`. `.sibling("crate")` loads another crate of the workspace; `.plugin(path)` loads a package; `.worlds([...])` sets the worlds; `.at(step, "alice", Action::MoveTo(x, y, z))` moves a player; `.status_at(step)` looks at the server list.
+`Scenario`, `View`, `ObservationLog`, `Action` and `ScopeKind` are the prelude of `loam_sdk_test`. `.sibling("crate")` loads another crate of the workspace; `.plugin(path)` loads a package; `.worlds([...])` sets the worlds; `.at(step, "alice", Action::MoveTo(x, y, z))` moves a player; `.status_at(step)` looks at the server list; `.generator("vendor:id")` gives every world that generator so players get chunks, and `.observe_block(step, "alice", x, y, z)` records the block that the player's client holds (`view.blocks("alice")`, as `x,y,z name[properties]`, or `unloaded`).
 
 ## Know the limits
 

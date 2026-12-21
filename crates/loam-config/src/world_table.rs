@@ -17,7 +17,7 @@ pub struct WorldTable {
     pub dimension: String,
     /// The seed: an integer, or text that is hashed as vanilla does. Empty: random, kept by storage.
     pub seed: String,
-    /// The plugin that provides `loam:world-gen/api` for this world. Empty: a void world.
+    /// The plugin that provides `loam:world-gen/api` for this world. Empty: a void world. The world that an instance gets when it configures none uses `vanilla:overworld`.
     pub generator: String,
     /// The plugin that provides `loam:world-storage/api`. Empty: chunks stay in memory.
     pub storage: String,
@@ -43,6 +43,22 @@ impl Default for WorldTable {
             storage: String::new(),
             lighting: String::new(),
             path: String::new(),
+        }
+    }
+}
+
+impl WorldTable {
+    /// The world of an instance that configures none: the vanilla overworld, saved as Anvil
+    /// under `worlds/world`, with vanilla light ([ADR 0125](../../../docs/adr/0125-the-vanilla-overworld-provider.md)).
+    /// A world that the config writes keeps its keys as written, so an empty table is a void world.
+    #[must_use]
+    pub fn vanilla() -> Self {
+        Self {
+            generator: "vanilla:overworld".to_owned(),
+            storage: "vanilla:anvil".to_owned(),
+            lighting: "vanilla:lighting".to_owned(),
+            path: "worlds/world".to_owned(),
+            ..Self::default()
         }
     }
 }

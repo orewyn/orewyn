@@ -150,4 +150,17 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 
 Curves: every counter is linear in the players in both scenarios. The median tick of `world:explore` grows faster than linearly (exponent 1.6 at 1 to 64 players, up to 3.7 at the gate sizes 2 to 8). `example:flat` has one copy, so the pool jobs of a wave wait on it one at a time, and the kernel's wave budget does not hide that. Whether the wait is the whole cause has not been measured; the expected class of that one metric is `quadratic` in `bench/curves.toml` so that the gate catches growth beyond what is seen. The fix is one copy of the generator for each pool worker ([ADR 0122](../adr/0122-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 
-Not measured yet, and owed by milestone 0.1.0: CPU for each chunk and status of `vanilla:overworld` (track B has no provider yet), light for each chunk, save time for each chunk, and the comparison with the vanilla server's time for each chunk.
+### `vanilla:overworld` (0.1.0)
+
+Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test vanilla_world light_cost -- --ignored --nocapture`:
+
+| Unit cost | Value |
+|---|---|
+| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks | about 200 ms (380 ms when the chunks are far apart, because the noise biome grids of the neighbours are not shared) |
+| The same on 4 workers | 55 ms a chunk of wall time, 3.6 times one worker, so the per-worker generators do not wait on each other |
+| First chunk of a worker, with its generator built | about 430 ms |
+| Where the 380 ms go | density over the 98,000 points of the volume 128 ms, the 9 noise biome grids 230 ms (a neighbour reuses 8 of them), aquifer set-up 10 ms, rule fill 11 ms, carving mask 2 ms |
+| Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
+| Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
+
+The vanilla server on the same machine, JIT warm, one core, with the 26.4.1 `ChunkTerrainBuilder` filling a chunk with the density, the aquifer, the two ore veins and stone only (no surface rules, biomes, carvers or light): about 6 ms a chunk (42 ms for the first round). That is a lower bound for vanilla's own work, and Loam's number covers more, so the comparison is not exact. It shows the gap that matters: **`vanilla:overworld` is far above the target "no slower than vanilla per chunk on one core"**, about 30 times the vanilla fill. The cost is in the density functions: Loam's `sample_volume` takes 1.3 µs a point and vanilla's batch path about 60 ns. The provider and the server add little. The first thing to do is an evaluator that works on flat arrays with the 2D caches that vanilla's `NoiseChunk` keeps (`ponytail:` the tree is walked for each point today); then the biome grids (climate functions of 4 by 96 by 4 quarts for 9 chunks) can share the same evaluator. Not measured: save time for each chunk, and the vanilla server's time for the whole `noise` to `carvers` status.

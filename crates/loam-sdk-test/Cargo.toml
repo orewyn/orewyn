@@ -14,6 +14,7 @@ loam-kernel = { path = "../loam-kernel" }
 loam-plugin = { path = "../loam-plugin" }
 loam-server = { path = "../loam-server" }
 loam-testclient = { path = "../loam-testclient" }
+loam-world = { path = "../loam-world" }
 serde_json = "1.0.157"
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "sync", "time"] }
 

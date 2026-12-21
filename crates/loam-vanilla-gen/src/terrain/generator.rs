@@ -11,7 +11,7 @@ use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
 use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule, SurfaceEnv};
 use super::surface::{MaterialSystem, SurfaceExtensions};
 use super::{Block, Bound, ChunkBuffer, NoiseChunk, fill_chunk};
-use crate::biome::{BiomeSource, SearchMemory, TargetPoint};
+use crate::biome::{BiomeSource, ChunkBiomes, SearchMemory, TargetPoint};
 use crate::carver::{Carver, ChunkPos, generate_carving_mask};
 use crate::data::{DataError, WorldgenData};
 use crate::density::{Sampler, compile};
@@ -35,8 +35,8 @@ impl Climate {
 pub struct TerrainGenerator {
     pub(super) seed: i64,
     data: WorldgenData,
-    state: Arc<RandomState>,
-    settings: Value,
+    pub(super) state: Arc<RandomState>,
+    pub(super) settings: Value,
     final_density: Sampler,
     chunk_surface_level: Sampler,
     sea_level: i32,
@@ -45,6 +45,8 @@ pub struct TerrainGenerator {
     biome_carvers: BTreeMap<String, Vec<String>>,
     pub(super) climate: Arc<Climate>,
     pub(super) biome_source: Arc<BiomeSource>,
+    /// The noise biome grids of the chunks asked for last, shared by neighbours.
+    pub(super) grids: super::biomes::GridCache,
 }
 
 impl TerrainGenerator {
@@ -93,6 +95,7 @@ impl TerrainGenerator {
             biome_carvers,
             climate,
             biome_source,
+            grids: super::biomes::GridCache::default(),
         })
     }
 
@@ -108,6 +111,19 @@ impl TerrainGenerator {
     /// # Errors
     /// When the data of a rule or a biome is missing or malformed.
     pub fn generate(&self, cx: i32, cz: i32) -> Result<ChunkBuffer, DataError> {
+        self.generate_with_biomes(cx, cz).map(|(blocks, _)| blocks)
+    }
+
+    /// Like [`Self::generate`], with the block biomes that the surface rules read, which are
+    /// the biomes that the chunk keeps.
+    ///
+    /// # Errors
+    /// When the data of a rule or a biome is missing or malformed.
+    pub fn generate_with_biomes(
+        &self,
+        cx: i32,
+        cz: i32,
+    ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
         let anchors = Anchors::OVERWORLD;
         let volume = Volume::new(
             [16, anchors.height as usize, 16],
@@ -137,7 +153,7 @@ impl TerrainGenerator {
             let rule = OreVeinRule::from_json(&self.state, json, volume)?;
             Ok(Some(Box::new(rule)))
         };
-        let env = self.env(cx, cz, anchors)?;
+        let (env, biomes) = self.env(cx, cz, anchors)?;
         let rule = Loader::new(&self.data, &self.state, &hook).load_rule("overworld")?;
         let mut ctx = MaterialContext::with_env(Arc::clone(&env));
         let surface = Volume::new([16, 1, 16], [cx * 16, 0, cz * 16]);
@@ -154,19 +170,26 @@ impl TerrainGenerator {
             &self.extensions,
             &env,
         )?;
-        Ok(chunk)
+        Ok((chunk, biomes))
     }
 
     /// The surface environment of one chunk: block biomes from the zoomed noise biomes.
-    fn env(&self, cx: i32, cz: i32, _anchors: Anchors) -> Result<Arc<SurfaceEnv>, DataError> {
-        let biomes = self.chunk_biomes(cx, cz);
+    fn env(
+        &self,
+        cx: i32,
+        cz: i32,
+        _anchors: Anchors,
+    ) -> Result<(Arc<SurfaceEnv>, Arc<ChunkBiomes>), DataError> {
+        let biomes = Arc::new(self.chunk_biomes(cx, cz));
+        let lookup = Arc::clone(&biomes);
         let surface = self.chunk_surface_level.clone();
-        Ok(Arc::new(SurfaceEnv::new(
+        let env = Arc::new(SurfaceEnv::new(
             Arc::clone(&self.state),
             MaterialSystem::new(&self.state, self.sea_level)?,
-            Box::new(move |x, y, z| biomes.biome(x, y, z)),
+            Box::new(move |x, y, z| lookup.biome(x, y, z)),
             Box::new(move |x, z| surface.sample_value(x, 0, z)),
-        )))
+        ));
+        Ok((env, biomes))
     }
 
     /// The carvers of the biome at a source chunk (its lowest corner, at Y 0).
