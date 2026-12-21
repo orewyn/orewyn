@@ -1,0 +1,157 @@
+//! `cargo xtask reference-chunks`: record reference chunks from the vanilla
+//! server into `data/vanilla/<version>/reference/<set>/<seed>/`.
+//!
+//! For each set and seed it runs the vanilla server twice on a fresh world,
+//! with `generate-structures=false`: once loading the chunks in order, once in
+//! the reverse order. The first run is kept as a world folder. Chunks that
+//! differ between the runs depend on vanilla's load order, and the manifest
+//! lists them. Nothing it writes is committed (ADR 0012).
+
+mod pack;
+mod plan;
+mod record;
+mod run;
+mod server;
+
+use std::fs;
+
+use anyhow::{Context, Result, bail};
+
+use crate::{flag_value, workspace_root};
+use run::{Config, Set};
+
+pub fn run(args: &[String]) -> Result<()> {
+    if !args.iter().any(|a| a == "--accept-eula") {
+        bail!(
+            "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
+             pass --accept-eula to accept it"
+        );
+    }
+    let root = workspace_root();
+    let version = flag_value(args, "--version")
+        .map_or_else(|| target_version(&root), |v| Ok(v.to_owned()))?;
+    let java = flag_value(args, "--java")
+        .map(String::from)
+        .or_else(|| std::env::var("JAVA").ok())
+        .unwrap_or_else(|| "java".to_owned());
+    let jar = root.join(".cache").join(format!("server-{version}.jar"));
+    if !jar.exists() {
+        bail!(
+            "{} not found: run `cargo xtask extract-data` first",
+            jar.display()
+        );
+    }
+    let vanilla = root.join("data/vanilla").join(&version);
+    let sets: Vec<Set> = match flag_value(args, "--set") {
+        None => Set::ALL.to_vec(),
+        Some(name) => vec![
+            Set::ALL
+                .into_iter()
+                .find(|s| s.name() == name)
+                .with_context(|| format!("unknown set {name:?}: terrain or features"))?,
+        ],
+    };
+    let seeds: Vec<i64> = match flag_value(args, "--seed") {
+        None => plan::SEEDS.to_vec(),
+        Some(s) => vec![s.parse().with_context(|| format!("{s:?} is not a seed"))?],
+    };
+    let quick = args.iter().any(|a| a == "--quick");
+    let data_format = data_format(&vanilla)?;
+    let base = Config {
+        java,
+        jar,
+        dir: root.join(".cache"),
+        seed: 0,
+        set: Set::Terrain,
+        vanilla_data: vanilla.join("data"),
+        data_format,
+    };
+    for set in sets {
+        for seed in &seeds {
+            let dir = |name: &str| {
+                root.join(".cache")
+                    .join(format!("reference-{version}-{name}"))
+            };
+            let forward = Config {
+                dir: dir("forward"),
+                seed: *seed,
+                set,
+                ..base.clone()
+            };
+            let reverse = Config {
+                dir: dir("reverse"),
+                ..forward.clone()
+            };
+            record_one(&forward, &reverse, &vanilla, &version, quick)?;
+        }
+    }
+    Ok(())
+}
+
+fn record_one(
+    forward: &Config,
+    reverse: &Config,
+    vanilla: &std::path::Path,
+    version: &str,
+    quick: bool,
+) -> Result<()> {
+    eprintln!(
+        "{} {}: finding the spawn point",
+        forward.set.name(),
+        forward.seed
+    );
+    let spawn = run::probe_spawn(forward)?;
+    let batches = plan::batches(forward.seed, spawn, quick);
+    let reversed: Vec<_> = batches.iter().rev().copied().collect();
+    eprintln!("{} {}: forward run", forward.set.name(), forward.seed);
+    let a = run::generate(forward, &batches)?;
+    eprintln!("{} {}: reverse run", forward.set.name(), forward.seed);
+    let b = run::generate(reverse, &reversed)?;
+    let out = vanilla
+        .join("reference")
+        .join(forward.set.name())
+        .join(forward.seed.to_string());
+    let outcome = record::record(&forward.world(), &reverse.world(), &out, &batches)?;
+    record::write_manifest(
+        &out,
+        &record::Manifest {
+            version,
+            set: forward.set,
+            seed: forward.seed,
+            spawn_chunk: spawn,
+            batches: &batches,
+            outcome: &outcome,
+            seconds: [a.as_secs_f64(), b.as_secs_f64()],
+        },
+    )?;
+    eprintln!(
+        "wrote {}: {} target chunks, {} stored, {} depend on the load order",
+        out.display(),
+        outcome.targets,
+        outcome.stored,
+        outcome.order_dependent.len()
+    );
+    Ok(())
+}
+
+/// The data pack format of the version, from `version.json`.
+fn data_format(vanilla: &std::path::Path) -> Result<u64> {
+    let text = fs::read_to_string(vanilla.join("version.json")).context(
+        "data/vanilla/<version>/version.json is missing: run `cargo xtask extract-data`",
+    )?;
+    let value: serde_json::Value = serde_json::from_str(&text)?;
+    value["pack_version"]["data_major"]
+        .as_u64()
+        .context("version.json has no pack_version.data_major")
+}
+
+/// The release that `schema/java/version.toml` targets.
+fn target_version(root: &std::path::Path) -> Result<String> {
+    let text = fs::read_to_string(root.join("schema/java/version.toml"))?;
+    let value: toml::Value = toml::from_str(&text)?;
+    value
+        .get("name")
+        .and_then(toml::Value::as_str)
+        .map(str::to_owned)
+        .context("version.toml has no name")
+}

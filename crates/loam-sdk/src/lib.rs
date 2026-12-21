@@ -48,6 +48,7 @@
 
 extern crate alloc;
 
+pub mod clients;
 pub mod commands;
 pub mod components;
 pub mod contracts;
@@ -91,6 +92,7 @@ pub mod prelude {
     pub use alloc::vec;
     pub use alloc::vec::Vec;
 
+    pub use crate::clients::{Abilities, GameMode};
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
     pub use crate::events::{

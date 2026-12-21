@@ -6,6 +6,8 @@ use std::sync::Arc;
 use crate::{ContractInfo, DynContract, Registry, RegistryError};
 
 pub mod host_bus_send;
+pub mod host_clients_manage;
+pub mod host_clients_read;
 pub mod host_log_log;
 pub mod host_players_message;
 pub mod host_scope_region_hooks;
@@ -23,6 +25,8 @@ pub mod test_world_api_api;
 /// Every contract that `wit/` defines.
 pub const CONTRACTS: &[ContractInfo] = &[
     host_bus_send::INFO,
+    host_clients_manage::INFO,
+    host_clients_read::INFO,
     host_log_log::INFO,
     host_players_message::INFO,
     host_scope_region_hooks::INFO,
@@ -51,6 +55,8 @@ pub fn provide_dynamic(
 ) -> Result<(), RegistryError> {
     match contract {
         "host:bus/send" => host_bus_send::provide_dynamic(reg, plugin, provider),
+        "host:clients/manage" => host_clients_manage::provide_dynamic(reg, plugin, provider),
+        "host:clients/read" => host_clients_read::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {

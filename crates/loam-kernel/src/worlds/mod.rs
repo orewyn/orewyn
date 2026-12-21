@@ -31,6 +31,8 @@ struct Directory {
     player_world: BTreeMap<EntityId, String>,
     /// The region of each player, as of the start of this tick.
     player_region: BTreeMap<EntityId, (String, u64)>,
+    /// What plugins can read about each player's client.
+    player_client: BTreeMap<EntityId, ClientRow>,
 }
 
 /// A change that a plugin asked for. The kernel applies them after the
@@ -62,6 +64,13 @@ pub enum Op {
         entity: EntityId,
         /// The text.
         text: Text,
+    },
+    /// A change of a player's client: kick, teleport, game mode, abilities.
+    Client {
+        /// The player.
+        entity: EntityId,
+        /// The change.
+        op: ClientOp,
     },
 }
 
@@ -203,6 +212,8 @@ impl Worlds {
     }
 }
 
+mod clients;
+pub use clients::{ClientOp, ClientRow};
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod requests;

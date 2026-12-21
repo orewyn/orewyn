@@ -25,6 +25,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - Copies of one plugin talk through the message bus ([ADR 0038](../adr/0038-the-message-bus-order.md)). Traps count across all copies ([ADR 0039](../adr/0039-trap-counting-across-copies.md)).
 - The scope comparison test runs a scenario at instance and at world scope ([ADR 0040](../adr/0040-the-scope-comparison-test.md)).
 - New events `loam:world/player-entered` and `loam:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage`, `host:players/message` and `host:bus/send`, each with a permission of the same name.
+- 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)).
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 

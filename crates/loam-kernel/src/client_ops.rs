@@ -1,0 +1,45 @@
+//! Applies the client changes that plugins asked for
+//! ([ADR 0111](../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+
+use loam_model::{Abilities, PlayerCommand, PlayerMoved};
+use uuid::Uuid;
+
+use crate::store::EntityId;
+use crate::tick::State;
+use crate::worlds::ClientOp;
+
+impl State {
+    /// Applies one change: updates what plugins read, then tells the client.
+    pub(crate) fn apply_client(&mut self, entity: EntityId, op: ClientOp) {
+        if !self.clients.contains_key(&entity) {
+            return;
+        }
+        let command = match op {
+            ClientOp::Kick(reason) => PlayerCommand::Kick(reason),
+            ClientOp::Teleport { position, rotation } => {
+                // The kernel's position is the target from this tick on.
+                if let (Some(old), Some(m)) = (
+                    self.parts.positions.get(&entity).copied(),
+                    PlayerMoved::new(Uuid::nil(), Some(position), Some(rotation)),
+                ) {
+                    self.set_position(entity, old.moved(&m));
+                }
+                PlayerCommand::Teleport { position, rotation }
+            }
+            ClientOp::GameMode(mode) => {
+                let abilities = Abilities::of(mode);
+                self.worlds.set_client(entity, |row| {
+                    row.mode = mode;
+                    row.abilities = abilities;
+                });
+                PlayerCommand::GameMode(mode, abilities)
+            }
+            ClientOp::Abilities(abilities) => {
+                self.worlds
+                    .set_client(entity, |row| row.abilities = abilities);
+                PlayerCommand::Abilities(abilities)
+            }
+        };
+        self.send_command(entity, command);
+    }
+}

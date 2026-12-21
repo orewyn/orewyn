@@ -60,10 +60,12 @@ impl Worlds {
         if let Some(w) = d.worlds.get_mut(world) {
             w.players += 1;
         }
+        d.player_client.entry(entity).or_default();
     }
 
     pub(crate) fn forget(&self, entity: EntityId) {
         let Ok(mut d) = self.dir.write() else { return };
+        d.player_client.remove(&entity);
         if let Some(old) = d.player_world.remove(&entity)
             && let Some(w) = d.worlds.get_mut(&old)
         {

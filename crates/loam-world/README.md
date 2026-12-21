@@ -12,4 +12,4 @@ Public API:
 
 Must not depend on: `loam-protocol`, Wasmtime, or any other Loam crate.
 
-Decisions: [ADR 0105](../../docs/adr/0105-the-chunk-model-and-its-crate.md) (the model), [ADR 0106](../../docs/adr/0106-the-neutral-block-state-id.md) (block state IDs), [ADR 0107](../../docs/adr/0107-the-world-engine-contracts.md) (the contracts and their bytes).
+Decisions: [ADR 0111](../../docs/adr/0105-the-chunk-model-and-its-crate.md) (the model), [ADR 0106](../../docs/adr/0106-the-neutral-block-state-id.md) (block state IDs), [ADR 0107](../../docs/adr/0107-the-world-engine-contracts.md) (the contracts and their bytes).

@@ -1,0 +1,40 @@
+package host:clients@0.1.0;
+
+/// Reads a player's client. Needs the permission `host:clients/read`.
+/// Every function may be called in decide.
+///
+/// loam:contract host
+interface read {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// The game mode: `survival`, `creative`, `adventure` or `spectator`.
+  game-mode: func(player: player-handle) -> result<string, string>;
+
+  /// The abilities as `key=value` lines: `invulnerable`, `flying`,
+  /// `may-fly`, `instabuild` (`true` or `false`), `fly-speed` and
+  /// `walk-speed` (numbers).
+  abilities: func(player: player-handle) -> result<string, string>;
+}
+
+/// Changes a player's client. Needs the permission `host:clients/manage`.
+/// Each change applies after the plugin calls of this tick, in the order asked.
+///
+/// loam:contract host
+interface manage {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Ends the player's connection; the client shows `reason`.
+  kick: func(player: player-handle, reason: string) -> result<_, string>;
+
+  /// Moves the player within its world: a setback. `position` is
+  /// `x y z yaw pitch`. Until the client confirms the teleport, the host
+  /// drops its moves, and the player's position is the target from this tick.
+  teleport: func(player: player-handle, position: string) -> result<_, string>;
+
+  /// Sets the game mode and the abilities that vanilla gives it.
+  set-game-mode: func(player: player-handle, mode: string) -> result<_, string>;
+
+  /// Changes abilities: `key=value` lines as `read.abilities` gives them.
+  /// A key left out keeps its value.
+  set-abilities: func(player: player-handle, abilities: string) -> result<_, string>;
+}

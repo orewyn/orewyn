@@ -38,6 +38,21 @@ pub enum AnvilError {
         /// The decoder's message.
         reason: String,
     },
+    /// The chunk was written by another version of the game.
+    #[error(
+        "chunk ({x}, {z}) has DataVersion {found}, but this version of Loam reads {expected}: \
+         upgrading older worlds arrives in milestone 0.1.4"
+    )]
+    DataVersion {
+        /// The chunk's x.
+        x: i32,
+        /// The chunk's z.
+        z: i32,
+        /// The `DataVersion` in the chunk.
+        found: i32,
+        /// The `DataVersion` that Loam reads.
+        expected: i32,
+    },
     /// The request was out of range.
     #[error("{0}")]
     Invalid(String),

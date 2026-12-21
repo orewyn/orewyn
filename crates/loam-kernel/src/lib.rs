@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod client_ops;
 mod config;
 mod copies;
 mod event_settings;
@@ -52,4 +53,4 @@ pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
-pub use worlds::{Sender, Sent, WorldLimits, WorldRow, Worlds};
+pub use worlds::{ClientOp, ClientRow, Sender, Sent, WorldLimits, WorldRow, Worlds};

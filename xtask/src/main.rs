@@ -14,6 +14,7 @@ mod foundation_fixture;
 mod guides;
 mod layering;
 mod plugins;
+mod reference;
 mod replay;
 mod skills;
 mod templates;
@@ -39,6 +40,12 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
+  reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
+      --accept-eula       accept the Minecraft EULA (required)
+      --set <name>        terrain or features (default: both)
+      --seed <n>          one seed instead of the three fixed ones
+      --quick             a small chunk set, to try the recorder
+      --version <id>, --java <path>  as for capture
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
       --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
@@ -60,6 +67,7 @@ fn main() -> Result<()> {
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
         "capture" => capture::run(rest),
+        "reference-chunks" => reference::run(rest),
         "bench" => bench::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),

@@ -1,5 +1,6 @@
 //! Worlds and what the kernel tells the edge about a player.
 
+use crate::client::{Abilities, GameMode};
 use crate::text::Text;
 
 /// A world as the edge needs it: the dimension name and the spawn point.
@@ -26,6 +27,20 @@ pub enum PlayerCommand {
         /// Below the player list.
         footer: Text,
     },
+    /// End the connection with this reason.
+    Kick(Text),
+    /// Move the player within its world: a setback. The edge drops the
+    /// client's moves until the client confirms the teleport.
+    Teleport {
+        /// `[x, y, z]`, finite.
+        position: [f64; 3],
+        /// `[yaw, pitch]`, finite.
+        rotation: [f32; 2],
+    },
+    /// A new game mode and the abilities that go with it.
+    GameMode(GameMode, Abilities),
+    /// New abilities in the same game mode.
+    Abilities(Abilities),
 }
 
 /// The worlds that an instance starts with.

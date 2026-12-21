@@ -27,6 +27,27 @@ fn describe(seen: Seen) -> (&'static str, String) {
             ),
         ),
         Seen::Disconnected(r) => ("disconnected", r),
+        Seen::Teleport {
+            position, rotation, ..
+        } => (
+            "teleport",
+            format!(
+                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
+                position.0, position.1, position.2, rotation.0, rotation.1
+            ),
+        ),
+        Seen::GameMode(m) => ("game-mode", m.to_string()),
+        Seen::Abilities {
+            may_fly,
+            flying,
+            instabuild,
+            fly_speed,
+        } => (
+            "abilities",
+            format!(
+                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
+            ),
+        ),
     }
 }
 

@@ -11,6 +11,22 @@ Version 0.3.0; implemented by the host.
 - `send(to: Handle, payload: Vec<u8>) -> ()`
 - `send-region(to: u64, payload: Vec<u8>) -> ()`
 
+## `host:clients/manage`
+
+Version 0.1.0; implemented by the host.
+
+- `kick(player: Handle, reason: String) -> ()`
+- `teleport(player: Handle, position: String) -> ()`
+- `set-game-mode(player: Handle, mode: String) -> ()`
+- `set-abilities(player: Handle, abilities: String) -> ()`
+
+## `host:clients/read`
+
+Version 0.1.0; implemented by the host.
+
+- `game-mode(player: Handle) -> String`
+- `abilities(player: Handle) -> String`
+
 ## `host:log/log`
 
 Version 0.2.0; implemented by the host.
