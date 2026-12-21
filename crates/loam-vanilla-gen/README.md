@@ -6,6 +6,8 @@ Public API (milestone 0.1.0, track B, in progress):
 
 - `random`: `RandomSource` and `PositionalFactory`, with `LegacyRandom`, `XoroshiroRandom` and their factories, `JavaRandom` (`java.util.Random`), `get_seed` (`Mth.getSeed`), `java_string_hash` and `seed_from_text`.
 - `noise`: `PerlinNoise`, `SmearedPerlinNoise`, `NoiseStack`, `NormalNoise` (including the old `firstOctave` and `amplitudes` form) and the octave stacks of the blended terrain noise. They compute in `f32` as 26.4.1 does, and have a batch path over a `Volume` ([ADR 0104](../../docs/adr/0104-vanilla-26-noise-is-float-and-batched.md)).
+- `data`, `state`: `WorldgenData` (the worldgen JSON of `data/vanilla/<version>`) and `RandomState` (the seed and its noises).
+- `density`: `compile` turns a density function JSON into a `Sampler` with vanilla's point path. Ported: constants, `noise` with shifts, `shift`, `shift_a`, `shift_b`, `cache` (pass-through), the six binary operators, the unary ones, `clamp`, `range_choice`, `lerp`. The climate functions of the overworld router match the server for three seeds. Not yet: `gradient`, `spline`, `upscale`, `interval_select`, `find_top_surface`, the blend functions, `old_blended_noise`, and the volume path.
 - `volume`: `Volume`, the grid of sample points of the batch path.
 - `math`: `floor`, `lerp`, `lerp2`, `lerp3`, `smoothstep`, `pow2` and `log`, a port of fdlibm's `__ieee754_log`, which is what `StrictMath.log` runs.
 
@@ -19,6 +21,6 @@ javac -cp "$CP" -d /tmp/ref crates/loam-vanilla-gen/reference/RandomReference.ja
 java -cp "/tmp/ref:$CP" RandomReference > crates/loam-vanilla-gen/reference/random.txt
 ```
 
-`NoiseReference.java` prints `noise.txt` the same way, and `MathReference.java` prints `math-log.txt`; they need the server's bootstrap, which the program starts itself.
+`DensityReference.java` prints `climate.txt`, the router's climate functions at fixed points. `NoiseReference.java` prints `noise.txt` the same way, and `MathReference.java` prints `math-log.txt`; they need the server's bootstrap, which the program starts itself.
 
 Known gap: gaussians use fdlibm `log`, while vanilla calls `Math.log` (an Intel libm routine on x86-64), so a gaussian can differ in its last bit. No terrain step draws one.
