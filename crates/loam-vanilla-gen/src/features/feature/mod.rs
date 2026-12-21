@@ -4,11 +4,13 @@ mod blob;
 mod column;
 mod disk;
 mod lake;
+mod multiface;
 mod ore;
 mod patch;
 mod select;
 mod simple;
 mod spring;
+mod vines;
 
 use serde_json::Value;
 
@@ -51,6 +53,10 @@ pub enum Feature {
     Lake(Box<lake::Lake>),
     /// `vegetation_patch`, `waterlogged_vegetation_patch`.
     Patch(Box<patch::Patch>),
+    /// `multiface_growth`.
+    Multiface(Box<multiface::Multiface>),
+    /// `vines`.
+    Vines,
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -79,6 +85,8 @@ impl Feature {
             "vegetation_patch" | "waterlogged_vegetation_patch" => {
                 Self::Patch(Box::new(patch::Patch::parse(lib, ty, v)?))
             }
+            "multiface_growth" => Self::Multiface(Box::new(multiface::Multiface::parse(lib, v)?)),
+            "vines" => Self::Vines,
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -100,6 +108,8 @@ impl Feature {
             Self::Spring(f) => f.place(ctx, origin),
             Self::Lake(f) => f.place(ctx, origin),
             Self::Patch(f) => f.place(ctx, origin),
+            Self::Multiface(f) => f.place(ctx, origin),
+            Self::Vines => vines::place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }
