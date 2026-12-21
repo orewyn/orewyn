@@ -16,7 +16,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 
 ## 0.1.x Worlds
 
-- 0.1.0: Foundation for vanilla overworld generation and loading, with initial lighting.
+- 0.1.0: Foundation for vanilla overworld generation and loading, with initial lighting. Built as five parallel tracks: loading and client, terrain, Anvil, lighting, features ([prompt](../milestones/0.1.0.md)).
 - 0.1.1: Nether.
 - 0.1.2: The End.
 - 0.1.3: Temporary worlds and templates (Anvil).
