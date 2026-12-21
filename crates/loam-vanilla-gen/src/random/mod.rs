@@ -10,6 +10,8 @@ mod xoroshiro;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod worldgen_tests;
 
 pub use java_random::JavaRandom;
 pub use legacy::{LegacyPositionalFactory, LegacyRandom};
