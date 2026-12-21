@@ -39,7 +39,7 @@ impl Large {
         Ok(Self {
             base: parse_state(&lib.shared.registry, &v["base_block"])?,
             replaceable: BlockSet::parse(&v["replaceable_blocks"])?,
-            search_range: int("floor_to_ceiling_search_range")?,
+            search_range: v["floor_to_ceiling_search_range"].as_i64().unwrap_or(30) as i32,
             radius: IntProvider::parse(&v["column_radius"])?,
             height_scale: provider("height_scale")?,
             ratio: float("max_column_radius_to_cave_height_ratio")?,
