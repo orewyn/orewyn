@@ -19,6 +19,7 @@ cargo xtask reference-chunks --accept-eula
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--quick` | A small chunk set, to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
+| `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk to load and fail if the log has a warning or error |
 | `--version <id>` | The release (default: the one `schema/java/version.toml` targets) |
 
 ## What you get
@@ -35,3 +36,11 @@ Only generated data is compared (status, sections, heightmaps, block entities, t
 ## How it works
 
 For each seed the recorder first starts the server once to read the world spawn from `level.dat` (`Data.spawn.pos`), because the chunk set is planned around it. It then starts a fresh world, forces one batch of up to 16 by 16 chunks to load with `forceload add`, saves, and reads the region files with `loam-anvil` until every chunk of the batch has status `full`, then the next batch. The second run does the same with the batches in reverse order.
+
+## Check that vanilla opens a Loam world
+
+```
+cargo xtask reference-chunks --accept-eula --verify worlds/world
+```
+
+The task copies the world (vanilla never changes yours), starts the vanilla server on the copy, loads every chunk that the overworld region files store, and prints the warnings and errors that the server logged. It ignores the offline-mode notice and "Can't keep up". It passes when nothing else is logged. Stop the Loam instance first or the copy carries nothing of its `session.lock`.
