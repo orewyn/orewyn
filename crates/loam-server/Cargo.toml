@@ -16,7 +16,7 @@ name = "loam-server"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = "1.0.100"
+anyhow = "1.0.105"
 getrandom = "0.4.4"
 loam-auth = { path = "../loam-auth" }
 loam-config = { path = "../loam-config" }
