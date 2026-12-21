@@ -33,7 +33,7 @@ impl Regions {
     /// Fails if the region file or the chunk is invalid.
     pub fn read_nbt(&mut self, cx: i32, cz: i32) -> Result<Option<NbtCompound>, AnvilError> {
         let (key, x, z) = split(cx, cz);
-        match self.file(key)? {
+        match self.file(key, false)? {
             Some(file) => file.read_nbt(x, z),
             None => Ok(None),
         }
@@ -57,7 +57,7 @@ impl Regions {
         if create && !self.dir.exists() {
             std::fs::create_dir_all(&self.dir).map_err(|e| AnvilError::io(&self.dir, e))?;
         }
-        match self.file(key)? {
+        match self.file(key, true)? {
             Some(file) => file.write_chunk(x, z, nbt, compression, timestamp),
             None => Err(AnvilError::Invalid(format!(
                 "no region file for chunk ({cx}, {cz}) and the dimension is read-only"
@@ -83,7 +83,7 @@ impl Regions {
         keys.sort_unstable();
         let mut out = Vec::new();
         for key in keys {
-            if let Some(file) = self.file(key)? {
+            if let Some(file) = self.file(key, false)? {
                 for (x, z) in file.chunks() {
                     out.push((key.0 * REGION_CHUNKS + x, key.1 * REGION_CHUNKS + z));
                 }
@@ -92,10 +92,15 @@ impl Regions {
         Ok(out)
     }
 
-    fn file(&mut self, key: (i32, i32)) -> Result<Option<&mut RegionFile>, AnvilError> {
+    /// The region file, opened on first use; `for_write` creates a missing one in a writable dimension.
+    fn file(
+        &mut self,
+        key: (i32, i32),
+        for_write: bool,
+    ) -> Result<Option<&mut RegionFile>, AnvilError> {
         if !self.files.contains_key(&key) {
             let path = self.dir.join(format!("r.{}.{}.mca", key.0, key.1));
-            let file = if self.create {
+            let file = if self.create && for_write {
                 RegionFile::open_or_create(&path)?
             } else if path.exists() {
                 RegionFile::open(&path)?

@@ -106,3 +106,16 @@ fn a_world_that_has_a_seed_is_not_rewritten() {
     let info = WorldFolder::new(dir.path()).read_level_info().unwrap();
     assert_eq!((info.seed, info.spawn), (Some(99), Some((1, 2, 3))));
 }
+
+#[test]
+fn a_new_world_with_no_region_files_has_no_chunks() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("fresh");
+    let path = path.to_str().unwrap();
+    let storage = AnvilStorage::new(codec(VERSION));
+    storage.open("loam:world", path).unwrap();
+    let loaded = storage
+        .load("loam:world", &[ChunkPos { x: -1, z: -1 }, ChunkPos { x: 3, z: -4 }])
+        .unwrap();
+    assert!(loaded.iter().all(Option::is_none));
+}

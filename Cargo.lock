@@ -1713,6 +1713,7 @@ dependencies = [
  "loam-world",
  "serde_json",
  "stats_alloc",
+ "tempfile",
  "thiserror",
  "tokio",
  "tokio-util",
