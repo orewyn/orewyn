@@ -41,7 +41,7 @@ A template is a named, read-only world, declared by the admin in config and open
 
 - A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0127](../adr/0127-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
-- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0133](../adr/0133-saving-a-copy-as-a-template.md)).
+- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0134](../adr/0134-saving-a-copy-as-a-template.md)).
 - Blocks change only through `host:blocks/write`, applied at the end of the tick, with no updates until 0.2.1 ([ADR 0128](../adr/0128-the-minimal-block-write-path.md)).
 - The edge encodes each shared chunk once for all its viewers ([ADR 0129](../adr/0129-the-shared-chunk-packet-cache.md)).
 
