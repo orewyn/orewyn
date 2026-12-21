@@ -9,13 +9,17 @@ The chunk model is the crate `loam-world` ([ADR 0112](../adr/0105-the-chunk-mode
 - A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, and an opaque part that Loam writes back unchanged.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
+## Dimension types (0.1.1, [ADR 0126](../adr/0126-dimension-types-in-the-world-config.md))
+
+A world's `type` names a vanilla dimension type: `minecraft:overworld` or `minecraft:the_nether`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`loam_world::Dimension`), so light, storage and the edge need no other lookup: a chunk without sky light is sent with empty sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0127](../adr/0127-worlds-share-a-vanilla-save-folder.md)).
+
 ## Engine contracts for worlds (0.1.0)
 
 Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-world-engine-contracts.md)):
 
 | Contract | What it does | First-party provider |
 |---|---|---|
-| `loam:world-gen/api` | `statuses`, `generate`, `spawn` | `vanilla:overworld`, `example:flat` |
+| `loam:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
 | `loam:world-storage/api` | `open`, `load`, `save`, `close` | `vanilla:anvil` |
 | `loam:lighting/api` | `light` | `vanilla:lighting` |
 

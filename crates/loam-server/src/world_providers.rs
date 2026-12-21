@@ -2,17 +2,18 @@
 //! step that gives each world its providers, seed and settings from the config.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Context as _, bail};
+use crate::seed::world_seed;
+use crate::vanilla::{read_blocks, read_dimension_type};
+use anyhow::Context as _;
 use loam_config::Config;
 use loam_edge::RegistrySync;
 use loam_host::WasmGenerator;
 use loam_kernel::{ChunkWorld, Providers, Settings};
-use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
-use loam_world::{BiomeRegistry, BlockRegistry, Dimension, Formats, Strategy, seed_from_text};
+use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage, check_dimension};
+use loam_world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
 
 /// Providers of the world engine contracts, by plugin ID. The server links the first-party ones;
 /// a test adds its own.
@@ -67,22 +68,6 @@ fn pick<T: ?Sized>(
     map.get(id).cloned().with_context(|| {
         format!("world `{world}` has `{key} = \"{id}\"`, but no plugin with that ID provides it")
     })
-}
-
-fn random_seed() -> i64 {
-    let t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    i64::try_from(t & u128::from(u64::MAX >> 1)).unwrap_or(0)
-}
-
-fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
-    let path = data_dir
-        .join(loam_edge::VERSION_NAME)
-        .join("reports/blocks.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
 }
 
 /// The generator that a world names: one linked into the server, or else a plugin, which the host
@@ -150,7 +135,11 @@ pub(crate) fn chunked(
         formats,
         tick,
     };
-    for w in config.worlds.worlds.iter().filter(|w| loads(w)) {
+    // Overworlds open first, so that a save that they share with another dimension gets its
+    // seed and spawn point from them.
+    let mut order: Vec<_> = config.worlds.worlds.iter().filter(|w| loads(w)).collect();
+    order.sort_by_key(|w| w.dimension != DimensionType::OVERWORLD);
+    for w in order {
         let (world, spawn) = one_world(&shared, p, w, &mut out.generators)?;
         if let Some(spawn) = spawn {
             out.spawns.insert(w.id.clone(), spawn);
@@ -193,24 +182,27 @@ fn one_world(
             .map(|id| pick(&p.lightings, &w.id, "lighting", id))
             .transpose()?,
     };
+    let dimension = read_dimension_type(&config.data_dir, &w.dimension)?;
     let meta = match &providers.storage {
         Some(s) => s
-            .open(&w.id, &w.path)
+            .open(&w.id, &w.path, &dimension)
             .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?,
         None => loam_world::codec::WorldMeta::default(),
     };
-    let configured = seed_from_text(&w.seed);
-    if let (Some(kept), Some(set)) = (meta.seed, configured)
-        && kept != set
-    {
-        tracing::warn!(world = %w.id, "the config seed {set} differs from the seed {kept} that storage keeps; the stored seed wins");
-    }
-    let seed = meta.seed.or(configured).unwrap_or_else(random_seed);
+    let seed = world_seed(&w.id, &w.seed, meta.seed);
     let mut spawn: Spawn = None;
     let ctx = WorldCtx {
         world: w.id.clone(),
         seed,
     };
+    // A plugin generator is checked by the host, once the plugins have loaded.
+    if let (Some(id), Some(g)) = (&w.generator, &providers.generator) {
+        match wasm.get(id) {
+            Some(plugin) => plugin.serves(&ctx, &dimension.id),
+            None => check_dimension(g.as_ref(), id, &ctx, &dimension.id)
+                .map_err(|e| anyhow::anyhow!(e))?,
+        }
+    }
     let mut found_spawn = None;
     if !w.spawn_set {
         let found = meta
@@ -223,11 +215,11 @@ fn one_world(
         s.world_ready(&w.id, seed, found_spawn)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
-    let Some(air) = blocks.state_id("minecraft:air", &[]) else {
-        bail!("the block report has no `minecraft:air`");
-    };
+    let air = blocks
+        .state_id("minecraft:air", &[])
+        .context("the block report has no `minecraft:air`")?;
     let settings = Settings {
-        dimension: Dimension::OVERWORLD,
+        dimension: dimension.extent,
         formats,
         air,
         blocks: Some(Arc::clone(blocks)),
