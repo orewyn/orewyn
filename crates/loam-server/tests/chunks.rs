@@ -68,21 +68,21 @@ async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
             .unwrap()
     );
     client.move_to(160.5, 64.0, 0.5).await.unwrap();
-    let deadline = std::time::Instant::now() + Duration::from_secs(20);
-    while client.view_center() != Some((10, 0)) || client.block_at(162, 0, 3).is_none() {
-        assert!(
-            std::time::Instant::now() < deadline,
-            "{:?}",
-            client.chunk_positions()
-        );
+    // The view settles on exactly the 5 by 5 chunks around the new centre: the new ones
+    // arrived and the old ones were forgotten. Wait for that state, not for a time.
+    let want: Vec<(i32, i32)> = (-2..=2)
+        .flat_map(|dz| (8..=12).map(move |x| (x, dz)))
+        .collect();
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    loop {
+        let mut at = client.chunk_positions();
+        at.sort_by_key(|&(x, z)| (z, x));
+        if client.view_center() == Some((10, 0)) && at == want {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "{at:?}");
         client.seen_for(Duration::from_millis(100)).await.unwrap();
     }
-    let at = client.chunk_positions();
-    assert!(at.contains(&(12, 2)) && at.contains(&(8, -2)), "{at:?}");
-    assert!(
-        !at.contains(&(0, 0)),
-        "the old chunks are forgotten: {at:?}"
-    );
     instance.shutdown().await;
 }
 
