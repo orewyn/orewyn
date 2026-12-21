@@ -80,6 +80,18 @@ public class SurfaceReference {
                 }
             }
         }
+        Method adjusted = net.minecraft.world.level.biome.Biome.class.getDeclaredMethod("getHeightAdjustedTemperature", BlockPos.class, int.class);
+        adjusted.setAccessible(true);
+        for (String name : new String[]{"plains", "frozen_ocean", "deep_frozen_ocean", "snowy_plains", "ice_spikes", "jagged_peaks", "frozen_peaks", "desert", "taiga", "snowy_taiga"}) {
+            var biome = biomes.getOrThrow(ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace(name))).value();
+            for (int i = 0; i < 60; i++) {
+                int x = i * 97 - 2500 + (i * i) % 41, z = 3000 - i * 83 + (i * 5) % 19, y = 40 + (i * 13) % 200;
+                BlockPos pos = new BlockPos(x, y, z);
+                out.append("temp ").append(name).append(' ').append(x).append(' ').append(y).append(' ').append(z).append(' ')
+                    .append(Float.floatToRawIntBits((float) (Float) adjusted.invoke(biome, pos, 63))).append(' ')
+                    .append(biome.coldEnoughToSnow(pos, 63)).append('\n');
+            }
+        }
         System.out.print(out);
     }
 }

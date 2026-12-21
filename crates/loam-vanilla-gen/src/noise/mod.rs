@@ -6,6 +6,7 @@ mod blended;
 mod gradient;
 mod normal;
 mod perlin;
+mod simplex;
 mod smeared;
 mod stack;
 mod volume_pass;
@@ -17,6 +18,7 @@ pub use blended::{FbmSet, create_fbm, create_fbm_set};
 pub use gradient::GradientNoise;
 pub use normal::{NormalNoise, Normalization};
 pub use perlin::PerlinNoise;
+pub use simplex::SimplexNoise;
 pub use smeared::SmearedPerlinNoise;
 pub use stack::{NoiseStack, NoiseStackBuilder};
 

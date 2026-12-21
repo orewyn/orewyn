@@ -54,6 +54,9 @@ fn surface_system_and_extensions_match_the_server() {
     let mut counts = [0; 3];
     for line in REFERENCE.lines() {
         let f: Vec<&str> = line.split(' ').collect();
+        if f[0] == "temp" {
+            continue;
+        }
         let state = if f[0] == "42" { &s42 } else { &s7 };
         let (system, ext) = (
             MaterialSystem::new(state, 63).unwrap(),

@@ -107,3 +107,36 @@ fn climate_at_quart_positions_matches_vanilla() {
     }
     assert_eq!(checked, 2 * 400 * 6);
 }
+
+#[test]
+fn biome_temperature_matches_vanilla() {
+    use super::BiomeTemperature;
+    let dir = vanilla_dir();
+    if !dir.exists() {
+        eprintln!("data/vanilla/26.4.1 is missing: run `cargo xtask extract-data`");
+        return;
+    }
+    let data = WorldgenData::new(&dir);
+    let mut rows = 0;
+    for line in include_str!("../../reference/surface.txt")
+        .lines()
+        .filter(|l| l.starts_with("temp "))
+    {
+        let f: Vec<&str> = line.split(' ').collect();
+        let temperature = BiomeTemperature::load(&data, f[1]).unwrap();
+        let (x, y, z): (i32, i32, i32) = (
+            f[2].parse().unwrap(),
+            f[3].parse().unwrap(),
+            f[4].parse().unwrap(),
+        );
+        let bits: i32 = f[5].parse().unwrap();
+        assert_eq!(temperature.at(x, y, z, 63).to_bits() as i32, bits, "{line}");
+        assert_eq!(
+            temperature.cold_enough_to_snow(x, y, z, 63).to_string(),
+            f[6],
+            "{line}"
+        );
+        rows += 1;
+    }
+    assert_eq!(rows, 600);
+}
