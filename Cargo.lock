@@ -1578,6 +1578,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-light"
+version = "0.0.1"
+dependencies = [
+ "loam-world",
+ "serde_json",
+]
+
+[[package]]
 name = "loam-model"
 version = "0.0.1"
 dependencies = [
