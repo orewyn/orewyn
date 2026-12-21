@@ -9,7 +9,9 @@ mod block_entities;
 pub mod fixer;
 mod fixers;
 mod nbt;
+mod nbt_values;
 mod run;
+mod walk;
 
 use loam_protocol::{Decode, Nbt, NbtCompound, encode_to_vec};
 use loam_world::provider::{UPGRADE_CHUNK, UPGRADE_LEVEL, WorldUpgrader};

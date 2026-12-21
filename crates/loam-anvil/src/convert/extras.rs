@@ -103,9 +103,10 @@ pub fn write_block_entities(
         .map_err(|e| bad(what, e.to_string()))
 }
 
-/// The keys the model does not hold, as network NBT; empty for none.
-pub fn read_opaque(chunk: &NbtCompound) -> Vec<u8> {
-    let rest = filtered(chunk, |k| !MODELLED.contains(&k));
+/// The keys the model does not hold, as network NBT; empty for none. `done` is one
+/// more key to leave out, for work that reading the chunk has finished.
+pub fn read_opaque(chunk: &NbtCompound, done: Option<&str>) -> Vec<u8> {
+    let rest = filtered(chunk, |k| !MODELLED.contains(&k) && done != Some(k));
     if rest.iter().next().is_none() {
         Vec::new()
     } else {

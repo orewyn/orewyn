@@ -3,7 +3,7 @@
 use loam_protocol::{Nbt, NbtCompound, NbtList};
 use loam_world::{Chunk, ChunkLight, ChunkSection, SectionLight};
 
-use super::{ChunkCodec, bad, container, light};
+use super::{ChunkCodec, bad, container, light, noise_biomes};
 use crate::error::AnvilError;
 
 pub fn read(
@@ -54,12 +54,15 @@ pub fn read(
             let name = format!("{what}, chunk section {y}");
             let blocks = c.get("block_states").and_then(Nbt::as_compound);
             let biomes = c.get("biomes").and_then(Nbt::as_compound);
-            if let (Some(b), Some(m)) = (blocks, biomes) {
-                target.blocks = container::read(b, formats.blocks, reg, &name)?;
-                target.biomes = container::read(m, formats.biomes, reg, &name)?;
-            } else {
-                return Err(bad(&name, "block_states or biomes is missing"));
-            }
+            let coarse = c.get("noise_biomes").and_then(Nbt::as_compound);
+            let biomes = match (biomes, coarse) {
+                (Some(m), _) => container::read(m, formats.biomes, reg, &name)?,
+                (None, Some(m)) => noise_biomes::read(m, formats.biomes, reg, &name)?,
+                (None, None) => return Err(bad(&name, "biomes is missing")),
+            };
+            let blocks = blocks.ok_or_else(|| bad(&name, "block_states is missing"))?;
+            target.blocks = container::read(blocks, formats.blocks, reg, &name)?;
+            target.biomes = biomes;
         }
     }
     if is_lit {

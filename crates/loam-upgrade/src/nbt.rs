@@ -39,7 +39,6 @@ pub(crate) fn each(
     Ok(())
 }
 
-#[expect(dead_code, reason = "the rename steps use it; drop this then")]
 /// Replaces the string at `key` with its new name in `table`, if it has one.
 pub(crate) fn rename_value(c: &mut NbtCompound, key: &str, table: &[(&str, &str)]) {
     let new = c
