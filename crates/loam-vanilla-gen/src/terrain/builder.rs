@@ -20,7 +20,7 @@ fn uncarvable(block: &Block) -> bool {
 }
 
 /// Fills the column at `(block_x, block_z)` from `column`, as vanilla's `fillColumn` does.
-#[allow(clippy::too_many_arguments)] // vanilla's own signature
+#[allow(clippy::too_many_arguments, reason = "vanilla's own signature")]
 pub fn fill_column(
     chunk: &mut ChunkBuffer,
     column: &NoiseColumn,

@@ -6,11 +6,6 @@
 //! functions where Java uses `StrictMath`.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
-// Java narrows and widens numbers silently, and vanilla's output depends on
-// exactly that, so these casts are the behaviour we copy, not accidents.
-// Ported routines keep the names and constants of their Java or C source so
-// that a reader can compare them line by line. Java compares floats exactly,
-// and so do these ports.
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
@@ -19,7 +14,10 @@
     clippy::cast_precision_loss,
     clippy::many_single_char_names,
     clippy::excessive_precision,
-    clippy::float_cmp
+    clippy::float_cmp,
+    reason = "Java narrows and widens numbers silently and compares floats exactly, and vanilla's \
+              output depends on that, so these casts are the behaviour we copy. Ported routines \
+              keep the names and constants of their Java or C source for a line by line comparison"
 )]
 
 pub mod biome;
