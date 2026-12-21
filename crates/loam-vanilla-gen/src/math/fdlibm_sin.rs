@@ -153,3 +153,19 @@ pub fn sin(x: f64) -> f64 {
         _ => -k_cos(y0, y1),
     }
 }
+
+/// `StrictMath.cos(x)` for `|x|` up to 12.
+#[must_use]
+pub fn cos(x: f64) -> f64 {
+    let ix = high(x) & 0x7FFF_FFFF;
+    if ix <= 0x3FE9_21FB {
+        return k_cos(x, 0.0);
+    }
+    let (n, y0, y1) = rem_pio2(x);
+    match n & 3 {
+        0 => k_cos(y0, y1),
+        1 => -k_sin(y0, y1, 1),
+        2 => -k_cos(y0, y1),
+        _ => k_sin(y0, y1, 1),
+    }
+}
