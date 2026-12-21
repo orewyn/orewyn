@@ -60,7 +60,7 @@ pub const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 13] = [
+const FORBIDDEN: [(&str, &[&str]); 14] = [
     ("loam-sdk", &HOST_CRATES),
     ("loam-sdk-macros", &HOST_CRATES),
     ("cargo-loam", &["loam-protocol", "wasmtime"]),
