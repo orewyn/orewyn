@@ -35,7 +35,25 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 `#[loam::react]` handles an event after the decisions are made, without deciding. `#[loam::on_world]` handles `loam:world/player-entered` and `player-left`. `#[loam::tick]` runs a system each tick; `#[loam::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
 
-## What a client does
+## Client events
+
+What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
+
+```rust
+use loam::prelude::*;
+
+fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
+    match ev.position {
+        Some([_, y, _]) if y > 320.0 => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = check;
+```
+
+The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."loam:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
+
+### Hands, slot and payloads
 
 A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client does. Each event has `player` and `seq`, which orders the events of a client across types; events of one type arrive in one batch, so compare `seq` when the order between types matters.
 
