@@ -131,7 +131,7 @@ fn incoming(
 
 /// Tells the kernel where the client says it is. `ponytail:` the position is
 /// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
-/// A plugin can cancel a move ([ADR 0126](../../../../docs/adr/0126-client-events.md)).
+/// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
 fn moved(
     ctx: &EdgeContext,
     profile: &Profile,
