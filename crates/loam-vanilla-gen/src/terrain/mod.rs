@@ -8,6 +8,9 @@ mod bound;
 mod buffer;
 mod builder;
 pub(crate) mod column;
+mod fill_chunk;
+#[cfg(test)]
+mod fill_tests;
 pub mod material;
 mod noise_chunk;
 pub mod surface;
@@ -17,4 +20,5 @@ pub use bound::Bound;
 pub use buffer::ChunkBuffer;
 pub use builder::fill_column;
 pub use column::{Cell, NoiseColumn};
+pub use fill_chunk::fill_chunk;
 pub use noise_chunk::NoiseChunk;

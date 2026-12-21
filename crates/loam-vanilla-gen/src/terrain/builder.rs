@@ -7,7 +7,7 @@ use super::{Block, Cell, NoiseColumn};
 use crate::carver::CarvingMask;
 
 /// Whether a block holds a fluid (vanilla's `!getFluidState().isEmpty()`).
-fn has_fluid(block: &Block) -> bool {
+pub(super) fn has_fluid(block: &Block) -> bool {
     block.is("minecraft:water")
         || block.is("minecraft:lava")
         || block.as_str().contains("waterlogged=true")

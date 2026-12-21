@@ -11,6 +11,7 @@ mod context;
 mod env;
 mod load;
 mod ore_vein;
+mod ore_vein_json;
 mod rules;
 
 pub use context::{LazyXz, LazyY, MaterialContext};
