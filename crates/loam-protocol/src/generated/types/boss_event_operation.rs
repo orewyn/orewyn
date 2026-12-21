@@ -137,6 +137,17 @@ impl Decode for BossEventOperation {
     }
 }
 
+impl BossEventOperation {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "remove" => Some(Self::Remove),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl BossEventOperation {
     /// A proptest strategy for any value.

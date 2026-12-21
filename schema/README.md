@@ -76,7 +76,7 @@ Shared types live in `types.toml` and in the files of `types/`, which are read i
 
 - `[[enum]]`: named values with a `repr` (such as `varint`).
 - `[[struct]]`: fields in order.
-- `[[union]]`: a `tag` type, then the fields of the variant with that tag `id`. An optional `fallback` variant takes any other tag and keeps it in `tag_field`.
+- `[[union]]`: a `tag` type, then the fields of the variant with that tag `id`. An optional `fallback` variant takes any other tag and keeps it in `tag_field`. The generated enum has `from_name`, which gives the variant with no fields that has a schema name, so the edge can map a vanilla name, such as a particle's, to a value.
 - `[[registry_id]]`: a VarInt ID into one registry, as its own Rust type.
 
 ## Sources

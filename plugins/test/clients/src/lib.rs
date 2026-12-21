@@ -6,7 +6,7 @@ use loam::prelude::*;
 
 mod board;
 
-use board::Board;
+use board::{Board, Particles};
 
 fn joined(event: &WorldEvent) -> bool {
     event.other_world.is_empty()
@@ -204,4 +204,4 @@ impl Bossbar {
     }
 }
 
-loam::export!(Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board);
+loam::export!(Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles);

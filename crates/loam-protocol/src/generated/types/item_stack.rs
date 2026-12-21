@@ -71,6 +71,17 @@ impl Decode for ItemStack {
     }
 }
 
+impl ItemStack {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "empty" => Some(Self::Empty),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl ItemStack {
     /// A proptest strategy for any value.

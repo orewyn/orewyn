@@ -27,6 +27,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("clear-sidebar", true),
         ("team", true),
         ("remove-team", true),
+        ("particle", true),
     ],
 };
 
@@ -116,6 +117,18 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn remove_team(&self, player: Handle, team: String) -> Result<(), ContractError>;
+    /// `particle`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn particle(
+        &self,
+        player: Handle,
+        particle: String,
+        at: String,
+        count: u32,
+    ) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -212,6 +225,18 @@ impl DisplayWrite for Guard {
         }
         self.inner.remove_team(player, team)
     }
+    fn particle(
+        &self,
+        player: Handle,
+        particle: String,
+        at: String,
+        count: u32,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.particle(player, particle, at, count)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -306,6 +331,17 @@ impl DynContract for Adapter {
                 let team = a.string()?;
                 a.done()?;
                 self.0.remove_team(player, team).map(Value::from)
+            }
+            "particle" => {
+                let mut a = Args::new("particle", args);
+                let player = a.handle()?;
+                let particle = a.string()?;
+                let at = a.string()?;
+                let count = a.u32()?;
+                a.done()?;
+                self.0
+                    .particle(player, particle, at, count)
+                    .map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -414,6 +450,23 @@ impl DisplayWrite for Proxy {
             self.0
                 .call("remove-team", vec![Value::from(player), Value::from(team)])?,
         )
+    }
+    fn particle(
+        &self,
+        player: Handle,
+        particle: String,
+        at: String,
+        count: u32,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "particle",
+            vec![
+                Value::from(player),
+                Value::from(particle),
+                Value::from(at),
+                Value::from(count),
+            ],
+        )?)
     }
 }
 

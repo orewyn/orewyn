@@ -1,6 +1,6 @@
 //! Showing a player things that are not chat (`host:display/write`):
-//! styled system messages, the action bar, titles, boss bars, and in
-//! [`board`] the sidebar and teams. Each call applies after this tick's calls.
+//! styled system messages, the action bar, titles, boss bars, particles,
+//! and in [`board`] the sidebar and teams. Each call applies after this tick's calls.
 //!
 //! ```
 //! use loam::prelude::*;
@@ -54,6 +54,8 @@ impl BarColor {
 
 #[cfg(loam_worlds)]
 mod calls {
+    use alloc::format;
+
     use super::BarColor;
     use crate::ctx::Ctx;
     use crate::error::Error;
@@ -142,6 +144,25 @@ mod calls {
         /// When the handle is stale.
         pub fn remove_boss_bar(&mut self, player: PlayerHandle, bar: u32) -> Result<(), Error> {
             Ok(write::remove_boss_bar(player.to_wit(), bar)?)
+        }
+
+        /// Shows `count` particles to this player, at most 1000: a vanilla
+        /// particle that takes no options, such as `flame` or `heart`, spread
+        /// around `at` by `spread` blocks on each axis.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, a value is not finite or `count` is too high.
+        pub fn particle(
+            &mut self,
+            player: PlayerHandle,
+            particle: &str,
+            [x, y, z]: [f64; 3],
+            [dx, dy, dz]: [f64; 3],
+            count: u32,
+        ) -> Result<(), Error> {
+            let at = format!("{x} {y} {z} {dx} {dy} {dz}");
+            Ok(write::particle(player.to_wit(), particle, &at, count)?)
         }
 
         /// Takes the title off the screen.

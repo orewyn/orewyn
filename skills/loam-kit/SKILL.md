@@ -78,7 +78,7 @@ assert_eq!(config.plain_text(), "Red alert");
 
 ## What waits for the host
 
-Placing blocks (0.2.1), particles (0.0.11), menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars and teams are on `Ctx` (`loam-extension`). Do not work around them with a plugin of your own; the design lists each one.
+Placing blocks (0.2.1), menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`loam-extension`): draw a particle pattern with `ctx.particle` for each point. Do not work around them with a plugin of your own; the design lists each one.
 
 ## Does not cover
 

@@ -49,4 +49,10 @@ interface write {
 
   /// Removes a team of this plugin from this player's client.
   remove-team: func(player: player-handle, team: string) -> result<_, string>;
+
+  /// Shows particles to this player. `particle` is a vanilla particle that
+  /// takes no options, such as `flame` or `heart` (`minecraft:` may come
+  /// first). `at` is `x y z dx dy dz`: the centre, and the spread on each
+  /// axis in blocks. `count` is at most 1000.
+  particle: func(player: player-handle, particle: string, at: string, count: u32) -> result<_, string>;
 }

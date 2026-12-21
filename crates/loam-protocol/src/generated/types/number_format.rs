@@ -75,6 +75,17 @@ impl Decode for NumberFormat {
     }
 }
 
+impl NumberFormat {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "blank" => Some(Self::Blank),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl NumberFormat {
     /// A proptest strategy for any value.

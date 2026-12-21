@@ -68,6 +68,18 @@ impl Decode for AttributeDisplay {
     }
 }
 
+impl AttributeDisplay {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "default" => Some(Self::Default),
+            "hidden" => Some(Self::Hidden),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl AttributeDisplay {
     /// A proptest strategy for any value.

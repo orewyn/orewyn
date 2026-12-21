@@ -43,6 +43,7 @@ Version 0.1.0; implemented by the host.
 - `clear-sidebar(player: Handle) -> ()`
 - `team(player: Handle, team: String, prefix: Vec<u8>, suffix: Vec<u8>, color: String, members: String) -> ()`
 - `remove-team(player: Handle, team: String) -> ()`
+- `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
 
 ## `host:log/log`
 

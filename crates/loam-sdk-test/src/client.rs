@@ -45,6 +45,10 @@ fn describe(seen: Seen) -> (&'static str, String) {
         Seen::TeamJoined(_, names) => ("team-joined", names.join(",")),
         Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
         Seen::TeamRemoved(_) => ("team-removed", String::new()),
+        Seen::Particles(name, (x, y, z), _, count) => (
+            "particles",
+            format!("{count} {name} at {x:.1},{y:.1},{z:.1}"),
+        ),
         Seen::Title {
             title, subtitle, ..
         } => ("title", format!("{title} / {subtitle}")),

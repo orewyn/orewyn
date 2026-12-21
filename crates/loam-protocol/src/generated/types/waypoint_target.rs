@@ -91,6 +91,17 @@ impl Decode for WaypointTarget {
     }
 }
 
+impl WaypointTarget {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "empty" => Some(Self::Empty),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl WaypointTarget {
     /// A proptest strategy for any value.

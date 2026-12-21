@@ -188,6 +188,18 @@ impl Decode for SlotDisplay {
     }
 }
 
+impl SlotDisplay {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "empty" => Some(Self::Empty),
+            "any_fuel" => Some(Self::AnyFuel),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl SlotDisplay {
     /// A proptest strategy for any value.

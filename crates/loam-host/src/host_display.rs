@@ -1,5 +1,5 @@
 //! The host contract `host:display`: styled messages, the action bar,
-//! titles, boss bars, the sidebar and teams ([ADR 0118](../../../docs/adr/0118-host-display.md)).
+//! titles, boss bars, the sidebar, teams and particles ([ADR 0118](../../../docs/adr/0118-host-display.md)).
 
 use loam_contracts::{ContractError, Handle, Value};
 use loam_kernel::{ClientOp, Sender, Worlds};
@@ -131,6 +131,41 @@ fn team(
     })
 }
 
+/// The most particles one call shows.
+const MAX_PARTICLES: u32 = 1000;
+
+/// `x y z dx dy dz`, all finite.
+fn particle(name: &str, at: &str, count: u32) -> Result<PlayerCommand, ContractError> {
+    let bad = || failed(format!("`{at}` is not `x y z dx dy dz`"));
+    let n: Vec<f64> = at
+        .split_whitespace()
+        .map(str::parse::<f64>)
+        .collect::<Result<_, _>>()
+        .map_err(|_| bad())?;
+    let [x, y, z, dx, dy, dz] = n.as_slice() else {
+        return Err(bad());
+    };
+    if !n.iter().all(|v| v.is_finite()) {
+        return Err(bad());
+    }
+    if count > MAX_PARTICLES {
+        return Err(failed(format!(
+            "at most {MAX_PARTICLES} particles a call, not {count}"
+        )));
+    }
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "a spread is an f32 on the wire"
+    )]
+    let spread = [*dx as f32, *dy as f32, *dz as f32];
+    Ok(PlayerCommand::Particle {
+        name: name.strip_prefix("minecraft:").unwrap_or(name).to_owned(),
+        position: [*x, *y, *z],
+        spread,
+        count,
+    })
+}
+
 /// Answers one call of `host:display/write`; the player handle is the first
 /// argument of every function.
 pub(crate) fn call(
@@ -185,6 +220,9 @@ pub(crate) fn call(
             ],
         ) => team(by, name, [prefix, suffix], color, members)?,
         ("remove-team", [Value::Str(name)]) => PlayerCommand::RemoveTeam(team_name(by, name)?),
+        ("particle", [Value::Str(name), Value::Str(at), Value::U32(count)]) => {
+            particle(name, at, *count)?
+        }
         (f, _) => {
             return Err(ContractError::BadCall(format!(
                 "{f}: the arguments do not match the contract"

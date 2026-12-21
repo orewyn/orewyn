@@ -90,6 +90,8 @@ pub enum Seen {
     TeamLeft(String, Vec<String>),
     /// A team was removed.
     TeamRemoved(String),
+    /// Particles: the particle, such as `Flame`, the centre, the spread and the count.
+    Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
     /// The abilities packet.

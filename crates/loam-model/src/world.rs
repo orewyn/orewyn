@@ -104,6 +104,17 @@ pub enum PlayerCommand {
     },
     /// Removes a team from the client.
     RemoveTeam(String),
+    /// Shows particles.
+    Particle {
+        /// A vanilla particle with no options, without `minecraft:`.
+        name: String,
+        /// The centre.
+        position: [f64; 3],
+        /// The spread on each axis, in blocks.
+        spread: [f32; 3],
+        /// How many.
+        count: u32,
+    },
 }
 
 /// The worlds that an instance starts with.

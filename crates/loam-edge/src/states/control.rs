@@ -116,6 +116,12 @@ impl Control {
             | PlayerCommand::ClearTitle
             | PlayerCommand::BossBar { .. }
             | PlayerCommand::RemoveBossBar(_)) => display::show(io, &mut self.bars, &c).await,
+            PlayerCommand::Particle {
+                name,
+                position,
+                spread,
+                count,
+            } => display::particles(io, &name, position, spread, count).await,
             PlayerCommand::Sidebar { title, lines } => self.board.sidebar(io, &title, &lines).await,
             PlayerCommand::ClearSidebar => self.board.clear_sidebar(io).await,
             PlayerCommand::Team {

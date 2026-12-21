@@ -1,5 +1,5 @@
 //! `host:display`: a plugin shows a player a styled message, an action bar,
-//! a title, a boss bar, the sidebar and a team (milestone 0.0.11).
+//! a title, a boss bar, the sidebar, a team and particles (milestone 0.0.11).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -127,6 +127,23 @@ async fn a_plugin_shows_changes_and_removes_a_sidebar_and_a_team() {
                 Seen::TeamJoined(String::new(), vec!["Ann".into()]),
                 Seen::SidebarRemoved,
                 Seen::TeamRemoved(String::new()),
+            ],
+            "at scope {scope:?}"
+        );
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn a_plugin_shows_particles_and_a_count_too_high_is_refused() {
+    for scope in SCOPES {
+        let instance = plugins::start(&only("test:particles", scope), TWO_WORLDS).await;
+        let (mut ann, _) = join(&instance, "Ann").await;
+        assert_eq!(
+            seen(&mut ann, 1000).await,
+            [
+                Seen::Particles("Flame".into(), (1.5, 65.0, 2.5), (0.5, 1.0, 0.5), 20),
+                Seen::Message("refused: at most 1000 particles a call, not 5000".into()),
             ],
             "at scope {scope:?}"
         );
