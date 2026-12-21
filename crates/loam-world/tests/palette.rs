@@ -1,0 +1,140 @@
+//! Property tests: a paletted container gives back what was written, and its palette kind
+//! changes at the same entry counts as vanilla's.
+
+use std::collections::BTreeSet;
+
+use loam_world::palette::{direct_from_words, from_wire};
+use loam_world::{PaletteKind, PalettedContainer, Strategy, WireView};
+use proptest::prelude::*;
+
+const BLOCKS: Strategy = Strategy::Blocks { global_bits: 15 };
+const BIOMES: Strategy = Strategy::Biomes { global_bits: 6 };
+
+fn writes(max_value: u32) -> impl proptest::strategy::Strategy<Value = Vec<(usize, u32)>> {
+    prop::collection::vec((0usize..4096, 0..max_value), 0..600)
+}
+
+proptest! {
+    #[test]
+    fn blocks_give_back_what_was_written(ops in writes(32_000)) {
+        let mut c = PalettedContainer::filled(BLOCKS, 0);
+        let mut model = vec![0u32; 4096];
+        for (i, v) in ops {
+            prop_assert_eq!(c.set(i, v), model[i]);
+            model[i] = v;
+        }
+        for (i, want) in model.iter().enumerate() {
+            prop_assert_eq!(c.get(i), *want);
+        }
+    }
+
+    #[test]
+    fn biomes_give_back_what_was_written(ops in prop::collection::vec((0usize..64, 0u32..64), 0..200)) {
+        let mut c = PalettedContainer::filled(BIOMES, 0);
+        let mut model = vec![0u32; 64];
+        for (i, v) in ops {
+            c.set(i, v);
+            model[i] = v;
+        }
+        for (i, want) in model.iter().enumerate() {
+            prop_assert_eq!(c.get(i), *want);
+        }
+    }
+
+    #[test]
+    fn the_wire_parts_build_the_same_container(ops in writes(300)) {
+        let mut c = PalettedContainer::filled(BLOCKS, 7);
+        for (i, v) in ops {
+            c.set(i, v);
+        }
+        let back = match c.wire() {
+            WireView::Single(v) => from_wire(BLOCKS, 0, vec![v], vec![]),
+            WireView::Indirect { bits, palette, words } => {
+                from_wire(BLOCKS, bits, palette.to_vec(), words.to_vec())
+            }
+            WireView::Direct { words, .. } => direct_from_words(BLOCKS, words.to_vec()),
+        };
+        prop_assert_eq!(back.ok(), Some(c));
+    }
+}
+
+/// The kind that vanilla uses after `n` distinct values were stored.
+fn vanilla_kind(blocks: bool, n: usize) -> PaletteKind {
+    match (blocks, n) {
+        (_, 0 | 1) => PaletteKind::Single,
+        (true, 2..=16) | (false, 2..=8) => PaletteKind::Linear,
+        (true, 17..=256) => PaletteKind::Hash,
+        _ => PaletteKind::Global,
+    }
+}
+
+fn check_kinds(strategy: Strategy, blocks: bool, order: &[u32]) {
+    let size = strategy.size();
+    let mut c = PalettedContainer::filled(strategy, 1_000_000);
+    let mut seen = BTreeSet::from([1_000_000u32]);
+    for (n, v) in order.iter().enumerate() {
+        c.set(n % size, *v);
+        seen.insert(*v);
+        assert_eq!(
+            c.kind(),
+            vanilla_kind(blocks, seen.len()),
+            "after {} values",
+            seen.len()
+        );
+    }
+}
+
+#[test]
+fn block_palette_kind_changes_at_the_vanilla_counts() {
+    let order: Vec<u32> = (0..300).collect();
+    let mut c = PalettedContainer::filled(BLOCKS, 999);
+    let mut seen = BTreeSet::from([999u32]);
+    for (n, v) in order.iter().enumerate() {
+        c.set(n % 4096, *v);
+        seen.insert(*v);
+        assert_eq!(
+            c.kind(),
+            vanilla_kind(true, seen.len()),
+            "after {} values",
+            seen.len()
+        );
+    }
+}
+
+#[test]
+fn biome_palette_kind_changes_at_the_vanilla_counts() {
+    let order: Vec<u32> = (0..40).collect();
+    check_kinds(BIOMES, false, &order);
+}
+
+#[test]
+fn a_repeated_value_does_not_change_the_kind() {
+    let mut c = PalettedContainer::filled(BLOCKS, 5);
+    c.set(3, 5);
+    assert_eq!(c.kind(), PaletteKind::Single);
+    c.set(3, 6);
+    assert_eq!(c.kind(), PaletteKind::Linear);
+    c.set(3, 5);
+    assert_eq!(
+        c.kind(),
+        PaletteKind::Linear,
+        "vanilla never shrinks a palette"
+    );
+}
+
+#[test]
+fn a_block_palette_has_at_least_four_bits() {
+    let mut c = PalettedContainer::filled(BLOCKS, 0);
+    c.set(1, 1);
+    match c.wire() {
+        WireView::Indirect {
+            bits,
+            palette,
+            words,
+        } => {
+            assert_eq!((bits, palette), (4, &[0, 1][..]));
+            assert_eq!(words.len(), 4096 / 16);
+        }
+        other => panic!("{other:?}"),
+    }
+}

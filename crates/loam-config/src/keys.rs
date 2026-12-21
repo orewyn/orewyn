@@ -82,7 +82,23 @@ pub const KEYS: &[Key] = &[
     },
     Key {
         name: "worlds.max",
-        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]` with `spawn = [x, y, z]`. The `minecraft` namespace is reserved.",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, only `minecraft:overworld`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage` and `lighting` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api`; empty means a void world, chunks in memory only, and full sky light), `path` (the storage settings, for example the folder of an Anvil world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise). The `minecraft` namespace is reserved.",
+    },
+    Key {
+        name: "worlds.view-distance",
+        doc: "Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet.",
+    },
+    Key {
+        name: "worlds.save-interval",
+        doc: "Ticks between saves of changed chunks (vanilla: 6000). Chunks also save at shutdown.",
+    },
+    Key {
+        name: "worlds.job-share",
+        doc: "The share of each tick, in percent, that generation and lighting jobs may use on each worker.",
+    },
+    Key {
+        name: "worlds.unload-delay",
+        doc: "Ticks that a chunk with no player near it stays loaded before it saves and unloads.",
     },
     Key {
         name: "plugins.dir",
