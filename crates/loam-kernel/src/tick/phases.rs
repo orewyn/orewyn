@@ -1,6 +1,6 @@
 //! The steps before the pipeline runs: Prepare, on the tick thread.
 //!
-//! 1. Drain the edge queues: joins and leaves, then movements.
+//! 1. Drain the edge queues: joins and leaves, then client actions.
 //! 2. Merge, split and close regions; move entities to their partitions.
 //!
 //! No region ticks before Prepare is over, so no interaction crosses a
@@ -8,11 +8,9 @@
 
 use crate::events::chain::New;
 use crate::events::wire::Body;
-use std::collections::BTreeMap;
 
 use loam_contracts::Handle;
-use loam_model::{Input, PlayerMoved, RegionKey};
-use uuid::Uuid;
+use loam_model::RegionKey;
 
 use crate::partition::Position;
 use crate::players::POSITION;
@@ -24,7 +22,7 @@ impl State {
     /// Prepare: presence, movements, then the region map and the partitions.
     pub(crate) fn prepare(&mut self) {
         self.apply_presence();
-        self.apply_moves();
+        self.apply_actions();
         self.update_regions();
     }
 
@@ -46,30 +44,6 @@ impl State {
         let _ = self.store.set(entity, POSITION, &position.row(world));
         self.parts.positions.insert(entity, position);
         self.parts.touch();
-    }
-
-    /// Applies the movements that the edge queued: the last position of a
-    /// player in a tick wins, and what a packet leaves out stays.
-    fn apply_moves(&mut self) {
-        let mut last: BTreeMap<Uuid, PlayerMoved> = BTreeMap::new();
-        for m in self.events.drain_moves() {
-            let merged = last.get(&m.uuid).map_or(m, |p| PlayerMoved {
-                uuid: m.uuid,
-                position: m.position.or(p.position),
-                rotation: m.rotation.or(p.rotation),
-            });
-            last.insert(m.uuid, merged);
-        }
-        for (uuid, m) in last {
-            let Some(entity) = self.players.get(&uuid).copied() else {
-                continue;
-            };
-            self.note(|| Input::Moved(m));
-            let Some(old) = self.parts.positions.get(&entity).copied() else {
-                continue;
-            };
-            self.set_position(entity, old.moved(&m));
-        }
     }
 
     /// Brings the region maps up to date and logs what changed.
