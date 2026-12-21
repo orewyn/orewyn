@@ -25,6 +25,9 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/loam-guest` | Generated guest bindings for test plugins |
 | `crates/loam-sdk`, `loam-sdk-macros` | The Rust SDK for plugins (preview): `use loam::prelude::*` |
+| `crates/loam-sdk-test` | The plugin test harness (preview): scenarios, scope comparison |
+| `crates/cargo-loam` | `cargo loam new`, `build`, `test` |
+| `templates` | Plugin templates for `cargo loam new`; `templates/tests` holds the broken examples |
 | `crates/loam-witgen` | The contract generator (WIT to contract code and guest bindings) |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
@@ -54,6 +57,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Mutants, coverage (by hand) | `cargo mutants -p loam-protocol`, `cargo llvm-cov nextest --workspace` |
 | Benchmark gate, full suite | `cargo xtask check` runs the gate; `cargo xtask bench [--accept]` runs every scenario ([guide](docs/guides/benchmarks.md)) |
 | Replay a recording | `cargo xtask replay <file> [--config loam.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
+| Templates build and pass their tests | `cargo xtask templates` (part of `cargo xtask check` without `--fast`) |
 | Run the server | `cargo run -p loam-server -- --config loam.toml` |
 
 ## Rules

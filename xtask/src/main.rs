@@ -13,6 +13,7 @@ mod extract_data;
 mod layering;
 mod plugins;
 mod replay;
+mod templates;
 
 use std::path::PathBuf;
 
@@ -56,6 +57,7 @@ fn main() -> Result<()> {
         "capture" => capture::run(rest),
         "bench" => bench::run(rest),
         "replay" => replay::run(rest),
+        "templates" => templates::run(),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }
 }

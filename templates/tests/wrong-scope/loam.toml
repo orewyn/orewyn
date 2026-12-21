@@ -1,0 +1,17 @@
+# The broken example: it declares that it is region-safe, and it is not.
+# It tells each player how many players it can see, every 10 ticks. At instance scope
+# that is everyone; in a region it is the players of that region only.
+
+[[plugin]]
+id = "acme:wrong-scope"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/read", "host:players/message"]
+
+[plugin.queries.players]
+read = ["host:player/profile"]

@@ -27,7 +27,18 @@ pub fn run(args: &[String]) -> Result<()> {
     ensure!(!to.exists(), "{} already exists", to.display());
     let krate = name.replace('_', "-");
     let id = format!("acme:{krate}");
-    copy(&from, to, &krate, &id)?;
+    let checkout = root
+        .parent()
+        .map_or_else(String::new, |p| p.display().to_string());
+    copy(
+        &from,
+        to,
+        &[
+            ("template-name", &krate),
+            ("acme:template", &id),
+            ("../../crates/", &format!("{checkout}/crates/")),
+        ],
+    )?;
     eprintln!(
         "created {}. Next:\n  cd {name}\n  cargo loam build\n  cargo loam test",
         to.display()
@@ -54,7 +65,7 @@ fn templates_root() -> Result<std::path::PathBuf> {
     )
 }
 
-fn copy(from: &Path, to: &Path, krate: &str, id: &str) -> Result<()> {
+fn copy(from: &Path, to: &Path, rules: &[(&str, &str)]) -> Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
@@ -65,11 +76,11 @@ fn copy(from: &Path, to: &Path, krate: &str, id: &str) -> Result<()> {
             continue;
         }
         if path.is_dir() {
-            copy(&path, &target, krate, id)?;
+            copy(&path, &target, rules)?;
         } else if let Ok(text) = fs::read_to_string(&path) {
-            let text = text
-                .replace("template-name", krate)
-                .replace("acme:template", id);
+            let text = rules
+                .iter()
+                .fold(text, |text, (from, to)| text.replace(from, to));
             fs::write(&target, text)?;
         } else {
             fs::copy(&path, &target)?;

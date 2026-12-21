@@ -20,6 +20,7 @@ members = [
     "crates/loam-sdk",
     "crates/loam-sdk-macros",
     "crates/cargo-loam",
+    "crates/loam-sdk-test",
     "xtask",
 ]
 

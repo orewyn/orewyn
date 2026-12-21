@@ -43,6 +43,7 @@ pub fn run(args: &[String]) -> Result<()> {
     if !fast {
         step(&root, "plugins build", &["xtask", "plugins"])?;
         step(&root, "tests", &["test", "--workspace", "--all-features"])?;
+        step(&root, "templates", &["xtask", "templates"])?;
         // The growth-curve gate ([ADR 0058](../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
         step(
             &root,

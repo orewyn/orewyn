@@ -1632,6 +1632,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-sdk-test"
+version = "0.0.1"
+dependencies = [
+ "loam-config",
+ "loam-kernel",
+ "loam-plugin",
+ "loam-server",
+ "loam-testclient",
+ "proptest",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "loam-server"
 version = "0.0.1"
 dependencies = [
