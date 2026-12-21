@@ -27,7 +27,7 @@ A scenario holds **inputs only**: `seed`, `worlds`, `player`, `at(step, player, 
 `.at_every_declared_scope()` runs the scenario at instance scope, then at each scope in the manifest's `[scaling] safe`, with regions forced to merge and split ([ADR 0091](../../adr/0091-how-the-harness-forces-regions-merges-and-splits.md)). If the logs differ, the test fails, names both values and writes two replay files to `target/replays/`. Play one again with:
 
 ```sh
-cargo xtask replay target/replays/<test>-region.loamrpl
+cargo loam test --replay target/replays/<test>-region.loamrpl
 ```
 
 ## Reload

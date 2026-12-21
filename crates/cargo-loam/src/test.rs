@@ -1,11 +1,14 @@
 //! `cargo loam test`: build the packages, then run each plugin crate's own tests.
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use crate::{bindings, package, project, run};
 
 /// Builds, then runs `cargo test` for each crate with the harness pointed at its package.
 pub fn run(args: &[String]) -> Result<()> {
+    if let Some(at) = args.iter().position(|a| a == "--replay") {
+        return replay(args.get(at + 1));
+    }
     let packages = package::run(&[])?;
     let here = std::env::current_dir()?;
     let crates = project::find(&here)?;
@@ -23,13 +26,36 @@ pub fn run(args: &[String]) -> Result<()> {
         for (key, value) in bindings::environment(krate, &manifests)? {
             env.push((key, value));
         }
-        let mut test = vec!["test", "-p", krate.name.as_str()];
-        if let Some(at) = args.iter().position(|a| a == "--replay") {
-            // The harness runs the recording instead of the tests.
-            env.push(("LOAM_REPLAY", args.get(at + 1).cloned().unwrap_or_default()));
-            test.extend(["--test", "replay"]);
-        }
+        let test = vec!["test", "-p", krate.name.as_str()];
         run::cargo(&krate.dir, &test, &env)?;
     }
     Ok(())
+}
+
+/// Plays a recording that a failed test saved, with the config saved next to it
+/// (`<name>.loamrpl` and `<name>.toml`), through `cargo xtask replay` of the checkout.
+fn replay(file: Option<&String>) -> Result<()> {
+    let file = file.context("usage: cargo loam test --replay <file.loamrpl>")?;
+    let here = std::env::current_dir()?;
+    let platform = project::find(&here)?
+        .into_iter()
+        .find_map(|c| c.platform_wit)
+        .context("this crate does not depend on loam-sdk")?;
+    let root = platform.parent().context("the checkout of Loam")?;
+    let config = std::path::Path::new(file).with_extension("toml");
+    run::cargo(
+        root,
+        &[
+            "run",
+            "--quiet",
+            "-p",
+            "xtask",
+            "--",
+            "replay",
+            &std::path::absolute(file)?.display().to_string(),
+            "--config",
+            &std::path::absolute(config)?.display().to_string(),
+        ],
+        &[],
+    )
 }
