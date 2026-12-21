@@ -1,19 +1,26 @@
-//! What `host:display` shows a client: the action bar and titles
+//! What `host:display` shows a client: the action bar, titles and boss bars
 //! ([ADR 0117](../../../../docs/adr/0118-host-display.md)).
 
 use loam_model::PlayerCommand;
+use loam_protocol::generated::play::clientbound::BossEvent;
 use loam_protocol::generated::play::clientbound::{
     ClearTitles, SetActionBarText, SetSubtitleText, SetTitleText, SetTitlesAnimation,
 };
-use loam_protocol::marker;
+use loam_protocol::generated::types::{
+    BossBarColor, BossBarFlags, BossBarOverlay, BossEventOperation,
+};
+use loam_protocol::{Uuid, marker};
+use std::collections::BTreeSet;
 
 use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::world::component;
 
 /// Sends a display command; other commands are not for this module.
+/// `bars` holds the boss bars the client shows.
 pub(crate) async fn show(
     io: &mut Io<marker::Play>,
+    bars: &mut BTreeSet<Uuid>,
     command: &PlayerCommand,
 ) -> Result<(), EdgeError> {
     match command {
@@ -45,6 +52,73 @@ pub(crate) async fn show(
             .await
         }
         PlayerCommand::ClearTitle => io.send(&ClearTitles { reset_times: true }).await,
+        PlayerCommand::BossBar {
+            id,
+            name,
+            progress,
+            color,
+            notches,
+        } => {
+            let name = component(name)?;
+            let (color, overlay) = (bar_color(color), overlay(*notches));
+            let ops = if bars.insert(*id) {
+                vec![BossEventOperation::Add {
+                    name,
+                    progress: *progress,
+                    color,
+                    overlay,
+                    flags: BossBarFlags {
+                        darken_screen: false,
+                        play_music: false,
+                        create_world_fog: false,
+                    },
+                }]
+            } else {
+                vec![
+                    BossEventOperation::UpdateName { name },
+                    BossEventOperation::UpdateProgress {
+                        progress: *progress,
+                    },
+                    BossEventOperation::UpdateStyle { color, overlay },
+                ]
+            };
+            for operation in ops {
+                io.send(&BossEvent { id: *id, operation }).await?;
+            }
+            Ok(())
+        }
+        PlayerCommand::RemoveBossBar(id) => {
+            if !bars.remove(id) {
+                return Ok(());
+            }
+            io.send(&BossEvent {
+                id: *id,
+                operation: BossEventOperation::Remove,
+            })
+            .await
+        }
         _ => Ok(()),
+    }
+}
+
+fn bar_color(name: &str) -> BossBarColor {
+    match name {
+        "pink" => BossBarColor::Pink,
+        "blue" => BossBarColor::Blue,
+        "red" => BossBarColor::Red,
+        "green" => BossBarColor::Green,
+        "yellow" => BossBarColor::Yellow,
+        "purple" => BossBarColor::Purple,
+        _ => BossBarColor::White,
+    }
+}
+
+fn overlay(notches: u8) -> BossBarOverlay {
+    match notches {
+        6 => BossBarOverlay::Notched6,
+        10 => BossBarOverlay::Notched10,
+        12 => BossBarOverlay::Notched12,
+        20 => BossBarOverlay::Notched20,
+        _ => BossBarOverlay::Progress,
     }
 }

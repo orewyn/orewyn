@@ -132,7 +132,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
 | `host:bus/send` | `host:bus/send` | `send` bytes to the copy of the same plugin in another world, or `send-region` to the copy in another region of the same world |
 | `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels, client settings) and `latency` (keep-alive round trip) of a player; decide may call them |
-| `host:display/write` | `host:display/write` | `message` (styled), `action-bar`, `title` with subtitle and times, `clear-title` |
+| `host:display/write` | `host:display/write` | `message` (styled), `action-bar`, `title` with subtitle and times, `clear-title`, `boss-bar` (show or change a numbered bar of the plugin), `remove-boss-bar` |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
 | `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities` |
 

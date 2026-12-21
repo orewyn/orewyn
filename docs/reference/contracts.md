@@ -37,6 +37,8 @@ Version 0.1.0; implemented by the host.
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
 - `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
 - `clear-title(player: Handle) -> ()`
+- `boss-bar(player: Handle, bar: u32, name: Vec<u8>, progress: u32, color: String, notches: u8) -> ()`
+- `remove-boss-bar(player: Handle, bar: u32) -> ()`
 
 ## `host:log/log`
 

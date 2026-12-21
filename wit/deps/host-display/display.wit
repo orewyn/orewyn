@@ -23,4 +23,13 @@ interface write {
 
   /// Takes the title off the screen.
   clear-title: func(player: player-handle) -> result<_, string>;
+
+  /// Shows a boss bar, or changes the one with this number. Each plugin
+  /// numbers its own bars. `progress` is in thousandths (0 to 1000);
+  /// `color` is `pink`, `blue`, `red`, `green`, `yellow`, `purple` or
+  /// `white`; `notches` is 0, 6, 10, 12 or 20.
+  boss-bar: func(player: player-handle, bar: u32, name: list<u8>, progress: u32, color: string, notches: u8) -> result<_, string>;
+
+  /// Takes a boss bar of this plugin away.
+  remove-boss-bar: func(player: player-handle, bar: u32) -> result<_, string>;
 }

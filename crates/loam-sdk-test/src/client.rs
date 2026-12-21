@@ -16,6 +16,14 @@ fn describe(seen: Seen) -> (&'static str, String) {
     match seen {
         Seen::Message(t) => ("message", t),
         Seen::ActionBar(t) => ("action-bar", t),
+        Seen::BossBar {
+            name,
+            progress,
+            color,
+        } => ("boss-bar", format!("{name} {progress:.2} {color}")),
+        Seen::BossBarName(n) => ("boss-bar-name", n),
+        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
+        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
         Seen::Title {
             title, subtitle, ..
         } => ("title", format!("{title} / {subtitle}")),

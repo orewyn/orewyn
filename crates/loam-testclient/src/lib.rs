@@ -15,6 +15,7 @@ mod error;
 mod login;
 mod markup;
 mod play;
+mod shown;
 mod status;
 mod stub;
 mod world;

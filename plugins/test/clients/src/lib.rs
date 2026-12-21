@@ -165,4 +165,39 @@ impl Display {
     }
 }
 
-loam::export!(Kicker, Setback, Creative, Info, Settings, Display);
+/// Shows each player who joins a boss bar, changes it 5 ticks later and
+/// takes it away 10 ticks later.
+#[loam::plugin(id = "test:bossbar")]
+#[derive(Default)]
+struct Bossbar {
+    shown: Vec<(PlayerHandle, u64)>,
+}
+
+#[loam::handlers(id = "test:bossbar")]
+impl Bossbar {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        let name = Text::plain("Round 1");
+        if joined(event) && ctx.boss_bar(event.player, 1, &name, 0.5, BarColor::Red, 10).is_ok() {
+            self.shown.push((event.player, ctx.tick()));
+        }
+    }
+
+    #[loam::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        let now = ctx.tick();
+        let shown = core::mem::take(&mut self.shown);
+        for (p, at) in shown {
+            if now == at + 5 {
+                let _ = ctx.boss_bar(p, 1, &Text::plain("Round 2"), 0.25, BarColor::Red, 10);
+            }
+            if now >= at + 10 {
+                let _ = ctx.remove_boss_bar(p, 1);
+            } else {
+                self.shown.push((p, at));
+            }
+        }
+    }
+}
+
+loam::export!(Kicker, Setback, Creative, Info, Settings, Display, Bossbar);

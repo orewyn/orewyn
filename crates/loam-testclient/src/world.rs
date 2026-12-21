@@ -8,6 +8,7 @@ use loam_protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive
 use crate::client::TestClient;
 use crate::error::ClientError;
 use crate::markup::markup;
+use crate::shown::simple;
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -47,6 +48,21 @@ pub enum Seen {
         /// `(yaw, pitch)`.
         rotation: (f32, f32),
     },
+    /// A boss bar appeared: its name as markup, how full, and its colour.
+    BossBar {
+        /// The name.
+        name: String,
+        /// From 0 to 1.
+        progress: f32,
+        /// The colour, such as `Red`.
+        color: String,
+    },
+    /// A boss bar's name changed.
+    BossBarName(String),
+    /// A boss bar's progress changed.
+    BossBarProgress(f32),
+    /// A boss bar went away.
+    BossBarRemoved,
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
     /// The abilities packet.
@@ -178,35 +194,3 @@ impl TestClient {
 
 /// A respawn being read: the world, the position once seen, and the spawn flag.
 type Pending = (String, Option<(f64, f64, f64)>, bool);
-
-/// What one packet shows on its own, if anything.
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "a game mode ID"
-)]
-fn simple(packet: &Clientbound) -> Option<Seen> {
-    Some(match packet {
-        Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
-        Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
-        Clientbound::Disconnect(d) => {
-            Seen::Disconnected(d.reason.plain_text().unwrap_or_default().to_owned())
-        }
-        Clientbound::PlayerPosition(p) => {
-            let pos = &p.change.position;
-            Seen::Teleport {
-                id: p.id.0,
-                position: (pos.x, pos.y, pos.z),
-                rotation: (p.change.y_rot, p.change.x_rot),
-            }
-        }
-        Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
-        Clientbound::PlayerAbilities(a) => Seen::Abilities {
-            may_fly: a.flags.can_fly,
-            flying: a.flags.flying,
-            instabuild: a.flags.instabuild,
-            fly_speed: a.flying_speed,
-        },
-        _ => return None,
-    })
-}

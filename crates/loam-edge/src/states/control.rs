@@ -32,6 +32,8 @@ pub(crate) struct Control {
     mode: GameMode,
     abilities: Abilities,
     chunks: ChunkOut,
+    /// The boss bars the client shows.
+    bars: std::collections::BTreeSet<Uuid>,
 }
 
 impl Control {
@@ -108,7 +110,9 @@ impl Control {
             PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
             c @ (PlayerCommand::ActionBar(_)
             | PlayerCommand::Title { .. }
-            | PlayerCommand::ClearTitle) => display::show(io, &c).await,
+            | PlayerCommand::ClearTitle
+            | PlayerCommand::BossBar { .. }
+            | PlayerCommand::RemoveBossBar(_)) => display::show(io, &mut self.bars, &c).await,
         }
     }
 

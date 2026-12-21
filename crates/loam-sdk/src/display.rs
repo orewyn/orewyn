@@ -1,6 +1,6 @@
 //! Showing a player things that are not chat (`host:display/write`):
-//! styled system messages, the action bar and titles. Each call applies
-//! after this tick's calls.
+//! styled system messages, the action bar, titles and boss bars. Each call
+//! applies after this tick's calls.
 //!
 //! ```
 //! use loam::prelude::*;
@@ -13,8 +13,44 @@
 //! # let _ = welcome;
 //! ```
 
+/// The colour of a boss bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarColor {
+    /// Pink.
+    Pink,
+    /// Blue.
+    Blue,
+    /// Red.
+    Red,
+    /// Green.
+    Green,
+    /// Yellow.
+    Yellow,
+    /// Purple.
+    Purple,
+    /// White.
+    White,
+}
+
+impl BarColor {
+    /// The name the host takes.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Pink => "pink",
+            Self::Blue => "blue",
+            Self::Red => "red",
+            Self::Green => "green",
+            Self::Yellow => "yellow",
+            Self::Purple => "purple",
+            Self::White => "white",
+        }
+    }
+}
+
 #[cfg(loam_worlds)]
 mod calls {
+    use super::BarColor;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
@@ -60,6 +96,48 @@ mod calls {
                 stay,
                 fade_out,
             )?)
+        }
+
+        /// Shows a boss bar, or changes the one with this number; each plugin
+        /// numbers its own bars. `progress` is from 0 to 1; `notches` is 0, 6,
+        /// 10, 12 or 20.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale or `notches` is not one of those.
+        pub fn boss_bar(
+            &mut self,
+            player: PlayerHandle,
+            bar: u32,
+            name: &Text,
+            progress: f32,
+            color: BarColor,
+            notches: u8,
+        ) -> Result<(), Error> {
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "clamped to 0..=1000 first"
+            )]
+            let thousandths = (progress.clamp(0.0, 1.0) * 1000.0) as u32;
+            let (to, wire) = (player.to_wit(), name.to_wire());
+            Ok(write::boss_bar(
+                to,
+                bar,
+                &wire,
+                thousandths,
+                color.name(),
+                notches,
+            )?)
+        }
+
+        /// Takes a boss bar of this plugin away.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn remove_boss_bar(&mut self, player: PlayerHandle, bar: u32) -> Result<(), Error> {
+            Ok(write::remove_boss_bar(player.to_wit(), bar)?)
         }
 
         /// Takes the title off the screen.

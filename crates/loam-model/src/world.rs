@@ -65,6 +65,21 @@ pub enum PlayerCommand {
     },
     /// Takes the title off the screen.
     ClearTitle,
+    /// Shows or changes a boss bar.
+    BossBar {
+        /// The bar's ID on the client; the host derives it from the plugin and its bar number.
+        id: uuid::Uuid,
+        /// The text above the bar.
+        name: Text,
+        /// How full, from 0 to 1.
+        progress: f32,
+        /// `pink`, `blue`, `red`, `green`, `yellow`, `purple` or `white`.
+        color: String,
+        /// 0 for a plain bar, or 6, 10, 12 or 20 notches.
+        notches: u8,
+    },
+    /// Takes a boss bar away.
+    RemoveBossBar(uuid::Uuid),
 }
 
 /// The worlds that an instance starts with.

@@ -20,7 +20,7 @@ Scenario::new()
 
 ## The scenario
 
-A scenario holds **inputs only**: `seed`, `worlds`, `player`, `at(step, player, action)`, `status_at(step)`, `plugin(path)`, `steps`, `reload_at`. What happens is a step: three server ticks. The result is an **observation log**: what each player saw (system messages, action bars, titles, respawns, disconnects, setback teleports, game mode and abilities changes) and what the server list looked like, sorted by step ([ADR 0090](../../adr/0090-the-observation-log.md)). Internal state is not an observation.
+A scenario holds **inputs only**: `seed`, `worlds`, `player`, `at(step, player, action)`, `status_at(step)`, `plugin(path)`, `steps`, `reload_at`. What happens is a step: three server ticks. The result is an **observation log**: what each player saw (system messages, action bars, titles, boss bars, respawns, disconnects, setback teleports, game mode and abilities changes) and what the server list looked like, sorted by step ([ADR 0090](../../adr/0090-the-observation-log.md)). Internal state is not an observation.
 
 ## Scope comparison
 

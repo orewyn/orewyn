@@ -21,6 +21,8 @@ pub const INFO: ContractInfo = ContractInfo {
         ("action-bar", true),
         ("title", true),
         ("clear-title", true),
+        ("boss-bar", true),
+        ("remove-boss-bar", true),
     ],
 };
 
@@ -58,6 +60,26 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn clear_title(&self, player: Handle) -> Result<(), ContractError>;
+    /// `boss-bar`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn boss_bar(
+        &self,
+        player: Handle,
+        bar: u32,
+        name: Vec<u8>,
+        progress: u32,
+        color: String,
+        notches: u8,
+    ) -> Result<(), ContractError>;
+    /// `remove-boss-bar`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn remove_boss_bar(&self, player: Handle, bar: u32) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -100,6 +122,27 @@ impl DisplayWrite for Guard {
         }
         self.inner.clear_title(player)
     }
+    fn boss_bar(
+        &self,
+        player: Handle,
+        bar: u32,
+        name: Vec<u8>,
+        progress: u32,
+        color: String,
+        notches: u8,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner
+            .boss_bar(player, bar, name, progress, color, notches)
+    }
+    fn remove_boss_bar(&self, player: Handle, bar: u32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.remove_boss_bar(player, bar)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -140,6 +183,26 @@ impl DynContract for Adapter {
                 let player = a.handle()?;
                 a.done()?;
                 self.0.clear_title(player).map(Value::from)
+            }
+            "boss-bar" => {
+                let mut a = Args::new("boss-bar", args);
+                let player = a.handle()?;
+                let bar = a.u32()?;
+                let name = a.bytes()?;
+                let progress = a.u32()?;
+                let color = a.string()?;
+                let notches = a.u8()?;
+                a.done()?;
+                self.0
+                    .boss_bar(player, bar, name, progress, color, notches)
+                    .map(Value::from)
+            }
+            "remove-boss-bar" => {
+                let mut a = Args::new("remove-boss-bar", args);
+                let player = a.handle()?;
+                let bar = a.u32()?;
+                a.done()?;
+                self.0.remove_boss_bar(player, bar).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -185,6 +248,33 @@ impl DisplayWrite for Proxy {
     }
     fn clear_title(&self, player: Handle) -> Result<(), ContractError> {
         from_value(self.0.call("clear-title", vec![Value::from(player)])?)
+    }
+    fn boss_bar(
+        &self,
+        player: Handle,
+        bar: u32,
+        name: Vec<u8>,
+        progress: u32,
+        color: String,
+        notches: u8,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "boss-bar",
+            vec![
+                Value::from(player),
+                Value::from(bar),
+                Value::from(name),
+                Value::from(progress),
+                Value::from(color),
+                Value::from(notches),
+            ],
+        )?)
+    }
+    fn remove_boss_bar(&self, player: Handle, bar: u32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "remove-boss-bar",
+            vec![Value::from(player), Value::from(bar)],
+        )?)
     }
 }
 
