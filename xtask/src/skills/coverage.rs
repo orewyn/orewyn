@@ -74,7 +74,13 @@ pub fn check(root: &Path, skills: &[Skill], commands: &[String], problems: &mut 
                 "manifest key",
                 &key,
                 "teach it in the skill that fits",
-                &[format!("`{key}`"), format!("[{key}"), format!("{key} =")],
+                &[
+                    format!("`{key}`"),
+                    format!("[{key}"),
+                    format!("{key} ="),
+                    format!("[plugin.{key}"),
+                    format!("[[plugin]]\n{key}"),
+                ],
             );
         }
     }

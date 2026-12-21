@@ -12,6 +12,8 @@ mod glob;
 mod layout;
 mod names;
 mod skill;
+#[cfg(test)]
+mod tests;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -35,8 +37,7 @@ pub fn run(args: &[String]) -> Result<()> {
     check(&root, &skills)
 }
 
-/// Checks 1 to 5. ponytail: not called by `cargo xtask check` until the skills exist.
-#[allow(dead_code)]
+/// Checks 1 to 5. Called by `cargo xtask check`.
 pub fn check_all() -> Result<()> {
     let root = workspace_root();
     let skills = skill::load_all(&root)?;

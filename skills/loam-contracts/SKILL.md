@@ -1,0 +1,51 @@
+---
+name: loam-contracts
+description: Use when a Loam plugin defines, provides or calls a contract: plugin-defined WIT, versions, requires and optional, handling unavailable and busy, and routable functions at world scope.
+---
+Preview: this API changes before 0.7.3.
+
+# Define, provide and call a contract
+
+A contract is a typed interface between plugins, written in WIT. Every call returns a `Result`: the provider can be off, busy or refuse.
+
+## Steps
+
+1. Write the WIT in `wit/` and name it in `Cargo.toml` under `[package.metadata.loam]`.
+2. Mark the interface `loam:contract exclusive` (one provider) or `loam:contract shared`. Not `engine`: that is for the core.
+3. Provide it with `#[loam::provides("pkg/iface@1.0")]`, and list it under `provides`.
+4. Call it with `loam::contract!`, and list it under `requires` (the plugin cannot work without it) or `optional` (it loads without).
+5. Write a fallback for `optional`, and test both cases.
+
+```rust,ignore
+// skills/loam-contracts/examples/greetings/provider/src/lib.rs
+#[loam::provides("acme:greetings/greeter@1.0")]
+impl Provider {
+```
+
+```rust,ignore
+// skills/loam-contracts/examples/greetings/consumer/src/lib.rs
+loam::contract!("acme:greetings/greeter@1.0");
+```
+
+```toml manifest
+[[plugin]]
+id = "acme:greetings-consumer"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.optional]
+"acme:greetings/greeter" = "^1"
+```
+
+## Rules
+
+- A decide handler calls only read-only contracts, and no function of a plugin-defined contract is read only. Call from a `#[loam::tick]` system and keep the answer. A system runs only for a plugin that declares a query.
+- Handle the error as a value: `loam::contracts::call(...)` turns "unavailable" (provider off) and "busy" (the provider is in a call) into an `Error`; never unwrap it.
+- A plugin cannot both provide and require one contract: that is a cycle and the start stops.
+- Two contracts with the same interface name need `loam::contract!("...@1.0" as name)`.
+- At world scope a provider needs every function routable: a parameter that is a host handle of a world (`player-handle`, `world-handle`), so the call reaches the copy of that world. See `loam-scopes`.
+- Plugin-defined contracts register as exclusive today.
+
+## Does not cover
+
+Engine contracts: `loam-foundation`. Tests: `loam-testing` (load the provider with `.sibling`). Docs: [contracts guide](../../docs/guides/sdk/contracts.md), [plugins design](../../docs/design/plugins.md).

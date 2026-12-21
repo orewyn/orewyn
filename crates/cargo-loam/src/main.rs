@@ -13,6 +13,7 @@ mod new;
 mod package;
 mod project;
 mod run;
+mod skills;
 mod test;
 
 use anyhow::{Result, bail};
@@ -20,9 +21,10 @@ use anyhow::{Result, bail};
 const USAGE: &str = "usage: cargo loam <command>
 
 commands:
-  new <name> [--template extension|contract|scoped|foundation]   copy a template into ./<name>
+  new <name> [--template extension|contract|scoped|foundation] [--no-skills]   copy a template into ./<name> and install the agent skills
   build [--release]                                    build the package into target/loam/
-  test [--replay <file>]                               build, then run the plugin's own tests";
+  test [--replay <file>]                               build, then run the plugin's own tests
+  skills                                               update the installed agent skills to the rev of the SDK";
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -44,6 +46,7 @@ fn dispatch(args: &[String]) -> Result<()> {
         "new" => new::run(rest),
         "build" => package::run(rest).map(|_| ()),
         "test" => test::run(rest),
+        "skills" => skills::run(rest),
         _ => bail!("unknown command {command:?}\n\n{USAGE}"),
     }
 }

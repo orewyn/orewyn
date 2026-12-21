@@ -10,7 +10,7 @@ use crate::project;
 /// Copies a template into `./<name>` and sets the plugin ID and crate name.
 pub fn run(args: &[String]) -> Result<()> {
     let name = args.first().context(
-        "usage: cargo loam new <name> [--template extension|contract|scoped|foundation]",
+        "usage: cargo loam new <name> [--template extension|contract|scoped|foundation] [--no-skills]",
     )?;
     let template = args
         .iter()
@@ -39,6 +39,11 @@ pub fn run(args: &[String]) -> Result<()> {
             ("../../crates/", &format!("{checkout}/crates/")),
         ],
     )?;
+    if !args.iter().any(|a| a == "--no-skills") {
+        let checkout = root.parent().map(Path::to_path_buf).unwrap_or_default();
+        let rev = crate::skills::rev_of(&checkout);
+        crate::skills::install(&checkout, to, &rev)?;
+    }
     eprintln!(
         "created {}. Next:\n  cd {name}\n  cargo loam build\n  cargo loam test",
         to.display()

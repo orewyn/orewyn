@@ -1,0 +1,25 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept loam-scopes`.
+sources = ["docs/guides/sdk/scopes.md", "crates/loam-sdk/src/hooks.rs", "crates/loam-sdk/src/scope.rs", "templates/scoped/**", "templates/tests/wrong-scope/**", "skills/loam-scopes/examples/**"]
+
+[fingerprint]
+"crates/loam-sdk/src/hooks.rs" = "69a148ac0505db58"
+"crates/loam-sdk/src/scope.rs" = "c0ee4a6e2c96e10c"
+"docs/guides/sdk/scopes.md" = "714fca99c4b6c33b"
+"skills/loam-scopes/examples/welcome/Cargo.toml" = "36483aaea12615e6"
+"skills/loam-scopes/examples/welcome/README.md" = "e4425d2a7b8cb24a"
+"skills/loam-scopes/examples/welcome/clippy.toml" = "ed22a16db49a56e0"
+"skills/loam-scopes/examples/welcome/loam.toml" = "c2b681a28b7cc12b"
+"skills/loam-scopes/examples/welcome/src/lib.rs" = "76fce469c6eda7dd"
+"skills/loam-scopes/examples/welcome/tests/scenario.rs" = "009827a017580f6e"
+"templates/scoped/Cargo.toml" = "fb4c14891a8b344c"
+"templates/scoped/README.md" = "e4425d2a7b8cb24a"
+"templates/scoped/clippy.toml" = "ed22a16db49a56e0"
+"templates/scoped/loam.toml" = "c07916451e44eef3"
+"templates/scoped/src/lib.rs" = "0081418a0ef11c3d"
+"templates/scoped/tests/scenario.rs" = "009827a017580f6e"
+"templates/tests/wrong-scope/Cargo.toml" = "9245955f6f3220f0"
+"templates/tests/wrong-scope/loam.toml" = "a8c86482ae0b120e"
+"templates/tests/wrong-scope/src/lib.rs" = "8d46e21f2658b929"
+"templates/tests/wrong-scope/tests/scope.rs" = "efaf6d6dce282aa4"

@@ -1,0 +1,75 @@
+---
+name: loam-extension
+description: Use when adding game logic to a Loam plugin: event handlers, decisions, bands, queries, components, write grants, the command buffer and text.
+---
+Preview: this API changes before 0.7.3.
+
+# Add game logic
+
+An extension reacts to events and reads and writes data. Start from `loam-plugin-start` if the crate does not exist.
+
+## Steps
+
+1. Subscribe in the manifest, then write the handler. The macro fails the build when they disagree.
+2. Return only decisions the event allows. Each event has its own `Decisions<E>`.
+3. Read and write data through a query declared in the manifest.
+4. Test with `loam-testing`.
+
+```toml manifest
+[[plugin]]
+id = "acme:visits"
+version = "0.1.0"
+kind = "extension"
+band = "cosmetic"
+
+[plugin.permissions]
+request = ["host:players/read"]
+
+[plugin.events."loam:status/ping"]
+sets = ["motd"]
+
+[plugin.components."acme:visits/seen"]
+size = 4
+
+[plugin.queries.players]
+read = ["host:player/profile", "acme:visits/seen"]
+write = ["acme:visits/seen"]
+```
+
+## Decision kinds by merge rule
+
+The events reference lists each field and its rule ([events reference](../../docs/reference/events.md)).
+
+| Rule | Kinds | Meaning |
+|---|---|---|
+| veto | `allow`, `cancel` | any cancel wins; only the admin band allows |
+| value | `override`, `set`, `modify` | one value wins by band and rank |
+| set operations | `add`, `remove` | combined |
+| pipeline | `transform` | steps run in order |
+
+Two plugins that `set` one field in one band conflict, and the instance does not start. The admin ranks them in `events.rank` or moves one with `band`. A plugin that only changes looks uses the `cosmetic` band.
+
+## Handlers, queries, components
+
+- `#[loam::on("event")]` decides, `#[loam::react("event")]` reacts after the decision, `#[loam::on_world("event")]` handles a world event, `#[loam::tick]` runs a system (only for a plugin that declares a query), `#[loam::message]` and `#[loam::start]` exist too. See `loam::events` and `loam::handles`.
+- `ctx.query("name")` gives the rows. `column::<u32>("component")` is a slice; `q.players()` gives each row's `PlayerHandle`; `q.rows()` counts.
+- `ctx.write("query", "component", &values)` writes the whole column once, with one value for each row. The component must be in the query's `write` list.
+- A component the plugin defines (`components`) is its own. To write another plugin's component, ask for the permission `host:components/write:<component>`; the admin approves it. Several plugins can share a component by naming the same ID in `components`; their sizes must agree. `host:` components belong to the host and are read only.
+- The command buffer (`loam::commands`) holds `ctx.info`, `ctx.warn`, `ctx.raise` and, with `host:players/message`, `ctx.tell` (`loam::messages`). It runs after the call, and a call that traps loses it.
+- `text!("{}", n).color("gold")` builds styled text (`loam::text`). `loam::random` gives a seeded generator, and `loam::components` has `Row` and `Rows`.
+
+```rust,ignore
+// skills/loam-extension/examples/visits/src/lib.rs
+#[loam::plugin]
+struct Template {
+    pings: u32,
+}
+```
+
+## Never
+
+Do not use a clock, `HashMap`, threads or files; use `ctx.tick()` and `BTreeMap`. Do not call a contract from a decide handler unless it is read only; call from a system.
+
+## Does not cover
+
+Contracts: `loam-contracts`. Scopes: `loam-scopes`. State across reload: `loam-reload`. Guides: [events](../../docs/guides/sdk/events.md), [data](../../docs/guides/sdk/data.md), [concepts](../../docs/guides/sdk/concepts.md).

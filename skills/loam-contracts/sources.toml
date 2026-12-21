@@ -1,0 +1,32 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept loam-contracts`.
+sources = ["docs/guides/sdk/contracts.md", "crates/loam-sdk/src/contracts.rs", "crates/loam-sdk-macros/src/contract.rs", "crates/loam-sdk-macros/src/provides.rs", "templates/contract/**", "skills/loam-contracts/examples/**"]
+
+[fingerprint]
+"crates/loam-sdk-macros/src/contract.rs" = "2313e89b185ce167"
+"crates/loam-sdk-macros/src/provides.rs" = "5407ac97f0681144"
+"crates/loam-sdk/src/contracts.rs" = "193bc1bfc9bfa105"
+"docs/guides/sdk/contracts.md" = "94f17a8067728853"
+"skills/loam-contracts/examples/greetings/Cargo.toml" = "67af509a5281878b"
+"skills/loam-contracts/examples/greetings/README.md" = "f5d659f95d5f49e3"
+"skills/loam-contracts/examples/greetings/clippy.toml" = "ed22a16db49a56e0"
+"skills/loam-contracts/examples/greetings/consumer/Cargo.toml" = "289b2e8cb251cf21"
+"skills/loam-contracts/examples/greetings/consumer/loam.toml" = "9ea5c922bf773f88"
+"skills/loam-contracts/examples/greetings/consumer/src/lib.rs" = "2b73cd5364cd8e54"
+"skills/loam-contracts/examples/greetings/consumer/tests/scenario.rs" = "b8372a8c813951ec"
+"skills/loam-contracts/examples/greetings/provider/Cargo.toml" = "3011cc38fb951fe6"
+"skills/loam-contracts/examples/greetings/provider/loam.toml" = "e319d20f24535402"
+"skills/loam-contracts/examples/greetings/provider/src/lib.rs" = "6390f06d0b137887"
+"skills/loam-contracts/examples/greetings/wit/greeter.wit" = "831fa5dc4aaaed5e"
+"templates/contract/Cargo.toml" = "e7d3fa5846026497"
+"templates/contract/README.md" = "622bb4bce05d1f3f"
+"templates/contract/clippy.toml" = "ed22a16db49a56e0"
+"templates/contract/consumer/Cargo.toml" = "e773b2c8ad23640f"
+"templates/contract/consumer/loam.toml" = "1a9184dcfc9ec416"
+"templates/contract/consumer/src/lib.rs" = "d362336a6069943c"
+"templates/contract/consumer/tests/scenario.rs" = "3bcc716619ca7956"
+"templates/contract/provider/Cargo.toml" = "5c6a43849d8a0424"
+"templates/contract/provider/loam.toml" = "adb050b4c164ae14"
+"templates/contract/provider/src/lib.rs" = "66623f95e72847ab"
+"templates/contract/wit/greeter.wit" = "24c9f8b75c205992"

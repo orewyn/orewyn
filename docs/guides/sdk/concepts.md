@@ -6,6 +6,10 @@ Preview: this API changes before 0.7.3.
 
 `cargo loam build` compiles your crate to a `no_std` component for `wasm32-wasip2`. The host links no WASI: a plugin has no clock, no threads, no sockets, no files and no iteration order that changes between runs. The SDK offers no API for them, and the template's `clippy.toml` refuses `SystemTime`, `Instant`, `HashMap` and `thread::spawn` ([ADR 0085](../../adr/0085-sdk-crate-layout.md)). Use `ctx.tick()` for time and `BTreeMap` for maps.
 
+## The kind
+
+`kind` is `"extension"`, `"foundation"` or a list of both. A foundation provides at least one engine contract; a plugin with `extension` in its kind is WebAssembly. `templates/foundation` shows one plugin that is both.
+
 ## The manifest and the code
 
 | In `loam.toml` | In the code |
