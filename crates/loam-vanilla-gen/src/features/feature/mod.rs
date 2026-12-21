@@ -1,8 +1,14 @@
 //! Configured features: the type, its parsed config and `place`.
 
+mod blob;
+mod column;
+mod disk;
+mod lake;
 mod ore;
+mod patch;
 mod select;
 mod simple;
+mod spring;
 
 use serde_json::Value;
 
@@ -33,6 +39,18 @@ pub enum Feature {
     /// `random_selector`, `simple_random_selector`, `random_boolean_selector`, `sequence`,
     /// `overlay`.
     Select(select::Select),
+    /// `disk`.
+    Disk(disk::Disk),
+    /// `block_column`.
+    Column(column::Column),
+    /// `block_blob`.
+    Blob(blob::Blob),
+    /// `spring_feature`.
+    Spring(spring::Spring),
+    /// `lake`.
+    Lake(Box<lake::Lake>),
+    /// `vegetation_patch`, `waterlogged_vegetation_patch`.
+    Patch(Box<patch::Patch>),
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -53,6 +71,14 @@ impl Feature {
             | "random_boolean_selector"
             | "sequence"
             | "overlay" => Self::Select(select::Select::parse(lib, ty, v)?),
+            "disk" => Self::Disk(disk::Disk::parse(lib, v)?),
+            "block_column" => Self::Column(column::Column::parse(lib, v)?),
+            "block_blob" => Self::Blob(blob::Blob::parse(lib, v)?),
+            "spring_feature" => Self::Spring(spring::Spring::parse(lib, v)?),
+            "lake" => Self::Lake(Box::new(lake::Lake::parse(lib, v)?)),
+            "vegetation_patch" | "waterlogged_vegetation_patch" => {
+                Self::Patch(Box::new(patch::Patch::parse(lib, ty, v)?))
+            }
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -68,6 +94,12 @@ impl Feature {
             Self::ScatteredOre(o) => o.place_scattered(ctx, origin),
             Self::SimpleBlock(s) => s.place(ctx, origin),
             Self::Select(s) => s.place(ctx, origin),
+            Self::Disk(f) => f.place(ctx, origin),
+            Self::Column(f) => f.place(ctx, origin),
+            Self::Blob(f) => f.place(ctx, origin),
+            Self::Spring(f) => f.place(ctx, origin),
+            Self::Lake(f) => f.place(ctx, origin),
+            Self::Patch(f) => f.place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }
