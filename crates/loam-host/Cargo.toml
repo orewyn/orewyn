@@ -31,6 +31,10 @@ harness = false
 name = "events"
 harness = false
 
+[[bench]]
+name = "reload"
+harness = false
+
 [dev-dependencies]
 tokio = { version = "1.54.2", features = ["rt", "time"] }
 

@@ -62,6 +62,8 @@ struct Raw {
     events: RawEvents,
     #[serde(default)]
     components: BTreeMap<String, ComponentDef>,
+    #[serde(default, rename = "dropped-components")]
+    dropped: Vec<String>,
     #[serde(default)]
     band: Band,
 }
@@ -101,6 +103,8 @@ pub struct Manifest {
     pub band: Band,
     /// Component types it defines, by component ID.
     pub components: BTreeMap<String, ComponentDef>,
+    /// Component types that an earlier version defined and this one does not.
+    pub dropped: Vec<String>,
 }
 
 /// Parses `1`, `1.4` or `1.4.0` as a version.
@@ -187,6 +191,7 @@ impl Manifest {
             defines,
             band: raw.band,
             components: raw.components,
+            dropped: raw.dropped,
         })
     }
 

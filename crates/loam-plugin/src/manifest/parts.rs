@@ -1,6 +1,6 @@
 //! The smaller tables of a manifest.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
@@ -38,6 +38,10 @@ pub struct Query {
     /// Components that the plugin returns as write columns.
     #[serde(default)]
     pub write: Vec<String>,
+    /// The schema version of each component in `read` that the plugin reads;
+    /// a component not listed is read at version 1.
+    #[serde(default, rename = "read-versions")]
+    pub read_versions: BTreeMap<String, u32>,
     /// More components that a row must have.
     #[serde(default)]
     pub with: Vec<String>,
@@ -47,9 +51,19 @@ pub struct Query {
 }
 
 /// A component type that the plugin defines.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComponentDef {
     /// Bytes in one row. The layout is fixed plain data.
     pub size: u32,
+    /// The schema version, a positive integer. A new layout needs a higher one.
+    #[serde(default = "first_version")]
+    pub version: u32,
+    /// The older versions that the plugin migrates rows from.
+    #[serde(default, rename = "migrates-from")]
+    pub migrates_from: Vec<u32>,
+}
+
+const fn first_version() -> u32 {
+    1
 }

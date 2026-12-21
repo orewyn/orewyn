@@ -11,6 +11,10 @@ use crate::tick::State;
 pub(super) struct Staged {
     pub(super) slot: usize,
     pub(super) prepared: super::Prepared,
+    /// Migrated columns, made on copies, that replace the live ones.
+    pub(super) columns: Vec<(String, crate::store::ComponentArray)>,
+    /// Components that the new version no longer defines.
+    pub(super) dropped: Vec<String>,
 }
 
 /// The state of a removed copy: plugin, world, region, version, entries.
@@ -26,6 +30,12 @@ impl State {
             }
         }
         for s in staged {
+            for (name, array) in s.columns {
+                self.store.replace_array(&name, array);
+            }
+            for name in &s.dropped {
+                self.store.drop_component(name);
+            }
             if let Some(slot) = self.slots.get_mut(s.slot) {
                 slot.instance.commit(s.prepared);
                 if let Some(m) = manifests.get(slot.id()) {
@@ -58,6 +68,10 @@ impl State {
                     }
                 }
                 Change::Remove(id) => self.remove_plugin(&id),
+                Change::Rescope { id, slot, world } => {
+                    self.remove_plugin(&id);
+                    self.add_plugin(&id, slot, world);
+                }
                 Change::Add { id, slot, world } => self.add_plugin(&id, slot, world),
             }
         }
@@ -157,6 +171,13 @@ impl State {
             .collect();
         self.catalog = crate::events::Catalog::build(manifests.iter().copied());
         self.components = crate::pipeline::components::components(&manifests);
+        for m in &manifests {
+            for (name, def) in &m.components {
+                if let Err(e) = self.store.define(name, def.size as usize) {
+                    tracing::error!(plugin = %m.id, "cannot define {name}: {e}");
+                }
+            }
+        }
         self.rank = events
             .rank
             .iter()

@@ -5,6 +5,9 @@
 use loam_kernel::reload::{StateEntry, StateKey};
 use wasmtime::component::{ComponentType, Lift, Lower};
 
+/// The interface of the migration hook.
+pub const MIGRATE: &str = "loam:lifecycle/migrate@0.1.0";
+
 /// The interface of the state hooks.
 pub const STATE: &str = "loam:lifecycle/state@0.1.0";
 

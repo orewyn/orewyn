@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use loam_kernel::replay::{ReloadFile, ReloadRecord};
-use loam_plugin::{Manifest, PluginId};
+use loam_plugin::{Manifest, PluginId, Scope};
 
 use super::Live;
 use super::checks::Candidate;
@@ -53,6 +53,8 @@ pub(super) fn hash_of(p: &Package) -> u64 {
 /// What each plugin of the set needs.
 pub(super) enum Kind {
     Replace,
+    /// The scope or the worlds change: new copies, with the state routed.
+    Rescope,
     Add,
     Remove,
 }
@@ -82,14 +84,30 @@ pub(super) fn kinds(live: &Live, c: &Candidate) -> BTreeMap<PluginId, Kind> {
                 let new_hash = package_of(c, id).map(hash_of);
                 let code = new_hash != live.hashes.get(id).copied();
                 let manifest = manifest_of(c, id) != live.manifests.iter().find(|m| &m.id == id);
-                if !(code || manifest) {
+                if placed(live, c, id) != placed_then(live, id) {
+                    Kind::Rescope
+                } else if code || manifest {
+                    Kind::Replace
+                } else {
                     continue;
                 }
-                Kind::Replace
             }
             (false, false) => continue,
         };
         out.insert(id.clone(), kind);
     }
     out
+}
+
+fn placed(live: &Live, c: &Candidate, id: &PluginId) -> Option<(Scope, String)> {
+    let _ = live;
+    c.placements
+        .get(id)
+        .map(|p| (p.scope, format!("{:?}", p.select)))
+}
+
+fn placed_then(live: &Live, id: &PluginId) -> Option<(Scope, String)> {
+    live.placements
+        .get(id)
+        .map(|p| (p.scope, format!("{:?}", p.select)))
 }

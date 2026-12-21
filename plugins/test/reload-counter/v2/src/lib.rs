@@ -27,8 +27,18 @@ static STATE: Single<State> = Single::new();
 #[derive(Default)]
 struct State {
     count: u32,
+    ballast: usize,
     world: String,
     mode: String,
+}
+
+/// The size of the extra state of an ID ending in `/ballast-N`, for the benchmarks.
+fn ballast_of(id: &str) -> usize {
+    id.rsplit('/')
+        .next()
+        .and_then(|m| m.strip_prefix("ballast-"))
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(0)
 }
 
 struct Counter;
@@ -36,6 +46,7 @@ struct Counter;
 impl Guest for Counter {
     fn init(id: String) -> Result<Requirements, String> {
         STATE.with(State::default, |s| {
+            s.ballast = ballast_of(&id);
             s.mode = id.rsplit('/').next().unwrap_or_default().into();
         });
         Ok(Requirements {
@@ -82,7 +93,11 @@ impl StateGuest for Counter {
             };
             Ok(vec![Entry {
                 key,
-                bytes: s.count.to_le_bytes().to_vec(),
+                bytes: {
+                    let mut b = s.count.to_le_bytes().to_vec();
+                    b.resize(4 + s.ballast, 0);
+                    b
+                },
             }])
         })
     }
@@ -90,7 +105,7 @@ impl StateGuest for Counter {
     fn restore(_from_version: String, entries: Vec<Entry>) -> Result<(), String> {
         let count: u32 = entries
             .iter()
-            .filter_map(|e| <[u8; 4]>::try_from(e.bytes.as_slice()).ok())
+            .filter_map(|e| <[u8; 4]>::try_from(e.bytes.get(..4).unwrap_or_default()).ok())
             .map(u32::from_le_bytes)
             .sum();
         let mode = STATE.with(State::default, |s| s.mode.clone());

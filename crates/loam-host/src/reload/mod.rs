@@ -5,6 +5,7 @@ mod build;
 mod checks;
 mod kinds;
 mod live;
+mod schema;
 pub(crate) mod watch;
 
 use std::path::PathBuf;

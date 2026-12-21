@@ -13,3 +13,5 @@ Since 0.0.3: `Scope`, `ScopeSettings`, `WorldSelect`, `check_scope` and the worl
 Since 0.0.4: `Band`, the sidecar event definitions (`EventDef`, `parse_sidecar`, `host_events`), `EventSub` with decision kinds, `[events.defines]` for plugin-defined events, and `conflict_report` (`Report`, `Problem`). `field_conflicts` no longer checks events; the report does.
 
 Since 0.0.6: region scope is allowed when the manifest declares `region`; a plugin at a scope below instance may not subscribe to an event without a world; the host component `host:player/position`.
+
+Since 0.0.7: component schema versions in the manifest (`components.<id>.version`, `migrates-from`), `read-versions` on a query and `dropped-components` ([ADR 0080](../../docs/adr/0080-component-versions-and-the-reader-rule.md)).

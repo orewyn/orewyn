@@ -9,8 +9,8 @@ A plugin that defines a component can change its layout. Other plugins read that
 ## Decision
 
 - A component definition in a manifest has `version`, a positive integer (default 1), and the existing `size`. Host components have fixed versions in the binary.
-- A reader declares the version it reads (`read-versions` in the query table, per component, default 1). A manifest can list components it no longer defines under `dropped`.
-- The host hashes each component's layout (ID, size, version). At a reload:
+- A reader declares the version it reads (`read-versions` in the query table, per component, default 1). A manifest lists components it no longer defines under `dropped-components`.
+- A component's layout is its row size (`size`; rows are fixed plain data). `ponytail:` the host compares the sizes of the live and the new manifest and keeps no separate hash; it hashes if layouts get fields. At a reload:
   - a changed layout with the same version is refused;
   - a lower version is refused (no down-migrations);
   - a higher version needs a migration from the live version ([ADR 0081](0081-migrations-on-column-copies.md));

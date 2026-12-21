@@ -148,6 +148,25 @@ pub trait PluginInstance: Send {
         Err("the plugin cannot be reloaded".to_owned())
     }
 
+    /// Migrates the rows of one component to the layout of the prepared copy.
+    /// `bytes` holds `rows` rows of version `from`; the result holds `rows`
+    /// rows of the new layout, in the same order.
+    ///
+    /// # Errors
+    ///
+    /// Why the migration failed: the plugin's error, a trap or no migration hook.
+    fn migrate(
+        &mut self,
+        prepared: &mut Prepared,
+        component: &str,
+        from: u32,
+        rows: u32,
+        bytes: &[u8],
+    ) -> Result<Vec<u8>, String> {
+        let _ = (prepared, component, from, rows, bytes);
+        Err("the plugin cannot migrate components".to_owned())
+    }
+
     /// Makes the prepared copy the live one and drops the old.
     fn commit(&mut self, prepared: Prepared) {
         let _ = prepared;

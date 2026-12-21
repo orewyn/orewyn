@@ -74,6 +74,19 @@ impl Store {
         }
     }
 
+    /// Replaces the array of a component with a migrated one.
+    pub(crate) fn replace_array(&mut self, name: &str, array: ComponentArray) {
+        self.arrays.insert(name.to_owned(), array);
+        self.layout = self.layout.wrapping_add(1);
+    }
+
+    /// Drops a component type and its rows.
+    pub(crate) fn drop_component(&mut self, name: &str) {
+        if self.arrays.remove(name).is_some() {
+            self.layout = self.layout.wrapping_add(1);
+        }
+    }
+
     /// A new entity with the next ID.
     pub fn spawn(&mut self) -> EntityId {
         self.next = self.next.saturating_add(1);

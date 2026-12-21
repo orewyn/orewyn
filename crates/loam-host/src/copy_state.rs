@@ -4,7 +4,7 @@ use loam_kernel::PluginFault;
 use loam_kernel::reload::StateEntry;
 
 use crate::copy::{Copy, arm};
-use crate::lifecycle::{STATE, WitEntry};
+use crate::lifecycle::{MIGRATE, STATE, WitEntry};
 
 impl Copy {
     /// Whether the plugin exports an interface.
@@ -84,5 +84,35 @@ impl Copy {
             .call(&mut self.store, (from.to_owned(), wit))
             .map_err(|e| format!("restore trapped: {}", e.root_cause()))?;
         result.map_err(|e| format!("restore returned an error: {e}"))
+    }
+
+    /// Calls `migrate` on the rows of one component.
+    ///
+    /// # Errors
+    ///
+    /// The plugin's error, a trap or a missing hook.
+    pub fn migrate(
+        &mut self,
+        component: &str,
+        from: u32,
+        rows: u32,
+        bytes: &[u8],
+    ) -> Result<Vec<u8>, String> {
+        let idx = self.hook_index(MIGRATE, "migrate")?;
+        let func = self
+            .instance
+            .get_typed_func::<(String, u32, u32, Vec<u8>), (Result<Vec<u8>, String>,)>(
+                &mut self.store,
+                idx,
+            )
+            .map_err(|e| format!("{e:#}"))?;
+        arm(&mut self.store, self.shared.limits);
+        let (result,) = func
+            .call(
+                &mut self.store,
+                (component.to_owned(), from, rows, bytes.to_vec()),
+            )
+            .map_err(|e| format!("migrate trapped: {}", e.root_cause()))?;
+        result
     }
 }

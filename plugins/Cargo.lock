@@ -159,6 +159,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-test-reload-components-v1"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
+name = "loam-test-reload-components-v2"
+version = "0.0.2"
+dependencies = [
+ "loam-guest",
+]
+
+[[package]]
 name = "loam-test-reload-counter-v1"
 version = "0.0.2"
 dependencies = [

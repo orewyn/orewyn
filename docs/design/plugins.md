@@ -12,7 +12,7 @@ Milestone 0.0.2 builds the plugin host at instance scope. It works for one event
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native foundations use the same manifest and registry through the `NativeFoundation` trait in `loam-host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
-- Not yet: hot reload, region scope, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
+- Not yet (as of 0.0.2): hot reload, region scope, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
 
 ## What exists in 0.0.3
 
@@ -139,19 +139,24 @@ interface api {
 
 ## Hot reload
 
-The host holds state and plugins hold code. A reload occurs between ticks.
+Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-reload-trigger-and-reload-sets.md) to [0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)). The host holds state and plugins hold code. A reload occurs between ticks.
 
-1. The current tick completes.
-2. The host calls the save hook of the plugin, if it has one.
-3. The host replaces the plugin copy and links it again.
-4. The host calls the restore hook.
-5. The next tick uses the new code.
+1. A watcher thread polls the plugin folder and the config file every `poll-ms` and closes a reload set after `debounce-ms` without a new change.
+2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, scopes, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
+3. The watcher compiles the new packages through the compilation cache and links them.
+4. At the start of the next tick the kernel saves each old copy (`loam:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hard deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
+5. On success the new copies, manifests and columns go live together. The next tick uses the new code.
 
+- A plugin that exports the state hooks keeps its memory state. One that does not starts again with empty memory, and the log says so.
+- Every `save-interval-ticks` ticks the kernel saves each copy that has a save hook. A copy that traps restarts from its last save instead of empty ([ADR 0079](../adr/0079-periodic-saves-for-trap-recovery.md)).
 - Components carry over with no plugin code.
-- Component schemas have versions. A schema change needs a migration.
-- The host refuses a reload that breaks a contract that dependents use.
-- Native foundations update only with a restart.
-- One serialisation system does three tasks: save, shard migration and hot reload.
+- Component schemas have versions. A new layout needs a higher version and a migration; a reader declares the version it reads ([ADR 0080](../adr/0080-component-versions-and-the-reader-rule.md), [ADR 0081](../adr/0081-migrations-on-column-copies.md)).
+- A scope or worlds change is a reload of that plugin. Each saved entry goes to the copy that owns its key; an instance-key entry cannot go to a world copy and refuses the set ([ADR 0078](../adr/0078-routing-state-on-a-scope-change.md)). Changes to or from region scope are not supported yet.
+- The host refuses a reload that breaks a contract that dependents use. A minor or patch change keeps dependents linked.
+- Native foundations update only with a restart; a toggle of one applies at the next start and the log says so.
+- A reload set is an input of the replay: the tick that applied it records the package bytes and the config text ([ADR 0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)).
+- One serialisation system does three tasks: save, shard migration and hot reload. 0.0.7 builds it for save and hot reload.
+- Known limits: the pause grows with the size of the state (see [performance](performance.md)); region-scope plugins cannot be added or rescoped while running; a plugin that the traps disabled is not turned on again by a reload of the same code.
 
 ## Contract code generator
 

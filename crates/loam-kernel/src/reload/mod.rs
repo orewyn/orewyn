@@ -3,6 +3,8 @@
 //! ([ADR 0083](../../../docs/adr/0083-rollback-and-the-reload-budget.md)).
 
 mod apply;
+mod migrate;
+mod rescope;
 mod route;
 mod swap;
 
@@ -75,6 +77,16 @@ pub enum Change {
         /// A world-scope plugin, whose copies start in the loaded worlds.
         world: Option<WorldPlugin>,
     },
+    /// A plugin that changes scope or worlds: its copies go, new ones start,
+    /// and the saved state is routed to the copy that owns each key.
+    Rescope {
+        /// The plugin ID.
+        id: PluginId,
+        /// The new instance-scope copy, started.
+        slot: Option<PluginSlot>,
+        /// The new world-scope plugin, whose copies start in the loaded worlds.
+        world: Option<WorldPlugin>,
+    },
     /// A plugin that is removed, with the state that it keeps for a later start.
     Remove(PluginId),
 }
@@ -85,7 +97,7 @@ impl Change {
     pub fn id(&self) -> &PluginId {
         match self {
             Self::Replace { manifest, .. } => &manifest.id,
-            Self::Add { id, .. } | Self::Remove(id) => id,
+            Self::Add { id, .. } | Self::Rescope { id, .. } | Self::Remove(id) => id,
         }
     }
 }

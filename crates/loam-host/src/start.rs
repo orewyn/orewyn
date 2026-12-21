@@ -147,6 +147,14 @@ pub(crate) fn has_state(engine: &HostEngine, component: &Component) -> bool {
         .any(|(name, _)| name == crate::lifecycle::STATE)
 }
 
+/// Whether the component exports the migration hook.
+pub(crate) fn has_migrate(engine: &HostEngine, component: &Component) -> bool {
+    component
+        .component_type()
+        .exports(engine.engine())
+        .any(|(name, _)| name == crate::lifecycle::MIGRATE)
+}
+
 pub(crate) fn wasm(
     env: &Env<'_>,
     component: &Component,

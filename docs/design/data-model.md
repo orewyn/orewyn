@@ -5,7 +5,7 @@
 Game state is in a custom store with an ECS shape (entity, component, system). It is not a general ECS library.
 
 - An entity is a stable 64-bit ID. The ID does not change when the entity moves to another region, world or instance.
-- Components are plain data with a fixed layout, in one array for each type. Plugins can define component types at run time.
+- Components are plain data with a fixed layout, in one array for each type. Plugins can define component types at run time. Each type defined by a plugin has a schema version (a positive integer, `version` in its manifest, default 1) and a layout (its row size). A reload that changes the layout needs a higher version and a migration; the host refuses a lower version and a layout change without a higher one ([ADR 0080](../adr/0080-component-versions-and-the-reader-rule.md)).
 - Systems iterate in stable entity-ID order.
 - Each region owns a partition of the store.
 - Blocks are not entities. Blocks are in paletted chunk sections. Block entities (chests, signs) are entities with a block position.

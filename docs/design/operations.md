@@ -25,7 +25,8 @@
 
 - Contracts use semantic versions. The host links a plugin only to a compatible contract version.
 - The internal protocol has a version handshake. Instances support the current version and the previous version. This permits rolling upgrades.
-- Component schemas have versions and migrations.
+- Component schemas have versions and migrations. A reload migrates the rows of a component on a copy of its column with the new plugin's `loam:lifecycle/migrate` and swaps the result in with the new code, or rolls back ([ADR 0081](../adr/0081-migrations-on-column-copies.md), [ADR 0083](../adr/0083-rollback-and-the-reload-budget.md)).
+- The plugin compilation cache (`plugins.cache-dir`) holds native code. Only the instance user may write to it ([ADR 0082](../adr/0082-the-precompiled-cache.md)).
 - The host owns all handles, so a reload keeps them valid. A handle to a removed entity returns an error.
 - Config files have a schema version.
 

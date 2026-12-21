@@ -15,29 +15,6 @@ use super::{Context, Live};
 use crate::factory::{Started, WasmFactory};
 use crate::start::{Env, Provider};
 
-/// Refuses a set that moves a plugin to another scope or other worlds.
-fn refuse_rescoped(live: &Live, c: &Candidate) -> Result<(), String> {
-    let rescoped: Vec<String> = c
-        .graph
-        .enabled
-        .iter()
-        .filter(|id| !live.natives.contains(id))
-        .filter(|id| live.graph.enabled.contains(id))
-        .filter(|id| {
-            let (a, b) = (live.placements.get(id), c.placements.get(id));
-            a.map(|p| (p.scope, format!("{:?}", p.select)))
-                != b.map(|p| (p.scope, format!("{:?}", p.select)))
-        })
-        .map(ToString::to_string)
-        .collect();
-    if let Some(id) = rescoped.first() {
-        return Err(format!(
-            "the scope or the worlds of {id} changed; changing them while running is not supported yet"
-        ));
-    }
-    Ok(())
-}
-
 /// The change that replaces the code of a running plugin.
 fn replace(
     ctx: &Context,
@@ -47,6 +24,17 @@ fn replace(
     manifest: &Manifest,
 ) -> Result<(Change, Provider), String> {
     let id = &manifest.id;
+    let live_manifest = live.manifests.iter().find(|m| &m.id == id);
+    let migrates = manifest.components.iter().any(|(name, def)| {
+        live_manifest
+            .and_then(|m| m.components.get(name))
+            .is_some_and(|was| def.version > was.version)
+    });
+    if migrates && !crate::start::has_migrate(&ctx.engine, component) {
+        return Err(format!(
+            "{id} raises a component version but exports no loam:lifecycle/migrate"
+        ));
+    }
     let shared = crate::start::code(env, component, manifest).map_err(|e| format!("{id}: {e}"))?;
     let provider = live
         .providers
@@ -67,6 +55,40 @@ fn replace(
         factory,
     };
     Ok((change, provider))
+}
+
+/// A plugin that starts new: an added plugin, or one that changes scope.
+fn start_new(
+    live: &Live,
+    env: &Env<'_>,
+    component: &Component,
+    manifest: &Manifest,
+    placement: Option<&crate::placement::Placement>,
+    rescope: bool,
+) -> Result<(Change, Provider), String> {
+    let id = &manifest.id;
+    let was_region = live
+        .placements
+        .get(id)
+        .is_some_and(|p| p.scope == Scope::Region);
+    if placement.is_some_and(|p| p.scope == Scope::Region) || (rescope && was_region) {
+        return Err(format!(
+            "{id} runs at region scope; adding it or changing its scope while running is not supported yet"
+        ));
+    }
+    let w = crate::start::wasm(env, component, manifest, placement)
+        .map_err(|e| format!("{id}: {e}"))?;
+    let (slot, world) = match w.started {
+        Started::Slot(s) => (Some(s), None),
+        Started::World(wp) => (None, Some(wp)),
+    };
+    let id = id.clone();
+    let change = if rescope {
+        Change::Rescope { id, slot, world }
+    } else {
+        Change::Add { id, slot, world }
+    };
+    Ok((change, w.provider))
 }
 
 /// What compiling and linking a set gives.
@@ -106,7 +128,7 @@ fn compile_set(
                 removed.push(id.clone());
                 providers.remove(id);
             }
-            Kind::Replace | Kind::Add => {
+            Kind::Replace | Kind::Add | Kind::Rescope => {
                 let (Some(pkg), Some(manifest)) = (package_of(c, id), manifest_of(c, id)) else {
                     return Err(format!("{id} has no package"));
                 };
@@ -117,25 +139,17 @@ fn compile_set(
                     continue;
                 };
                 let placement = c.placements.get(id);
-                if matches!(kind, Kind::Add) {
-                    if placement.is_some_and(|p| p.scope == Scope::Region) {
-                        return Err(format!(
-                            "{id} runs at region scope; adding it while running is not supported yet"
-                        ));
+                if matches!(kind, Kind::Add | Kind::Rescope) {
+                    let rescope = matches!(kind, Kind::Rescope);
+                    let (change, provider) =
+                        start_new(live, &env, component, manifest, placement, rescope)?;
+                    providers.insert(id.clone(), provider.clone());
+                    if rescope {
+                        registers.push((manifest.clone(), provider));
+                    } else {
+                        added.push(id.clone());
                     }
-                    let w = crate::start::wasm(&env, component, manifest, placement)
-                        .map_err(|e| format!("{id}: {e}"))?;
-                    added.push(id.clone());
-                    providers.insert(id.clone(), w.provider);
-                    let (slot, world) = match w.started {
-                        Started::Slot(s) => (Some(s), None),
-                        Started::World(wp) => (None, Some(wp)),
-                    };
-                    changes.push(Change::Add {
-                        id: id.clone(),
-                        slot,
-                        world,
-                    });
+                    changes.push(change);
                 } else {
                     let (change, provider) = replace(ctx, live, &env, component, manifest)?;
                     registers.push((manifest.clone(), provider));
@@ -156,7 +170,6 @@ fn compile_set(
 /// Builds the plan, or `None` when nothing that runs changes.
 pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<Built>, String> {
     let kinds = kinds(live, &c);
-    refuse_rescoped(live, &c)?;
     let Compiled {
         changes,
         registers,

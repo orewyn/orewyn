@@ -69,6 +69,26 @@ fn components(
                 def.size
             )));
         }
+        if def.version == 0 {
+            return Err(invalid(format!(
+                "component {name} has version 0; versions start at 1"
+            )));
+        }
+        if let Some(v) = def
+            .migrates_from
+            .iter()
+            .find(|v| **v == 0 || **v >= def.version)
+        {
+            return Err(invalid(format!(
+                "component {name} migrates from version {v}, which is not below its version {}",
+                def.version
+            )));
+        }
+        if m.dropped.contains(name) {
+            return Err(invalid(format!(
+                "component {name} is both defined and dropped"
+            )));
+        }
     }
     Ok(())
 }
@@ -92,6 +112,11 @@ fn queries(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<()
                     "query `{name}` reads {c}, which needs the permission {PLAYERS_READ}"
                 )));
             }
+        }
+        if let Some(c) = q.read_versions.keys().find(|c| !q.read.contains(c)) {
+            return Err(invalid(format!(
+                "query `{name}` gives a version for {c}, which it does not read"
+            )));
         }
         for c in &q.write {
             if c.starts_with("host:") {

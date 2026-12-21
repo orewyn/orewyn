@@ -93,6 +93,20 @@ impl PluginInstance for WasmPlugin {
         }))
     }
 
+    fn migrate(
+        &mut self,
+        prepared: &mut Prepared,
+        component: &str,
+        from: u32,
+        rows: u32,
+        bytes: &[u8],
+    ) -> Result<Vec<u8>, String> {
+        let p = prepared
+            .downcast_mut::<Pending>()
+            .ok_or_else(|| "the prepared copy is not a WebAssembly copy".to_owned())?;
+        p.copy.migrate(component, from, rows, bytes)
+    }
+
     fn commit(&mut self, prepared: Prepared) {
         let Ok(p) = prepared.downcast::<Pending>() else {
             return;

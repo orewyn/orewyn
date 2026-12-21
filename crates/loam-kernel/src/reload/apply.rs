@@ -10,14 +10,14 @@ use crate::replay::clock;
 use crate::tick::State;
 
 /// Where the time of step 4 went.
-struct Clock {
-    started: Instant,
-    budget: Option<Duration>,
-    slowest: (Duration, String),
+pub(super) struct Clock {
+    pub(super) started: Instant,
+    pub(super) budget: Option<Duration>,
+    pub(super) slowest: (Duration, String),
 }
 
 impl Clock {
-    fn step<T>(&mut self, what: String, f: impl FnOnce() -> T) -> T {
+    pub(super) fn step<T>(&mut self, what: String, f: impl FnOnce() -> T) -> T {
         let t = clock::now();
         let out = f();
         let took = t.elapsed();
@@ -27,7 +27,7 @@ impl Clock {
         out
     }
 
-    fn check(&self) -> Result<(), String> {
+    pub(super) fn check(&self) -> Result<(), String> {
         match self.budget {
             Some(b) if self.started.elapsed() > b => Err(format!(
                 "the reload took {:?}, over the budget of {b:?}; the slowest step was {} at {:?}",
@@ -99,6 +99,7 @@ impl State {
         for change in changes {
             match change {
                 Change::Replace { manifest, code, .. } => {
+                    let mut first = true;
                     for i in self.copies_of(&manifest.id) {
                         let id = manifest.id.to_string();
                         let (from, label) = self.describe(i);
@@ -119,7 +120,21 @@ impl State {
                             })
                         });
                         match made {
-                            Some(Ok(prepared)) => staged.push(Staged { slot: i, prepared }),
+                            Some(Ok(mut prepared)) => {
+                                let (columns, dropped) = if first {
+                                    first = false;
+                                    self.migrate_columns(i, manifest, &mut prepared, clock)
+                                        .map_err(|e| format!("{id}: {e}"))?
+                                } else {
+                                    (Vec::new(), Vec::new())
+                                };
+                                staged.push(Staged {
+                                    slot: i,
+                                    prepared,
+                                    columns,
+                                    dropped,
+                                });
+                            }
                             Some(Err(e)) => return Err(format!("{id}{label}: {e}")),
                             None => {}
                         }
@@ -139,20 +154,23 @@ impl State {
                     }
                 }
                 Change::Add { .. } => {}
+                Change::Rescope { id, slot, world } => {
+                    self.route_state(id, slot.is_some(), world.as_ref(), parked)?;
+                }
             }
         }
         Ok(())
     }
 
     /// The slots of a plugin, copies of every world and region included.
-    fn copies_of(&self, id: &PluginId) -> Vec<usize> {
+    pub(super) fn copies_of(&self, id: &PluginId) -> Vec<usize> {
         (0..self.slots.len())
             .filter(|i| self.slots.get(*i).is_some_and(|s| s.id() == id))
             .collect()
     }
 
     /// The version of the plugin in a slot, and a label for messages.
-    fn describe(&self, i: usize) -> (String, String) {
+    pub(super) fn describe(&self, i: usize) -> (String, String) {
         self.slots.get(i).map_or_else(Default::default, |s| {
             let label = s.world.as_deref().map_or_else(String::new, |w| {
                 s.region

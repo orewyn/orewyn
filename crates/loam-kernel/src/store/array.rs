@@ -12,6 +12,18 @@ pub struct ComponentArray {
 }
 
 impl ComponentArray {
+    /// An array from rows that were made elsewhere: `ids` sorted, `data` one
+    /// row of `size` bytes for each.
+    #[must_use]
+    pub(crate) const fn from_parts(size: usize, ids: Vec<EntityId>, data: Vec<u8>) -> Self {
+        Self {
+            size,
+            ids,
+            data,
+            version: 1,
+        }
+    }
+
     pub(super) const fn new(size: usize) -> Self {
         Self {
             size,

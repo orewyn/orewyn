@@ -1,6 +1,6 @@
 # Plugins: install, toggle, approve, limit
 
-This guide is for admins and for people who write plugins. It describes what milestone 0.0.2 provides: plugins at instance scope, one event (the server list ping), and test plugins. The design is in [plugins](../design/plugins.md).
+This guide is for admins and for people who write plugins. It describes plugins at instance scope, world scope and region scope, hot reload, and the test plugins. The design is in [plugins](../design/plugins.md).
 
 ## Install a plugin
 
@@ -141,3 +141,49 @@ preset = "performance"   # first-party region-safe foundations at region scope
 - Test a region-safe plugin at instance scope and at region scope: different results mean the declaration is wrong.
 
 Config under `[regions]`: `merge-buffer-sections` (1), `split-delay-ticks` (600), `simulation-distance-chunks` (2). Under `[tick]`: `workers` (0, the cores) and `max-call-rounds` (8). See the [config reference](../reference/config.md).
+
+## Replace a plugin while the instance runs
+
+A WebAssembly plugin reloads without a restart. Put the new `.wasm` file in the plugin folder (write it to a temporary name and rename it over the old file, so that the watcher never reads half a file), or edit `loam.toml`. A toggle, a permission or a scope change in the config is a reload like a changed file.
+
+```toml
+[plugin-reload]
+enabled = true            # turn the watcher off with false
+poll-ms = 1000            # how often to look for changes
+debounce-ms = 500         # wait this long after the last change, so a copy of many files is one set
+budget-ms = 25            # roll back a reload that takes longer; under 50
+save-interval-ticks = 100 # save the state of every plugin this often, to recover from a trap
+state-max-mib = 16        # the most state a plugin may save
+
+[plugins]
+cache-dir = "cache/plugins"  # compiled plugins; empty turns the cache off
+```
+
+What happens:
+
+1. All files that changed within `debounce-ms` are one reload set. The host checks the whole set against the plugins that run. If one check fails, nothing changes and the log says why (`reload refused, nothing changed: ...`). The same files are not tried again until a file changes.
+2. Between two ticks the host saves the state of each old copy, starts the new copy and restores the state into it. If any step fails or the total is over `budget-ms`, the old plugin keeps running and the log names the plugin, the step and the reason (`the reload was rolled back and nothing changed: ...`).
+3. On success the log has `reload applied between two ticks`. Players stay connected.
+
+Read the log:
+
+| Line | Meaning |
+|---|---|
+| `a change to the plugin files or the config was seen` | A reload set is starting. |
+| `reload refused, nothing changed: <why>` | A check failed. Fix the files; the next change starts a new try. |
+| `the reload was rolled back and nothing changed: <step>: <why>` | A save, a restore, a migration or the budget failed. |
+| `reload applied between two ticks` | Done. `took` is the pause. |
+| `the plugin has no state hooks` | The plugin loses its memory state at a reload. |
+| `package loaded from the cache, nothing compiled` | The cache was used; the other line, `compiled and cached`, is a cold start. |
+
+Common refusals: a contract that a dependent needs is gone or has a new major version; a permission that the config does not approve; a component with a changed layout and the same version, a lower version, or no migration from the running version; a component that another plugin reads changes version before the reader does; a plugin that the config moves from instance to world scope while it holds instance state.
+
+Native foundations never reload. Changing their toggle applies at the next start, and the log says so.
+
+The cache directory holds native code that the host loads without further checks. Let only the user that runs the instance write to it.
+
+### Write a plugin that reloads
+
+- Export `loam:lifecycle/state` (world `stateful-plugin`) to keep memory state. `save` returns entries keyed by `instance`, a world or a section; `restore` receives the entries of the old version, so new code can read an old format. Keep the state small: the pause grows by about 2 ms for each MiB.
+- A component defined by the plugin has `version` (default 1) in its manifest. To change its layout, raise the version, list the old versions in `migrates-from`, and export `loam:lifecycle/migrate` (world `migrating-plugin`): `migrate(component, from-version, rows, bytes)` returns the same number of rows in the new layout. A plugin that reads the component declares `read-versions` in its query, and must reload in the same set as the owner.
+- To drop a component, list it in `dropped-components`. A component that another plugin reads cannot be dropped.

@@ -111,3 +111,25 @@ Measured on a 4-core cloud container, release (bench) profile. Run them with `ca
 | Server list ping, 10 plugins | median 22.4 ms, p95 41.8 ms |
 
 The ping time is mostly the wait for the next tick (0 to 50 ms, [ADR 0030](../adr/0030-status-event-path.md)); the plugin calls add under a millisecond. Pings that arrive in step with the tick take about 50 ms.
+
+## Measurements in 0.0.7
+
+`cargo bench -p loam-host --bench reload` (after `cargo xtask plugins`), release profile, the same 4-core container. The pause is the time of the tick that applies a reload minus the time of a plain tick. It includes saving the old copy, starting and restoring the new one, and the swap.
+
+| What | Result |
+|---|---|
+| Reload pause, 1 KiB of plugin state | 0.3 ms |
+| Reload pause, 1 MiB of plugin state | 1.7 ms |
+| Reload pause, 15 MiB of plugin state | 29 ms |
+| Component migration, 1 row | 0.4 ms |
+| Component migration, 100 rows | 0.4 ms |
+| Component migration, 10,000 rows | 1.0 ms |
+| Start of 10 plugins, cold compilation cache | 419 ms |
+| Start of 10 plugins, warm cache | 7 ms |
+| Periodic save every tick, 1 KiB / 1 MiB / 15 MiB of state | +0.03 / +0.19 / +3.5 ms a tick |
+
+- The pause is linear in the size of the state, about 1.9 ms for each MiB. A state near `state-max-mib` (16) is over the default `budget-ms` (25), so that reload is rolled back; raise `budget-ms` (below 50, a tick) or keep the state small.
+- The migration runs once for all rows of a component. 10,000 rows of 4 bytes cost 1 ms, so it is far from the budget. `ponytail:` split large migrations across ticks if a benchmark ever shows otherwise.
+- The cold start compiles one distinct package once; the ten test packages share one component, so the warm figure shows the cost of deserialising only. A real set of ten different plugins costs ten compiles when cold.
+- A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
+- The growth-curve gate (`bench/curves.toml`) does not hold these yet. They are measured by hand with the bench above and recorded here. See the milestone report.

@@ -140,6 +140,7 @@ pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Ca
     }
     unapproved(live, &packages, &off)?;
     unexpected(live, &graph, &manifests, &off)?;
+    super::schema::check(live, &manifests, &graph.enabled.iter().cloned().collect())?;
     let placements = placement::decide(&manifests, &graph.enabled, &settings, &ctx.world_set)
         .map_err(|e| e.to_string())?;
     Ok(Candidate {
