@@ -1578,6 +1578,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-kit"
+version = "0.0.1"
+dependencies = [
+ "libm",
+ "proptest",
+]
+
+[[package]]
 name = "loam-light"
 version = "0.0.1"
 dependencies = [
@@ -1639,6 +1647,7 @@ name = "loam-sdk"
 version = "0.0.1"
 dependencies = [
  "loam-guest",
+ "loam-kit",
  "loam-sdk-macros",
  "proptest",
  "trybuild",

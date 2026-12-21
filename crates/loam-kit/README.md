@@ -1,0 +1,12 @@
+# loam-kit
+
+Preview: this API changes before 0.7.3.
+
+Pure helpers for Loam plugins. The SDK re-exports the crate as `loam::kit`, so plugin code writes `loam::kit::shapes::sphere(...)` and does not depend on this crate itself. The plan and the survey of the libraries it stands in for are in [the kit design](../../docs/design/sdk-kit.md); the guide is [kit.md](../../docs/guides/sdk/kit.md).
+
+| Module | What it gives |
+|---|---|
+| `geom` | `BlockPos`, `Vec3`, `Facing` |
+| `shapes` | Block positions of cuboids, walls, edges, spheres, cylinders, circles and lines, capped at `MAX_BLOCKS` |
+
+Rules: a helper computes and never calls the host; `no_std`; the same input gives the same output in a documented order; every helper that can yield many items has a limit and fails fast. The crate depends on no Loam crate ([ADR 0113](../../docs/adr/0113-the-loam-kit-crate.md)).

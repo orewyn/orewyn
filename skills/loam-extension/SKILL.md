@@ -73,4 +73,4 @@ Do not use a clock, `HashMap`, threads or files; use `ctx.tick()` and `BTreeMap`
 
 ## Does not cover
 
-Contracts: `loam-contracts`. Scopes: `loam-scopes`. State across reload: `loam-reload`. Guides: [events](../../docs/guides/sdk/events.md), [data](../../docs/guides/sdk/data.md), [concepts](../../docs/guides/sdk/concepts.md).
+Contracts: `loam-contracts`. Shapes and other pure helpers: `loam-kit`. Scopes: `loam-scopes`. State across reload: `loam-reload`. Guides: [events](../../docs/guides/sdk/events.md), [data](../../docs/guides/sdk/data.md), [concepts](../../docs/guides/sdk/concepts.md).

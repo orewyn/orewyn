@@ -60,8 +60,10 @@ pub const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 14] = [
+const FORBIDDEN: [(&str, &[&str]); 15] = [
     ("loam-sdk", &HOST_CRATES),
+    // The kit is pure: it computes and never calls the host ([ADR 0113](../../../docs/adr/0113-the-loam-kit-crate.md)).
+    ("loam-kit", &HOST_CRATES),
     ("loam-sdk-macros", &HOST_CRATES),
     ("cargo-loam", &["loam-protocol", "wasmtime"]),
     (

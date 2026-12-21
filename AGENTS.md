@@ -29,6 +29,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/loam-guest` | Generated guest bindings for test plugins |
 | `crates/loam-sdk`, `loam-sdk-macros` | The Rust SDK for plugins (preview): `use loam::prelude::*` |
+| `crates/loam-kit` | Pure plugin helpers (preview), re-exported as `loam::kit`: shapes, particle patterns, text to blocks, cooldowns |
 | `crates/loam-sdk-test` | The plugin test harness (preview): scenarios, scope comparison |
 | `crates/cargo-loam` | `cargo loam new`, `build`, `test` |
 | `templates` | Plugin templates for `cargo loam new`; `templates/tests` holds the broken examples |

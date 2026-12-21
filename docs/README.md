@@ -17,6 +17,7 @@ Design topics:
 - [edge.md](design/edge.md): edge, adapters, and the Java state machine
 - [protocol.md](design/protocol.md): primitive types, limits, schema and codegen
 - [plugins.md](design/plugins.md): plugins, contracts, hot reload, SDKs
+- [sdk-kit.md](design/sdk-kit.md): the SDK helpers (shapes, particles, text to blocks, formatting, cooldowns, schematics): survey, licences, plan
 - [scopes.md](design/scopes.md): scopes, parallelism, regions (built in 0.0.6)
 - [events.md](design/events.md): the event pipeline
 - [data-model.md](design/data-model.md): data model, data access, determinism
@@ -32,7 +33,7 @@ Design topics:
 
 Guides:
 
-- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [limits](guides/sdk/limits.md)
+- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [limits](guides/sdk/limits.md), [kit](guides/sdk/kit.md)
 - [replay.md](guides/replay.md): record ticks and run them again
 - [reference-chunks.md](guides/reference-chunks.md): record chunks from the vanilla server for the parity check
 - [plugins.md](guides/plugins.md): install, toggle, approve and limit plugins; build the test plugins

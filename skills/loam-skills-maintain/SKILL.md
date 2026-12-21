@@ -27,6 +27,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 | scopes, hooks, the message bus | `loam-scopes`, `loam-reload` |
 | the harness (`loam-sdk-test`) | `loam-testing` |
 | `cargo loam` commands, templates | `loam-plugin-start` |
+| the kit (`crates/loam-kit`, `loam::kit`) | `loam-kit` |
 
 ## What the check does
 
