@@ -136,6 +136,7 @@ impl State {
         self.settle_traps();
         self.apply_requests();
         self.periodic_saves();
+        self.stats.set_players(self.players.len());
         self.close_tap();
     }
 
