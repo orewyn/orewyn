@@ -6,6 +6,10 @@ Public API (milestone 0.1.0, track B, in progress):
 
 - `random`: `RandomSource` and `PositionalFactory`, with `LegacyRandom`, `XoroshiroRandom` and their factories, `JavaRandom` (`java.util.Random`), `get_seed` (`Mth.getSeed`), `java_string_hash` and `seed_from_text`.
 - `noise`: `PerlinNoise`, `SmearedPerlinNoise`, `NoiseStack`, `NormalNoise` (including the old `firstOctave` and `amplitudes` form) and the octave stacks of the blended terrain noise. They compute in `f32` as 26.4.1 does, and have a batch path over a `Volume` ([ADR 0104](../../docs/adr/0104-vanilla-26-noise-is-float-and-batched.md)).
+- `data`, `state`: `WorldgenData` (the worldgen JSON of `data/vanilla/<version>`) and `RandomState` (the seed and its noises).
+- `density`: `compile` turns a density function JSON into a `Sampler`, which has vanilla's point path (`sample_value`) and volume path (`sample_volume`, over a `Volume` and an `f32` buffer; it rounds differently from the point path where vanilla's does). Ported: constants, `noise` with shifts, `shift`, `shift_a`, `shift_b`, `cache` (pass-through), the six binary operators, the unary ones, `clamp`, `range_choice`, `lerp`, `gradient`, `spline`, `interval_select`, `find_top_surface`, `upscale` (linear modes), `old_blended_noise`, and `blend_*` and `beardifier` without a blender or structures. The overworld router's `temperature`, `vegetation`, `continents`, `erosion`, `depth`, `ridges`, `final_density` and `chunk_surface_level` match the server, points and volumes. Not yet: caches that read a chunk's cell buffer (the chunk filling thread brings them), `upscale` with only nearest neighbour or the other modes, and the `Blender`.
+- `biome`: `BiomeSource`, the multi-noise search tree (built and searched as `Climate.RTree` does) over the overworld parameter list, read from `reports/biome_parameters/overworld.json` of the extracted data. 3,800 searches match the server, with the climate of 800 quart positions.
+- `terrain` (in progress): `Block`, `Bound` (a density function bound to a chunk; its volume path falls back to the point path until the density thread lands it), `NoiseColumn`, and `terrain::material`, the framework of the 26.4.1 material rules (`MaterialRule`, `RuleEvaluator`, `MaterialCondition`, `ConditionEvaluator`, `MaterialContext` with the lazy per-column and per-block caches, and the `block`, `sequence` and `condition` rules). Aquifers, `NoiseChunk`, ore veins and `fillColumn` follow.
 - `volume`: `Volume`, the grid of sample points of the batch path.
 - `math`: `floor`, `lerp`, `lerp2`, `lerp3`, `smoothstep`, `pow2` and `log`, a port of fdlibm's `__ieee754_log`, which is what `StrictMath.log` runs.
 
@@ -19,6 +23,6 @@ javac -cp "$CP" -d /tmp/ref crates/loam-vanilla-gen/reference/RandomReference.ja
 java -cp "/tmp/ref:$CP" RandomReference > crates/loam-vanilla-gen/reference/random.txt
 ```
 
-`NoiseReference.java` prints `noise.txt` the same way, and `MathReference.java` prints `math-log.txt`; they need the server's bootstrap, which the program starts itself.
+`BiomeReference.java` prints `biome.txt`. `DensityReference.java` prints `climate.txt`, the router's climate functions at fixed points. `NoiseReference.java` prints `noise.txt` the same way, and `TerrainReference.java` prints `terrain.txt` (`final_density` and `chunk_surface_level`, points and volumes), and `MathReference.java` prints `math-log.txt`; they need the server's bootstrap, which the program starts itself.
 
 Known gap: gaussians use fdlibm `log`, while vanilla calls `Math.log` (an Intel libm routine on x86-64), so a gaussian can differ in its last bit. No terrain step draws one.

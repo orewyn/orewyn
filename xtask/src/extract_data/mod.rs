@@ -54,6 +54,19 @@ pub fn run(args: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// Worldgen registries that only the generator reads, relative to `data/minecraft`.
+const WORLDGEN_DATA: [&str; 9] = [
+    "worldgen/density_function",
+    "worldgen/noise",
+    "worldgen/noise_settings",
+    "worldgen/carver",
+    "worldgen/multi_noise_biome_source_parameter_list",
+    "worldgen/material_condition",
+    "worldgen/material_rule",
+    "worldgen/feature",
+    "worldgen/placed_feature",
+];
+
 /// Copies the reports, the synchronized registries and their tags, and
 /// writes `version.json` and `network.json`.
 fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result<()> {
@@ -64,6 +77,11 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
             out.join("reports").join(report),
         )
         .with_context(|| format!("copying report {report}"))?;
+    }
+    // The biome placement lists, which the game builds in code and the generator reports.
+    let parameters = generated.join("reports/biome_parameters/minecraft");
+    if parameters.exists() {
+        copy::copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
     }
     let version_json = generator::read_version_json(jar)?;
     let protocol = version_json["protocol_version"]
@@ -79,6 +97,13 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     let data = generated.join("data/minecraft");
     for registry in &synced {
         let path = copy::strip_ns(registry);
+        if data.join(path).exists() {
+            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+        }
+    }
+    // The worldgen data that `vanilla:overworld` reads at start. The clients do not
+    // get it, so it is not in the synchronized registries.
+    for path in WORLDGEN_DATA {
         if data.join(path).exists() {
             copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }

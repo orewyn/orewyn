@@ -1702,6 +1702,7 @@ dependencies = [
  "loam-edge",
  "loam-host",
  "loam-kernel",
+ "loam-light",
  "loam-model",
  "loam-net",
  "loam-plugin",
@@ -1735,6 +1736,8 @@ name = "loam-vanilla-gen"
 version = "0.0.1"
 dependencies = [
  "md-5",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]

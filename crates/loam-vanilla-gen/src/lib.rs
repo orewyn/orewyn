@@ -22,7 +22,12 @@
     clippy::float_cmp
 )]
 
+pub mod biome;
+pub mod data;
+pub mod density;
 pub mod math;
 pub mod noise;
 pub mod random;
+pub mod state;
+pub mod terrain;
 pub mod volume;

@@ -17,9 +17,9 @@ use loam_world::{BiomeRegistry, BlockRegistry, Dimension, Formats, Strategy, see
 /// a test adds its own.
 #[derive(Clone, Default)]
 pub struct WorldProviders {
-    generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
-    storages: BTreeMap<String, Arc<dyn WorldStorage>>,
-    lightings: BTreeMap<String, Arc<dyn Lighting>>,
+    pub(crate) generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
+    pub(crate) storages: BTreeMap<String, Arc<dyn WorldStorage>>,
+    pub(crate) lightings: BTreeMap<String, Arc<dyn Lighting>>,
 }
 
 impl WorldProviders {
@@ -104,6 +104,9 @@ pub(crate) fn chunked(
     if !config.worlds.worlds.iter().any(loads) {
         return Ok(out);
     }
+    let mut p = p.clone();
+    crate::first_party::add(&mut p, config)?;
+    let p = &p;
     let blocks = Arc::new(read_blocks(&config.data_dir)?);
     let names = sync
         .registries

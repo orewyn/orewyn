@@ -5,6 +5,7 @@
 #![deny(missing_docs)]
 
 mod favicon;
+mod first_party;
 mod instance;
 pub mod metrics;
 pub mod replay;
