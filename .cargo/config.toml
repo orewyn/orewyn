@@ -1,2 +1,7 @@
 [alias]
 xtask = "run --quiet --package xtask --"
+
+# The compile-fail tests of loam-sdk have no loam.toml of their own: the
+# macros fall back to this file when the crate has none.
+[env]
+LOAM_MANIFEST = { value = "crates/loam-sdk/tests/ui/loam.toml", relative = true }

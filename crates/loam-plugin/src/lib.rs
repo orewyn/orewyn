@@ -9,6 +9,7 @@
 
 mod band;
 mod conflicts;
+mod crate_manifest;
 mod error;
 mod events;
 mod graph;
@@ -22,6 +23,7 @@ mod toggles;
 
 pub use band::Band;
 pub use conflicts::field_conflicts;
+pub use crate_manifest::documents_from_loam_toml;
 pub use error::{GraphError, ManifestError};
 pub use events::{
     DecisionKind, EventDef, FieldDef, FieldType, HOST_COMPONENTS, MergeRule, PLAYERS_READ,

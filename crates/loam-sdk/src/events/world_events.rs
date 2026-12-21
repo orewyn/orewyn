@@ -1,0 +1,40 @@
+//! The world events: a player enters a world, or leaves it.
+
+use alloc::string::String;
+
+use crate::handles::PlayerHandle;
+
+/// Which world event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldEventKind {
+    /// `loam:world/player-entered`.
+    PlayerEntered,
+    /// `loam:world/player-left`.
+    PlayerLeft,
+}
+
+impl WorldEventKind {
+    /// The event ID: `loam:world/player-entered` or `loam:world/player-left`.
+    #[must_use]
+    pub const fn event_name(self) -> &'static str {
+        match self {
+            Self::PlayerEntered => "loam:world/player-entered",
+            Self::PlayerLeft => "loam:world/player-left",
+        }
+    }
+}
+
+/// A player entered a world or left it. The host raises these for the
+/// worlds that the plugin copy sees.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorldEvent {
+    /// Entered or left.
+    pub kind: WorldEventKind,
+    /// The player. After a disconnect the handle is stale.
+    pub player: PlayerHandle,
+    /// The world that the player entered or left.
+    pub world: String,
+    /// The world the player came from (entered) or goes to (left); empty at
+    /// join and at disconnect.
+    pub other_world: String,
+}

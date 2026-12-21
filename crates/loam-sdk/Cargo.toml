@@ -1,0 +1,48 @@
+[package]
+name = "loam-sdk"
+description = "The guest SDK for Loam plugins written in Rust (preview). Plugin code writes `use loam::prelude::*`."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lib]
+name = "loam"
+path = "src/lib.rs"
+
+[features]
+default = ["logging-extension"]
+# Each feature selects the WIT world that the plugin is built against
+# (ADR 0089). Enable one; when several are on (`--all-features`) the last
+# one listed wins. A plugin whose own WIT defines or consumes a contract
+# is built by `cargo loam build`, which sets `LOAM_BINDINGS` and
+# `LOAM_BASE_WORLD` and replaces the world.
+extension = ["loam-guest/extension"]
+logging-extension = ["loam-guest/logging-extension"]
+world-plugin = ["loam-guest/world-plugin"]
+scoped-plugin = ["loam-guest/scoped-plugin"]
+
+[dependencies]
+loam-guest = { path = "../loam-guest", default-features = false, features = ["runtime"] }
+loam-sdk-macros = { path = "../loam-sdk-macros" }
+
+[dev-dependencies]
+proptest = "1.12.0"
+trybuild = "1.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(loam_log)", "cfg(loam_worlds)", "cfg(loam_scoped)", "cfg(loam_custom_world)"] }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"

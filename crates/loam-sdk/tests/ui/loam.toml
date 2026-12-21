@@ -1,0 +1,8 @@
+# The manifest of the compile-fail tests: one plugin that handles pings only.
+[[plugin]]
+id = "acme:fail"
+version = "1.0.0"
+kind = "extension"
+
+[plugin.events."loam:status/ping"]
+sets = ["motd"]

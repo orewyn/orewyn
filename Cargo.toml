@@ -17,6 +17,8 @@ members = [
     "crates/loam-contracts",
     "crates/loam-guest",
     "crates/loam-witgen",
+    "crates/loam-sdk",
+    "crates/loam-sdk-macros",
     "xtask",
 ]
 

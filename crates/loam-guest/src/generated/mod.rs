@@ -17,7 +17,8 @@
         feature = "region-caller",
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
@@ -42,7 +43,8 @@ pub mod extension;
         feature = "region-caller",
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
@@ -66,7 +68,8 @@ pub mod greeter_consumer;
         feature = "region-caller",
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
@@ -92,7 +95,8 @@ pub mod greeter_provider;
         feature = "region-caller",
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
@@ -113,7 +117,8 @@ pub mod logging_extension;
         feature = "region-caller",
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
@@ -132,7 +137,8 @@ pub mod migrating_plugin;
     not(any(
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
@@ -152,7 +158,8 @@ pub mod region_caller;
         feature = "region-caller",
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
@@ -166,6 +173,18 @@ pub mod region_caller;
     unsafe_code
 )]
 pub mod region_plugin;
+#[cfg(all(feature = "scoped-plugin"))]
+#[allow(
+    warnings,
+    clippy::all,
+    clippy::pedantic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    missing_docs,
+    unsafe_code
+)]
+pub mod scoped_plugin;
 #[cfg(all(
     feature = "stateful-plugin",
     not(any(
@@ -174,7 +193,8 @@ pub mod region_plugin;
         feature = "region-caller",
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
@@ -188,7 +208,7 @@ pub mod region_plugin;
     unsafe_code
 )]
 pub mod stateful_plugin;
-#[cfg(all(feature = "unroutable-provider"))]
+#[cfg(all(feature = "unroutable-provider", not(any(feature = "scoped-plugin"))))]
 #[allow(
     warnings,
     clippy::all,
@@ -202,7 +222,7 @@ pub mod stateful_plugin;
 pub mod unroutable_provider;
 #[cfg(all(
     feature = "world-api-caller",
-    not(any(feature = "unroutable-provider"))
+    not(any(feature = "unroutable-provider", feature = "scoped-plugin"))
 ))]
 #[allow(
     warnings,
@@ -217,7 +237,11 @@ pub mod unroutable_provider;
 pub mod world_api_caller;
 #[cfg(all(
     feature = "world-api-provider",
-    not(any(feature = "world-api-caller", feature = "unroutable-provider"))
+    not(any(
+        feature = "world-api-caller",
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
+    ))
 ))]
 #[allow(
     warnings,
@@ -239,7 +263,8 @@ pub mod world_api_provider;
         feature = "region-caller",
         feature = "world-api-provider",
         feature = "world-api-caller",
-        feature = "unroutable-provider"
+        feature = "unroutable-provider",
+        feature = "scoped-plugin"
     ))
 ))]
 #[allow(
