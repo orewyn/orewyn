@@ -12,6 +12,7 @@ members = [
     "crates/loam-testclient",
     "crates/loam-bench",
     "crates/loam-model",
+    "crates/loam-vanilla-gen",
     "crates/loam-kernel",
     "crates/loam-plugin",
     "crates/loam-host",

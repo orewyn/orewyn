@@ -12,7 +12,7 @@ Loam is at milestone **0.0.1**. A vanilla Java Edition **26.4.1** client (protoc
 
 There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
-Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. See the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+Next: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. See the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
 ## Build
 
