@@ -4,7 +4,7 @@
 sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/test-engine-motion/api.wit", "wit/deps/test-engine-collision/api.wit", "templates/foundation/**", "crates/loam-plugin/src/manifest/kinds.rs", "skills/loam-foundation/examples/**"]
 
 [fingerprint]
-"crates/loam-plugin/src/manifest/kinds.rs" = "ca418b82d918444e"
+"crates/loam-plugin/src/manifest/kinds.rs" = "e0917a24baad647b"
 "docs/design/plugins.md" = "f4517297efdd0ace"
 "docs/guides/sdk/contracts.md" = "94f17a8067728853"
 "skills/loam-foundation/examples/physics/Cargo.toml" = "8539de1b1f2ed864"
