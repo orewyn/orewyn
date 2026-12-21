@@ -100,7 +100,8 @@ fn generator(
     let g = wasm
         .entry(id.to_owned())
         .or_insert_with(|| WasmGenerator::new(id));
-    Arc::clone(g) as Arc<dyn WorldGenerator>
+    let generator: Arc<dyn WorldGenerator> = Arc::<WasmGenerator>::clone(g);
+    generator
 }
 
 /// Gives each world that names a provider its providers, seed and settings.
@@ -163,12 +164,12 @@ pub(crate) fn chunked(
     // Temporary worlds can also name a generator plugin that a configured world names.
     let mut p = p.clone();
     for (id, g) in &out.generators {
-        p.generators
-            .insert(id.clone(), Arc::clone(g) as Arc<dyn WorldGenerator>);
+        let g: Arc<WasmGenerator> = Arc::clone(g);
+        p.generators.insert(id.clone(), g);
     }
     out.templates =
         crate::templates::open(config, &p, crate::templates::settings(&shared, &blocks)?)?;
-    out.blocks = Some(blocks.clone());
+    out.blocks = Some(Arc::clone(&blocks));
     Ok(out)
 }
 

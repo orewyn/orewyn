@@ -145,7 +145,7 @@ pub fn check(
                 let target = link.split('#').next().unwrap_or_default();
                 let base = skill
                     .dir
-                    .join(Path::new(file).parent().unwrap_or(Path::new("")));
+                    .join(Path::new(file).parent().unwrap_or_else(|| Path::new("")));
                 if !target.is_empty() && !base.join(target).exists() && !root.join(target).exists()
                 {
                     problems.push(format!(

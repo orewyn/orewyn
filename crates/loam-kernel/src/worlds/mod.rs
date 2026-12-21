@@ -104,7 +104,7 @@ pub struct Worlds {
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<loam_world::BlockRegistry>>>,
     /// The templates and generators that temporary worlds can name.
-    catalog: RwLock<copies::Catalog>,
+    catalog: RwLock<Catalog>,
 }
 
 pub(super) fn lock_err() -> String {

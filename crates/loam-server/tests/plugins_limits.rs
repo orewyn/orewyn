@@ -37,7 +37,7 @@ async fn still_connected(client: &mut TestClient) {
     assert!(matches!(kept, KeptAlive::Open(n) if n >= 3), "{kept:?}");
 }
 
-fn hang_and_max() -> common::plugins::Dir {
+fn hang_and_max() -> plugins::Dir {
     stage(&[(
         "loam_test_behaviors",
         &[

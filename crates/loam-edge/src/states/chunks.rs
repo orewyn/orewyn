@@ -111,8 +111,11 @@ impl ChunkOut {
         if self.unacked || self.outbox.is_empty() || self.quota < 1.0 {
             return Ok(());
         }
-        // The quota is below `MAX_BATCH`, so the cast cannot lose a chunk.
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "the quota is below `MAX_BATCH`, so the cast cannot lose a chunk"
+        )]
         let n = (self.quota.floor() as usize).min(self.outbox.len());
         io.send(&ChunkBatchStart).await?;
         for chunk in self.outbox.drain(..n) {
@@ -125,7 +128,10 @@ impl ChunkOut {
             batch_size: VarInt(i32::try_from(n).unwrap_or(0)),
         })
         .await?;
-        #[allow(clippy::cast_precision_loss)]
+        #[allow(
+            clippy::cast_precision_loss,
+            reason = "a batch is far below 2^24 chunks"
+        )]
         {
             self.quota -= n as f32;
         }

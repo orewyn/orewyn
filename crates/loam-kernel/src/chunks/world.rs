@@ -147,7 +147,7 @@ impl WorldChunks {
 
     /// Every chunk at `full`, for the readers of the world.
     #[must_use]
-    pub fn full_chunks(&self) -> std::collections::BTreeMap<ChunkPos, Arc<Chunk>> {
+    pub fn full_chunks(&self) -> BTreeMap<ChunkPos, Arc<Chunk>> {
         self.entries
             .iter()
             .filter_map(|(p, e)| Some((*p, Arc::clone(e.chunk.as_ref()?))))

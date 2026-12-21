@@ -57,7 +57,7 @@ impl TemplateWorlds {
         let providers = Providers {
             generator: generator.cloned(),
             storage: None,
-            lighting: generator.and(self.lighting.clone()),
+            lighting: self.lighting.clone().filter(|_| generator.is_some()),
         };
         let chunks = WorldChunks::new(ctx, providers, settings);
         Some(match template {
@@ -103,13 +103,13 @@ impl TemplateWorlds {
         let mut job = [None];
         pool.map(&mut job, |out| {
             let owned: Vec<_> = snapshot.iter().map(|c| (**c).clone()).collect();
-            *out = Some(
-                storage
-                    .open(&key, path)
-                    .and_then(|_| storage.save(&key, &owned))
-                    .and_then(|()| storage.world_ready(&key, seed, Some(spawn)))
-                    .and(storage.close(&key)),
-            );
+            let written = storage
+                .open(&key, path)
+                .and_then(|_| storage.save(&key, &owned))
+                .and_then(|()| storage.world_ready(&key, seed, Some(spawn)));
+            // Close also after a failed write.
+            let closed = storage.close(&key);
+            *out = Some(written.and(closed));
         });
         let [done] = job;
         done.ok_or("the save did not run")??;

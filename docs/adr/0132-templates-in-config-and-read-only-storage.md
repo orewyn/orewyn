@@ -1,4 +1,4 @@
-# 0126. Templates are declared in config and open read-only
+# 0132. Templates are declared in config and open read-only
 
 Status: accepted
 
@@ -16,4 +16,4 @@ Milestone 0.1.3 creates temporary worlds from templates: Anvil worlds that many 
 
 ## Consequences
 
-Templates cannot corrupt their source, and their memory is known in advance. Adding a template needs a restart, except for one saved at run time ([ADR 0130](0130-saving-a-copy-as-a-template.md)). The size limit is a little generous for vanilla worlds, because it counts proto-chunks too.
+Templates cannot corrupt their source, and their memory is known in advance. Adding a template needs a restart, except for one saved at run time ([ADR 0133](0133-saving-a-copy-as-a-template.md)). The size limit is a little generous for vanilla worlds, because it counts proto-chunks too.
