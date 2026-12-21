@@ -148,7 +148,7 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 | Memory for each player who joins | about 290 KiB | `world:join-burst`, `peak-rss-kib` |
 | Packets, bytes out while flying | about 170 packets and 39,000 bytes for each player over the 80 ticks | `world:explore` |
 
-Curves: every counter is linear in the players in both scenarios. The median tick of `world:explore` grows faster than linearly (exponent 1.6 at 1 to 64 players, up to 3.7 at the gate sizes 2 to 8). `example:flat` has one copy, so the pool jobs of a wave wait on it one at a time, and the kernel's wave budget does not hide that. Whether the wait is the whole cause has not been measured; the expected class of that one metric is `quadratic` in `bench/curves.toml` so that the gate catches growth beyond what is seen. The fix is one copy of the generator for each pool worker ([ADR 0122](../adr/0122-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
+Curves: every counter is linear in the players in both scenarios. The median tick of `world:explore` grows faster than linearly (exponent 1.6 at 1 to 64 players, up to 3.7 at the gate sizes 2 to 8). `example:flat` has one copy, so the pool jobs of a wave wait on it one at a time, and the kernel's wave budget does not hide that. Whether the wait is the whole cause has not been measured; the expected class of that one metric is `quadratic` in `bench/curves.toml` so that the gate catches growth beyond what is seen. The fix is one copy of the generator for each pool worker ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 
 ### `vanilla:overworld` (0.1.0)
 

@@ -26,13 +26,8 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
         .and_then(|w| w.get("lints"))
         .and_then(Value::as_table)
         .context("the root Cargo.toml has no [workspace.lints]")?;
-    let members = workspace
-        .get("workspace")
-        .and_then(|w| w.get("members"))
-        .and_then(Value::as_array)
-        .context("the root Cargo.toml has no workspace members")?;
     let root_clippy = fs::read_to_string(root.join("clippy.toml"))?;
-    for member in members.iter().filter_map(Value::as_str) {
+    for member in members(&workspace)? {
         let manifest = read(&root.join(member).join("Cargo.toml"))?;
         if let Some(problem) = manifest_problem(member, &manifest, shared) {
             problems.push(problem);
@@ -46,7 +41,18 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
-fn read(path: &Path) -> Result<Table> {
+/// The member paths of the workspace whose root manifest is `workspace`.
+pub fn members(workspace: &Table) -> Result<Vec<&str>> {
+    let members = workspace
+        .get("workspace")
+        .and_then(|w| w.get("members"))
+        .and_then(Value::as_array)
+        .context("the root Cargo.toml has no workspace members")?;
+    Ok(members.iter().filter_map(Value::as_str).collect())
+}
+
+/// Reads and parses one manifest.
+pub fn read(path: &Path) -> Result<Table> {
     let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))
 }

@@ -24,6 +24,8 @@ A change to Loam is good when all of this holds:
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
+| Dependency versions | `cargo xtask check`, step "coding standards" | An external dependency has the same version requirement in every workspace manifest |
+| ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |

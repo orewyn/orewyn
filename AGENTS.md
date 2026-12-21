@@ -97,7 +97,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 | Kind | Place |
 |---|---|
 | Design, one topic per file | `docs/design/` |
-| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/0000-template.md) |
+| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/0000-template.md); take the next free number, `cargo xtask check` refuses a number used twice |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | Generated reference | `docs/reference/` (via `cargo xtask docs`) |
