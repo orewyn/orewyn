@@ -2,7 +2,7 @@
 
 Purpose: the Wasmtime host. It reads packages from the plugin folder, links each plugin copy with only the imports its manifest declares and the config approves, gives each plugin ID its own store with a memory limit, enforces soft and hard deadlines with epochs, and replaces a copy after a trap. It also starts native foundations next to WebAssembly plugins, then starts the kernel.
 
-Public API: `Host::start`, `Host::report` (`LoadReport`), `Host::stats`, `Host::registry`, `Host::shutdown`, `NativeFoundation`, `NativeContext`, `Idle`, `BootError`.
+Public API: `Host::start`, `Host::report` (`LoadReport`), `Host::stats`, `Host::registry`, `Host::shutdown`, `NativeFoundation`, `NativeContext`, `Idle`, `BootError`, `WasmGenerator` (a `WorldGenerator` over the `loam:world-gen/api` provider of a plugin; the server binds it when the plugins have loaded, [ADR 0122](../../docs/adr/0122-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 
 Notes: a provider call uses `try_lock` and gives `busy` when the plugin is in a call; the trap counter is outside the lock. Only this crate uses Wasmtime ([ADR 0025](../../docs/adr/0025-wasmtime-version.md)). Benchmark: `cargo bench -p loam-host` after `cargo xtask plugins`.
 

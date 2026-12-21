@@ -8,6 +8,7 @@ mod check;
 mod codegen;
 mod contracts;
 mod docs;
+mod engine_examples;
 mod events;
 mod extract_data;
 mod foundation_fixture;

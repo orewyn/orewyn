@@ -1,6 +1,7 @@
 //! A bounds-checked reader over bytes.
 
 use crate::error::WorldError;
+use crate::prelude::*;
 
 pub(crate) struct Reader<'a> {
     bytes: &'a [u8],

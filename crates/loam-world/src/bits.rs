@@ -2,6 +2,7 @@
 //! cross a 64 bit word, so a word holds `64 / bits` values.
 
 use crate::error::WorldError;
+use crate::prelude::*;
 
 /// A fixed number of unsigned values, each `bits` wide, packed into words.
 #[derive(Debug, Clone, PartialEq, Eq)]

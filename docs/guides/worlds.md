@@ -49,6 +49,10 @@ See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...
 
 ## Try it
 
+## A generator that is a plugin
+
+`generator` can also name a plugin that provides `loam:world-gen/api`. `cargo xtask plugins` builds `example:flat` (`plugins/example/flat`, a flat world as WebAssembly): copy `plugins/target/packages/loam_example_flat.wasm` into the plugin folder and set `generator = "example:flat"` and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md).
+
 `cargo xtask plugins` builds `plugins/example/lobby`. Copy `plugins/target/packages/loam_example_lobby.wasm` into the plugin folder and use:
 
 ```toml

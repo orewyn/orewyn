@@ -36,6 +36,7 @@ mod routed;
 mod setup;
 mod start;
 mod val;
+mod wasm_generator;
 mod wasm_plugin;
 
 pub use error::BootError;
@@ -43,3 +44,4 @@ pub use events::PipelineSettings;
 pub use host::{Host, LoadReport};
 pub use native::{Idle, NativeContext, NativeFoundation};
 pub use prepare::Headless;
+pub use wasm_generator::WasmGenerator;

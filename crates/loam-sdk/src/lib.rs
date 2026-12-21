@@ -78,6 +78,9 @@ pub use error::Error;
 /// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/ImTomEddy/loam/blob/main/docs/guides/sdk/kit.md).
 pub use loam_kit as kit;
 pub use loam_sdk_macros::{contract, handlers, plugin, provides};
+/// The chunk model and the bytes that the world contracts carry (`loam-world`), for a plugin
+/// that implements `loam:world-gen/api`. See the [generators guide](https://github.com/ImTomEddy/loam/blob/main/docs/guides/sdk/generators.md).
+pub use loam_world as chunks;
 pub use scope::Scope;
 
 /// What the macros expand to. Not for plugin code.
@@ -135,4 +138,5 @@ mod guides {
     guide!(Testing, "testing.md");
     guide!(Limits, "limits.md");
     guide!(Kit, "kit.md");
+    guide!(Generators, "generators.md");
 }

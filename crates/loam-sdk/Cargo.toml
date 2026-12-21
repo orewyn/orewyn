@@ -29,6 +29,8 @@ scoped-plugin = ["loam-guest/scoped-plugin"]
 loam-guest = { path = "../loam-guest", default-features = false, features = ["runtime"] }
 loam-kit = { path = "../loam-kit" }
 loam-sdk-macros = { path = "../loam-sdk-macros" }
+# The chunk model, for a plugin that implements a world contract; no I/O, no reader of the block report.
+loam-world = { path = "../loam-world", default-features = false }
 # The generated bindings of a plugin with its own WIT use it.
 wit-bindgen = { version = "0.64.1", default-features = false, features = ["macros", "bitflags"] }
 

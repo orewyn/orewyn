@@ -2,10 +2,11 @@
 //!
 //! The rules follow vanilla, so the edge can copy a container to the wire as it is.
 
+use crate::prelude::*;
 mod strategy;
 mod wire;
 
-use std::collections::BTreeMap;
+use alloc::collections::BTreeMap;
 
 use strategy::Config;
 pub use strategy::{PaletteKind, Strategy, ceil_log2};
@@ -130,7 +131,7 @@ impl PalettedContainer {
     /// Moves to the configuration for `bits`, keeping every value.
     fn resize(&mut self, bits: u8) {
         let values: Vec<u32> = (0..self.len()).map(|i| self.get(i)).collect();
-        let old = std::mem::replace(&mut self.repr, Repr::Single(0));
+        let old = core::mem::replace(&mut self.repr, Repr::Single(0));
         let palette = match old {
             Repr::Single(v) => vec![v],
             Repr::Indirect { palette, .. } => palette,

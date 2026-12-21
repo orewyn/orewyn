@@ -1,6 +1,7 @@
 //! A chunk: sections, heightmaps, light, block entities, status and the opaque part.
 
-use std::collections::BTreeMap;
+use crate::prelude::*;
+use alloc::collections::BTreeMap;
 
 use crate::heightmap::Heightmaps;
 use crate::light::ChunkLight;

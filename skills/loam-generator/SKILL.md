@@ -1,0 +1,50 @@
+---
+name: loam-generator
+description: Use when writing a Loam world generator as a plugin: implementing loam:world-gen/api with loam::chunks, the status plan, block state IDs, heightmaps, spawn, the config that picks it, and how it is tested.
+---
+Preview: this API changes before 0.7.3.
+
+# Write a world generator
+
+A world generator is a foundation that provides `loam:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The example is `plugins/example/flat`.
+
+## Steps
+
+1. Make a foundation plugin that provides `loam:world-gen/api` and asks for `host:blocks/read` (the IDs of block states). Build it with `cargo loam build`; plain `cargo build` has no bindings for an engine contract.
+2. Implement `statuses`, `generate` and `spawn` with `#[loam::provides("loam:world-gen/api@0.1")]`. Use `loam::chunks` for the chunk model: decode the chunk with `loam::chunks::codec::decode_chunk`, change it, set the `status`, and encode it with `encode_chunk`.
+3. Make `generate` pure: the answer depends on the seed, the chunk position, the status and the neighbours only. No clock, no randomness that the seed does not feed.
+4. Set the four heightmaps and give blocks by ID (`read::state_id("minecraft:stone")`).
+5. Pick it in the config: `generator = "<plugin id>"` on the world. Test it by joining a client, as `crates/loam-server/tests/plugins_generator.rs` does.
+
+```toml manifest
+[[plugin]]
+id = "acme:hills"
+version = "0.1.0"
+kind = "foundation"
+
+[plugin.provides]
+"loam:world-gen/api" = "0.1"
+
+[plugin.permissions]
+request = ["host:blocks/read"]
+```
+
+```rust,ignore
+// plugins/example/flat/src/lib.rs
+#[loam::provides("loam:world-gen/api@0.1")]
+impl Flat {
+    fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+        Ok(StatusPlan::single(Status::Features).encode())
+    }
+```
+
+## Rules
+
+- A plan lists steps with the neighbour radius each reads; the kernel loads those neighbours and the generator never asks for a chunk. A flat world needs radius 0.
+- A plugin has one copy, so chunks come one at a time; a heavy generator is native.
+- The spawn point of a plugin generator is not asked before the plugins load: set `spawn` in the config.
+- A world that names a generator no plugin provides stops the start.
+
+## Does not cover
+
+Storage and lighting providers (the same pattern, not bridged to plugins yet). Reading blocks in a game plugin: `loam-extension`. Engine contracts in general: `loam-foundation`.

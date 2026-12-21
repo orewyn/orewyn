@@ -106,7 +106,7 @@ impl Instance {
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
         let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
         let chunked = world_providers::chunked(config, &registries, providers, TICK)?;
-        let worlds = world_providers::with_spawns(crate::settings::world_set(config), &chunked);
+        let worlds = crate::settings::with_spawns(crate::settings::world_set(config), &chunked);
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -122,6 +122,7 @@ impl Instance {
                 config_path: config.source.clone(),
                 recording,
                 chunk_worlds: chunked.worlds,
+                generators: chunked.generators.into_values().collect(),
             },
         )?;
         for (plugin, why) in &host.report().disabled {

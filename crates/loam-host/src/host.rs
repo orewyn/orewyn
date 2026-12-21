@@ -59,6 +59,7 @@ impl Host {
         let (mut parts, mut prepared) = prepare(
             settings, limits, world_set, natives, events, tick, &pipeline,
         )?;
+        crate::wasm_generator::bind_all(&pipeline.generators, &prepared.registry, &parts.handles)?;
         parts.chunk_worlds = chunk_worlds;
         parts.recording = recording
             .map(|r| r.open(&prepared.packages))
@@ -99,6 +100,7 @@ impl Host {
         let tick = std::time::Duration::from_millis(50);
         let (mut parts, mut prepared) =
             prepare(settings, limits, world_set, natives, events, tick, pipeline)?;
+        crate::wasm_generator::bind_all(&pipeline.generators, &prepared.registry, &parts.handles)?;
         // A replay has no clock to measure the budget against.
         parts.config.reload_budget = None;
         let reload = prepared.reload.take();

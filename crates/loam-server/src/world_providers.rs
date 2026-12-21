@@ -9,6 +9,7 @@ use std::time::Duration;
 use anyhow::{Context as _, bail};
 use loam_config::Config;
 use loam_edge::RegistrySync;
+use loam_host::WasmGenerator;
 use loam_kernel::{ChunkWorld, Providers, Settings};
 use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
 use loam_world::{BiomeRegistry, BlockRegistry, Dimension, Formats, Strategy, seed_from_text};
@@ -53,6 +54,8 @@ pub(crate) struct Chunked {
     pub spawns: BTreeMap<String, (f64, f64, f64)>,
     /// The block states, for the edge.
     pub blocks: Option<Arc<BlockRegistry>>,
+    /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
+    pub generators: BTreeMap<String, Arc<WasmGenerator>>,
 }
 
 fn pick<T: ?Sized>(
@@ -82,6 +85,22 @@ fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
     BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
 }
 
+/// The generator that a world names: one linked into the server, or else a plugin, which the host
+/// finds when it loads the plugins and refuses to start without.
+fn generator(
+    p: &WorldProviders,
+    wasm: &mut BTreeMap<String, Arc<WasmGenerator>>,
+    id: &str,
+) -> Arc<dyn WorldGenerator> {
+    if let Some(g) = p.generators.get(id) {
+        return Arc::clone(g);
+    }
+    let g = wasm
+        .entry(id.to_owned())
+        .or_insert_with(|| WasmGenerator::new(id));
+    Arc::clone(g) as Arc<dyn WorldGenerator>
+}
+
 /// Gives each world that names a provider its providers, seed and settings.
 ///
 /// # Errors
@@ -97,6 +116,7 @@ pub(crate) fn chunked(
         worlds: BTreeMap::new(),
         spawns: BTreeMap::new(),
         blocks: None,
+        generators: BTreeMap::new(),
     };
     let loads = |w: &loam_config::WorldDef| {
         w.generator.is_some() || w.storage.is_some() || w.lighting.is_some()
@@ -131,7 +151,7 @@ pub(crate) fn chunked(
         tick,
     };
     for w in config.worlds.worlds.iter().filter(|w| loads(w)) {
-        let (world, spawn) = one_world(&shared, p, w)?;
+        let (world, spawn) = one_world(&shared, p, w, &mut out.generators)?;
         if let Some(spawn) = spawn {
             out.spawns.insert(w.id.clone(), spawn);
         }
@@ -155,16 +175,13 @@ fn one_world(
     sh: &Shared<'_>,
     p: &WorldProviders,
     w: &loam_config::WorldDef,
+    wasm: &mut BTreeMap<String, Arc<WasmGenerator>>,
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
     let (config, blocks, biomes, formats, tick) =
         (sh.config, sh.blocks, sh.biomes, sh.formats, sh.tick);
     let share = u32::min(config.worlds.job_share, 100);
     let providers = Providers {
-        generator: w
-            .generator
-            .as_deref()
-            .map(|id| pick(&p.generators, &w.id, "generator", id))
-            .transpose()?,
+        generator: w.generator.as_deref().map(|id| generator(p, wasm, id)),
         storage: w
             .storage
             .as_deref()
@@ -228,14 +245,4 @@ fn one_world(
         },
         spawn,
     ))
-}
-
-/// The world set, with the spawn points that storage or a generator found.
-pub(crate) fn with_spawns(mut set: loam_model::WorldSet, found: &Chunked) -> loam_model::WorldSet {
-    for w in &mut set.worlds {
-        if let Some(spawn) = found.spawns.get(&w.id) {
-            w.spawn = *spawn;
-        }
-    }
-    set
 }

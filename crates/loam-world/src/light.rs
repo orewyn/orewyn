@@ -1,6 +1,7 @@
 //! Light: 2048 bytes for each chunk section, and one extra section below and above.
 
 use crate::error::WorldError;
+use crate::prelude::*;
 
 /// Bytes of the light of one chunk section: 4096 nibbles.
 pub const LIGHT_BYTES: usize = 2048;

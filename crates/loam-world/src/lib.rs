@@ -1,7 +1,19 @@
 //! The chunk model: chunk sections, paletted containers, heightmaps, light, block entities and
 //! the registries. It has no I/O and no threads, and it knows no Java packet types.
+#![no_std]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+
+#[macro_use]
+extern crate alloc;
+
+/// What `std`'s prelude gives and `core`'s does not.
+mod prelude {
+    pub use alloc::borrow::ToOwned;
+    pub use alloc::boxed::Box;
+    pub use alloc::string::{String, ToString};
+    pub use alloc::vec::Vec;
+}
 
 mod bits;
 mod chunk;

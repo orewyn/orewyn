@@ -31,6 +31,10 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 - Loading, generation, lighting and saving are pool jobs. A chunk takes at most one step a tick, nearest to a player first, within `worlds.job-share` of the tick. Results are applied in chunk position order, so the result does not depend on the worker count.
 - A chunk is read from storage first and generated from the status it has. A chunk with no ticket for `worlds.unload-delay` ticks is saved if it changed and unloaded. Saves run every `worlds.save-interval` ticks and at shutdown.
 
+### Generators that are plugins ([ADR 0122](../adr/0122-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
+
+A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. A plugin has one copy, so pool jobs queue on it; `example:flat` is the reference.
+
 ## World storage
 
 World storage is an exclusive slot for each world. The default foundation is vanilla:anvil.

@@ -12,6 +12,7 @@ use crate::chunk::Chunk;
 use crate::codec::WorldMeta;
 use crate::light::ChunkLight;
 use crate::pos::ChunkPos;
+use crate::prelude::*;
 use crate::status::{Status, StatusPlan};
 
 /// A neighbour chunk, with its offset from the chunk that is made.

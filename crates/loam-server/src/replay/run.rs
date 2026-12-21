@@ -132,6 +132,7 @@ pub fn run(
             config_path: None,
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
+            generators: Vec::new(),
         },
         full,
     )?;

@@ -1,9 +1,12 @@
 //! The block state registry, read from the vanilla block report (`blocks.json`).
 
-use std::collections::BTreeMap;
-
+use alloc::collections::BTreeMap;
+#[cfg(feature = "report")]
 use serde_json::Value;
 
+use crate::prelude::*;
+
+#[cfg(feature = "report")]
 use crate::error::WorldError;
 use crate::palette::ceil_log2;
 
@@ -38,6 +41,7 @@ impl BlockRegistry {
     /// # Errors
     ///
     /// Fails if the JSON has another shape, or the state IDs are not 0 to n-1 with no gaps.
+    #[cfg(feature = "report")]
     pub fn from_report(json: &str) -> Result<Self, WorldError> {
         let bad = |m: &str| WorldError::Registry(m.to_owned());
         let root: Value =

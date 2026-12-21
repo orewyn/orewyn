@@ -1,6 +1,7 @@
 //! A chunk as bytes.
 
-use std::collections::BTreeMap;
+use crate::prelude::*;
+use alloc::collections::BTreeMap;
 
 use super::CHUNK_FORMAT;
 use super::light::{decode_light, encode_light};

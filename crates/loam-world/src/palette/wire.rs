@@ -1,6 +1,7 @@
 //! A container as the edge copies it to the wire, and the way back.
 
-use std::collections::BTreeMap;
+use crate::prelude::*;
+use alloc::collections::BTreeMap;
 
 use super::strategy::Config;
 use super::{PaletteKind, PalettedContainer, Repr, Strategy};

@@ -167,6 +167,17 @@ impl Registry {
             .map(|p| p.dynamic.clone())
     }
 
+    /// The plugin that provides the contract, the first one if several do.
+    #[must_use]
+    pub fn provider_of(&self, id: &str) -> Option<String> {
+        self.providers
+            .read()
+            .ok()?
+            .get(id)?
+            .first()
+            .map(|p| p.plugin.clone())
+    }
+
     /// Whether any plugin provides the contract.
     #[must_use]
     pub fn provided(&self, id: &str) -> bool {

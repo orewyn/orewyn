@@ -1662,6 +1662,7 @@ dependencies = [
  "loam-guest",
  "loam-kit",
  "loam-sdk-macros",
+ "loam-world",
  "proptest",
  "trybuild",
  "wit-bindgen",

@@ -47,3 +47,16 @@ pub(crate) fn edge_settings(
         blocks,
     }
 }
+
+/// The world set, with the spawn points that storage or a generator found.
+pub(crate) fn with_spawns(
+    mut set: loam_model::WorldSet,
+    found: &crate::world_providers::Chunked,
+) -> loam_model::WorldSet {
+    for w in &mut set.worlds {
+        if let Some(spawn) = found.spawns.get(&w.id) {
+            w.spawn = *spawn;
+        }
+    }
+    set
+}

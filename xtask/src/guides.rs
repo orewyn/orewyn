@@ -11,7 +11,7 @@ use anyhow::{Result, bail};
 use crate::workspace_root;
 
 const PREVIEW: &str = "Preview: this API changes before 0.7.3.";
-const GUIDES: [&str; 10] = [
+const GUIDES: [&str; 11] = [
     "getting-started",
     "concepts",
     "events",
@@ -21,6 +21,7 @@ const GUIDES: [&str; 10] = [
     "reload",
     "testing",
     "limits",
+    "generators",
     "skills",
 ];
 
