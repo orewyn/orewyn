@@ -306,3 +306,11 @@ world unroutable-provider {
   include world-plugin;
   export test:unroutable/api@1.0.0;
 }
+
+/// The world of the SDK's scoped plugins: a region-scope plugin that keeps
+/// its memory state across merges and splits (region hooks) and across a hot
+/// reload or a trap (save and restore).
+world scoped-plugin {
+  include region-plugin;
+  export loam:lifecycle/state@0.1.0;
+}

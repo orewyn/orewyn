@@ -1,0 +1,10 @@
+error[E0624]: associated function `new` is private
+ --> tests/ui/handle_built_by_the_plugin.rs:6:27
+  |
+6 |     let _ = PlayerHandle::new(1, 1);
+  |                           ^^^ private associated function
+  |
+ ::: src/handles.rs
+  |
+  |     pub(crate) const fn new(slot: u32, generation: u32) -> Self {
+  |     ----------------------------------------------------------- private associated function defined here

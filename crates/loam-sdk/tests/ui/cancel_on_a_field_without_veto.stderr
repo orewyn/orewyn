@@ -1,0 +1,15 @@
+error[E0599]: no method named `cancel` found for struct `loam::events::Decisions<loam::events::StatusPing>` in the current scope
+ --> tests/ui/cancel_on_a_field_without_veto.rs:5:44
+  |
+5 |     let _ = Decisions::<StatusPing>::new().cancel();
+  |                                            ^^^^^^ method not found in `loam::events::Decisions<loam::events::StatusPing>`
+  |
+  = note: the method was found for `loam::events::Decisions<loam::events::PlayerLogin>`
+
+error[E0599]: no method named `modify_online` found for struct `loam::events::Decisions<loam::events::PlayerLogin>` in the current scope
+ --> tests/ui/cancel_on_a_field_without_veto.rs:7:45
+  |
+7 |     let _ = Decisions::<PlayerLogin>::new().modify_online(Modifier::Plus(1.0));
+  |                                             ^^^^^^^^^^^^^ method not found in `loam::events::Decisions<loam::events::PlayerLogin>`
+  |
+  = note: the method was found for `loam::events::Decisions<loam::events::StatusPing>`

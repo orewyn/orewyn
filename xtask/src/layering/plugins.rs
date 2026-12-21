@@ -8,6 +8,9 @@ use std::path::Path;
 
 use anyhow::Result;
 
+/// The Loam crates that a test or example plugin may use.
+const PLUGIN_CRATES: [&str; 2] = ["loam-guest", "loam-sdk"];
+
 /// Errors for every plugin crate under `plugins/`.
 pub fn errors(root: &Path) -> Result<Vec<String>> {
     let mut errors = Vec::new();
@@ -24,10 +27,14 @@ pub fn errors(root: &Path) -> Result<Vec<String>> {
             let doc: toml::Table = toml::from_str(&fs::read_to_string(&manifest)?)?;
             for table in ["dependencies", "dev-dependencies", "build-dependencies"] {
                 let deps = doc.get(table).and_then(toml::Value::as_table);
-                for name in deps.into_iter().flat_map(toml::map::Map::keys) {
-                    if name.starts_with("loam-") && name != "loam-guest" {
+                for (key, dep) in deps.into_iter().flatten() {
+                    let name = dep
+                        .get("package")
+                        .and_then(toml::Value::as_str)
+                        .unwrap_or(key);
+                    if name.starts_with("loam-") && !PLUGIN_CRATES.contains(&name) {
                         errors.push(format!(
-                            "{} depends on {name}; a plugin may depend on loam-guest only",
+                            "{} depends on {name}; a plugin may depend on loam-guest and loam-sdk only",
                             manifest.display()
                         ));
                     }

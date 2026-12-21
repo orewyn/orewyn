@@ -1,0 +1,70 @@
+//! The plugin type, its handlers and the dispatch table.
+//!
+//! `#[loam::plugin]` marks a struct as a plugin and `#[loam::handlers]`
+//! marks the impl block that holds its handlers. The macros write the
+//! traits of this module for the plugin; plugin code rarely names them.
+//!
+//! ```
+//! use loam::prelude::*;
+//!
+//! #[derive(Default)]
+//! struct Quiet;
+//!
+//! impl Plugin for Quiet {
+//!     const ID: &'static str = "acme:quiet";
+//! }
+//! impl Handlers for Quiet {}
+//! impl StateHooks for Quiet {}
+//! impl RegionHooks for Quiet {}
+//! assert_eq!(Quiet::ID, "acme:quiet");
+//! ```
+
+use alloc::vec::Vec;
+
+use crate::ctx::Ctx;
+use crate::error::Error;
+use crate::events::convert::RawReaction;
+use crate::events::{Decision, Raised, WorldEvent};
+use crate::messages::Message;
+
+/// A plugin: a type that the host makes once for each copy.
+pub trait Plugin: Default + 'static {
+    /// The plugin ID, the `id` of its `[[plugin]]` table in `loam.toml`.
+    const ID: &'static str;
+}
+
+/// What a plugin does with each call. Every method has a default that does
+/// nothing; `#[loam::handlers]` writes the ones that the plugin has.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` has no handlers block",
+    label = "add `#[loam::handlers]` to an impl block of this plugin (it can be empty)"
+)]
+pub trait Handlers {
+    /// Called once for each copy, after the scope is known.
+    ///
+    /// # Errors
+    ///
+    /// An error stops the copy from starting.
+    fn start(&mut self, _ctx: &mut Ctx) -> Result<(), Error> {
+        Ok(())
+    }
+
+    /// Decides on one event. `None` means that no handler of this plugin is
+    /// for that event.
+    fn decide(&mut self, _ctx: &mut Ctx, _event: &Raised) -> Option<Vec<Decision>> {
+        None
+    }
+
+    /// Reacts to the result of an event that was not cancelled.
+    fn react(&mut self, _ctx: &mut Ctx, _reaction: &RawReaction) {}
+
+    /// A player entered a world or left it.
+    fn world_event(&mut self, _ctx: &mut Ctx, _event: &WorldEvent) {}
+
+    /// A message from another copy arrived.
+    fn message(&mut self, _ctx: &mut Ctx, _message: &Message) {}
+
+    /// Runs once for each tick that has no decide work: the place for systems
+    /// that read queries and write columns.
+    fn tick(&mut self, _ctx: &mut Ctx) {}
+}

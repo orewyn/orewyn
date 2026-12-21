@@ -22,6 +22,7 @@ region-caller = []
 world-api-provider = []
 world-api-caller = []
 unroutable-provider = []
+scoped-plugin = []
 # The allocator, the panic handler and cabi_realloc that a no_std plugin needs.
 runtime = ["dep:dlmalloc"]
 

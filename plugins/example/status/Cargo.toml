@@ -9,7 +9,9 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-loam-guest = { path = "../../../crates/loam-guest", features = ["runtime", "extension"] }
+loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["extension"] }
+# The icon generator of the first-party test plugins.
+loam-guest = { path = "../../../crates/loam-guest" }
 
 [lints]
 workspace = true
