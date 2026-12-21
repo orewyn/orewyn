@@ -17,7 +17,7 @@ cargo run --profile bench -p loam-bench -- gate    # the gate alone
 3. a time or memory unit cost is over 200% above the baseline, or an allocation count over 25% (the margins are in `bench/curves.toml`; short windows on a shared machine are noisy, and a rise must also move the total at the largest size by more than a floor);
 4. a simulated player receives a packet that does not decode, or does not encode again to the same bytes.
 
-A run in which the swarm is the bottleneck (median schedule slip over 5 ms, or 99th percentile over 25 ms) is reported as invalid. The gate then has no verdict and exits with status 2: close other programs and run it again.
+A run in which the swarm is the bottleneck (median schedule slip over 5 ms, or 99th percentile over 25 ms) is reported as invalid. The gate then has no verdict and exits with status 2: close other programs and run it again. A run in which the instance trapped a plugin is invalid too: a trapped call does no work, so the run looks cheaper than it is. A call traps when it passes `plugin-limits.hard-deadline-ms`, which is wall-clock time, so a busy machine can trap a heavy plugin.
 
 ## Baselines
 
