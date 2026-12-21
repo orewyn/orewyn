@@ -12,6 +12,7 @@ mod engine_examples;
 mod events;
 mod extract_data;
 mod foundation_fixture;
+mod fuzz;
 mod guides;
 mod layering;
 mod plugins;
@@ -31,6 +32,8 @@ tasks:
   check [--fast]          every check a commit must pass (--fast skips tests and the bench gate)
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
+  fuzz [--seconds N] [targets...]
+                          run each target of fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
   commit-msg <file>       check a commit message (the commit-msg hook)
   install-hooks           use the git hooks in .githooks/
   codegen [--check]       generate crates/loam-protocol/src/generated/ from schema/java/
@@ -65,6 +68,7 @@ fn main() -> Result<()> {
         "commit-msg" => check::commit_msg(rest),
         "install-hooks" => check::install_hooks(),
         "codegen" => codegen::run(rest),
+        "fuzz" => fuzz::run(rest),
         "contracts" => contracts::run(rest),
         "plugins" => plugins::run(rest),
         "docs" => docs::run(rest),
