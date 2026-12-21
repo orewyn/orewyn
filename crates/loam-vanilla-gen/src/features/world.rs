@@ -6,11 +6,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::decorate::Decorator;
-use super::heightmap::HeightPredicates;
 use super::library::Library;
 use super::region::{ChunkData, HEIGHT, MIN_Y, Region, Shared};
 use super::registry::{State, StateRegistry};
-use super::tags::Tags;
 use crate::data::{DataError, WorldgenData};
 use crate::terrain::TerrainGenerator;
 
@@ -30,16 +28,7 @@ impl FeatureWorld {
     /// # Errors
     /// When the data is missing or malformed.
     pub fn new(vanilla_dir: &Path, seed: i64) -> Result<Self, DataError> {
-        let registry = StateRegistry::load(vanilla_dir)?;
-        let blocks = Tags::load(vanilla_dir, "block");
-        let fluids = Tags::load(vanilla_dir, "fluid");
-        let heights = HeightPredicates::new(&registry, &blocks);
-        let shared = Arc::new(Shared {
-            registry,
-            blocks,
-            fluids,
-            heights,
-        });
+        let shared = Arc::new(Shared::load(vanilla_dir)?);
         let lib = Arc::new(Library::new(
             Arc::clone(&shared),
             WorldgenData::new(vanilla_dir),

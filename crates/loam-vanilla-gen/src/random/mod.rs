@@ -52,6 +52,14 @@ pub trait RandomSource: Sized {
     /// `forkPositional()`: a factory seeded from this generator.
     fn fork_positional(&mut self) -> Self::Factory;
 
+    /// `Util.shuffle(list, random)`: from the end, each element swaps with a drawn one below it.
+    fn shuffle<T>(&mut self, list: &mut [T]) {
+        for i in (1..list.len()).rev() {
+            let j = self.next_int_bounded(i as i32 + 1) as usize;
+            list.swap(i, j);
+        }
+    }
+
     /// `nextInt(origin, bound)`: a value in `origin..bound`.
     fn next_int_between(&mut self, origin: i32, bound: i32) -> i32 {
         origin.wrapping_add(self.next_int_bounded(bound.wrapping_sub(origin)))
