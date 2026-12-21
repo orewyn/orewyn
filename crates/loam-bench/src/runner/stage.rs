@@ -134,7 +134,8 @@ fn plugin(
         for i in 0..copies {
             let id = spec.id.replace("{i}", &i.to_string());
             let manifest = format!(
-                "id = {id:?}\nversion = \"1.0.0\"\nkind = \"extension\"\n{}\n",
+                "id = {id:?}\nversion = \"1.0.0\"\nkind = {:?}\n{}\n",
+                spec.kind,
                 spec.manifest.replace("{i}", &i.to_string())
             );
             let parsed = loam_plugin::Manifest::parse(&manifest)

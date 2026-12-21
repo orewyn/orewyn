@@ -17,6 +17,7 @@ config = "bench/instances/void.toml"
 [[instance.plugins]]
 package = "loam-test-greeter-provider"
 id = "test:wasm-greeter"
+kind = "foundation"
 copies = 1
 manifest = '''
 [permissions]
