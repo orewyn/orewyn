@@ -115,7 +115,10 @@ fn a_new_world_with_no_region_files_has_no_chunks() {
     let storage = AnvilStorage::new(codec(VERSION));
     storage.open("loam:world", path).unwrap();
     let loaded = storage
-        .load("loam:world", &[ChunkPos { x: -1, z: -1 }, ChunkPos { x: 3, z: -4 }])
+        .load(
+            "loam:world",
+            &[ChunkPos { x: -1, z: -1 }, ChunkPos { x: 3, z: -4 }],
+        )
         .unwrap();
     assert!(loaded.iter().all(Option::is_none));
 }
