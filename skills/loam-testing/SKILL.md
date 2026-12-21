@@ -31,6 +31,7 @@ Scenario::new()
 - At region scope the harness places players with client moves thousands of blocks apart; a plugin that checks distances sees them.
 - Simulated players do not confirm a setback (`ctx.teleport`), so the host drops their later moves.
 - Every simulated player sends the brand `vanilla` and no channels; test other clients with unit tests.
+- A scenario cannot set plugin settings: plugins run with their defaults; test settings with unit tests.
 - A step is real time. A heavily loaded machine can shift a message by one step and fail a scope comparison; run again before you change the plugin.
 - A plugin cannot call its own contracts: add a caller crate and load it with `.sibling`.
 

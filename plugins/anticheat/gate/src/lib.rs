@@ -10,6 +10,18 @@ pub mod gate;
 
 use loam::prelude::*;
 
+/// The limits from the plugin's settings; a key that is not set, or does
+/// not parse, keeps its default.
+fn limits(ctx: &Ctx) -> gate::Limits {
+    let d = gate::Limits::default();
+    gate::Limits {
+        window: ctx.setting_as("window-ticks").unwrap_or(d.window),
+        per_address: ctx.setting_as("per-address").unwrap_or(d.per_address),
+        flood: ctx.setting_as("flood").unwrap_or(d.flood),
+        lockdown: ctx.setting_as("lockdown-ticks").unwrap_or(d.lockdown),
+    }
+}
+
 /// Refuses logins from bursts and floods.
 #[loam::plugin(id = "anticheat:gate")]
 #[derive(Default)]
@@ -21,6 +33,7 @@ struct Gate {
 impl Gate {
     #[loam::on("loam:player/login")]
     fn login(&mut self, ctx: &mut Ctx, ev: &PlayerLogin) -> Decisions<PlayerLogin> {
+        self.gate.limits = limits(ctx);
         match self.gate.admit(ctx.tick(), &ev.remote_ip, &ev.name) {
             Ok(()) => Decisions::new(),
             Err(refusal) => {

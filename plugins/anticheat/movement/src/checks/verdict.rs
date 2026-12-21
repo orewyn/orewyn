@@ -2,17 +2,16 @@
 //!
 //! A pitch, speed or fly flag sets the player back to the last good sample, so
 //! the cheat never moves the player: the host drops the client's moves
-//! until it confirms the setback. After [`KICK_AT`] such flags the player
-//! is kicked. An aim flag only alerts, because the cinematic camera can
+//! until it confirms the setback. After `kick-after` such flags the
+//! player is kicked. An aim flag only alerts, because the cinematic camera can
 //! look like computed aim.
 
 use alloc::vec::Vec;
 
+use super::rules::Rules;
 use super::state::{Sample, State};
 use super::{Flag, aim, motion};
 
-/// Pitch, speed and fly flags before a kick.
-pub const KICK_AT: u16 = 5;
 /// Ticks between two alerts to one player: two seconds.
 pub const ALERT_COOLDOWN: u64 = 40;
 /// A setback never sends a pitch outside the vanilla range.
@@ -54,20 +53,22 @@ impl Context {
 
 /// Runs every check on one player's new sample, counts the flags in
 /// `state` and decides.
-pub fn judge(state: &mut State, now: Sample, cx: Context) -> Verdict {
+pub fn judge(state: &mut State, now: Sample, cx: Context, rules: &Rules) -> Verdict {
     let (limit, tick) = (cx.limit, cx.tick);
     let mut flags = Vec::new();
     flags.extend(cx.illegal_fly.then_some(Flag::Fly));
     flags.extend(motion::pitch(&now));
     flags.extend(motion::speed(&state.last, &now, limit));
-    flags.extend(aim::observe(state, &now));
+    if rules.aim {
+        flags.extend(aim::observe(state, &now));
+    }
     for flag in &flags {
         let i = index(*flag);
         state.vl[i] = state.vl[i].saturating_add(1);
     }
     let moved = flags.iter().find(|f| !matches!(f, Flag::Aim(_))).copied();
     let mut verdict = Verdict::default();
-    if moved.is_some() {
+    if moved.is_some() && rules.setback {
         let mut back = state.last;
         back.rot[1] = back.rot[1].clamp(-PITCH_RANGE, PITCH_RANGE);
         verdict.setback = Some(back);
@@ -75,11 +76,10 @@ pub fn judge(state: &mut State, now: Sample, cx: Context) -> Verdict {
     } else {
         state.last = now;
     }
-    if state.vl[0]
+    let movement_flags = state.vl[0]
         .saturating_add(state.vl[1])
-        .saturating_add(state.vl[3])
-        >= KICK_AT
-    {
+        .saturating_add(state.vl[3]);
+    if rules.kick_after > 0 && movement_flags >= rules.kick_after {
         verdict.kick = moved;
     }
     let quiet = state.last_alert != 0 && tick.saturating_sub(state.last_alert) < ALERT_COOLDOWN;
@@ -119,6 +119,7 @@ mod tests {
             &mut state,
             at(3.0, 10.0),
             Context::at(motion::MAX_FLYING, 100),
+            &Rules::default(),
         );
         assert_eq!(v, Verdict::default());
         assert_eq!(state.last, at(3.0, 10.0));
@@ -131,6 +132,7 @@ mod tests {
             &mut state,
             at(1000.0, 0.0),
             Context::at(motion::MAX_FLYING, 100),
+            &Rules::default(),
         );
         assert_eq!(v.setback, Some(at(0.0, 0.0)));
         assert!(matches!(v.alert, Some(Flag::Speed(_))));
@@ -145,6 +147,7 @@ mod tests {
             &mut state,
             at(0.0, 120.0),
             Context::at(motion::MAX_FLYING, 100),
+            &Rules::default(),
         );
         assert_eq!(v.setback, Some(at(0.0, 0.0)));
     }
@@ -156,23 +159,45 @@ mod tests {
             illegal_fly: true,
             ..Context::at(motion::MAX_FLYING, 100)
         };
-        let v = judge(&mut state, at(1.0, 0.0), cx);
+        let v = judge(&mut state, at(1.0, 0.0), cx, &Rules::default());
         assert_eq!(v.setback, Some(at(0.0, 0.0)));
         assert_eq!(v.alert, Some(Flag::Fly));
+    }
+
+    #[test]
+    fn the_rules_can_turn_setback_and_kick_off() {
+        let rules = Rules {
+            setback: false,
+            kick_after: 0,
+            ..Rules::default()
+        };
+        let mut state = State::start(at(0.0, 0.0));
+        for t in 0..10u32 {
+            let far = at(500.0 * f64::from(t + 1), 0.0);
+            let v = judge(
+                &mut state,
+                far,
+                Context::at(motion::MAX_FLYING, 100),
+                &rules,
+            );
+            assert_eq!((v.setback, v.kick), (None, None));
+        }
     }
 
     #[test]
     fn the_fifth_flag_kicks_and_alerts_wait_for_the_cooldown() {
         let mut state = State::start(at(0.0, 0.0));
         let mut alerts = 0;
-        for t in 0..u64::from(KICK_AT) {
+        let kick_at = Rules::default().kick_after;
+        for t in 0..u64::from(kick_at) {
             let v = judge(
                 &mut state,
                 at(500.0, 0.0),
                 Context::at(motion::MAX_FLYING, 100 + t),
+                &Rules::default(),
             );
             alerts += usize::from(v.alert.is_some());
-            assert_eq!(v.kick.is_some(), t + 1 == u64::from(KICK_AT), "tick {t}");
+            assert_eq!(v.kick.is_some(), t + 1 == u64::from(kick_at), "tick {t}");
         }
         assert_eq!(alerts, 1);
     }

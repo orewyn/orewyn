@@ -11,6 +11,7 @@ pub mod checks;
 
 use alloc::vec::Vec;
 
+use checks::rules::Rules;
 use checks::state::{POSITION_SIZE, STATE_SIZE, Sample, State};
 use checks::verdict::{self, Context, Verdict};
 use checks::{Flag, motion};
@@ -42,6 +43,7 @@ impl Movement {
             return;
         };
         let tick = ctx.tick();
+        let rules = rules(ctx);
         let handles: Vec<PlayerHandle> = players.players().collect();
         let positions = players.column::<[u8; POSITION_SIZE]>(POSITION);
         let states = players.column::<[u8; STATE_SIZE]>(STATE);
@@ -49,32 +51,48 @@ impl Movement {
         let mut verdicts = Vec::new();
         for ((player, p), s) in handles.iter().zip(positions.iter()).zip(states.iter()) {
             let mut state = State::decode(&s);
-            let cx = context(ctx, *player, tick);
-            let v = verdict::judge(&mut state, Sample::decode(&p), cx);
+            let cx = context(ctx, *player, tick, &rules);
+            let v = verdict::judge(&mut state, Sample::decode(&p), cx, &rules);
             rows.push(state.encode());
             verdicts.push((*player, v, state.vl, cx.illegal_fly));
         }
         let _ = ctx.write("players", STATE, &rows);
         for (player, v, vl, illegal_fly) in verdicts {
-            if illegal_fly {
+            if illegal_fly && rules.setback {
                 land(ctx, player);
             }
-            act(ctx, player, v, vl);
+            act(ctx, player, v, vl, &rules);
         }
+    }
+}
+
+/// The rules from the plugin's settings; a key that is not set, or does
+/// not parse, keeps its default.
+fn rules(ctx: &Ctx) -> Rules {
+    let d = Rules::default();
+    Rules {
+        max_walking: ctx.setting_as("max-walking").unwrap_or(d.max_walking),
+        max_flying: ctx.setting_as("max-flying").unwrap_or(d.max_flying),
+        latency_cap_ms: ctx.setting_as("latency-cap-ms").unwrap_or(d.latency_cap_ms),
+        kick_after: ctx.setting_as("kick-after").unwrap_or(d.kick_after),
+        setback: ctx.setting_as("setback").unwrap_or(d.setback),
+        aim: ctx.setting_as("aim").unwrap_or(d.aim),
+        alert_player: ctx.setting_as("alert-player").unwrap_or(d.alert_player),
     }
 }
 
 /// What the host says about one player: the speed limit from the
 /// abilities and the round trip, and whether it flies without permission.
-fn context(ctx: &Ctx, player: PlayerHandle, tick: u64) -> Context {
+fn context(ctx: &Ctx, player: PlayerHandle, tick: u64, rules: &Rules) -> Context {
     let latency = ctx.latency(player).ok().flatten();
+    let cap = rules.latency_cap_ms;
     match ctx.abilities(player) {
         Ok(a) => Context {
-            limit: motion::with_latency(motion::limit(a.may_fly, a.fly_speed), latency),
+            limit: motion::with_latency(motion::limit(a.may_fly, a.fly_speed, rules), latency, cap),
             illegal_fly: motion::fly(a.flying, a.may_fly).is_some(),
             tick,
         },
-        Err(_) => Context::at(motion::with_latency(motion::MAX_FLYING, latency), tick),
+        Err(_) => Context::at(motion::with_latency(rules.max_flying, latency, cap), tick),
     }
 }
 
@@ -88,13 +106,15 @@ fn land(ctx: &mut Ctx, player: PlayerHandle) {
 }
 
 /// Carries out one verdict: alert, set back, kick.
-fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 4]) {
+fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 4], rules: &Rules) {
     if let Some(flag) = v.alert {
         let text = alert(flag, vl);
         ctx.warn(format!("anti-cheat: {player:?}: {text}"));
         // ponytail: the flagged player reads the alert, because there is no
         // list of staff yet. Upgrade path: alert operators (0.2.4).
-        let _ = ctx.tell(player, &text);
+        if rules.alert_player {
+            let _ = ctx.tell(player, &text);
+        }
     }
     if let Some(back) = v.setback {
         let _ = ctx.teleport(player, back.pos, back.rot);

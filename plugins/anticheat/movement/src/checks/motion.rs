@@ -1,6 +1,7 @@
 //! Checks on where a player is: the pitch range and the distance of one tick.
 
 use super::Flag;
+use super::rules::Rules;
 use super::state::Sample;
 
 /// Vanilla clamps the pitch to this range, so a larger value is a modified
@@ -24,11 +25,11 @@ const VANILLA_FLY_SPEED: f32 = 0.05;
 /// prediction from the inputs, effects and collisions of 0.2.0, as the
 /// prediction engines of modern anti-cheats do.
 #[must_use]
-pub fn limit(may_fly: bool, fly_speed: f32) -> f64 {
+pub fn limit(may_fly: bool, fly_speed: f32, rules: &Rules) -> f64 {
     if !may_fly {
-        return MAX_WALKING;
+        return rules.max_walking;
     }
-    MAX_FLYING * f64::from((fly_speed / VANILLA_FLY_SPEED).max(1.0))
+    rules.max_flying * f64::from((fly_speed / VANILLA_FLY_SPEED).max(1.0))
 }
 
 /// Flags a pitch outside the range vanilla allows.
@@ -49,21 +50,21 @@ pub const fn fly(flying: bool, may_fly: bool) -> Option<Flag> {
 
 /// Ticks of movement that one tick may carry when packets arrive late,
 /// from the round trip in milliseconds: a packet held back by the network
-/// arrives with the next ones. At most 20 ticks (one second).
+/// arrives with the next ones. At most `cap_ms` of it counts.
 ///
 /// ponytail: the round trip stands in for the jitter, which the host does
 /// not measure. Upgrade path: a ping-and-answer bracket (0.2.0), so moves are
 /// checked against the tick the client had seen.
 #[must_use]
-pub fn late_ticks(latency_ms: Option<u32>) -> f64 {
-    f64::from(latency_ms.unwrap_or(0).min(1000) / 50)
+pub fn late_ticks(latency_ms: Option<u32>, cap_ms: u32) -> f64 {
+    f64::from(latency_ms.unwrap_or(0).min(cap_ms) / 50)
 }
 
 /// The limit of [`limit`] widened for a late connection: half of the
 /// limit for each tick that may arrive late.
 #[must_use]
-pub fn with_latency(limit: f64, latency_ms: Option<u32>) -> f64 {
-    limit + late_ticks(latency_ms) * limit / 2.0
+pub fn with_latency(limit: f64, latency_ms: Option<u32>, cap_ms: u32) -> f64 {
+    limit + late_ticks(latency_ms, cap_ms) * limit / 2.0
 }
 
 /// Flags a move of more than `limit` blocks since the last tick. A move to
@@ -144,20 +145,20 @@ mod tests {
 
     #[test]
     fn a_late_connection_widens_the_limit() {
-        assert!((with_latency(10.0, None) - 10.0).abs() < 1e-9);
-        assert!((with_latency(10.0, Some(40)) - 10.0).abs() < 1e-9);
-        assert!((with_latency(10.0, Some(100)) - 20.0).abs() < 1e-9);
-        assert!((with_latency(10.0, Some(60_000)) - 110.0).abs() < 1e-9);
+        assert!((with_latency(10.0, None, 1000) - 10.0).abs() < 1e-9);
+        assert!((with_latency(10.0, Some(40), 1000) - 10.0).abs() < 1e-9);
+        assert!((with_latency(10.0, Some(100), 1000) - 20.0).abs() < 1e-9);
+        assert!((with_latency(10.0, Some(60_000), 1000) - 110.0).abs() < 1e-9);
     }
 
     #[test]
     fn the_limit_follows_the_abilities() {
-        assert!((limit(false, 0.05) - MAX_WALKING).abs() < 1e-9);
-        assert!((limit(true, 0.05) - MAX_FLYING).abs() < 1e-9);
-        assert!((limit(true, 0.2) - 4.0 * MAX_FLYING).abs() < 1e-6);
-        assert!((limit(true, 0.01) - MAX_FLYING).abs() < 1e-9);
+        assert!((limit(false, 0.05, &Rules::default()) - MAX_WALKING).abs() < 1e-9);
+        assert!((limit(true, 0.05, &Rules::default()) - MAX_FLYING).abs() < 1e-9);
+        assert!((limit(true, 0.2, &Rules::default()) - 4.0 * MAX_FLYING).abs() < 1e-6);
+        assert!((limit(true, 0.01, &Rules::default()) - MAX_FLYING).abs() < 1e-9);
         assert!(matches!(
-            speed(&at(0.0, 0.0), &at(7.0, 0.0), limit(false, 0.05)),
+            speed(&at(0.0, 0.0), &at(7.0, 0.0), limit(false, 0.05, &Rules::default())),
             Some(Flag::Speed(d)) if (d - 7.0).abs() < 1e-9
         ));
     }

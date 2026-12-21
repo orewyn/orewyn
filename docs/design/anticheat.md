@@ -52,7 +52,7 @@ These were reported while building the first version. They belong on the critica
 3. Done: client info (brand, registered channels, settings) and the keep-alive round trip (`ctx.client_info`, `ctx.latency`).
 4. A ping-and-answer primitive, so moves are checked against the tick the client had seen (0.2.0).
 5. Interaction events: arm swing, dig, place, held slot (0.2.1); attack and use entity (0.3.1).
-6. Plugin settings in the instance config, so an admin can tune thresholds and actions (0.0.10).
+6. Done: plugin settings (`ctx.setting`, ADR 0116). Every threshold and action of the anti-cheat is a setting.
 7. Staff alerts: who is an operator (0.2.4).
-8. Test harness: `.at_every_declared_scope()` sets the scope of every plugin of the package, so plugins with different scopes need separate packages; region placement uses client moves; a refused login is not an observation; the simulated players do not confirm setbacks, so a scenario cannot move a player after one; a scenario cannot set a player's brand or channels.
+8. Test harness: `.at_every_declared_scope()` sets the scope of every plugin of the package, so plugins with different scopes need separate packages; region placement uses client moves; a refused login is not an observation; the simulated players do not confirm setbacks, so a scenario cannot move a player after one; a scenario cannot set a player's brand or channels, or a plugin's settings.
 9. A package with several plugins must request, for each plugin, every permission that any of them imports.

@@ -23,6 +23,35 @@ cp target/loam/loam-anticheat-movement.wasm /path/to/instance/plugins/
 
 `cargo xtask check` runs clippy and `cargo loam test` on all three packages. To run the movement checks once per world, set `scope = "world"` in `[plugins."anticheat:movement"]` of the instance config.
 
+## Settings
+
+Each plugin reads its own table in the instance config ([plugin settings](../../docs/guides/plugins.md#plugin-settings)). A key that is not set, or does not parse, keeps its default. A restart applies a change.
+
+```toml
+[plugins."anticheat:gate".settings]
+window-ticks = 100        # ticks that a login counts for
+per-address = 3           # logins from one address in the window; 0 turns the rule off
+flood = 10                # logins from all addresses in the window that start a lockdown; 0 turns it off
+lockdown-ticks = 1200     # how long a lockdown lasts after the last flood
+
+[plugins."anticheat:client".settings]
+markers = ["myhack"]      # more names to look for in brands and channel namespaces
+kick-cheat-clients = true # kick a client that names a cheat client
+kick-spoofed = false      # kick a vanilla brand with mod-loader channels
+kick-no-brand = false     # kick a client with no brand
+kick-bad-settings = false # kick a client with impossible settings
+kick-message = "Your client is not allowed on this server."
+
+[plugins."anticheat:movement".settings]
+max-walking = 5.0         # blocks a tick for a player who may not fly
+max-flying = 10.0         # blocks a tick at the vanilla fly speed; scales with a faster one
+latency-cap-ms = 1000     # the most round trip that widens the limit; 0 turns the allowance off
+kick-after = 5            # fly, pitch and speed flags before a kick; 0 never kicks
+setback = true            # move a flagged player back, and stop an illegal flight
+aim = true                # run the aim check
+alert-player = true       # tell the flagged player; the log always gets the alert
+```
+
 ## The checks
 
 The ideas come from open-source anti-cheats and anti-bot plugins (Grim, NoCheatPlus, Sonar and others). Those are GPL-3.0 and Loam is MIT, so no code is copied: each check is written here from a public description of the idea.
@@ -49,6 +78,6 @@ A fly, pitch or speed flag sets the player back to the last good position (`ctx.
 - The test harness does not confirm setbacks, so a scenario cannot move a player after one; the kick after five flags is covered by unit tests only.
 - `anticheat:movement` declares world scope only: all its state is in a component, so region scope would be safe too, but the test harness places players at region scope with client moves, which the speed check rightly flags.
 - The gate keeps known names in memory: a restart forgets them.
-- A brand is easy to fake, so the client check catches only clients that do not hide. The marker list is fixed until plugin settings land (0.0.10).
+- A brand is easy to fake, so the client check catches only clients that do not hide. Admins add markers with the `markers` setting.
 - The latency allowance uses the round trip as a stand-in for jitter; a ping-and-answer bracket (0.2.0) replaces it.
-- The test harness cannot set a player's brand or channels, so the client check's scenario only proves that a vanilla client stays; the findings are covered by unit tests.
+- The test harness cannot set a player's brand or channels, so the client check's scenario only proves that a vanilla client stays; the findings are covered by unit tests. It cannot set plugin settings either, so the scenarios run with the defaults and the settings are covered by unit tests.

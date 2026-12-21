@@ -11,9 +11,10 @@
 use alloc::string::{String, ToString};
 
 /// Names that known cheat clients put in their brand or channel namespaces.
+/// The admin adds more with the setting `markers`.
 ///
-/// ponytail: a fixed list. Upgrade path: an admin list in the plugin's
-/// settings (0.0.10), and translation-key probes once signs exist (0.2.1).
+/// ponytail: substring matching only. Upgrade path: translation-key probes
+/// once signs exist (0.2.1), which catch clients that spoof the brand.
 pub const CHEAT_MARKERS: [&str; 12] = [
     "meteor",
     "liquidbounce",
@@ -46,12 +47,42 @@ pub enum Finding {
     BadSettings(&'static str),
 }
 
+/// Which findings kick; the admin sets them in the plugin's settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools, reason = "one switch for each finding")]
+pub struct Policy {
+    /// `kick-cheat-clients`, default true.
+    pub cheat_client: bool,
+    /// `kick-spoofed`, default false: privacy mods spoof the brand too.
+    pub spoof: bool,
+    /// `kick-no-brand`, default false.
+    pub no_brand: bool,
+    /// `kick-bad-settings`, default false.
+    pub bad_settings: bool,
+}
+
+impl Default for Policy {
+    fn default() -> Self {
+        Self {
+            cheat_client: true,
+            spoof: false,
+            no_brand: false,
+            bad_settings: false,
+        }
+    }
+}
+
 impl Finding {
-    /// Whether this finding ends the connection. The others are logged:
-    /// a spoofed brand is common among privacy mods.
+    /// Whether this finding ends the connection under `policy`. The others
+    /// are logged.
     #[must_use]
-    pub const fn kicks(&self) -> bool {
-        matches!(self, Self::CheatClient(_))
+    pub const fn kicks(&self, policy: &Policy) -> bool {
+        match self {
+            Self::CheatClient(_) => policy.cheat_client,
+            Self::Spoof(_) => policy.spoof,
+            Self::NoBrand => policy.no_brand,
+            Self::BadSettings(_) => policy.bad_settings,
+        }
     }
 }
 
@@ -68,17 +99,27 @@ pub struct Hello<'a> {
     pub locale: &'a str,
 }
 
-/// The first thing the client gives away, worst first.
+/// The first marker of [`CHEAT_MARKERS`] or `extra` that `text` contains.
+fn marker(text: &str, extra: &[String]) -> Option<String> {
+    CHEAT_MARKERS
+        .iter()
+        .map(|m| (*m).to_string())
+        .chain(extra.iter().map(|m| m.trim().to_ascii_lowercase()))
+        .find(|m| !m.is_empty() && text.contains(m.as_str()))
+}
+
+/// The first thing the client gives away, worst first. `extra` holds the
+/// admin's own markers.
 #[must_use]
-pub fn judge(hello: Hello<'_>) -> Option<Finding> {
+pub fn judge(hello: Hello<'_>, extra: &[String]) -> Option<Finding> {
     let brand = hello.brand.to_ascii_lowercase();
-    if let Some(m) = CHEAT_MARKERS.iter().find(|m| brand.contains(**m)) {
-        return Some(Finding::CheatClient((*m).to_string()));
+    if let Some(m) = marker(&brand, extra) {
+        return Some(Finding::CheatClient(m));
     }
     for channel in hello.channels {
         let namespace = channel.split(':').next().unwrap_or("").to_ascii_lowercase();
-        if let Some(m) = CHEAT_MARKERS.iter().find(|m| namespace.contains(**m)) {
-            return Some(Finding::CheatClient((*m).to_string()));
+        if let Some(m) = marker(&namespace, extra) {
+            return Some(Finding::CheatClient(m));
         }
         let loader = LOADER_NAMESPACES
             .iter()
@@ -114,51 +155,79 @@ mod tests {
         }
     }
 
+    fn judge_(h: Hello<'_>) -> Option<Finding> {
+        judge(h, &[])
+    }
+
+    #[test]
+    fn an_admin_marker_is_a_cheat_client() {
+        let extra = names(&[" MyHack "]);
+        assert_eq!(
+            judge(hello("myhack 2.0", &[]), &extra),
+            Some(Finding::CheatClient("myhack".into()))
+        );
+        assert_eq!(judge(hello("vanilla", &[]), &names(&[""])), None);
+    }
+
+    #[test]
+    fn the_policy_decides_what_kicks() {
+        let strict = Policy {
+            spoof: true,
+            ..Policy::default()
+        };
+        assert!(Finding::Spoof(String::new()).kicks(&strict));
+        let lenient = Policy {
+            cheat_client: false,
+            ..Policy::default()
+        };
+        assert!(!Finding::CheatClient(String::new()).kicks(&lenient));
+    }
+
     fn names(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| (*s).to_string()).collect()
     }
 
     #[test]
     fn vanilla_and_fabric_clients_pass() {
-        assert_eq!(judge(hello("vanilla", &[])), None);
+        assert_eq!(judge_(hello("vanilla", &[])), None);
         let fabric = names(&[
             "fabric:registry/sync",
             "fabric-screen-handler-api-v1:open_screen",
         ]);
-        assert_eq!(judge(hello("fabric", &fabric)), None);
+        assert_eq!(judge_(hello("fabric", &fabric)), None);
     }
 
     #[test]
     fn a_cheat_brand_or_channel_is_a_cheat_client() {
         assert_eq!(
-            judge(hello("Meteor Client", &[])),
+            judge_(hello("Meteor Client", &[])),
             Some(Finding::CheatClient("meteor".into()))
         );
         let channels = names(&["liquidbounce:hello"]);
         assert_eq!(
-            judge(hello("fabric", &channels)),
+            judge_(hello("fabric", &channels)),
             Some(Finding::CheatClient("liquidbounce".into()))
         );
-        assert!(Finding::CheatClient(String::new()).kicks());
+        assert!(Finding::CheatClient(String::new()).kicks(&Policy::default()));
     }
 
     #[test]
     fn a_vanilla_brand_with_loader_channels_is_a_spoof_and_is_not_kicked() {
         let channels = names(&["fabric-networking-api-v1:early_registration"]);
-        let found = judge(hello("vanilla", &channels));
+        let found = judge_(hello("vanilla", &channels));
         assert_eq!(found, Some(Finding::Spoof(channels[0].clone())));
-        assert!(!found.is_some_and(|f| f.kicks()));
+        assert!(!found.is_some_and(|f| f.kicks(&Policy::default())));
     }
 
     #[test]
     fn no_brand_and_impossible_settings_are_found() {
-        assert_eq!(judge(hello("", &[])), Some(Finding::NoBrand));
+        assert_eq!(judge_(hello("", &[])), Some(Finding::NoBrand));
         let mut h = hello("vanilla", &[]);
         h.view_distance = 0;
-        assert!(matches!(judge(h), Some(Finding::BadSettings(_))));
+        assert!(matches!(judge_(h), Some(Finding::BadSettings(_))));
         let none: Vec<String> = Vec::new();
         let mut h = hello("vanilla", &none);
         h.locale = "";
-        assert!(matches!(judge(h), Some(Finding::BadSettings("locale"))));
+        assert!(matches!(judge_(h), Some(Finding::BadSettings("locale"))));
     }
 }

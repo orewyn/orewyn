@@ -3,6 +3,7 @@
 
 pub mod aim;
 pub mod motion;
+pub mod rules;
 pub mod state;
 pub mod verdict;
 

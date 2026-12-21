@@ -13,14 +13,32 @@
 use alloc::collections::{BTreeSet, VecDeque};
 use alloc::string::String;
 
-/// Ticks that a login counts for: five seconds.
-pub const WINDOW: u64 = 100;
-/// Logins from one address in [`WINDOW`] before the next is refused.
-pub const PER_ADDRESS: usize = 3;
-/// Logins from all addresses in [`WINDOW`] that start a lockdown.
-pub const FLOOD: usize = 10;
-/// Ticks that a lockdown lasts after the last flood: one minute.
-pub const LOCKDOWN: u64 = 1200;
+/// The limits of the gate; the admin sets them in the plugin's settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    /// Ticks that a login counts for (`window-ticks`, default five seconds).
+    pub window: u64,
+    /// Logins from one address in the window before the next is refused
+    /// (`per-address`, default 3). 0 turns the burst rule off.
+    pub per_address: usize,
+    /// Logins from all addresses in the window that start a lockdown
+    /// (`flood`, default 10). 0 turns the flood rule off.
+    pub flood: usize,
+    /// Ticks that a lockdown lasts after the last flood (`lockdown-ticks`,
+    /// default one minute).
+    pub lockdown: u64,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            window: 100,
+            per_address: 3,
+            flood: 10,
+            lockdown: 1200,
+        }
+    }
+}
 /// The most attempts kept. More are a flood anyway.
 const MAX_RECENT: usize = 4096;
 /// The most names kept as known.
@@ -53,6 +71,8 @@ impl Refusal {
 /// The memory of the gate.
 #[derive(Debug, Default)]
 pub struct Gate {
+    /// The limits in force.
+    pub limits: Limits,
     recent: VecDeque<(u64, String)>,
     known: BTreeSet<String>,
     lockdown_until: u64,
@@ -68,7 +88,7 @@ impl Gate {
         while self
             .recent
             .front()
-            .is_some_and(|(t, _)| tick.saturating_sub(*t) >= WINDOW)
+            .is_some_and(|(t, _)| tick.saturating_sub(*t) >= self.limits.window)
         {
             self.recent.pop_front();
         }
@@ -77,10 +97,11 @@ impl Gate {
             self.recent.pop_front();
         }
         self.recent.push_back((tick, address.into()));
-        if self.recent.len() > FLOOD {
-            self.lockdown_until = tick + LOCKDOWN;
+        let limits = self.limits;
+        if limits.flood > 0 && self.recent.len() > limits.flood {
+            self.lockdown_until = tick.saturating_add(limits.lockdown);
         }
-        if from_address >= PER_ADDRESS {
+        if limits.per_address > 0 && from_address >= limits.per_address {
             return Err(Refusal::Burst);
         }
         if tick < self.lockdown_until && !self.known.contains(name) {
@@ -129,6 +150,16 @@ mod tests {
     }
 
     #[test]
+    fn zero_turns_a_rule_off() {
+        let mut gate = Gate::default();
+        gate.limits.per_address = 0;
+        gate.limits.flood = 0;
+        for t in 0..50u64 {
+            assert_eq!(gate.admit(t, "10.0.0.1", &format!("p{t}")), Ok(()));
+        }
+    }
+
+    #[test]
     fn the_lockdown_ends_a_minute_after_the_flood() {
         let mut gate = Gate::default();
         for i in 0..11u64 {
@@ -136,7 +167,7 @@ mod tests {
         }
         assert_eq!(gate.admit(20, "10.9.9.9", "newcomer"), Err(Refusal::Flood));
         assert_eq!(
-            gate.admit(20 + LOCKDOWN + 1, "10.9.9.9", "newcomer"),
+            gate.admit(20 + Limits::default().lockdown + 1, "10.9.9.9", "newcomer"),
             Ok(())
         );
     }
