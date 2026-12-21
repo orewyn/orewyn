@@ -3,7 +3,6 @@ use proptest::prelude::*;
 use super::*;
 use crate::Compression;
 use loam_protocol::{Nbt, NbtCompound};
-use std::path::PathBuf;
 
 fn nbt_bytes(fill: usize, seed: i32) -> Vec<u8> {
     let c = NbtCompound::new().with("DataVersion", Nbt::Int(seed)).with(

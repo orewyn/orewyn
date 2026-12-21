@@ -54,7 +54,7 @@ pub struct JavaVersion {
 /// The server download and the Java version of release `id` (or the latest).
 pub fn find_release(id: Option<&str>) -> Result<(String, VersionInfo)> {
     let manifest: Manifest = get_json(MANIFEST_URL)?;
-    let id = id.map_or(manifest.latest.release.clone(), String::from);
+    let id = id.map_or_else(|| manifest.latest.release.clone(), String::from);
     let entry = manifest
         .versions
         .iter()

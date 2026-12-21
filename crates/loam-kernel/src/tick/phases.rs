@@ -29,7 +29,7 @@ impl State {
     }
 
     /// The region that the player of a handle is in, if it is in one.
-    pub(crate) fn region_of_handle(&self, player: Handle) -> Option<loam_model::RegionKey> {
+    pub(crate) fn region_of_handle(&self, player: Handle) -> Option<RegionKey> {
         let entity = self.handles.resolve(player)?;
         self.parts.region_of(entity).map(|(_, k)| *k)
     }

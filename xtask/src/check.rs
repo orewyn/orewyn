@@ -42,6 +42,7 @@ pub fn run(args: &[String]) -> Result<()> {
     crate::skills::check_all()?;
     file_lengths(&root)?;
     crate::layering::run()?;
+    crate::standards::check()?;
     if !fast {
         step(&root, "plugins build", &["xtask", "plugins"])?;
         step(&root, "tests", &["test", "--workspace", "--all-features"])?;

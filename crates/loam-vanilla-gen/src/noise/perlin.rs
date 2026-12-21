@@ -27,7 +27,7 @@ impl PerlinNoise {
     }
 
     /// `sampleAndLerp`: the eight corner gradients of a lattice cell, blended.
-    #[allow(clippy::too_many_arguments)] // Vanilla's signature.
+    #[allow(clippy::too_many_arguments, reason = "vanilla's signature")]
     pub(super) fn sample_and_lerp(
         &self,
         x: i32,

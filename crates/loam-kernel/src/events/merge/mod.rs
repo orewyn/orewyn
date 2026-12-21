@@ -24,9 +24,9 @@ pub fn to_int(x: f64, min: i64, max: i64) -> i64 {
     }
     let t = libm::trunc(x);
     // 2^63 is the first f64 above i64::MAX.
-    if t >= 9_223_372_036_854_775_808.0 {
+    if t >= 9_223_372_036_854_776_000.0 {
         max
-    } else if t <= -9_223_372_036_854_775_808.0 {
+    } else if t <= -9_223_372_036_854_776_000.0 {
         min
     } else {
         (t as i64).clamp(min, max)

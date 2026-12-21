@@ -111,8 +111,8 @@ impl Text {
         not(loam_worlds),
         allow(dead_code, reason = "used by the display calls")
     )]
-    pub(crate) fn to_wire(&self) -> alloc::vec::Vec<u8> {
-        let mut out = alloc::vec::Vec::new();
+    pub(crate) fn to_wire(&self) -> Vec<u8> {
+        let mut out = Vec::new();
         for span in &self.0 {
             out.push(span.style);
             let color = span.color.as_deref().unwrap_or_default().as_bytes();
