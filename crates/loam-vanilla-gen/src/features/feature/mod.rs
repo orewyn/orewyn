@@ -6,6 +6,7 @@ mod column;
 mod disk;
 mod geode;
 mod ice;
+mod iceberg;
 mod lake;
 mod magma;
 mod multiface;
@@ -17,6 +18,7 @@ mod root;
 mod select;
 mod simple;
 mod snow;
+mod spike;
 mod spring;
 mod vines;
 
@@ -81,6 +83,10 @@ pub enum Feature {
     RootSystem(Box<root::RootSystem>),
     /// `freeze_top_layer`.
     FreezeTopLayer,
+    /// `spike`.
+    Spike(spike::Spike),
+    /// `iceberg`.
+    Iceberg(iceberg::Iceberg),
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -122,6 +128,8 @@ impl Feature {
             "monster_room" => Self::MonsterRoom,
             "root_system" => Self::RootSystem(Box::new(root::RootSystem::parse(lib, v)?)),
             "freeze_top_layer" => Self::FreezeTopLayer,
+            "spike" => Self::Spike(spike::Spike::parse(lib, v)?),
+            "iceberg" => Self::Iceberg(iceberg::Iceberg::parse(lib, v)?),
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -153,6 +161,8 @@ impl Feature {
             Self::MonsterRoom => room::place(ctx, origin),
             Self::RootSystem(f) => f.place(ctx, origin),
             Self::FreezeTopLayer => snow::place(ctx, origin),
+            Self::Spike(f) => f.place(ctx, origin),
+            Self::Iceberg(f) => f.place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }
