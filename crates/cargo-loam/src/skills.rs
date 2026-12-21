@@ -172,3 +172,6 @@ pub fn warn_if_stale(dir: &Path) {
         );
     }
 }
+
+#[cfg(test)]
+mod tests;
