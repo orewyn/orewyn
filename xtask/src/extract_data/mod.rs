@@ -54,6 +54,19 @@ pub fn run(args: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// Worldgen registries that only the generator reads, relative to `data/minecraft`.
+const WORLDGEN_DATA: [&str; 9] = [
+    "worldgen/density_function",
+    "worldgen/noise",
+    "worldgen/noise_settings",
+    "worldgen/carver",
+    "worldgen/multi_noise_biome_source_parameter_list",
+    "worldgen/material_condition",
+    "worldgen/material_rule",
+    "worldgen/feature",
+    "worldgen/placed_feature",
+];
+
 /// Copies the reports, the synchronized registries and their tags, and
 /// writes `version.json` and `network.json`.
 fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result<()> {
@@ -79,6 +92,13 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     let data = generated.join("data/minecraft");
     for registry in &synced {
         let path = copy::strip_ns(registry);
+        if data.join(path).exists() {
+            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+        }
+    }
+    // The worldgen data that `vanilla:overworld` reads at start. The clients do not
+    // get it, so it is not in the synchronized registries.
+    for path in WORLDGEN_DATA {
         if data.join(path).exists() {
             copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
