@@ -14,6 +14,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-net` | Listener, framing, compression, encryption |
 | `crates/loam-auth` | Mojang session check |
 | `crates/loam-edge` | Java connection state machine |
+| `crates/loam-anvil` | Anvil region files (milestone 0.1.0) |
 | `crates/loam-config` | Config file and defaults |
 | `crates/loam-server` | The binary; integration tests in `tests/` |
 | `crates/loam-testclient` | Client on the generated codecs |

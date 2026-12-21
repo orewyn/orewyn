@@ -1,0 +1,55 @@
+//! Stored NBT: a compound with a root name, as in region files and `level.dat`.
+
+use super::{Nbt, NbtCompound, mutf8, read, tag};
+use crate::codec::Decode;
+use crate::error::{DecodeError, DecodeResult};
+
+impl NbtCompound {
+    /// Writes the compound as stored NBT (region files, `level.dat`): the
+    /// compound tag type, the root name, then the payload.
+    pub fn encode_named(&self, name: &str, out: &mut Vec<u8>) {
+        out.push(tag::COMPOUND);
+        mutf8::write_mutf8(out, name);
+        self.write_payload(out);
+    }
+
+    /// Reads stored NBT: a compound with a root name. Returns the name and
+    /// the compound, and leaves the rest of `input` after it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the root is not a compound, or the input is malformed.
+    pub fn decode_named(input: &mut &[u8]) -> DecodeResult<(String, Self)> {
+        if u8::decode(input)? != tag::COMPOUND {
+            return Err(DecodeError::malformed("NBT", "root is not a compound"));
+        }
+        let name = mutf8::read_mutf8(input)?;
+        match read::read_payload(tag::COMPOUND, input)? {
+            Nbt::Compound(c) => Ok((name, c)),
+            _ => Err(DecodeError::malformed("NBT", "root is not a compound")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn named_root_round_trips() {
+        let c = NbtCompound::new().with("DataVersion", Nbt::Int(4_000));
+        let mut out = Vec::new();
+        c.encode_named("", &mut out);
+        assert_eq!(out.get(..3), Some(&[10u8, 0, 0][..]));
+        let mut input = out.as_slice();
+        let (name, back) = NbtCompound::decode_named(&mut input).unwrap();
+        assert_eq!(name, "");
+        assert_eq!(back, c);
+        assert!(input.is_empty());
+    }
+
+    #[test]
+    fn named_root_must_be_a_compound() {
+        assert!(NbtCompound::decode_named(&mut &[9u8, 0, 0][..]).is_err());
+    }
+}

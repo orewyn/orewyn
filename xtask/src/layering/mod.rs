@@ -14,7 +14,8 @@ use serde_json::Value;
 use crate::workspace_root;
 
 /// Crates that may depend on `loam-protocol`, directly or not.
-const PROTOCOL_USERS: [&str; 6] = [
+const PROTOCOL_USERS: [&str; 7] = [
+    "loam-anvil",
     "loam-protocol",
     "loam-edge",
     "loam-server",

@@ -5,6 +5,7 @@ members = [
     "crates/loam-protocol",
     "crates/loam-net",
     "crates/loam-auth",
+    "crates/loam-anvil",
     "crates/loam-edge",
     "crates/loam-config",
     "crates/loam-server",
