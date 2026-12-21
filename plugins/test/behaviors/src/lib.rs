@@ -211,14 +211,11 @@ impl State {
             "rows" => {
                 core::hint::black_box(self.profile_names(input).len());
             }
-            // Work for each pair of rows: the cost grows with the square of the rows.
+            // Work for each pair of rows: the cost grows with the square of the rows. At
+            // 48 rows it is about 12 ms, half of the hard deadline, so it does not trap.
             "quadratic" => {
                 let rows = self.profile_names(input).len();
-                spin(
-                    u32::try_from(rows * rows)
-                        .unwrap_or(u32::MAX)
-                        .saturating_mul(3000),
-                );
+                spin(u32::try_from(rows * rows).unwrap_or(u32::MAX).saturating_mul(2000));
             }
             _ => {}
         }
