@@ -12,6 +12,8 @@ Loam is at milestone **0.0.1**. A vanilla Java Edition **26.4.1** client (protoc
 
 There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
+Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. See the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+
 ## Build
 
 You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.

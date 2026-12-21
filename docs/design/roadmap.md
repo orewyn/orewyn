@@ -17,11 +17,24 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 ## 0.1.x Worlds
 
 - 0.1.0: Foundation for vanilla overworld generation and loading, with initial lighting. Built as five parallel tracks: loading and client, terrain, Anvil, lighting, features ([prompt](../milestones/0.1.0.md)).
-- 0.1.1: Nether.
-- 0.1.2: The End.
-- 0.1.3: Temporary worlds and templates (Anvil).
-- 0.1.4: World upgrade foundation for older Anvil data.
-- 0.1.5: Structures: villages, strongholds, fortresses, end cities.
+- 0.1.1: Nether, without portals ([prompt](../milestones/0.1.1.md)).
+- 0.1.2: The End, without the dragon fight ([prompt](../milestones/0.1.2.md)).
+- 0.1.3: Temporary worlds and templates (Anvil), with copy-on-write chunks ([prompt](../milestones/0.1.3.md)).
+- 0.1.4: World upgrade foundation for older Anvil data, from 1.18 on ([prompt](../milestones/0.1.4.md)).
+- 0.1.5: Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/0.1.5.md)).
+
+The 0.1.x milestones overlap. Each prompt has a "Can start" section; in short:
+
+| Work | Can start after |
+|---|---|
+| 0.1.0 track 0 (chunk model, contracts, config), track B (terrain maths), track C (Anvil, reference recorder) | Now, beside 0.0.9 |
+| 0.1.0 track A (loading, client), track D (lighting) | 0.1.0 track 0 |
+| 0.1.0 track E (features) | 0.1.0 track B passes terrain parity |
+| 0.1.1 Nether | 0.1.0 tracks B and D; its features need track E's pipeline |
+| 0.1.2 End | 0.1.1 dimension types and track E's pipeline |
+| 0.1.3 Templates | 0.1.0 tracks A and C |
+| 0.1.4 Upgrades | 0.1.0 tracks 0 and C |
+| 0.1.5 Structures | 0.1.0 track E; Nether and End structures after 0.1.1 and 0.1.2 |
 
 ## 0.2.x Blocks and players
 
