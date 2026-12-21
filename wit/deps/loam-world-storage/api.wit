@@ -1,0 +1,27 @@
+package loam:world-storage@0.1.0;
+
+/// World storage: keeps the chunks of a world between runs. A world has one storage.
+///
+/// Positions, chunks and the world meta travel as bytes in the formats of the `loam-world`
+/// crate (`codec`): `encode_positions`, `encode_loaded`, `encode_chunk_list` and `WorldMeta`.
+/// A chunk that storage cannot read, for example one of another DataVersion, is an error
+/// that names the chunk, and the world stops loading.
+///
+/// loam:contract engine exclusive
+interface api {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Opens the world. `settings` is the `path` of the world config. Returns a `WorldMeta`:
+  /// the seed and the spawn point that storage kept, if it has them.
+  open: func(target: world-handle, settings: string) -> result<list<u8>, string>;
+
+  /// Loads the chunks at these positions (`encode_positions`). The answer has one entry for each
+  /// position, in order: the chunk, or none for a chunk that is not stored (`encode_loaded`).
+  load: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
+
+  /// Saves chunks (`encode_chunk_list`). The call returns when they are on disk.
+  save: func(target: world-handle, chunks: list<u8>) -> result<_, string>;
+
+  /// Closes the world and releases its files.
+  close: func(target: world-handle) -> result<_, string>;
+}

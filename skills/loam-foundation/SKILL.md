@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Implement an engine contract
 
-An engine contract is a contract that the core defines (marked `loam:contract engine` in the WIT of Loam) and a foundation implements. A plugin cannot define one. 0.0.9 has two test engine contracts: `test:engine-motion/api` (exclusive, one provider) and `test:engine-collision/api` (shared, many providers). The first real one comes in 0.1.0.
+An engine contract is a contract that the core defines (marked `loam:contract engine` in the WIT of Loam) and a foundation implements. A plugin cannot define one. 0.0.9 has two test engine contracts: `test:engine-motion/api` (exclusive, one provider) and `test:engine-collision/api` (shared, many providers). 0.1.0 adds the first real ones, for worlds: `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api` (all exclusive, routed by world). They carry chunks as bytes in the formats of the `loam-world` crate; the guide for writing a generator comes with `example:flat`. A world picks its provider of each with `generator`, `storage` and `lighting` in its config.
 
 ## Steps
 

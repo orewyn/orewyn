@@ -14,7 +14,8 @@ use serde_json::Value;
 use crate::workspace_root;
 
 /// Crates that may depend on `loam-protocol`, directly or not.
-const PROTOCOL_USERS: [&str; 6] = [
+const PROTOCOL_USERS: [&str; 7] = [
+    "loam-anvil",
     "loam-protocol",
     "loam-edge",
     "loam-server",
@@ -59,7 +60,7 @@ pub const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 12] = [
+const FORBIDDEN: [(&str, &[&str]); 14] = [
     ("loam-sdk", &HOST_CRATES),
     ("loam-sdk-macros", &HOST_CRATES),
     ("cargo-loam", &["loam-protocol", "wasmtime"]),
@@ -68,6 +69,8 @@ const FORBIDDEN: [(&str, &[&str]); 12] = [
         &["loam-edge", "loam-kernel", "loam-host", "loam-server"],
     ),
     ("loam-model", &["loam-protocol", "wasmtime"]),
+    // The chunk model is neutral and has no I/O ([ADR 0105](../../../docs/adr/0105-the-chunk-model-and-its-crate.md)).
+    ("loam-world", &["loam-protocol", "wasmtime"]),
     ("loam-kernel", &["loam-protocol", "loam-edge", "wasmtime"]),
     ("loam-plugin", &["loam-protocol", "wasmtime"]),
     ("loam-host", &["loam-protocol", "loam-edge"]),
@@ -75,6 +78,10 @@ const FORBIDDEN: [(&str, &[&str]); 12] = [
     ("loam-config", &["loam-protocol", "wasmtime"]),
     ("loam-net", &["loam-edge", "loam-auth"]),
     ("loam-auth", &["loam-edge"]),
+    (
+        "loam-vanilla-gen",
+        &["loam-protocol", "loam-edge", "loam-kernel", "wasmtime"],
+    ),
 ];
 
 /// Runs every layering check.

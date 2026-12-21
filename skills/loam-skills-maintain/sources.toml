@@ -4,7 +4,7 @@
 sources = ["crates/loam-sdk/src/lib.rs", "crates/cargo-loam/src/**", "templates/**", "crates/loam-plugin/src/manifest.rs", "docs/guides/sdk/*.md", "xtask/src/skills/**", "AGENTS.md"]
 
 [fingerprint]
-"AGENTS.md" = "a8eac957775c018e"
+"AGENTS.md" = "f4d3ab363ad1b217"
 "crates/cargo-loam/src/bindings.rs" = "c40903ec74bd1cfa"
 "crates/cargo-loam/src/imports.rs" = "18a7404058d9370b"
 "crates/cargo-loam/src/main.rs" = "3be6c82f22a40d0e"

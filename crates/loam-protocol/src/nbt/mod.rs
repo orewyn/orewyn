@@ -1,6 +1,7 @@
 //! Network NBT: binary named tags, with a nameless root.
 
 mod mutf8;
+mod named;
 mod read;
 mod write;
 

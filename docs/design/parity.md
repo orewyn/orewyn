@@ -31,3 +31,7 @@ The first user is the author's survival server. The metrics measure that server 
 | Hot reload | No missed tick |
 | Time for a new developer to make a first plugin with the Rust SDK | Under 1 hour |
 | External contributors and published third-party plugins | Measured. No target in v1. |
+
+## Java-exact maths and ground truth (0.1.0, track B)
+
+`loam-vanilla-gen` copies Java's arithmetic: wrapping integers, `f32` where vanilla uses floats, fdlibm for `StrictMath`. Each ported routine is tested against values printed by the vanilla server's own classes, using the small Java programs in `crates/loam-vanilla-gen/reference/` ([ADR 0103](../adr/0103-the-vanilla-generator-crate-and-java-exact-maths.md)). Known gap: `Math.log` on HotSpot differs from `StrictMath.log` in the last bit for some inputs, which can touch gaussians only.

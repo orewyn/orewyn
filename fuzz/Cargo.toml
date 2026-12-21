@@ -11,6 +11,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+loam-anvil = { path = "../crates/loam-anvil" }
 loam-bench = { path = "../crates/loam-bench" }
 loam-config = { path = "../crates/loam-config" }
 loam-contracts = { path = "../crates/loam-contracts" }
@@ -22,6 +23,13 @@ uuid = "1"
 
 # Not part of the main workspace: it builds on nightly with cargo-fuzz.
 [workspace]
+
+[[bin]]
+name = "anvil_region"
+path = "fuzz_targets/anvil_region.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "handshake_serverbound"

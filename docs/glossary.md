@@ -15,7 +15,12 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Variant | One edition plus one protocol version, for example Java 1.21.4. |
 | Adapter | The edge code for one variant. |
 | World | A map plus its rules. A world is persistent or temporary. |
-| Section | 8 × 8 chunks (128 blocks): the unit of a region. |
+| Section | 8 × 8 chunks (128 blocks): the unit of a region. Not the same as a chunk section. |
+| Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |
+| Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the region unit. |
+| Status | How far a chunk has come: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. |
+| Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
+| Reference chunk | A chunk recorded from the vanilla server, to compare Loam's generation with (0.1.0). |
 | Region | A connected set of active sections of one world. One thread owns a region at a time. |
 | Region key | The stable 64-bit ID of a region in its world. |
 | Footprint | The sections that a player keeps active around its position. |
@@ -74,6 +79,8 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Baseline | The unit costs of one machine, kept in `target/loam-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
 | Template | A starting crate for a plugin in `templates/`, copied by `cargo loam new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
 | Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
+| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The crate is `loam-anvil`. |
+| Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
 | Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR 0090](adr/0090-the-observation-log.md)). |
 | Scope comparison | The harness check that runs a scenario at instance scope and at each declared safe scope and fails when the observation logs differ: the scope declaration is wrong. |
