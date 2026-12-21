@@ -1,6 +1,6 @@
-# 0119. The host contract `host:blocks/read`
+# 0130. The host contract `host:blocks/read`
 
-Status: accepted
+Status: accepted (numbered 0119 until ADR 0126 made numbers unique)
 
 ## Context
 
