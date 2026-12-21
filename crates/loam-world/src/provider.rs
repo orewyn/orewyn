@@ -124,6 +124,24 @@ pub trait WorldStorage: Send + Sync {
     fn close(&self, world: &str) -> Result<(), String>;
 }
 
+/// The kind of data that [`WorldUpgrader::upgrade`] takes: a chunk.
+pub const UPGRADE_CHUNK: &str = "chunk";
+/// The root compound of `level.dat`.
+pub const UPGRADE_LEVEL: &str = "level.dat";
+/// One block entity.
+pub const UPGRADE_BLOCK_ENTITY: &str = "block-entity";
+
+/// `loam:world-upgrade/api`: turns data of an older `DataVersion` into the current format.
+pub trait WorldUpgrader: Send + Sync {
+    /// Upgrades one compound that `data_version` wrote. `nbt` and the result are network NBT
+    /// (a compound with no root name); `kind` is one of the `UPGRADE_*` constants.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the data is older than the provider reads, or a step fails.
+    fn upgrade(&self, kind: &str, data_version: i32, nbt: &[u8]) -> Result<Vec<u8>, String>;
+}
+
 /// `loam:lighting/api`.
 pub trait Lighting: Send + Sync {
     /// The light of `chunk`, with its neighbours at `features` or higher.

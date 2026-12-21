@@ -140,6 +140,12 @@ Version 0.2.0; exclusive: one provider.
 - `save(target: Handle, chunks: Vec<u8>) -> ()`
 - `close(target: Handle) -> ()`
 
+## `loam:world-upgrade/api`
+
+Version 0.1.0; shared: many providers.
+
+- `upgrade(kind: String, data_version: i32, nbt: Vec<u8>) -> Vec<u8>`
+
 ## `test:engine-collision/api`
 
 Version 1.0.0; shared: many providers.

@@ -1742,6 +1742,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-upgrade"
+version = "0.0.1"
+dependencies = [
+ "loam-protocol",
+ "loam-world",
+ "proptest",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-vanilla-gen"
 version = "0.0.1"
 dependencies = [
