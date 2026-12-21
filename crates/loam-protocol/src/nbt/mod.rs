@@ -184,6 +184,17 @@ impl NbtCompound {
         self.0.iter().find(|(n, _)| n == name).map(|(_, v)| v)
     }
 
+    /// The value with this name, to change in place.
+    pub fn get_mut(&mut self, name: &str) -> Option<&mut Nbt> {
+        self.0.iter_mut().find(|(n, _)| n == name).map(|(_, v)| v)
+    }
+
+    /// Takes the value with this name out. The other entries keep their order.
+    pub fn remove(&mut self, name: &str) -> Option<Nbt> {
+        let at = self.0.iter().position(|(n, _)| n == name)?;
+        Some(self.0.remove(at).1)
+    }
+
     /// The entries in order.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &Nbt)> {
         self.0.iter().map(|(n, v)| (n.as_str(), v))
