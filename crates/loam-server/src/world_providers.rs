@@ -104,9 +104,6 @@ pub(crate) fn chunked(
     if !config.worlds.worlds.iter().any(loads) {
         return Ok(out);
     }
-    let mut p = p.clone();
-    crate::first_party::add(&mut p, config)?;
-    let p = &p;
     let blocks = Arc::new(read_blocks(&config.data_dir)?);
     let names = sync
         .registries
@@ -115,6 +112,9 @@ pub(crate) fn chunked(
         .map(|(_, e)| e.clone())
         .unwrap_or_default();
     let biomes = BiomeRegistry::new(names);
+    let mut p = p.clone();
+    crate::first_party::add(&mut p, config, &blocks, &biomes)?;
+    let p = &p;
     let formats = Formats {
         blocks: Strategy::Blocks {
             global_bits: blocks.global_bits(),
@@ -194,11 +194,17 @@ fn one_world(
         world: w.id.clone(),
         seed,
     };
+    let mut found_spawn = None;
     if !w.spawn_set {
         let found = meta
             .spawn
             .or_else(|| providers.generator.as_ref().and_then(|g| g.spawn(&ctx)));
+        found_spawn = found;
         spawn = found.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
+    }
+    if let Some(s) = &providers.storage {
+        s.world_ready(&w.id, seed, found_spawn)
+            .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
     let Some(air) = blocks.state_id("minecraft:air", &[]) else {
         bail!("the block report has no `minecraft:air`");

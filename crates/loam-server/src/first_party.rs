@@ -4,12 +4,19 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use loam_config::Config;
+use loam_world::{BiomeRegistry, BlockRegistry, Dimension};
 
 use crate::world_providers::WorldProviders;
 
 /// Adds the first-party providers that a world names and the caller did not give.
-pub(crate) fn add(p: &mut WorldProviders, config: &Config) -> anyhow::Result<()> {
+pub(crate) fn add(
+    p: &mut WorldProviders,
+    config: &Config,
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
+    anvil(p, config, blocks, biomes)?;
     let wants = config
         .worlds
         .worlds
@@ -30,5 +37,48 @@ pub(crate) fn add(p: &mut WorldProviders, config: &Config) -> anyhow::Result<()>
             Arc::new(loam_light::VanillaLighting::new(Arc::new(props))),
         );
     }
+    Ok(())
+}
+
+/// `vanilla:anvil`, for worlds that name it in `storage`.
+fn anvil(
+    p: &mut WorldProviders,
+    config: &Config,
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+) -> anyhow::Result<()> {
+    const ANVIL: &str = "vanilla:anvil";
+    let wants = config
+        .worlds
+        .worlds
+        .iter()
+        .any(|w| w.storage.as_deref() == Some(ANVIL));
+    if !wants || p.storages.contains_key(ANVIL) {
+        return Ok(());
+    }
+    let path = config
+        .data_dir
+        .join(loam_edge::VERSION_NAME)
+        .join("version.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let info: serde_json::Value =
+        serde_json::from_str(&text).with_context(|| path.display().to_string())?;
+    let data_version = info["world_version"]
+        .as_i64()
+        .and_then(|v| i32::try_from(v).ok())
+        .with_context(|| format!("{} has no `world_version`", path.display()))?;
+    let codec = loam_anvil::ChunkCodec {
+        registries: loam_anvil::Registries {
+            blocks: blocks.clone(),
+            biomes: biomes.clone(),
+        },
+        dimension: Dimension::OVERWORLD,
+        data_version,
+    };
+    p.storages.insert(
+        ANVIL.to_owned(),
+        Arc::new(loam_anvil::AnvilStorage::new(codec)),
+    );
     Ok(())
 }

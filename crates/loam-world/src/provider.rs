@@ -80,6 +80,22 @@ pub trait WorldStorage: Send + Sync {
     /// Returns a message if a chunk cannot be written.
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String>;
 
+    /// Tells storage the seed and spawn point that the world runs with, after the config, storage
+    /// and the generator agreed on them. A storage that opened a world with no seed keeps them for
+    /// the next start. The default does nothing.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the world cannot keep them.
+    fn world_ready(
+        &self,
+        _world: &str,
+        _seed: i64,
+        _spawn: Option<(i32, i32, i32)>,
+    ) -> Result<(), String> {
+        Ok(())
+    }
+
     /// Closes the world and releases its files.
     ///
     /// # Errors

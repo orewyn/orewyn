@@ -13,6 +13,7 @@ flate2 = "1.1.11"
 loam-protocol = { path = "../loam-protocol" }
 loam-world = { path = "../loam-world" }
 lz4_flex = { version = "0.11", default-features = false, features = ["safe-encode", "safe-decode"] }
+rustix = { version = "1", features = ["fs"] }
 thiserror = "2.0.21"
 xxhash-rust = { version = "0.8", features = ["xxh32"] }
 
