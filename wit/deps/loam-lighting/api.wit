@@ -1,0 +1,14 @@
+package loam:lighting@0.1.0;
+
+/// Lighting: the sky and block light of a chunk. A world has one lighting provider.
+///
+/// The chunk and its neighbours are `encode_chunk` bytes and `encode_neighbours` bytes, and the
+/// answer is `encode_light` bytes, in the formats of the `loam-world` crate (`codec`).
+///
+/// loam:contract engine exclusive
+interface api {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// The light of `chunk`, given its neighbours at status `features` or higher (3 by 3).
+  light: func(target: world-handle, chunk: list<u8>, neighbours: list<u8>) -> result<list<u8>, string>;
+}

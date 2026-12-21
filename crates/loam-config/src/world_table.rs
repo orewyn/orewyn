@@ -1,0 +1,123 @@
+//! `[worlds."namespace:name"]`: one persistent world as written, and checked.
+
+use serde::{Deserialize, Serialize};
+
+use crate::settings::ConfigError;
+use crate::worlds::{bad, valid_world_id};
+
+/// `[worlds."namespace:name"]`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct WorldTable {
+    /// Where a player appears: x, y, z. Missing: the generator finds it, or `0.5, 64, 0.5`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spawn: Option<[f64; 3]>,
+    /// The dimension type. Only `minecraft:overworld` in 0.1.0.
+    #[serde(rename = "type")]
+    pub dimension: String,
+    /// The seed: an integer, or text that is hashed as vanilla does. Empty: random, kept by storage.
+    pub seed: String,
+    /// The plugin that provides `loam:world-gen/api` for this world. Empty: a void world.
+    pub generator: String,
+    /// The plugin that provides `loam:world-storage/api`. Empty: chunks stay in memory.
+    pub storage: String,
+    /// The plugin that provides `loam:lighting/api`. Empty: full sky light and no block light.
+    pub lighting: String,
+    /// The storage settings, for example the folder of an Anvil world.
+    pub path: String,
+}
+
+/// The dimension type that 0.1.0 accepts.
+pub const OVERWORLD: &str = "minecraft:overworld";
+
+/// The spawn point of a world with no `spawn` setting and no generator.
+pub const FALLBACK_SPAWN: (f64, f64, f64) = (0.5, 64.0, 0.5);
+
+impl Default for WorldTable {
+    fn default() -> Self {
+        Self {
+            spawn: None,
+            dimension: OVERWORLD.to_owned(),
+            seed: String::new(),
+            generator: String::new(),
+            storage: String::new(),
+            lighting: String::new(),
+            path: String::new(),
+        }
+    }
+}
+
+/// One persistent world, checked.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorldDef {
+    /// The world ID.
+    pub id: String,
+    /// The spawn point; [`FALLBACK_SPAWN`] when none is set.
+    pub spawn: (f64, f64, f64),
+    /// Whether the config sets the spawn point. When not, a generator or storage may find one.
+    pub spawn_set: bool,
+    /// The dimension type.
+    pub dimension: String,
+    /// The seed as written: an integer, text, or empty for a random one.
+    pub seed: String,
+    /// The generator plugin, if the world has one.
+    pub generator: Option<String>,
+    /// The storage plugin, if the world has one.
+    pub storage: Option<String>,
+    /// The lighting plugin, if the world has one.
+    pub lighting: Option<String>,
+    /// The storage settings.
+    pub path: String,
+}
+
+fn plugin_id(id: &str, key: &str, value: &str) -> Result<Option<String>, ConfigError> {
+    if value.is_empty() {
+        return Ok(None);
+    }
+    if valid_world_id(value) {
+        Ok(Some(value.to_owned()))
+    } else {
+        Err(bad(format!(
+            "`{id}` has `{key} = \"{value}\"`, which is not a plugin ID (`vendor:name`)"
+        )))
+    }
+}
+
+/// Checks one world table.
+pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> {
+    if !valid_world_id(&id) {
+        return Err(bad(format!("`{id}` is not a world ID (`namespace:name`)")));
+    }
+    if id.starts_with("minecraft:") {
+        return Err(bad(format!(
+            "`{id}` uses the reserved namespace `minecraft`"
+        )));
+    }
+    if t.spawn.iter().flatten().any(|v| !v.is_finite()) {
+        return Err(bad(format!(
+            "`{id}` has a spawn point that is not a number"
+        )));
+    }
+    if t.dimension != OVERWORLD {
+        return Err(bad(format!(
+            "`{id}` has `type = \"{}\"`; only `{OVERWORLD}` works in 0.1.0 (the Nether and the End come in 0.1.1 and 0.1.2)",
+            t.dimension
+        )));
+    }
+    let storage = plugin_id(&id, "storage", &t.storage)?;
+    if storage.is_some() && t.path.is_empty() {
+        return Err(bad(format!("`{id}` has a `storage` but no `path` to open")));
+    }
+    let spawn = t.spawn.map_or(FALLBACK_SPAWN, |s| (s[0], s[1], s[2]));
+    Ok(WorldDef {
+        generator: plugin_id(&id, "generator", &t.generator)?,
+        lighting: plugin_id(&id, "lighting", &t.lighting)?,
+        spawn_set: t.spawn.is_some(),
+        dimension: t.dimension,
+        seed: t.seed,
+        path: t.path,
+        storage,
+        spawn,
+        id,
+    })
+}

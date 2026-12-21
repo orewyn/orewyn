@@ -1,0 +1,103 @@
+//! Packed integer storage, as vanilla's `SimpleBitStorage`: values do not
+//! cross a 64 bit word, so a word holds `64 / bits` values.
+
+use crate::error::WorldError;
+
+/// A fixed number of unsigned values, each `bits` wide, packed into words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BitStorage {
+    bits: u8,
+    size: usize,
+    per_word: usize,
+    words: Vec<u64>,
+}
+
+impl BitStorage {
+    /// Storage for `size` values of `bits` bits each, all zero. `bits` is 1 to 32.
+    #[must_use]
+    pub fn new(bits: u8, size: usize) -> Self {
+        let bits = bits.clamp(1, 32);
+        let per_word = 64 / usize::from(bits);
+        Self {
+            bits,
+            size,
+            per_word,
+            words: vec![0; size.div_ceil(per_word)],
+        }
+    }
+
+    /// Storage over words that were read from disk or the wire.
+    ///
+    /// # Errors
+    ///
+    /// Fails if `bits` is not 1 to 32 or the word count is wrong.
+    pub fn from_words(bits: u8, size: usize, words: Vec<u64>) -> Result<Self, WorldError> {
+        if !(1..=32).contains(&bits) {
+            return Err(WorldError::Invalid(format!("{bits} bits per entry")));
+        }
+        let per_word = 64 / usize::from(bits);
+        if words.len() != size.div_ceil(per_word) {
+            return Err(WorldError::Invalid(format!(
+                "{} words for {size} entries of {bits} bits",
+                words.len()
+            )));
+        }
+        Ok(Self {
+            bits,
+            size,
+            per_word,
+            words,
+        })
+    }
+
+    /// Bits for each value.
+    #[must_use]
+    pub fn bits(&self) -> u8 {
+        self.bits
+    }
+
+    /// The number of values.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.size
+    }
+
+    /// Whether there are no values.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.size == 0
+    }
+
+    /// The packed words, as they go on the wire and to disk.
+    #[must_use]
+    pub fn words(&self) -> &[u64] {
+        &self.words
+    }
+
+    fn mask(&self) -> u64 {
+        (1u64 << self.bits) - 1
+    }
+
+    /// The value at `index`, or 0 outside the storage.
+    #[must_use]
+    pub fn get(&self, index: usize) -> u32 {
+        if index >= self.size {
+            return 0;
+        }
+        let shift = (index % self.per_word) * usize::from(self.bits);
+        let word = self.words.get(index / self.per_word).copied().unwrap_or(0);
+        u32::try_from((word >> shift) & self.mask()).unwrap_or(0)
+    }
+
+    /// Stores `value` (cut to `bits` bits) at `index`; outside the storage it does nothing.
+    pub fn set(&mut self, index: usize, value: u32) {
+        if index >= self.size {
+            return;
+        }
+        let shift = (index % self.per_word) * usize::from(self.bits);
+        let mask = self.mask();
+        if let Some(word) = self.words.get_mut(index / self.per_word) {
+            *word = (*word & !(mask << shift)) | ((u64::from(value) & mask) << shift);
+        }
+    }
+}

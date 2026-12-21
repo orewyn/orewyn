@@ -19,6 +19,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-testclient` | Client on the generated codecs |
 | `crates/loam-bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
 | `crates/loam-model` | Neutral types shared by the edge and the kernel |
+| `crates/loam-world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
 | `crates/loam-kernel` | Store, tick loop, queries, plugin scheduler |
 | `crates/loam-plugin` | Manifest, IDs, toggles, dependency graph |
 | `crates/loam-host` | Wasmtime host: load, link, isolate, time-limit |

@@ -1,5 +1,26 @@
 # World storage and sharding
 
+## The chunk model (0.1.0)
+
+The chunk model is the crate `loam-world` ([ADR 0102](../adr/0102-the-chunk-model-and-its-crate.md)). It has no I/O and no threads and knows no Java packet types. Generation, storage and lighting depend on it, not on each other.
+
+- A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 64 biomes (4 by 4 by 4) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
+- A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR 0103](../adr/0103-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
+- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, and an opaque part that Loam writes back unchanged.
+- A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
+
+## Engine contracts for worlds (0.1.0)
+
+Three exclusive engine contracts, routed by world ([ADR 0104](../adr/0104-the-world-engine-contracts.md)):
+
+| Contract | What it does | First-party provider |
+|---|---|---|
+| `loam:world-gen/api` | `statuses`, `generate`, `spawn` | `vanilla:overworld`, `example:flat` |
+| `loam:world-storage/api` | `open`, `load`, `save`, `close` | `vanilla:anvil` |
+| `loam:lighting/api` | `light` | `vanilla:lighting` |
+
+A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `loam_world::codec`; native providers implement the typed traits in `loam_world::provider` and skip the bytes.
+
 ## World storage
 
 World storage is an exclusive slot for each world. The default foundation is vanilla:anvil.
