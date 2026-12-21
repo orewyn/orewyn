@@ -78,6 +78,11 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
         )
         .with_context(|| format!("copying report {report}"))?;
     }
+    // The biome placement lists, which the game builds in code and the generator reports.
+    let parameters = generated.join("reports/biome_parameters/minecraft");
+    if parameters.exists() {
+        copy::copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
+    }
     let version_json = generator::read_version_json(jar)?;
     let protocol = version_json["protocol_version"]
         .as_u64()

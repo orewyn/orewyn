@@ -22,6 +22,7 @@
     clippy::float_cmp
 )]
 
+pub mod biome;
 pub mod data;
 pub mod density;
 pub mod math;
