@@ -1,0 +1,30 @@
+[package]
+name = "welcome"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# A plugin is a WebAssembly component (cdylib); the rlib lets `cargo test` link it.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# This crate is its own workspace: it builds outside the Loam workspace.
+[workspace]
+
+[dependencies]
+# Preview: git or path dependencies only. `cargo loam new` points the path at
+# your checkout of Loam; to use git, write
+#   loam = { package = "loam-sdk", git = "https://github.com/ImTomEddy/loam", rev = "<commit>", ... }
+loam = { package = "loam-sdk", path = "../../../../crates/loam-sdk", default-features = false, features = ["scoped-plugin"] }
+
+[dev-dependencies]
+loam-sdk-test = { path = "../../../../crates/loam-sdk-test" }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"

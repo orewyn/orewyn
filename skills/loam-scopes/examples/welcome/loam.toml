@@ -1,0 +1,31 @@
+# The manifest of this crate: one [[plugin]] table for each plugin.
+# `cargo loam build` checks it and writes it into the package.
+
+[[plugin]]
+id = "acme:welcome"
+version = "0.1.0"
+kind = "extension"
+
+# `safe` is a promise: this plugin gives the same results when the host runs
+# one copy per world or per region. `cargo loam test` checks the promise
+# (`at_every_declared_scope` in the test).
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/read", "host:players/message"]
+
+# All of this plugin's state is in a component, which the host keeps when
+# regions merge and split. State in the plugin's own memory would need the
+# `#[loam::merge_out]` and `#[loam::split_in]` hooks (docs/guides/sdk/scopes.md).
+[plugin.components."acme:welcome/ticks"]
+size = 4
+
+[plugin.queries.fresh]
+read = ["host:player/profile"]
+without = ["acme:welcome/ticks"]
+write = ["acme:welcome/ticks"]
+
+[plugin.queries.players]
+read = ["host:player/profile", "acme:welcome/ticks"]
+write = ["acme:welcome/ticks"]

@@ -1,0 +1,24 @@
+# The manifest of this crate: one [[plugin]] table for each plugin.
+# `cargo loam build` checks it and writes it into the package.
+
+[[plugin]]
+id = "acme:physics"
+version = "0.1.0"
+# A foundation implements engine contracts; an extension adds game logic. This plugin is both.
+kind = ["foundation", "extension"]
+
+# A plugin with the kind `foundation` provides at least one engine contract,
+# and a plugin that provides one has the kind `foundation`. It may provide
+# several, and contracts of its own beside them.
+[plugin.provides]
+"test:engine-motion/api" = "1.0"
+"test:engine-collision/api" = "1.0"
+
+# The game logic: one event. The plugin sets the MOTD of the server list.
+[plugin.events."loam:status/ping"]
+sets = ["motd"]
+
+# This plugin runs once for the instance. A server list ping belongs to no world, so
+# a plugin that handles it cannot run at world or region scope. The engine contracts
+# are still routable by player, which a foundation that has no `ping` handler can use
+# (see the `loam-scopes` and `loam-foundation` skills).

@@ -1,0 +1,60 @@
+//! A small glob for `sources.toml`: `*` inside one name, `**` for any folders.
+
+use std::fs;
+use std::path::Path;
+
+/// The files under `root` that match `pattern`, as paths relative to `root`, sorted.
+pub fn expand(root: &Path, pattern: &str) -> Vec<String> {
+    let mut all = Vec::new();
+    walk(root, "", &mut all);
+    all.retain(|f| {
+        matches(
+            &pattern.split('/').collect::<Vec<_>>(),
+            &f.split('/').collect::<Vec<_>>(),
+        )
+    });
+    all.sort();
+    all
+}
+
+fn walk(root: &Path, rel: &str, out: &mut Vec<String>) {
+    let Ok(entries) = fs::read_dir(root.join(rel)) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if matches!(name.as_str(), "target" | ".git" | "node_modules") {
+            continue;
+        }
+        let path = if rel.is_empty() {
+            name
+        } else {
+            format!("{rel}/{name}")
+        };
+        if entry.path().is_dir() {
+            walk(root, &path, out);
+        } else {
+            out.push(path);
+        }
+    }
+}
+
+fn matches(pattern: &[&str], path: &[&str]) -> bool {
+    match (pattern.split_first(), path.split_first()) {
+        (None, None) => true,
+        (Some((&"**", rest)), _) => (0..=path.len()).any(|n| matches(rest, &path[n..])),
+        (Some((p, prest)), Some((f, frest))) => name_matches(p, f) && matches(prest, frest),
+        _ => false,
+    }
+}
+
+fn name_matches(pattern: &str, name: &str) -> bool {
+    match pattern.split_once('*') {
+        None => pattern == name,
+        Some((head, tail)) => {
+            name.starts_with(head)
+                && name.len() >= head.len() + tail.len()
+                && (head.len()..=name.len() - tail.len()).any(|i| name_matches(tail, &name[i..]))
+        }
+    }
+}

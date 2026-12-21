@@ -15,6 +15,7 @@ mod guides;
 mod layering;
 mod plugins;
 mod replay;
+mod skills;
 mod templates;
 
 use std::path::PathBuf;
@@ -32,6 +33,7 @@ tasks:
   codegen [--check]       generate crates/loam-protocol/src/generated/ from schema/java/
   contracts [--check]     generate contract traits and guest bindings from wit/
   plugins                 build the test and example plugins (wasm32-wasip2) into plugins/target/
+  skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change
   docs [--check]          generate docs/reference/
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
@@ -60,6 +62,7 @@ fn main() -> Result<()> {
         "bench" => bench::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),
+        "skills" => skills::run(rest),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }
 }

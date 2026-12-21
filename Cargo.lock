@@ -3925,6 +3925,7 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "loam-config",
+ "loam-model",
  "loam-plugin",
  "loam-witgen",
  "serde",
