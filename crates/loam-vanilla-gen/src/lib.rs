@@ -23,6 +23,7 @@
 )]
 
 pub mod biome;
+pub mod carver;
 pub mod data;
 pub mod density;
 pub mod math;
