@@ -106,6 +106,7 @@ impl BiomeTemperature {
 
     /// `coldEnoughToSnow`.
     #[must_use]
+    #[allow(clippy::neg_cmp_op_on_partial_ord)] // `!(t >= 0.15)` is true for NaN, as in Java
     pub fn cold_enough_to_snow(self, x: i32, y: i32, z: i32, sea_level: i32) -> bool {
         !(self.at(x, y, z, sea_level) >= 0.15_f32)
     }

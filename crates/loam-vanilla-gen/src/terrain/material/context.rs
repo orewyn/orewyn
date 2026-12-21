@@ -1,7 +1,13 @@
 //! `MaterialRuleContext`: the position that rules evaluate, and counters that tell lazy
 //! conditions when to recompute.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::sync::Arc;
+
+use super::env::SurfaceEnv;
+use crate::volume::Volume;
+
+mod surface;
 
 /// The state shared by the rules of one chunk.
 ///
@@ -19,6 +25,12 @@ pub struct MaterialContext {
     stone_depth_above: i32,
     stone_depth_below: i32,
     water_height: i32,
+    env: Option<Arc<SurfaceEnv>>,
+    surface_depth: i32,
+    preliminary: Option<(Vec<f32>, Volume)>,
+    secondary_cache: Cell<Option<(u64, f64)>>,
+    min_surface_cache: Cell<Option<(u64, i32)>>,
+    biome_cache: RefCell<Option<(u64, Arc<str>)>>,
 }
 
 impl MaterialContext {
@@ -36,6 +48,10 @@ impl MaterialContext {
         self.block_z = z;
         self.surface_gradient_x = gradient_x;
         self.surface_gradient_z = gradient_z;
+        self.surface_depth = self
+            .env
+            .as_ref()
+            .map_or(0, |env| env.system.surface_depth(x, z));
     }
 
     /// `updateY`: a new block in the column.

@@ -46,6 +46,7 @@ impl BlockColumn for Blocks {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)] // one pass over the reference file
 fn surface_system_and_extensions_match_the_server() {
     let (Some(s42), Some(s7)) = (state(42), state(-7)) else {
         eprintln!("data/vanilla/26.4.1 is missing: run `cargo xtask extract-data`");
