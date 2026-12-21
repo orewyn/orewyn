@@ -14,7 +14,10 @@ use crate::error::BootError;
 use crate::events::PipelineSettings;
 use crate::plan::plan;
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one argument for each field of the reload context"
+)]
 pub(crate) fn reload_context(
     engine: &Arc<HostEngine>,
     registry: &Arc<loam_kernel::Registry>,

@@ -58,7 +58,7 @@ proptest! {
             }
         }
         let ids: Vec<u64> = rows.iter().map(|e: &EntityId| e.0).collect();
-        prop_assert_eq!(ids.clone(), expected.keys().copied().collect::<Vec<_>>());
+        prop_assert_eq!(&ids, &expected.keys().copied().collect::<Vec<_>>());
         let a = pack_column(&store, "t:a", &rows);
         let b = pack_column(&store, "t:b", &rows);
         let col_a = Column::new(&a, 4);

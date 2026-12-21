@@ -9,9 +9,9 @@ The chunk model is the crate `loam-world` ([ADR 0112](../adr/0105-the-chunk-mode
 - A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, and an opaque part that Loam writes back unchanged.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
-## Dimension types (0.1.1, [ADR 0126](../adr/0126-dimension-types-in-the-world-config.md))
+## Dimension types (0.1.1, [ADR 0135](../adr/0135-dimension-types-in-the-world-config.md))
 
-A world's `type` names a vanilla dimension type: `minecraft:overworld` or `minecraft:the_nether`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`loam_world::Dimension`), so light, storage and the edge need no other lookup: a chunk without sky light is sent with empty sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0127](../adr/0127-worlds-share-a-vanilla-save-folder.md)).
+A world's `type` names a vanilla dimension type: `minecraft:overworld` or `minecraft:the_nether`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`loam_world::Dimension`), so light, storage and the edge need no other lookup: a chunk without sky light is sent with empty sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0136](../adr/0136-worlds-share-a-vanilla-save-folder.md)).
 
 ## Engine contracts for worlds (0.1.0)
 
@@ -35,7 +35,7 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 - Loading, generation, lighting and saving are pool jobs. A chunk takes at most one step a tick, nearest to a player first, within `worlds.job-share` of the tick. Results are applied in chunk position order, so the result does not depend on the worker count.
 - A chunk is read from storage first and generated from the status it has. A chunk with no ticket for `worlds.unload-delay` ticks is saved if it changed and unloaded. Saves run every `worlds.save-interval` ticks and at shutdown.
 
-### Generators that are plugins ([ADR 0122](../adr/0122-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
+### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
 
 A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. A plugin has one copy, so pool jobs queue on it; `example:flat` is the reference.
 

@@ -42,7 +42,7 @@ impl ChunkPos {
 pub type SkipChecker<'a> = &'a dyn Fn(f64, f64, f64, i32) -> bool;
 
 /// `carveEllipsoid`: carves every block inside the ellipsoid that the checker keeps.
-#[allow(clippy::too_many_arguments)] // vanilla's signature
+#[allow(clippy::too_many_arguments, reason = "vanilla's signature")]
 pub fn carve_ellipsoid(
     chunk: ChunkPos,
     x: f64,

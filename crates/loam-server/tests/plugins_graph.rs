@@ -6,7 +6,7 @@ mod common;
 
 use std::time::Duration;
 
-use common::plugins::{self, Dir, manifest, pings, stage};
+use common::plugins::{self, manifest, pings, stage};
 use loam_testclient::{LoginOutcome, TestClient};
 
 const PROFILES: &str = "[queries.players]\nread = [\"host:player/profile\"]\n";
@@ -193,7 +193,7 @@ async fn an_import_the_manifest_does_not_ask_for_fails_to_link() {
 
 #[tokio::test]
 async fn an_approved_logging_plugin_runs() {
-    let dir: Dir = stage(&[(
+    let dir = stage(&[(
         "loam_test_behaviors",
         &[pings("test:logger", &["motd"], &[], "")],
     )]);

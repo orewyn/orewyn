@@ -1,5 +1,5 @@
 //! Dimension types: what the chunk model, the light engine and the edge need to know about the
-//! dimension of a world ([ADR 0126](../../../docs/adr/0126-dimension-types-in-the-world-config.md)).
+//! dimension of a world ([ADR 0135](../../../docs/adr/0135-dimension-types-in-the-world-config.md)).
 
 use crate::prelude::*;
 
@@ -116,11 +116,11 @@ mod tests {
     fn a_dimension_type_is_read_from_its_data_file() {
         let text = r#"{"min_y":0,"height":256,"has_skylight":false,"logical_height":128,
             "has_ceiling":true,"ambient_light":0.1}"#;
-        let t = DimensionType::from_json(DimensionType::THE_NETHER, text).unwrap_or_else(|e| {
-            unreachable!("{e}");
-        });
-        assert_eq!(t.extent, Dimension::NETHER);
-        assert_eq!((t.logical_height, t.has_ceiling), (128, true));
+        let t = DimensionType::from_json(DimensionType::THE_NETHER, text);
+        assert_eq!(
+            t.map(|t| (t.extent, t.logical_height, t.has_ceiling)),
+            Ok((Dimension::NETHER, 128, true))
+        );
         assert!(DimensionType::from_json("minecraft:x", "{}").is_err());
     }
 }

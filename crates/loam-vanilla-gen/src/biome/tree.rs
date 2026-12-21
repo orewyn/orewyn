@@ -138,8 +138,10 @@ impl BiomeSource {
     }
 }
 
-// Vanilla's `(min + max) / 2L`, which truncates toward zero; the quantized values cannot overflow.
-#[allow(clippy::manual_midpoint)]
+#[allow(
+    clippy::manual_midpoint,
+    reason = "vanilla's `(min + max) / 2L` truncates toward zero; the quantized values cannot overflow"
+)]
 fn center(p: Parameter) -> i64 {
     (p.min + p.max) / 2
 }

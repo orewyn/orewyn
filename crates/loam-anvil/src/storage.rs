@@ -31,7 +31,7 @@ pub struct AnvilStorage {
     codec: ChunkCodec,
     worlds: Mutex<BTreeMap<String, Arc<Mutex<Open>>>>,
     /// One session lock for each folder: the dimensions of one save share it
-    /// ([ADR 0127](../../../docs/adr/0127-worlds-share-a-vanilla-save-folder.md)).
+    /// ([ADR 0136](../../../docs/adr/0136-worlds-share-a-vanilla-save-folder.md)).
     locks: Mutex<BTreeMap<PathBuf, Weak<SessionLock>>>,
 }
 

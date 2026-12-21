@@ -126,7 +126,7 @@ fn a_new_world_with_no_region_files_has_no_chunks() {
 fn overworld() -> loam_world::DimensionType {
     loam_world::DimensionType {
         id: loam_world::DimensionType::OVERWORLD.to_owned(),
-        extent: loam_world::Dimension::OVERWORLD,
+        extent: Dimension::OVERWORLD,
         logical_height: 384,
         has_ceiling: false,
         ambient_light: 0.0,

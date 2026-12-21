@@ -1,4 +1,4 @@
-# 0126. Dimension types in the world config
+# 0135. Dimension types in the world config
 
 Status: accepted
 
