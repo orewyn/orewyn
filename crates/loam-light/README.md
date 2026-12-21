@@ -1,6 +1,6 @@
 # loam-light
 
-Purpose: `vanilla:lighting`, the initial sky and block light of a chunk with the rules of the vanilla light engine ([ADR 0111](../../docs/adr/0111-the-vanilla-light-engine-and-its-oracle.md)). Native, Tier 1.
+Purpose: `vanilla:lighting`, the initial sky and block light of a chunk with the rules of the vanilla light engine ([ADR 0112](../../docs/adr/0112-the-vanilla-light-engine-and-its-oracle.md)). Native, Tier 1.
 
 Public API:
 

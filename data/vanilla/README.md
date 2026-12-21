@@ -10,7 +10,7 @@ The task needs Java 25 or newer and network access. It downloads the official se
 
 ## Light data
 
-`extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `xtask/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine (from `xtask/java/LightOracle.java`). `loam-light` reads the first and its tests compare with the second ([ADR 0111](../../docs/adr/0111-the-vanilla-light-engine-and-its-oracle.md)).
+`extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `xtask/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine (from `xtask/java/LightOracle.java`). `loam-light` reads the first and its tests compare with the second ([ADR 0112](../../docs/adr/0112-the-vanilla-light-engine-and-its-oracle.md)).
 
 ## Captures
 
