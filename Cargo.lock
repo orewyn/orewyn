@@ -1590,6 +1590,7 @@ version = "0.0.1"
 dependencies = [
  "font8x8",
  "libm",
+ "miniz_oxide 0.9.1",
  "proptest",
 ]
 

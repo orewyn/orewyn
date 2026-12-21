@@ -7,6 +7,7 @@ Pure helpers for Loam plugins. The SDK re-exports the crate as `loam::kit`, so p
 | Module | What it gives |
 |---|---|
 | `geom` | `BlockPos`, `Vec3`, `Facing` |
+| `schematic` | Read Sponge schematics (`.schem`, versions 2 and 3): size, offset, palette, blocks; gzip through `miniz_oxide` |
 | `shapes` | Block positions of cuboids, walls, edges, spheres, cylinders, circles and lines, capped at `MAX_BLOCKS` |
 | `blocktext` | Text to blocks: a string in the 8×8 font of `font8x8` (MIT), fixed or proportional, scaled, on a wall or a floor |
 | `cooldowns` | `Cooldowns<K>` and `RateLimit<K>`, in ticks from `ctx.tick()`, savable in a save hook |

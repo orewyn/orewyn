@@ -10,6 +10,7 @@
 //! | [`geom`] | `BlockPos`, `Vec3`, `Facing` |
 //! | [`shapes`] | Block positions of cuboids, spheres, cylinders, circles and lines |
 //! | [`patterns`] | Points for particle effects: circles, helices, lines, spheres, polygons |
+//! | [`schematic`] | Read Sponge schematics (`.schem`, versions 2 and 3) |
 //! | [`blocktext`] | Text to blocks: a string in an 8×8 font on a wall or a floor |
 //! | [`cooldowns`] | Cooldowns and rate limits in ticks |
 //!
@@ -31,4 +32,5 @@ pub mod blocktext;
 pub mod cooldowns;
 pub mod geom;
 pub mod patterns;
+pub mod schematic;
 pub mod shapes;

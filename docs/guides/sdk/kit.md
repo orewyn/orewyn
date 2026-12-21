@@ -88,6 +88,28 @@ fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
 
 `pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.
 
+## Schematics
+
+`kit::schematic::Schematic::read` reads a Sponge schematic (`.schem`, versions 2 and 3), the format the common world editors save. A plugin has no files, so the bytes come from your package (`include_bytes!`) or from another plugin. You get the size, the offset, the palette and each block's state, by `y`, then `z`, then `x`.
+
+```rust
+use loam::kit::geom::BlockPos;
+use loam::kit::schematic::{Error, Schematic};
+
+fn solid_blocks(bytes: &[u8], at: BlockPos) -> Result<Vec<(BlockPos, String)>, Error> {
+    let house = Schematic::read(bytes)?;
+    let [ox, oy, oz] = house.offset;
+    Ok(house
+        .blocks()
+        .filter(|(_, state)| *state != "minecraft:air")
+        .map(|(p, state)| (at.offset(p.x + ox, p.y + oy, p.z + oz), String::from(state)))
+        .collect())
+}
+# assert!(solid_blocks(&[], BlockPos::default()).is_err());
+```
+
+A schematic over `shapes::MAX_VOLUME` blocks, or that inflates past `schematic::MAX_BYTES`, fails with an `Error` that names the problem; nothing is read in part. Block entities, entities and biomes are not read yet.
+
 ## Cooldowns and rate limits
 
 `kit::cooldowns` measures time in ticks, because a plugin has no clock: pass `ctx.tick()`. `Cooldowns<K>` holds one cooldown per key, and `RateLimit<K>` allows at most `max` uses per key in any window of ticks. Keys are any ordered type, such as a `PlayerHandle`.

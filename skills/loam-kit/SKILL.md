@@ -1,6 +1,6 @@
 ---
 name: loam-kit
-description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, and what waits for host features.
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, schematics, and what waits for host features.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -53,6 +53,16 @@ use loam::kit::cooldowns::{Cooldowns, seconds};
 let mut heal: Cooldowns<u64> = Cooldowns::new();
 assert!(heal.try_use(1, 0, seconds(10)).is_ok());
 assert_eq!(heal.try_use(1, 50, seconds(10)), Err(150));
+```
+
+## Schematics
+
+`Schematic::read(bytes)` in `loam::kit::schematic` reads a `.schem` (Sponge versions 2 and 3); `blocks()` yields each position and block state, and `offset` says where the origin sits. Embed the file with `include_bytes!`: a plugin has no files.
+
+```rust,fn
+use loam::kit::schematic::Schematic;
+
+assert!(Schematic::read(b"not gzip").is_err());
 ```
 
 ## Formatted text
