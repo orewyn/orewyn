@@ -8,7 +8,7 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -19,7 +19,7 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -34,7 +34,7 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -49,10 +49,21 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
 # A query, so that the tick system runs each tick.
 [plugin.queries.players]
 read = ["host:player/profile"]
+
+[[plugin]]
+id = "test:settings"
+version = "0.0.10"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read"]
+
+[plugin.events."loam:world/player-entered"]

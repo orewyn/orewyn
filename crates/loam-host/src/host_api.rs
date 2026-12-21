@@ -17,6 +17,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:bus/send", "host:bus/send"),
     ("host:clients/read", "host:clients/read"),
     ("host:clients/manage", "host:clients/manage"),
+    ("host:settings/read", "host:settings/read"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -24,7 +25,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
 pub fn read_only(contract: &str, _function: &str) -> bool {
     matches!(
         contract,
-        "host:log/log" | "host:worlds/read" | "host:clients/read"
+        "host:log/log" | "host:worlds/read" | "host:clients/read" | "host:settings/read"
     )
 }
 
@@ -108,6 +109,18 @@ pub fn call(
         ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_clients::call(worlds, &by, contract, f, *p, rest)
         }
+        ("host:settings/read", "get", [Value::Str(key)]) => worlds
+            .plugin_values(&caller.plugin)
+            .remove(key)
+            .map(Value::Str)
+            .ok_or_else(|| failed(format!("no setting `{key}`"))),
+        ("host:settings/read", "keys", []) => Ok(Value::Str(
+            worlds
+                .plugin_values(&caller.plugin)
+                .into_keys()
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )),
         (_, f, _) => Err(bad(f)),
     }
 }

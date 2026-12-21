@@ -130,4 +130,18 @@ impl Info {
     }
 }
 
-loam::export!(Kicker, Setback, Creative, Info);
+/// Says its settings to each player who joins.
+#[loam::plugin(id = "test:settings")]
+struct Settings;
+
+#[loam::handlers(id = "test:settings")]
+impl Settings {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        let speed = ctx.setting_as::<f64>("max-speed");
+        let text = format!("{:?} {:?} [{}]", speed, ctx.setting("alerts"), ctx.setting_keys().join(" "));
+        let _ = ctx.tell(event.player, &text);
+    }
+}
+
+loam::export!(Kicker, Setback, Creative, Info, Settings);

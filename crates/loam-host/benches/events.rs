@@ -69,6 +69,7 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
         preset: loam_config::Preset::None,
+        values: std::collections::BTreeMap::new(),
     }
 }
 

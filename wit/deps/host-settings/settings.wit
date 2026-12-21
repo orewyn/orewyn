@@ -1,0 +1,15 @@
+package host:settings@0.1.0;
+
+/// Reads the plugin's own settings, the table `[plugins."<id>".settings]`
+/// of the instance config, with the tables of its parent IDs for keys it
+/// does not set. Values are text. Needs the permission `host:settings/read`.
+/// Every function may be called in decide.
+///
+/// loam:contract host
+interface read {
+  /// The value of a setting; an error when it is not set.
+  get: func(key: string) -> result<string, string>;
+
+  /// The keys that are set, one on each line, in order.
+  keys: func() -> result<string, string>;
+}

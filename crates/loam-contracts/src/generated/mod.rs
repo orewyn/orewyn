@@ -11,6 +11,7 @@ pub mod host_clients_read;
 pub mod host_log_log;
 pub mod host_players_message;
 pub mod host_scope_region_hooks;
+pub mod host_settings_read;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
 pub mod loam_lighting_api;
@@ -30,6 +31,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_log_log::INFO,
     host_players_message::INFO,
     host_scope_region_hooks::INFO,
+    host_settings_read::INFO,
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
     loam_lighting_api::INFO,
@@ -62,6 +64,7 @@ pub fn provide_dynamic(
         "host:scope/region-hooks" => {
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)
         }
+        "host:settings/read" => host_settings_read::provide_dynamic(reg, plugin, provider),
         "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
         "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
         "loam:lighting/api" => loam_lighting_api::provide_dynamic(reg, plugin, provider),

@@ -40,6 +40,19 @@ Permissions in 0.0.2:
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
 
+## Plugin settings
+
+A plugin reads values that the admin sets in its table, with the permission `host:settings/read` ([ADR 0116](../adr/0116-plugin-settings.md)):
+
+```toml
+[plugins."acme:guard".settings]
+max-speed = 0.7
+alerts = true
+exempt-worlds = ["loam:lobby", "loam:arena"]
+```
+
+Values are read as text; a list arrives as `loam:lobby,loam:arena`. A plugin reads only its own table and the tables of its parent IDs (`acme:guard/fly` reads `acme:guard` for keys it does not set). A nested table stops the start. A restart applies a change.
+
 ## Limits
 
 ```toml
@@ -119,6 +132,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
 | `host:bus/send` | `host:bus/send` | `send` bytes to the copy of the same plugin in another world, or `send-region` to the copy in another region of the same world |
 | `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels, client settings) and `latency` (keep-alive round trip) of a player; decide may call them |
+| `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
 | `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities` |
 
 Limits, under `[plugin-limits]`: `max-copies` (256), `bus-payload-bytes` (65536) and `bus-messages-per-tick` (1024).

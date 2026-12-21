@@ -83,7 +83,7 @@ pub(crate) fn prepare(
         .map(|(id, _)| id.clone())
         .collect();
     let handles = SharedHandles::new();
-    let worlds = Arc::new(worlds_for(&handles, world_set, &limits));
+    let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings));
     let registry = Arc::new(loam_kernel::Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
     let loaded = load(
@@ -152,8 +152,13 @@ pub(crate) fn prepare(
     ))
 }
 
-fn worlds_for(handles: &SharedHandles, world_set: &WorldSet, limits: &PluginLimits) -> Worlds {
-    Worlds::new(
+fn worlds_for(
+    handles: &SharedHandles,
+    world_set: &WorldSet,
+    limits: &PluginLimits,
+    settings: &PluginSettings,
+) -> Worlds {
+    let worlds = Worlds::new(
         handles.clone(),
         world_set.default.clone(),
         WorldLimits {
@@ -161,5 +166,9 @@ fn worlds_for(handles: &SharedHandles, world_set: &WorldSet, limits: &PluginLimi
             bus_payload: limits.bus_payload_bytes as usize,
             bus_per_tick: limits.bus_messages_per_tick,
         },
-    )
+    );
+    // ponytail: plugin settings are read at start only. Upgrade path: hand
+    // them to the kernel with the swap of a reload, at a tick boundary.
+    worlds.set_plugin_values(settings.values.clone());
+    worlds
 }

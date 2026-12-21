@@ -70,6 +70,12 @@ pub struct PluginTable {
     /// `admin`, `protection`, `gameplay` or `cosmetic`: moves the plugin to another band.
     /// Missing keeps the band of the manifest.
     pub band: Option<String>,
+    /// `[plugins."<id>".settings]`: values that the plugin reads, as text.
+    #[serde(
+        deserialize_with = "crate::plugin_values::as_text",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub settings: BTreeMap<String, String>,
 }
 
 /// `permissions.approved`.
@@ -101,6 +107,8 @@ pub struct PluginSettings {
     pub bands: BTreeMap<String, String>,
     /// The preset that picks scopes for plugins with no `scope` of their own.
     pub preset: Preset,
+    /// The `settings` table of each plugin ID that has one.
+    pub values: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 /// `[plugins] preset`.
@@ -136,6 +144,7 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
     let mut scopes = BTreeMap::new();
     let mut worlds = BTreeMap::new();
     let mut bands = BTreeMap::new();
+    let mut values = BTreeMap::new();
     for (id, entry) in f.entries {
         match entry {
             PluginEntry::Toggle(on) => {
@@ -154,6 +163,9 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
                 if let Some(list) = t.worlds {
                     worlds.insert(id.clone(), list);
                 }
+                if !t.settings.is_empty() {
+                    values.insert(id.clone(), t.settings);
+                }
                 approved.insert(id, t.permissions.approved.into_iter().collect());
             }
         }
@@ -168,5 +180,6 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
         worlds,
         bands,
         preset,
+        values,
     })
 }

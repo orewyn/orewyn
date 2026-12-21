@@ -48,6 +48,7 @@ pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
         worlds: Default::default(),
         bands: Default::default(),
         preset: loam_config::Preset::None,
+        values: std::collections::BTreeMap::new(),
     }
 }
 

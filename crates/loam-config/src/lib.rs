@@ -7,6 +7,7 @@ mod events;
 mod file;
 mod keys;
 mod limits;
+mod plugin_values;
 mod plugins;
 mod regions;
 mod reload;
