@@ -65,6 +65,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Replay a recording | `cargo xtask replay <file> [--config loam.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
 | Templates build and pass their tests | `cargo xtask templates` (part of `cargo xtask check` without `--fast`) |
 | Skills drift check | `cargo xtask skills`; `--accept <name>` after you read a skill against a change |
+| Skill evaluation (by hand) | `cargo xtask skill-eval list`, `setup`, `check` ([guide](docs/guides/sdk/skills.md)) |
 | Run the server | `cargo run -p loam-server -- --config loam.toml` |
 
 ## Rules

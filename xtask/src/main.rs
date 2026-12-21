@@ -4,6 +4,7 @@
 
 mod bench;
 mod capture;
+mod cargo_loam;
 mod check;
 mod codegen;
 mod contracts;
@@ -41,6 +42,8 @@ tasks:
   plugins                 build the test and example plugins (wasm32-wasip2) into plugins/target/
   skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change
   skills-examples         build and test each skill example, and check that cargo loam new installs the skills
+  skill-eval <list | setup <task> <dir> | check <task> <dir>>
+                          the manual skill evaluation: make the project and prompt of a task, score what an agent did
   docs [--check]          generate docs/reference/
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
@@ -79,6 +82,7 @@ fn main() -> Result<()> {
         "replay" => replay::run(rest),
         "templates" => templates::run(),
         "skills" => skills::run(rest),
+        "skill-eval" => skills::eval::run(rest),
         "skills-examples" => skills::examples::run(),
         _ => bail!("unknown task {task:?}\n\n{USAGE}"),
     }
