@@ -87,3 +87,22 @@ fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
 ```
 
 `pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.
+
+## Formatted text
+
+`loam::text` builds the SDK's `Text` from the formats plugin authors write in configs and messages. Colours are the sixteen names or hex (`#ff8800`).
+
+```rust
+use loam::text::{Rgb, gradient, legacy, mini};
+
+let motd = mini("<gold>Loam</gold> <gray>|</gray> <gradient:#55ff55:#5555ff>a modular cluster</gradient>");
+let old = legacy("&aGreen &lbold&r plain &#ff8800orange", '&');
+let rainbow = gradient("Rainbow", &[Rgb(0xff, 0, 0), Rgb(0, 0xff, 0), Rgb(0, 0, 0xff)], 0);
+assert_eq!(motd.plain_text(), "Loam | a modular cluster");
+assert_eq!(old.plain_text(), "Green bold plain orange");
+assert_eq!(rainbow.0.len(), 7);
+```
+
+`mini` reads a subset of [MiniMessage](https://docs.advntr.dev/minimessage/format.html): colour tags (`<red>`, `<#ff8800>`, `<color:red>`), style tags (`<b>`, `<i>`, `<u>`, `<st>`, `<obf>` and their long names), `<gradient:a:b:...>`, closing tags and `<reset>`. A tag it does not know stays as text, and `\<` is a plain `<`. `legacy` reads `&` or `§` codes, with `&#rrggbb` for hex; a colour code clears the style, as the client does.
+
+The status ping's MOTD takes a `Text` now; system messages, titles and the action bar take one from [0.0.11](../../milestones/0.0.11.md).

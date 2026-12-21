@@ -1,7 +1,7 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept loam-kit`.
-sources = ["docs/guides/sdk/kit.md", "docs/design/sdk-kit.md", "crates/loam-kit/src/**"]
+sources = ["docs/guides/sdk/kit.md", "docs/design/sdk-kit.md", "crates/loam-kit/src/**", "crates/loam-sdk/src/text.rs", "crates/loam-sdk/src/text/**"]
 
 [fingerprint]
 "crates/loam-kit/src/blocktext.rs" = "a8779693dbcf5238"
@@ -13,5 +13,10 @@ sources = ["docs/guides/sdk/kit.md", "docs/design/sdk-kit.md", "crates/loam-kit/
 "crates/loam-kit/src/shapes.rs" = "870283bf2e01effa"
 "crates/loam-kit/src/shapes/path.rs" = "6ef9e0cf00bf0e12"
 "crates/loam-kit/src/shapes/tests.rs" = "1a97a87b85c51b74"
+"crates/loam-sdk/src/text.rs" = "c846d4f634bdf33b"
+"crates/loam-sdk/src/text/color.rs" = "0830cc3bc93121a8"
+"crates/loam-sdk/src/text/legacy.rs" = "165430c1f44b62dd"
+"crates/loam-sdk/src/text/mini.rs" = "8adbe9e4c4e8fcbe"
+"crates/loam-sdk/src/text/mini/tests.rs" = "c11b6f5f04824774"
 "docs/design/sdk-kit.md" = "3f5324f2f51670c3"
-"docs/guides/sdk/kit.md" = "f7e115e356dae95a"
+"docs/guides/sdk/kit.md" = "b39acb3f656ade30"

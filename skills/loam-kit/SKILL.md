@@ -1,6 +1,6 @@
 ---
 name: loam-kit
-description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, and what waits for host features.
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, and what waits for host features.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -41,6 +41,17 @@ use loam::kit::geom::{BlockPos, Facing};
 
 let sign = blocktext::render("GO", BlockPos::new(0, 70, 5), Facing::North, 1, Spacing::Fixed);
 assert!(sign.is_ok_and(|b| b.iter().all(|p| p.z == 5)));
+```
+
+## Formatted text
+
+`loam::text::mini` parses MiniMessage-style tags, `loam::text::legacy` parses `&` codes, and `loam::text::gradient` colours each character along `loam::text::Rgb` stops. All three give a `Text`; unknown tags stay as text.
+
+```rust,fn
+let motd = loam::text::mini("<gold>Welcome</gold> <gradient:red:blue>home</gradient>");
+let config = loam::text::legacy("&cRed &lalert", '&');
+assert_eq!(motd.plain_text(), "Welcome home");
+assert_eq!(config.plain_text(), "Red alert");
 ```
 
 ## What waits for the host
