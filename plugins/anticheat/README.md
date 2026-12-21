@@ -9,7 +9,7 @@ The first-party anti-cheat for Loam, built on the Rust SDK. It is two plugin pac
 | `gate/` | `anticheat:gate` | game instance or proxy | instance | Refuses logins from bot attacks before they reach play |
 | `movement/` | `anticheat:movement` | game instance | instance or world | Checks each player's position and look once a tick; sets cheaters back and kicks repeat offenders |
 
-The design, and what the host must offer before the anti-cheat can do more, is in [docs/design/anticheat.md](../../docs/design/anticheat.md). The decision is [ADR 0112](../../docs/adr/0112-the-anticheat-as-sdk-plugins.md).
+The design, and what the host must offer before the anti-cheat can do more, is in [docs/design/anticheat.md](../../docs/design/anticheat.md). The decision is [ADR 0114](../../docs/adr/0114-the-anticheat-as-sdk-plugins.md).
 
 ## Build, test, install
 
