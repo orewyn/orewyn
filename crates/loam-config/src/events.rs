@@ -68,7 +68,7 @@ pub struct EventSettings {
 impl Default for EventSettings {
     fn default() -> Self {
         // The defaults of the file are valid; a test checks it.
-        settings(EventsFile::default()).unwrap_or(Self {
+        settings(EventsFile::default()).unwrap_or_else(|_| Self {
             max_child_depth: 16,
             rank: Vec::new(),
             inspector_enabled: false,

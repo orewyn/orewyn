@@ -13,6 +13,7 @@ Design topics:
 
 - [overview.md](design/overview.md): scope and goals
 - [principles.md](design/principles.md): principles and engineering rules
+- [coding-standards.md](design/coding-standards.md): how the Rust is written, and the check behind each rule
 - [architecture.md](design/architecture.md): cluster, core, and the crates of 0.0.1
 - [edge.md](design/edge.md): edge, adapters, and the Java state machine
 - [protocol.md](design/protocol.md): primitive types, limits, schema and codegen

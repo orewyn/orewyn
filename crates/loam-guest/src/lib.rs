@@ -21,5 +21,5 @@ pub mod png;
 mod runtime;
 pub mod state;
 
-#[allow(unused_imports)]
+#[allow(unused_imports, reason = "empty when no world feature is enabled")]
 pub use generated::*;

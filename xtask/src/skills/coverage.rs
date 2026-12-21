@@ -9,7 +9,10 @@ use super::skill::Skill;
 /// An SDK module that a plugin author never imports by name.
 const HIDDEN_MODULES: [&str; 3] = ["world", "rt", "manifest"];
 
-#[allow(clippy::too_many_lines)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one linear pass with a short block for each kind of name"
+)]
 pub fn check(root: &Path, skills: &[Skill], commands: &[String], problems: &mut Vec<String>) {
     let all: String = skills
         .iter()
