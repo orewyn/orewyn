@@ -28,6 +28,7 @@ pub struct TestClient {
     pub(crate) profile_id: Option<loam_protocol::Uuid>,
     /// The received frames, when recording.
     recording: Option<Vec<Captured>>,
+    pub(crate) view: crate::chunks::View,
     /// Whether every received frame is checked to encode again unchanged.
     verify: bool,
     /// What the client says about itself in configuration.
@@ -50,6 +51,7 @@ impl TestClient {
             recording: None,
             verify: false,
             hello: crate::configuration::Hello::default(),
+            view: crate::chunks::View::default(),
         })
     }
 

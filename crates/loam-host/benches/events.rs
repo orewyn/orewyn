@@ -107,6 +107,7 @@ fn main() {
             reload: loam_config::ReloadSettings::default(),
             config_path: None,
             recording: None,
+            chunk_worlds: std::collections::BTreeMap::new(),
         },
     )
     .expect("host starts");

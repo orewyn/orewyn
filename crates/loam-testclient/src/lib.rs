@@ -7,6 +7,7 @@
 
 mod behave;
 mod capture;
+mod chunks;
 mod client;
 mod codec;
 mod configuration;
@@ -19,6 +20,7 @@ mod world;
 
 pub use behave::{Pumped, SEND_NAMES};
 pub use capture::{Captured, read_capture, write_capture};
+pub use chunks::ChunkFormat;
 pub use client::TestClient;
 pub use codec::check_frame;
 pub use configuration::{Configured, Hello};

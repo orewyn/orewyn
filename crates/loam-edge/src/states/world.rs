@@ -20,7 +20,6 @@ use crate::io::Io;
 
 /// Game event: the client may stop waiting for chunks around the player.
 const LEVEL_CHUNKS_LOAD_START: u8 = 13;
-const VIEW_DISTANCE: i32 = 2;
 
 fn setup(e: &impl ToString) -> EdgeError {
     EdgeError::Setup(e.to_string())
@@ -71,8 +70,8 @@ pub(crate) async fn join(
         hardcore: false,
         levels: PrefixedVec::new(names).map_err(|_| setup(&"levels"))?,
         max_players: VarInt(i32::try_from(ctx.settings.max_players).unwrap_or(i32::MAX)),
-        chunk_radius: VarInt(VIEW_DISTANCE),
-        simulation_distance: VarInt(VIEW_DISTANCE),
+        chunk_radius: VarInt(i32::try_from(ctx.settings.view_distance).unwrap_or(2)),
+        simulation_distance: VarInt(i32::try_from(ctx.settings.simulation_distance).unwrap_or(2)),
         reduced_debug_info: false,
         show_death_screen: true,
         do_limited_crafting: false,

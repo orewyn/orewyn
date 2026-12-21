@@ -188,6 +188,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         members: BTreeMap::new(),
         world_plugins: parts.world_plugins,
         chunks: crate::chunks::build(parts.chunk_worlds),
+        streams: BTreeMap::new(),
         reload: parts.reload,
         parked: BTreeMap::new(),
         pending_events: Vec::new(),

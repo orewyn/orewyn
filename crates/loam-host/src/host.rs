@@ -55,9 +55,11 @@ impl Host {
         mut pipeline: PipelineSettings<'_>,
     ) -> Result<Self, BootError> {
         let recording = pipeline.recording.take();
+        let chunk_worlds = std::mem::take(&mut pipeline.chunk_worlds);
         let (mut parts, mut prepared) = prepare(
             settings, limits, world_set, natives, events, tick, &pipeline,
         )?;
+        parts.chunk_worlds = chunk_worlds;
         parts.recording = recording
             .map(|r| r.open(&prepared.packages))
             .transpose()

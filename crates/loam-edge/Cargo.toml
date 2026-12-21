@@ -12,6 +12,7 @@ publish.workspace = true
 base64 = "0.22.1"
 loam-auth = { path = "../loam-auth" }
 loam-model = { path = "../loam-model" }
+loam-world = { path = "../loam-world" }
 loam-net = { path = "../loam-net" }
 loam-protocol = { path = "../loam-protocol" }
 serde_json = "1.0.157"

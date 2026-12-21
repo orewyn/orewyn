@@ -24,6 +24,8 @@ pub struct PipelineSettings<'a> {
     pub config_path: Option<std::path::PathBuf>,
     /// Where to record the ticks, if anywhere.
     pub recording: Option<loam_kernel::replay::RecordingRequest>,
+    /// The worlds that load chunks, with their providers.
+    pub chunk_worlds: BTreeMap<String, loam_kernel::ChunkWorld>,
 }
 
 /// The bands that the config sets and the rank list, as plugin IDs.

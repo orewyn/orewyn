@@ -118,7 +118,7 @@ pub fn run(
     natives: Vec<Box<dyn NativeFoundation>>,
     full: bool,
 ) -> Result<Outcome, ReplayRunError> {
-    let worlds = crate::instance::world_set(config);
+    let worlds = crate::settings::world_set(config);
     let mut headless = Host::headless(
         &config.plugins,
         config.plugin_limits,
@@ -131,6 +131,7 @@ pub fn run(
             reload: config.reload,
             config_path: None,
             recording: None,
+            chunk_worlds: std::collections::BTreeMap::new(),
         },
         full,
     )?;

@@ -41,6 +41,17 @@ pub enum PlayerCommand {
     GameMode(GameMode, Abilities),
     /// New abilities in the same game mode.
     Abilities(Abilities),
+    /// The chunk that the view is centred on. It comes before the chunks around it.
+    ViewCenter {
+        /// Chunk x.
+        x: i32,
+        /// Chunk z.
+        z: i32,
+    },
+    /// Chunks to show, nearest first. The edge paces them by the client's rate.
+    Chunks(Vec<std::sync::Arc<loam_world::Chunk>>),
+    /// Chunks that left the view, as `(x, z)`.
+    Forget(Vec<(i32, i32)>),
 }
 
 /// The worlds that an instance starts with.

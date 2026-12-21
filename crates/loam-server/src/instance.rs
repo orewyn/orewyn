@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use anyhow::Context as _;
 use loam_auth::session::SessionService;
-use loam_config::{Compression, Config, Mode};
-use loam_edge::{Auth, EdgeContext, EdgeSettings};
+use loam_config::{Config, Mode};
+use loam_edge::{Auth, EdgeContext};
 use loam_net::{ConnectionConfig, Limits, Listener};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -15,6 +15,7 @@ use tokio_util::task::TaskTracker;
 
 use loam_host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
+use crate::world_providers::{self, WorldProviders};
 use crate::{favicon, vanilla};
 
 /// The kernel tick: 20 TPS.
@@ -70,6 +71,21 @@ impl Instance {
         natives: Vec<Box<dyn NativeFoundation>>,
         recording: Option<loam_kernel::replay::RecordingRequest>,
     ) -> anyhow::Result<Self> {
+        Self::start_full(config, natives, recording, &WorldProviders::default()).await
+    }
+
+    /// Like [`Instance::start_recorded`], with the providers of the world engine contracts that
+    /// worlds can name in `generator`, `storage` and `lighting`.
+    ///
+    /// # Errors
+    ///
+    /// As `start_recorded`, and if a world names a provider that is not in `providers`.
+    pub async fn start_full(
+        config: &Config,
+        natives: Vec<Box<dyn NativeFoundation>>,
+        recording: Option<loam_kernel::replay::RecordingRequest>,
+        providers: &WorldProviders,
+    ) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let registries = vanilla::load(&config.data_dir)?;
         let shutdown = CancellationToken::new();
@@ -89,7 +105,8 @@ impl Instance {
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
         let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
-        let worlds = world_set(config);
+        let chunked = world_providers::chunked(config, &registries, providers, TICK)?;
+        let worlds = world_providers::with_spawns(crate::settings::world_set(config), &chunked);
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -104,26 +121,14 @@ impl Instance {
                 reload: config.reload,
                 config_path: config.source.clone(),
                 recording,
+                chunk_worlds: chunked.worlds,
             },
         )?;
         for (plugin, why) in &host.report().disabled {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
         let ctx = Arc::new(EdgeContext::new(
-            EdgeSettings {
-                motd: config.motd.clone(),
-                favicon,
-                max_players: config.max_players,
-                handshake_timeout: config.login_timeout,
-                compression: match config.compression {
-                    Compression::Off => None,
-                    Compression::Threshold(t) => Some(t),
-                },
-                allow_transfers: config.allow_transfers,
-                keep_alive_interval: config.keep_alive_interval,
-                keep_alive_timeout: config.keep_alive_timeout,
-                worlds,
-            },
+            crate::settings::edge_settings(config, favicon, worlds, chunked.blocks),
             auth,
             link,
             random_uuid()?,
@@ -226,21 +231,4 @@ fn random_uuid() -> anyhow::Result<uuid::Uuid> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("no randomness: {e}"))?;
     Ok(uuid::Builder::from_random_bytes(bytes).into_uuid())
-}
-
-/// The persistent worlds of the config, as the kernel and the edge read them.
-pub(crate) fn world_set(config: &Config) -> loam_model::WorldSet {
-    loam_model::WorldSet {
-        default: config.worlds.default.clone(),
-        max: config.worlds.max,
-        worlds: config
-            .worlds
-            .worlds
-            .iter()
-            .map(|w| loam_model::WorldInfo {
-                id: w.id.clone(),
-                spawn: w.spawn,
-            })
-            .collect(),
-    }
 }

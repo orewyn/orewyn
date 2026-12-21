@@ -107,6 +107,12 @@ impl WorldChunks {
         self.entries.get(&pos)?.chunk.clone()
     }
 
+    /// The chunks around a player that it holds tickets for.
+    #[must_use]
+    pub fn view_distance(&self) -> u32 {
+        self.settings.view_distance
+    }
+
     /// How many chunks are in memory.
     #[must_use]
     pub fn len(&self) -> usize {

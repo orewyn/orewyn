@@ -41,6 +41,7 @@ pub(crate) async fn run(
     let s = &ctx.settings;
     let mut ticker = tokio::time::interval(s.keep_alive_interval);
     let mut pending: Option<(i64, Instant)> = None;
+    let mut chunk_tick = tokio::time::interval(std::time::Duration::from_millis(50));
     let start = Instant::now();
     loop {
         tokio::select! {
@@ -51,6 +52,7 @@ pub(crate) async fn run(
             command = commands.recv() => if let Some(c) = command {
                 control.run(&mut io, ctx, profile.id, c).await?;
             },
+            _ = chunk_tick.tick() => control.pump(&mut io, ctx).await?,
             _ = ticker.tick() => {
                 if let Some((_, sent)) = pending {
                     if sent.elapsed() >= s.keep_alive_timeout {
@@ -91,6 +93,7 @@ fn incoming(
             }
         }
         Serverbound::AcceptTeleportation(t) => control.confirmed(t.id.0),
+        Serverbound::ChunkBatchReceived(b) => control.batch_received(b.chunks_per_tick),
         Serverbound::MovePlayerPos(_)
         | Serverbound::MovePlayerPosRot(_)
         | Serverbound::MovePlayerRot(_)

@@ -14,3 +14,5 @@ Since 0.0.3: `TestClient::next_seen` and `seen_for` read world changes and syste
 Since 0.0.5: neutral methods for scripted behaviours, so `loam-bench` never names a packet: `join_offline`, `pump_play` (reads play packets, answers keep-alives and chunk batches), `send_named` (`SEND_NAMES`), `status_and_ping`, and the codec check (`verify_codecs`, `check_frame`): every received frame decodes and encodes again to the same bytes.
 
 Since 0.0.6: `TestClient::move_to(x, y, z)` sends a position packet.
+
+Since 0.1.0: the client decodes `level_chunk_with_light` into the chunk model and answers each chunk batch. `expect_chunks(ChunkFormat)`, `chunk_positions`, `view_center`, `block_at`, `biome_at`, `light_at` and `wait_for_chunks` read what it holds.

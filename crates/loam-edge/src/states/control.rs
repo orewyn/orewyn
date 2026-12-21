@@ -16,6 +16,7 @@ use loam_protocol::{Masked, MaskedVec, VarInt, marker};
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::chunks::ChunkOut;
 use crate::states::world;
 
 /// Game event: the client's game mode changes to the parameter.
@@ -30,12 +31,27 @@ pub(crate) struct Control {
     pub awaiting: Option<i32>,
     mode: GameMode,
     abilities: Abilities,
+    chunks: ChunkOut,
 }
 
 impl Control {
     /// Whether a move packet from the client counts.
     pub(crate) const fn takes_moves(&self) -> bool {
         self.awaiting.is_none()
+    }
+
+    /// Once a tick: sends the next batch of chunks, if the client is ready.
+    pub(crate) async fn pump(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+    ) -> Result<(), EdgeError> {
+        self.chunks.pump(io, ctx).await
+    }
+
+    /// The client took a batch and says how many chunks a tick it can take.
+    pub(crate) fn batch_received(&mut self, rate: f32) {
+        self.chunks.acked(rate);
     }
 
     /// The client confirmed a teleport.
@@ -55,6 +71,7 @@ impl Control {
     ) -> Result<(), EdgeError> {
         match command {
             PlayerCommand::Respawn(w) => {
+                self.chunks.clear();
                 world::respawn(io, ctx, &w, &mut self.teleports).await?;
                 // The respawn packet makes the client a spectator again.
                 if self.mode != GameMode::Spectator {
@@ -83,6 +100,12 @@ impl Control {
                 self.game_mode(io, player, mode, abilities).await
             }
             PlayerCommand::Abilities(a) => self.set_abilities(io, a).await,
+            PlayerCommand::ViewCenter { x, z } => self.chunks.center(io, x, z).await,
+            PlayerCommand::Chunks(c) => {
+                self.chunks.queue(c);
+                Ok(())
+            }
+            PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
         }
     }
 
