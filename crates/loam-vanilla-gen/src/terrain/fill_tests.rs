@@ -63,10 +63,9 @@ fn filled_chunks_match_vanilla() {
         let final_density =
             compile(&state, &settings["noise_router"]["final_density"]).expect("df");
         let mut noise = NoiseChunk::new(volume, &final_density, aquifer);
-        let ore = |name: &str| {
+        let ore = |name: &str| -> Box<dyn MaterialRule> {
             let json = data.read("material_rule", name).expect("rule");
             Box::new(OreVeinRule::from_json(&state, &json, volume).expect("ore"))
-                as Box<dyn MaterialRule>
         };
         let tree = SequenceRule(vec![
             ore("overworld/copper_ore_vein"),

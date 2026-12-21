@@ -1,0 +1,116 @@
+# Coding standards
+
+This file says how Loam's Rust is written and which check enforces each rule. [principles.md](principles.md) holds the design principles; this file turns them into rules that a machine can check. A rule without a check is marked **review**: a reviewer or an agent applies it by hand until a check exists.
+
+The order of preference for a new rule is: the type system, a lint, a `cargo xtask check` step, a test, and only then prose ([ADR 0126](../adr/0126-coding-standards-and-their-guardrails.md)).
+
+## The picture of the best project
+
+A change to Loam is good when all of this holds:
+
+1. **Wrong code does not compile.** States, IDs and units are types. A value that passed a boundary is valid for the rest of its life.
+2. **The compiler and clippy carry the rules.** The lint set lives in one place, every crate inherits it, and every exception states its reason next to the code.
+3. **No hidden cost.** A reader sees each allocation, each deep copy and each lock. Hot paths reuse buffers and are covered by a benchmark with a recorded growth curve.
+4. **Memory is bounded.** Every queue, cache, buffer and length has a limit. Nothing is leaked on purpose. Shared ownership is the exception and is visible as `Arc::clone`.
+5. **Failure is a value.** Libraries return typed errors that say what failed and with which input. Nothing panics outside tests.
+6. **Behaviour is pinned by tests that observe what a client observes**, bugs by a regression test that failed first, and vanilla parity by reference data.
+7. **Every run gives the same result.** No hash order, wall clock or unseeded randomness reaches a tick's output.
+8. **One source of truth for each fact**, with generated code and docs checked against it.
+9. **Every commit passes every check**, and the checks run without anyone remembering to run them.
+
+## Where the rules are enforced
+
+| Guardrail | Where | What it holds |
+|---|---|---|
+| Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
+| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
+| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which |
+| Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
+| Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
+| Skills | `cargo xtask skills` | Skills match the SDK |
+| Growth curves | the bench gate | A scenario's cost class does not get worse |
+| Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
+
+## Lint exceptions
+
+- **lint** (`allow_attributes_without_reason`): every `#[allow]` or `#[expect]` has `reason = "..."`. A comment beside it is not enough.
+- **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate (as in `loam-vanilla-gen`, which copies Java's arithmetic).
+- **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
+- Generated code is exempt: its generator writes the `allow`.
+
+## Types and API
+
+- **lint** (`unsafe_code = "forbid"`): no unsafe code. The generated guest bindings are the one exception.
+- **lint** (`missing_docs`): every public item has a doc comment. The first sentence says what the item is.
+- **review**: newtypes for IDs and units, enums instead of booleans and strings, typestate for protocol states.
+- **review**: `#[non_exhaustive]` on public enums that can grow; `#[must_use]` on results and builders (pedantic's `must_use_candidate` finds the functions).
+- **review**: accept the most general borrowed type (`&str`, `&[T]`, `impl AsRef<Path>`), return owned types. Take ownership only when the function keeps the value.
+- **lint** (`trivial_casts`, `trivial_numeric_casts`, pedantic's `cast_*`): no `as` cast that can lose data or does nothing. Use `From`, `TryFrom` or a typed binding.
+- **lint** (`pub_without_shorthand`, `unused_qualifications`, `redundant_imports`, `unused_lifetimes`, `redundant_lifetimes`): no noise in paths, imports and lifetimes.
+
+## Errors and panics
+
+- **lint** (`unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `unreachable`, `get_unwrap`, `panic_in_result_fn`): no panic outside tests.
+- **layering**: `thiserror` in libraries; `anyhow` only in binaries, developer tools and xtask.
+- **review**: an error says what failed and with which input. Never drop an error silently; `unused_result_ok` (**lint**) forbids `.ok();` as a way to do so.
+- **review**: index and slice only where the bound was just checked; otherwise use `get`. `indexing_slicing` and `string_slice` are not lints yet, see [Not enforced yet](#not-enforced-yet).
+
+## Memory
+
+- **lint** (`mem_forget`): never `mem::forget`. **review**: never `Box::leak` for a set that can grow without limit.
+- **lint** (`clone_on_ref_ptr`): clone a shared pointer as `Arc::clone(&x)`, so a cheap pointer copy never looks like a deep copy and a deep copy never hides as a cheap one.
+- **lint** (`redundant_clone`, `needless_collect`, pedantic's `needless_pass_by_value`, `large_types_passed_by_value`, `large_futures`, `large_stack_arrays`): no copy, collection or large move that the code does not need.
+- **lint** (`rc_buffer`, `rc_mutex`): `Arc<[T]>` and `Arc<str>` instead of `Arc<Vec<T>>` and `Arc<String>`.
+- **lint** (`large_include_file`): no large file compiled into a binary.
+- **review**: every collection that lives longer than one request or tick has a stated bound and a path that removes entries. Every channel is bounded. Every length from the network or a file is checked against a limit before memory is reserved for it.
+- **review**: no reference cycle. A back-pointer is a `Weak` or an ID.
+- **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `loam_kernel::spawn_thread` (**lint** in `loam-kernel` and `loam-host`).
+
+## Efficiency
+
+- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench, and the bench gate holds its growth class.
+- **review**: in a hot path, size a collection with `with_capacity` when the size is known, reuse a buffer with `clear()` instead of allocating a new one, and pass `&mut Vec<T>` to fill instead of returning a new vector from a loop.
+- **lint** (`or_fun_call`, `format_push_string`, `iter_with_drain`, `set_contains_or_insert`, `trivially_copy_pass_by_ref`, `verbose_file_reads`): no work or allocation for a value that may not be used.
+- **review**: borrow instead of cloning; use `Cow` when a value is usually borrowed and sometimes changed. A `clone()` in a hot path needs a reason.
+- **review**: keep logs out of inner loops; a log line in a hot path is `trace` or `debug`.
+
+## Concurrency and async
+
+- **lint** (clippy's `await_holding_lock`, `await_holding_refcell_ref`, `significant_drop_in_scrutinee`): no lock held across an `.await` or across a whole `match`.
+- **lint** (`mutex_atomic`): an atomic instead of a mutex around a flag or a counter.
+- **review**: no blocking call in async code; every network wait has a timeout; tasks are safe to cancel at every `.await`.
+- **lint** (`infinite_loop`): a loop that never ends says so in its type or in a reasoned exception.
+
+## Determinism
+
+- **lint** (`disallowed-types` in `clippy.toml`): no `HashMap` or `HashSet`; `BTreeMap` and `BTreeSet` give the same order in every run.
+- **lint** (`disallowed-methods` in the `clippy.toml` of `loam-kernel` and `loam-host`): no clock, unseeded hasher or thread start outside the one module that owns each.
+- **lint** (`float_cmp_const`, `lossy_float_literal`, `mixed_read_write_in_expression`): no float literal that silently loses precision and no expression whose result depends on evaluation order.
+
+## Tests
+
+- A behaviour change has an integration test that asserts what a client observes. A `fix:` commit changes a test (the `commit-msg` hook).
+- **review**: a test checks behaviour, not a constant or a copy of the implementation.
+- **review**: never skip, ignore or weaken a test to make a check pass. `#[ignore]` is for measurements and carries its reason.
+- Tests may `unwrap`, `expect` and `panic` (`clippy.toml`); a test file states that with a reasoned `allow`.
+
+## Not enforced yet
+
+These rules are measured and wanted, but turning them on today would touch too much code at once. Each line gives the count at the time of writing and the way in.
+
+| Rule | Lint | Hits | Way in |
+|---|---|---|---|
+| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate, the network-facing crates first (`loam-edge` has 2, `loam-auth` 1) |
+| No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `loam-sdk` and `xtask/src/skills` with `split_at_checked` and `strip_prefix` |
+| Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
+| No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
+| No `eprintln!` in a library | `clippy::print_stderr` | 81 | Use `tracing` in libraries; allow it in the command-line tools |
+| No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `loam-protocol`, `loam-net` and `loam-edge`, through a crate-level attribute |
+| The same lints for `plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
+
+## Sources
+
+- [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/checklist.html)
+- [Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/) (static verification, performance and safety sections)
+- [The Rust Performance Book](https://nnethercote.github.io/perf-book/) (heap allocations)
+- [Clippy's lint list](https://rust-lang.github.io/rust-clippy/master/index.html)

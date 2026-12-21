@@ -95,6 +95,10 @@ pub async fn start(
     })
 }
 
+#[allow(
+    clippy::infinite_loop,
+    reason = "the sampler runs until its task is aborted, and an async fn cannot return `!`"
+)]
 async fn sample(pid: u32, out: Arc<Mutex<Vec<Sample>>>) {
     let Ok(mut system) = System::new() else {
         return;

@@ -175,7 +175,9 @@ fn glyph(c: char) -> [u8; 8] {
             .and_then(|i| LATIN_LEGACY.get(i)),
         _ => None,
     };
-    found.copied().unwrap_or(BASIC_LEGACY[usize::from(b'?')])
+    found
+        .copied()
+        .unwrap_or_else(|| BASIC_LEGACY[usize::from(b'?')])
 }
 
 #[cfg(test)]

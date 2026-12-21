@@ -74,7 +74,10 @@ fn emit(
                 .iter()
                 .position(|n| *n == packet)
                 .unwrap_or(0);
-            let burst = burst.map_or(own.unwrap_or(1), |b| u32::try_from(b).unwrap_or(u32::MAX));
+            let burst = burst.map_or_else(
+                || own.unwrap_or(1),
+                |b| u32::try_from(b).unwrap_or(u32::MAX),
+            );
             for t in ticks(at, every, until, horizon.saturating_sub(origin)) {
                 push(
                     t,
