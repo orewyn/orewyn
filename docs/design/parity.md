@@ -34,7 +34,7 @@ The first user is the author's survival server. The metrics measure that server 
 
 ## Reference chunks
 
-World generation is checked against chunks that the vanilla server wrote. `cargo xtask reference-chunks --accept-eula` records them into `data/vanilla/<version>/reference/<set>/<seed>/` ([guide](../guides/reference-chunks.md), [ADR 0105](../adr/0105-the-reference-chunk-recorder.md)). Nothing it writes is committed.
+World generation is checked against chunks that the vanilla server wrote. `cargo xtask reference-chunks --accept-eula` records them into `data/vanilla/<version>/reference/<set>/<seed>/` ([guide](../guides/reference-chunks.md), [ADR 0110](../adr/0110-the-reference-chunk-recorder.md)). Nothing it writes is committed.
 
 - Two sets. `terrain` runs vanilla with a generated data pack that empties every biome's feature list (carvers stay), so terrain, surface and carvers can be checked before features exist. `features` runs the vanilla data. Both use `generate-structures=false`, so terrain near structures matches without the beardifier. 0.1.5 records a third set with structures.
 - Fixed seeds and chunks. At least three seeds. For each: the 32 by 32 chunks around the world spawn, and 64 chunks spread up to 100,000 blocks away. The positions come from a fixed sequence, so every machine records the same chunks.
