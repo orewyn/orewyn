@@ -103,7 +103,10 @@ impl RandomState {
 }
 
 /// Reads `NormalNoise.Parameters` from a noise JSON file.
-fn noise_parameters(json: &serde_json::Value, id: &str) -> Result<NormalNoise, DataError> {
+pub(crate) fn noise_parameters(
+    json: &serde_json::Value,
+    id: &str,
+) -> Result<NormalNoise, DataError> {
     let number = |key: &str, default: f64| {
         json.get(key)
             .map_or(Some(default), serde_json::Value::as_f64)

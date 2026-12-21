@@ -3,6 +3,7 @@
 //! bedrock, surface and stone), which 26.4.1 evaluates as one tree.
 
 pub mod aquifer;
+mod biomes;
 mod block;
 mod bound;
 mod buffer;

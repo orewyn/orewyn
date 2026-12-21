@@ -5,6 +5,7 @@ mod gaussian;
 mod java_random;
 mod legacy;
 mod support;
+mod worldgen;
 mod xoroshiro;
 
 #[cfg(test)]
@@ -13,6 +14,7 @@ mod tests;
 pub use java_random::JavaRandom;
 pub use legacy::{LegacyPositionalFactory, LegacyRandom};
 pub use support::{get_seed, java_string_hash, seed_from_text};
+pub use worldgen::{WorldgenFactory, WorldgenRandom};
 pub use xoroshiro::{XoroshiroFactory, XoroshiroRandom};
 
 /// `net.minecraft.util.RandomSource`: the operations worldgen uses.

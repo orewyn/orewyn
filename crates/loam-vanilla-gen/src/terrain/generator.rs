@@ -11,7 +11,7 @@ use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
 use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule, SurfaceEnv};
 use super::surface::{MaterialSystem, SurfaceExtensions};
 use super::{Block, Bound, ChunkBuffer, NoiseChunk, fill_chunk};
-use crate::biome::{BiomeSource, ChunkBiomes, SearchMemory, TargetPoint, obfuscate_seed};
+use crate::biome::{BiomeSource, SearchMemory, TargetPoint};
 use crate::carver::{Carver, ChunkPos, generate_carving_mask};
 use crate::data::{DataError, WorldgenData};
 use crate::density::{Sampler, compile};
@@ -19,7 +19,7 @@ use crate::state::{Anchors, RandomState};
 use crate::volume::Volume;
 
 /// The six climate functions, in the order of `Climate.Sampler`.
-struct Climate([Sampler; 6]);
+pub(super) struct Climate(pub(super) [Sampler; 6]);
 
 impl Climate {
     /// The biome id at a quart position (`NoiseBiomeResolver.getNoiseBiome`).
@@ -33,7 +33,7 @@ impl Climate {
 
 /// The overworld terrain of one seed.
 pub struct TerrainGenerator {
-    seed: i64,
+    pub(super) seed: i64,
     data: WorldgenData,
     state: Arc<RandomState>,
     settings: Value,
@@ -43,8 +43,8 @@ pub struct TerrainGenerator {
     extensions: SurfaceExtensions,
     carvers: BTreeMap<String, Carver>,
     biome_carvers: BTreeMap<String, Vec<String>>,
-    climate: Arc<Climate>,
-    biome_source: Arc<BiomeSource>,
+    pub(super) climate: Arc<Climate>,
+    pub(super) biome_source: Arc<BiomeSource>,
 }
 
 impl TerrainGenerator {
@@ -158,28 +158,8 @@ impl TerrainGenerator {
     }
 
     /// The surface environment of one chunk: block biomes from the zoomed noise biomes.
-    fn env(&self, cx: i32, cz: i32, anchors: Anchors) -> Result<Arc<SurfaceEnv>, DataError> {
-        let mut grids = BTreeMap::new();
-        for dx in -1..=1 {
-            for dz in -1..=1 {
-                grids.insert(
-                    (cx + dx, cz + dz),
-                    self.noise_biomes(cx + dx, cz + dz, anchors),
-                );
-            }
-        }
-        let rows = (anchors.height / 4) as usize;
-        let min_quart_y = anchors.min_y >> 2;
-        let biomes = ChunkBiomes::new(
-            (cx, cz),
-            (anchors.min_y, anchors.height),
-            obfuscate_seed(self.seed),
-            |qx, qy, qz| {
-                let row = ((qy - min_quart_y).max(0) as usize).min(rows - 1);
-                let grid = &grids[&(qx >> 2, qz >> 2)];
-                Arc::clone(&grid[row + ((qx & 3) as usize * 4 + (qz & 3) as usize) * rows])
-            },
-        );
+    fn env(&self, cx: i32, cz: i32, _anchors: Anchors) -> Result<Arc<SurfaceEnv>, DataError> {
+        let biomes = self.chunk_biomes(cx, cz);
         let surface = self.chunk_surface_level.clone();
         Ok(Arc::new(SurfaceEnv::new(
             Arc::clone(&self.state),
@@ -187,26 +167,6 @@ impl TerrainGenerator {
             Box::new(move |x, y, z| biomes.biome(x, y, z)),
             Box::new(move |x, z| surface.sample_value(x, 0, z)),
         )))
-    }
-
-    /// `createResolverForChunk`: the noise biomes of a chunk, 4 by 96 by 4 quarts sampled
-    /// over a volume as vanilla does.
-    fn noise_biomes(&self, cx: i32, cz: i32, anchors: Anchors) -> Vec<Arc<str>> {
-        let rows = (anchors.height / 4) as usize;
-        let mut volume = Volume::new([4, rows, 4], [cx * 16, anchors.min_y, cz * 16]);
-        (volume.step_x, volume.step_y, volume.step_z) = (4, 4, 4);
-        let values: Vec<Vec<f32>> = self
-            .climate
-            .0
-            .iter()
-            .map(|sampler| Bound::sample_volume(sampler, &volume))
-            .collect();
-        (0..volume.size())
-            .map(|i| {
-                let target = TargetPoint::from_floats([0, 1, 2, 3, 4, 5].map(|k| values[k][i]));
-                Arc::from(self.biome_source.find(target, &mut SearchMemory::default()))
-            })
-            .collect()
     }
 
     /// The carvers of the biome at a source chunk (its lowest corner, at Y 0).

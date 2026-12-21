@@ -59,6 +59,19 @@ pub struct ChunkBiomes {
 }
 
 impl ChunkBiomes {
+    /// The distinct noise biomes that any block of this chunk can take (the eight neighbours of
+    /// each block are drawn from these), in order of first appearance.
+    #[must_use]
+    pub fn distinct(&self) -> Vec<Arc<str>> {
+        let mut seen: Vec<Arc<str>> = Vec::new();
+        for b in &self.noise {
+            if !seen.iter().any(|s| **s == **b) {
+                seen.push(Arc::clone(b));
+            }
+        }
+        seen
+    }
+
     /// Builds the table of chunk `(cx, cz)` of `height` blocks from `min_y`. `noise_biome`
     /// answers a quart position; `zoom_seed` is [`obfuscate_seed`] of the world seed.
     pub fn new(

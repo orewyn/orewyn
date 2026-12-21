@@ -28,7 +28,8 @@ For each set and seed, `data/vanilla/<version>/reference/<set>/<seed>/` holds a 
 
 - `targets`: the chunks to compare, all at status `full`.
 - `spawn_chunk`: the chunk of the world spawn.
-- `order_dependent`: target chunks whose generated data differs between the two load orders. The parity check skips them.
+- `order_dependent`: target chunks whose generated data (blocks, heightmaps, block entities, ticks) differs between the two load orders.
+- `order_dependent_blocks`: target chunks whose blocks alone differ between the two load orders. The features parity check skips these; the terrain check skips `order_dependent`.
 - `seconds_forward` and `seconds_reverse`: how long vanilla took for each run. These are the baseline for the benchmark of `vanilla:overworld`.
 
 Only generated data is compared (status, sections, heightmaps, block entities, ticks). `LastUpdate` and `InhabitedTime` are the clock of the run.
@@ -48,3 +49,15 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 ## The terrain parity check
 
 `cargo test -p loam-anvil --test terrain_parity --release` generates each target chunk of the `terrain` set with `loam_vanilla_gen::terrain::TerrainGenerator` and compares every block (name, and the properties that the generator names) with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to a fluid that it marked for post processing is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk. Without a recording the test says so and passes. By default it compares the first six targets of each seed, because the generator is slow in a debug build. `LOAM_PARITY_ALL=1 cargo test -p loam-anvil --test terrain_parity --release` compares them all (242 chunks of four seeds, about two minutes, with no difference).
+
+## The features parity check
+
+`cargo test -p loam-anvil --test features_parity --release -- --nocapture` generates each target chunk of the `features` set with `loam_vanilla_gen::features::FeatureWorld` (the terrain of the 5 by 5 chunks around it and the decoration of the 3 by 3 chunks around it) and compares every block state id with the recorded chunk. It skips the `order_dependent_blocks` chunks and counts them. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still missing. Options, all environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `LOAM_PARITY_LIMIT=n` | Compare the first `n` targets of each seed (default 2) |
+| `LOAM_PARITY_ALL=1` | Compare all of them |
+| `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
+
+Without a recording the test says so and passes.

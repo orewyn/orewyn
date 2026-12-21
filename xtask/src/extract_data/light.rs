@@ -32,6 +32,16 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
     eprintln!("dumping block light properties");
     let report = out.join("reports/light.json");
     run_java(java, &classpath, "LightReport", &[report.as_os_str()])?;
+    eprintln!("dumping block behaviour flags");
+    run_java(
+        java,
+        &classpath,
+        "BlockReport",
+        &[
+            out.join("reports/block_flags.json").as_os_str(),
+            out.join("reports/block_classes.json").as_os_str(),
+        ],
+    )?;
     eprintln!("lighting random worlds with the vanilla engine");
     let scenes = out.join("light-oracle");
     run_java(
