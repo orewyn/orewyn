@@ -133,3 +133,21 @@ The ping time is mostly the wait for the next tick (0 to 50 ms, [ADR 0030](../ad
 - The cold start compiles one distinct package once; the ten test packages share one component, so the warm figure shows the cost of deserialising only. A real set of ten different plugins costs ten compiles when cold.
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
 - The growth-curve gate (`bench/curves.toml`) does not hold these yet. They are measured by hand with the bench above and recorded here. See the milestone report.
+
+## Worlds (0.1.0)
+
+Two scenarios run a world whose generator is `example:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player): `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time). `world:save` is not here: a world has no way to change a chunk until block changes come (0.1.x), so nothing is dirty to save; the save path has unit tests with a mock store ([ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md)).
+
+Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p loam-bench -- run world:explore --sizes 1,4,16,64 --repeats 1`):
+
+| Unit cost | Value | Where it comes from |
+|---|---|---|
+| Bytes to the client for a joining player (81 chunks, light, heightmaps) | about 44,500 bytes, so about 550 bytes a chunk for a flat chunk | `world:join-burst`, `bytes-out` |
+| Packets to the client for a joining player | 143 to 147 | `world:join-burst`, `packets-out` |
+| CPU for each player who joins | about 0.02 ms for each tick of the run, and 5.3 µs of tick time for each player | `world:join-burst` |
+| Memory for each player who joins | about 290 KiB | `world:join-burst`, `peak-rss-kib` |
+| Packets, bytes out while flying | about 170 packets and 39,000 bytes for each player over the 80 ticks | `world:explore` |
+
+Curves: every counter is linear in the players in both scenarios. The median tick of `world:explore` grows faster than linearly (exponent 1.6 at 1 to 64 players, up to 3.7 at the gate sizes 2 to 8). `example:flat` has one copy, so the pool jobs of a wave wait on it one at a time, and the kernel's wave budget does not hide that. Whether the wait is the whole cause has not been measured; the expected class of that one metric is `quadratic` in `bench/curves.toml` so that the gate catches growth beyond what is seen. The fix is one copy of the generator for each pool worker ([ADR 0122](../adr/0122-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
+
+Not measured yet, and owed by milestone 0.1.0: CPU for each chunk and status of `vanilla:overworld` (track B has no provider yet), light for each chunk, save time for each chunk, and the comparison with the vanilla server's time for each chunk.

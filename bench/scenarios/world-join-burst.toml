@@ -1,0 +1,33 @@
+format = 1
+id = "world:join-burst"
+# Players join at spawn at the same moment: they share their chunks, so the cost per player falls.
+stressor = "players"
+unit = "player"
+seed = 1
+sizes = [1, 2, 4, 8, 16, 32, 64]
+gate-sizes = [2, 4, 8]
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "loam:world"
+view-distance = 4
+[worlds."loam:world"]
+spawn = [0.5, 64.0, 0.5]
+generator = "example:flat"
+'''
+
+[[instance.plugins]]
+package = "loam-example-flat"
+id = "example:flat"
+
+[[group]]
+count = "size"
+arrive = { pattern = "at-once" }
+behaviour = "idle"

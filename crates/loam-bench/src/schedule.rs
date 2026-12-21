@@ -40,6 +40,8 @@ pub enum Action {
         seed: u64,
         /// Blocks between the homes of neighbouring players; 0 for none.
         spread: u32,
+        /// Blocks to fly along x at each move; 0 for the random walk.
+        fly: u32,
     },
 }
 
@@ -148,7 +150,11 @@ fn hash_action(h: &mut StableHasher, a: Action) {
             seed,
             burst,
         } => h.u64(4).u64(packet as u64).u64(seed).u64(u64::from(burst)),
-        Action::Move { seed, spread } => h.u64(5).u64(seed).u64(u64::from(spread)),
+        Action::Move { seed, spread, fly } => h
+            .u64(5)
+            .u64(seed)
+            .u64(u64::from(spread))
+            .u64(u64::from(fly)),
     };
 }
 

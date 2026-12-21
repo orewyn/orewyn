@@ -30,6 +30,8 @@ struct Player {
     /// fault of the swarm: they do not count as slip.
     floor: Instant,
     pings: Vec<tokio::task::JoinHandle<PlayerReport>>,
+    /// How many moves of a flight so far.
+    flown: u32,
 }
 
 /// Runs `plan` until the end of the run and reports what it saw.
@@ -41,6 +43,7 @@ pub async fn run(plan: Plan, shared: Shared) -> PlayerReport {
         report: PlayerReport::default(),
         floor: shared.start,
         pings: Vec::new(),
+        flown: 0,
     };
     let actions = std::mem::take(&mut p.plan.actions);
     for (tick, action) in actions {
@@ -114,8 +117,30 @@ impl Player {
                     self.send(name, rng.next_u64()).await;
                 }
             }
-            Action::Move { seed, spread: 0 } => self.send("move-pos-rot", seed).await,
-            Action::Move { seed, spread } => self.walk_home(seed, spread).await,
+            Action::Move {
+                fly: blocks @ 1..,
+                spread,
+                ..
+            } => self.fly(blocks, spread).await,
+            Action::Move {
+                seed, spread: 0, ..
+            } => self.send("move-pos-rot", seed).await,
+            Action::Move { seed, spread, .. } => self.walk_home(seed, spread).await,
+        }
+    }
+
+    /// One more step of a flight along x, in the lane of this player (`spread` blocks of z for
+    /// each index), `blocks` further from the start than the step before.
+    async fn fly(&mut self, blocks: u32, spread: u32) {
+        self.flown += 1;
+        let lane =
+            f64::from(spread) * f64::from(u32::try_from(self.plan.index).unwrap_or(u32::MAX));
+        let x = f64::from(blocks) * f64::from(self.flown);
+        let Some(c) = self.client.as_mut() else {
+            return;
+        };
+        if let Err(e) = c.move_to(x, 64.0, lane).await {
+            self.fail(&e);
         }
     }
 

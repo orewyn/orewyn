@@ -1,0 +1,33 @@
+format = 1
+id = "world:explore"
+# Spectators fly outward, each in a lane of its own, so every one asks for new chunks all the time.
+stressor = "players"
+unit = "player"
+seed = 1
+sizes = [1, 2, 4, 8, 16, 32, 64]
+gate-sizes = [2, 4, 8]
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "loam:world"
+view-distance = 4
+[worlds."loam:world"]
+spawn = [0.5, 64.0, 0.5]
+generator = "example:flat"
+'''
+
+[[instance.plugins]]
+package = "loam-example-flat"
+id = "example:flat"
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 10 }
+behaviour = "flyer"

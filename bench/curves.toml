@@ -104,3 +104,17 @@ default = "linear"
 
 [scenario."core:region-calls"]
 default = "linear"
+
+# Worlds (0.1.0): chunks are made by `example:flat`, one at a time. New chunks per second grow with
+# the players, so the cost is linear; shared chunks at spawn keep a join burst under that.
+# The median tick of `world:explore` grows faster than linearly at the gate sizes (exponent 1.6 to
+# 3.7 over 2 to 64 players). `example:flat` has one copy, so pool jobs wait on it one at a time
+# ([ADR 0122](docs/adr/0122-webassembly-generators-and-the-chunk-model-in-the-sdk.md)); the cause is
+# not yet measured apart from that wait. The expected class says what is seen, so that growth
+# beyond it still fails; it goes back to linear when generation has a copy for each worker.
+[scenario."world:explore"]
+default = "linear"
+tick-median-ms = "quadratic"
+
+[scenario."world:join-burst"]
+default = "linear"
