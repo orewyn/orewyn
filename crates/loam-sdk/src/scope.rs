@@ -59,6 +59,15 @@ impl Scope {
         }
     }
 
+    /// The handle of the world of this copy, if it has one.
+    #[must_use]
+    pub const fn world_handle(&self) -> Option<WorldHandle> {
+        match self {
+            Self::Instance => None,
+            Self::World { handle, .. } | Self::Region { handle, .. } => Some(*handle),
+        }
+    }
+
     /// The key of the region of this copy, 0 at the other scopes.
     #[must_use]
     pub const fn region_key(&self) -> u64 {

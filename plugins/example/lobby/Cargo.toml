@@ -9,7 +9,7 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-loam-guest = { path = "../../../crates/loam-guest", features = ["runtime", "world-plugin"] }
+loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["world-plugin"] }
 
 [lints]
 workspace = true

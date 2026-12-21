@@ -34,7 +34,11 @@ mod send {
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
-    use crate::world::host::{bus::send as bus, players::message as players, worlds::read};
+    use crate::world::host::{
+        bus::send as bus,
+        players::message as players,
+        worlds::{manage, read},
+    };
 
     impl Ctx {
         /// Looks up a world by name.
@@ -64,6 +68,47 @@ mod send {
         /// When the key is unknown.
         pub fn send_to_region(&mut self, key: u64, payload: &[u8]) -> Result<(), Error> {
             Ok(bus::send_region(key, payload)?)
+        }
+
+        /// The number of players in a world. Needs `host:worlds/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn player_count(&self, world: WorldHandle) -> Result<u32, Error> {
+            Ok(read::player_count(world.to_wit())?)
+        }
+
+        /// Creates a temporary void world; it starts at the next tick. `spawn` is
+        /// `"x y z"`, or empty for the spawn of the default world. Needs `host:worlds/manage`.
+        ///
+        /// # Errors
+        ///
+        /// When the name is taken or the spawn does not parse.
+        pub fn create_world(&mut self, name: &str, spawn: &str) -> Result<WorldHandle, Error> {
+            Ok(WorldHandle::from_wit(manage::create(name, spawn)?))
+        }
+
+        /// Unloads a temporary world; its players go to the default world.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale or the world is not temporary.
+        pub fn unload_world(&mut self, world: WorldHandle) -> Result<(), Error> {
+            Ok(manage::unload(world.to_wit())?)
+        }
+
+        /// Moves a player to a world; the client shows it after this tick.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale.
+        pub fn move_player(
+            &mut self,
+            player: PlayerHandle,
+            world: WorldHandle,
+        ) -> Result<(), Error> {
+            Ok(manage::move_player(player.to_wit(), world.to_wit())?)
         }
 
         /// Sends a plain system message to a player. Needs `host:players/message`.

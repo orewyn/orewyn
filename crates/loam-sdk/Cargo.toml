@@ -51,3 +51,7 @@ panic = "deny"
 todo = "deny"
 unimplemented = "deny"
 dbg_macro = "deny"
+
+[[bench]]
+name = "columns"
+harness = false

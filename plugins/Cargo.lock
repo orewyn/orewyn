@@ -98,7 +98,7 @@ checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 name = "loam-example-lobby"
 version = "0.0.2"
 dependencies = [
- "loam-guest",
+ "loam-sdk",
 ]
 
 [[package]]
@@ -123,6 +123,7 @@ version = "0.0.1"
 dependencies = [
  "loam-guest",
  "loam-sdk-macros",
+ "wit-bindgen",
 ]
 
 [[package]]

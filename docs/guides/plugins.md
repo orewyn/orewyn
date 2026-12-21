@@ -75,7 +75,7 @@ The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packa
 
 ## Write a plugin
 
-0.0.2 and 0.0.3 have no SDK. A plugin is a Rust `no_std` crate that uses `loam-guest` for its bindings, as `plugins/test/*` do, with a `manifest.toml` that `cargo xtask plugins` adds to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each build supports one world, chosen by a feature of `loam-guest`. The entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`. `plugins/test/worlds` and `plugins/example/lobby` are examples for world scope.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status` and `plugins/example/lobby` are written on it. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 
