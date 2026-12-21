@@ -80,6 +80,30 @@ pub enum PlayerCommand {
     },
     /// Takes a boss bar away.
     RemoveBossBar(uuid::Uuid),
+    /// Shows the sidebar, or changes it: a title and at most 15 lines, top first.
+    Sidebar {
+        /// The line above the others.
+        title: Text,
+        /// The lines, top first.
+        lines: Vec<Text>,
+    },
+    /// Takes the sidebar away.
+    ClearSidebar,
+    /// Adds a team on the client, or changes it.
+    Team {
+        /// The team's name on the client; the host derives it from the plugin and its team name.
+        name: String,
+        /// Text before each member's name.
+        prefix: Text,
+        /// Text after each member's name.
+        suffix: Text,
+        /// A colour name such as `red` or `dark_blue`, or empty for none.
+        color: String,
+        /// The members' names.
+        members: Vec<String>,
+    },
+    /// Removes a team from the client.
+    RemoveTeam(String),
 }
 
 /// The worlds that an instance starts with.

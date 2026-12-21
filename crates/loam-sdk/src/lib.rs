@@ -100,7 +100,7 @@ pub mod prelude {
     pub use crate::clients::{Abilities, ClientInfo, GameMode};
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
-    pub use crate::display::BarColor;
+    pub use crate::display::{BarColor, Team};
     pub use crate::events::{
         Decisions, Kind, Modifier, PlayerJoin, PlayerLogin, Reaction, SampleEntry, StatusPing,
         StatusView, Step, Value, WorldEvent, WorldEventKind,

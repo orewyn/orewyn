@@ -1,6 +1,6 @@
 //! Showing a player things that are not chat (`host:display/write`):
-//! styled system messages, the action bar, titles and boss bars. Each call
-//! applies after this tick's calls.
+//! styled system messages, the action bar, titles, boss bars, and in
+//! [`board`] the sidebar and teams. Each call applies after this tick's calls.
 //!
 //! ```
 //! use loam::prelude::*;
@@ -12,6 +12,10 @@
 //! }
 //! # let _ = welcome;
 //! ```
+
+pub mod board;
+
+pub use board::Team;
 
 /// The colour of a boss bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -3,6 +3,7 @@
 //!
 //! [`Io`]: crate::io::Io
 
+pub(crate) mod board;
 pub(crate) mod chunks;
 pub(crate) mod client_info;
 pub(crate) mod configuration;

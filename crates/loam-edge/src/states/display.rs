@@ -1,5 +1,5 @@
 //! What `host:display` shows a client: the action bar, titles and boss bars
-//! ([ADR 0117](../../../../docs/adr/0118-host-display.md)).
+//! ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
 
 use loam_model::PlayerCommand;
 use loam_protocol::generated::play::clientbound::BossEvent;

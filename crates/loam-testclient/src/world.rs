@@ -63,6 +63,33 @@ pub enum Seen {
     BossBarProgress(f32),
     /// A boss bar went away.
     BossBarRemoved,
+    /// The sidebar's title, as markup: when it appears or changes.
+    Sidebar(String),
+    /// A sidebar line, as markup, with its score: the highest is at the top.
+    SidebarLine(String, i32),
+    /// A sidebar line went away.
+    SidebarLineRemoved,
+    /// The sidebar went away.
+    SidebarRemoved,
+    /// A team was added or changed: its prefix and suffix as markup, and its colour, such as `Red`.
+    Team {
+        /// The team's name on the client.
+        name: String,
+        /// Before each member's name.
+        prefix: String,
+        /// After each member's name.
+        suffix: String,
+        /// The colour, if any.
+        color: Option<String>,
+        /// The members, when the team is added; empty when it changes.
+        members: Vec<String>,
+    },
+    /// Players joined a team: the team, then their names.
+    TeamJoined(String, Vec<String>),
+    /// Players left a team.
+    TeamLeft(String, Vec<String>),
+    /// A team was removed.
+    TeamRemoved(String),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
     /// The abilities packet.

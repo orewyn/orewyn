@@ -1,8 +1,9 @@
 //! What one play packet shows a client on its own: messages, titles, boss
-//! bars, teleports, game modes and abilities.
+//! bars, the sidebar, teams, teleports, game modes and abilities.
 
 use loam_protocol::generated::play::Clientbound;
-use loam_protocol::generated::types::BossEventOperation;
+use loam_protocol::generated::play::clientbound::SetPlayerTeam;
+use loam_protocol::generated::types::{BossEventOperation, ObjectiveChange, TeamChange};
 
 use crate::markup::markup;
 use crate::world::Seen;
@@ -30,12 +31,57 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         }
         Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
         Clientbound::BossEvent(b) => boss(&b.operation)?,
+        Clientbound::SetObjective(o) => match &o.change {
+            ObjectiveChange::Add { display } | ObjectiveChange::Change { display } => {
+                Seen::Sidebar(markup(&display.display_name))
+            }
+            ObjectiveChange::Remove => Seen::SidebarRemoved,
+            _ => return None,
+        },
+        Clientbound::SetScore(s) => {
+            let text = s.display.as_ref().map(markup).unwrap_or_default();
+            Seen::SidebarLine(text, s.score.0)
+        }
+        Clientbound::ResetScore(_) => Seen::SidebarLineRemoved,
+        Clientbound::SetPlayerTeam(t) => team(t)?,
         Clientbound::PlayerAbilities(a) => Seen::Abilities {
             may_fly: a.flags.can_fly,
             flying: a.flags.flying,
             instabuild: a.flags.instabuild,
             fly_speed: a.flying_speed,
         },
+        _ => return None,
+    })
+}
+
+fn team(t: &SetPlayerTeam) -> Option<Seen> {
+    let name = t.name.as_str().to_owned();
+    let names = |p: &[_]| {
+        p.iter()
+            .map(|n: &loam_protocol::BoundedString<32_767>| n.as_str().to_owned())
+            .collect()
+    };
+    Some(match &t.change {
+        TeamChange::Add {
+            parameters,
+            players,
+        } => Seen::Team {
+            name,
+            prefix: markup(&parameters.prefix),
+            suffix: markup(&parameters.suffix),
+            color: parameters.color.as_ref().map(|c| format!("{c:?}")),
+            members: names(players),
+        },
+        TeamChange::Change { parameters } => Seen::Team {
+            name,
+            prefix: markup(&parameters.prefix),
+            suffix: markup(&parameters.suffix),
+            color: parameters.color.as_ref().map(|c| format!("{c:?}")),
+            members: Vec::new(),
+        },
+        TeamChange::Join { players } => Seen::TeamJoined(name, names(players)),
+        TeamChange::Leave { players } => Seen::TeamLeft(name, names(players)),
+        TeamChange::Remove => Seen::TeamRemoved(name),
         _ => return None,
     })
 }

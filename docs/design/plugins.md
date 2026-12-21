@@ -26,7 +26,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - The scope comparison test runs a scenario at instance and at world scope ([ADR 0040](../adr/0040-the-scope-comparison-test.md)).
 - New events `loam:world/player-entered` and `loam:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage`, `host:players/message` and `host:bus/send`, each with a permission of the same name.
 - 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own `[plugins."<id>".settings]` table ([ADR 0116](../adr/0116-plugin-settings.md)).
-- 0.0.11 adds `host:display/write`: styled messages, the action bar, titles and boss bars, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
+- 0.0.11 adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar and teams, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 

@@ -24,6 +24,27 @@ fn describe(seen: Seen) -> (&'static str, String) {
         Seen::BossBarName(n) => ("boss-bar-name", n),
         Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
         Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
+        Seen::Sidebar(t) => ("sidebar", t),
+        Seen::SidebarLine(t, score) => ("sidebar-line", format!("{score} {t}")),
+        Seen::SidebarLineRemoved => ("sidebar-line-removed", String::new()),
+        Seen::SidebarRemoved => ("sidebar-removed", String::new()),
+        Seen::Team {
+            prefix,
+            suffix,
+            color,
+            members,
+            ..
+        } => (
+            "team",
+            format!(
+                "{prefix}|{suffix} {} {}",
+                color.unwrap_or_default(),
+                members.join(",")
+            ),
+        ),
+        Seen::TeamJoined(_, names) => ("team-joined", names.join(",")),
+        Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
+        Seen::TeamRemoved(_) => ("team-removed", String::new()),
         Seen::Title {
             title, subtitle, ..
         } => ("title", format!("{title} / {subtitle}")),

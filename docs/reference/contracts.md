@@ -39,6 +39,10 @@ Version 0.1.0; implemented by the host.
 - `clear-title(player: Handle) -> ()`
 - `boss-bar(player: Handle, bar: u32, name: Vec<u8>, progress: u32, color: String, notches: u8) -> ()`
 - `remove-boss-bar(player: Handle, bar: u32) -> ()`
+- `sidebar(player: Handle, title: Vec<u8>, lines: Vec<u8>) -> ()`
+- `clear-sidebar(player: Handle) -> ()`
+- `team(player: Handle, team: String, prefix: Vec<u8>, suffix: Vec<u8>, color: String, members: String) -> ()`
+- `remove-team(player: Handle, team: String) -> ()`
 
 ## `host:log/log`
 

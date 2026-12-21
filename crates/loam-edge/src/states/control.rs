@@ -16,6 +16,7 @@ use loam_protocol::{Masked, MaskedVec, VarInt, marker};
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
 use crate::states::{display, world};
 
@@ -34,6 +35,8 @@ pub(crate) struct Control {
     chunks: ChunkOut,
     /// The boss bars the client shows.
     bars: std::collections::BTreeSet<Uuid>,
+    /// The sidebar and the teams.
+    board: Board,
 }
 
 impl Control {
@@ -113,6 +116,20 @@ impl Control {
             | PlayerCommand::ClearTitle
             | PlayerCommand::BossBar { .. }
             | PlayerCommand::RemoveBossBar(_)) => display::show(io, &mut self.bars, &c).await,
+            PlayerCommand::Sidebar { title, lines } => self.board.sidebar(io, &title, &lines).await,
+            PlayerCommand::ClearSidebar => self.board.clear_sidebar(io).await,
+            PlayerCommand::Team {
+                name,
+                prefix,
+                suffix,
+                color,
+                members,
+            } => {
+                self.board
+                    .team(io, &name, [&prefix, &suffix], &color, &members)
+                    .await
+            }
+            PlayerCommand::RemoveTeam(name) => self.board.remove_team(io, &name).await,
         }
     }
 

@@ -23,6 +23,10 @@ pub const INFO: ContractInfo = ContractInfo {
         ("clear-title", true),
         ("boss-bar", true),
         ("remove-boss-bar", true),
+        ("sidebar", true),
+        ("clear-sidebar", true),
+        ("team", true),
+        ("remove-team", true),
     ],
 };
 
@@ -80,6 +84,38 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn remove_boss_bar(&self, player: Handle, bar: u32) -> Result<(), ContractError>;
+    /// `sidebar`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn sidebar(&self, player: Handle, title: Vec<u8>, lines: Vec<u8>) -> Result<(), ContractError>;
+    /// `clear-sidebar`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_sidebar(&self, player: Handle) -> Result<(), ContractError>;
+    /// `team`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn team(
+        &self,
+        player: Handle,
+        team: String,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        members: String,
+    ) -> Result<(), ContractError>;
+    /// `remove-team`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn remove_team(&self, player: Handle, team: String) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -143,6 +179,39 @@ impl DisplayWrite for Guard {
         }
         self.inner.remove_boss_bar(player, bar)
     }
+    fn sidebar(&self, player: Handle, title: Vec<u8>, lines: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.sidebar(player, title, lines)
+    }
+    fn clear_sidebar(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.clear_sidebar(player)
+    }
+    fn team(
+        &self,
+        player: Handle,
+        team: String,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        members: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner
+            .team(player, team, prefix, suffix, color, members)
+    }
+    fn remove_team(&self, player: Handle, team: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.remove_team(player, team)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -203,6 +272,40 @@ impl DynContract for Adapter {
                 let bar = a.u32()?;
                 a.done()?;
                 self.0.remove_boss_bar(player, bar).map(Value::from)
+            }
+            "sidebar" => {
+                let mut a = Args::new("sidebar", args);
+                let player = a.handle()?;
+                let title = a.bytes()?;
+                let lines = a.bytes()?;
+                a.done()?;
+                self.0.sidebar(player, title, lines).map(Value::from)
+            }
+            "clear-sidebar" => {
+                let mut a = Args::new("clear-sidebar", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.clear_sidebar(player).map(Value::from)
+            }
+            "team" => {
+                let mut a = Args::new("team", args);
+                let player = a.handle()?;
+                let team = a.string()?;
+                let prefix = a.bytes()?;
+                let suffix = a.bytes()?;
+                let color = a.string()?;
+                let members = a.string()?;
+                a.done()?;
+                self.0
+                    .team(player, team, prefix, suffix, color, members)
+                    .map(Value::from)
+            }
+            "remove-team" => {
+                let mut a = Args::new("remove-team", args);
+                let player = a.handle()?;
+                let team = a.string()?;
+                a.done()?;
+                self.0.remove_team(player, team).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -275,6 +378,42 @@ impl DisplayWrite for Proxy {
             "remove-boss-bar",
             vec![Value::from(player), Value::from(bar)],
         )?)
+    }
+    fn sidebar(&self, player: Handle, title: Vec<u8>, lines: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "sidebar",
+            vec![Value::from(player), Value::from(title), Value::from(lines)],
+        )?)
+    }
+    fn clear_sidebar(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(self.0.call("clear-sidebar", vec![Value::from(player)])?)
+    }
+    fn team(
+        &self,
+        player: Handle,
+        team: String,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        members: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "team",
+            vec![
+                Value::from(player),
+                Value::from(team),
+                Value::from(prefix),
+                Value::from(suffix),
+                Value::from(color),
+                Value::from(members),
+            ],
+        )?)
+    }
+    fn remove_team(&self, player: Handle, team: String) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("remove-team", vec![Value::from(player), Value::from(team)])?,
+        )
     }
 }
 

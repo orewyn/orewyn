@@ -32,4 +32,21 @@ interface write {
 
   /// Takes a boss bar of this plugin away.
   remove-boss-bar: func(player: player-handle, bar: u32) -> result<_, string>;
+
+  /// Shows the sidebar, or changes it. `lines` holds at most 15 texts, top
+  /// first, each as its length (four bytes, little-endian) and then the
+  /// text. The sidebar is one place on the client: the last call wins.
+  sidebar: func(player: player-handle, title: list<u8>, lines: list<u8>) -> result<_, string>;
+
+  /// Takes the sidebar away.
+  clear-sidebar: func(player: player-handle) -> result<_, string>;
+
+  /// Adds a team on this player's client, or changes it. Each plugin names
+  /// its own teams. The members' names show the prefix, the suffix and the
+  /// colour: one of the 16 chat colours, such as `red` or `dark_blue`, or
+  /// empty for none. `members` holds player names, one a line.
+  team: func(player: player-handle, team: string, prefix: list<u8>, suffix: list<u8>, color: string, members: string) -> result<_, string>;
+
+  /// Removes a team of this plugin from this player's client.
+  remove-team: func(player: player-handle, team: string) -> result<_, string>;
 }
