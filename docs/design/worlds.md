@@ -25,6 +25,12 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 `vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
 
+## Loading chunks (0.1.0, [ADR 0114](../adr/0114-chunk-loading-tickets-and-pool-jobs.md))
+
+- Players hold tickets for the square of `worlds.view-distance` chunks around them. The kernel expands tickets into the chunks that generation steps read, from the generator's plan.
+- Loading, generation, lighting and saving are pool jobs. A chunk takes at most one step a tick, nearest to a player first, within `worlds.job-share` of the tick. Results are applied in chunk position order, so the result does not depend on the worker count.
+- A chunk is read from storage first and generated from the status it has. A chunk with no ticket for `worlds.unload-delay` ticks is saved if it changed and unloaded. Saves run every `worlds.save-interval` ticks and at shutdown.
+
 ## World storage
 
 World storage is an exclusive slot for each world. The default foundation is vanilla:anvil.

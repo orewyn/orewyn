@@ -41,6 +41,8 @@ pub struct KernelParts {
     pub worlds: Arc<Worlds>,
     /// The persistent worlds.
     pub world_set: WorldSet,
+    /// The worlds that load chunks, by world ID. Other worlds send no chunks.
+    pub chunk_worlds: BTreeMap<String, crate::chunks::ChunkWorld>,
     /// Settings.
     pub config: KernelConfig,
     /// The event pipeline.
@@ -119,6 +121,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
             next = now + interval;
         }
     }
+    state.flush_chunks();
 }
 
 /// Builds the state of a kernel: the store, the host components, the worlds.
@@ -184,6 +187,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         ),
         members: BTreeMap::new(),
         world_plugins: parts.world_plugins,
+        chunks: crate::chunks::build(parts.chunk_worlds),
         reload: parts.reload,
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
