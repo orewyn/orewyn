@@ -1,0 +1,20 @@
+# loam-vanilla-gen
+
+Purpose: `vanilla:overworld`, the vanilla overworld generator, native and Tier 1 ([ADR 0102](../../docs/adr/0102-the-vanilla-generator-crate-and-java-exact-maths.md)). It computes the same numbers as the vanilla server, bit for bit, so its maths follows Java's rules.
+
+Public API (milestone 0.1.0, track B, in progress):
+
+- `random`: `RandomSource` and `PositionalFactory`, with `LegacyRandom`, `XoroshiroRandom` and their factories, `JavaRandom` (`java.util.Random`), `get_seed` (`Mth.getSeed`), `java_string_hash` and `seed_from_text`.
+- `math`: `log`, a port of fdlibm's `__ieee754_log`, which is what `StrictMath.log` runs.
+
+Must not depend on: `loam-protocol`, `loam-edge`, `loam-kernel`, Wasmtime.
+
+Tests compare with values recorded from the vanilla server's classes. `reference/*.java` are the programs that print them. Run one from the repository root, after `cargo xtask extract-data`, with Java 25:
+
+```sh
+CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
+javac -cp "$CP" -d /tmp/ref crates/loam-vanilla-gen/reference/RandomReference.java
+java -cp "/tmp/ref:$CP" RandomReference > crates/loam-vanilla-gen/reference/random.txt
+```
+
+Known gap: gaussians use fdlibm `log`, while vanilla calls `Math.log` (an Intel libm routine on x86-64), so a gaussian can differ in its last bit. No terrain step draws one.

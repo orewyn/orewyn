@@ -1699,6 +1699,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-vanilla-gen"
+version = "0.0.1"
+dependencies = [
+ "md-5",
+]
+
+[[package]]
 name = "loam-witgen"
 version = "0.0.1"
 dependencies = [
