@@ -18,6 +18,7 @@ mod root;
 mod select;
 mod simple;
 mod snow;
+mod speleothem;
 mod spike;
 mod spring;
 mod vines;
@@ -87,6 +88,12 @@ pub enum Feature {
     Spike(spike::Spike),
     /// `iceberg`.
     Iceberg(iceberg::Iceberg),
+    /// `speleothem`.
+    Speleothem(Box<speleothem::Single>),
+    /// `speleothem_cluster`.
+    Cluster(Box<speleothem::Cluster>),
+    /// `large_speleothem`.
+    Large(Box<speleothem::Large>),
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -130,6 +137,9 @@ impl Feature {
             "freeze_top_layer" => Self::FreezeTopLayer,
             "spike" => Self::Spike(spike::Spike::parse(lib, v)?),
             "iceberg" => Self::Iceberg(iceberg::Iceberg::parse(lib, v)?),
+            "speleothem" => Self::Speleothem(Box::new(speleothem::Single::parse(lib, v)?)),
+            "speleothem_cluster" => Self::Cluster(Box::new(speleothem::Cluster::parse(lib, v)?)),
+            "large_speleothem" => Self::Large(Box::new(speleothem::Large::parse(lib, v)?)),
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -163,6 +173,9 @@ impl Feature {
             Self::FreezeTopLayer => snow::place(ctx, origin),
             Self::Spike(f) => f.place(ctx, origin),
             Self::Iceberg(f) => f.place(ctx, origin),
+            Self::Speleothem(f) => f.place(ctx, origin),
+            Self::Cluster(f) => f.place(ctx, origin),
+            Self::Large(f) => f.place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }

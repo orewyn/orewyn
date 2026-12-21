@@ -2,9 +2,11 @@
 
 use serde_json::Value;
 
+mod float;
 mod height;
 mod int;
 
+pub use float::{FloatProvider, clamped_normal};
 pub use height::HeightProvider;
 pub use int::IntProvider;
 
