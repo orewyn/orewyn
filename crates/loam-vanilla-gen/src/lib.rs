@@ -9,7 +9,8 @@
 // Java narrows and widens numbers silently, and vanilla's output depends on
 // exactly that, so these casts are the behaviour we copy, not accidents.
 // Ported routines keep the names and constants of their Java or C source so
-// that a reader can compare them line by line.
+// that a reader can compare them line by line. Java compares floats exactly,
+// and so do these ports.
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
@@ -17,8 +18,11 @@
     clippy::cast_lossless,
     clippy::cast_precision_loss,
     clippy::many_single_char_names,
-    clippy::excessive_precision
+    clippy::excessive_precision,
+    clippy::float_cmp
 )]
 
 pub mod math;
+pub mod noise;
 pub mod random;
+pub mod volume;
