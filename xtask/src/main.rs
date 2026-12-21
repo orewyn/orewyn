@@ -10,6 +10,7 @@ mod contracts;
 mod docs;
 mod events;
 mod extract_data;
+mod guides;
 mod layering;
 mod plugins;
 mod replay;

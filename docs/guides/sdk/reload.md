@@ -1,0 +1,40 @@
+# Hot reload and state
+
+Preview: this API changes before 0.7.3.
+
+The host reloads a plugin when its package changes, between two ticks. A plugin that keeps state in its own memory loses it unless it saves it first. A trap restores the same way: the host restarts the plugin and calls `restore` with what the last good `save` returned.
+
+## Save and restore
+
+```rust
+use loam::prelude::*;
+
+#[derive(Default)]
+struct Counter {
+    total: u32,
+}
+
+impl StateHooks for Counter {
+    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
+        Ok(vec![StateEntry::instance(self.total.to_le_bytes().to_vec())])
+    }
+
+    fn restore(&mut self, _ctx: &mut Ctx, _from: &str, entries: Vec<StateEntry>) -> Result<(), Error> {
+        for entry in entries {
+            if let Ok(bytes) = <[u8; 4]>::try_from(entry.bytes.as_slice()) {
+                self.total = u32::from_le_bytes(bytes);
+            }
+        }
+        Ok(())
+    }
+}
+# let _ = Counter::default();
+```
+
+In a `#[loam::handlers]` block the same methods carry `#[loam::save]` and `#[loam::restore]`. Entries are keyed by owner: the instance, a world, or a section of a world, so a copy at world or region scope saves its own share.
+
+State that lives in components needs no hooks. If you change a component's layout, write a migration ([plugins design](../../design/plugins.md)).
+
+## Test it
+
+`reload_at(step)` reloads the plugin between two ticks and compares what players saw with a run that has no reload. A plugin that loses state fails with "the reload changed what players see". See [testing](testing.md).

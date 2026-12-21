@@ -92,12 +92,14 @@ pub fn plan(
     Ok((graph, report))
 }
 
-/// The catalogue with the contracts that the manifests provide and the host does not know.
+/// The catalogue with the contracts that the manifests provide or list as optional
+/// and the host does not know. An optional contract that nobody provides is not an
+/// error: the calls fail and the consumer falls back.
 fn defined(manifests: &[Manifest]) -> Catalog {
     Catalog(
         manifests
             .iter()
-            .flat_map(|m| m.provides.keys().cloned())
+            .flat_map(|m| m.provides.keys().chain(m.optional.keys()).cloned())
             .filter(|c| !CONTRACTS.iter().any(|k| k.id == c))
             .collect(),
     )

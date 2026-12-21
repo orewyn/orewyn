@@ -169,9 +169,9 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 ## SDKs
 
-- Rust SDK: in v1.
+- Rust SDK: a preview exists since 0.0.8 (`loam-sdk`, `cargo loam`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `loam.toml` at compile time. Its API is not frozen before 0.7.3 ([ADR 0093](../adr/0093-preview-status.md)).
 - Java SDK: in v1 if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after v1. The Java plugin converter uses the same toolchain later.
-- The contract generator makes the bindings for both SDKs.
+- The contract generator (`loam-witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR 0088](../adr/0088-loam-witgen.md), [ADR 0089](../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)).
 
 ## Java plugin conversion (after v1)
 

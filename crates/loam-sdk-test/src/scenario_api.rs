@@ -81,6 +81,19 @@ impl Scenario {
         self
     }
 
+    /// Loads the package of another crate of the same workspace, by crate name:
+    /// `cargo loam test` builds them all and sets `LOAM_PACKAGE_DIR`.
+    #[must_use]
+    pub fn sibling(mut self, crate_name: &str) -> Self {
+        let dir = std::env::var_os("LOAM_PACKAGE_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_default();
+        self.plan
+            .packages
+            .push(dir.join(format!("{crate_name}.wasm")));
+        self
+    }
+
     /// The worlds of the instance; the first is where players join. A name without a
     /// namespace is in `loam:`.
     #[must_use]

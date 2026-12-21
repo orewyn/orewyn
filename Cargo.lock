@@ -1619,6 +1619,7 @@ dependencies = [
  "loam-sdk-macros",
  "proptest",
  "trybuild",
+ "wit-bindgen",
 ]
 
 [[package]]

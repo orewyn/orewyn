@@ -1,0 +1,18 @@
+[package]
+name = "template-name-provider"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[package.metadata.loam]
+# The WIT that `cargo loam build` turns into bindings.
+wit = ["../wit"]
+
+[dependencies]
+loam.workspace = true
+
+[dev-dependencies]
+loam-sdk-test.workspace = true

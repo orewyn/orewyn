@@ -11,7 +11,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 - 0.0.5: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate in the commit checks ([ADR 0014](../adr/0014-pre-commit-checks-instead-of-ci.md)). Deterministic replay ([prompt](../milestones/0.0.5.md)).
 - 0.0.6: Region scope and parallel ticks ([prompt](../milestones/0.0.6.md)). Done.
 - 0.0.7: Hot reload: save and restore hooks, schema versions, precompiled plugin cache ([prompt](../milestones/0.0.7.md)). Done.
-- 0.0.8: Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/0.0.8.md)).
+- 0.0.8: Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/0.0.8.md)). Done.
 - 0.0.9: Agent skills for building plugins, kept current by a drift check. A plugin can be a foundation and an extension at once ([prompt](../milestones/0.0.9.md)).
 
 ## 0.1.x Worlds

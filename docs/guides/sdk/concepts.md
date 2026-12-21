@@ -1,0 +1,31 @@
+# Concepts
+
+Preview: this API changes before 0.7.3.
+
+## A plugin is a WebAssembly component
+
+`cargo loam build` compiles your crate to a `no_std` component for `wasm32-wasip2`. The host links no WASI: a plugin has no clock, no threads, no sockets, no files and no iteration order that changes between runs. The SDK offers no API for them, and the template's `clippy.toml` refuses `SystemTime`, `Instant`, `HashMap` and `thread::spawn` ([ADR 0085](../../adr/0085-sdk-crate-layout.md)). Use `ctx.tick()` for time and `BTreeMap` for maps.
+
+## The manifest and the code
+
+| In `loam.toml` | In the code |
+|---|---|
+| `[[plugin]] id` | `#[loam::plugin]` on a struct |
+| `[plugin.events."loam:status/ping"] sets = ["motd"]` | `#[loam::on("loam:status/ping")]` on a method |
+| `[plugin.queries.players]` | `ctx.query("players")` |
+| `[plugin.components."acme:x/seen"]` | `column::<u32>("acme:x/seen")` |
+| `[plugin.permissions] request` | what the host lets the call do |
+
+A crate may hold several `[[plugin]]` tables. Then each plugin struct names its ID, and `loam::export!(A, B)` lists them. One package then supplies several plugins.
+
+## Handlers and the context
+
+A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writes, log, tell) and the event. The command buffer in `Ctx` runs after the call; a call that traps loses it. Each handler is one call, and every call has a time limit ([limits](limits.md)). A system (`#[loam::tick]`) runs once per tick, but only for a plugin whose manifest declares at least one query.
+
+## Errors
+
+Calls that can fail return `Result<_, loam::Error>`. The error is the host's message text. A handler that returns `Err` or traps is counted against the plugin; a plugin that traps repeatedly is turned off ([plugins guide](../plugins.md)).
+
+## Preview status
+
+Names and signatures change before 0.7.3. Every guide starts with that line; a check in `cargo xtask check` enforces it ([ADR 0093](../../adr/0093-preview-status.md)).

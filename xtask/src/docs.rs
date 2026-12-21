@@ -17,6 +17,7 @@ pub fn run(args: &[String]) -> Result<()> {
         ("packets.md", packets()?),
         ("config.md", config()),
         ("events.md", crate::events::reference(HEADER)),
+        ("contracts.md", contracts()?),
         ("bench.md", bench()),
         ("README.md", index()),
     ]);
@@ -43,8 +44,40 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn index() -> String {
     format!(
-        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n"
+        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n"
     )
+}
+
+/// Every contract of `wit/`: the ones that plugins can provide or call.
+fn contracts() -> Result<String> {
+    use loam_witgen::model::{self, Kind};
+    let wit = model::load(&workspace_root().join("wit"))?;
+    let mut out = format!(
+        "{HEADER}# Contracts\n\nThe contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `loam.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.\n"
+    );
+    for c in &wit.contracts {
+        let kind = match c.kind {
+            Kind::Exclusive => "exclusive: one provider",
+            Kind::Shared => "shared: many providers",
+            Kind::Host => "implemented by the host",
+        };
+        let _ = write!(out, "\n## `{}`\n\nVersion {}; {kind}.\n\n", c.id, c.version);
+        for f in &c.funcs {
+            let params: Vec<String> = f
+                .params
+                .iter()
+                .map(|(n, t)| format!("{n}: {}", t.rust()))
+                .collect();
+            let _ = writeln!(
+                out,
+                "- `{}({}) -> {}`",
+                f.wit_name,
+                params.join(", "),
+                f.ok.rust()
+            );
+        }
+    }
+    Ok(out)
 }
 
 fn packets() -> Result<String> {

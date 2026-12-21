@@ -41,10 +41,10 @@ pub fn bindings(spec: &PluginWorld<'_>, module: &str) -> Result<String> {
     let mut text = String::from("package loam-gen:plugin@0.0.0;\n\nworld plugin {\n");
     let _ = writeln!(text, "  include loam:plugin/{}@0.4.0;", spec.base);
     for i in spec.imports {
-        let _ = writeln!(text, "  import {i};");
+        let _ = writeln!(text, "  import {};", versioned(&resolve, i));
     }
     for e in spec.exports {
-        let _ = writeln!(text, "  export {e};");
+        let _ = writeln!(text, "  export {};", versioned(&resolve, e));
     }
     text.push_str("}\n");
     let pkg = resolve
@@ -78,4 +78,21 @@ fn check_rules(resolve: &Resolve, root: PackageId, platform: &[PackageId]) -> Re
         "the plugin's WIT breaks the contract rules:\n  {}",
         problems.join("\n  ")
     )
+}
+
+/// `vendor:pkg/iface` as `vendor:pkg/iface@1.0.0`, with the version of the
+/// package that the WIT folders hold. A name that has no package stays as it is,
+/// and the resolver then says what is missing.
+fn versioned(resolve: &Resolve, contract: &str) -> String {
+    let Some((package, iface)) = contract.split_once('/') else {
+        return contract.to_owned();
+    };
+    resolve
+        .packages
+        .iter()
+        .find_map(|(_, p)| {
+            let name = format!("{}:{}", p.name.namespace, p.name.name);
+            (name == package).then_some(p.name.version.as_ref())?
+        })
+        .map_or_else(|| contract.to_owned(), |v| format!("{package}/{iface}@{v}"))
 }

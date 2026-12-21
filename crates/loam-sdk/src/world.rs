@@ -28,7 +28,7 @@ pub use loam_guest::scoped_plugin::*;
 ))]
 pub use loam_guest::world_plugin::*;
 
-/// A plugin with its own WIT: `cargo loam build` wrote the bindings of its
-/// world into `target/loam/bindings/` and named the folder in `LOAM_BINDINGS`.
+// A plugin with its own WIT: `cargo loam build` wrote the bindings of its
+// world into `target/loam/bindings/` and named the folder in `LOAM_BINDINGS`.
 #[cfg(loam_custom_world)]
 include!(concat!(env!("LOAM_BINDINGS"), "/world.rs"));

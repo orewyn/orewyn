@@ -1,0 +1,40 @@
+# Data: components and queries
+
+Preview: this API changes before 0.7.3.
+
+A plugin reads and writes the server's data through **queries**: named lists of rows. A row is an entity (a player, for now) that has all the components the query reads. The host fills the columns before the call and applies your writes after it.
+
+## Declare
+
+```toml
+[plugin.components."acme:template/seen"]   # a component this plugin defines
+size = 4                                   # bytes in one row
+
+[plugin.queries.players]
+read = ["host:player/profile", "acme:template/seen"]
+write = ["acme:template/seen"]
+```
+
+## Read a column
+
+`ctx.query("players")` returns the rows of the query for this call. `column::<T>(name)` is a typed slice over one component; `T` is a type that implements `Row` (`u32`, `i64`, `f32`, ... and arrays of them).
+
+```rust
+use loam::prelude::*;
+
+fn total(ctx: &Ctx) -> u32 {
+    ctx.query("players")
+        .map_or(0, |q| q.column::<u32>("acme:template/seen").iter().sum())
+}
+# let _ = total;
+```
+
+Rows come in entity-ID order, and the columns of one query line up: row `i` of every column is the same entity. `q.players()` gives the player handle of each row.
+
+## Write a column
+
+`ctx.write("players", "acme:template/seen", &values)` queues one write of the whole column. It must have the query's row count and the component must be in the query's `write` list; a mismatch is an error, not a partial write.
+
+## Cost
+
+Reading a column is a slice over memory the host copied in: no per-row call. The benchmark in the [milestone report](../../milestones/0.0.8.md) shows the cost at 1, 100 and 10,000 rows. Prefer one query for many rows over many calls.

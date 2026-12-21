@@ -71,3 +71,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Gate | The check in `cargo xtask check` that fails on a worse curve, a counter or time rise over its margin, or a codec failure. |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
 | Baseline | The unit costs of one machine, kept in `target/loam-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
+| Template | A starting crate for a plugin in `templates/`, copied by `cargo loam new`: `extension`, `contract` and `scoped`. The commit checks build and test each one. |
+| Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
+| Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR 0090](adr/0090-the-observation-log.md)). |
+| Scope comparison | The harness check that runs a scenario at instance scope and at each declared safe scope and fails when the observation logs differ: the scope declaration is wrong. |

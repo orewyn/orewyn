@@ -26,15 +26,7 @@ pub fn run(args: &[String]) -> Result<Vec<PathBuf>> {
 
 /// Builds one crate and writes `target/loam/<name>.wasm`.
 fn build(krate: &Crate, release: bool) -> Result<PathBuf> {
-    let file = krate.dir.join("loam.toml");
-    let text = fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
-    let documents =
-        documents_from_loam_toml(&text).map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?;
-    let manifests: Vec<Manifest> = documents
-        .split(&format!("\n{SEPARATOR}\n"))
-        .map(Manifest::parse)
-        .collect::<Result<_, _>>()
-        .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?;
+    let (file, documents, manifests) = read_manifests(krate)?;
     let env = bindings::environment(krate, &manifests)?;
     let mut args = vec!["build", "--target", TARGET, "-p", krate.name.as_str()];
     if release {
@@ -79,4 +71,18 @@ fn ensure_target() -> Result<()> {
         "the {TARGET} target is not installed; run `rustup target add {TARGET}` and try again"
     );
     Ok(())
+}
+
+/// The path, the documents and the parsed manifests of a crate's `loam.toml`.
+pub fn read_manifests(krate: &Crate) -> Result<(PathBuf, String, Vec<Manifest>)> {
+    let file = krate.dir.join("loam.toml");
+    let text = fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+    let documents =
+        documents_from_loam_toml(&text).map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?;
+    let manifests: Vec<Manifest> = documents
+        .split(&format!("\n{SEPARATOR}\n"))
+        .map(Manifest::parse)
+        .collect::<Result<_, _>>()
+        .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?;
+    Ok((file, documents, manifests))
 }

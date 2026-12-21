@@ -1,0 +1,24 @@
+# Limits
+
+Preview: this API changes before 0.7.3.
+
+## What a plugin cannot do
+
+- No clock, threads, sockets or files. `std::time`, `HashMap` and `thread::spawn` are refused by the template's `clippy.toml`.
+- No WASI. `cargo loam build` fails when the package imports anything the manifest's permissions do not grant, and it names the import.
+- No `unsafe`. The template forbids it.
+- No access to the Java protocol: plugins see neutral types only ([ADR 0006](../../adr/0006-one-protocol-variant-behind-the-edge.md)).
+
+## What the host enforces
+
+- **Time.** Each call has a deadline (the plugin time limit, see the [plugins guide](../plugins.md)). A call that runs past it is stopped, the plugin is turned off after repeated failures, and the host logs the reason.
+- **Memory.** Each plugin copy has a memory limit set by the admin.
+- **Permissions.** A plugin that calls an import its manifest did not request does not load.
+
+## Preview limits of the SDK
+
+- The `random` generator is seeded from a hash of the scope key, because the host offers no world seed yet.
+- A test player cannot be placed in a named world without a plugin that moves players.
+- A harness step is three server ticks; there is no finer control.
+- Contracts defined by a plugin are registered as exclusive and show no description in the host's catalogue ([ADR 0094](../../adr/0094-dynamic-contracts-in-the-host.md)).
+- Only Rust has an SDK. The [contracts](contracts.md) are WIT, so other languages can use them with their own bindings.

@@ -6,7 +6,8 @@ use std::path::PathBuf;
 use loam_sdk_test::prelude::*;
 
 fn status_package() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins/target/packages/loam_example_status.wasm")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../plugins/target/packages/loam_example_status.wasm")
 }
 
 fn scenario() -> Scenario {

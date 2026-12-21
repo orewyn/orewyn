@@ -43,7 +43,7 @@
 //! # let _ = &mut g;
 //! ```
 #![no_std]
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 #![deny(missing_docs)]
 
 extern crate alloc;
@@ -65,6 +65,7 @@ pub mod rt;
 mod scope;
 pub mod text;
 #[doc(hidden)]
+#[allow(unsafe_code, reason = "the bindings of a plugin with its own WIT")]
 pub mod world;
 
 pub use ctx::{Ctx, Query};
@@ -103,4 +104,24 @@ pub mod prelude {
     pub use crate::random::Random;
     pub use crate::text::{Span, Text};
     pub use crate::{Ctx, Error, Query, Scope, text};
+}
+
+/// The Rust blocks of the SDK guides are compiled as doctests, so they cannot go stale.
+#[cfg(doctest)]
+mod guides {
+    macro_rules! guide {
+        ($name:ident, $file:literal) => {
+            #[doc = include_str!(concat!("../../../docs/guides/sdk/", $file))]
+            struct $name;
+        };
+    }
+    guide!(GettingStarted, "getting-started.md");
+    guide!(Concepts, "concepts.md");
+    guide!(Events, "events.md");
+    guide!(Contracts, "contracts.md");
+    guide!(Data, "data.md");
+    guide!(Scopes, "scopes.md");
+    guide!(Reload, "reload.md");
+    guide!(Testing, "testing.md");
+    guide!(Limits, "limits.md");
 }
