@@ -13,6 +13,7 @@ pub const ENGINE_CONTRACTS: &[&str] = &[
     "loam:world-gen/api",
     "loam:world-storage/api",
     "loam:lighting/api",
+    "loam:world-upgrade/api",
     "test:engine-motion/api",
     "test:engine-collision/api",
     "test:greeter/api",

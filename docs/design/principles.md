@@ -38,3 +38,12 @@ These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.
 - One task per connection. A failure in one connection never affects another.
 - SIGINT and SIGTERM stop accepting, disconnect clients with a reason, then exit.
 - A session server failure refuses new online-mode logins with a clear reason. Connected players are unaffected.
+
+## Reuse and repeatability
+
+The owner asked on 2026-12-21 for repeatable and reusable code. These rules make that concrete; each milestone prompt from 0.2.0 on lists what it reuses and what it adds for later ones, under "Shared and reused code".
+
+- Before new code, search for code that does the job and extend it. A second copy of a mechanism needs an ADR that says why.
+- A mechanism that later milestones need (a behaviour library, a test harness, a recorder, a codec) lives in its own module or crate with a documented public API, not inside its first user.
+- Many similar things (blocks, mobs, recipes, formats) are one shared engine plus data or a small file each, with a coverage test that fails when one is missing.
+- Every result can be produced again: fixed seeds, fixed tick counts, ordered iteration, pinned tool and reference versions, and one `cargo xtask` command for each recording, comparison or generated file.

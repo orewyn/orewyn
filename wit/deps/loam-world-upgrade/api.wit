@@ -1,0 +1,14 @@
+package loam:world-upgrade@0.1.0;
+
+/// World upgrade: turns data saved by an older version into the current format, as the vanilla
+/// server does. World storage calls it for data older than the current DataVersion.
+///
+/// Data travels as network NBT: one compound with no root name. `kind` is `chunk`,
+/// `level.dat` or `block-entity`; `data-version` is the DataVersion that wrote the data.
+/// A failure names the DataVersion step and the key.
+///
+/// loam:contract engine shared
+interface api {
+  /// Upgrades one compound to the DataVersion that the provider targets.
+  upgrade: func(kind: string, data-version: s32, nbt: list<u8>) -> result<list<u8>, string>;
+}
