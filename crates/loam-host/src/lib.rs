@@ -20,6 +20,7 @@ mod events;
 mod factory;
 mod host;
 mod host_api;
+mod host_blocks;
 mod host_clients;
 mod host_display;
 mod lifecycle;

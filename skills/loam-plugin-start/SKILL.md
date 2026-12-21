@@ -63,7 +63,7 @@ sets = ["motd"]
 read = ["host:player/profile"]
 ```
 
-The manifest is the source of truth: the macros check the code against it. The other keys are `requires`, `optional`, `provides`, `scaling`, `components`, `dropped-components` and `band`; the skills below say when to use each. Asking for a host contract permission (`host:worlds/read`, `host:worlds/manage`, `host:players/message`, `host:bus/send`, `host:clients/read`, `host:clients/manage`, `host:settings/read`, `host:display/write`) builds the crate against the world plugin world, and `cargo loam build` refuses a host import whose permission the manifest does not ask for.
+The manifest is the source of truth: the macros check the code against it. The other keys are `requires`, `optional`, `provides`, `scaling`, `components`, `dropped-components` and `band`; the skills below say when to use each. Asking for a host contract permission (`host:worlds/read`, `host:worlds/manage`, `host:players/message`, `host:bus/send`, `host:clients/read`, `host:clients/manage`, `host:settings/read`, `host:display/write`, `host:blocks/read`) builds the crate against the world plugin world, and `cargo loam build` refuses a host import whose permission the manifest does not ask for.
 
 ## 5. The smallest plugin
 

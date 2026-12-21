@@ -1,0 +1,108 @@
+//! `Aquifer`: where noise leaves a gap, whether it is air, water or lava, and where the
+//! walls of an underground pool stand.
+
+mod config;
+mod fluid;
+mod maths;
+mod noise_based;
+mod pressure;
+#[cfg(test)]
+mod tests;
+
+pub use noise_based::{Config, NoiseBasedAquifer};
+
+use crate::terrain::{Block, Cell};
+
+/// A fluid level and the fluid below it (`Aquifer.FluidStatus`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FluidStatus {
+    /// Blocks below this Y hold the fluid.
+    pub fluid_level: i32,
+    /// The fluid.
+    pub fluid_type: Block,
+}
+
+impl FluidStatus {
+    /// The block at `y`: the fluid below the level, else air.
+    #[must_use]
+    pub fn at(&self, y: i32) -> Block {
+        if y < self.fluid_level {
+            self.fluid_type.clone()
+        } else {
+            Block::air()
+        }
+    }
+}
+
+/// `Aquifer.FluidPicker`: the fluid where no aquifer reaches.
+pub trait FluidPicker {
+    /// The fluid at a position.
+    fn compute_fluid(&self, x: i32, y: i32, z: i32) -> FluidStatus;
+}
+
+/// The overworld's picker (`NoiseBasedChunkGenerator.createFluidPicker`): lava below
+/// -54 or the sea level, whichever is lower, else the default fluid up to the sea level.
+pub struct SeaFluidPicker {
+    lava: FluidStatus,
+    sea: FluidStatus,
+}
+
+impl SeaFluidPicker {
+    /// A picker for a sea level and a default fluid.
+    #[must_use]
+    pub fn new(sea_level: i32, default_fluid: Block) -> Self {
+        Self {
+            lava: FluidStatus {
+                fluid_level: -54,
+                fluid_type: Block::new("minecraft:lava"),
+            },
+            sea: FluidStatus {
+                fluid_level: sea_level,
+                fluid_type: default_fluid,
+            },
+        }
+    }
+}
+
+impl FluidPicker for SeaFluidPicker {
+    fn compute_fluid(&self, _x: i32, y: i32, _z: i32) -> FluidStatus {
+        if y < (-54).min(self.sea.fluid_level) {
+            self.lava.clone()
+        } else {
+            self.sea.clone()
+        }
+    }
+}
+
+/// An aquifer: the disabled one only separates solid from fluid.
+pub enum Aquifer {
+    /// `Aquifer.createDisabled`.
+    Disabled(Box<dyn FluidPicker>),
+    /// The noise based aquifer.
+    Noise(Box<NoiseBasedAquifer>),
+}
+
+impl Aquifer {
+    /// `computeSubstance`: solid, or the block that fills this gap.
+    pub fn compute_substance(&mut self, x: i32, y: i32, z: i32, density: f64) -> Cell {
+        match self {
+            Self::Disabled(picker) => {
+                if density > 0.0 {
+                    Cell::Solid
+                } else {
+                    Cell::Block(picker.compute_fluid(x, y, z).at(y))
+                }
+            }
+            Self::Noise(a) => a.compute_substance(x, y, z, density),
+        }
+    }
+
+    /// Whether the last block needs a fluid update.
+    #[must_use]
+    pub fn should_schedule_fluid_update(&self) -> bool {
+        match self {
+            Self::Disabled(_) => false,
+            Self::Noise(a) => a.should_schedule_fluid_update(),
+        }
+    }
+}

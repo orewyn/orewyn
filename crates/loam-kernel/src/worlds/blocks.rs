@@ -1,0 +1,121 @@
+//! The chunks that plugins can read: a snapshot that the kernel publishes when chunks change,
+//! so a plugin reads the state of the phase and never waits for a job.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use loam_world::{BlockRegistry, Chunk, ChunkPos, HeightmapKind};
+
+use super::Worlds;
+
+/// The `full` chunks of each world, by world ID.
+pub(super) type Snapshot = BTreeMap<String, BTreeMap<ChunkPos, Arc<Chunk>>>;
+
+impl Worlds {
+    /// Sets the block states that plugins name their states by.
+    pub fn set_block_registry(&self, registry: Arc<BlockRegistry>) {
+        if let Ok(mut r) = self.registry.write() {
+            *r = Some(registry);
+        }
+    }
+
+    /// The ID of a state written `name[property=value,...]`.
+    ///
+    /// # Errors
+    ///
+    /// When there is no registry, or no such state.
+    pub fn state_id(&self, text: &str) -> Result<u32, String> {
+        let r = self.registry.read().map_err(|_| super::lock_err())?;
+        let reg = r.as_ref().ok_or("this instance has no block registry")?;
+        let (name, props) = match text.split_once('[') {
+            Some((n, p)) => (n, p.strip_suffix(']').ok_or("a state ends with `]`")?),
+            None => (text, ""),
+        };
+        let props: Vec<(&str, &str)> = props
+            .split(',')
+            .filter(|p| !p.is_empty())
+            .map(|p| p.split_once('=').ok_or("a property is `name=value`"))
+            .collect::<Result<_, _>>()?;
+        reg.state_id(name, &props)
+            .ok_or_else(|| format!("no block state `{text}`"))
+    }
+
+    /// The state of an ID, written `name[property=value,...]`.
+    ///
+    /// # Errors
+    ///
+    /// When there is no registry, or no such ID.
+    pub fn state_name(&self, id: u32) -> Result<String, String> {
+        let r = self.registry.read().map_err(|_| super::lock_err())?;
+        let reg = r.as_ref().ok_or("this instance has no block registry")?;
+        let info = reg
+            .state(id)
+            .ok_or_else(|| format!("no block state {id}"))?;
+        let name = reg.block_name(id).unwrap_or("");
+        if info.properties.is_empty() {
+            return Ok(name.to_owned());
+        }
+        let props: Vec<String> = info
+            .properties
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect();
+        Ok(format!("{name}[{}]", props.join(",")))
+    }
+    /// Replaces the readable chunks of a world.
+    pub fn publish_chunks(&self, world: &str, chunks: BTreeMap<ChunkPos, Arc<Chunk>>) {
+        if let Ok(mut s) = self.chunks.write() {
+            s.insert(world.to_owned(), chunks);
+        }
+    }
+
+    fn with_chunk<T>(
+        &self,
+        world: &str,
+        x: i32,
+        z: i32,
+        f: impl FnOnce(&Chunk) -> Option<T>,
+    ) -> Option<T> {
+        let s = self.chunks.read().ok()?;
+        f(s.get(world)?.get(&ChunkPos::of_block(x, z))?)
+    }
+
+    /// The block state at each position, `None` where the chunk is not loaded. Never loads.
+    #[must_use]
+    pub fn blocks_at(&self, world: &str, at: &[[i32; 3]]) -> Vec<Option<u32>> {
+        at.iter()
+            .map(|[x, y, z]| self.with_chunk(world, *x, *z, |c| c.block(*x, *y, *z)))
+            .collect()
+    }
+
+    /// The biome at each position, `None` where the chunk is not loaded.
+    #[must_use]
+    pub fn biomes_at(&self, world: &str, at: &[[i32; 3]]) -> Vec<Option<u32>> {
+        at.iter()
+            .map(|[x, y, z]| self.with_chunk(world, *x, *z, |c| c.biome(*x, *y, *z)))
+            .collect()
+    }
+
+    /// The height of each column for a heightmap kind: the y of the first free block above the
+    /// top, as a world coordinate. `None` where the chunk or the map is missing.
+    #[must_use]
+    pub fn heights_at(
+        &self,
+        world: &str,
+        kind: HeightmapKind,
+        at: &[[i32; 2]],
+    ) -> Vec<Option<i32>> {
+        at.iter()
+            .map(|[x, z]| {
+                self.with_chunk(world, *x, *z, |c| {
+                    let v = c.heightmaps.get(
+                        kind,
+                        usize::try_from(x & 15).ok()?,
+                        usize::try_from(z & 15).ok()?,
+                    )?;
+                    Some(i32::from(v) + c.dimension.min_y)
+                })
+            })
+            .collect()
+    }
+}

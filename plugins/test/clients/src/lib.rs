@@ -204,4 +204,51 @@ impl Bossbar {
     }
 }
 
-loam::export!(Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles);
+loam::export!(Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks);
+
+/// Waits until the chunk around a joined player is loaded, then tells the player what the blocks
+/// of the world are at some positions (milestone 0.1.0).
+#[loam::plugin(id = "test:blocks")]
+#[derive(Default)]
+struct Blocks {
+    waiting: Vec<(PlayerHandle, String)>,
+}
+
+#[loam::handlers(id = "test:blocks")]
+impl Blocks {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, _: &mut Ctx, event: &WorldEvent) {
+        if joined(event) {
+            self.waiting.push((event.player, event.world.clone()));
+        }
+    }
+
+    #[loam::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        for (player, name) in core::mem::take(&mut self.waiting) {
+            let Ok(world) = ctx.world(&name) else { continue };
+            if !matches!(ctx.block(world, [5, -64, 5]), Ok(Some(_))) {
+                self.waiting.push((player, name));
+                continue;
+            }
+            Self::report(ctx, player, world);
+        }
+    }
+
+    fn report(ctx: &mut Ctx, player: PlayerHandle, world: WorldHandle) {
+        let stone = ctx.block_state("minecraft:stone").ok();
+        let floor = ctx.block(world, [5, -64, 5]).ok().flatten();
+        let at = |ctx: &mut Ctx, b: Option<BlockState>| b.and_then(|b| ctx.block_state_name(b).ok());
+        let lines = [
+            format!("floor {:?}", at(ctx, floor)),
+            format!("stone at 0: {}", ctx.block(world, [5, 0, 5]).ok().flatten() == stone),
+            format!("far {:?}", ctx.block(world, [100_000, 0, 5]).ok()),
+            format!("height {:?}", ctx.height(world, HeightKind::WorldSurface, [5, 5]).ok()),
+            format!("biomes {}", ctx.biomes(world, &[[5, 0, 5]]).map_or(0, |b| b.len())),
+            format!("bad {}", ctx.block_state("minecraft:nope").is_err()),
+        ];
+        for line in lines {
+            let _ = ctx.tell(player, &line);
+        }
+    }
+}

@@ -13,6 +13,7 @@ loam-config = { path = "../loam-config" }
 loam-contracts = { path = "../loam-contracts" }
 loam-kernel = { path = "../loam-kernel" }
 loam-model = { path = "../loam-model" }
+loam-world = { path = "../loam-world" }
 loam-plugin = { path = "../loam-plugin" }
 thiserror = "2.0.21"
 tracing = "0.1.45"

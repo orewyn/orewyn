@@ -4,6 +4,16 @@
 
 The contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `loam.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.
 
+## `host:blocks/read`
+
+Version 0.1.0; implemented by the host.
+
+- `state-id(state: String) -> u32`
+- `state-name(state: u32) -> String`
+- `blocks(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
+
 ## `host:bus/send`
 
 Version 0.3.0; implemented by the host.

@@ -68,6 +68,12 @@ impl RandomState {
         &self.random
     }
 
+    /// `getOrCreateRandomFactory`: the positional factory for `name` (such as `minecraft:aquifer`).
+    #[must_use]
+    pub fn random_factory(&self, name: &str) -> XoroshiroFactory {
+        self.random.with_hash_of(name).fork_positional()
+    }
+
     /// `getOrCreateNoise`: the noise `name` (such as `minecraft:temperature`), made once.
     ///
     /// # Errors

@@ -1,0 +1,1880 @@
+42 system -700 900 4 -4625943751850721280 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta
+42 system -662 852 2 -4642793147460485120 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta
+42 system -622 797 2 -4625470882930753536 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta
+42 system -580 742 3 -4620669340348317696 block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta
+42 system -549 694 2 -4627289251824795648 block.minecraft.light_gray_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+42 system -503 639 2 -4622447217901305856 block.minecraft.light_gray_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+42 system -468 584 2 4597076436988198912 block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system -431 529 3 4594117172309000192 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system -392 481 3 4601554860591022080 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta
+42 system -364 426 4 4602498967417126912 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta
+42 system -321 371 2 -4628688044289949696 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta
+42 system -289 323 3 4598050973657595904 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta
+42 system -255 268 3 -4631859079310999552 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system -219 213 2 4601371247517892608 block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta
+42 system -181 158 2 4600075425819918336 block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system -141 110 1 -4624329078223142912 block.minecraft.light_gray_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+42 system -99 55 4 4587458125090521088 block.minecraft.light_gray_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+42 system -68 0 4 -4637194296276025344 block.minecraft.light_gray_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+42 system -22 -48 2 4597095028827881472 block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system 13 -103 2 4599631984942120960 block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta
+42 system 50 -158 3 -4627429421303726080 block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta
+42 system 89 -213 3 4576590253661356032 block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta
+42 system 117 -261 4 -4635714584479531008 block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta
+42 system 160 -316 3 4599784518558154752 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system 192 -371 3 -4624121530371014656 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system 226 -419 2 4600067775946293248 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system 262 -474 2 -4629210073942458368 block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system 300 -529 4 4594953764292526080 block.minecraft.light_gray_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+42 system 340 -584 3 4593231525356503040 block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system 382 -632 2 4603204422237945856 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system 413 -687 3 -4621467548745990144 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta
+42 system 459 -742 3 -4629426615992975360 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system 494 -790 2 4598279903467536384 block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system 531 -845 0 4599538114673770496 block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta
+42 system 570 -900 3 4599721707345805312 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system 598 -955 2 -4629192789383446528 block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.yellow_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system 641 -1003 4 -4635876938538287104 block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.yellow_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system 673 -1058 4 -4623968247283187712 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+42 system 707 -1113 3 -4621188058044170240 block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 system 743 -1161 4 4599936897018494976 block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+42 badlands -1500 1200 55 3117659754425390086 126
+42 badlands -1488 1190 62 -7401628813954246658 126
+42 badlands -1474 1167 69 -4297708792385000601 133
+42 badlands -1458 1157 76 7715830692323339294 140
+42 badlands -1440 1134 83 8429372885634317127 147
+42 badlands -1420 1124 90 8586678020850055230 154
+42 badlands -1427 1101 57 -2360395799169739514 126
+42 badlands -1403 1091 64 6146738155623379678 128
+42 badlands -1406 1068 71 1773425222445223047 135
+42 badlands -1378 1058 78 115929702228758270 142
+42 badlands -1377 1035 85 -1726082669137324953 149
+42 badlands -1374 1025 92 -3799018210058673378 156
+42 badlands -1340 1002 59 -6819420440849459706 126
+42 badlands -1333 979 66 -2169951293929552450 130
+42 badlands -1324 969 73 7903063613213357479 137
+42 badlands -1313 946 80 -4057372446559032866 144
+42 badlands -1300 936 87 -3253083956731316857 151
+42 badlands -1285 913 94 5824165794906244606 158
+42 badlands -1297 903 61 7553266641946351366 126
+42 badlands -1278 880 68 -7342158208890449762 132
+42 badlands -1257 870 75 -3857315657122945337 139
+42 badlands -1263 847 82 -184251738192184130 146
+42 badlands -1238 837 89 4692207453495697063 153
+42 badlands -1240 814 56 -2189206563119891714 126
+42 badlands -1211 804 63 2841047926306961415 127
+42 badlands -1209 781 70 -3604444486249032834 134
+42 badlands -1205 758 77 353426608169213927 141
+42 badlands -1199 748 84 -1408724683050711138 148
+42 badlands -1191 725 91 8117249843225694151 155
+42 badlands -1181 715 58 7154982134485195262 126
+42 badlands -1169 692 65 3278092022099788071 129
+42 badlands -1155 682 72 -1726082669137324953 149
+42 badlands -1139 659 79 108268511714550023 143
+42 badlands -1121 649 86 6594467622664194686 150
+42 badlands -1101 626 93 -7158695255924225817 157
+42 badlands -1108 616 60 -8460320141583451906 126
+42 badlands -1084 593 67 8960374321697935943 131
+42 badlands -1087 583 74 6310028984233263422 138
+42 badlands -1059 560 81 -8952198044880000473 145
+42 badlands -1058 537 88 -5355915692232096418 152
+42 badlands -1055 527 55 3117659754425390086 126
+42 badlands -1021 504 62 6146738155623379678 128
+42 badlands -1014 494 69 -4297708792385000601 133
+42 badlands -1005 471 76 7715830692323339294 140
+42 badlands -994 461 83 8429372885634317127 147
+42 badlands -981 438 90 8586678020850055230 154
+42 badlands -966 428 57 -2360395799169739514 126
+42 badlands -978 405 64 3278092022099788071 129
+42 badlands -959 395 71 1773425222445223047 135
+42 badlands -938 372 78 115929702228758270 142
+42 badlands -944 362 85 -1726082669137324953 149
+42 badlands -919 339 92 -3799018210058673378 156
+42 badlands -921 316 59 -6819420440849459706 126
+42 badlands -892 306 66 -3857315657122945337 139
+42 badlands -890 283 73 7715830692323339294 140
+42 badlands -886 273 80 -4057372446559032866 144
+42 badlands -880 250 87 -3253083956731316857 151
+42 badlands -872 240 94 5824165794906244606 158
+42 badlands -862 217 61 7553266641946351366 126
+42 badlands -850 207 68 -7342158208890449762 132
+42 badlands -836 184 75 -3857315657122945337 139
+42 badlands -820 174 82 -184251738192184130 146
+42 badlands -802 151 89 4692207453495697063 153
+42 badlands -782 141 56 -2189206563119891714 126
+42 badlands -789 118 63 -2169951293929552450 130
+42 badlands -765 95 70 -3604444486249032834 134
+42 badlands -768 85 77 353426608169213927 141
+42 badlands -740 62 84 4195096856250678311 177
+42 badlands -739 52 91 -1361021992745995513 175
+42 badlands -736 29 58 7154982134485195262 126
+42 badlands -702 19 65 3278092022099788071 129
+42 badlands -695 -4 72 1946904890467618398 136
+42 badlands -686 -14 79 108268511714550023 143
+42 badlands -675 -37 86 6594467622664194686 150
+42 badlands -662 -47 93 -7158695255924225817 157
+42 badlands -647 -70 60 -8460320141583451906 126
+42 badlands -659 -80 67 6310028984233263422 138
+42 badlands -640 -103 74 6310028984233263422 138
+42 badlands -619 -126 81 -8952198044880000473 145
+42 badlands -625 -136 88 -5355915692232096418 152
+42 badlands -600 -159 55 3117659754425390086 126
+42 badlands -602 -169 62 -4297708792385000601 133
+42 badlands -573 -192 69 -4297708792385000601 133
+42 badlands -571 -202 76 7715830692323339294 140
+42 badlands -567 -225 83 8429372885634317127 147
+42 badlands -561 -235 90 8586678020850055230 154
+42 badlands -553 -258 57 -2360395799169739514 126
+42 badlands -543 -268 64 353426608169213927 141
+42 badlands -531 -291 71 1773425222445223047 135
+42 badlands -517 -301 78 115929702228758270 142
+42 badlands -501 -324 85 -1726082669137324953 149
+42 badlands -483 -347 92 -3799018210058673378 156
+42 badlands -463 -357 59 -6819420440849459706 126
+42 badlands -470 -380 66 -2169951293929552450 130
+42 badlands -446 -390 73 7903063613213357479 137
+42 badlands -449 -413 80 -4057372446559032866 144
+42 badlands -421 -423 87 -3253083956731316857 151
+42 badlands -420 -446 94 5824165794906244606 158
+42 badlands -417 -456 61 7553266641946351366 126
+42 badlands -383 -479 68 -7342158208890449762 132
+42 badlands -376 -489 75 -3857315657122945337 139
+42 badlands -367 -512 82 -184251738192184130 146
+42 badlands -356 -522 89 4692207453495697063 153
+42 badlands -343 -545 56 -2189206563119891714 126
+42 badlands -328 -568 63 2841047926306961415 127
+42 badlands -340 -578 70 8586678020850055230 154
+42 badlands -321 -601 77 353426608169213927 141
+42 badlands -300 -611 84 -1408724683050711138 148
+42 badlands -306 -634 91 8117249843225694151 155
+42 badlands -281 -644 58 7154982134485195262 126
+42 badlands -283 -667 65 1946904890467618398 136
+42 badlands -254 -677 72 1946904890467618398 136
+42 badlands -252 -700 79 108268511714550023 143
+42 badlands -248 -710 86 6594467622664194686 150
+42 badlands -242 -733 93 -7158695255924225817 157
+42 badlands -234 -743 60 -8460320141583451906 126
+42 badlands -224 -766 67 8960374321697935943 131
+42 badlands -212 -789 74 6310028984233263422 138
+42 badlands -198 -799 81 -5355915692232096418 152
+42 badlands -182 -822 88 -5355915692232096418 152
+42 badlands -164 -832 55 3117659754425390086 126
+42 badlands -144 -855 62 -7401628813954246658 126
+42 badlands -151 -865 69 -4297708792385000601 133
+42 badlands -127 -888 76 7715830692323339294 140
+42 badlands -130 -898 83 8429372885634317127 147
+42 badlands -102 -921 90 8586678020850055230 154
+42 badlands -101 -931 57 -2360395799169739514 126
+42 badlands -98 -954 64 6146738155623379678 128
+42 badlands -64 -964 71 1773425222445223047 135
+42 badlands -57 -987 78 115929702228758270 142
+42 badlands -48 -1010 85 -1726082669137324953 149
+42 badlands -37 -1020 92 -3799018210058673378 156
+42 badlands -24 -1043 59 -6819420440849459706 126
+42 badlands -9 -1053 66 -3604444486249032834 134
+42 badlands -21 -1076 73 -4829091497094660450 164
+42 badlands -2 -1086 80 -4057372446559032866 144
+42 badlands 19 -1109 87 -3253083956731316857 151
+42 badlands 13 -1119 94 5824165794906244606 158
+42 badlands 38 -1142 61 7553266641946351366 126
+42 badlands 36 -1152 68 -7342158208890449762 132
+42 badlands 65 -1175 75 -3857315657122945337 139
+42 badlands 67 -1185 82 -184251738192184130 146
+42 badlands 71 -1208 89 4692207453495697063 153
+42 badlands 77 -1231 56 -2189206563119891714 126
+42 badlands 85 -1241 63 115929702228758270 142
+42 badlands 95 -1264 70 -3604444486249032834 134
+42 badlands 107 -1274 77 -1408724683050711138 148
+42 badlands 121 -1297 84 -1408724683050711138 148
+42 badlands 137 -1307 91 8117249843225694151 155
+42 badlands 155 -1330 58 7154982134485195262 126
+42 badlands 175 -1340 65 -5368277981180353465 163
+42 badlands 168 -1363 72 7903063613213357479 137
+42 badlands 192 -1373 79 108268511714550023 143
+42 badlands 189 -1396 86 6594467622664194686 150
+42 badlands 217 -1406 93 -7158695255924225817 157
+42 badlands 218 -1429 60 -8460320141583451906 126
+42 badlands 221 -1452 67 8960374321697935943 131
+42 badlands 255 -1462 74 6310028984233263422 138
+42 badlands 262 -1485 81 -8952198044880000473 145
+42 badlands 271 -1495 88 -5355915692232096418 152
+42 badlands 282 -1518 55 3117659754425390086 126
+42 badlands 295 -1528 62 -7401628813954246658 126
+42 badlands 310 -1551 69 -4297708792385000601 133
+42 badlands 298 -1561 76 7715830692323339294 140
+42 badlands 317 -1584 83 8429372885634317127 147
+42 badlands 338 -1594 90 8586678020850055230 154
+42 badlands 332 -1617 57 -2360395799169739514 126
+42 badlands 357 -1627 64 6146738155623379678 128
+42 badlands 355 -1650 71 1773425222445223047 135
+42 badlands 384 -1673 78 115929702228758270 142
+42 badlands 386 -1683 85 -1726082669137324953 149
+42 badlands 390 -1706 92 -3799018210058673378 156
+42 badlands 396 -1716 59 -6819420440849459706 126
+42 badlands 404 -1739 66 -809059576212004409 187
+42 badlands 414 -1749 73 -1726082669137324953 149
+42 badlands 426 -1772 80 -4057372446559032866 144
+42 badlands 440 -1782 87 -3253083956731316857 151
+42 badlands 456 -1805 94 5824165794906244606 158
+42 badlands 474 -1815 61 7553266641946351366 126
+42 badlands 494 -1838 68 -4297708792385000601 133
+42 badlands 487 -1848 75 -3857315657122945337 139
+42 badlands 511 -1871 82 -184251738192184130 146
+42 badlands 508 -1894 89 4692207453495697063 153
+42 badlands 536 -1904 56 -2189206563119891714 126
+42 badlands 537 -1927 63 2841047926306961415 127
+42 badlands 540 -1937 70 -3604444486249032834 134
+42 badlands 574 -1960 77 353426608169213927 141
+42 badlands 581 -1970 84 -1408724683050711138 148
+42 badlands 590 -1993 91 8117249843225694151 155
+42 badlands 601 -2003 58 7154982134485195262 126
+42 badlands 614 -2026 65 3278092022099788071 129
+42 badlands 629 -2036 72 1946904890467618398 136
+42 badlands 617 -2059 79 108268511714550023 143
+42 badlands 636 -2069 86 6594467622664194686 150
+42 badlands 657 -2092 93 -7158695255924225817 157
+42 badlands 651 -2115 60 -8460320141583451906 126
+42 badlands 676 -2125 67 353426608169213927 141
+42 badlands 674 -2148 74 6310028984233263422 138
+42 badlands 703 -2158 81 -732329895148237497 179
+42 badlands 705 -2181 88 -5355915692232096418 152
+42 badlands 709 -2191 55 3117659754425390086 126
+42 badlands 715 -2214 62 -7401628813954246658 126
+42 badlands 723 -2224 69 -4297708792385000601 133
+42 badlands 733 -2247 76 7715830692323339294 140
+42 badlands 745 -2257 83 8429372885634317127 147
+42 badlands 759 -2280 90 8586678020850055230 154
+42 badlands 775 -2290 57 -2360395799169739514 126
+42 badlands 793 -2313 64 6146738155623379678 128
+42 badlands 813 -2336 71 1773425222445223047 135
+42 badlands 806 -2346 78 115929702228758270 142
+42 badlands 830 -2369 85 -1726082669137324953 149
+42 badlands 827 -2379 92 -3799018210058673378 156
+42 badlands 855 -2402 59 -6819420440849459706 126
+42 badlands 856 -2412 66 -2169951293929552450 130
+42 badlands 859 -2435 73 7903063613213357479 137
+42 badlands 893 -2445 80 -4057372446559032866 144
+42 badlands 900 -2468 87 -3253083956731316857 151
+42 badlands 909 -2478 94 5824165794906244606 158
+42 badlands 920 -2501 61 7553266641946351366 126
+42 badlands 933 -2511 68 1773425222445223047 135
+42 badlands 948 -2534 75 -3857315657122945337 139
+42 badlands 936 -2557 82 -184251738192184130 146
+42 badlands 955 -2567 89 4692207453495697063 153
+42 badlands 976 -2590 56 -2189206563119891714 126
+42 badlands 970 -2600 63 2841047926306961415 127
+42 badlands 995 -2623 70 7742648341416451719 167
+42 badlands 993 -2633 77 353426608169213927 141
+42 badlands 1022 -2656 84 -1408724683050711138 148
+42 badlands 1024 -2666 91 8117249843225694151 155
+42 badlands 1028 -2689 58 7154982134485195262 126
+42 badlands 1034 -2699 65 -3604444486249032834 134
+42 badlands 1042 -2722 72 1946904890467618398 136
+42 badlands 1052 -2732 79 108268511714550023 143
+42 badlands 1064 -2755 86 6594467622664194686 150
+42 badlands 1078 -2778 93 -7158695255924225817 157
+42 badlands 1094 -2788 60 -8460320141583451906 126
+42 badlands 1112 -2811 67 8960374321697935943 131
+42 badlands 1132 -2821 74 353426608169213927 141
+42 badlands 1125 -2844 81 -8952198044880000473 145
+42 badlands 1149 -2854 88 -5355915692232096418 152
+42 badlands 1146 -2877 55 3117659754425390086 126
+42 badlands 1174 -2887 62 -7401628813954246658 126
+42 badlands 1175 -2910 69 -4297708792385000601 133
+42 badlands 1178 -2920 76 7715830692323339294 140
+42 badlands 1212 -2943 83 8429372885634317127 147
+42 badlands 1219 -2953 90 8586678020850055230 154
+42 badlands 1228 -2976 57 -2360395799169739514 126
+42 badlands 1239 -2999 64 6146738155623379678 128
+42 badlands 1252 -3009 71 1773425222445223047 135
+42 badlands 1267 -3032 78 115929702228758270 142
+42 badlands 1255 -3042 85 -1726082669137324953 149
+42 badlands 1274 -3065 92 -3799018210058673378 156
+42 badlands 1295 -3075 59 -6819420440849459706 126
+42 badlands 1289 -3098 66 -2169951293929552450 130
+42 badlands 1314 -3108 73 7903063613213357479 137
+42 badlands 1312 -3131 80 -4057372446559032866 144
+42 badlands 1341 -3141 87 -3253083956731316857 151
+42 badlands 1343 -3164 94 5824165794906244606 158
+42 badlands 1347 -3174 61 7553266641946351366 126
+42 badlands 1353 -3197 68 -7342158208890449762 132
+42 badlands 1361 -3220 75 -3857315657122945337 139
+42 badlands 1371 -3230 82 -184251738192184130 146
+42 badlands 1383 -3253 89 4692207453495697063 153
+42 badlands 1397 -3263 56 -2189206563119891714 126
+42 badlands 1413 -3286 63 7715830692323339294 140
+42 badlands 1431 -3296 70 -3604444486249032834 134
+42 badlands 1451 -3319 77 353426608169213927 141
+42 badlands 1444 -3329 84 -1408724683050711138 148
+42 badlands 1468 -3352 91 8117249843225694151 155
+42 badlands 1465 -3362 58 7154982134485195262 126
+42 badlands 1493 -3385 65 115929702228758270 142
+42 badlands 1494 -3395 72 1946904890467618398 136
+42 badlands 1497 -3418 79 -3799018210058673378 156
+42 badlands 1531 -3441 86 6594467622664194686 150
+42 badlands 1538 -3451 93 -7158695255924225817 157
+42 badlands 1547 -3474 60 -8460320141583451906 126
+42 badlands 1558 -3484 67 8960374321697935943 131
+42 badlands 1571 -3507 74 6310028984233263422 138
+42 badlands 1586 -3517 81 -8952198044880000473 145
+42 badlands 1574 -3540 88 -5355915692232096418 152
+42 badlands 1593 -3550 55 3117659754425390086 126
+42 badlands 1614 -3573 62 -8952198044880000473 145
+42 badlands 1608 -3583 69 -4297708792385000601 133
+42 badlands 1633 -3606 76 7715830692323339294 140
+42 badlands 1631 -3616 83 8429372885634317127 147
+42 badlands 1660 -3639 90 8586678020850055230 154
+42 badlands 1662 -3662 57 -2360395799169739514 126
+42 badlands 1666 -3672 64 -5368277981180353465 163
+42 badlands 1672 -3695 71 1773425222445223047 135
+42 badlands 1680 -3705 78 -2319600133118126114 176
+42 badlands 1690 -3728 85 -3636314914127285314 162
+42 badlands 1702 -3738 92 -3799018210058673378 156
+42 badlands 1716 -3761 59 -6819420440849459706 126
+42 badlands 1732 -3771 66 7715830692323339294 140
+42 badlands 1750 -3794 73 7903063613213357479 137
+42 badlands 1770 -3804 80 -4057372446559032866 144
+42 badlands 1763 -3827 87 -3253083956731316857 151
+42 badlands 1787 -3837 94 5824165794906244606 158
+42 badlands 1784 -3860 61 7553266641946351366 126
+42 badlands 1812 -3883 68 -4811698384704799385 165
+42 iceberg frozen_ocean -2000 -800 30 false -8472721353379722843
+42 iceberg frozen_ocean -1986 -778 41 true -3914403406154759482
+42 iceberg frozen_ocean -1970 -756 52 false -1549305730815845211
+42 iceberg frozen_ocean -1952 -734 33 false 4392680724592502310
+42 iceberg frozen_ocean -1932 -712 44 false -8863317014960736498
+42 iceberg frozen_ocean -1910 -690 55 true -1161847758893412474
+42 iceberg frozen_ocean -1917 -685 36 true -7127071833938305627
+42 iceberg frozen_ocean -1891 -663 47 false -4329173828821270778
+42 iceberg frozen_ocean -1894 -641 58 true -657182461385936827
+42 iceberg frozen_ocean -1864 -619 39 true -8716119290912186074
+42 iceberg frozen_ocean -1863 -597 50 true 7841303493620396229
+42 iceberg frozen_ocean -1829 -575 31 true -400375708918637050
+42 iceberg frozen_ocean -1824 -570 42 true -294502921212923579
+42 iceberg frozen_ocean -1817 -548 53 true -7193211036822327450
+42 iceberg frozen_ocean -1808 -526 34 true -2836140231294094907
+42 iceberg frozen_ocean -1797 -504 45 false -7280792075418140954
+42 iceberg frozen_ocean -1784 -482 56 false -1825206048586572699
+42 iceberg frozen_ocean -1769 -477 37 false 7503267535423360614
+42 iceberg frozen_ocean -1752 -455 48 true 1983893972176583075
+42 iceberg frozen_ocean -1733 -433 59 true -3244448522598088441
+42 iceberg frozen_ocean -1712 -411 40 true -3778305342802322075
+42 iceberg frozen_ocean -1720 -389 51 true 7391062091999139654
+42 iceberg frozen_ocean -1695 -367 32 true 7125201472562396645
+42 iceberg frozen_ocean -1699 -362 43 true -2987339703739431226
+42 iceberg frozen_ocean -1670 -340 54 true 955515147885002885
+42 iceberg frozen_ocean -1670 -318 35 false 501009558588831302
+42 iceberg frozen_ocean -1637 -296 46 true -5731473071135301302
+42 iceberg frozen_ocean -1633 -274 57 true -1846604703092803674
+42 iceberg frozen_ocean -1627 -252 38 false 5594988924924117381
+42 iceberg frozen_ocean -1619 -247 49 false 3352042870169798438
+42 iceberg frozen_ocean -1609 -225 30 false 3193483779009556236
+42 iceberg frozen_ocean -1597 -203 41 true -9050283031438944602
+42 iceberg frozen_ocean -1583 -181 52 false -1549305730815845211
+42 iceberg frozen_ocean -1567 -159 33 false 4392680724592502310
+42 iceberg frozen_ocean -1549 -154 44 true 7824323324608585286
+42 iceberg frozen_ocean -1529 -132 55 true -1161847758893412474
+42 iceberg frozen_ocean -1507 -110 36 true -7127071833938305627
+42 iceberg frozen_ocean -1514 -88 47 true 600533961376791205
+42 iceberg frozen_ocean -1488 -66 58 true -657182461385936827
+42 iceberg frozen_ocean -1491 -44 39 false -6367693658452988282
+42 iceberg frozen_ocean -1461 -39 50 true 7841303493620396229
+42 iceberg frozen_ocean -1460 -17 31 false -4783403095494162264
+42 iceberg frozen_ocean -1426 5 42 true -294502921212923579
+42 iceberg frozen_ocean -1421 27 53 true -7193211036822327450
+42 iceberg frozen_ocean -1414 49 34 false 7035187061432672552
+42 iceberg frozen_ocean -1405 71 45 true -7280792075418140954
+42 iceberg frozen_ocean -1394 76 56 true -1825206048586572699
+42 iceberg frozen_ocean -1381 98 37 true 7503267535423360614
+42 iceberg frozen_ocean -1366 120 48 true -6687827940831871771
+42 iceberg frozen_ocean -1349 142 59 true -2403982783302768698
+42 iceberg frozen_ocean -1330 164 40 true -3778305342802322075
+42 iceberg frozen_ocean -1309 169 51 true -4130527269300766009
+42 iceberg frozen_ocean -1317 191 32 true 7125201472562396645
+42 iceberg frozen_ocean -1292 213 43 true -2987339703739431226
+42 iceberg frozen_ocean -1296 235 54 false 955515147885002885
+42 iceberg frozen_ocean -1267 257 35 true 501009558588831302
+42 iceberg frozen_ocean -1267 279 46 true -4997872651330846459
+42 iceberg frozen_ocean -1234 284 57 false -1846604703092803674
+42 iceberg frozen_ocean -1230 306 38 true 1447432164377228967
+42 iceberg frozen_ocean -1224 328 49 true 2602682914253719650
+42 iceberg frozen_ocean -1216 350 30 false -3346562888721410267
+42 iceberg frozen_ocean -1206 372 41 false -9050283031438944602
+42 iceberg frozen_ocean -1194 394 52 true -4099125575085011928
+42 iceberg frozen_ocean -1180 399 33 true 4392680724592502310
+42 iceberg frozen_ocean -1164 421 44 true -4264317927286063835
+42 iceberg frozen_ocean -1146 443 55 true -1161847758893412474
+42 iceberg frozen_ocean -1126 465 36 false -7127071833938305627
+42 iceberg frozen_ocean -1104 487 47 false -4329173828821270778
+42 iceberg frozen_ocean -1111 492 58 true -657182461385936827
+42 iceberg frozen_ocean -1085 514 39 true -6367693658452988282
+42 iceberg frozen_ocean -1088 536 50 false 7841303493620396229
+42 iceberg frozen_ocean -1058 558 31 true -400375708918637050
+42 iceberg frozen_ocean -1057 580 42 true -294502921212923579
+42 iceberg frozen_ocean -1023 602 53 true -7193211036822327450
+42 iceberg frozen_ocean -1018 607 34 false -2836140231294094907
+42 iceberg frozen_ocean -1011 629 45 true -7280792075418140954
+42 iceberg frozen_ocean -1002 651 56 false -1825206048586572699
+42 iceberg frozen_ocean -991 673 37 false 7503267535423360614
+42 iceberg frozen_ocean -978 695 48 true 6919385711405412873
+42 iceberg frozen_ocean -963 717 59 true -2403982783302768698
+42 iceberg frozen_ocean -946 722 40 true -3778305342802322075
+42 iceberg frozen_ocean -927 744 51 false 5864182798782069765
+42 iceberg frozen_ocean -906 766 32 false 7125201472562396645
+42 iceberg frozen_ocean -914 788 43 true -2987339703739431226
+42 iceberg frozen_ocean -889 810 54 true 3799788828821125096
+42 iceberg frozen_ocean -893 815 35 true 501009558588831302
+42 iceberg frozen_ocean -864 837 46 true -5801774011492961719
+42 iceberg frozen_ocean -864 859 57 false -1846604703092803674
+42 iceberg frozen_ocean -831 881 38 false 5594988924924117381
+42 iceberg frozen_ocean -827 903 49 false 3352042870169798438
+42 iceberg frozen_ocean -821 925 30 false 6114404623393489413
+42 iceberg frozen_ocean -813 930 41 false -9050283031438944602
+42 iceberg frozen_ocean -803 952 52 false -1549305730815845211
+42 iceberg frozen_ocean -791 974 33 true 4392680724592502310
+42 iceberg frozen_ocean -777 996 44 true -4264317927286063835
+42 iceberg frozen_ocean -761 1018 55 false -1161847758893412474
+42 iceberg frozen_ocean -743 1040 36 true -7127071833938305627
+42 iceberg frozen_ocean -723 1045 47 false -7736233410402128981
+42 iceberg frozen_ocean -701 1067 58 false -657182461385936827
+42 iceberg frozen_ocean -708 1089 39 false -6367693658452988282
+42 iceberg frozen_ocean -682 1111 50 false 423225101731853604
+42 iceberg frozen_ocean -685 1133 31 false -400375708918637050
+42 iceberg frozen_ocean -655 1138 42 true -8044026895832984409
+42 iceberg frozen_ocean -654 1160 53 true -7193211036822327450
+42 iceberg frozen_ocean -620 1182 34 true -2836140231294094907
+42 iceberg frozen_ocean -615 1204 45 true -7280792075418140954
+42 iceberg frozen_ocean -608 1226 56 false -1825206048586572699
+42 iceberg frozen_ocean -599 1248 37 false 7503267535423360614
+42 iceberg frozen_ocean -588 1253 48 false -6687827940831871771
+42 iceberg frozen_ocean -575 1275 59 false -2403982783302768698
+42 iceberg frozen_ocean -560 1297 40 false -3778305342802322075
+42 iceberg frozen_ocean -543 1319 51 false 7391062091999139654
+42 iceberg frozen_ocean -524 1341 32 false 2664467418440804518
+42 iceberg frozen_ocean -503 1363 43 true 6403326644947308520
+42 iceberg frozen_ocean -511 1368 54 true 955515147885002885
+42 iceberg frozen_ocean -486 1390 35 true 501009558588831302
+42 iceberg frozen_ocean -490 1412 46 true -4997872651330846459
+42 iceberg frozen_ocean -461 1434 57 true -1846604703092803674
+42 iceberg frozen_ocean -461 1456 38 true 5594988924924117381
+42 iceberg frozen_ocean -428 1461 49 false 3352042870169798438
+42 iceberg frozen_ocean -424 1483 30 false 6114404623393489413
+42 iceberg frozen_ocean -418 1505 41 true -9050283031438944602
+42 iceberg frozen_ocean -410 1527 52 false -1549305730815845211
+42 iceberg frozen_ocean -400 1549 33 true 4392680724592502310
+42 iceberg frozen_ocean -388 1571 44 true -4264317927286063835
+42 iceberg frozen_ocean -374 1576 55 true -1161847758893412474
+42 iceberg frozen_ocean -358 1598 36 false -7127071833938305627
+42 iceberg frozen_ocean -340 1620 47 true -4329173828821270778
+42 iceberg frozen_ocean -320 1642 58 true -657182461385936827
+42 iceberg frozen_ocean -298 1664 39 false -6367693658452988282
+42 iceberg frozen_ocean -305 1686 50 false 7841303493620396229
+42 iceberg frozen_ocean -279 1691 31 true -400375708918637050
+42 iceberg frozen_ocean -282 1713 42 true -294502921212923579
+42 iceberg frozen_ocean -252 1735 53 false -7193211036822327450
+42 iceberg frozen_ocean -251 1757 34 false -2836140231294094907
+42 iceberg frozen_ocean -217 1779 45 true 2699073408045051977
+42 iceberg frozen_ocean -212 1784 56 true -1825206048586572699
+42 iceberg frozen_ocean -205 1806 37 false 7503267535423360614
+42 iceberg frozen_ocean -196 1828 48 false -6687827940831871771
+42 iceberg frozen_ocean -185 1850 59 false -2403982783302768698
+42 iceberg frozen_ocean -172 1872 40 false -3778305342802322075
+42 iceberg frozen_ocean -157 1894 51 true 7391062091999139654
+42 iceberg frozen_ocean -140 1899 32 true 7125201472562396645
+42 iceberg frozen_ocean -121 1921 43 true -2987339703739431226
+42 iceberg frozen_ocean -100 1943 54 true 955515147885002885
+42 iceberg frozen_ocean -108 1965 35 false 93826393145671947
+42 iceberg frozen_ocean -83 1987 46 false 5370056374707666493
+42 iceberg frozen_ocean -87 2009 57 false -1846604703092803674
+42 iceberg frozen_ocean -58 2014 38 true 5594988924924117381
+42 iceberg frozen_ocean -58 2036 49 true 3352042870169798438
+42 iceberg frozen_ocean -25 2058 30 true 6114404623393489413
+42 iceberg frozen_ocean -21 2080 41 true -9050283031438944602
+42 iceberg frozen_ocean -15 2102 52 false -2772408995698691478
+42 iceberg frozen_ocean -7 2107 33 false -4312950286682961789
+42 iceberg frozen_ocean 3 2129 44 true -6612743559745261627
+42 iceberg frozen_ocean 15 2151 55 true -1161847758893412474
+42 iceberg frozen_ocean 29 2173 36 true 4970782354079248711
+42 iceberg frozen_ocean 45 2195 47 false 8492396720669225897
+42 iceberg frozen_ocean 63 2217 58 true -657182461385936827
+42 iceberg frozen_ocean 83 2222 39 true 9036531222412615592
+42 iceberg frozen_ocean 105 2244 50 true 7841303493620396229
+42 iceberg frozen_ocean 98 2266 31 false -400375708918637050
+42 iceberg frozen_ocean 124 2288 42 false -294502921212923579
+42 iceberg frozen_ocean 121 2310 53 false -6444143919814330579
+42 iceberg frozen_ocean 151 2332 34 true -2836140231294094907
+42 iceberg frozen_ocean 152 2337 45 true -7280792075418140954
+42 iceberg frozen_ocean 186 2359 56 false -1825206048586572699
+42 iceberg frozen_ocean 191 2381 37 true 7503267535423360614
+42 iceberg frozen_ocean 198 2403 48 false -6687827940831871771
+42 iceberg frozen_ocean 207 2425 59 false -2403982783302768698
+42 iceberg frozen_ocean 218 2430 40 true -3778305342802322075
+42 iceberg frozen_ocean 231 2452 51 true 7391062091999139654
+42 iceberg frozen_ocean 246 2474 32 false 7125201472562396645
+42 iceberg frozen_ocean 263 2496 43 true 4817545702365341126
+42 iceberg frozen_ocean 282 2518 54 false 955515147885002885
+42 iceberg frozen_ocean 303 2540 35 false 501009558588831302
+42 iceberg frozen_ocean 295 2545 46 true -4997872651330846459
+42 iceberg frozen_ocean 320 2567 57 true -1846604703092803674
+42 iceberg frozen_ocean 316 2589 38 true 5594988924924117381
+42 iceberg frozen_ocean 345 2611 49 true 3352042870169798438
+42 iceberg frozen_ocean 345 2633 30 true 6114404623393489413
+42 iceberg frozen_ocean 378 2655 41 true -9050283031438944602
+42 iceberg frozen_ocean 382 2660 52 true -1549305730815845211
+42 iceberg frozen_ocean 388 2682 33 false 4392680724592502310
+42 iceberg frozen_ocean 396 2704 44 false -4264317927286063835
+42 iceberg frozen_ocean 406 2726 55 true -1161847758893412474
+42 iceberg frozen_ocean 418 2748 36 true -7127071833938305627
+42 iceberg frozen_ocean 432 2753 47 false -4329173828821270778
+42 iceberg frozen_ocean 448 2775 58 false -657182461385936827
+42 iceberg frozen_ocean 466 2797 39 true -6367693658452988282
+42 iceberg frozen_ocean 486 2819 50 false 7841303493620396229
+42 iceberg frozen_ocean 508 2841 31 true -400375708918637050
+42 iceberg frozen_ocean 501 2863 42 false -294502921212923579
+42 iceberg frozen_ocean 527 2868 53 false -7193211036822327450
+42 iceberg frozen_ocean 524 2890 34 false -2836140231294094907
+42 iceberg frozen_ocean 554 2912 45 true -7280792075418140954
+42 iceberg frozen_ocean 555 2934 56 true -7533333795856780571
+42 iceberg frozen_ocean 589 2956 37 true -1762844520562052149
+42 iceberg frozen_ocean 594 2978 48 false 7713927101867438089
+42 iceberg frozen_ocean 601 2983 59 false 8265499804403075529
+42 iceberg frozen_ocean 610 3005 40 true -4539472618774342394
+42 iceberg frozen_ocean 621 3027 51 false 7391062091999139654
+42 iceberg frozen_ocean 634 3049 32 true 7125201472562396645
+42 iceberg frozen_ocean 649 3071 43 false -2987339703739431226
+42 iceberg frozen_ocean 666 3076 54 false -6425889218075321624
+42 iceberg frozen_ocean 685 3098 35 true 501009558588831302
+42 iceberg frozen_ocean 706 3120 46 true -4997872651330846459
+42 iceberg frozen_ocean 698 3142 57 true -1846604703092803674
+42 iceberg frozen_ocean 723 3164 38 false 5594988924924117381
+42 iceberg frozen_ocean 719 3186 49 false -6257227955045112603
+42 iceberg frozen_ocean 748 3191 30 true 6114404623393489413
+42 iceberg frozen_ocean 748 3213 41 true -9050283031438944602
+42 iceberg frozen_ocean 781 3235 52 false -4663752388341458143
+42 iceberg frozen_ocean 785 3257 33 false 3172229564766938505
+42 iceberg frozen_ocean 791 3279 44 false -4264317927286063835
+42 iceberg frozen_ocean 799 3301 55 false -1161847758893412474
+42 iceberg frozen_ocean 809 3306 36 false -7127071833938305627
+42 iceberg frozen_ocean 821 3328 47 false 4671321842663479408
+42 iceberg frozen_ocean 835 3350 58 false -7860231415691160984
+42 iceberg frozen_ocean 851 3372 39 true -6367693658452988282
+42 iceberg frozen_ocean 869 3394 50 true 7841303493620396229
+42 iceberg frozen_ocean 889 3399 31 true -2384187125108221881
+42 iceberg frozen_ocean 911 3421 42 true -294502921212923579
+42 iceberg frozen_ocean 904 3443 53 true -7193211036822327450
+42 iceberg frozen_ocean 930 3465 34 false -4421207935257745886
+42 iceberg frozen_ocean 927 3487 45 true -7280792075418140954
+42 iceberg frozen_ocean 957 3509 56 false -1825206048586572699
+42 iceberg frozen_ocean 958 3514 37 false 7503267535423360614
+42 iceberg frozen_ocean 992 3536 48 false -6687827940831871771
+42 iceberg frozen_ocean 997 3558 59 false -2403982783302768698
+42 iceberg frozen_ocean 1004 3580 40 true -3778305342802322075
+42 iceberg frozen_ocean 1013 3602 51 true 7391062091999139654
+42 iceberg frozen_ocean 1024 3624 32 true 7125201472562396645
+42 iceberg frozen_ocean 1037 3629 43 true -2987339703739431226
+42 iceberg frozen_ocean 1052 3651 54 false 955515147885002885
+42 iceberg frozen_ocean 1069 3673 35 true 501009558588831302
+42 iceberg frozen_ocean 1088 3695 46 true -4997872651330846459
+42 iceberg frozen_ocean 1109 3717 57 true -1846604703092803674
+42 iceberg frozen_ocean 1101 3722 38 true 5594988924924117381
+42 iceberg frozen_ocean 1126 3744 49 true 3352042870169798438
+42 iceberg frozen_ocean 1122 3766 30 false 6114404623393489413
+42 iceberg frozen_ocean 1151 3788 41 true -9050283031438944602
+42 iceberg frozen_ocean 1151 3810 52 true -1549305730815845211
+42 iceberg frozen_ocean 1184 3832 33 true 4392680724592502310
+42 iceberg frozen_ocean 1188 3837 44 true -4264317927286063835
+42 iceberg frozen_ocean 1194 3859 55 true -1161847758893412474
+42 iceberg frozen_ocean 1202 3881 36 true -7127071833938305627
+42 iceberg frozen_ocean 1212 3903 47 true -3821219825783859260
+42 iceberg frozen_ocean 1224 3925 58 true -657182461385936827
+42 iceberg frozen_ocean 1238 3947 39 true -6367693658452988282
+42 iceberg frozen_ocean 1254 3952 50 true 7841303493620396229
+42 iceberg frozen_ocean 1272 3974 31 true -400375708918637050
+42 iceberg frozen_ocean 1292 3996 42 true -1483287373665225682
+42 iceberg frozen_ocean 1314 4018 53 true -7193211036822327450
+42 iceberg frozen_ocean 1307 4040 34 true -2836140231294094907
+42 iceberg frozen_ocean 1333 4045 45 false -7280792075418140954
+42 iceberg frozen_ocean 1330 4067 56 false -1825206048586572699
+42 iceberg frozen_ocean 1360 4089 37 true 7503267535423360614
+42 iceberg frozen_ocean 1361 4111 48 false -6687827940831871771
+42 iceberg frozen_ocean 1395 4133 59 true -2403982783302768698
+42 iceberg frozen_ocean 1400 4155 40 false 8974518776175148579
+42 iceberg frozen_ocean 1407 4160 51 false 7391062091999139654
+42 iceberg frozen_ocean 1416 4182 32 true 7125201472562396645
+42 iceberg frozen_ocean 1427 4204 43 true -2987339703739431226
+42 iceberg frozen_ocean 1440 4226 54 false 955515147885002885
+42 iceberg frozen_ocean 1455 4248 35 true 501009558588831302
+42 iceberg frozen_ocean 1472 4270 46 false 122134710333827019
+42 iceberg frozen_ocean 1491 4275 57 false 2319726218049163298
+42 iceberg frozen_ocean 1512 4297 38 false 5594988924924117381
+42 iceberg frozen_ocean 1504 4319 49 true 3352042870169798438
+42 iceberg frozen_ocean 1529 4341 30 true 6114404623393489413
+42 iceberg frozen_ocean 1525 4363 41 true -9050283031438944602
+42 iceberg frozen_ocean 1554 4368 52 false -1549305730815845211
+42 iceberg frozen_ocean 1554 4390 33 false 3969283250330076382
+42 iceberg frozen_ocean 1587 4412 44 true -4264317927286063835
+42 iceberg frozen_ocean 1591 4434 55 true -1161847758893412474
+42 iceberg frozen_ocean 1597 4456 36 true -7127071833938305627
+42 iceberg frozen_ocean 1605 4478 47 true -4329173828821270778
+42 iceberg frozen_ocean 1615 4483 58 true -657182461385936827
+42 iceberg frozen_ocean 1627 4505 39 true -6367693658452988282
+42 iceberg frozen_ocean 1641 4527 50 true 7841303493620396229
+42 iceberg frozen_ocean 1657 4549 31 false -4336797832378148275
+42 iceberg frozen_ocean 1675 4571 42 true -294502921212923579
+42 iceberg frozen_ocean 1695 4593 53 true -7193211036822327450
+42 iceberg frozen_ocean 1717 4598 34 false -8793897618372468221
+42 iceberg frozen_ocean 1710 4620 45 true -7280792075418140954
+42 iceberg frozen_ocean 1736 4642 56 false -1825206048586572699
+42 iceberg frozen_ocean 1733 4664 37 false 7503267535423360614
+42 iceberg frozen_ocean 1763 4686 48 true -6687827940831871771
+42 iceberg frozen_ocean 1764 4691 59 true -2403982783302768698
+42 iceberg frozen_ocean 1798 4713 40 false -3778305342802322075
+42 iceberg frozen_ocean 1803 4735 51 false 7391062091999139654
+42 iceberg frozen_ocean 1810 4757 32 true 7125201472562396645
+42 iceberg frozen_ocean 1819 4779 43 false -2987339703739431226
+42 iceberg frozen_ocean 1830 4801 54 false 955515147885002885
+42 iceberg frozen_ocean 1843 4806 35 true 501009558588831302
+42 iceberg frozen_ocean 1858 4828 46 true -4997872651330846459
+42 iceberg frozen_ocean 1875 4850 57 false -1846604703092803674
+42 iceberg frozen_ocean 1894 4872 38 false 5594988924924117381
+42 iceberg frozen_ocean 1915 4894 49 false 3352042870169798438
+42 iceberg deep_frozen_ocean -2000 -800 30 true 7181848926443564357
+42 iceberg deep_frozen_ocean -1986 -778 41 true -3914403406154759482
+42 iceberg deep_frozen_ocean -1970 -756 52 true -1549305730815845211
+42 iceberg deep_frozen_ocean -1952 -734 33 true 4392680724592502310
+42 iceberg deep_frozen_ocean -1932 -712 44 true 3321320344820515244
+42 iceberg deep_frozen_ocean -1910 -690 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean -1917 -685 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean -1891 -663 47 true -4329173828821270778
+42 iceberg deep_frozen_ocean -1894 -641 58 true -657182461385936827
+42 iceberg deep_frozen_ocean -1864 -619 39 true -8716119290912186074
+42 iceberg deep_frozen_ocean -1863 -597 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean -1829 -575 31 true -400375708918637050
+42 iceberg deep_frozen_ocean -1824 -570 42 true -294502921212923579
+42 iceberg deep_frozen_ocean -1817 -548 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean -1808 -526 34 true -2836140231294094907
+42 iceberg deep_frozen_ocean -1797 -504 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean -1784 -482 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean -1769 -477 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean -1752 -455 48 true 1983893972176583075
+42 iceberg deep_frozen_ocean -1733 -433 59 true -3244448522598088441
+42 iceberg deep_frozen_ocean -1712 -411 40 true -3778305342802322075
+42 iceberg deep_frozen_ocean -1720 -389 51 true 7391062091999139654
+42 iceberg deep_frozen_ocean -1695 -367 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean -1699 -362 43 true -2987339703739431226
+42 iceberg deep_frozen_ocean -1670 -340 54 true 955515147885002885
+42 iceberg deep_frozen_ocean -1670 -318 35 true 501009558588831302
+42 iceberg deep_frozen_ocean -1637 -296 46 true -5731473071135301302
+42 iceberg deep_frozen_ocean -1633 -274 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean -1627 -252 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean -1619 -247 49 true 3352042870169798438
+42 iceberg deep_frozen_ocean -1609 -225 30 true -6978764224310884946
+42 iceberg deep_frozen_ocean -1597 -203 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean -1583 -181 52 true -1549305730815845211
+42 iceberg deep_frozen_ocean -1567 -159 33 true 4392680724592502310
+42 iceberg deep_frozen_ocean -1549 -154 44 true 7824323324608585286
+42 iceberg deep_frozen_ocean -1529 -132 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean -1507 -110 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean -1514 -88 47 true 600533961376791205
+42 iceberg deep_frozen_ocean -1488 -66 58 true -657182461385936827
+42 iceberg deep_frozen_ocean -1491 -44 39 true -6367693658452988282
+42 iceberg deep_frozen_ocean -1461 -39 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean -1460 -17 31 true 2685237791721581638
+42 iceberg deep_frozen_ocean -1426 5 42 true -294502921212923579
+42 iceberg deep_frozen_ocean -1421 27 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean -1414 49 34 true 4130212335168280390
+42 iceberg deep_frozen_ocean -1405 71 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean -1394 76 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean -1381 98 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean -1366 120 48 true -6687827940831871771
+42 iceberg deep_frozen_ocean -1349 142 59 true -2403982783302768698
+42 iceberg deep_frozen_ocean -1330 164 40 true -3778305342802322075
+42 iceberg deep_frozen_ocean -1309 169 51 true -4130527269300766009
+42 iceberg deep_frozen_ocean -1317 191 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean -1292 213 43 true -2987339703739431226
+42 iceberg deep_frozen_ocean -1296 235 54 true 955515147885002885
+42 iceberg deep_frozen_ocean -1267 257 35 true 501009558588831302
+42 iceberg deep_frozen_ocean -1267 279 46 true -4997872651330846459
+42 iceberg deep_frozen_ocean -1234 284 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean -1230 306 38 true 1447432164377228967
+42 iceberg deep_frozen_ocean -1224 328 49 true 2602682914253719650
+42 iceberg deep_frozen_ocean -1216 350 30 true -8958670871089451193
+42 iceberg deep_frozen_ocean -1206 372 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean -1194 394 52 true -4099125575085011928
+42 iceberg deep_frozen_ocean -1180 399 33 true 4392680724592502310
+42 iceberg deep_frozen_ocean -1164 421 44 true -4264317927286063835
+42 iceberg deep_frozen_ocean -1146 443 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean -1126 465 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean -1104 487 47 true -4329173828821270778
+42 iceberg deep_frozen_ocean -1111 492 58 true -657182461385936827
+42 iceberg deep_frozen_ocean -1085 514 39 true -6367693658452988282
+42 iceberg deep_frozen_ocean -1088 536 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean -1058 558 31 true -400375708918637050
+42 iceberg deep_frozen_ocean -1057 580 42 true -294502921212923579
+42 iceberg deep_frozen_ocean -1023 602 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean -1018 607 34 true -2836140231294094907
+42 iceberg deep_frozen_ocean -1011 629 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean -1002 651 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean -991 673 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean -978 695 48 true 6919385711405412873
+42 iceberg deep_frozen_ocean -963 717 59 true -2403982783302768698
+42 iceberg deep_frozen_ocean -946 722 40 true -3778305342802322075
+42 iceberg deep_frozen_ocean -927 744 51 true 3585815651664321699
+42 iceberg deep_frozen_ocean -906 766 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean -914 788 43 true -2987339703739431226
+42 iceberg deep_frozen_ocean -889 810 54 true 3799788828821125096
+42 iceberg deep_frozen_ocean -893 815 35 true 501009558588831302
+42 iceberg deep_frozen_ocean -864 837 46 true -5801774011492961719
+42 iceberg deep_frozen_ocean -864 859 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean -831 881 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean -827 903 49 true 3352042870169798438
+42 iceberg deep_frozen_ocean -821 925 30 true 6114404623393489413
+42 iceberg deep_frozen_ocean -813 930 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean -803 952 52 true -1549305730815845211
+42 iceberg deep_frozen_ocean -791 974 33 true 4392680724592502310
+42 iceberg deep_frozen_ocean -777 996 44 true -4264317927286063835
+42 iceberg deep_frozen_ocean -761 1018 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean -743 1040 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean -723 1045 47 true -8086430202705607157
+42 iceberg deep_frozen_ocean -701 1067 58 true -657182461385936827
+42 iceberg deep_frozen_ocean -708 1089 39 true -6367693658452988282
+42 iceberg deep_frozen_ocean -682 1111 50 true -6620987852103389756
+42 iceberg deep_frozen_ocean -685 1133 31 true -400375708918637050
+42 iceberg deep_frozen_ocean -655 1138 42 true -8044026895832984409
+42 iceberg deep_frozen_ocean -654 1160 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean -620 1182 34 true -2836140231294094907
+42 iceberg deep_frozen_ocean -615 1204 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean -608 1226 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean -599 1248 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean -588 1253 48 true -6687827940831871771
+42 iceberg deep_frozen_ocean -575 1275 59 true -2403982783302768698
+42 iceberg deep_frozen_ocean -560 1297 40 true -3778305342802322075
+42 iceberg deep_frozen_ocean -543 1319 51 true 7391062091999139654
+42 iceberg deep_frozen_ocean -524 1341 32 true 2053085122603003270
+42 iceberg deep_frozen_ocean -503 1363 43 true 6403326644947308520
+42 iceberg deep_frozen_ocean -511 1368 54 true 955515147885002885
+42 iceberg deep_frozen_ocean -486 1390 35 true 501009558588831302
+42 iceberg deep_frozen_ocean -490 1412 46 true -4997872651330846459
+42 iceberg deep_frozen_ocean -461 1434 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean -461 1456 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean -428 1461 49 true 3352042870169798438
+42 iceberg deep_frozen_ocean -424 1483 30 true 6114404623393489413
+42 iceberg deep_frozen_ocean -418 1505 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean -410 1527 52 true -1549305730815845211
+42 iceberg deep_frozen_ocean -400 1549 33 true 4392680724592502310
+42 iceberg deep_frozen_ocean -388 1571 44 true -4264317927286063835
+42 iceberg deep_frozen_ocean -374 1576 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean -358 1598 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean -340 1620 47 true -4329173828821270778
+42 iceberg deep_frozen_ocean -320 1642 58 true -657182461385936827
+42 iceberg deep_frozen_ocean -298 1664 39 true -6367693658452988282
+42 iceberg deep_frozen_ocean -305 1686 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean -279 1691 31 true -400375708918637050
+42 iceberg deep_frozen_ocean -282 1713 42 true -294502921212923579
+42 iceberg deep_frozen_ocean -252 1735 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean -251 1757 34 true -2836140231294094907
+42 iceberg deep_frozen_ocean -217 1779 45 true 2699073408045051977
+42 iceberg deep_frozen_ocean -212 1784 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean -205 1806 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean -196 1828 48 true -6687827940831871771
+42 iceberg deep_frozen_ocean -185 1850 59 true -2403982783302768698
+42 iceberg deep_frozen_ocean -172 1872 40 true -3778305342802322075
+42 iceberg deep_frozen_ocean -157 1894 51 true 7391062091999139654
+42 iceberg deep_frozen_ocean -140 1899 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean -121 1921 43 true -2987339703739431226
+42 iceberg deep_frozen_ocean -100 1943 54 true 955515147885002885
+42 iceberg deep_frozen_ocean -108 1965 35 true -459793632883622359
+42 iceberg deep_frozen_ocean -83 1987 46 true -2746367677178623969
+42 iceberg deep_frozen_ocean -87 2009 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean -58 2014 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean -58 2036 49 true 3352042870169798438
+42 iceberg deep_frozen_ocean -25 2058 30 true 6114404623393489413
+42 iceberg deep_frozen_ocean -21 2080 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean -15 2102 52 true -161181302492974584
+42 iceberg deep_frozen_ocean -7 2107 33 true -4147252685532948029
+42 iceberg deep_frozen_ocean 3 2129 44 true -6612743559745261627
+42 iceberg deep_frozen_ocean 15 2151 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean 29 2173 36 true 4970782354079248711
+42 iceberg deep_frozen_ocean 45 2195 47 true -6648803897154448695
+42 iceberg deep_frozen_ocean 63 2217 58 true -657182461385936827
+42 iceberg deep_frozen_ocean 83 2222 39 true 9036531222412615592
+42 iceberg deep_frozen_ocean 105 2244 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean 98 2266 31 true -400375708918637050
+42 iceberg deep_frozen_ocean 124 2288 42 true -294502921212923579
+42 iceberg deep_frozen_ocean 121 2310 53 true 8438421319597272397
+42 iceberg deep_frozen_ocean 151 2332 34 true -2836140231294094907
+42 iceberg deep_frozen_ocean 152 2337 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean 186 2359 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean 191 2381 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean 198 2403 48 true -6687827940831871771
+42 iceberg deep_frozen_ocean 207 2425 59 true -2403982783302768698
+42 iceberg deep_frozen_ocean 218 2430 40 true -3778305342802322075
+42 iceberg deep_frozen_ocean 231 2452 51 true 7391062091999139654
+42 iceberg deep_frozen_ocean 246 2474 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean 263 2496 43 true 4817545702365341126
+42 iceberg deep_frozen_ocean 282 2518 54 true 955515147885002885
+42 iceberg deep_frozen_ocean 303 2540 35 true 501009558588831302
+42 iceberg deep_frozen_ocean 295 2545 46 true -4997872651330846459
+42 iceberg deep_frozen_ocean 320 2567 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean 316 2589 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean 345 2611 49 true 3352042870169798438
+42 iceberg deep_frozen_ocean 345 2633 30 true 6114404623393489413
+42 iceberg deep_frozen_ocean 378 2655 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean 382 2660 52 true -1549305730815845211
+42 iceberg deep_frozen_ocean 388 2682 33 true 4392680724592502310
+42 iceberg deep_frozen_ocean 396 2704 44 true -4264317927286063835
+42 iceberg deep_frozen_ocean 406 2726 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean 418 2748 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean 432 2753 47 true -4329173828821270778
+42 iceberg deep_frozen_ocean 448 2775 58 true -657182461385936827
+42 iceberg deep_frozen_ocean 466 2797 39 true -6367693658452988282
+42 iceberg deep_frozen_ocean 486 2819 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean 508 2841 31 true -400375708918637050
+42 iceberg deep_frozen_ocean 501 2863 42 true -294502921212923579
+42 iceberg deep_frozen_ocean 527 2868 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean 524 2890 34 true -2836140231294094907
+42 iceberg deep_frozen_ocean 554 2912 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean 555 2934 56 true -7533333795856780571
+42 iceberg deep_frozen_ocean 589 2956 37 true -1762844520562052149
+42 iceberg deep_frozen_ocean 594 2978 48 true 1482664768495777575
+42 iceberg deep_frozen_ocean 601 2983 59 true 2552029265810235943
+42 iceberg deep_frozen_ocean 610 3005 40 true -4539472618774342394
+42 iceberg deep_frozen_ocean 621 3027 51 true 7391062091999139654
+42 iceberg deep_frozen_ocean 634 3049 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean 649 3071 43 true -2987339703739431226
+42 iceberg deep_frozen_ocean 666 3076 54 true 8892095683262562952
+42 iceberg deep_frozen_ocean 685 3098 35 true 501009558588831302
+42 iceberg deep_frozen_ocean 706 3120 46 true -4997872651330846459
+42 iceberg deep_frozen_ocean 698 3142 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean 723 3164 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean 719 3186 49 true -221523028382753531
+42 iceberg deep_frozen_ocean 748 3191 30 true 6114404623393489413
+42 iceberg deep_frozen_ocean 748 3213 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean 781 3235 52 true -2246662497588355709
+42 iceberg deep_frozen_ocean 785 3257 33 true 763395521607953895
+42 iceberg deep_frozen_ocean 791 3279 44 true -4264317927286063835
+42 iceberg deep_frozen_ocean 799 3301 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean 809 3306 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean 821 3328 47 true 7275734659700886893
+42 iceberg deep_frozen_ocean 835 3350 58 true -3114897479552030200
+42 iceberg deep_frozen_ocean 851 3372 39 true -6367693658452988282
+42 iceberg deep_frozen_ocean 869 3394 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean 889 3399 31 true -2384187125108221881
+42 iceberg deep_frozen_ocean 911 3421 42 true -294502921212923579
+42 iceberg deep_frozen_ocean 904 3443 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean 930 3465 34 true -8766943159954033086
+42 iceberg deep_frozen_ocean 927 3487 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean 957 3509 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean 958 3514 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean 992 3536 48 true -6687827940831871771
+42 iceberg deep_frozen_ocean 997 3558 59 true -2403982783302768698
+42 iceberg deep_frozen_ocean 1004 3580 40 true -3778305342802322075
+42 iceberg deep_frozen_ocean 1013 3602 51 true 7391062091999139654
+42 iceberg deep_frozen_ocean 1024 3624 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean 1037 3629 43 true -2987339703739431226
+42 iceberg deep_frozen_ocean 1052 3651 54 true 955515147885002885
+42 iceberg deep_frozen_ocean 1069 3673 35 true 501009558588831302
+42 iceberg deep_frozen_ocean 1088 3695 46 true -4997872651330846459
+42 iceberg deep_frozen_ocean 1109 3717 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean 1101 3722 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean 1126 3744 49 true 3352042870169798438
+42 iceberg deep_frozen_ocean 1122 3766 30 true 6114404623393489413
+42 iceberg deep_frozen_ocean 1151 3788 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean 1151 3810 52 true -1549305730815845211
+42 iceberg deep_frozen_ocean 1184 3832 33 true 4392680724592502310
+42 iceberg deep_frozen_ocean 1188 3837 44 true -4264317927286063835
+42 iceberg deep_frozen_ocean 1194 3859 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean 1202 3881 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean 1212 3903 47 true -3821219825783859260
+42 iceberg deep_frozen_ocean 1224 3925 58 true -657182461385936827
+42 iceberg deep_frozen_ocean 1238 3947 39 true -6367693658452988282
+42 iceberg deep_frozen_ocean 1254 3952 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean 1272 3974 31 true -400375708918637050
+42 iceberg deep_frozen_ocean 1292 3996 42 true -1483287373665225682
+42 iceberg deep_frozen_ocean 1314 4018 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean 1307 4040 34 true -2836140231294094907
+42 iceberg deep_frozen_ocean 1333 4045 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean 1330 4067 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean 1360 4089 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean 1361 4111 48 true -6687827940831871771
+42 iceberg deep_frozen_ocean 1395 4133 59 true -2403982783302768698
+42 iceberg deep_frozen_ocean 1400 4155 40 true -8276022679556410813
+42 iceberg deep_frozen_ocean 1407 4160 51 true 7391062091999139654
+42 iceberg deep_frozen_ocean 1416 4182 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean 1427 4204 43 true -2987339703739431226
+42 iceberg deep_frozen_ocean 1440 4226 54 true 955515147885002885
+42 iceberg deep_frozen_ocean 1455 4248 35 true 501009558588831302
+42 iceberg deep_frozen_ocean 1472 4270 46 true 4359545189843534569
+42 iceberg deep_frozen_ocean 1491 4275 57 true 4902810010237275394
+42 iceberg deep_frozen_ocean 1512 4297 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean 1504 4319 49 true 3352042870169798438
+42 iceberg deep_frozen_ocean 1529 4341 30 true 6114404623393489413
+42 iceberg deep_frozen_ocean 1525 4363 41 true -9050283031438944602
+42 iceberg deep_frozen_ocean 1554 4368 52 true -1549305730815845211
+42 iceberg deep_frozen_ocean 1554 4390 33 true 6453207772182212354
+42 iceberg deep_frozen_ocean 1587 4412 44 true -4264317927286063835
+42 iceberg deep_frozen_ocean 1591 4434 55 true -1161847758893412474
+42 iceberg deep_frozen_ocean 1597 4456 36 true -7127071833938305627
+42 iceberg deep_frozen_ocean 1605 4478 47 true -4329173828821270778
+42 iceberg deep_frozen_ocean 1615 4483 58 true -657182461385936827
+42 iceberg deep_frozen_ocean 1627 4505 39 true -6367693658452988282
+42 iceberg deep_frozen_ocean 1641 4527 50 true 7841303493620396229
+42 iceberg deep_frozen_ocean 1657 4549 31 true -7517196060609158867
+42 iceberg deep_frozen_ocean 1675 4571 42 true -294502921212923579
+42 iceberg deep_frozen_ocean 1695 4593 53 true -7193211036822327450
+42 iceberg deep_frozen_ocean 1717 4598 34 true -8089902578642438621
+42 iceberg deep_frozen_ocean 1710 4620 45 true -7280792075418140954
+42 iceberg deep_frozen_ocean 1736 4642 56 true -1825206048586572699
+42 iceberg deep_frozen_ocean 1733 4664 37 true 7503267535423360614
+42 iceberg deep_frozen_ocean 1763 4686 48 true -6687827940831871771
+42 iceberg deep_frozen_ocean 1764 4691 59 true -2403982783302768698
+42 iceberg deep_frozen_ocean 1798 4713 40 true -3778305342802322075
+42 iceberg deep_frozen_ocean 1803 4735 51 true 7391062091999139654
+42 iceberg deep_frozen_ocean 1810 4757 32 true 7125201472562396645
+42 iceberg deep_frozen_ocean 1819 4779 43 true -2987339703739431226
+42 iceberg deep_frozen_ocean 1830 4801 54 true 955515147885002885
+42 iceberg deep_frozen_ocean 1843 4806 35 true 501009558588831302
+42 iceberg deep_frozen_ocean 1858 4828 46 true -4997872651330846459
+42 iceberg deep_frozen_ocean 1875 4850 57 true -1846604703092803674
+42 iceberg deep_frozen_ocean 1894 4872 38 true 5594988924924117381
+42 iceberg deep_frozen_ocean 1915 4894 49 true 3352042870169798438
+-7 system -700 900 2 -4632169291913887744 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+-7 system -662 852 3 4598364914828967936 block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+-7 system -622 797 3 4599143864593285120 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -580 742 2 -4628187222112206848 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -549 694 5 4596305630481874944 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -503 639 2 4599047142466650112 block.minecraft.white_terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.light_gray_terracotta
+-7 system -468 584 4 -4625169214628429824 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -431 529 1 4600288254871207936 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -392 481 2 -4620637954337931264 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -364 426 3 -4630103585516945408 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -321 371 2 -4626501443690430464 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -289 323 3 -4621235078809255936 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -255 268 4 -4621525463695622144 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -219 213 1 4593729790418092032 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -181 158 2 -4620999957803958272 block.minecraft.white_terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.light_gray_terracotta
+-7 system -141 110 4 -4624853763239182336 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -99 55 3 4600926219649679360 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system -68 0 2 4583229533292855296 block.minecraft.white_terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.light_gray_terracotta
+-7 system -22 -48 4 4590863998722768896 block.minecraft.white_terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.light_gray_terracotta
+-7 system 13 -103 4 -4627824254962892800 block.minecraft.white_terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.light_gray_terracotta
+-7 system 50 -158 3 4599657349945229312 block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+-7 system 89 -213 4 -4628999135750520832 block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+-7 system 117 -261 4 4590748647712358400 block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+-7 system 160 -316 2 -4626676089408716800 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system 192 -371 2 4576004067934863360 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system 226 -419 3 4589717850192609280 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system 262 -474 3 4594689948073852928 block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.white_terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta
+-7 system 300 -529 1 4587758850110652416 block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.yellow_terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta
+-7 system 340 -584 3 4592591504362438656 block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.yellow_terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta
+-7 system 382 -632 1 4599153705437102080 block.minecraft.white_terracotta block.minecraft.light_gray_terracotta block.minecraft.brown_terracotta block.minecraft.red_terracotta block.minecraft.orange_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.light_gray_terracotta
+-7 system 413 -687 3 4599021373199745024 block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+-7 system 459 -742 3 -4631758871281532928 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+-7 system 494 -790 4 4580238580881817600 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+-7 system 531 -845 3 -4630232298170613760 block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+-7 system 570 -900 2 4570528880133144576 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system 598 -955 3 -4633595698871271424 block.minecraft.terracotta block.minecraft.white_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.orange_terracotta block.minecraft.terracotta block.minecraft.white_terracotta
+-7 system 641 -1003 2 4594830154060005376 block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+-7 system 673 -1058 2 -4628406148943314944 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+-7 system 707 -1113 3 -4629381116183183360 block.minecraft.terracotta block.minecraft.terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.brown_terracotta block.minecraft.white_terracotta block.minecraft.yellow_terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.brown_terracotta block.minecraft.orange_terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.yellow_terracotta block.minecraft.orange_terracotta
+-7 system 743 -1161 3 4597907355319926784 block.minecraft.terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.terracotta block.minecraft.brown_terracotta block.minecraft.light_gray_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.red_terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta block.minecraft.terracotta
+-7 badlands -1500 1200 55 3117659754425390086 126
+-7 badlands -1488 1190 62 -4297708792385000601 133
+-7 badlands -1474 1167 69 1773425222445223047 135
+-7 badlands -1458 1157 76 7715830692323339294 140
+-7 badlands -1440 1134 83 8429372885634317127 147
+-7 badlands -1420 1124 90 8586678020850055230 154
+-7 badlands -1427 1101 57 -2360395799169739514 126
+-7 badlands -1403 1091 64 -4297708792385000601 133
+-7 badlands -1406 1068 71 1773425222445223047 135
+-7 badlands -1378 1058 78 115929702228758270 142
+-7 badlands -1377 1035 85 -1726082669137324953 149
+-7 badlands -1374 1025 92 -3799018210058673378 156
+-7 badlands -1340 1002 59 -6819420440849459706 126
+-7 badlands -1333 979 66 -2169951293929552450 130
+-7 badlands -1324 969 73 7903063613213357479 137
+-7 badlands -1313 946 80 -4057372446559032866 144
+-7 badlands -1300 936 87 -3253083956731316857 151
+-7 badlands -1285 913 94 5824165794906244606 158
+-7 badlands -1297 903 61 7553266641946351366 126
+-7 badlands -1278 880 68 -7342158208890449762 132
+-7 badlands -1257 870 75 -3857315657122945337 139
+-7 badlands -1263 847 82 -184251738192184130 146
+-7 badlands -1238 837 89 4692207453495697063 153
+-7 badlands -1240 814 56 -2189206563119891714 126
+-7 badlands -1211 804 63 6310028984233263422 138
+-7 badlands -1209 781 70 -3604444486249032834 134
+-7 badlands -1205 758 77 353426608169213927 141
+-7 badlands -1199 748 84 -1408724683050711138 148
+-7 badlands -1191 725 91 8117249843225694151 155
+-7 badlands -1181 715 58 7154982134485195262 126
+-7 badlands -1169 692 65 3278092022099788071 129
+-7 badlands -1155 682 72 1946904890467618398 136
+-7 badlands -1139 659 79 108268511714550023 143
+-7 badlands -1121 649 86 6594467622664194686 150
+-7 badlands -1101 626 93 -7158695255924225817 157
+-7 badlands -1108 616 60 -8460320141583451906 126
+-7 badlands -1084 593 67 -4297708792385000601 133
+-7 badlands -1087 583 74 6310028984233263422 138
+-7 badlands -1059 560 81 -8952198044880000473 145
+-7 badlands -1058 537 88 -5355915692232096418 152
+-7 badlands -1055 527 55 3117659754425390086 126
+-7 badlands -1021 504 62 7903063613213357479 137
+-7 badlands -1014 494 69 -4297708792385000601 133
+-7 badlands -1005 471 76 7715830692323339294 140
+-7 badlands -994 461 83 8429372885634317127 147
+-7 badlands -981 438 90 8586678020850055230 154
+-7 badlands -966 428 57 -2360395799169739514 126
+-7 badlands -978 405 64 6146738155623379678 128
+-7 badlands -959 395 71 1773425222445223047 135
+-7 badlands -938 372 78 115929702228758270 142
+-7 badlands -944 362 85 -1726082669137324953 149
+-7 badlands -919 339 92 -3799018210058673378 156
+-7 badlands -921 316 59 -6819420440849459706 126
+-7 badlands -892 306 66 -2169951293929552450 130
+-7 badlands -890 283 73 7903063613213357479 137
+-7 badlands -886 273 80 -4057372446559032866 144
+-7 badlands -880 250 87 -3253083956731316857 151
+-7 badlands -872 240 94 5824165794906244606 158
+-7 badlands -862 217 61 7553266641946351366 126
+-7 badlands -850 207 68 -3253083956731316857 151
+-7 badlands -836 184 75 -3253083956731316857 151
+-7 badlands -820 174 82 -184251738192184130 146
+-7 badlands -802 151 89 4692207453495697063 153
+-7 badlands -782 141 56 -2189206563119891714 126
+-7 badlands -789 118 63 -184251738192184130 146
+-7 badlands -765 95 70 -3604444486249032834 134
+-7 badlands -768 85 77 353426608169213927 141
+-7 badlands -740 62 84 -1408724683050711138 148
+-7 badlands -739 52 91 8117249843225694151 155
+-7 badlands -736 29 58 7154982134485195262 126
+-7 badlands -702 19 65 3278092022099788071 129
+-7 badlands -695 -4 72 1946904890467618398 136
+-7 badlands -686 -14 79 108268511714550023 143
+-7 badlands -675 -37 86 -1076151252471979810 160
+-7 badlands -662 -47 93 -7158695255924225817 157
+-7 badlands -647 -70 60 -8460320141583451906 126
+-7 badlands -659 -80 67 8960374321697935943 131
+-7 badlands -640 -103 74 6310028984233263422 138
+-7 badlands -619 -126 81 -8952198044880000473 145
+-7 badlands -625 -136 88 -5355915692232096418 152
+-7 badlands -600 -159 55 3117659754425390086 126
+-7 badlands -602 -169 62 -7401628813954246658 126
+-7 badlands -573 -192 69 -4297708792385000601 133
+-7 badlands -571 -202 76 7715830692323339294 140
+-7 badlands -567 -225 83 8429372885634317127 147
+-7 badlands -561 -235 90 8586678020850055230 154
+-7 badlands -553 -258 57 -2360395799169739514 126
+-7 badlands -543 -268 64 6146738155623379678 128
+-7 badlands -531 -291 71 1773425222445223047 135
+-7 badlands -517 -301 78 -4811698384704799385 165
+-7 badlands -501 -324 85 -1726082669137324953 149
+-7 badlands -483 -347 92 -3799018210058673378 156
+-7 badlands -463 -357 59 -6819420440849459706 126
+-7 badlands -470 -380 66 -2169951293929552450 130
+-7 badlands -446 -390 73 7903063613213357479 137
+-7 badlands -449 -413 80 -4057372446559032866 144
+-7 badlands -421 -423 87 -3253083956731316857 151
+-7 badlands -420 -446 94 5824165794906244606 158
+-7 badlands -417 -456 61 7553266641946351366 126
+-7 badlands -383 -479 68 -7342158208890449762 132
+-7 badlands -376 -489 75 -3857315657122945337 139
+-7 badlands -367 -512 82 -184251738192184130 146
+-7 badlands -356 -522 89 4692207453495697063 153
+-7 badlands -343 -545 56 -2189206563119891714 126
+-7 badlands -328 -568 63 2841047926306961415 127
+-7 badlands -340 -578 70 -3604444486249032834 134
+-7 badlands -321 -601 77 353426608169213927 141
+-7 badlands -300 -611 84 -1408724683050711138 148
+-7 badlands -306 -634 91 8117249843225694151 155
+-7 badlands -281 -644 58 7154982134485195262 126
+-7 badlands -283 -667 65 4692207453495697063 153
+-7 badlands -254 -677 72 1946904890467618398 136
+-7 badlands -252 -700 79 108268511714550023 143
+-7 badlands -248 -710 86 6594467622664194686 150
+-7 badlands -242 -733 93 -7158695255924225817 157
+-7 badlands -234 -743 60 -8460320141583451906 126
+-7 badlands -224 -766 67 8960374321697935943 131
+-7 badlands -212 -789 74 353426608169213927 141
+-7 badlands -198 -799 81 -8952198044880000473 145
+-7 badlands -182 -822 88 -5355915692232096418 152
+-7 badlands -164 -832 55 3117659754425390086 126
+-7 badlands -144 -855 62 6146738155623379678 128
+-7 badlands -151 -865 69 -4297708792385000601 133
+-7 badlands -127 -888 76 7715830692323339294 140
+-7 badlands -130 -898 83 8429372885634317127 147
+-7 badlands -102 -921 90 8586678020850055230 154
+-7 badlands -101 -931 57 -2360395799169739514 126
+-7 badlands -98 -954 64 6146738155623379678 128
+-7 badlands -64 -964 71 1773425222445223047 135
+-7 badlands -57 -987 78 115929702228758270 142
+-7 badlands -48 -1010 85 -1726082669137324953 149
+-7 badlands -37 -1020 92 -3799018210058673378 156
+-7 badlands -24 -1043 59 -6819420440849459706 126
+-7 badlands -9 -1053 66 108268511714550023 143
+-7 badlands -21 -1076 73 7903063613213357479 137
+-7 badlands -2 -1086 80 -4057372446559032866 144
+-7 badlands 19 -1109 87 -3253083956731316857 151
+-7 badlands 13 -1119 94 5824165794906244606 158
+-7 badlands 38 -1142 61 7553266641946351366 126
+-7 badlands 36 -1152 68 -7342158208890449762 132
+-7 badlands 65 -1175 75 -3857315657122945337 139
+-7 badlands 67 -1185 82 -184251738192184130 146
+-7 badlands 71 -1208 89 4692207453495697063 153
+-7 badlands 77 -1231 56 -2189206563119891714 126
+-7 badlands 85 -1241 63 2841047926306961415 127
+-7 badlands 95 -1264 70 -3604444486249032834 134
+-7 badlands 107 -1274 77 353426608169213927 141
+-7 badlands 121 -1297 84 -1408724683050711138 148
+-7 badlands 137 -1307 91 8117249843225694151 155
+-7 badlands 155 -1330 58 7154982134485195262 126
+-7 badlands 175 -1340 65 3278092022099788071 129
+-7 badlands 168 -1363 72 1946904890467618398 136
+-7 badlands 192 -1373 79 108268511714550023 143
+-7 badlands 189 -1396 86 -4811698384704799385 165
+-7 badlands 217 -1406 93 -7158695255924225817 157
+-7 badlands 218 -1429 60 -8460320141583451906 126
+-7 badlands 221 -1452 67 8960374321697935943 131
+-7 badlands 255 -1462 74 6310028984233263422 138
+-7 badlands 262 -1485 81 -4829091497094660450 164
+-7 badlands 271 -1495 88 -5355915692232096418 152
+-7 badlands 282 -1518 55 3117659754425390086 126
+-7 badlands 295 -1528 62 7903063613213357479 137
+-7 badlands 310 -1551 69 -4297708792385000601 133
+-7 badlands 298 -1561 76 7715830692323339294 140
+-7 badlands 317 -1584 83 8429372885634317127 147
+-7 badlands 338 -1594 90 8586678020850055230 154
+-7 badlands 332 -1617 57 -2360395799169739514 126
+-7 badlands 357 -1627 64 6146738155623379678 128
+-7 badlands 355 -1650 71 1773425222445223047 135
+-7 badlands 384 -1673 78 8586678020850055230 154
+-7 badlands 386 -1683 85 -1726082669137324953 149
+-7 badlands 390 -1706 92 -3799018210058673378 156
+-7 badlands 396 -1716 59 -6819420440849459706 126
+-7 badlands 404 -1739 66 -3604444486249032834 134
+-7 badlands 414 -1749 73 7903063613213357479 137
+-7 badlands 426 -1772 80 -184251738192184130 146
+-7 badlands 440 -1782 87 -3253083956731316857 151
+-7 badlands 456 -1805 94 5824165794906244606 158
+-7 badlands 474 -1815 61 7553266641946351366 126
+-7 badlands 494 -1838 68 -7342158208890449762 132
+-7 badlands 487 -1848 75 -3857315657122945337 139
+-7 badlands 511 -1871 82 -184251738192184130 146
+-7 badlands 508 -1894 89 4692207453495697063 153
+-7 badlands 536 -1904 56 -2189206563119891714 126
+-7 badlands 537 -1927 63 -3604444486249032834 134
+-7 badlands 540 -1937 70 -3604444486249032834 134
+-7 badlands 574 -1960 77 353426608169213927 141
+-7 badlands 581 -1970 84 -1408724683050711138 148
+-7 badlands 590 -1993 91 8117249843225694151 155
+-7 badlands 601 -2003 58 7154982134485195262 126
+-7 badlands 614 -2026 65 6310028984233263422 138
+-7 badlands 629 -2036 72 1946904890467618398 136
+-7 badlands 617 -2059 79 108268511714550023 143
+-7 badlands 636 -2069 86 6594467622664194686 150
+-7 badlands 657 -2092 93 -7158695255924225817 157
+-7 badlands 651 -2115 60 -8460320141583451906 126
+-7 badlands 676 -2125 67 8960374321697935943 131
+-7 badlands 674 -2148 74 6310028984233263422 138
+-7 badlands 703 -2158 81 -8952198044880000473 145
+-7 badlands 705 -2181 88 4195096856250678311 177
+-7 badlands 709 -2191 55 3117659754425390086 126
+-7 badlands 715 -2214 62 -7401628813954246658 126
+-7 badlands 723 -2224 69 -4297708792385000601 133
+-7 badlands 733 -2247 76 7715830692323339294 140
+-7 badlands 745 -2257 83 -1726082669137324953 149
+-7 badlands 759 -2280 90 8586678020850055230 154
+-7 badlands 775 -2290 57 -2360395799169739514 126
+-7 badlands 793 -2313 64 6146738155623379678 128
+-7 badlands 813 -2336 71 -7158695255924225817 157
+-7 badlands 806 -2346 78 -184251738192184130 146
+-7 badlands 830 -2369 85 -1726082669137324953 149
+-7 badlands 827 -2379 92 -3799018210058673378 156
+-7 badlands 855 -2402 59 -6819420440849459706 126
+-7 badlands 856 -2412 66 -2169951293929552450 130
+-7 badlands 859 -2435 73 7903063613213357479 137
+-7 badlands 893 -2445 80 -4057372446559032866 144
+-7 badlands 900 -2468 87 -3253083956731316857 151
+-7 badlands 909 -2478 94 5824165794906244606 158
+-7 badlands 920 -2501 61 7553266641946351366 126
+-7 badlands 933 -2511 68 -7342158208890449762 132
+-7 badlands 948 -2534 75 353426608169213927 141
+-7 badlands 936 -2557 82 -184251738192184130 146
+-7 badlands 955 -2567 89 4692207453495697063 153
+-7 badlands 976 -2590 56 -2189206563119891714 126
+-7 badlands 970 -2600 63 3278092022099788071 129
+-7 badlands 995 -2623 70 -3604444486249032834 134
+-7 badlands 993 -2633 77 353426608169213927 141
+-7 badlands 1022 -2656 84 -3799018210058673378 156
+-7 badlands 1024 -2666 91 8117249843225694151 155
+-7 badlands 1028 -2689 58 7154982134485195262 126
+-7 badlands 1034 -2699 65 3278092022099788071 129
+-7 badlands 1042 -2722 72 1946904890467618398 136
+-7 badlands 1052 -2732 79 108268511714550023 143
+-7 badlands 1064 -2755 86 6594467622664194686 150
+-7 badlands 1078 -2778 93 -7158695255924225817 157
+-7 badlands 1094 -2788 60 -8460320141583451906 126
+-7 badlands 1112 -2811 67 8960374321697935943 131
+-7 badlands 1132 -2821 74 6310028984233263422 138
+-7 badlands 1125 -2844 81 -8952198044880000473 145
+-7 badlands 1149 -2854 88 -5355915692232096418 152
+-7 badlands 1146 -2877 55 3117659754425390086 126
+-7 badlands 1174 -2887 62 6146738155623379678 128
+-7 badlands 1175 -2910 69 1946904890467618398 136
+-7 badlands 1178 -2920 76 7715830692323339294 140
+-7 badlands 1212 -2943 83 8429372885634317127 147
+-7 badlands 1219 -2953 90 8586678020850055230 154
+-7 badlands 1228 -2976 57 -2360395799169739514 126
+-7 badlands 1239 -2999 64 7903063613213357479 137
+-7 badlands 1252 -3009 71 1773425222445223047 135
+-7 badlands 1267 -3032 78 115929702228758270 142
+-7 badlands 1255 -3042 85 -1076151252471979810 160
+-7 badlands 1274 -3065 92 -3799018210058673378 156
+-7 badlands 1295 -3075 59 -6819420440849459706 126
+-7 badlands 1289 -3098 66 -2169951293929552450 130
+-7 badlands 1314 -3108 73 7903063613213357479 137
+-7 badlands 1312 -3131 80 -4057372446559032866 144
+-7 badlands 1341 -3141 87 -3253083956731316857 151
+-7 badlands 1343 -3164 94 5824165794906244606 158
+-7 badlands 1347 -3174 61 7553266641946351366 126
+-7 badlands 1353 -3197 68 -7342158208890449762 132
+-7 badlands 1361 -3220 75 -4057372446559032866 144
+-7 badlands 1371 -3230 82 -184251738192184130 146
+-7 badlands 1383 -3253 89 -1076151252471979810 160
+-7 badlands 1397 -3263 56 -2189206563119891714 126
+-7 badlands 1413 -3286 63 6146738155623379678 128
+-7 badlands 1431 -3296 70 -3604444486249032834 134
+-7 badlands 1451 -3319 77 353426608169213927 141
+-7 badlands 1444 -3329 84 -1408724683050711138 148
+-7 badlands 1468 -3352 91 8117249843225694151 155
+-7 badlands 1465 -3362 58 7154982134485195262 126
+-7 badlands 1493 -3385 65 3278092022099788071 129
+-7 badlands 1494 -3395 72 1946904890467618398 136
+-7 badlands 1497 -3418 79 108268511714550023 143
+-7 badlands 1531 -3441 86 6594467622664194686 150
+-7 badlands 1538 -3451 93 -7158695255924225817 157
+-7 badlands 1547 -3474 60 -8460320141583451906 126
+-7 badlands 1558 -3484 67 8960374321697935943 131
+-7 badlands 1571 -3507 74 -184251738192184130 146
+-7 badlands 1586 -3517 81 -8952198044880000473 145
+-7 badlands 1574 -3540 88 -5355915692232096418 152
+-7 badlands 1593 -3550 55 3117659754425390086 126
+-7 badlands 1614 -3573 62 3278092022099788071 129
+-7 badlands 1608 -3583 69 -3857315657122945337 139
+-7 badlands 1633 -3606 76 7715830692323339294 140
+-7 badlands 1631 -3616 83 8429372885634317127 147
+-7 badlands 1660 -3639 90 8586678020850055230 154
+-7 badlands 1662 -3662 57 -2360395799169739514 126
+-7 badlands 1666 -3672 64 -4057372446559032866 144
+-7 badlands 1672 -3695 71 -3025968535236460162 166
+-7 badlands 1680 -3705 78 108268511714550023 143
+-7 badlands 1690 -3728 85 -1726082669137324953 149
+-7 badlands 1702 -3738 92 -3799018210058673378 156
+-7 badlands 1716 -3761 59 -6819420440849459706 126
+-7 badlands 1732 -3771 66 -2169951293929552450 130
+-7 badlands 1750 -3794 73 7903063613213357479 137
+-7 badlands 1770 -3804 80 -4057372446559032866 144
+-7 badlands 1763 -3827 87 -3253083956731316857 151
+-7 badlands 1787 -3837 94 5824165794906244606 158
+-7 badlands 1784 -3860 61 7553266641946351366 126
+-7 badlands 1812 -3883 68 7903063613213357479 137
+-7 iceberg frozen_ocean -2000 -800 30 false 6114404623393489413
+-7 iceberg frozen_ocean -1986 -778 41 true -9050283031438944602
+-7 iceberg frozen_ocean -1970 -756 52 false -5188595624246082715
+-7 iceberg frozen_ocean -1952 -734 33 false 4392680724592502310
+-7 iceberg frozen_ocean -1932 -712 44 false -4264317927286063835
+-7 iceberg frozen_ocean -1910 -690 55 true -1161847758893412474
+-7 iceberg frozen_ocean -1917 -685 36 true -7127071833938305627
+-7 iceberg frozen_ocean -1891 -663 47 false -4329173828821270778
+-7 iceberg frozen_ocean -1894 -641 58 true -657182461385936827
+-7 iceberg frozen_ocean -1864 -619 39 true -6367693658452988282
+-7 iceberg frozen_ocean -1863 -597 50 true 7841303493620396229
+-7 iceberg frozen_ocean -1829 -575 31 true -400375708918637050
+-7 iceberg frozen_ocean -1824 -570 42 true -294502921212923579
+-7 iceberg frozen_ocean -1817 -548 53 true -4781135439002919833
+-7 iceberg frozen_ocean -1808 -526 34 true -2836140231294094907
+-7 iceberg frozen_ocean -1797 -504 45 false -7280792075418140954
+-7 iceberg frozen_ocean -1784 -482 56 false -1825206048586572699
+-7 iceberg frozen_ocean -1769 -477 37 false 7503267535423360614
+-7 iceberg frozen_ocean -1752 -455 48 true 3552140974226897605
+-7 iceberg frozen_ocean -1733 -433 59 true -143742517991611260
+-7 iceberg frozen_ocean -1712 -411 40 true -3778305342802322075
+-7 iceberg frozen_ocean -1720 -389 51 true -3201766543372593559
+-7 iceberg frozen_ocean -1695 -367 32 true 7125201472562396645
+-7 iceberg frozen_ocean -1699 -362 43 true -2987339703739431226
+-7 iceberg frozen_ocean -1670 -340 54 true 955515147885002885
+-7 iceberg frozen_ocean -1670 -318 35 false 501009558588831302
+-7 iceberg frozen_ocean -1637 -296 46 true 8951154085624616419
+-7 iceberg frozen_ocean -1633 -274 57 true -3801826602808053465
+-7 iceberg frozen_ocean -1627 -252 38 false -5344917916126407771
+-7 iceberg frozen_ocean -1619 -247 49 false -8285736995030266940
+-7 iceberg frozen_ocean -1609 -225 30 false 6114404623393489413
+-7 iceberg frozen_ocean -1597 -203 41 true -9050283031438944602
+-7 iceberg frozen_ocean -1583 -181 52 false -1549305730815845211
+-7 iceberg frozen_ocean -1567 -159 33 false 4392680724592502310
+-7 iceberg frozen_ocean -1549 -154 44 true -4264317927286063835
+-7 iceberg frozen_ocean -1529 -132 55 true -1161847758893412474
+-7 iceberg frozen_ocean -1507 -110 36 true -7127071833938305627
+-7 iceberg frozen_ocean -1514 -88 47 true -4329173828821270778
+-7 iceberg frozen_ocean -1488 -66 58 true 219787124696744805
+-7 iceberg frozen_ocean -1491 -44 39 false -6367693658452988282
+-7 iceberg frozen_ocean -1461 -39 50 true 7841303493620396229
+-7 iceberg frozen_ocean -1460 -17 31 false -400375708918637050
+-7 iceberg frozen_ocean -1426 5 42 true -294502921212923579
+-7 iceberg frozen_ocean -1421 27 53 true -7193211036822327450
+-7 iceberg frozen_ocean -1414 49 34 false -1373482146404875352
+-7 iceberg frozen_ocean -1405 71 45 true -7280792075418140954
+-7 iceberg frozen_ocean -1394 76 56 true 514848557445142279
+-7 iceberg frozen_ocean -1381 98 37 true -4286157430561604858
+-7 iceberg frozen_ocean -1366 120 48 true -6687827940831871771
+-7 iceberg frozen_ocean -1349 142 59 true -2403982783302768698
+-7 iceberg frozen_ocean -1330 164 40 true -3778305342802322075
+-7 iceberg frozen_ocean -1309 169 51 true 7391062091999139654
+-7 iceberg frozen_ocean -1317 191 32 true 7125201472562396645
+-7 iceberg frozen_ocean -1292 213 43 true -2987339703739431226
+-7 iceberg frozen_ocean -1296 235 54 false 955515147885002885
+-7 iceberg frozen_ocean -1267 257 35 true 501009558588831302
+-7 iceberg frozen_ocean -1267 279 46 true -4997872651330846459
+-7 iceberg frozen_ocean -1234 284 57 false -1846604703092803674
+-7 iceberg frozen_ocean -1230 306 38 true 5594988924924117381
+-7 iceberg frozen_ocean -1224 328 49 true 3352042870169798438
+-7 iceberg frozen_ocean -1216 350 30 false 6114404623393489413
+-7 iceberg frozen_ocean -1206 372 41 false 7461624584155217545
+-7 iceberg frozen_ocean -1194 394 52 true -3341591085032161341
+-7 iceberg frozen_ocean -1180 399 33 true 4392680724592502310
+-7 iceberg frozen_ocean -1164 421 44 true -4264317927286063835
+-7 iceberg frozen_ocean -1146 443 55 true -1161847758893412474
+-7 iceberg frozen_ocean -1126 465 36 false -7127071833938305627
+-7 iceberg frozen_ocean -1104 487 47 false -4329173828821270778
+-7 iceberg frozen_ocean -1111 492 58 true -657182461385936827
+-7 iceberg frozen_ocean -1085 514 39 true -6367693658452988282
+-7 iceberg frozen_ocean -1088 536 50 false 7841303493620396229
+-7 iceberg frozen_ocean -1058 558 31 true -400375708918637050
+-7 iceberg frozen_ocean -1057 580 42 true -294502921212923579
+-7 iceberg frozen_ocean -1023 602 53 true -7193211036822327450
+-7 iceberg frozen_ocean -1018 607 34 false -2836140231294094907
+-7 iceberg frozen_ocean -1011 629 45 true -7280792075418140954
+-7 iceberg frozen_ocean -1002 651 56 false -1825206048586572699
+-7 iceberg frozen_ocean -991 673 37 false 7503267535423360614
+-7 iceberg frozen_ocean -978 695 48 true -6687827940831871771
+-7 iceberg frozen_ocean -963 717 59 true -2403982783302768698
+-7 iceberg frozen_ocean -946 722 40 true -3778305342802322075
+-7 iceberg frozen_ocean -927 744 51 false 7391062091999139654
+-7 iceberg frozen_ocean -906 766 32 false 7125201472562396645
+-7 iceberg frozen_ocean -914 788 43 true -5000786991674807516
+-7 iceberg frozen_ocean -889 810 54 true -3417401250836591923
+-7 iceberg frozen_ocean -893 815 35 true -756758318697135955
+-7 iceberg frozen_ocean -864 837 46 true -4997872651330846459
+-7 iceberg frozen_ocean -864 859 57 false -1846604703092803674
+-7 iceberg frozen_ocean -831 881 38 false 5594988924924117381
+-7 iceberg frozen_ocean -827 903 49 false 3352042870169798438
+-7 iceberg frozen_ocean -821 925 30 false 6114404623393489413
+-7 iceberg frozen_ocean -813 930 41 false -9050283031438944602
+-7 iceberg frozen_ocean -803 952 52 false -1549305730815845211
+-7 iceberg frozen_ocean -791 974 33 true 4392680724592502310
+-7 iceberg frozen_ocean -777 996 44 true -4264317927286063835
+-7 iceberg frozen_ocean -761 1018 55 false -1161847758893412474
+-7 iceberg frozen_ocean -743 1040 36 true -7127071833938305627
+-7 iceberg frozen_ocean -723 1045 47 false 2665536001890339973
+-7 iceberg frozen_ocean -701 1067 58 false -657182461385936827
+-7 iceberg frozen_ocean -708 1089 39 false -6367693658452988282
+-7 iceberg frozen_ocean -682 1111 50 false 7841303493620396229
+-7 iceberg frozen_ocean -685 1133 31 false -4309759858047505688
+-7 iceberg frozen_ocean -655 1138 42 true -294502921212923579
+-7 iceberg frozen_ocean -654 1160 53 true -7193211036822327450
+-7 iceberg frozen_ocean -620 1182 34 true -2836140231294094907
+-7 iceberg frozen_ocean -615 1204 45 true -7280792075418140954
+-7 iceberg frozen_ocean -608 1226 56 false -1825206048586572699
+-7 iceberg frozen_ocean -599 1248 37 false 7503267535423360614
+-7 iceberg frozen_ocean -588 1253 48 false -6687827940831871771
+-7 iceberg frozen_ocean -575 1275 59 false -2403982783302768698
+-7 iceberg frozen_ocean -560 1297 40 false -3778305342802322075
+-7 iceberg frozen_ocean -543 1319 51 false 7391062091999139654
+-7 iceberg frozen_ocean -524 1341 32 false 7125201472562396645
+-7 iceberg frozen_ocean -503 1363 43 true 7986493497068165059
+-7 iceberg frozen_ocean -511 1368 54 true 955515147885002885
+-7 iceberg frozen_ocean -486 1390 35 true -6787175342523025888
+-7 iceberg frozen_ocean -490 1412 46 true -4997872651330846459
+-7 iceberg frozen_ocean -461 1434 57 true -1846604703092803674
+-7 iceberg frozen_ocean -461 1456 38 true 5594988924924117381
+-7 iceberg frozen_ocean -428 1461 49 false 3352042870169798438
+-7 iceberg frozen_ocean -424 1483 30 false 6114404623393489413
+-7 iceberg frozen_ocean -418 1505 41 true -9050283031438944602
+-7 iceberg frozen_ocean -410 1527 52 false -1549305730815845211
+-7 iceberg frozen_ocean -400 1549 33 true 4392680724592502310
+-7 iceberg frozen_ocean -388 1571 44 true -4264317927286063835
+-7 iceberg frozen_ocean -374 1576 55 true 3581104561198268711
+-7 iceberg frozen_ocean -358 1598 36 false 6266918727162491274
+-7 iceberg frozen_ocean -340 1620 47 true -9040373684232122713
+-7 iceberg frozen_ocean -320 1642 58 true -657182461385936827
+-7 iceberg frozen_ocean -298 1664 39 false -6367693658452988282
+-7 iceberg frozen_ocean -305 1686 50 false 7384094166067001706
+-7 iceberg frozen_ocean -279 1691 31 true -400375708918637050
+-7 iceberg frozen_ocean -282 1713 42 true -294502921212923579
+-7 iceberg frozen_ocean -252 1735 53 false -7193211036822327450
+-7 iceberg frozen_ocean -251 1757 34 false -2836140231294094907
+-7 iceberg frozen_ocean -217 1779 45 true -7280792075418140954
+-7 iceberg frozen_ocean -212 1784 56 true -1825206048586572699
+-7 iceberg frozen_ocean -205 1806 37 false 7503267535423360614
+-7 iceberg frozen_ocean -196 1828 48 false -6687827940831871771
+-7 iceberg frozen_ocean -185 1850 59 false -2403982783302768698
+-7 iceberg frozen_ocean -172 1872 40 false -3778305342802322075
+-7 iceberg frozen_ocean -157 1894 51 true 7391062091999139654
+-7 iceberg frozen_ocean -140 1899 32 true 7125201472562396645
+-7 iceberg frozen_ocean -121 1921 43 true -2987339703739431226
+-7 iceberg frozen_ocean -100 1943 54 true 955515147885002885
+-7 iceberg frozen_ocean -108 1965 35 false 501009558588831302
+-7 iceberg frozen_ocean -83 1987 46 false -4997872651330846459
+-7 iceberg frozen_ocean -87 2009 57 false -1846604703092803674
+-7 iceberg frozen_ocean -58 2014 38 true 5594988924924117381
+-7 iceberg frozen_ocean -58 2036 49 true 3352042870169798438
+-7 iceberg frozen_ocean -25 2058 30 true 6114404623393489413
+-7 iceberg frozen_ocean -21 2080 41 true -9050283031438944602
+-7 iceberg frozen_ocean -15 2102 52 false -1549305730815845211
+-7 iceberg frozen_ocean -7 2107 33 false 4392680724592502310
+-7 iceberg frozen_ocean 3 2129 44 true -3367447002137466138
+-7 iceberg frozen_ocean 15 2151 55 true -1161847758893412474
+-7 iceberg frozen_ocean 29 2173 36 true -7127071833938305627
+-7 iceberg frozen_ocean 45 2195 47 false -4329173828821270778
+-7 iceberg frozen_ocean 63 2217 58 true -657182461385936827
+-7 iceberg frozen_ocean 83 2222 39 true 3253689429586669986
+-7 iceberg frozen_ocean 105 2244 50 true 6301932798608054755
+-7 iceberg frozen_ocean 98 2266 31 false -400375708918637050
+-7 iceberg frozen_ocean 124 2288 42 false -294502921212923579
+-7 iceberg frozen_ocean 121 2310 53 false -7193211036822327450
+-7 iceberg frozen_ocean 151 2332 34 true -2836140231294094907
+-7 iceberg frozen_ocean 152 2337 45 true -7280792075418140954
+-7 iceberg frozen_ocean 186 2359 56 false -1825206048586572699
+-7 iceberg frozen_ocean 191 2381 37 true 7503267535423360614
+-7 iceberg frozen_ocean 198 2403 48 false -8245405580877649302
+-7 iceberg frozen_ocean 207 2425 59 false -2403982783302768698
+-7 iceberg frozen_ocean 218 2430 40 true -3778305342802322075
+-7 iceberg frozen_ocean 231 2452 51 true 7391062091999139654
+-7 iceberg frozen_ocean 246 2474 32 false 7125201472562396645
+-7 iceberg frozen_ocean 263 2496 43 true -2987339703739431226
+-7 iceberg frozen_ocean 282 2518 54 false 3356059784943735205
+-7 iceberg frozen_ocean 303 2540 35 false 501009558588831302
+-7 iceberg frozen_ocean 295 2545 46 true -4997872651330846459
+-7 iceberg frozen_ocean 320 2567 57 true -1846604703092803674
+-7 iceberg frozen_ocean 316 2589 38 true 5594988924924117381
+-7 iceberg frozen_ocean 345 2611 49 true 3352042870169798438
+-7 iceberg frozen_ocean 345 2633 30 true 6114404623393489413
+-7 iceberg frozen_ocean 378 2655 41 true -9050283031438944602
+-7 iceberg frozen_ocean 382 2660 52 true -1549305730815845211
+-7 iceberg frozen_ocean 388 2682 33 false 4392680724592502310
+-7 iceberg frozen_ocean 396 2704 44 false -4264317927286063835
+-7 iceberg frozen_ocean 406 2726 55 true -1161847758893412474
+-7 iceberg frozen_ocean 418 2748 36 true -8716211803909039869
+-7 iceberg frozen_ocean 432 2753 47 false 115961219715307691
+-7 iceberg frozen_ocean 448 2775 58 false -8701357383057416443
+-7 iceberg frozen_ocean 466 2797 39 true -6367693658452988282
+-7 iceberg frozen_ocean 486 2819 50 false 7841303493620396229
+-7 iceberg frozen_ocean 508 2841 31 true -5771055200124964186
+-7 iceberg frozen_ocean 501 2863 42 false -294502921212923579
+-7 iceberg frozen_ocean 527 2868 53 false 2871496310307790761
+-7 iceberg frozen_ocean 524 2890 34 false -2836140231294094907
+-7 iceberg frozen_ocean 554 2912 45 true 2380270575790306564
+-7 iceberg frozen_ocean 555 2934 56 true -1825206048586572699
+-7 iceberg frozen_ocean 589 2956 37 true 7503267535423360614
+-7 iceberg frozen_ocean 594 2978 48 false -6687827940831871771
+-7 iceberg frozen_ocean 601 2983 59 false -4532258553508525722
+-7 iceberg frozen_ocean 610 3005 40 true -3778305342802322075
+-7 iceberg frozen_ocean 621 3027 51 false 7391062091999139654
+-7 iceberg frozen_ocean 634 3049 32 true 3645998383536743043
+-7 iceberg frozen_ocean 649 3071 43 false -2987339703739431226
+-7 iceberg frozen_ocean 666 3076 54 false 955515147885002885
+-7 iceberg frozen_ocean 685 3098 35 true 501009558588831302
+-7 iceberg frozen_ocean 706 3120 46 true -4997872651330846459
+-7 iceberg frozen_ocean 698 3142 57 true -1846604703092803674
+-7 iceberg frozen_ocean 723 3164 38 false 5594988924924117381
+-7 iceberg frozen_ocean 719 3186 49 false 3352042870169798438
+-7 iceberg frozen_ocean 748 3191 30 true 6114404623393489413
+-7 iceberg frozen_ocean 748 3213 41 true -9050283031438944602
+-7 iceberg frozen_ocean 781 3235 52 false -3312289544078383736
+-7 iceberg frozen_ocean 785 3257 33 false 2878346150477546443
+-7 iceberg frozen_ocean 791 3279 44 false -4264317927286063835
+-7 iceberg frozen_ocean 799 3301 55 false -1161847758893412474
+-7 iceberg frozen_ocean 809 3306 36 false -7127071833938305627
+-7 iceberg frozen_ocean 821 3328 47 false -4329173828821270778
+-7 iceberg frozen_ocean 835 3350 58 false -657182461385936827
+-7 iceberg frozen_ocean 851 3372 39 true -6367693658452988282
+-7 iceberg frozen_ocean 869 3394 50 true 7841303493620396229
+-7 iceberg frozen_ocean 889 3399 31 true -400375708918637050
+-7 iceberg frozen_ocean 911 3421 42 true -294502921212923579
+-7 iceberg frozen_ocean 904 3443 53 true 3135367901857177673
+-7 iceberg frozen_ocean 930 3465 34 false -1485708637169362170
+-7 iceberg frozen_ocean 927 3487 45 true -5063573270817202845
+-7 iceberg frozen_ocean 957 3509 56 false -1825206048586572699
+-7 iceberg frozen_ocean 958 3514 37 false 7503267535423360614
+-7 iceberg frozen_ocean 992 3536 48 false -6687827940831871771
+-7 iceberg frozen_ocean 997 3558 59 false -2403982783302768698
+-7 iceberg frozen_ocean 1004 3580 40 true -3778305342802322075
+-7 iceberg frozen_ocean 1013 3602 51 true 7391062091999139654
+-7 iceberg frozen_ocean 1024 3624 32 true 7125201472562396645
+-7 iceberg frozen_ocean 1037 3629 43 true -2987339703739431226
+-7 iceberg frozen_ocean 1052 3651 54 false 8859675621879421256
+-7 iceberg frozen_ocean 1069 3673 35 true 501009558588831302
+-7 iceberg frozen_ocean 1088 3695 46 true -4997872651330846459
+-7 iceberg frozen_ocean 1109 3717 57 true -1846604703092803674
+-7 iceberg frozen_ocean 1101 3722 38 true 5594988924924117381
+-7 iceberg frozen_ocean 1126 3744 49 true -7197988456189472825
+-7 iceberg frozen_ocean 1122 3766 30 false 6114404623393489413
+-7 iceberg frozen_ocean 1151 3788 41 true -9050283031438944602
+-7 iceberg frozen_ocean 1151 3810 52 true -1549305730815845211
+-7 iceberg frozen_ocean 1184 3832 33 true 4392680724592502310
+-7 iceberg frozen_ocean 1188 3837 44 true -4264317927286063835
+-7 iceberg frozen_ocean 1194 3859 55 true -1161847758893412474
+-7 iceberg frozen_ocean 1202 3881 36 true -7127071833938305627
+-7 iceberg frozen_ocean 1212 3903 47 true -4329173828821270778
+-7 iceberg frozen_ocean 1224 3925 58 true -657182461385936827
+-7 iceberg frozen_ocean 1238 3947 39 true -6367693658452988282
+-7 iceberg frozen_ocean 1254 3952 50 true 7841303493620396229
+-7 iceberg frozen_ocean 1272 3974 31 true -400375708918637050
+-7 iceberg frozen_ocean 1292 3996 42 true -294502921212923579
+-7 iceberg frozen_ocean 1314 4018 53 true -7193211036822327450
+-7 iceberg frozen_ocean 1307 4040 34 true 8882110977562953919
+-7 iceberg frozen_ocean 1333 4045 45 false -7280792075418140954
+-7 iceberg frozen_ocean 1330 4067 56 false -6514819548128345435
+-7 iceberg frozen_ocean 1360 4089 37 true 3005550198669271876
+-7 iceberg frozen_ocean 1361 4111 48 false -6687827940831871771
+-7 iceberg frozen_ocean 1395 4133 59 true -2403982783302768698
+-7 iceberg frozen_ocean 1400 4155 40 false 2696684707331626497
+-7 iceberg frozen_ocean 1407 4160 51 false 952787303330134987
+-7 iceberg frozen_ocean 1416 4182 32 true 7125201472562396645
+-7 iceberg frozen_ocean 1427 4204 43 true -2987339703739431226
+-7 iceberg frozen_ocean 1440 4226 54 false 955515147885002885
+-7 iceberg frozen_ocean 1455 4248 35 true 501009558588831302
+-7 iceberg frozen_ocean 1472 4270 46 false -4997872651330846459
+-7 iceberg frozen_ocean 1491 4275 57 false -1846604703092803674
+-7 iceberg frozen_ocean 1512 4297 38 false 5594988924924117381
+-7 iceberg frozen_ocean 1504 4319 49 true 3352042870169798438
+-7 iceberg frozen_ocean 1529 4341 30 true -6709489208436360858
+-7 iceberg frozen_ocean 1525 4363 41 true -9050283031438944602
+-7 iceberg frozen_ocean 1554 4368 52 false -1549305730815845211
+-7 iceberg frozen_ocean 1554 4390 33 false 4392680724592502310
+-7 iceberg frozen_ocean 1587 4412 44 true -4264317927286063835
+-7 iceberg frozen_ocean 1591 4434 55 true -1161847758893412474
+-7 iceberg frozen_ocean 1597 4456 36 true -7127071833938305627
+-7 iceberg frozen_ocean 1605 4478 47 true -4329173828821270778
+-7 iceberg frozen_ocean 1615 4483 58 true -657182461385936827
+-7 iceberg frozen_ocean 1627 4505 39 true -6367693658452988282
+-7 iceberg frozen_ocean 1641 4527 50 true 7841303493620396229
+-7 iceberg frozen_ocean 1657 4549 31 false 7153676560329077990
+-7 iceberg frozen_ocean 1675 4571 42 true -294502921212923579
+-7 iceberg frozen_ocean 1695 4593 53 true -7193211036822327450
+-7 iceberg frozen_ocean 1717 4598 34 false -2836140231294094907
+-7 iceberg frozen_ocean 1710 4620 45 true -7280792075418140954
+-7 iceberg frozen_ocean 1736 4642 56 false -1825206048586572699
+-7 iceberg frozen_ocean 1733 4664 37 false 7503267535423360614
+-7 iceberg frozen_ocean 1763 4686 48 true -6687827940831871771
+-7 iceberg frozen_ocean 1764 4691 59 true -2403982783302768698
+-7 iceberg frozen_ocean 1798 4713 40 false 3371662162293788779
+-7 iceberg frozen_ocean 1803 4735 51 false 7391062091999139654
+-7 iceberg frozen_ocean 1810 4757 32 true 7125201472562396645
+-7 iceberg frozen_ocean 1819 4779 43 false -2987339703739431226
+-7 iceberg frozen_ocean 1830 4801 54 false 955515147885002885
+-7 iceberg frozen_ocean 1843 4806 35 true 501009558588831302
+-7 iceberg frozen_ocean 1858 4828 46 true -4997872651330846459
+-7 iceberg frozen_ocean 1875 4850 57 false -308225958974389723
+-7 iceberg frozen_ocean 1894 4872 38 false 5594988924924117381
+-7 iceberg frozen_ocean 1915 4894 49 false 3352042870169798438
+-7 iceberg deep_frozen_ocean -2000 -800 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean -1986 -778 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean -1970 -756 52 true 3629371203480801859
+-7 iceberg deep_frozen_ocean -1952 -734 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean -1932 -712 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean -1910 -690 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean -1917 -685 36 true -7127071833938305627
+-7 iceberg deep_frozen_ocean -1891 -663 47 true -4329173828821270778
+-7 iceberg deep_frozen_ocean -1894 -641 58 true -657182461385936827
+-7 iceberg deep_frozen_ocean -1864 -619 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean -1863 -597 50 true 7841303493620396229
+-7 iceberg deep_frozen_ocean -1829 -575 31 true -400375708918637050
+-7 iceberg deep_frozen_ocean -1824 -570 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean -1817 -548 53 true -4781135439002919833
+-7 iceberg deep_frozen_ocean -1808 -526 34 true -2836140231294094907
+-7 iceberg deep_frozen_ocean -1797 -504 45 true -7280792075418140954
+-7 iceberg deep_frozen_ocean -1784 -482 56 true -1825206048586572699
+-7 iceberg deep_frozen_ocean -1769 -477 37 true 7503267535423360614
+-7 iceberg deep_frozen_ocean -1752 -455 48 true 3552140974226897605
+-7 iceberg deep_frozen_ocean -1733 -433 59 true -143742517991611260
+-7 iceberg deep_frozen_ocean -1712 -411 40 true -3778305342802322075
+-7 iceberg deep_frozen_ocean -1720 -389 51 true -3201766543372593559
+-7 iceberg deep_frozen_ocean -1695 -367 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean -1699 -362 43 true -2987339703739431226
+-7 iceberg deep_frozen_ocean -1670 -340 54 true 955515147885002885
+-7 iceberg deep_frozen_ocean -1670 -318 35 true 501009558588831302
+-7 iceberg deep_frozen_ocean -1637 -296 46 true 8951154085624616419
+-7 iceberg deep_frozen_ocean -1633 -274 57 true -3801826602808053465
+-7 iceberg deep_frozen_ocean -1627 -252 38 true 1756950300335133443
+-7 iceberg deep_frozen_ocean -1619 -247 49 true 7489784274837430370
+-7 iceberg deep_frozen_ocean -1609 -225 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean -1597 -203 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean -1583 -181 52 true -1549305730815845211
+-7 iceberg deep_frozen_ocean -1567 -159 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean -1549 -154 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean -1529 -132 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean -1507 -110 36 true -7127071833938305627
+-7 iceberg deep_frozen_ocean -1514 -88 47 true -4329173828821270778
+-7 iceberg deep_frozen_ocean -1488 -66 58 true 219787124696744805
+-7 iceberg deep_frozen_ocean -1491 -44 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean -1461 -39 50 true 7841303493620396229
+-7 iceberg deep_frozen_ocean -1460 -17 31 true -400375708918637050
+-7 iceberg deep_frozen_ocean -1426 5 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean -1421 27 53 true -7193211036822327450
+-7 iceberg deep_frozen_ocean -1414 49 34 true 6492693835455160456
+-7 iceberg deep_frozen_ocean -1405 71 45 true -7280792075418140954
+-7 iceberg deep_frozen_ocean -1394 76 56 true 514848557445142279
+-7 iceberg deep_frozen_ocean -1381 98 37 true -4286157430561604858
+-7 iceberg deep_frozen_ocean -1366 120 48 true -6687827940831871771
+-7 iceberg deep_frozen_ocean -1349 142 59 true -2403982783302768698
+-7 iceberg deep_frozen_ocean -1330 164 40 true -3778305342802322075
+-7 iceberg deep_frozen_ocean -1309 169 51 true 7391062091999139654
+-7 iceberg deep_frozen_ocean -1317 191 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean -1292 213 43 true -2987339703739431226
+-7 iceberg deep_frozen_ocean -1296 235 54 true 955515147885002885
+-7 iceberg deep_frozen_ocean -1267 257 35 true 501009558588831302
+-7 iceberg deep_frozen_ocean -1267 279 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean -1234 284 57 true -1846604703092803674
+-7 iceberg deep_frozen_ocean -1230 306 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean -1224 328 49 true 3352042870169798438
+-7 iceberg deep_frozen_ocean -1216 350 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean -1206 372 41 true 8579121227046071913
+-7 iceberg deep_frozen_ocean -1194 394 52 true -3341591085032161341
+-7 iceberg deep_frozen_ocean -1180 399 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean -1164 421 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean -1146 443 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean -1126 465 36 true -7127071833938305627
+-7 iceberg deep_frozen_ocean -1104 487 47 true -4329173828821270778
+-7 iceberg deep_frozen_ocean -1111 492 58 true -657182461385936827
+-7 iceberg deep_frozen_ocean -1085 514 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean -1088 536 50 true 7841303493620396229
+-7 iceberg deep_frozen_ocean -1058 558 31 true -400375708918637050
+-7 iceberg deep_frozen_ocean -1057 580 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean -1023 602 53 true -7193211036822327450
+-7 iceberg deep_frozen_ocean -1018 607 34 true -2836140231294094907
+-7 iceberg deep_frozen_ocean -1011 629 45 true -7280792075418140954
+-7 iceberg deep_frozen_ocean -1002 651 56 true -1825206048586572699
+-7 iceberg deep_frozen_ocean -991 673 37 true 7503267535423360614
+-7 iceberg deep_frozen_ocean -978 695 48 true -6687827940831871771
+-7 iceberg deep_frozen_ocean -963 717 59 true -2403982783302768698
+-7 iceberg deep_frozen_ocean -946 722 40 true -3778305342802322075
+-7 iceberg deep_frozen_ocean -927 744 51 true 7391062091999139654
+-7 iceberg deep_frozen_ocean -906 766 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean -914 788 43 true -5000786991674807516
+-7 iceberg deep_frozen_ocean -889 810 54 true -3417401250836591923
+-7 iceberg deep_frozen_ocean -893 815 35 true -756758318697135955
+-7 iceberg deep_frozen_ocean -864 837 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean -864 859 57 true -1846604703092803674
+-7 iceberg deep_frozen_ocean -831 881 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean -827 903 49 true 3352042870169798438
+-7 iceberg deep_frozen_ocean -821 925 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean -813 930 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean -803 952 52 true -1549305730815845211
+-7 iceberg deep_frozen_ocean -791 974 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean -777 996 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean -761 1018 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean -743 1040 36 true -7127071833938305627
+-7 iceberg deep_frozen_ocean -723 1045 47 true 3217787883143891113
+-7 iceberg deep_frozen_ocean -701 1067 58 true -657182461385936827
+-7 iceberg deep_frozen_ocean -708 1089 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean -682 1111 50 true 7841303493620396229
+-7 iceberg deep_frozen_ocean -685 1133 31 true -6403233425540421050
+-7 iceberg deep_frozen_ocean -655 1138 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean -654 1160 53 true -7193211036822327450
+-7 iceberg deep_frozen_ocean -620 1182 34 true -2836140231294094907
+-7 iceberg deep_frozen_ocean -615 1204 45 true -7280792075418140954
+-7 iceberg deep_frozen_ocean -608 1226 56 true -1825206048586572699
+-7 iceberg deep_frozen_ocean -599 1248 37 true 7503267535423360614
+-7 iceberg deep_frozen_ocean -588 1253 48 true -6687827940831871771
+-7 iceberg deep_frozen_ocean -575 1275 59 true -2403982783302768698
+-7 iceberg deep_frozen_ocean -560 1297 40 true -3778305342802322075
+-7 iceberg deep_frozen_ocean -543 1319 51 true 7391062091999139654
+-7 iceberg deep_frozen_ocean -524 1341 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean -503 1363 43 true 7986493497068165059
+-7 iceberg deep_frozen_ocean -511 1368 54 true 955515147885002885
+-7 iceberg deep_frozen_ocean -486 1390 35 true -6787175342523025888
+-7 iceberg deep_frozen_ocean -490 1412 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean -461 1434 57 true -1846604703092803674
+-7 iceberg deep_frozen_ocean -461 1456 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean -428 1461 49 true 3352042870169798438
+-7 iceberg deep_frozen_ocean -424 1483 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean -418 1505 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean -410 1527 52 true -1549305730815845211
+-7 iceberg deep_frozen_ocean -400 1549 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean -388 1571 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean -374 1576 55 true 3581104561198268711
+-7 iceberg deep_frozen_ocean -358 1598 36 true 7122421845544660264
+-7 iceberg deep_frozen_ocean -340 1620 47 true -9040373684232122713
+-7 iceberg deep_frozen_ocean -320 1642 58 true -657182461385936827
+-7 iceberg deep_frozen_ocean -298 1664 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean -305 1686 50 true 5052828291116251274
+-7 iceberg deep_frozen_ocean -279 1691 31 true -400375708918637050
+-7 iceberg deep_frozen_ocean -282 1713 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean -252 1735 53 true -7193211036822327450
+-7 iceberg deep_frozen_ocean -251 1757 34 true -2836140231294094907
+-7 iceberg deep_frozen_ocean -217 1779 45 true -7280792075418140954
+-7 iceberg deep_frozen_ocean -212 1784 56 true -1825206048586572699
+-7 iceberg deep_frozen_ocean -205 1806 37 true 7503267535423360614
+-7 iceberg deep_frozen_ocean -196 1828 48 true -6687827940831871771
+-7 iceberg deep_frozen_ocean -185 1850 59 true -2403982783302768698
+-7 iceberg deep_frozen_ocean -172 1872 40 true -3778305342802322075
+-7 iceberg deep_frozen_ocean -157 1894 51 true 7391062091999139654
+-7 iceberg deep_frozen_ocean -140 1899 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean -121 1921 43 true -2987339703739431226
+-7 iceberg deep_frozen_ocean -100 1943 54 true 955515147885002885
+-7 iceberg deep_frozen_ocean -108 1965 35 true 501009558588831302
+-7 iceberg deep_frozen_ocean -83 1987 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean -87 2009 57 true -1846604703092803674
+-7 iceberg deep_frozen_ocean -58 2014 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean -58 2036 49 true 3352042870169798438
+-7 iceberg deep_frozen_ocean -25 2058 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean -21 2080 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean -15 2102 52 true -1549305730815845211
+-7 iceberg deep_frozen_ocean -7 2107 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean 3 2129 44 true -3367447002137466138
+-7 iceberg deep_frozen_ocean 15 2151 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean 29 2173 36 true -7127071833938305627
+-7 iceberg deep_frozen_ocean 45 2195 47 true -4329173828821270778
+-7 iceberg deep_frozen_ocean 63 2217 58 true -657182461385936827
+-7 iceberg deep_frozen_ocean 83 2222 39 true 3253689429586669986
+-7 iceberg deep_frozen_ocean 105 2244 50 true 6301932798608054755
+-7 iceberg deep_frozen_ocean 98 2266 31 true -400375708918637050
+-7 iceberg deep_frozen_ocean 124 2288 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean 121 2310 53 true -7193211036822327450
+-7 iceberg deep_frozen_ocean 151 2332 34 true -2836140231294094907
+-7 iceberg deep_frozen_ocean 152 2337 45 true -7280792075418140954
+-7 iceberg deep_frozen_ocean 186 2359 56 true -1825206048586572699
+-7 iceberg deep_frozen_ocean 191 2381 37 true 7503267535423360614
+-7 iceberg deep_frozen_ocean 198 2403 48 true 3315379201800837578
+-7 iceberg deep_frozen_ocean 207 2425 59 true -2403982783302768698
+-7 iceberg deep_frozen_ocean 218 2430 40 true -3778305342802322075
+-7 iceberg deep_frozen_ocean 231 2452 51 true 7391062091999139654
+-7 iceberg deep_frozen_ocean 246 2474 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean 263 2496 43 true -2987339703739431226
+-7 iceberg deep_frozen_ocean 282 2518 54 true 1505609992704851461
+-7 iceberg deep_frozen_ocean 303 2540 35 true 501009558588831302
+-7 iceberg deep_frozen_ocean 295 2545 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean 320 2567 57 true -1846604703092803674
+-7 iceberg deep_frozen_ocean 316 2589 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean 345 2611 49 true 3352042870169798438
+-7 iceberg deep_frozen_ocean 345 2633 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean 378 2655 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean 382 2660 52 true -1549305730815845211
+-7 iceberg deep_frozen_ocean 388 2682 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean 396 2704 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean 406 2726 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean 418 2748 36 true -8716211803909039869
+-7 iceberg deep_frozen_ocean 432 2753 47 true 4823839897204211531
+-7 iceberg deep_frozen_ocean 448 2775 58 true 219787124696744805
+-7 iceberg deep_frozen_ocean 466 2797 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean 486 2819 50 true 7841303493620396229
+-7 iceberg deep_frozen_ocean 508 2841 31 true -5771055200124964186
+-7 iceberg deep_frozen_ocean 501 2863 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean 527 2868 53 true -4348937355886205239
+-7 iceberg deep_frozen_ocean 524 2890 34 true -2836140231294094907
+-7 iceberg deep_frozen_ocean 554 2912 45 true 2380270575790306564
+-7 iceberg deep_frozen_ocean 555 2934 56 true -1825206048586572699
+-7 iceberg deep_frozen_ocean 589 2956 37 true 7503267535423360614
+-7 iceberg deep_frozen_ocean 594 2978 48 true -6687827940831871771
+-7 iceberg deep_frozen_ocean 601 2983 59 true -3982344875143449210
+-7 iceberg deep_frozen_ocean 610 3005 40 true -3778305342802322075
+-7 iceberg deep_frozen_ocean 621 3027 51 true 7391062091999139654
+-7 iceberg deep_frozen_ocean 634 3049 32 true 3645998383536743043
+-7 iceberg deep_frozen_ocean 649 3071 43 true -2987339703739431226
+-7 iceberg deep_frozen_ocean 666 3076 54 true 955515147885002885
+-7 iceberg deep_frozen_ocean 685 3098 35 true 501009558588831302
+-7 iceberg deep_frozen_ocean 706 3120 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean 698 3142 57 true -1846604703092803674
+-7 iceberg deep_frozen_ocean 723 3164 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean 719 3186 49 true 3352042870169798438
+-7 iceberg deep_frozen_ocean 748 3191 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean 748 3213 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean 781 3235 52 true 5803054107637118184
+-7 iceberg deep_frozen_ocean 785 3257 33 true -5830366659306781845
+-7 iceberg deep_frozen_ocean 791 3279 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean 799 3301 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean 809 3306 36 true -7127071833938305627
+-7 iceberg deep_frozen_ocean 821 3328 47 true -4329173828821270778
+-7 iceberg deep_frozen_ocean 835 3350 58 true -657182461385936827
+-7 iceberg deep_frozen_ocean 851 3372 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean 869 3394 50 true 7841303493620396229
+-7 iceberg deep_frozen_ocean 889 3399 31 true -400375708918637050
+-7 iceberg deep_frozen_ocean 911 3421 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean 904 3443 53 true 3135367901857177673
+-7 iceberg deep_frozen_ocean 930 3465 34 true -2141158254652863642
+-7 iceberg deep_frozen_ocean 927 3487 45 true -5063573270817202845
+-7 iceberg deep_frozen_ocean 957 3509 56 true -1825206048586572699
+-7 iceberg deep_frozen_ocean 958 3514 37 true 7503267535423360614
+-7 iceberg deep_frozen_ocean 992 3536 48 true -6687827940831871771
+-7 iceberg deep_frozen_ocean 997 3558 59 true -2403982783302768698
+-7 iceberg deep_frozen_ocean 1004 3580 40 true -3778305342802322075
+-7 iceberg deep_frozen_ocean 1013 3602 51 true 7391062091999139654
+-7 iceberg deep_frozen_ocean 1024 3624 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean 1037 3629 43 true -2987339703739431226
+-7 iceberg deep_frozen_ocean 1052 3651 54 true 401559736207290474
+-7 iceberg deep_frozen_ocean 1069 3673 35 true 501009558588831302
+-7 iceberg deep_frozen_ocean 1088 3695 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean 1109 3717 57 true -1846604703092803674
+-7 iceberg deep_frozen_ocean 1101 3722 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean 1126 3744 49 true -7197988456189472825
+-7 iceberg deep_frozen_ocean 1122 3766 30 true 6114404623393489413
+-7 iceberg deep_frozen_ocean 1151 3788 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean 1151 3810 52 true -1549305730815845211
+-7 iceberg deep_frozen_ocean 1184 3832 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean 1188 3837 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean 1194 3859 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean 1202 3881 36 true -7127071833938305627
+-7 iceberg deep_frozen_ocean 1212 3903 47 true -4329173828821270778
+-7 iceberg deep_frozen_ocean 1224 3925 58 true -657182461385936827
+-7 iceberg deep_frozen_ocean 1238 3947 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean 1254 3952 50 true 7841303493620396229
+-7 iceberg deep_frozen_ocean 1272 3974 31 true -400375708918637050
+-7 iceberg deep_frozen_ocean 1292 3996 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean 1314 4018 53 true -7193211036822327450
+-7 iceberg deep_frozen_ocean 1307 4040 34 true 8882110977562953919
+-7 iceberg deep_frozen_ocean 1333 4045 45 true -7280792075418140954
+-7 iceberg deep_frozen_ocean 1330 4067 56 true -6112515841992527997
+-7 iceberg deep_frozen_ocean 1360 4089 37 true 3005550198669271876
+-7 iceberg deep_frozen_ocean 1361 4111 48 true -6687827940831871771
+-7 iceberg deep_frozen_ocean 1395 4133 59 true -2403982783302768698
+-7 iceberg deep_frozen_ocean 1400 4155 40 true 7755810385286290723
+-7 iceberg deep_frozen_ocean 1407 4160 51 true -9170745808862939702
+-7 iceberg deep_frozen_ocean 1416 4182 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean 1427 4204 43 true -2987339703739431226
+-7 iceberg deep_frozen_ocean 1440 4226 54 true 955515147885002885
+-7 iceberg deep_frozen_ocean 1455 4248 35 true 501009558588831302
+-7 iceberg deep_frozen_ocean 1472 4270 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean 1491 4275 57 true -1846604703092803674
+-7 iceberg deep_frozen_ocean 1512 4297 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean 1504 4319 49 true 3352042870169798438
+-7 iceberg deep_frozen_ocean 1529 4341 30 true -6709489208436360858
+-7 iceberg deep_frozen_ocean 1525 4363 41 true -9050283031438944602
+-7 iceberg deep_frozen_ocean 1554 4368 52 true -1549305730815845211
+-7 iceberg deep_frozen_ocean 1554 4390 33 true 4392680724592502310
+-7 iceberg deep_frozen_ocean 1587 4412 44 true -4264317927286063835
+-7 iceberg deep_frozen_ocean 1591 4434 55 true -1161847758893412474
+-7 iceberg deep_frozen_ocean 1597 4456 36 true -7127071833938305627
+-7 iceberg deep_frozen_ocean 1605 4478 47 true -4329173828821270778
+-7 iceberg deep_frozen_ocean 1615 4483 58 true -657182461385936827
+-7 iceberg deep_frozen_ocean 1627 4505 39 true -6367693658452988282
+-7 iceberg deep_frozen_ocean 1641 4527 50 true 7841303493620396229
+-7 iceberg deep_frozen_ocean 1657 4549 31 true -472894505771252600
+-7 iceberg deep_frozen_ocean 1675 4571 42 true -294502921212923579
+-7 iceberg deep_frozen_ocean 1695 4593 53 true -7193211036822327450
+-7 iceberg deep_frozen_ocean 1717 4598 34 true -2836140231294094907
+-7 iceberg deep_frozen_ocean 1710 4620 45 true -7280792075418140954
+-7 iceberg deep_frozen_ocean 1736 4642 56 true -1825206048586572699
+-7 iceberg deep_frozen_ocean 1733 4664 37 true 7503267535423360614
+-7 iceberg deep_frozen_ocean 1763 4686 48 true -6687827940831871771
+-7 iceberg deep_frozen_ocean 1764 4691 59 true -2403982783302768698
+-7 iceberg deep_frozen_ocean 1798 4713 40 true 7269075332494369035
+-7 iceberg deep_frozen_ocean 1803 4735 51 true 7391062091999139654
+-7 iceberg deep_frozen_ocean 1810 4757 32 true 7125201472562396645
+-7 iceberg deep_frozen_ocean 1819 4779 43 true -2987339703739431226
+-7 iceberg deep_frozen_ocean 1830 4801 54 true 955515147885002885
+-7 iceberg deep_frozen_ocean 1843 4806 35 true 501009558588831302
+-7 iceberg deep_frozen_ocean 1858 4828 46 true -4997872651330846459
+-7 iceberg deep_frozen_ocean 1875 4850 57 true 6601908679798931655
+-7 iceberg deep_frozen_ocean 1894 4872 38 true 5594988924924117381
+-7 iceberg deep_frozen_ocean 1915 4894 49 true 3352042870169798438

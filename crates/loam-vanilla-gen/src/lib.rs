@@ -23,11 +23,13 @@
 )]
 
 pub mod biome;
+pub mod carver;
 pub mod data;
 pub mod density;
 pub mod math;
 pub mod noise;
 pub mod random;
+pub mod spawn;
 pub mod state;
 pub mod terrain;
 pub mod volume;
