@@ -30,6 +30,9 @@ pub struct WorldsFile {
     /// Ticks that a chunk with no player near it stays loaded.
     #[serde(rename = "unload-delay")]
     pub unload_delay: u32,
+    /// Whether a full upgrade keeps the originals of the older files.
+    #[serde(rename = "keep-upgrade-backup")]
+    pub keep_upgrade_backup: bool,
     /// One table for each persistent world.
     #[serde(flatten)]
     pub entries: BTreeMap<String, WorldTable>,
@@ -44,6 +47,7 @@ impl Default for WorldsFile {
             save_interval: 6000,
             job_share: 50,
             unload_delay: 600,
+            keep_upgrade_backup: true,
             entries: BTreeMap::new(),
         }
     }
@@ -66,6 +70,8 @@ pub struct WorldSettings {
     pub job_share: u32,
     /// Ticks before an unwatched chunk unloads.
     pub unload_delay: u32,
+    /// Whether a full upgrade keeps the originals.
+    pub keep_upgrade_backup: bool,
 }
 
 pub(crate) fn bad(reason: String) -> ConfigError {
@@ -152,5 +158,6 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         save_interval: f.save_interval,
         job_share: f.job_share,
         unload_delay: f.unload_delay,
+        keep_upgrade_backup: f.keep_upgrade_backup,
     })
 }

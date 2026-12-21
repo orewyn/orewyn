@@ -29,7 +29,7 @@ fn a_spawned_mobs_equipment() {
     let spawner = |entity| json!({"id": "minecraft:mob_spawner", "SpawnData": {"entity": entity}});
     block(
         &v4301_equipment::FIXER,
-        spawner(json!({"id": "minecraft:zombie", "HandItems": [sword.clone(), {}]})),
+        spawner(json!({"id": "minecraft:zombie", "HandItems": [sword, {}]})),
         spawner(json!({"id": "minecraft:zombie", "equipment": {"mainhand": sword}})),
     );
 }

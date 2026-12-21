@@ -39,6 +39,9 @@ async fn main() -> anyhow::Result<()> {
         .init();
     let args = parse_args()?;
     let mut config = load_config(args.config.clone())?;
+    if let Some(world) = &args.upgrade {
+        return upgrade(&config, world);
+    }
     if args.check_plugins {
         return check_plugins(&config);
     }
@@ -81,6 +84,7 @@ struct Args {
     record: Option<PathBuf>,
     replay: Option<PathBuf>,
     full: bool,
+    upgrade: Option<String>,
 }
 
 /// `--config <file>`, `--check-plugins` and `--metrics-out <file>`.
@@ -93,7 +97,9 @@ fn parse_args() -> anyhow::Result<Args> {
         record: None,
         replay: None,
         full: false,
+        upgrade: None,
     };
+    let mut upgrade = false;
     while let Some(a) = args.next() {
         match a.as_str() {
             "--config" => {
@@ -112,12 +118,31 @@ fn parse_args() -> anyhow::Result<Args> {
                 out.replay = Some(PathBuf::from(args.next().context("replay needs a file")?));
             }
             "--full" => out.full = true,
+            "upgrade" => upgrade = true,
+            "--world" if upgrade => {
+                out.upgrade = Some(args.next().context("--world needs a world ID")?);
+            }
             _ => bail!(
-                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]"
+                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]\n       loam-server upgrade [--config <file>] --world <id>"
             ),
         }
     }
+    if upgrade && out.upgrade.is_none() {
+        bail!("upgrade needs --world <id>");
+    }
     Ok(out)
+}
+
+/// Upgrades every chunk of a world of an older version, with progress in the log.
+fn upgrade(config: &Config, world: &str) -> anyhow::Result<()> {
+    let done = loam_server::upgrade_world(config, world)?;
+    tracing::info!(
+        world,
+        chunks = done.chunks,
+        upgraded = done.upgraded,
+        "the world is upgraded"
+    );
+    Ok(())
 }
 
 /// Runs a recording again with no network and says whether every tick matched.

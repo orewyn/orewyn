@@ -29,8 +29,8 @@ impl Chunk {
         let (x0, z0) = (self.pos.x * 16, self.pos.z * 16);
         let mut surface = Box::new([0_u16; 256]);
         let mut floor = Box::new([0_u16; 256]);
-        for (i, (s, f)) in surface.iter_mut().zip(floor.iter_mut()).enumerate() {
-            let (x, z) = (x0 + (i % 16) as i32, z0 + (i / 16) as i32);
+        let columns = (0..16).flat_map(|z| (0..16).map(move |x| (x0 + x, z0 + z)));
+        for ((s, f), (x, z)) in surface.iter_mut().zip(floor.iter_mut()).zip(columns) {
             let mut found = (None, None);
             for y in (min_y..=top).rev() {
                 let name = self

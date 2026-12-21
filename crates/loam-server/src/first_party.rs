@@ -83,6 +83,17 @@ fn anvil(
     if !wants || p.storages.contains_key(ANVIL) {
         return Ok(());
     }
+    let storage = anvil_storage(config, blocks, biomes)?;
+    p.storages.insert(ANVIL.to_owned(), Arc::new(storage));
+    Ok(())
+}
+
+/// `vanilla:anvil` for the extracted version, with `vanilla:upgrade` for older worlds.
+pub(crate) fn anvil_storage(
+    config: &Config,
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+) -> anyhow::Result<loam_anvil::AnvilStorage> {
     let path = config
         .data_dir
         .join(loam_edge::VERSION_NAME)
@@ -103,9 +114,9 @@ fn anvil(
         dimension: Dimension::OVERWORLD,
         data_version,
     };
-    p.storages.insert(
-        ANVIL.to_owned(),
-        Arc::new(loam_anvil::AnvilStorage::new(codec)),
+    let upgrade = loam_anvil::Upgrade::new(
+        Arc::new(loam_upgrade::VanillaUpgrade::new(data_version)),
+        config.worlds.keep_upgrade_backup,
     );
-    Ok(())
+    Ok(loam_anvil::AnvilStorage::new(codec).with_upgrade(upgrade))
 }

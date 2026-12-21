@@ -225,3 +225,19 @@ fn a_chunk_upgraded_to_noise_biomes_gets_a_biome_for_each_block() {
     assert_eq!(section.biomes.get(4 << 8 | 4), 0);
     assert!(codec.encode(&read).unwrap().get("retrogen").is_none());
 }
+
+#[test]
+fn a_sky_layer_that_vanilla_leaves_out_takes_the_light_from_above() {
+    use loam_world::SectionLight;
+    let mut bottom = [0u8; 2048];
+    bottom[..128].fill(0xff);
+    let stored = [None, Some(SectionLight::Data(Box::new(bottom))), None];
+    assert_eq!(
+        light::fill_sky(&stored),
+        vec![
+            SectionLight::Uniform(15),
+            SectionLight::Data(Box::new(bottom)),
+            SectionLight::Uniform(15),
+        ]
+    );
+}

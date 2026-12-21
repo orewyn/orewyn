@@ -1713,6 +1713,7 @@ dependencies = [
  "loam-net",
  "loam-plugin",
  "loam-testclient",
+ "loam-upgrade",
  "loam-vanilla-gen",
  "loam-world",
  "serde_json",

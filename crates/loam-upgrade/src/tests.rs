@@ -1,5 +1,3 @@
-use loam_protocol::{Nbt, NbtCompound};
-
 use super::*;
 
 fn chunk() -> NbtCompound {

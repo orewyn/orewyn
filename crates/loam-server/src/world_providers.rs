@@ -2,7 +2,6 @@
 //! step that gives each world its providers, seed and settings from the config.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -76,15 +75,6 @@ fn random_seed() -> i64 {
     i64::try_from(t & u128::from(u64::MAX >> 1)).unwrap_or(0)
 }
 
-fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
-    let path = data_dir
-        .join(loam_edge::VERSION_NAME)
-        .join("reports/blocks.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
-}
-
 /// The generator that a world names: one linked into the server, or else a plugin, which the host
 /// finds when it loads the plugins and refuses to start without.
 fn generator(
@@ -125,14 +115,7 @@ pub(crate) fn chunked(
     if !config.worlds.worlds.iter().any(loads) {
         return Ok(out);
     }
-    let blocks = Arc::new(read_blocks(&config.data_dir)?);
-    let names = sync
-        .registries
-        .iter()
-        .find(|(n, _)| n == "minecraft:worldgen/biome")
-        .map(|(_, e)| e.clone())
-        .unwrap_or_default();
-    let biomes = BiomeRegistry::new(names);
+    let (blocks, biomes) = crate::vanilla::registries(&config.data_dir, sync)?;
     let mut p = p.clone();
     crate::first_party::add(&mut p, config, &blocks, &biomes)?;
     let p = &p;

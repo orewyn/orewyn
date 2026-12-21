@@ -1,9 +1,11 @@
 //! Reads the vanilla data that `cargo xtask extract-data` writes.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use anyhow::{Context as _, bail};
 use loam_edge::{RegistrySync, VERSION_NAME};
+use loam_world::{BiomeRegistry, BlockRegistry};
 use serde_json::{Map, Value};
 
 /// Reads `<data_dir>/<version>/network.json`: the synchronized registries
@@ -73,4 +75,26 @@ fn ids_of(v: &Value) -> anyhow::Result<Vec<i32>> {
                 .context("tag entry must be a registry ID")
         })
         .collect()
+}
+
+fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
+    let path = data_dir.join(VERSION_NAME).join("reports/blocks.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
+}
+
+/// The block states and biomes of the extracted version.
+pub(crate) fn registries(
+    data_dir: &Path,
+    sync: &RegistrySync,
+) -> anyhow::Result<(Arc<BlockRegistry>, BiomeRegistry)> {
+    let blocks = Arc::new(read_blocks(data_dir)?);
+    let names = sync
+        .registries
+        .iter()
+        .find(|(n, _)| n == "minecraft:worldgen/biome")
+        .map(|(_, e)| e.clone())
+        .unwrap_or_default();
+    Ok((blocks, BiomeRegistry::new(names)))
 }

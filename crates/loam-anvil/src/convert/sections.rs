@@ -28,6 +28,7 @@ pub fn read(
         .map(|_| ChunkSection::filled(formats.blocks, air, formats.biomes, plains))
         .collect();
     let mut chunk_light = ChunkLight::unlit(count);
+    let mut sky = vec![None; count + 2];
     for item in list {
         let c = item
             .as_compound()
@@ -48,7 +49,7 @@ pub fn read(
                 format!("chunk section Y={y} is above the dimension"),
             ));
         }
-        chunk_light.sky[slot] = light::read(c.get("SkyLight"), is_lit);
+        sky[slot] = c.get("SkyLight").map(|a| light::read(Some(a), is_lit));
         chunk_light.block[slot] = light::read(c.get("BlockLight"), is_lit);
         if let Some(target) = slot.checked_sub(1).and_then(|i| sections.get_mut(i)) {
             let name = format!("{what}, chunk section {y}");
@@ -66,12 +67,15 @@ pub fn read(
         }
     }
     if is_lit {
-        // A lit chunk lists every layer. A section it leaves out has no light.
-        for layer in [&mut chunk_light.sky, &mut chunk_light.block] {
-            for s in layer.iter_mut().filter(|s| **s == SectionLight::Unlit) {
-                *s = SectionLight::Uniform(0);
-            }
+        // A lit chunk lists every layer. A section that leaves out block light has none.
+        for s in chunk_light
+            .block
+            .iter_mut()
+            .filter(|s| **s == SectionLight::Unlit)
+        {
+            *s = SectionLight::Uniform(0);
         }
+        chunk_light.sky = light::fill_sky(&sky);
     }
     Ok((sections, chunk_light))
 }
@@ -80,6 +84,7 @@ pub fn write(codec: &ChunkCodec, chunk: &Chunk, what: &str) -> Result<Nbt, Anvil
     let reg = &codec.registries;
     let min = codec.dimension.min_y >> 4;
     let mut items = Vec::new();
+    let sky = light::write_sky(&chunk.light.sky);
     for slot in 0..chunk.sections.len() + 2 {
         let y = i8::try_from(min + i32::try_from(slot).unwrap_or(0) - 1)
             .map_err(|_| bad(what, "a chunk section is outside the byte range"))?;
@@ -95,7 +100,7 @@ pub fn write(codec: &ChunkCodec, chunk: &Chunk, what: &str) -> Result<Nbt, Anvil
                 Nbt::Compound(container::write(&section.biomes, reg)?),
             );
         }
-        if let Some(a) = chunk.light.sky.get(slot).and_then(light::write) {
+        if let Some(a) = sky.get(slot).cloned().flatten() {
             c.insert("SkyLight", a);
         }
         if let Some(a) = chunk.light.block.get(slot).and_then(light::write) {

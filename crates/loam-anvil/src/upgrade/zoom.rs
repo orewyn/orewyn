@@ -10,8 +10,9 @@ use loam_world::{BiomeRegistry, Chunk, ChunkPos};
 
 /// Gives `chunk` the zoomed biomes. `around` holds the chunk itself (as it was read,
 /// with the biome of its cell at each block) and the neighbours that are stored.
-// ponytail: a missing neighbour repeats the biomes at the edge of this chunk; vanilla
-// generates its biomes. Upgrade path: ask the generator of the world.
+// ponytail: a missing neighbour repeats the biomes at the edge of this chunk, and the
+// cells are the old ones. Vanilla generates a missing neighbour, and takes a few
+// `lush_caves` cells from the current generator. Upgrade path: ask the generator.
 pub(crate) fn zoom(
     chunk: &mut Chunk,
     around: &BTreeMap<ChunkPos, Chunk>,
@@ -29,13 +30,13 @@ pub(crate) fn zoom(
             z: qz >> 2,
         };
         let y = (qy * 4).clamp(min_y, min_y + height - 1);
-        let id = match around.get(&at) {
-            Some(c) => c.biome(qx * 4, y, qz * 4),
-            None => {
+        let id = around.get(&at).map_or_else(
+            || {
                 let edge = |q: i32, c: i32| (q.clamp(c * 4, c * 4 + 3)) * 4;
                 centre.biome(edge(qx, pos.x), y, edge(qz, pos.z))
-            }
-        };
+            },
+            |c| c.biome(qx * 4, y, qz * 4),
+        );
         Arc::from(
             id.and_then(|i| registry.name(i))
                 .unwrap_or("minecraft:plains"),
