@@ -26,7 +26,7 @@ pub(crate) enum Repr {
     Direct(BitStorage),
 }
 
-/// 4096 block states or 64 biomes, stored as vanilla does.
+/// 4096 block states or 4096 biomes, stored as vanilla does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PalettedContainer {
     pub(crate) strategy: Strategy,

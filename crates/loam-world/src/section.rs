@@ -8,10 +8,10 @@ pub fn block_index(x: usize, y: usize, z: usize) -> usize {
     ((y & 15) << 8) | ((z & 15) << 4) | (x & 15)
 }
 
-/// The index of a biome cell: `(y / 4) * 16 + (z / 4) * 4 + x / 4`, with block offsets 0 to 15.
+/// The index of a biome: one for each block, so the same as [`block_index`].
 #[must_use]
 pub fn biome_index(x: usize, y: usize, z: usize) -> usize {
-    (((y & 15) >> 2) << 4) | (((z & 15) >> 2) << 2) | ((x & 15) >> 2)
+    block_index(x, y, z)
 }
 
 /// The block states and biomes of one chunk section.
@@ -19,7 +19,7 @@ pub fn biome_index(x: usize, y: usize, z: usize) -> usize {
 pub struct ChunkSection {
     /// 4096 block state IDs.
     pub blocks: PalettedContainer,
-    /// 64 biome IDs.
+    /// 4096 biome IDs.
     pub biomes: PalettedContainer,
 }
 

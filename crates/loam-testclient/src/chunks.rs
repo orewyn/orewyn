@@ -55,10 +55,8 @@ fn bad(what: &str) -> ClientError {
 
 fn container(input: &mut &[u8], strategy: Strategy) -> Result<PalettedContainer, ClientError> {
     let bits = *take(input, 1)?.first().ok_or_else(|| bad("no bits"))?;
-    let indirect = match strategy {
-        Strategy::Blocks { .. } => (1..=8).contains(&bits),
-        Strategy::Biomes { .. } => (1..=3).contains(&bits),
-    };
+    // Blocks and biomes both use a palette up to 8 bits (vanilla 26.4.1).
+    let indirect = (1..=8).contains(&bits);
     let mut palette = Vec::new();
     if bits == 0 || indirect {
         let n = if bits == 0 { 1 } else { read_varint(input)? };
@@ -69,7 +67,10 @@ fn container(input: &mut &[u8], strategy: Strategy) -> Result<PalettedContainer,
     let words = if bits == 0 {
         0
     } else {
-        let per = 64 / usize::from(bits);
+        let per = 64usize
+            .checked_div(usize::from(bits))
+            .filter(|p| *p > 0)
+            .ok_or_else(|| bad("bits per entry"))?;
         strategy.size().div_ceil(per)
     };
     let mut data = Vec::with_capacity(words);

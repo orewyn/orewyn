@@ -29,9 +29,9 @@ proptest! {
     }
 
     #[test]
-    fn biomes_give_back_what_was_written(ops in prop::collection::vec((0usize..64, 0u32..64), 0..200)) {
+    fn biomes_give_back_what_was_written(ops in prop::collection::vec((0usize..4096, 0u32..64), 0..200)) {
         let mut c = PalettedContainer::filled(BIOMES, 0);
-        let mut model = vec![0u32; 64];
+        let mut model = vec![0u32; 4096];
         for (i, v) in ops {
             c.set(i, v);
             model[i] = v;
@@ -62,8 +62,8 @@ proptest! {
 fn vanilla_kind(blocks: bool, n: usize) -> PaletteKind {
     match (blocks, n) {
         (_, 0 | 1) => PaletteKind::Single,
-        (true, 2..=16) | (false, 2..=8) => PaletteKind::Linear,
-        (true, 17..=256) => PaletteKind::Hash,
+        (_, 2..=16) => PaletteKind::Linear,
+        (_, 17..=256) => PaletteKind::Hash,
         _ => PaletteKind::Global,
     }
 }
