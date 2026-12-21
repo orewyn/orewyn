@@ -29,6 +29,8 @@ pub struct EdgeSettings {
     pub allow_transfers: bool,
     /// The persistent worlds and the world that players join.
     pub worlds: WorldSet,
+    /// The dimension type of each world by world ID. A world that is not listed is an overworld.
+    pub dimension_types: std::collections::BTreeMap<String, String>,
     /// Time between keep-alives in play.
     pub keep_alive_interval: Duration,
     /// How long a client has to answer a keep-alive.

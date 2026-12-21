@@ -7,10 +7,11 @@ use super::CHUNK_FORMAT;
 use super::light::{decode_light, encode_light};
 use super::reader::{Reader, put_blob};
 use crate::chunk::{BlockEntity, Chunk, Formats};
+use crate::dimension::Dimension;
 use crate::error::WorldError;
 use crate::heightmap::{HeightmapKind, Heightmaps};
 use crate::palette::{PalettedContainer, Strategy, WireView, direct_from_words, from_wire};
-use crate::pos::{BlockPos, ChunkPos, Dimension};
+use crate::pos::{BlockPos, ChunkPos};
 use crate::section::ChunkSection;
 use crate::status::Status;
 
@@ -87,6 +88,7 @@ pub fn encode_chunk(c: &Chunk) -> Vec<u8> {
     for v in [c.pos.x, c.pos.z, c.dimension.min_y, c.dimension.height] {
         out.extend(v.to_le_bytes());
     }
+    out.push(u8::from(c.dimension.sky_light));
     for s in [c.formats.blocks, c.formats.biomes] {
         out.push(s.global_bits());
     }
@@ -138,6 +140,7 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
     let dimension = Dimension {
         min_y: r.i32()?,
         height: r.i32()?,
+        sky_light: r.u8()? != 0,
     };
     if !dimension.is_valid() {
         return Err(WorldError::Invalid("the dimension height".to_owned()));

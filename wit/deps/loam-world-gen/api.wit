@@ -22,4 +22,9 @@ interface api {
   /// The spawn point that the generator finds for the seed: 12 bytes (x, y, z as `i32`), or
   /// no bytes when the generator has no opinion and the config or storage decides.
   spawn: func(target: world-handle, seed: s64) -> result<list<u8>, string>;
+
+  /// The IDs of the dimension types that the generator can fill, one on each line, such as
+  /// `minecraft:overworld`. A world of another type stops the start. Contracts carry no
+  /// `list<string>`, so the list is one string.
+  dimension-types: func(target: world-handle) -> result<string, string>;
 }

@@ -3,10 +3,11 @@
 use crate::prelude::*;
 use alloc::collections::BTreeMap;
 
+use crate::dimension::Dimension;
 use crate::heightmap::Heightmaps;
 use crate::light::ChunkLight;
 use crate::palette::Strategy;
-use crate::pos::{BlockPos, ChunkPos, Dimension};
+use crate::pos::{BlockPos, ChunkPos};
 use crate::section::ChunkSection;
 use crate::status::Status;
 

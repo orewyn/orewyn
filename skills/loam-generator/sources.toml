@@ -4,14 +4,14 @@
 sources = ["docs/guides/sdk/generators.md", "wit/deps/loam-world-gen/**", "plugins/example/flat/**", "crates/loam-world/src/codec/**", "crates/loam-world/src/status.rs"]
 
 [fingerprint]
-"crates/loam-world/src/codec/chunk.rs" = "b137052f0454c2a0"
+"crates/loam-world/src/codec/chunk.rs" = "150801b5232ec36d"
 "crates/loam-world/src/codec/light.rs" = "c2827f1f7e8f5eff"
 "crates/loam-world/src/codec/lists.rs" = "905e7ff18954601b"
 "crates/loam-world/src/codec/mod.rs" = "ddad6b6a32d81143"
 "crates/loam-world/src/codec/reader.rs" = "818d8d5fe6d0f224"
 "crates/loam-world/src/status.rs" = "854478bba3716e18"
-"docs/guides/sdk/generators.md" = "230efa1fcf43db08"
+"docs/guides/sdk/generators.md" = "e4b9a9a3436bb619"
 "plugins/example/flat/Cargo.toml" = "8621c502294c5828"
 "plugins/example/flat/loam.toml" = "e4c97753c445113e"
-"plugins/example/flat/src/lib.rs" = "2aba3dbb547d7c4f"
-"wit/deps/loam-world-gen/api.wit" = "33905d230f650fdd"
+"plugins/example/flat/src/lib.rs" = "409bf3229b34e683"
+"wit/deps/loam-world-gen/api.wit" = "5996eb3f82fe3e57"

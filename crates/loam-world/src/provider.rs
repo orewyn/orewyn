@@ -10,6 +10,7 @@
 
 use crate::chunk::Chunk;
 use crate::codec::WorldMeta;
+use crate::dimension::DimensionType;
 use crate::light::ChunkLight;
 use crate::pos::ChunkPos;
 use crate::prelude::*;
@@ -56,16 +57,53 @@ pub trait WorldGenerator: Send + Sync {
 
     /// The spawn point, if the generator finds one.
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)>;
+
+    /// The IDs of the dimension types that the generator can fill. The default is the overworld.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the generator cannot say.
+    fn dimension_types(&self, _world: &WorldCtx) -> Result<Vec<String>, String> {
+        Ok(vec![DimensionType::OVERWORLD.to_owned()])
+    }
+}
+
+/// Checks that `generator` fills the dimension type of a world.
+///
+/// # Errors
+///
+/// Names the world, the generator and the types that it supports.
+pub fn check_dimension(
+    generator: &dyn WorldGenerator,
+    id: &str,
+    world: &WorldCtx,
+    dimension_type: &str,
+) -> Result<(), String> {
+    let types = generator.dimension_types(world)?;
+    if types.iter().any(|t| t == dimension_type) {
+        return Ok(());
+    }
+    Err(format!(
+        "world `{}` has `type = \"{dimension_type}\"`, but its generator `{id}` supports only {}",
+        world.world,
+        types.join(", ")
+    ))
 }
 
 /// `loam:world-storage/api`.
 pub trait WorldStorage: Send + Sync {
-    /// Opens the world with the settings string of the config (`path`).
+    /// Opens the world with the settings string of the config (`path`), for the dimension of
+    /// the world.
     ///
     /// # Errors
     ///
     /// Returns a message if the world cannot be opened.
-    fn open(&self, world: &str, settings: &str) -> Result<WorldMeta, String>;
+    fn open(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String>;
 
     /// Loads chunks; `None` for a chunk that is not stored.
     ///
