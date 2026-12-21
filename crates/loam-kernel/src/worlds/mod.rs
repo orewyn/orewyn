@@ -135,6 +135,8 @@ pub struct Worlds {
     limits: WorldLimits,
     dir: RwLock<Directory>,
     queue: Mutex<Queue>,
+    /// The `settings` table of each plugin ID, from the config.
+    values: RwLock<BTreeMap<String, BTreeMap<String, String>>>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -151,6 +153,7 @@ impl Worlds {
             limits,
             dir: RwLock::default(),
             queue: Mutex::default(),
+            values: RwLock::default(),
         }
     }
 
@@ -213,6 +216,7 @@ impl Worlds {
 }
 
 mod clients;
+mod settings;
 pub use clients::{ClientOp, ClientRow};
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;

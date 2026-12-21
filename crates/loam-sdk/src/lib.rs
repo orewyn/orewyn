@@ -65,6 +65,7 @@ pub mod plugin;
 pub mod random;
 pub mod rt;
 mod scope;
+pub mod settings;
 pub mod text;
 #[doc(hidden)]
 #[allow(unsafe_code, reason = "the bindings of a plugin with its own WIT")]

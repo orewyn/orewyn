@@ -1,5 +1,6 @@
 //! `host:clients`: a plugin kicks a player, sets one back, and changes the
-//! game mode and abilities (milestone 0.0.10).
+//! game mode and abilities, reads the client's information and latency,
+//! and reads its own settings (milestone 0.0.10).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -11,7 +12,13 @@ use common::plugins::{self, Dir};
 use common::worlds::{TWO_WORLDS, join, seen};
 use loam_testclient::Seen;
 
-const ALL: [&str; 4] = ["test:kicker", "test:setback", "test:creative", "test:info"];
+const ALL: [&str; 5] = [
+    "test:kicker",
+    "test:setback",
+    "test:creative",
+    "test:info",
+    "test:settings",
+];
 
 /// The test package with only `on` turned on.
 fn only(on: &str) -> Dir {
@@ -107,6 +114,25 @@ async fn a_plugin_reads_the_client_information_and_the_latency() {
             Seen::Message("vanilla en_gb [acme:one acme:two] right".into()),
             Seen::Message("latency measured".into()),
         ]
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_reads_its_own_settings_and_not_another_plugins() {
+    let dir = only("test:settings")
+        .set(
+            "test:settings",
+            "settings = { max-speed = 0.7, alerts = true }",
+        )
+        .set("test:kicker", "settings = { secret = \"x\" }");
+    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert_eq!(
+        seen(&mut ann, 600).await,
+        [Seen::Message(
+            "Some(0.7) Some(\"true\") [alerts max-speed]".into()
+        )]
     );
     instance.shutdown().await;
 }
