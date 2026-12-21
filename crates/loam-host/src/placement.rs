@@ -7,9 +7,7 @@ use std::collections::BTreeMap;
 use loam_config::{PluginSettings, Preset};
 use loam_contracts::generated::CONTRACTS;
 use loam_model::WorldSet;
-use loam_plugin::{
-    Kind, Manifest, PluginId, Scope, ScopeSettings, WorldSelect, check_scope, declares,
-};
+use loam_plugin::{Manifest, PluginId, Scope, ScopeSettings, WorldSelect, check_scope, declares};
 
 use crate::error::BootError;
 
@@ -46,7 +44,7 @@ pub fn decide(
                 .scope_of(&m.id)
                 .map_err(|e| refuse(format!("{}: {e}", m.id)))?
         } else if settings.preset == Preset::Performance
-            && m.kind == Kind::Foundation
+            && m.kind.is_foundation()
             && declares(m, Scope::Region)
         {
             Scope::Region
@@ -66,7 +64,7 @@ pub fn decide(
                     )));
                 }
             }
-        } else if m.kind == Kind::Extension {
+        } else if m.kind.is_extension() && !m.kind.is_foundation() {
             tracing::info!(
                 plugin = %m.id,
                 "the extension has no `worlds` list, so it runs in the default world only ({})",
@@ -101,3 +99,6 @@ fn routable(m: &Manifest, scope: Scope) -> Result<(), BootError> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

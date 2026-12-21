@@ -14,6 +14,8 @@ pub struct Staged {
     pub dir: PathBuf,
     /// The ID of every plugin of every package.
     pub ids: Vec<String>,
+    /// The ID of every plugin of the package under test.
+    pub test_ids: Vec<String>,
     /// The scopes that the plugin under test declares in `[scaling] safe`.
     pub declared: Vec<String>,
     /// The package under test.
@@ -53,7 +55,7 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
         all.push(p.clone());
         test_path = Some(p);
     }
-    let (mut ids, mut declared) = (Vec::new(), Vec::new());
+    let (mut ids, mut test_ids, mut declared) = (Vec::new(), Vec::new(), Vec::new());
     for (i, path) in all.iter().enumerate() {
         let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let manifests = loam_plugin::manifests_from_wasm(&bytes)
@@ -61,6 +63,7 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
         for m in &manifests {
             ids.push(m.id.to_string());
             if test_path.as_deref() == Some(path.as_path()) {
+                test_ids.push(m.id.to_string());
                 declared.extend(m.scaling.safe.iter().filter(|s| *s != "instance").cloned());
             }
         }
@@ -72,6 +75,7 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
     Ok(Staged {
         dir,
         ids,
+        test_ids,
         declared,
         under_test: test_path,
     })

@@ -11,15 +11,18 @@ use crate::events::{EventDef, build_event, host_events};
 use crate::id::PluginId;
 
 mod check;
+mod kinds;
 mod parts;
 mod subscription;
+
+pub use kinds::{ENGINE_CONTRACTS, Kinds};
 
 pub use parts::{ComponentDef, Permissions, Query, Scaling};
 pub use subscription::EventSub;
 use subscription::RawEvents;
 
-/// Foundation or extension.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+/// Foundation or extension. A plugin has one or both ([`Kinds`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     /// Implements an engine contract.
@@ -43,7 +46,7 @@ pub enum Role {
 struct Raw {
     id: String,
     version: String,
-    kind: Kind,
+    kind: kinds::RawKinds,
     #[serde(default = "default_roles")]
     roles: Vec<Role>,
     #[serde(default)]
@@ -79,8 +82,8 @@ pub struct Manifest {
     pub id: PluginId,
     /// The plugin version.
     pub version: Version,
-    /// Foundation or extension.
-    pub kind: Kind,
+    /// Foundation, extension or both.
+    pub kind: Kinds,
     /// Where it runs.
     pub roles: Vec<Role>,
     /// Contracts it needs. It does not load without them.
@@ -179,7 +182,7 @@ impl Manifest {
         Ok(Self {
             id,
             version,
-            kind: raw.kind,
+            kind: raw.kind.checked(&plugin)?,
             roles: raw.roles,
             requires: reqs(raw.requires, "requires")?,
             optional: reqs(raw.optional, "optional")?,

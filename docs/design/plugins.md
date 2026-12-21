@@ -28,7 +28,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 
-A plugin is a foundation or an extension. Both kinds use the same manifest, ID format and toggles.
+A plugin is a foundation, an extension, or both. All kinds use the same manifest, ID format and toggles. `kind` takes a string or a list: `kind = "extension"` or `kind = ["foundation", "extension"]` ([ADR 0095](../adr/0095-the-plugin-kind-is-a-list.md)).
 
 | Attribute | Foundation | Extension |
 |---|---|---|
@@ -40,6 +40,16 @@ A plugin is a foundation or an extension. Both kinds use the same manifest, ID f
 | Update | Native: restart. WebAssembly: hot reload. | Hot reload |
 
 If an interface is an engine contract that the core defines, its implementation is a foundation. Any developer can write a foundation.
+
+An engine contract is marked `loam:contract engine exclusive` or `loam:contract engine shared` in the WIT of Loam; a plugin cannot define one ([ADR 0096](../adr/0096-the-engine-mark-in-wit.md)). The rules for the kind:
+
+- A plugin with `foundation` in its kind provides at least one engine contract, and a plugin that provides one has `foundation` in its kind. It can provide several, and other contracts beside them. `loam-plugin` checks both when it parses the manifest.
+- A plugin with `extension` in its kind can do what an extension does, and is always WebAssembly. Only a plugin whose kind is `foundation` alone can be native.
+- A plugin with `foundation` in its kind and no `worlds` setting runs in all worlds.
+- Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
+- One ID with both kinds fits an engine part and game logic that share state and are always on together. Several IDs under one parent in one crate fit a case where an admin must be able to turn the game logic off and keep the engine.
+
+`templates/foundation` shows the one-ID layout ([ADR 0097](../adr/0097-the-foundation-template.md)). 0.0.9 has test engine contracts only (`test:engine-motion/api`, `test:engine-collision/api`); the first real one comes in 0.1.0.
 
 ## IDs
 

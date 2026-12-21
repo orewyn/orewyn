@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::workspace_root;
 
 /// The templates that `cargo loam new` offers.
-const TEMPLATES: [&str; 3] = ["extension", "contract", "scoped"];
+const TEMPLATES: [&str; 4] = ["extension", "contract", "scoped", "foundation"];
 
 pub fn run() -> Result<()> {
     let root = workspace_root();

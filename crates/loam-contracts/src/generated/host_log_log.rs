@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "host:log/log",
     version: "0.2.0",
     exclusive: true,
+    engine: false,
     functions: &[("write", false)],
 };
 

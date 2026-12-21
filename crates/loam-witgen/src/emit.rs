@@ -43,6 +43,7 @@ pub fn contract(c: &Contract) -> String {
     let mut o = String::new();
     let t = &c.trait_name;
     let exclusive = c.kind != Kind::Shared;
+    let engine = c.engine;
     // A function is routable when one parameter is a host handle that belongs to a world.
     let functions: String = c
         .funcs
@@ -61,7 +62,7 @@ pub fn contract(c: &Contract) -> String {
          use crate::args::{{Args, from_value}};\n\
          use crate::{{ContractError, ContractInfo, DynContract, Handle, HandleCheck, Registry, RegistryError, Value}};\n\n\
          /// What the registry knows about this contract.\n\
-         pub const INFO: ContractInfo = ContractInfo {{ id: \"{id}\", version: \"{version}\", exclusive: {exclusive}, functions: &[{functions}] }};\n\n\
+         pub const INFO: ContractInfo = ContractInfo {{ id: \"{id}\", version: \"{version}\", exclusive: {exclusive}, engine: {engine}, functions: &[{functions}] }};\n\n\
          /// The contract `{id}`.\n\
          pub trait {t}: Send + Sync {{\n",
         id = c.id,

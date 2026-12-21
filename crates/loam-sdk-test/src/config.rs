@@ -32,7 +32,13 @@ impl ScopeKind {
 /// 0.0.6 keys `regions.merge-buffer-sections` and `regions.split-delay-ticks`
 /// differ from an admin's defaults
 /// ([ADR 0091](../../../docs/adr/0091-how-the-harness-forces-regions-merges-and-splits.md)).
-pub fn text(plan: &Plan, dir: &Path, ids: &[String], scope: ScopeKind) -> String {
+pub fn text(
+    plan: &Plan,
+    dir: &Path,
+    ids: &[String],
+    tested: &[String],
+    scope: ScopeKind,
+) -> String {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let worlds = world_ids(&plan.worlds);
     let mut out = format!(
@@ -53,7 +59,13 @@ pub fn text(plan: &Plan, dir: &Path, ids: &[String], scope: ScopeKind) -> String
     );
     for id in ids {
         let list: Vec<String> = worlds.iter().map(|w| format!("{w:?}")).collect();
-        match scope {
+        // Only the plugins under test change scope; the others stay at instance scope.
+        let at = if tested.contains(id) {
+            scope
+        } else {
+            ScopeKind::Instance
+        };
+        match at {
             ScopeKind::Instance => {
                 let _ = writeln!(out, "[plugins.{id:?}]\nworlds = [{}]", list.join(", "));
             }
@@ -61,7 +73,7 @@ pub fn text(plan: &Plan, dir: &Path, ids: &[String], scope: ScopeKind) -> String
                 let _ = writeln!(
                     out,
                     "[plugins.{id:?}]\nscope = {:?}\nworlds = [{}]",
-                    scope.name(),
+                    at.name(),
                     list.join(", ")
                 );
             }

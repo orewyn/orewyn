@@ -13,6 +13,7 @@
 
 pub mod emit;
 pub mod guest;
+mod mark;
 pub mod model;
 pub mod plugin;
 pub mod ty;

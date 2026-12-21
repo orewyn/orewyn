@@ -18,6 +18,8 @@ pub struct ContractInfo {
     pub version: &'static str,
     /// One provider (`true`) or all providers (`false`).
     pub exclusive: bool,
+    /// Marked `loam:contract engine`: the core defines it and a foundation implements it.
+    pub engine: bool,
     /// Each function with whether it is routable: a parameter is a host
     /// handle that belongs to a world, so a call can go to the copy of that
     /// world. The generator marks it from the WIT.
@@ -126,6 +128,7 @@ impl Registry {
             id,
             version: "",
             exclusive: true,
+            engine: false,
             functions: &[],
         };
         self.insert(&info, plugin, Arc::new(()), dynamic)

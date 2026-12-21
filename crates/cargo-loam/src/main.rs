@@ -20,7 +20,7 @@ use anyhow::{Result, bail};
 const USAGE: &str = "usage: cargo loam <command>
 
 commands:
-  new <name> [--template extension|contract|scoped]   copy a template into ./<name>
+  new <name> [--template extension|contract|scoped|foundation]   copy a template into ./<name>
   build [--release]                                    build the package into target/loam/
   test [--replay <file>]                               build, then run the plugin's own tests";
 

@@ -24,9 +24,10 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Region copy | The copy of a region-scope plugin for one region. |
 | Pool | The work-stealing threads that run the lanes of a phase. |
 | Shard | The part of a world that one game instance owns. |
-| Plugin | A unit that an admin installs. A plugin is a foundation or an extension. |
-| Foundation | A plugin that implements an engine contract. Native or WebAssembly. |
-| Extension | A plugin that adds game logic. Always WebAssembly. |
+| Plugin | A unit that an admin installs. A plugin is a foundation, an extension, or both. |
+| Foundation | A plugin that implements an engine contract. Native or WebAssembly. A plugin can be a foundation and an extension at once. |
+| Engine contract | A contract that the core defines, marked `loam:contract engine` in WIT, and that a foundation implements. A plugin cannot define one. |
+| Extension | A plugin that adds game logic. Always WebAssembly, also when it is a foundation too. |
 | Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous). |
 | Scope | How the host splits a plugin into copies: instance, world or region. |
 | Kernel | The part of the core that owns the store, runs the tick loop and calls plugins. |
@@ -71,7 +72,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Gate | The check in `cargo xtask check` that fails on a worse curve, a counter or time rise over its margin, or a codec failure. |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
 | Baseline | The unit costs of one machine, kept in `target/loam-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
-| Template | A starting crate for a plugin in `templates/`, copied by `cargo loam new`: `extension`, `contract` and `scoped`. The commit checks build and test each one. |
+| Template | A starting crate for a plugin in `templates/`, copied by `cargo loam new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
 | Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR 0090](adr/0090-the-observation-log.md)). |
 | Scope comparison | The harness check that runs a scenario at instance scope and at each declared safe scope and fails when the observation logs differ: the scope declaration is wrong. |

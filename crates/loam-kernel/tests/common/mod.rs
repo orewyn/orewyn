@@ -45,8 +45,14 @@ impl PluginInstance for Native {
 }
 
 pub fn manifest(id: &str, body: &str) -> Manifest {
+    // A plugin that provides an engine contract is a foundation and an extension.
+    let kind = if body.contains("test:greeter/api\" = \"1\"\n") && body.starts_with("[provides]") {
+        "[\"foundation\", \"extension\"]"
+    } else {
+        "\"extension\""
+    };
     Manifest::parse(&format!(
-        "id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n{body}"
+        "id = \"{id}\"\nversion = \"1.0.0\"\nkind = {kind}\n{body}"
     ))
     .unwrap()
 }

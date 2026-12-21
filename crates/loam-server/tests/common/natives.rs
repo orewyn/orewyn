@@ -32,7 +32,10 @@ impl NativeFoundation for NativeGreeter {
                 "id = \"test:native-greeter\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
                  [provides]\n\"test:greeter/api\" = \"1.0.0\"\n"
             }
-            _ => "id = \"test:other\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n",
+            _ => {
+                "id = \"test:other\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+                 [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n"
+            }
         }
     }
 

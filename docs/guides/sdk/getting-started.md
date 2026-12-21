@@ -13,13 +13,13 @@ cargo install --path crates/cargo-loam
 ## 2. Make a plugin
 
 ```sh
-cargo loam new my-plugin            # the extension template
+cargo loam new my-plugin            # the extension template; --template contract|scoped|foundation for the others
 cd my-plugin
 cargo loam build                    # target/loam/my-plugin.wasm
 cargo loam test                     # builds, then runs tests/ with the harness
 ```
 
-`cargo loam new` copies a template from `templates/` ([ADR 0092](../../adr/0092-templates.md)): `extension` (one handler, one component), `contract` (a provider and a consumer plugin) and `scoped` (safe at world and region scope). It sets the crate name and the plugin ID (`acme:my-plugin`) and points the path dependencies at your checkout.
+`cargo loam new` copies a template from `templates/` ([ADR 0092](../../adr/0092-templates.md)): `extension` (one handler, one component), `contract` (a provider and a consumer plugin), `scoped` (safe at world and region scope) and `foundation` (one plugin that is a foundation and an extension, with a caller for its tests). It sets the crate name and the plugin ID (`acme:my-plugin`) and points the path dependencies at your checkout.
 
 ## 3. Read the plugin
 

@@ -43,7 +43,16 @@ pub fn environment(krate: &Crate, manifests: &[Manifest]) -> Result<Vec<(&'stati
     if own.exists() {
         dirs.insert(0, own);
     }
-    if dirs.is_empty() {
+    // A plugin that provides or calls a contract of the platform (an engine contract)
+    // needs bindings too, although it has no WIT of its own.
+    let uses_platform = manifests.iter().any(|m| {
+        m.provides
+            .keys()
+            .chain(m.requires.keys())
+            .chain(m.optional.keys())
+            .any(|c| !is_host(c))
+    });
+    if dirs.is_empty() && !uses_platform {
         return Ok(Vec::new());
     }
     let Some(platform) = &krate.platform_wit else {

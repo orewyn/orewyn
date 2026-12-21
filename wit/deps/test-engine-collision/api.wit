@@ -1,0 +1,11 @@
+package test:engine-collision@1.0.0;
+
+/// A test engine contract: whether a player can stand at a place. Many foundations can provide it.
+///
+/// loam:contract engine shared
+interface api {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Whether the player fits at the block position.
+  can-stand: func(who: player-handle, x: s32, y: s32, z: s32) -> result<bool, string>;
+}

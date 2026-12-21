@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "test:unroutable/api",
     version: "1.0.0",
     exclusive: true,
+    engine: false,
     functions: &[("ping", false)],
 };
 

@@ -34,6 +34,17 @@ pub(crate) fn collect(
             file: "a native foundation".to_owned(),
             source,
         })?;
+        if m.kind.is_extension() {
+            return Err(BootError::Manifest {
+                file: "a native foundation".to_owned(),
+                source: loam_plugin::ManifestError::Invalid {
+                    plugin: m.id.to_string(),
+                    reason: "a native plugin must have the kind `foundation` alone: only \
+                             WebAssembly plugins can be extensions"
+                        .to_owned(),
+                },
+            });
+        }
         origins.insert(m.id.clone(), Origin::Native);
         native_map.insert(m.id.clone(), n);
         manifests.push(m);

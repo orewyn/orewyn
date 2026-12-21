@@ -52,6 +52,19 @@ Version 0.3.0; implemented by the host.
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 
+## `test:engine-collision/api`
+
+Version 1.0.0; shared: many providers.
+
+- `can-stand(who: Handle, x: i32, y: i32, z: i32) -> bool`
+
+## `test:engine-motion/api`
+
+Version 1.0.0; exclusive: one provider.
+
+- `speed-of(who: Handle) -> u32`
+- `boost(who: Handle, amount: u32) -> u32`
+
 ## `test:greeter/api`
 
 Version 1.0.0; exclusive: one provider.

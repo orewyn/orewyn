@@ -8,6 +8,8 @@ use loam_plugin::{
 };
 use proptest::prelude::*;
 
+const ENGINE: &str = "[provides]\n\"test:engine-motion/api\" = \"1.0\"\n";
+
 fn manifest(kind: &str, extra: &str) -> Manifest {
     Manifest::parse(&format!(
         "id = \"acme:bedwars\"\nversion = \"1\"\nkind = \"{kind}\"\n{extra}"
@@ -94,7 +96,7 @@ fn world_scope_refuses_the_status_ping() {
 fn defaults_follow_the_kind_and_children_override_parents() {
     let s = ScopeSettings::default();
     let ext = manifest("extension", "");
-    let found = manifest("foundation", "");
+    let found = manifest("foundation", ENGINE);
     assert_eq!(
         s.selection(&ext, "loam:lobby"),
         WorldSelect::Patterns(vec!["loam:lobby".into()])

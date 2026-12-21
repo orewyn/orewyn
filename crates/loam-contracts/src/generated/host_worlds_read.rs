@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "host:worlds/read",
     version: "0.3.0",
     exclusive: true,
+    engine: false,
     functions: &[
         ("all", false),
         ("lookup", false),

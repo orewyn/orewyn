@@ -11,6 +11,8 @@ pub mod host_players_message;
 pub mod host_scope_region_hooks;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
+pub mod test_engine_collision_api;
+pub mod test_engine_motion_api;
 pub mod test_greeter_api;
 pub mod test_unroutable_api;
 pub mod test_world_api_api;
@@ -23,6 +25,8 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_scope_region_hooks::INFO,
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
+    test_engine_collision_api::INFO,
+    test_engine_motion_api::INFO,
     test_greeter_api::INFO,
     test_unroutable_api::INFO,
     test_world_api_api::INFO,
@@ -48,6 +52,10 @@ pub fn provide_dynamic(
         }
         "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
         "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
+        "test:engine-collision/api" => {
+            test_engine_collision_api::provide_dynamic(reg, plugin, provider)
+        }
+        "test:engine-motion/api" => test_engine_motion_api::provide_dynamic(reg, plugin, provider),
         "test:greeter/api" => test_greeter_api::provide_dynamic(reg, plugin, provider),
         "test:unroutable/api" => test_unroutable_api::provide_dynamic(reg, plugin, provider),
         "test:world-api/api" => test_world_api_api::provide_dynamic(reg, plugin, provider),

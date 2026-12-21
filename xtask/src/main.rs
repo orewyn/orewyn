@@ -10,6 +10,7 @@ mod contracts;
 mod docs;
 mod events;
 mod extract_data;
+mod foundation_fixture;
 mod guides;
 mod layering;
 mod plugins;

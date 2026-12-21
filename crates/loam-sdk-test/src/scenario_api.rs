@@ -222,7 +222,7 @@ impl Scenario {
             let replay = compare::save(name, scope.name(), &other, staged);
             let first = compare::save(name, "instance", base, staged);
             let _ = base_replay;
-            let ids: Vec<String> = staged.ids.clone();
+            let ids: Vec<String> = staged.test_ids.clone();
             if let Some(m) = compare::scope_failure(&ids, scope, base, &other, (&first, &replay)) {
                 return Err(m);
             }

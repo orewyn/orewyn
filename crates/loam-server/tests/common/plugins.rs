@@ -36,6 +36,19 @@ pub struct Dir {
 }
 
 impl Dir {
+    /// A directory that holds packages already, with the permissions that they request.
+    pub fn from_parts(path: PathBuf, requested: Vec<(String, Vec<String>)>) -> Self {
+        Self {
+            path,
+            toggles: Vec::new(),
+            withheld: Vec::new(),
+            requested,
+            extra: Vec::new(),
+            preset: None,
+            cache: None,
+        }
+    }
+
     /// Turns a plugin off or on in the config.
     pub fn toggle(mut self, id: &str, on: bool) -> Self {
         self.toggles.push((id.to_owned(), on));
@@ -130,15 +143,7 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
         let bytes = loam_plugin::wasm_with_manifests(&built(krate), &text);
         std::fs::write(dir.join(format!("{i}-{krate}.wasm")), bytes).unwrap();
     }
-    Dir {
-        path: dir,
-        toggles: Vec::new(),
-        withheld: Vec::new(),
-        requested,
-        extra: Vec::new(),
-        preset: None,
-        cache: None,
-    }
+    Dir::from_parts(dir, requested)
 }
 
 #[allow(unused_imports, reason = "each test file uses some helpers")]
@@ -231,13 +236,5 @@ pub fn example_of(name: &str) -> Dir {
         })
         .collect();
     std::fs::write(dir.join("example.wasm"), bytes).unwrap();
-    Dir {
-        path: dir,
-        toggles: Vec::new(),
-        withheld: Vec::new(),
-        requested,
-        extra: Vec::new(),
-        preset: None,
-        cache: None,
-    }
+    Dir::from_parts(dir, requested)
 }

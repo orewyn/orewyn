@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "host:players/message",
     version: "0.3.0",
     exclusive: true,
+    engine: false,
     functions: &[("send", true)],
 };
 

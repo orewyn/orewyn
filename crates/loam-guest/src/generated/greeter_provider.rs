@@ -4587,9 +4587,10 @@ pub mod exports {
     }
     pub mod test {
         pub mod greeter {
-            /// A contract for the tests of the plugin host.
+            /// A contract for the tests of the plugin host. It is marked as an engine contract so that
+            /// the test foundations that provide it (native and WebAssembly) keep their kind.
             ///
-            /// loam:contract exclusive
+            /// loam:contract engine exclusive
             #[allow(dead_code, async_fn_in_trait, unused_imports, clippy::all)]
             pub mod api {
                 #[used]

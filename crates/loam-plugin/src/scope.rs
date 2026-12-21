@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use crate::error::ManifestError;
 use crate::events::host_events;
 use crate::id::PluginId;
-use crate::manifest::{Kind, Manifest};
+use crate::manifest::Manifest;
 
 /// Where a plugin runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -153,10 +153,10 @@ impl ScopeSettings {
     /// every world; an extension with none runs in the default world only.
     #[must_use]
     pub fn selection(&self, m: &Manifest, default_world: &str) -> WorldSelect {
-        match (nearest(&self.worlds, &m.id), m.kind) {
-            (Some(list), _) => WorldSelect::Patterns(list.clone()),
-            (None, Kind::Foundation) => WorldSelect::All,
-            (None, Kind::Extension) => WorldSelect::Patterns(vec![default_world.to_owned()]),
+        match nearest(&self.worlds, &m.id) {
+            Some(list) => WorldSelect::Patterns(list.clone()),
+            None if m.kind.is_foundation() => WorldSelect::All,
+            None => WorldSelect::Patterns(vec![default_world.to_owned()]),
         }
     }
 

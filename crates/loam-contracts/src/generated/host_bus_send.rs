@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "host:bus/send",
     version: "0.3.0",
     exclusive: true,
+    engine: false,
     functions: &[("send", true), ("send-region", false)],
 };
 

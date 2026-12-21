@@ -1,0 +1,14 @@
+package test:engine-motion@1.0.0;
+
+/// A test engine contract: how fast a player moves. Real engine contracts come with 0.1.0.
+///
+/// loam:contract engine exclusive
+interface api {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// The speed of a player, in blocks per second.
+  speed-of: func(who: player-handle) -> result<u32, string>;
+
+  /// Adds to the speed of a player and returns the new speed.
+  boost: func(who: player-handle, amount: u32) -> result<u32, string>;
+}

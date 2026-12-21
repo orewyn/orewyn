@@ -39,6 +39,8 @@ pub struct Contract {
     pub version: String,
     /// The kind of the `loam:contract` marker.
     pub kind: Kind,
+    /// Marked `loam:contract engine ...`: the core defines it and a foundation implements it.
+    pub engine: bool,
     /// The Rust module name.
     pub module: String,
     /// The Rust trait name.
@@ -84,7 +86,7 @@ pub fn load(dir: &Path) -> Result<Wit> {
     let mut problems = Vec::new();
     let ids: Vec<InterfaceId> = resolve.interfaces.iter().map(|(id, _)| id).collect();
     for id in ids {
-        match contract_of(&resolve, id, root) {
+        match contract_of(&resolve, id, root, true) {
             Ok(Some(c)) => contracts.push(c),
             Ok(None) => {}
             Err(e) => problems.push(format!("{e:#}")),
@@ -113,6 +115,7 @@ pub(crate) fn contract_of(
     resolve: &Resolve,
     id: InterfaceId,
     root: PackageId,
+    allow_engine: bool,
 ) -> Result<Option<Contract>> {
     let iface = &resolve.interfaces[id];
     let (Some(name), Some(pkg)) = (&iface.name, iface.package) else {
@@ -128,19 +131,8 @@ pub(crate) fn contract_of(
         return Ok(None);
     }
     let docs = iface.docs.contents.as_deref().unwrap_or_default();
-    let kind = match docs
-        .lines()
-        .find_map(|l| l.trim().strip_prefix("loam:contract "))
-    {
-        Some("exclusive") => Kind::Exclusive,
-        Some("shared") => Kind::Shared,
-        Some("host") => Kind::Host,
-        // An interface that only the host calls, with its own typed calls:
-        // no contract trait is generated, the worlds still bind it for plugins.
-        Some("hook") => return Ok(None),
-        Some(other) => bail!("{full}: unknown loam:contract kind {other:?}"),
-        None if pkg == root => return Ok(None),
-        None => bail!("{full}: add `loam:contract exclusive|shared|host` to its doc comment"),
+    let Some((engine, kind)) = crate::mark::read(docs, &full, pkg == root, allow_engine)? else {
+        return Ok(None);
     };
     let mut funcs = Vec::new();
     for f in iface.functions.values() {
@@ -161,6 +153,7 @@ pub(crate) fn contract_of(
         id: full,
         version,
         kind,
+        engine,
         trait_name,
         funcs,
     }))

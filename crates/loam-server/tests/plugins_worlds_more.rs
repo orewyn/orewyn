@@ -155,7 +155,7 @@ async fn scope_refusals_name_the_plugin_and_the_reason() {
 }
 
 #[tokio::test]
-async fn an_extension_acts_where_the_admin_lists_and_a_foundation_everywhere() {
+async fn an_extension_acts_where_the_admin_lists_and_in_the_default_world_otherwise() {
     let seen_by = |id: &'static str, kind: &'static str, set: &'static str| async move {
         let mut dir = stage(&[(
             "loam_test_worlds",
@@ -202,7 +202,7 @@ async fn an_extension_acts_where_the_admin_lists_and_a_foundation_everywhere() {
             respawn("loam:arena", ARENA)
         ]
     );
-    // A foundation with no `worlds` acts in every world.
-    let (_, b) = seen_by("test:world-counter", "foundation", "").await;
-    assert_eq!(b.len(), 3, "{b:?}");
+    // A foundation with no `worlds` acts in every world: `placement::tests` and
+    // `loam-plugin`'s scope tests check it, since a test plugin cannot be a foundation
+    // without providing an engine contract.
 }

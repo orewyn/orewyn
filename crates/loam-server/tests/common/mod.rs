@@ -22,6 +22,7 @@ pub async fn start(toml: &str) -> Instance {
 }
 
 pub mod edit;
+pub mod foundation;
 pub mod logs;
 pub mod manifests;
 pub mod natives;

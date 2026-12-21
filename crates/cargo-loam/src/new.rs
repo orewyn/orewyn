@@ -9,17 +9,17 @@ use crate::project;
 
 /// Copies a template into `./<name>` and sets the plugin ID and crate name.
 pub fn run(args: &[String]) -> Result<()> {
-    let name = args
-        .first()
-        .context("usage: cargo loam new <name> [--template extension|contract|scoped]")?;
+    let name = args.first().context(
+        "usage: cargo loam new <name> [--template extension|contract|scoped|foundation]",
+    )?;
     let template = args
         .iter()
         .position(|a| a == "--template")
         .and_then(|i| args.get(i + 1))
         .map_or("extension", String::as_str);
     ensure!(
-        matches!(template, "extension" | "contract" | "scoped"),
-        "unknown template {template:?}; use extension, contract or scoped"
+        matches!(template, "extension" | "contract" | "scoped" | "foundation"),
+        "unknown template {template:?}; use extension, contract, scoped or foundation"
     );
     let root = templates_root()?;
     let from = root.join(template);

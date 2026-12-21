@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "host:scope/region-hooks",
     version: "0.1.0",
     exclusive: true,
+    engine: false,
     functions: &[
         ("merge-out", false),
         ("merge-in", false),

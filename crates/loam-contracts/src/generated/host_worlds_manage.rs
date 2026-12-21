@@ -15,6 +15,7 @@ pub const INFO: ContractInfo = ContractInfo {
     id: "host:worlds/manage",
     version: "0.3.0",
     exclusive: true,
+    engine: false,
     functions: &[("create", false), ("unload", true), ("move-player", true)],
 };
 

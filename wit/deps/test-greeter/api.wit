@@ -1,8 +1,9 @@
 package test:greeter@1.0.0;
 
-/// A contract for the tests of the plugin host.
+/// A contract for the tests of the plugin host. It is marked as an engine contract so that
+/// the test foundations that provide it (native and WebAssembly) keep their kind.
 ///
-/// loam:contract exclusive
+/// loam:contract engine exclusive
 interface api {
   use host:types/handles@0.2.0.{player-handle};
 

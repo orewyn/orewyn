@@ -67,7 +67,7 @@ fn check_rules(resolve: &Resolve, root: PackageId, platform: &[PackageId]) -> Re
         let own = resolve.interfaces[id]
             .package
             .is_some_and(|p| !platform.contains(&p));
-        if own && let Err(e) = contract_of(resolve, id, root) {
+        if own && let Err(e) = contract_of(resolve, id, root, false) {
             problems.push(format!("{e:#}"));
         }
     }

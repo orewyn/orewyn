@@ -46,7 +46,7 @@ async fn wait_ticks(instance: &Instance, target: u64) {
 ///
 /// What went wrong with the instance or a player, as text.
 pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunResult, String> {
-    let text = config::text(plan, &staged.dir, &staged.ids, scope);
+    let text = config::text(plan, &staged.dir, &staged.ids, &staged.test_ids, scope);
     let config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
     let sink = MemorySink::new();
     let mut header = loam_server::replay::header(&config);

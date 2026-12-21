@@ -1,0 +1,21 @@
+# A workspace of two plugins: one foundation that is also an extension, and a caller for its tests.
+[workspace]
+members = ["engine", "caller"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+# Preview: git or path dependencies only. `cargo loam new` points the paths at
+# your checkout of Loam.
+loam = { package = "loam-sdk", path = "../../crates/loam-sdk", default-features = false, features = ["scoped-plugin"] }
+loam-sdk-test = { path = "../../crates/loam-sdk-test" }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+strip = true
