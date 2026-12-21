@@ -74,7 +74,7 @@ fn chunk() -> (play::Clientbound, Vec<u8>) {
         body.extend(std::iter::repeat_n(i.wrapping_mul(17), 2048));
     }
     varint(&mut body, 0);
-    let id = loam_protocol::generated::play::clientbound::LevelChunkWithLight::ID;
+    let id = play::clientbound::LevelChunkWithLight::ID;
     let packet = play::Clientbound::decode(id, &body).unwrap();
     (packet, body)
 }

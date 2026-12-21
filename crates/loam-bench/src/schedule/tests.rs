@@ -94,7 +94,7 @@ proptest! {
         let jitter_free = scenario("chatty", "{ pattern = \"at-once\" }", seed);
         let x = Schedule::build(&jitter_free, &behaviours(), size).unwrap();
         let y = Schedule::build(&jitter_free, &behaviours(), size + 5).unwrap();
-        prop_assert_eq!(&x.plans[..], &y.plans[..x.plans.len()]);
+        prop_assert_eq!(&*x.plans, &y.plans[..x.plans.len()]);
         prop_assert!(bigger.plans.len() > a.plans.len());
     }
 }

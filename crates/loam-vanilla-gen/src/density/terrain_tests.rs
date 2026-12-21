@@ -43,7 +43,7 @@ fn terrain_functions_match_vanilla() {
         let name = fields.next().unwrap_or("");
         let function = name
             .strip_suffix("_step1")
-            .or(name.strip_suffix("_cells"))
+            .or_else(|| name.strip_suffix("_cells"))
             .unwrap_or(name);
         let state = RandomState::new(data.clone(), seed, Anchors::OVERWORLD);
         let sampler = compile(&state, &router[function]).expect("compile");

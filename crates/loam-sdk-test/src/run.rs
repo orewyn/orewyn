@@ -71,10 +71,10 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         let (tx, rx) = mpsc::unbounded_channel();
         senders.push((name.clone(), tx));
         let shared = Shared {
-            step: step.clone(),
-            log: log.clone(),
-            halt: halt.clone(),
-            joined: joined.clone(),
+            step: Arc::clone(&step),
+            log: Arc::clone(&log),
+            halt: Arc::clone(&halt),
+            joined: Arc::clone(&joined),
             blocks: Arc::clone(&blocks),
         };
         tasks.push(tokio::spawn(player(

@@ -18,7 +18,10 @@ use rayon::prelude::*;
 /// # Errors
 ///
 /// The operating system could not start the thread.
-#[allow(clippy::disallowed_methods)] // the one place that starts threads
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the one place that starts threads"
+)]
 pub fn spawn_thread<T: Send + 'static>(
     name: &str,
     work: impl FnOnce() -> T + Send + 'static,
