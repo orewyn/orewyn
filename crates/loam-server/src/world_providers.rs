@@ -6,13 +6,13 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{Context as _, bail};
+use anyhow::Context as _;
 use loam_config::Config;
 use loam_edge::RegistrySync;
 use loam_host::WasmGenerator;
-use loam_kernel::{ChunkWorld, Providers, Settings, TemplateWorlds};
+use loam_kernel::{ChunkWorld, Providers, TemplateWorlds};
 use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
-use loam_world::{BiomeRegistry, BlockRegistry, Dimension, Formats, Strategy, seed_from_text};
+use loam_world::{BiomeRegistry, BlockRegistry, Formats, Strategy, seed_from_text};
 
 /// Providers of the world engine contracts, by plugin ID. The server links the first-party ones;
 /// a test adds its own.
@@ -166,17 +166,18 @@ pub(crate) fn chunked(
         p.generators
             .insert(id.clone(), Arc::clone(g) as Arc<dyn WorldGenerator>);
     }
-    out.templates = crate::templates::open(config, &p, settings(&shared, &blocks)?)?;
+    out.templates =
+        crate::templates::open(config, &p, crate::templates::settings(&shared, &blocks)?)?;
     out.blocks = Some(blocks.clone());
     Ok(out)
 }
 
-struct Shared<'a> {
-    config: &'a Config,
-    blocks: &'a Arc<BlockRegistry>,
-    biomes: &'a BiomeRegistry,
-    formats: Formats,
-    tick: Duration,
+pub(crate) struct Shared<'a> {
+    pub(crate) config: &'a Config,
+    pub(crate) blocks: &'a Arc<BlockRegistry>,
+    pub(crate) biomes: &'a BiomeRegistry,
+    pub(crate) formats: Formats,
+    pub(crate) tick: Duration,
 }
 
 type Spawn = Option<(f64, f64, f64)>;
@@ -231,7 +232,7 @@ fn one_world(
         s.world_ready(&w.id, seed, found_spawn)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
-    let settings = settings(sh, blocks)?;
+    let settings = crate::templates::settings(sh, blocks)?;
     Ok((
         ChunkWorld {
             providers,
@@ -240,23 +241,4 @@ fn one_world(
         },
         spawn,
     ))
-}
-
-/// How the chunks of a world load, from the `[worlds]` table.
-fn settings(sh: &Shared<'_>, blocks: &Arc<BlockRegistry>) -> anyhow::Result<Settings> {
-    let worlds = &sh.config.worlds;
-    let Some(air) = blocks.state_id("minecraft:air", &[]) else {
-        bail!("the block report has no `minecraft:air`");
-    };
-    Ok(Settings {
-        dimension: Dimension::OVERWORLD,
-        formats: sh.formats,
-        air,
-        blocks: Some(Arc::clone(blocks)),
-        biome: sh.biomes.id("minecraft:plains").unwrap_or(0),
-        view_distance: worlds.view_distance,
-        unload_delay: u64::from(worlds.unload_delay),
-        save_interval: u64::from(worlds.save_interval),
-        job_budget: Some(sh.tick * u32::min(worlds.job_share, 100) / 100),
-    })
 }

@@ -11,7 +11,6 @@ use std::time::Duration;
 
 use common::flat::{Flat, flat, registry};
 use common::plugins;
-use common::templates::DATA;
 use common::templates::make_template;
 use common::worlds::join;
 use loam_server::{Instance, WorldProviders};
@@ -48,8 +47,9 @@ fn config(dir: &plugins::Dir, template: &Path, more: &str) -> loam_config::Confi
     let extra = format!(
         "[worlds]\nview-distance = 2\n[worlds.\"loam:lobby\"]\n\
          [templates]\n{more}\n\
-         [templates.\"test:arena\"]\nstorage = \"vanilla:anvil\"\npath = {template:?}\n\
-         preload = true\n"
+         [templates.\"test:arena\"]\nstorage = \"vanilla:anvil\"\npath = '{}'\n\
+         preload = true\n",
+        template.display()
     );
     plugins::config(dir, &extra)
 }

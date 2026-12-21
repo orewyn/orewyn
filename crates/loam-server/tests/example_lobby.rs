@@ -28,7 +28,8 @@ async fn the_lobby_greets_each_world_and_two_players_get_a_match_world() {
              settings = { template = \"example:arena\" }",
         );
     let extra = format!(
-        "{TWO_WORLDS}\n[templates.\"example:arena\"]\nstorage = \"vanilla:anvil\"\npath = {arena:?}\n"
+        "{TWO_WORLDS}\n[templates.\"example:arena\"]\nstorage = \"vanilla:anvil\"\npath = '{}'\n",
+        arena.display()
     );
     // The arena is a saved world, so the instance needs the block data.
     let instance = plugins::start(&dir, &extra).await;

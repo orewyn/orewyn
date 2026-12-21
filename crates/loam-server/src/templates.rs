@@ -2,11 +2,12 @@
 
 use std::sync::Arc;
 
-use anyhow::Context as _;
+use anyhow::{Context as _, bail};
 use loam_config::Config;
 use loam_kernel::{Settings, Template, TemplateWorlds};
+use loam_world::{BlockRegistry, Dimension};
 
-use crate::world_providers::WorldProviders;
+use crate::world_providers::{Shared, WorldProviders};
 
 /// Opens every template, and loads the chunks of those with `preload`.
 ///
@@ -43,4 +44,23 @@ pub(crate) fn open(
         out.templates.insert(def.id.clone(), Arc::new(template));
     }
     Ok(out)
+}
+
+/// How the chunks of a world load, from the `[worlds]` table.
+pub(crate) fn settings(sh: &Shared<'_>, blocks: &Arc<BlockRegistry>) -> anyhow::Result<Settings> {
+    let worlds = &sh.config.worlds;
+    let Some(air) = blocks.state_id("minecraft:air", &[]) else {
+        bail!("the block report has no `minecraft:air`");
+    };
+    Ok(Settings {
+        dimension: Dimension::OVERWORLD,
+        formats: sh.formats,
+        air,
+        blocks: Some(Arc::clone(blocks)),
+        biome: sh.biomes.id("minecraft:plains").unwrap_or(0),
+        view_distance: worlds.view_distance,
+        unload_delay: u64::from(worlds.unload_delay),
+        save_interval: u64::from(worlds.save_interval),
+        job_budget: Some(sh.tick * u32::min(worlds.job_share, 100) / 100),
+    })
 }

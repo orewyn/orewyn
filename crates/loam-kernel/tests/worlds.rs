@@ -4,16 +4,16 @@
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 mod common;
+#[path = "common/fixtures.rs"]
+mod fixtures;
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use common::{Native, Running, join_rx, manifest, start_in, until};
-use loam_kernel::{
-    CopyFactory, CopyRequest, PluginFault, PluginInstance, ScopeContext, TickInput, TickOutput,
-    WorldEvent, WorldPlugin,
-};
+use common::{Running, join_rx, manifest, start_in, until};
+use fixtures::{CreateVoid, Maker, native};
+use loam_kernel::{ScopeContext, TickOutput, WorldEvent, WorldPlugin};
 use loam_model::{PlayerCommand, WorldInfo, WorldSet};
 use loam_plugin::WorldSelect;
 
@@ -34,28 +34,6 @@ fn set(max: usize) -> WorldSet {
         default: "t:lobby".to_owned(),
         max,
         worlds: vec![w("t:arena", 100.0), w("t:lobby", 64.0)],
-    }
-}
-
-/// Makes a copy from a closure that gets the world of the copy.
-struct Maker<F>(F);
-
-impl<F> CopyFactory for Maker<F>
-where
-    F: Fn(&ScopeContext) -> Native + Send,
-{
-    fn start(&self, c: &ScopeContext) -> Result<Box<dyn PluginInstance>, String> {
-        Ok(Box::new((self.0)(c)))
-    }
-}
-
-fn native(
-    traps: Arc<AtomicU32>,
-    f: impl FnMut(&TickInput) -> Result<TickOutput, PluginFault> + Send + 'static,
-) -> Native {
-    Native {
-        handler: Box::new(f),
-        traps,
     }
 }
 
@@ -137,12 +115,7 @@ async fn unloading_a_world_moves_its_players_to_the_default_world_and_ends_its_c
     let r = running(8, vec![rec]);
     let temp = r
         .worlds
-        .create(
-            &by(None),
-            "t:temp-1",
-            Some((1.0, 2.0, 3.0)),
-            CopyRequest::default(),
-        )
+        .create_void(&by(None), "t:temp-1", (1.0, 2.0, 3.0))
         .unwrap();
     until(|| r.worlds.row("t:temp-1").is_some()).await;
     let (_uuid, mut rx) = join_rx(&r.link, "Ann");
@@ -171,54 +144,29 @@ async fn worlds_max_bounds_temporary_worlds_and_ids_are_checked() {
     let r = running(3, Vec::new());
     assert!(
         r.worlds
-            .create(
-                &by(None),
-                "t:one",
-                Some((0.0, 0.0, 0.0)),
-                CopyRequest::default()
-            )
+            .create_void(&by(None), "t:one", (0.0, 0.0, 0.0))
             .is_ok()
     );
     let over = r
         .worlds
-        .create(
-            &by(None),
-            "t:two",
-            Some((0.0, 0.0, 0.0)),
-            CopyRequest::default(),
-        )
+        .create_void(&by(None), "t:two", (0.0, 0.0, 0.0))
         .unwrap_err();
     assert!(over.contains("worlds.max"), "{over}");
     until(|| r.worlds.row("t:one").is_some()).await;
     assert!(
         r.worlds
-            .create(
-                &by(None),
-                "t:one",
-                Some((0.0, 0.0, 0.0)),
-                CopyRequest::default()
-            )
+            .create_void(&by(None), "t:one", (0.0, 0.0, 0.0))
             .unwrap_err()
             .contains("exists")
     );
     assert!(
         r.worlds
-            .create(
-                &by(None),
-                "minecraft:the_end",
-                Some((0.0, 0.0, 0.0)),
-                CopyRequest::default()
-            )
+            .create_void(&by(None), "minecraft:the_end", (0.0, 0.0, 0.0))
             .is_err()
     );
     assert!(
         r.worlds
-            .create(
-                &by(None),
-                "nope",
-                Some((0.0, 0.0, 0.0)),
-                CopyRequest::default()
-            )
+            .create_void(&by(None), "nope", (0.0, 0.0, 0.0))
             .is_err()
     );
     r.kernel.shutdown();

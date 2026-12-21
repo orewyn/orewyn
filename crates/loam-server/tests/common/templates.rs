@@ -15,7 +15,8 @@ pub async fn make_template(path: &Path) {
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {DATA:?}\n\
          [worlds]\nview-distance = 2\n[worlds.\"loam:world\"]\n\
-         generator = \"test:flat\"\nstorage = \"vanilla:anvil\"\npath = {path:?}\n"
+         generator = \"test:flat\"\nstorage = \"vanilla:anvil\"\npath = '{}'\n",
+        path.display()
     );
     let config = loam_config::Config::from_toml(&text).unwrap();
     let providers = WorldProviders::default().generator("test:flat", flat());
