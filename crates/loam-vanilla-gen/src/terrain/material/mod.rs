@@ -2,12 +2,14 @@
 //! `MaterialCondition` and `ConditionEvaluator`. A rule compiles against the context into
 //! an evaluator that answers, for a solid block, which block goes there (or none).
 //!
-//! The individual conditions (biome, noise threshold, stone depth, water, steep, hole,
-//! y above, vertical gradient, temperature, not, above preliminary surface) and the
-//! bandlands rule belong to the surface step and implement these traits.
+//! The conditions of the surface step are in `conditions`, the bandlands rule in
+//! `bandlands`, and `Loader` reads rules and conditions from the JSON of the vanilla data.
 
+mod bandlands;
+pub mod conditions;
 mod context;
 mod env;
+mod load;
 mod ore_vein;
 mod rules;
 
@@ -16,8 +18,13 @@ pub use env::{BiomeLookup, SurfaceEnv, SurfaceLookup};
 #[cfg(test)]
 mod tests;
 
+pub use bandlands::BandlandsRule;
+pub use load::{Loader, RuleHook};
 pub use ore_vein::OreVeinRule;
 pub use rules::{BlockRule, ConditionRule, SequenceRule};
+
+#[cfg(test)]
+mod surface_tests;
 
 use crate::terrain::Block;
 
