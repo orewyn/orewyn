@@ -85,7 +85,14 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         }
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
-    wait_ticks(&instance, instance.kernel_stats().ticks() + STEP_TICKS * 4).await;
+    // The warm-up is not a whole number of steps: a plugin that acts a fixed number of ticks
+    // after the join (the scoped template: 30) would otherwise land on a step boundary and
+    // flip between two steps from run to run. Two extra ticks put it in the middle of a step.
+    wait_ticks(
+        &instance,
+        instance.kernel_stats().ticks() + STEP_TICKS * 4 + 2,
+    )
+    .await;
     let first = instance.kernel_stats().ticks();
     for (n, positions) in crate::regions::placement(plan, scope) {
         script_step(&senders, &n, &positions);
