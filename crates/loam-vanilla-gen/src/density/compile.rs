@@ -2,7 +2,9 @@
 
 use serde_json::Value;
 
+use super::gradient::Gradient;
 use super::sampler::{Binary, Sampler, Unary};
+use super::spline::Spline;
 use crate::data::DataError;
 use crate::state::RandomState;
 
@@ -30,6 +32,11 @@ impl Compiled {
 /// When the JSON is malformed, names a missing file, or uses a function type that is not
 /// ported yet.
 pub fn compile(state: &RandomState, value: &Value) -> Result<Sampler, DataError> {
+    node_sampler(state, value)
+}
+
+/// The sampler of a density function node.
+pub(super) fn node_sampler(state: &RandomState, value: &Value) -> Result<Sampler, DataError> {
     Ok(node(state, value)?.sampler)
 }
 
@@ -84,7 +91,21 @@ fn typed(state: &RandomState, v: &Value) -> Result<Compiled, DataError> {
                 literal: Some(c),
             }
         }
-        "cache" => Compiled::of(child(state, v, "input", ty)?.sampler),
+        // Without a blender (new chunks), the blend functions are their fallbacks, and the
+        // beardifier, which structures fill in 0.1.5, is 0.
+        "blend_alpha" => Compiled::of(Sampler::Constant(1.0)),
+        "blend_offset" | "beardifier" => Compiled::of(Sampler::Constant(0.0)),
+        "gradient" => Compiled::of(Sampler::Gradient(Gradient::parse(v, state.anchors())?)),
+        "spline" => {
+            let spline = v
+                .get("spline")
+                .ok_or_else(|| DataError::invalid("spline function without `spline`"))?;
+            Compiled::of(match Spline::parse(state, spline)? {
+                Spline::Constant(c) => Sampler::Constant(c),
+                multi @ Spline::Multipoint { .. } => Sampler::Spline(Box::new(multi)),
+            })
+        }
+        "cache" | "blend_density" => Compiled::of(child(state, v, "input", ty)?.sampler),
         "noise" => Compiled::of(noise(state, v)?),
         "shift_a" | "shift_b" | "shift" => Compiled::of(shift(state, v, ty)?),
         "add" | "sub" | "mul" | "div" | "min" | "max" => Compiled::of(binary(state, v, ty)?),

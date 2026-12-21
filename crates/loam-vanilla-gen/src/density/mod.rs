@@ -6,8 +6,10 @@
 //! cannot clamp) give the same values, so they are left out.
 
 mod compile;
+mod gradient;
 mod java_float;
 mod sampler;
+mod spline;
 
 #[cfg(test)]
 mod tests;

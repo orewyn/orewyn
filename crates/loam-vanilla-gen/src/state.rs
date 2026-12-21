@@ -7,9 +7,30 @@ use crate::data::{DataError, WorldgenData};
 use crate::noise::{NoiseStack, NormalNoise, Normalization};
 use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory, XoroshiroRandom};
 
+/// `VerticalAnchor.Context`: the height range that vertical anchors resolve against.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Anchors {
+    /// The lowest block Y.
+    pub min_y: i32,
+    /// The number of blocks from the lowest Y up.
+    pub height: i32,
+    /// The sea level.
+    pub sea_level: i32,
+}
+
+impl Anchors {
+    /// The overworld: Y -64 to 319, sea level 63.
+    pub const OVERWORLD: Self = Self {
+        min_y: -64,
+        height: 384,
+        sea_level: 63,
+    };
+}
+
 /// The state that every worldgen step of one world shares.
 pub struct RandomState {
     data: WorldgenData,
+    anchors: Anchors,
     random: XoroshiroFactory,
     noises: Mutex<BTreeMap<String, Arc<NoiseStack>>>,
 }
@@ -19,10 +40,11 @@ impl RandomState {
     // ponytail: only the Xoroshiro algorithm. Upgrade path: the legacy algorithm for
     // the Nether and the End in 0.1.1 and 0.1.2.
     #[must_use]
-    pub fn new(data: WorldgenData, seed: i64) -> Self {
+    pub fn new(data: WorldgenData, seed: i64, anchors: Anchors) -> Self {
         let random = XoroshiroRandom::new(seed).fork_positional();
         Self {
             data,
+            anchors,
             random,
             noises: Mutex::new(BTreeMap::new()),
         }
@@ -32,6 +54,12 @@ impl RandomState {
     #[must_use]
     pub fn data(&self) -> &WorldgenData {
         &self.data
+    }
+
+    /// The vertical anchors.
+    #[must_use]
+    pub fn anchors(&self) -> Anchors {
+        self.anchors
     }
 
     /// The positional factory that all noises and named random sources come from.

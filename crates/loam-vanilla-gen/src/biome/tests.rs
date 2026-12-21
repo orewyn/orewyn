@@ -5,7 +5,7 @@ use std::path::Path;
 use super::{BiomeSource, SearchMemory, TargetPoint, quantize};
 use crate::data::WorldgenData;
 use crate::density::compile;
-use crate::state::RandomState;
+use crate::state::{Anchors, RandomState};
 
 const REFERENCE: &str = include_str!("../../reference/biome.txt");
 
@@ -70,17 +70,17 @@ fn climate_at_quart_positions_matches_vanilla() {
         .read("noise_settings", "overworld")
         .map(|v| v["noise_router"].clone())
         .unwrap_or_default();
-    // `depth` needs the spline and gradient functions, which are not ported yet.
     let names = [
         ("temperature", 0),
         ("vegetation", 1),
         ("continents", 2),
         ("erosion", 3),
+        ("depth", 4),
         ("ridges", 5),
     ];
     let mut checked = 0;
     for seed in [42_i64, -7] {
-        let state = RandomState::new(data.clone(), seed);
+        let state = RandomState::new(data.clone(), seed, Anchors::OVERWORLD);
         let samplers: Vec<_> = names
             .iter()
             .filter_map(|(n, i)| compile(&state, &router[*n]).ok().map(|s| (s, *i)))
@@ -105,5 +105,5 @@ fn climate_at_quart_positions_matches_vanilla() {
             }
         }
     }
-    assert_eq!(checked, 2 * 400 * 5);
+    assert_eq!(checked, 2 * 400 * 6);
 }

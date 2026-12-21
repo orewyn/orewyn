@@ -15,7 +15,7 @@ public class DensityReference {
         for (long seed : new long[]{42L, -7L, 123456789012L}) {
             RandomState rs = RandomState.createForTesting(noises, seed, settings);
             Object[][] fns = {{"temperature", r.temperature()}, {"vegetation", r.vegetation()}, {"continents", r.continents()},
-                {"erosion", r.erosion()}, {"ridges", r.ridges()}};
+                {"erosion", r.erosion()}, {"ridges", r.ridges()}, {"depth", r.depth()}};
             for (Object[] f : fns) {
                 out.append(seed).append(' ').append(f[0]);
                 for (int i = 0; i < 60; i++) {

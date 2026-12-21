@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
+use super::gradient::Gradient;
 use super::java_float::{clamp, lerp, max, min, signum};
+use super::spline::Spline;
 use crate::noise::{Noise, NoiseStack};
 
 /// A unary operator.
@@ -96,6 +98,10 @@ pub enum Sampler {
         /// The value outside the range.
         outside: Box<Sampler>,
     },
+    /// `gradient`.
+    Gradient(Gradient),
+    /// `spline`.
+    Spline(Box<Spline>),
     /// `lerp`.
     Lerp(Box<Sampler>, Box<Sampler>, Box<Sampler>),
 }
@@ -168,6 +174,8 @@ impl Sampler {
                     outside.sample_value(x, y, z)
                 }
             }
+            Self::Gradient(g) => g.sample(x, y, z),
+            Self::Spline(s) => s.sample(x, y, z),
             Self::Lerp(alpha, first, second) => {
                 let a = alpha.sample_value(x, y, z);
                 if a == 0.0 {

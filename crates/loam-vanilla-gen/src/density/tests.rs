@@ -4,7 +4,7 @@ use std::path::Path;
 
 use super::compile;
 use crate::data::WorldgenData;
-use crate::state::RandomState;
+use crate::state::{Anchors, RandomState};
 
 const CLIMATE: &str = include_str!("../../reference/climate.txt");
 
@@ -29,7 +29,7 @@ fn climate_functions_match_vanilla() {
         let mut fields = line.split(' ');
         let seed: i64 = fields.next().and_then(|f| f.parse().ok()).unwrap_or(0);
         let name = fields.next().unwrap_or("");
-        let state = RandomState::new(data.clone(), seed);
+        let state = RandomState::new(data.clone(), seed, Anchors::OVERWORLD);
         let sampler = compile(&state, &router[name]);
         assert!(sampler.is_ok(), "{name}: {:?}", sampler.as_ref().err());
         let Ok(sampler) = sampler else { continue };
@@ -52,5 +52,5 @@ fn climate_functions_match_vanilla() {
             checked += 1;
         }
     }
-    assert_eq!(checked, 3 * 5 * 60);
+    assert_eq!(checked, 3 * 6 * 60);
 }
