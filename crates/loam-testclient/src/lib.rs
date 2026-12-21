@@ -12,6 +12,7 @@ mod client;
 mod codec;
 mod configuration;
 mod error;
+mod interact;
 mod login;
 mod markup;
 mod play;
