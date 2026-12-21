@@ -88,6 +88,34 @@ fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
 
 `pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.
 
+## Cooldowns and rate limits
+
+`kit::cooldowns` measures time in ticks, because a plugin has no clock: pass `ctx.tick()`. `Cooldowns<K>` holds one cooldown per key, and `RateLimit<K>` allows at most `max` uses per key in any window of ticks. Keys are any ordered type, such as a `PlayerHandle`.
+
+```rust
+use loam::kit::cooldowns::{Cooldowns, RateLimit, seconds};
+use loam::prelude::*;
+
+struct Abilities {
+    dash: Cooldowns<PlayerHandle>,
+    shouts: RateLimit<PlayerHandle>,
+}
+
+impl Abilities {
+    fn dash(&mut self, ctx: &Ctx, player: PlayerHandle) -> Result<(), u64> {
+        self.dash.try_use(player, ctx.tick(), seconds(5))
+    }
+
+    fn shout(&mut self, ctx: &Ctx, player: PlayerHandle) -> bool {
+        self.shouts.try_use(player, ctx.tick())
+    }
+}
+# let _ = (Abilities::dash, Abilities::shout);
+# let _ = Abilities { dash: Cooldowns::new(), shouts: RateLimit::new(3, seconds(10)) };
+```
+
+Both live in the plugin's memory. Call `prune(now)` now and then so that players who left do not pile up, and write `Cooldowns::iter` in a save hook and `Cooldowns::insert` in the restore hook if cooldowns must survive a reload ([reload](reload.md)).
+
 ## Formatted text
 
 `loam::text` builds the SDK's `Text` from the formats plugin authors write in configs and messages. Colours are the sixteen names or hex (`#ff8800`).

@@ -1,6 +1,6 @@
 ---
 name: loam-kit
-description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, and what waits for host features.
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, and what waits for host features.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -41,6 +41,18 @@ use loam::kit::geom::{BlockPos, Facing};
 
 let sign = blocktext::render("GO", BlockPos::new(0, 70, 5), Facing::North, 1, Spacing::Fixed);
 assert!(sign.is_ok_and(|b| b.iter().all(|p| p.z == 5)));
+```
+
+## Cooldowns
+
+`loam::kit::cooldowns::Cooldowns` and `loam::kit::cooldowns::RateLimit` count in ticks: pass `ctx.tick()` as `now`, and `seconds(n)` for a duration. `try_use` fails with the ticks left and changes nothing. Call `prune` now and then; save `iter()` in `#[loam::save]` if cooldowns must survive a reload (`loam-reload`).
+
+```rust,fn
+use loam::kit::cooldowns::{Cooldowns, seconds};
+
+let mut heal: Cooldowns<u64> = Cooldowns::new();
+assert!(heal.try_use(1, 0, seconds(10)).is_ok());
+assert_eq!(heal.try_use(1, 50, seconds(10)), Err(150));
 ```
 
 ## Formatted text

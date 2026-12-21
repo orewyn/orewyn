@@ -11,6 +11,7 @@
 //! | [`shapes`] | Block positions of cuboids, spheres, cylinders, circles and lines |
 //! | [`patterns`] | Points for particle effects: circles, helices, lines, spheres, polygons |
 //! | [`blocktext`] | Text to blocks: a string in an 8×8 font on a wall or a floor |
+//! | [`cooldowns`] | Cooldowns and rate limits in ticks |
 //!
 //! ```
 //! use loam_kit::geom::BlockPos;
@@ -27,6 +28,7 @@
 extern crate alloc;
 
 pub mod blocktext;
+pub mod cooldowns;
 pub mod geom;
 pub mod patterns;
 pub mod shapes;
