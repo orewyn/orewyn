@@ -67,3 +67,23 @@ fn aura(feet: Vec3, yaw: f64) -> Result<Vec<Vec3>, TooMany> {
 | `rotate(points, pivot, yaw)` | Turns points about a vertical line, as a player turns |
 
 Showing particles needs a particle call in the host ([0.0.11](../../milestones/0.0.11.md)).
+
+## Text to blocks
+
+`kit::blocktext` draws a string with an 8×8 bitmap font (basic Latin and Latin-1; any other character is drawn as `?`) and gives the block positions. `top_left` is the block that a reader sees at the text's top left, and `facing` is the side the text is read from: on a wall it runs down, on a floor (`Up`) or a ceiling (`Down`) its top is to the north.
+
+```rust
+use loam::kit::blocktext::{self, Spacing};
+use loam::kit::geom::{BlockPos, Facing};
+use loam::kit::shapes::TooLarge;
+
+fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
+    let title = "LOBBY";
+    // Centre the text over the spawn point, two blocks per pixel.
+    let half = i32::try_from(blocktext::width(title, Spacing::Proportional)?).unwrap_or(0);
+    blocktext::render(title, spawn.offset(-half, 24, -10), Facing::South, 2, Spacing::Proportional)
+}
+# assert!(banner(BlockPos::new(0, 64, 0)).is_ok_and(|b| !b.is_empty()));
+```
+
+`pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.

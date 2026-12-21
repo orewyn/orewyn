@@ -1,6 +1,6 @@
 ---
 name: loam-kit
-description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, and what waits for host features.
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, and what waits for host features.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -10,7 +10,7 @@ Preview: this API changes before 0.7.3.
 
 ## Steps
 
-1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::patterns` for particle points, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`.
+1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::patterns` for particle points, `loam::kit::blocktext` for text drawn in blocks, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`.
 2. Handle the limit error: a shape over `MAX_VOLUME` or `MAX_BLOCKS` returns `TooLarge`, a pattern over `MAX_POINTS` returns `TooMany`, at once instead of running past the call's deadline.
 3. Rely on the order: shapes come by `y`, then `z`, then `x`; a line comes from its start. Two copies of a plugin get the same list.
 4. Keep big builds across ticks: take a slice of the list each tick.
@@ -31,6 +31,16 @@ use loam::kit::patterns;
 let mut halo = patterns::circle(Vec3::new(0.5, 66.0, 0.5), 0.6, 24).unwrap_or_default();
 patterns::rotate(&mut halo, Vec3::new(0.5, 66.0, 0.5), 90.0);
 assert_eq!(halo.len(), 24);
+```
+
+`blocktext::render(text, top_left, facing, scale, spacing)` draws text in blocks; `facing` is the side it is read from. `blocktext::width` helps centre it.
+
+```rust,fn
+use loam::kit::blocktext::{self, Spacing};
+use loam::kit::geom::{BlockPos, Facing};
+
+let sign = blocktext::render("GO", BlockPos::new(0, 70, 5), Facing::North, 1, Spacing::Fixed);
+assert!(sign.is_ok_and(|b| b.iter().all(|p| p.z == 5)));
 ```
 
 ## What waits for the host
