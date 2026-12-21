@@ -44,3 +44,7 @@ cargo xtask reference-chunks --accept-eula --verify worlds/world
 ```
 
 The task copies the world (vanilla never changes yours), starts the vanilla server on the copy, loads every chunk that the overworld region files store, and prints the warnings and errors that the server logged. It ignores the offline-mode notice and "Can't keep up". It passes when nothing else is logged. Stop the Loam instance first or the copy carries nothing of its `session.lock`.
+
+## The terrain parity check
+
+`cargo test -p loam-anvil --test terrain_parity --release` generates each target chunk of the `terrain` set with `loam_vanilla_gen::terrain::TerrainGenerator` and compares every block (name, and the properties that the generator names) with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to a fluid that it marked for post processing is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk. Without a recording the test says so and passes. By default it compares the first six targets of each seed, because the generator is slow in a debug build. `LOAM_PARITY_ALL=1 cargo test -p loam-anvil --test terrain_parity --release` compares them all (242 chunks of four seeds, about two minutes, with no difference).

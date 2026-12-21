@@ -1,6 +1,7 @@
 //! Whole chunks against the vanilla `ChunkTerrainBuilder` (`reference/ChunkFillReference.java`):
 //! aquifer, ore veins and stone, no carvers.
 
+use std::fmt::Write;
 use std::path::Path;
 
 use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
@@ -97,12 +98,12 @@ fn filled_chunks_match_vanilla() {
                         run += 1;
                     } else {
                         if run > 0 {
-                            got.push_str(&format!("{prev}{run}"));
+                            let _ = write!(got, "{prev}{run}");
                         }
                         (prev, run) = (c, 1);
                     }
                 }
-                got.push_str(&format!("{prev}{run},"));
+                let _ = write!(got, "{prev}{run},");
             }
         }
         assert_eq!(want, got, "{seed} chunk {cx} {cz}");

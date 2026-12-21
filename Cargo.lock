@@ -1462,6 +1462,7 @@ version = "0.0.1"
 dependencies = [
  "flate2",
  "loam-protocol",
+ "loam-vanilla-gen",
  "loam-world",
  "lz4_flex",
  "proptest",
@@ -1742,6 +1743,7 @@ version = "0.0.1"
 dependencies = [
  "md-5",
  "serde_json",
+ "sha2 0.11.3",
  "thiserror",
 ]
 
