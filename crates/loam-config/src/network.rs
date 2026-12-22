@@ -33,6 +33,12 @@ pub(crate) fn check(f: &ConfigFile) -> Result<(), ConfigError> {
     if f.max_packets_per_second == 0 {
         return Err(value("max-packets-per-second", "must be at least 1"));
     }
+    if f.max_logins_per_address_per_minute == 0 {
+        return Err(value(
+            "max-logins-per-address-per-minute",
+            "must be at least 1",
+        ));
+    }
     discovery_url(&f.services_discovery_url)
 }
 
@@ -115,6 +121,7 @@ mod tests {
             "pre-play-timeout-ms",
             "session-timeout-ms",
             "max-packets-per-second",
+            "max-logins-per-address-per-minute",
         ] {
             assert!(refused(&format!("{key} = 0")), "{key}");
         }

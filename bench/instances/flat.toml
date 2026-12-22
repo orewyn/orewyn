@@ -5,3 +5,4 @@ online-mode = false
 max-players = 100000
 max-connections = 100000
 max-connections-per-address = 100000
+max-logins-per-address-per-minute = 1000000

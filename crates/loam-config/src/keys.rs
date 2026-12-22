@@ -69,6 +69,10 @@ pub const KEYS: &[Key] = &[
         doc: "Milliseconds a client has in total to reach play after it connects. A client that takes longer is disconnected.",
     },
     Key {
+        name: "max-logins-per-address-per-minute",
+        doc: "Logins a minute that one address may start; an IPv6 `/64` counts as one address. A minute of logins may come at once. A login over the limit is refused with a reason before the key exchange and the session check. Server list pings do not count.",
+    },
+    Key {
         name: "max-packets-per-second",
         doc: "Packets a second that a client in play may send on average. A burst of up to 7 seconds of packets passes; a client that sends more is disconnected with `disconnect.spam`.",
     },

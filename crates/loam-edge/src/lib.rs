@@ -19,6 +19,7 @@ mod registries;
 mod sessions;
 mod states;
 mod text;
+mod throttle;
 
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;

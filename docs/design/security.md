@@ -37,7 +37,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
 - **test** (`crates/loam-server/tests/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place.
-- **test**: connections are limited in total and for each address. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
+- **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
 - **check** (the bench gate): a limit must not move a growth curve.
 
@@ -81,6 +81,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 | `allow-transfers` | `false` | A transfer carries no proof of where the client came from |
 | `max-connections`, `max-connections-per-address` | 1024, 8 | Sockets and tasks have a bound |
 | `login-timeout-ms`, `pre-play-timeout-ms`, `keep-alive-timeout-ms` | 30000, 60000, 30000 | No wait without an end |
+| `max-logins-per-address-per-minute` | 60 | A reconnect loop cannot spend the session service's patience with the instance |
 | `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
 | `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
@@ -128,4 +129,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
-| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `loam-net`, `loam-kernel` and `loam-host` went to the threads that own those crates. |
+| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `loam-net`, `loam-kernel` and `loam-host` went to the threads that own those crates. |

@@ -141,3 +141,23 @@ async fn a_second_login_of_a_player_ends_the_first_and_keeps_the_second() {
     assert_eq!(status["players"]["online"], 1, "{status}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn an_address_that_logs_in_too_often_is_refused_before_the_session_check() {
+    let instance =
+        common::start("online-mode = false\nmax-logins-per-address-per-minute = 2").await;
+    for name in ["One", "Two"] {
+        let mut client = logged_in(&instance, name).await;
+        client.configure(None).await.unwrap();
+    }
+    let mut third = TestClient::connect(instance.local_addr()).await.unwrap();
+    let outcome = third.login("Three", |_, _| {}).await.unwrap();
+    let LoginOutcome::Disconnected(reason) = outcome else {
+        panic!("the third login in a minute went through: {outcome:?}");
+    };
+    assert!(reason.to_string().contains("too often"), "{reason}");
+    // A server list ping is not a login and still gets its answer.
+    let mut ping = TestClient::connect(instance.local_addr()).await.unwrap();
+    assert_eq!(ping.status().await.unwrap()["players"]["max"], 20);
+    instance.shutdown().await;
+}

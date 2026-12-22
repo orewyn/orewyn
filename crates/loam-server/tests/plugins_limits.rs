@@ -153,7 +153,7 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     // loopback accept queue of a small machine takes.
     let instance = plugins::start(
         &hang_and_max(),
-        &format!("{KEEP_ALIVE}max-connections-per-address = 5000\nmax-connections = 5000\n"),
+        &format!("{KEEP_ALIVE}max-connections-per-address = 5000\nmax-connections = 5000\nmax-logins-per-address-per-minute = 100000\n"),
     )
     .await;
     let mut player = join(&instance).await;

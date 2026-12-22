@@ -37,6 +37,7 @@ pub(crate) fn edge_settings(
         handshake_timeout: config.login_timeout,
         pre_play_timeout: config.pre_play_timeout,
         max_packets_per_second: config.max_packets_per_second,
+        max_logins_per_address_per_minute: config.max_logins_per_address_per_minute,
         compression: match config.compression {
             Compression::Off => None,
             Compression::Threshold(t) => Some(t),

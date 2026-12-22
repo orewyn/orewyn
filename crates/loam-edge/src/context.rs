@@ -25,6 +25,8 @@ pub struct EdgeSettings {
     pub handshake_timeout: Duration,
     /// How long a client has in total to reach play after it connects.
     pub pre_play_timeout: Duration,
+    /// The logins a minute that one address may start.
+    pub max_logins_per_address_per_minute: u32,
     /// The packets a second that a client in play may send on average.
     pub max_packets_per_second: u32,
     /// Compress packets of at least this many bytes; `None` for no compression.
@@ -81,6 +83,8 @@ pub struct EdgeContext {
     pub(crate) sync: SyncPackets,
     /// The connection of each player in play.
     pub(crate) sessions: crate::sessions::Sessions,
+    /// The login budget of each address.
+    pub(crate) logins: crate::throttle::LoginThrottle,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -104,6 +108,7 @@ impl EdgeContext {
         shutdown: CancellationToken,
     ) -> Result<Self, EdgeError> {
         Ok(Self {
+            logins: crate::throttle::LoginThrottle::new(settings.max_logins_per_address_per_minute),
             settings,
             auth,
             link,

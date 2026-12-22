@@ -49,6 +49,14 @@ pub(crate) async fn run<'a>(
     if let Some(reason) = refusal(hello, admission, ctx) {
         return Err(disconnect(&mut io, reason).await);
     }
+    // Before the key exchange and the session check, which are what a login costs.
+    if !ctx
+        .logins
+        .allow(connection.remote_ip, std::time::Instant::now())
+    {
+        let reason = plain("You are logging in too often. Wait a moment and try again.");
+        return Err(disconnect(&mut io, reason).await);
+    }
     let timeout = ctx.settings.handshake_timeout;
     let Serverbound::Hello(start) = io.recv(timeout, "hello", Serverbound::decode).await? else {
         return Err(EdgeError::Unexpected("login packet before hello"));

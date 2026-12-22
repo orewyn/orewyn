@@ -20,6 +20,7 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `keep-alive-timeout-ms` | `30000` | Milliseconds a client has to answer a keep-alive. |
 | `login-timeout-ms` | `30000` | Milliseconds a client has for each step before play. |
 | `pre-play-timeout-ms` | `60000` | Milliseconds a client has in total to reach play after it connects. A client that takes longer is disconnected. |
+| `max-logins-per-address-per-minute` | `60` | Logins a minute that one address may start; an IPv6 `/64` counts as one address. A minute of logins may come at once. A login over the limit is refused with a reason before the key exchange and the session check. Server list pings do not count. |
 | `max-packets-per-second` | `500` | Packets a second that a client in play may send on average. A burst of up to 7 seconds of packets passes; a client that sends more is disconnected with `disconnect.spam`. |
 | `services-discovery-url` | `"https://discovery.minecraftservices.com/minecraft/client"` | URL of the Minecraft services discovery document, which names the session check endpoint. It must be `https`; `http` is accepted only for a loopback address, for tests. |
 | `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |

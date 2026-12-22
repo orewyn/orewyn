@@ -14,6 +14,7 @@ fn the_security_defaults_are_pinned() {
         ("login-timeout-ms", "30000"),
         ("pre-play-timeout-ms", "60000"),
         ("max-packets-per-second", "500"),
+        ("max-logins-per-address-per-minute", "60"),
         (
             "services-discovery-url",
             "\"https://discovery.minecraftservices.com/minecraft/client\"",
