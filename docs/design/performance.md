@@ -192,7 +192,13 @@ What the 9.6 µs of the network threads are, and what is not there:
 
 For scale: 400 walking players cost 4 ms of CPU for each tick, 8 % of one core. In a world, making and compressing chunk packets costs far more ([above](#framing-compression-and-encryption-010)).
 
-A login costs more than it should: the registry and tag packets of the configuration state are encoded and compressed again for each player, about 5.4 million instructions (some 1.5 ms) a login in the same profile. They are the same bytes for every player, so `frame::encode` once and `Connection::queue_encoded` fits them. Not done here.
+The registry and tag packets of the configuration state are the same bytes for every player. They were encoded and compressed again at each login, about 5.4 million instructions in the same profile. They are now framed once when the instance starts and sent in one write (`Io::send_framed` on `Connection::queue_encoded`, [ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)). `core:login-churn`, three repeats, before and after:
+
+| For each player who logs in and out | Before | After |
+|---|---|---|
+| CPU for each tick | 61 µs | 17 µs |
+| Allocated | 970 kB, 972 allocations | 368 kB, 801 allocations |
+| Bytes to the client | 107,050 | 107,050 |
 
 ## Worlds (0.1.0)
 

@@ -9,6 +9,40 @@ use loam_protocol::{DecodeResult, Packet, read_varint, write_varint};
 
 use crate::error::EdgeError;
 
+/// A clientbound packet of state `S`, encoded and compressed once for every
+/// client that gets the same bytes.
+pub(crate) struct Framed<S> {
+    frame: Vec<u8>,
+    state: PhantomData<S>,
+}
+
+impl<S> Framed<S> {
+    /// Frames `packet` for connections that compress from `threshold` bytes on.
+    pub(crate) fn new<P>(packet: &P, threshold: Option<usize>) -> Self
+    where
+        P: Packet<StateMarker = S, DirectionMarker = Clientbound>,
+    {
+        Self {
+            frame: loam_net::frame::encode(&payload(packet), threshold),
+            state: PhantomData,
+        }
+    }
+}
+
+impl<S> std::fmt::Debug for Framed<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Framed({} bytes)", self.frame.len())
+    }
+}
+
+/// The packet ID and the body of `packet`.
+fn payload<P: Packet>(packet: &P) -> Vec<u8> {
+    let mut payload = Vec::with_capacity(64);
+    write_varint(&mut payload, P::ID);
+    packet.encode(&mut payload);
+    payload
+}
+
 /// A connection in state `S`. [`Io::send`] only takes clientbound packets
 /// of state `S`, so the compiler rejects a packet sent in the wrong state.
 pub struct Io<S> {
@@ -30,10 +64,17 @@ impl<S> Io<S> {
     where
         P: Packet<StateMarker = S, DirectionMarker = Clientbound>,
     {
-        let mut payload = Vec::with_capacity(64);
-        write_varint(&mut payload, P::ID);
-        packet.encode(&mut payload);
-        self.conn.write_frame(&payload).await?;
+        self.conn.write_frame(&payload(packet)).await?;
+        Ok(())
+    }
+
+    /// Sends packets that were framed once, in one write. They must be framed
+    /// with the compression threshold of this connection.
+    pub(crate) async fn send_framed(&mut self, packets: &[Framed<S>]) -> Result<(), EdgeError> {
+        for packet in packets {
+            self.conn.queue_encoded(&packet.frame);
+        }
+        self.conn.flush().await?;
         Ok(())
     }
 
