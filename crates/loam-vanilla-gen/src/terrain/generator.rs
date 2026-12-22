@@ -64,6 +64,8 @@ pub struct TerrainGenerator {
     pub(super) biome_source: Arc<BiomeSource>,
     /// The noise biome grids of the chunks asked for last, shared by neighbours.
     pub(super) grids: super::biomes::GridCache,
+    /// The biomes of carver sources, which neighbours ask again.
+    pub(super) source_biomes: super::biomes::SourceBiomes,
 }
 
 impl TerrainGenerator {
@@ -138,6 +140,7 @@ impl TerrainGenerator {
             climate,
             biome_source,
             grids: super::biomes::GridCache::default(),
+            source_biomes: super::biomes::SourceBiomes::default(),
         })
     }
 
@@ -228,7 +231,7 @@ impl TerrainGenerator {
 
     /// The carvers of the biome at a source chunk (its lowest corner, at Y 0).
     fn carvers_of(&self, source: ChunkPos) -> Vec<&Carver> {
-        let biome = self.biome_at_quart((source.x * 16) >> 2, 0, (source.z * 16) >> 2);
+        let biome = self.source_biome(source);
         self.biome_carvers
             .get(&*biome)
             .into_iter()
