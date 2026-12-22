@@ -57,7 +57,7 @@ pub(super) fn layout(
         // The point ends at 50 plus the move, which is from sea level to the top surface.
         let rise = 50 - centre[1];
         let reach = (SEA_LEVEL + rise, SEA_LEVEL.max(FIRST_FREE.1) + rise);
-        if !ctx.may_allow(cx * 16 + 7, cz * 16, reach) {
+        if !ctx.may_allow(cx * 16 + 8, cz * 16, reach) {
             return None;
         }
         let surface = ctx
@@ -78,5 +78,5 @@ pub(super) fn layout(
         top - all.max[1]
     };
     let boxes = builder.pieces.iter().map(|b| b.moved([0, dy, 0])).collect();
-    Some(([cx * 16 + 7, 50 + dy, cz * 16], boxes))
+    Some(([cx * 16 + 8, 50 + dy, cz * 16], boxes))
 }

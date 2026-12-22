@@ -209,6 +209,7 @@
 -3000 -3000 village_taiga -3760 -2608
 -3000 -3000 stronghold -2864 -4928
 -3000 -3000 mineshaft -3088 -3056
+-3000 -3000 mineshaft_mesa -4016 -4016
 -3000 -3000 ancient_city -2880 -3728
 -3000 -3000 ocean_ruin_cold -3120 -2800
 -3000 -3000 ocean_ruin_warm -4304 -3760

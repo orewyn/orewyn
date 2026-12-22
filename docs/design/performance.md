@@ -216,7 +216,7 @@ The vanilla server on the same machine, JIT warm, one core, with the 26.4.1 `Chu
 
 ### Structures (0.1.5, in progress)
 
-Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla-gen locate_cost -- --ignored --nocapture`, the 339 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
+Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla-gen locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
 
 | Unit cost | Before | Now |
 |---|---|---|
@@ -225,7 +225,7 @@ Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chun
 | One chunk, wall time on 4 workers | 34 ms | 11 ms |
 | The 51 searches recorded first, in all | 56.3 s | 0.29 s |
 | The slowest of them (a desert village 6,600 blocks away) | 26.4 s | 0.02 s |
-| All 339 searches, in all | not measured | 2.1 s |
+| All 340 searches, in all | not measured | 2.1 s |
 | The slowest search | not measured | 36 ms |
 
 The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times Loam's time. It is not the same on every search: 40 of the 340 are slower in Loam, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and Loam moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).

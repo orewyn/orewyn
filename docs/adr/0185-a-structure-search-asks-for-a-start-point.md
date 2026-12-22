@@ -24,7 +24,7 @@ Three facts make more possible than vanilla does:
 
 ## Consequences
 
-The 339 recorded searches take 2.1 s in all (the vanilla server: 33.9 s for them and one more), the worst 36 ms, and the first chunk of a worker with structures on 0.14 s instead of 3.0 s. A debug build checks every recorded search in the normal test run.
+The 340 recorded searches take 2.1 s in all (the vanilla server: 33.9 s), the worst 36 ms, and the first chunk of a worker with structures on 0.14 s instead of 3.0 s. A debug build checks every recorded search in the normal test run.
 
 A search that passes the climate test still pays about 0.7 ms for a height: 0.5 ms for the density of the column and 0.2 ms for the aquifer's surface levels. Vanilla's height is cheaper, so searches with few candidates and several heights (abandoned camps, ruined portals) and stronghold searches, whose positions vanilla moves at world load, are slower than vanilla by up to 15 ms. The column cost is the terrain generator's to lower.
 
