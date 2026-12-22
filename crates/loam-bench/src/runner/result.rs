@@ -5,7 +5,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use super::process::Sample;
+use super::watch::Sample;
 use crate::swarm::{Observed, quantile};
 
 /// One line of the instance's `--metrics-out` file.
