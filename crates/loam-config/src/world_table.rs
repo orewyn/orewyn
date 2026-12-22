@@ -33,7 +33,7 @@ pub struct WorldTable {
 pub const OVERWORLD: &str = "minecraft:overworld";
 
 /// The dimension types that a world can have.
-pub const DIMENSION_TYPES: [&str; 2] = [OVERWORLD, "minecraft:the_nether"];
+pub const DIMENSION_TYPES: [&str; 3] = [OVERWORLD, "minecraft:the_nether", "minecraft:the_end"];
 
 /// The spawn point of a world with no `spawn` setting and no generator.
 pub const FALLBACK_SPAWN: (f64, f64, f64) = (0.5, 64.0, 0.5);
@@ -124,7 +124,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
     }
     if !DIMENSION_TYPES.contains(&t.dimension.as_str()) {
         return Err(bad(format!(
-            "`{id}` has `type = \"{}\"`; the types are {} (the End comes in 0.1.2)",
+            "`{id}` has `type = \"{}\"`; the types are {}",
             t.dimension,
             DIMENSION_TYPES.join(", ")
         )));

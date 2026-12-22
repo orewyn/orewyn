@@ -12,5 +12,6 @@ mod map;
 mod merge;
 mod split;
 
+pub(crate) use footprint::corners;
 pub use footprint::footprint;
 pub use map::{Change, Region, Settings, WorldMap};

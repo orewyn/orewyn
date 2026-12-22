@@ -44,7 +44,8 @@ CPU rules:
 - Compress with libdeflate. Reuse cached chunk packets.
 - Encode each update once for each online variant.
 - Set a time budget for each plugin. Work that can wait stops when the tick budget ends.
-- Keep the core free of global locks on world data. Keep atomics off hot paths. Use a per-thread allocator (mimalloc).
+- Keep the core free of global locks on world data. Keep atomics off hot paths. Use the system allocator: mimalloc saved no CPU and took about 60 % more memory ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)).
+- Work that repeats each tick looks at what changed, never at everything that is loaded. A thread with nothing to do sleeps ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)).
 
 Benchmarks, on each commit:
 
@@ -170,6 +171,33 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 | Packets, bytes out while flying | about 170 packets and 39,000 bytes for each player over the 80 ticks | `world:explore` |
 
 Curves: every counter is linear in the players in both scenarios. The median tick of `world:explore` grows faster than linearly (exponent 1.6 at 1 to 64 players, up to 3.7 at the gate sizes 2 to 8). `example:flat` has one copy, so the pool jobs of a wave wait on it one at a time, and the kernel's wave budget does not hide that. Whether the wait is the whole cause has not been measured; the expected class of that one metric is `quadratic` in `bench/curves.toml` so that the gate catches growth beyond what is seen. The fix is one copy of the generator for each pool worker ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
+
+### CPU and memory of the tick (0.1.0)
+
+What [ADR 0160](../adr/0160-ticks-cost-what-changed.md) and [ADR 0161](../adr/0161-contract-calls-with-bytes-are-typed.md) changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `example:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
+
+| Load | CPU before | CPU after | Memory before | Memory after |
+|---|---|---|---|---|
+| A world, no players | 1.8 ms | 0.1 ms | 104 MB | 56 MB |
+| A world, 100 players who stand still | 10 ms | 0.25 ms | 135 MB | 77 MB |
+| A world, 100 players who walk together | 24.5 ms | 17.1 ms | 142 MB | 83 MB |
+| 100 players who move, one query plugin, no world | 3.9 ms | 1.1 ms | 34 MB | 34 MB |
+
+The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
+
+Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view distance 8, `vanilla:overworld`, servers pinned to 3 cores, one round, so read the ratios as rough):
+
+| Metric | Vanilla | Loam | Vanilla / Loam |
+|---|---|---|---|
+| CPU with 9 players who stand still | 89 ms/s | 3 ms/s | 30 |
+| Median tick | 1.7 ms | 0.1 ms | 17 |
+| 99th percentile tick | 2.9 ms | 1.0 ms | 2.8 |
+| Peak memory | 803 MiB | 249 MiB | 3.2 |
+| Start on a saved world | 10.6 s | 0.2 s | 49 |
+| CPU for each chunk of the first view | 73 ms | 92 ms | 0.8 |
+| CPU for each chunk while flying | 44 ms | 91 ms | 0.5 |
+
+The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet.
 
 ### `vanilla:overworld` (0.1.0)
 

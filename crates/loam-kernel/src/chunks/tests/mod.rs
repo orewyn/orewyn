@@ -1,4 +1,5 @@
 mod mock;
+mod tickets;
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;

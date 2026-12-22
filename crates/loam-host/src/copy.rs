@@ -10,6 +10,8 @@ use wasmtime::component::{Component, Func, Instance, Linker, Val};
 use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
 
 use crate::bindings::Extension;
+use crate::byte_calls;
+use crate::clock::{Clock, Running};
 use crate::convert::{context_to_wit, input_to_wit, output_from_wit};
 use crate::ctx::{Caller, Ctx};
 use crate::val::{from_result_val, to_val};
@@ -28,8 +30,8 @@ pub struct Shared {
     pub limits: PluginLimits,
     /// Most calls to another scope in one call.
     pub max_rounds: u32,
-    /// The epoch counter of the engine.
-    pub ticks: Arc<std::sync::atomic::AtomicU64>,
+    /// The clock of the engine.
+    pub clock: Arc<Clock>,
     /// Most bytes that one save may return.
     pub state_max: usize,
 }
@@ -67,7 +69,7 @@ impl Copy {
                 deciding: false,
                 queued: 0,
                 max_rounds: shared.max_rounds,
-                ticks: Arc::clone(&shared.ticks),
+                ticks: shared.clock.ticks(),
                 deadline_at: 0,
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
@@ -95,7 +97,7 @@ impl Copy {
     }
 
     fn arm_new(shared: &Arc<Shared>, mut store: Store<Ctx>) -> Result<Self, String> {
-        arm(&mut store, shared.limits);
+        let _running = arm(&mut store, shared);
         let instance = shared
             .linker
             .instantiate(&mut store, &shared.component)
@@ -111,7 +113,7 @@ impl Copy {
     }
 
     fn init(&mut self) -> Result<(), String> {
-        arm(&mut self.store, self.shared.limits);
+        let _running = arm(&mut self.store, &self.shared);
         let id = self.shared.manifest.id.to_string();
         let req = self
             .entry
@@ -139,7 +141,7 @@ impl Copy {
     }
 
     fn start(&mut self, context: &ScopeContext) -> Result<(), String> {
-        arm(&mut self.store, self.shared.limits);
+        let _running = arm(&mut self.store, &self.shared);
         self.entry
             .loam_plugin_entry()
             .call_start(&mut self.store, &context_to_wit(context))
@@ -153,7 +155,7 @@ impl Copy {
     ///
     /// A trap (the caller renews the copy) or the plugin's own error.
     pub fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
-        arm(&mut self.store, self.shared.limits);
+        let _running = arm(&mut self.store, &self.shared);
         self.store.data_mut().deciding = !input.decide.is_empty();
         let wit = input_to_wit(input);
         let out = self
@@ -181,7 +183,10 @@ impl Copy {
         args: &[Value],
     ) -> Result<Value, ContractError> {
         let func = self.func(contract, version, function)?;
-        arm(&mut self.store, self.shared.limits);
+        let _running = arm(&mut self.store, &self.shared);
+        if let Some(result) = byte_calls::call(func, &mut self.store, args) {
+            return result;
+        }
         let params: Vec<Val> = args.iter().map(to_val).collect();
         let mut results = vec![Val::Bool(false)];
         func.call(&mut self.store, &params, &mut results)
@@ -217,12 +222,14 @@ impl Copy {
     }
 }
 
-/// Starts the clock of a call: the soft deadline first.
-pub(crate) fn arm(store: &mut Store<Ctx>, limits: PluginLimits) {
-    let soft = millis(limits.soft_deadline);
+/// Starts the clock of a call: the soft deadline first. The clock runs until the result is dropped.
+pub(crate) fn arm(store: &mut Store<Ctx>, shared: &Shared) -> Running {
+    let running = shared.clock.run();
+    let soft = millis(shared.limits.soft_deadline);
     let data = store.data_mut();
     data.overrun = false;
     data.queued = 0;
     data.deadline_at = data.ticks.load(std::sync::atomic::Ordering::Relaxed) + soft;
     store.set_epoch_deadline(soft);
+    running
 }
