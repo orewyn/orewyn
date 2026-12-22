@@ -109,3 +109,32 @@ fn a_data_length_that_lies_is_refused() {
         Err(NetError::BadCompression(_))
     ));
 }
+
+#[test]
+fn a_length_alone_does_not_reserve_the_frame() {
+    // Three bytes that announce the longest frame, and nothing after them.
+    let mut buf = BytesMut::from(&[0xff, 0xff, 0x7f][..]);
+    assert!(matches!(frame::decode(&mut buf, None), Ok(None)));
+    assert!(buf.capacity() < 64 * 1024, "{} bytes", buf.capacity());
+}
+
+#[test]
+fn a_frame_over_the_limit_of_the_state_is_refused_by_its_length() {
+    let mut buf = BytesMut::from(&[0x81, 0x08][..]);
+    let err = frame::decode_within(&mut buf, None, 1024).unwrap_err();
+    assert!(
+        matches!(
+            err,
+            NetError::FrameTooLong {
+                len: 1025,
+                max: 1024
+            }
+        ),
+        "{err}"
+    );
+    let mut buf = BytesMut::from(&[0x80, 0x08][..]);
+    assert!(matches!(
+        frame::decode_within(&mut buf, None, 1024),
+        Ok(None)
+    ));
+}

@@ -12,11 +12,12 @@ use crate::cipher::{self, Decrypt, Encrypt, StreamKeys};
 use crate::error::NetError;
 use crate::frame;
 
-/// How long [`Connection::shutdown_and_drain`] waits for the peer to close.
-const LINGER: Duration = Duration::from_secs(1);
 /// The most capacity the write buffer keeps between flushes: a burst of
 /// chunks must not stay allocated for the life of the connection.
 const KEEP_OUT: usize = 64 * 1024;
+
+/// How long [`Connection::shutdown_and_drain`] waits for the peer to close.
+const LINGER: Duration = Duration::from_secs(1);
 
 /// Settings for every connection.
 #[derive(Debug, Clone, Copy)]
@@ -46,6 +47,8 @@ pub struct Connection {
     decrypt: Option<Decrypt>,
     encrypt: Option<Encrypt>,
     threshold: Option<usize>,
+    /// The longest frame the peer may send in the current state.
+    max_frame: usize,
     peer: SocketAddr,
     config: ConnectionConfig,
 }
@@ -64,6 +67,7 @@ impl Connection {
             decrypt: None,
             encrypt: None,
             threshold: None,
+            max_frame: frame::MAX_FRAME,
             peer,
             config,
         }
@@ -84,8 +88,7 @@ impl Connection {
     /// over a limit.
     pub async fn read_frame(&mut self) -> Result<Vec<u8>, NetError> {
         loop {
-            if let Some(payload) = frame::decode(&mut self.buf, self.threshold)? {
-                crate::counters::frame_in();
+            if let Some(payload) = self.buffered_frame()? {
                 return Ok(payload);
             }
             let start = self.buf.len();
@@ -98,6 +101,21 @@ impl Connection {
                 d.apply(new);
             }
         }
+    }
+
+    /// The next frame if it has arrived already, without waiting: after
+    /// [`Connection::read_frame`], this takes the frames that came with it,
+    /// so that one wake-up handles all of them.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the frame is malformed or over a limit.
+    pub fn buffered_frame(&mut self) -> Result<Option<Vec<u8>>, NetError> {
+        let frame = frame::decode_within(&mut self.buf, self.threshold, self.max_frame)?;
+        if frame.is_some() {
+            crate::counters::frame_in();
+        }
+        Ok(frame)
     }
 
     /// Writes one frame around `payload` (packet ID and body), with the
@@ -159,6 +177,13 @@ impl Connection {
         Ok(())
     }
 
+    /// Refuses inbound frames over `max` bytes from now on, by their length
+    /// prefix: a state whose packets are short sets a low limit. Never above
+    /// [`frame::MAX_FRAME`].
+    pub fn set_frame_limit(&mut self, max: usize) {
+        self.max_frame = max.min(frame::MAX_FRAME);
+    }
+
     /// Compresses payloads of at least `threshold` bytes from now on, in both directions.
     pub const fn enable_compression(&mut self, threshold: usize) {
         self.threshold = Some(threshold);
@@ -176,6 +201,8 @@ impl Connection {
     /// Flushes and closes the write side, so the peer reads everything
     /// sent so far and then the end of the stream.
     pub async fn shutdown(&mut self) {
+        // Queued frames belong to "everything sent so far".
+        let _ = self.flush().await;
         let _ = tokio::time::timeout(self.config.write_timeout, self.writer.shutdown()).await;
     }
 

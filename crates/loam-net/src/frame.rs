@@ -13,6 +13,9 @@ pub const MAX_FRAME: usize = 2_097_151;
 /// The longest packet after decompression, as in vanilla.
 pub const MAX_DECOMPRESSED: usize = 8_388_608;
 
+/// The least room that a frame length reserves before its bytes arrive.
+const READ_AHEAD: usize = 4096;
+
 /// Room for the longest frame length prefix.
 const PREFIX: usize = 3;
 
@@ -79,6 +82,20 @@ fn close_prefix(out: &mut Vec<u8>, start: usize) {
 ///
 /// Fails on a bad length, a frame over [`MAX_FRAME`], or bad compression.
 pub fn decode(buf: &mut BytesMut, threshold: Option<usize>) -> Result<Option<Vec<u8>>, NetError> {
+    decode_within(buf, threshold, MAX_FRAME)
+}
+
+/// [`decode`] with a limit of `max` bytes for the frame, for a state whose
+/// packets are short.
+///
+/// # Errors
+///
+/// As [`decode`], with `max` in place of [`MAX_FRAME`].
+pub fn decode_within(
+    buf: &mut BytesMut,
+    threshold: Option<usize>,
+    max: usize,
+) -> Result<Option<Vec<u8>>, NetError> {
     let (len, prefix) = match varint::read(buf, 3) {
         varint::Read::Done(len, prefix) => (
             usize::try_from(len).map_err(|_| NetError::BadLength)?,
@@ -87,14 +104,15 @@ pub fn decode(buf: &mut BytesMut, threshold: Option<usize>) -> Result<Option<Vec
         varint::Read::Incomplete => return Ok(None),
         varint::Read::TooLong => return Err(NetError::BadLength),
     };
-    if len > MAX_FRAME {
-        return Err(NetError::FrameTooLong {
-            len,
-            max: MAX_FRAME,
-        });
+    if len > max {
+        return Err(NetError::FrameTooLong { len, max });
     }
     if buf.len() < prefix.saturating_add(len) {
-        buf.reserve(prefix.saturating_add(len).saturating_sub(buf.len()));
+        // Room for what is missing, but no more than what has arrived: a
+        // length that a client only claims must not cost the memory of the
+        // frame, and a long frame that does arrive is read in few calls.
+        let missing = prefix.saturating_add(len).saturating_sub(buf.len());
+        buf.reserve(missing.min(buf.len().max(READ_AHEAD)));
         return Ok(None);
     }
     buf.advance(prefix);

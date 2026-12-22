@@ -107,11 +107,16 @@ impl EdgeContext {
         shutdown: CancellationToken,
     ) -> Result<Self, EdgeError> {
         Ok(Self {
+            sync: SyncPackets::build(
+                registries,
+                settings
+                    .compression
+                    .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
+            )?,
             settings,
             auth,
             link,
             session_id,
-            sync: SyncPackets::build(registries)?,
             frames: FrameCache::default(),
             roster: crate::roster::Roster::default(),
             online: AtomicU32::new(0),

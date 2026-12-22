@@ -134,3 +134,39 @@ async fn queued_frames_leave_in_order_with_one_flush() {
     a.write_frame(&[1, 2, 3]).await.unwrap();
     assert_eq!(b.read_frame().await.unwrap(), vec![1, 2, 3]);
 }
+
+#[tokio::test]
+async fn a_connection_refuses_frames_over_its_limit() {
+    let (mut a, mut b) = pair().await;
+    b.set_frame_limit(16);
+    a.write_frame(&[1; 16]).await.unwrap();
+    assert_eq!(b.read_frame().await.unwrap(), vec![1; 16]);
+    a.write_frame(&[1; 17]).await.unwrap();
+    assert!(matches!(
+        b.read_frame().await,
+        Err(NetError::FrameTooLong { len: 17, max: 16 })
+    ));
+}
+
+#[tokio::test]
+async fn shutdown_sends_the_frames_that_wait() {
+    let (mut a, mut b) = pair().await;
+    a.queue_frame(&[4, 5, 6]);
+    a.shutdown().await;
+    assert_eq!(b.read_frame().await.unwrap(), vec![4, 5, 6]);
+    assert!(matches!(b.read_frame().await, Err(NetError::Closed)));
+}
+
+#[tokio::test]
+async fn frames_that_arrived_together_are_taken_without_waiting() {
+    let (mut a, mut b) = pair().await;
+    assert_eq!(b.buffered_frame().unwrap(), None);
+    for n in 1..=3 {
+        a.queue_frame(&[n; 5]);
+    }
+    a.flush().await.unwrap();
+    assert_eq!(b.read_frame().await.unwrap(), vec![1; 5]);
+    assert_eq!(b.buffered_frame().unwrap(), Some(vec![2; 5]));
+    assert_eq!(b.buffered_frame().unwrap(), Some(vec![3; 5]));
+    assert_eq!(b.buffered_frame().unwrap(), None);
+}

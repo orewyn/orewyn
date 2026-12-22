@@ -1,6 +1,6 @@
 # 0155. One zlib compressor for each core
 
-Status: accepted
+Status: superseded by [0150](0150-libdeflate-and-batched-writes.md) for the mechanism; the rule stays: no compressor for each packet
 
 ## Context
 
