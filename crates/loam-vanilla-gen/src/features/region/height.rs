@@ -1,8 +1,10 @@
 //! `Heightmap.primeHeightmaps` and `Heightmap.update`.
 
+use std::sync::Arc;
+
 use loam_world::Dimension;
 
-use super::{Shared, index};
+use super::{Region, Shared, index};
 use crate::features::heightmap::Heightmap;
 use crate::features::registry::State;
 
@@ -66,5 +68,24 @@ pub(super) fn update_height(
             }
         }
         heights[slot] = (found - min_y) as i16;
+    }
+}
+
+impl Region {
+    /// `getHeight(type, x, z)`: the Y of the first block above the highest that counts, as
+    /// `WorldGenRegion.getHeight` returns it (one more than the highest taken block).
+    pub fn height(&mut self, map: Heightmap, x: i32, z: i32) -> i32 {
+        let shared = Arc::clone(&self.shared);
+        let extent = self.extent;
+        let Some(chunk) = self.chunks.get_mut(&(x >> 4, z >> 4)) else {
+            return extent.min_y;
+        };
+        if chunk.heightmaps[map.index()].is_none() {
+            chunk.heightmaps[map.index()] = Some(prime(&shared, &chunk.states, extent, map));
+        }
+        let h = chunk.heightmaps[map.index()]
+            .as_ref()
+            .map_or(0, |h| h[((z & 15) * 16 + (x & 15)) as usize]);
+        i32::from(h) + extent.min_y
     }
 }

@@ -39,7 +39,6 @@ pub(super) fn fill(
     registry: &BiomeRegistry,
 ) -> Result<(), String> {
     let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
-    let mut ids: BTreeMap<Arc<str>, Option<u32>> = BTreeMap::new();
     let mut cache: BTreeMap<String, u32> = BTreeMap::new();
     let air = blocks.state_id("minecraft:air", &[]).ok_or("no air")?;
     for y in buffer.min_y()..=buffer.max_y() {
@@ -61,6 +60,17 @@ pub(super) fn fill(
             }
         }
     }
+    self::biomes(chunk, biomes, registry)
+}
+
+/// Writes the biomes of a generated chunk into `chunk`.
+pub(super) fn biomes(
+    chunk: &mut Chunk,
+    biomes: &ChunkBiomes,
+    registry: &BiomeRegistry,
+) -> Result<(), String> {
+    let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
+    let mut ids: BTreeMap<Arc<str>, Option<u32>> = BTreeMap::new();
     // Biomes cover the whole dimension, which can be higher than the noise (the Nether).
     let extent = chunk.dimension;
     for y in extent.min_y..extent.min_y + extent.height {

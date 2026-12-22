@@ -12,6 +12,8 @@ use loam_world::{
 use super::VanillaGenerator;
 use crate::stem::Stem;
 
+mod features;
+
 fn setup() -> Option<(VanillaGenerator, Arc<BlockRegistry>, BiomeRegistry)> {
     setup_stem(Stem::OVERWORLD)
 }

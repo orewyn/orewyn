@@ -8,8 +8,8 @@ Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1
 
 - see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
-- join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
-- join a Nether world (`type = "minecraft:the_nether"`, terrain, caves and biomes for the seed; its features are not placed in the served world yet);
+- join the default world, a vanilla overworld (terrain, caves, biomes, ores, trees and plants for the seed) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
+- join a Nether world (`type = "minecraft:the_nether"`, terrain, caves, biomes and features for the seed);
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
 In creative and survival mode (the `game-mode` key of a world) players break and place blocks, with vanilla placement and neighbour rules; chat and vanilla commands work. Worlds can also be stored in the Slime format (`slime:storage`, not yet checked against files of other tools; see the [worlds guide](docs/guides/worlds.md#slime-worlds)). There are no mobs, dropped items or inventory yet. The [run guide](docs/guides/run.md) has the full list. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
@@ -73,7 +73,7 @@ To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The only plugins in the repository today are the test and example plugins in `plugins/`. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test and example plugins in `plugins/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): a login gate against bot attacks and client checks against self-announcing cheat clients (game or proxy), and movement checks with setback and kick (game). Build each with `cargo loam build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Build the bundled plugins
 

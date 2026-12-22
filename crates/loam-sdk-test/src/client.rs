@@ -92,6 +92,31 @@ async fn act(
     done.map_err(|e| e.to_string())
 }
 
+/// Records what a player saw in `step`. `true` when the player is gone.
+async fn heard(
+    client: &mut TestClient,
+    shared: &Shared,
+    name: &str,
+    step: u64,
+    seen: Seen,
+) -> Result<bool, String> {
+    let gone = matches!(seen, Seen::Disconnected(_));
+    // A vanilla client confirms a setback; until it does, its moves are dropped.
+    if let Seen::Teleport { id, position, .. } = &seen {
+        client
+            .confirm_teleport(*id, *position)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    let (kind, value) = describe(seen, &shared.items);
+    // Step 0 is the warm-up: joining and placement are not part of the scenario, but a
+    // player who is kicked in it is gone for the rest of the run.
+    if step > 0 || gone {
+        push(&shared.log, step, name, kind, value);
+    }
+    Ok(gone)
+}
+
 /// A player: logs in, waits for `go`, joins, then reads what the instance shows and does what
 /// the script says, until the mark of the last tick of the run.
 pub async fn player(
@@ -125,6 +150,13 @@ pub async fn player(
             .await
             .map_err(|e| e.to_string())?;
         let Some(grid) = shared.grid.get() else {
+            // Joining is not part of the scenario, but a player who is kicked in it is gone
+            // for the rest of the run.
+            if let Some(seen @ Seen::Disconnected(_)) = next {
+                let (kind, value) = describe(seen, &shared.items);
+                push(&shared.log, 0, &name, kind, value);
+                break;
+            }
             continue;
         };
         match next {
@@ -135,21 +167,7 @@ pub async fn player(
                 }
             }
             Some(seen) => {
-                let gone = matches!(seen, Seen::Disconnected(_));
-                // A vanilla client confirms a setback; until it does, its moves are dropped.
-                if let Seen::Teleport { id, position, .. } = &seen {
-                    client
-                        .confirm_teleport(*id, *position)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                }
-                let (kind, value) = describe(seen, &shared.items);
-                // Step 0 is the warm-up: joining and placement are not part of the scenario.
-                let step = grid.step_of(over + 1);
-                if step > 0 {
-                    push(&shared.log, step, &name, kind, value);
-                }
-                if gone {
+                if heard(&mut client, &shared, &name, grid.step_of(over + 1), seen).await? {
                     break;
                 }
             }
