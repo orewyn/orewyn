@@ -10,10 +10,10 @@ Thank you for helping Loam grow.
 
 ## Making a change
 
-1. Run `cargo xtask install-hooks` once. The hooks run every check before each commit.
+1. Run `cargo xtask check` once. It installs the git hooks: the fast checks run before each commit and every check before each push.
 2. Make the change. Packet changes go into `schema/java/`, followed by `cargo xtask codegen`. Never edit generated code.
 3. Update the docs in the same commit when behaviour changes. Record decisions as ADRs in `docs/adr/`.
-4. Run `cargo xtask check`. The pre-commit hook runs it too.
+4. Run `cargo xtask check`. The pre-push hook runs it too, and needs the vanilla data below.
 5. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/), for example `feat(edge): send keep-alives`. A `fix:` commit must include a regression test that fails without the fix.
 
 ## Vanilla data

@@ -65,6 +65,8 @@ A ratio is vanilla's median divided by Loam's, so above 1 Loam is better. `bench
 
 A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test or example packages: the test plugin `loam-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`.
 
+Choose `gate-sizes` so that the stressor is at work in most ticks at every size. The tick metrics are medians: when fewer than half the ticks hold the stressor, the median tick measures how close the busy share is to a half, and the curve looks steeper than it is and changes class from run to run. `core:login-events` had this at 2, 4 and 8 players of `churn`, which logs in once in 21 ticks; its gate sizes are 16, 32 and 64.
+
 ## Use the swarm in a test
 
 ```rust

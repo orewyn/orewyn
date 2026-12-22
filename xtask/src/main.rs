@@ -14,6 +14,7 @@ mod events;
 mod extract_data;
 mod foundation_fixture;
 mod guides;
+mod hooks;
 mod layering;
 mod plugins;
 mod reference;
@@ -29,11 +30,11 @@ use anyhow::{Result, bail};
 const USAGE: &str = "usage: cargo xtask <task>
 
 tasks:
-  check [--fast]          every check a commit must pass (--fast skips tests and the bench gate)
+  check [--fast]          every check a push must pass (--fast, the commit check, skips tests and the bench gate); installs the git hooks
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   commit-msg <file>       check a commit message (the commit-msg hook)
-  install-hooks           use the git hooks in .githooks/
+  install-hooks           use the git hooks in .githooks/ (cargo xtask check does this too)
   codegen [--check]       generate crates/loam-protocol/src/generated/ from schema/java/
   contracts [--check]     generate contract traits and guest bindings from wit/
   plugins                 build the test and example plugins (wasm32-wasip2) into plugins/target/
@@ -65,7 +66,7 @@ fn main() -> Result<()> {
     match task {
         "check" => check::run(rest),
         "commit-msg" => check::commit_msg(rest),
-        "install-hooks" => check::install_hooks(),
+        "install-hooks" => hooks::install(),
         "codegen" => codegen::run(rest),
         "contracts" => contracts::run(rest),
         "plugins" => plugins::run(rest),
