@@ -18,7 +18,7 @@ The harness derives steps from ticks only (`loam-sdk-test`, `clock.rs`).
 
 ## Consequences
 
-An observation's step no longer depends on the machine's speed, and `reload_at` always reloads at the same tick or fails. An action that a scenario sends at a step still travels over the socket in real time: it takes effect in the first tick of the step on an idle machine and can be one or two ticks later on a loaded one. A plugin that acts every N ticks has the same phase in every run only if N divides 20.
+A block observation is filed under the step that the scenario scripts it at, which the command carries to the player: a player that gets to it late no longer files it under a later step. An observation's step no longer depends on the machine's speed, and `reload_at` always reloads at the same tick or fails. An action that a scenario sends at a step still travels over the socket in real time: it takes effect in the first tick of the step on an idle machine and can be one or two ticks later on a loaded one. A plugin that acts every N ticks has the same phase in every run only if N divides 20.
 
 The instance has a test control that production does not use. The other ways, guessing from arrival times or matching client packets with the replay recording, stay timing-dependent or are fragile.
 

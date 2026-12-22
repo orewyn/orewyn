@@ -106,6 +106,9 @@ impl Guest for Behaviors {
     }
 }
 
+/// Bytes of output for each pair of rows, so that the pairs outweigh the cost of each row.
+const PAIR_BYTES: usize = 4096;
+
 impl State {
     fn run(&mut self, input: &TickInput) -> Result<TickOutput, String> {
         let mut out = TickOutput {
@@ -217,11 +220,15 @@ impl State {
             "rows" => {
                 core::hint::black_box(self.profile_names(input).len());
             }
-            // Work for each pair of rows: the cost grows with the square of the rows. At
-            // 48 rows it is about 12 ms, half of the hard deadline, so it does not trap.
+            // Work for each pair of rows: the cost grows with the square of the rows. The
+            // work is one log line that the host copies, so that the gate sees it in the
+            // bytes allocated, which do not depend on the speed of the machine.
             "quadratic" => {
                 let rows = self.profile_names(input).len();
-                spin(u32::try_from(rows * rows).unwrap_or(u32::MAX).saturating_mul(2000));
+                out.commands.push(Command::Log(LogLine {
+                    level: 0,
+                    message: "x".repeat(rows * rows * PAIR_BYTES),
+                }));
             }
             _ => {}
         }

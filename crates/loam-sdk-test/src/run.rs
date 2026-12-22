@@ -55,7 +55,6 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         .await
         .map_err(|e| format!("the instance did not start: {e:#}"))?;
     let shared = Shared {
-        step: Arc::default(),
         log: Seen2::default(),
         grid: Arc::default(),
         logged_in: Arc::default(),
@@ -75,14 +74,13 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
     }
     let players = join::join(plan, &instance, &shared).await?;
     for (who, actions) in crate::regions::placement(plan, scope) {
-        steps::script_step(&players.senders, &who, &actions);
+        steps::script_step(&players.senders, 0, &who, &actions);
     }
     let ctx = Steps {
         plan,
         staged,
         scope,
         senders: &players.senders,
-        step: &shared.step,
         log: &shared.log,
         grid: players.grid,
     };

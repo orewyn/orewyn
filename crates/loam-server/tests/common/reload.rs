@@ -18,9 +18,9 @@ use loam_testclient::TestClient;
 
 use super::plugins::{self, Dir};
 
-/// The reload table of a test: fast polling, so a reload shows within a fraction of a second,
-/// and the longest budget that the config allows. A reload over its budget is rolled back and
-/// not tried again, so a test that is not about the budget must give a busy machine all of it.
+/// The reload settings of a test: fast polling, so a reload shows within a fraction of a
+/// second, and the longest budget that the config allows. A busy machine can take over the
+/// default 25 ms, and the reload then rolls back, which fails a test about something else.
 pub const FAST: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nbudget-ms = 49\n";
 
 /// A running instance, its directory and its config file.

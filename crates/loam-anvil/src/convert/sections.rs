@@ -28,6 +28,8 @@ pub fn read(
         .map(|_| ChunkSection::filled(formats.blocks, air, formats.biomes, plains))
         .collect();
     let mut chunk_light = ChunkLight::unlit(count);
+    // How many layers, counted from the bottom, reach the highest light array of the file.
+    let mut stored = 0;
     for item in list {
         let c = item
             .as_compound()
@@ -48,6 +50,9 @@ pub fn read(
                 format!("chunk section Y={y} is above the dimension"),
             ));
         }
+        if c.get("SkyLight").is_some() || c.get("BlockLight").is_some() {
+            stored = stored.max(slot + 1);
+        }
         chunk_light.sky[slot] = light::read(c.get("SkyLight"), is_lit);
         chunk_light.block[slot] = light::read(c.get("BlockLight"), is_lit);
         if let Some(target) = slot.checked_sub(1).and_then(|i| sections.get_mut(i)) {
@@ -63,14 +68,25 @@ pub fn read(
         }
     }
     if is_lit {
-        // A lit chunk lists every layer. A section it leaves out has no light.
-        for layer in [&mut chunk_light.sky, &mut chunk_light.block] {
-            for s in layer.iter_mut().filter(|s| **s == SectionLight::Unlit) {
-                *s = SectionLight::Uniform(0);
-            }
-        }
+        fill_missing(&mut chunk_light, stored, codec.dimension.sky_light);
     }
     Ok((sections, chunk_light))
+}
+
+/// Gives the layers that a lit chunk leaves out their level. Vanilla stores none above the
+/// highest layer the terrain reaches, where the sky is open; every other missing layer is dark.
+fn fill_missing(light: &mut ChunkLight, stored: usize, has_sky: bool) {
+    let missing = |s: &SectionLight| *s == SectionLight::Unlit;
+    for (slot, s) in light.sky.iter_mut().enumerate() {
+        if has_sky && slot >= stored {
+            *s = SectionLight::Uniform(15);
+        } else if missing(s) {
+            *s = SectionLight::Uniform(0);
+        }
+    }
+    for s in light.block.iter_mut().filter(|s| missing(s)) {
+        *s = SectionLight::Uniform(0);
+    }
 }
 
 pub fn write(codec: &ChunkCodec, chunk: &Chunk, what: &str) -> Result<Nbt, AnvilError> {

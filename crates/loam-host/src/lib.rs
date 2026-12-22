@@ -6,8 +6,10 @@
 #![deny(missing_docs)]
 
 mod bindings;
+mod byte_calls;
 mod cache;
 mod cell;
+mod clock;
 mod collect;
 mod convert;
 mod copy;

@@ -41,11 +41,13 @@ fn observe(
     });
 }
 
+/// An action and the step that scripts it: a player that gets to it late still files what
+/// it observes under that step.
+pub type Command = (u64, Action);
+
 /// What every simulated player of a run shares.
 #[derive(Clone)]
 pub struct Shared {
-    /// The scenario step now running; 0 is the warm-up.
-    pub step: Arc<AtomicU64>,
     /// Where observations go.
     pub log: Seen2,
     /// The ticks of the steps; set before any player joins the world.
@@ -77,7 +79,7 @@ pub async fn player(
     addr: std::net::SocketAddr,
     shared: Shared,
     go: oneshot::Receiver<()>,
-    mut commands: mpsc::UnboundedReceiver<Action>,
+    mut commands: mpsc::UnboundedReceiver<Command>,
 ) -> Result<(), String> {
     let mut client = TestClient::connect(addr).await.map_err(|e| e.to_string())?;
     introduce(&mut client, &shared.persona);
@@ -94,7 +96,7 @@ pub async fn player(
     // The last tick that is over: what arrives now is of the tick after it.
     let mut over = 0;
     loop {
-        while let Ok(action) = commands.try_recv() {
+        while let Ok((step, action)) = commands.try_recv() {
             match action {
                 Action::MoveTo(x, y, z) => {
                     client.move_to(x, y, z).await.map_err(|e| e.to_string())?;
@@ -107,7 +109,7 @@ pub async fn player(
                 }
                 Action::CloseMenu => client.close_menu().await.map_err(|e| e.to_string())?,
                 Action::ObserveBlock(x, y, z) => {
-                    pending.push((shared.step.load(Ordering::Relaxed), (x, y, z)));
+                    pending.push((step, (x, y, z)));
                 }
             }
         }

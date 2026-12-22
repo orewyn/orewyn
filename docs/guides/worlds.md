@@ -20,7 +20,7 @@ spawn = [0.5, 100.0, 0.5]
 
   | Key | Meaning |
   |---|---|
-  | `type` | The dimension type: `minecraft:overworld` (default) or `minecraft:the_nether`. |
+  | `type` | The dimension type: `minecraft:overworld` (default), `minecraft:the_nether` or `minecraft:the_end`. |
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
@@ -29,7 +29,7 @@ spawn = [0.5, 100.0, 0.5]
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
 
 - A world with a `generator`, `storage` or `lighting` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of the three stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
-- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does; features (trees, ores, plants) are not in yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla: a chunk takes about 40 ms of one core, so a large new area takes a few seconds to fill in (see [performance](../design/performance.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
+- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does; features (trees, ores, plants) are not in yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla: a chunk takes about 25 ms of one core, so a large new area takes a few seconds to fill in (see [performance](../design/performance.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
@@ -73,6 +73,19 @@ spawn     = [0.5, 128.0, 0.5]
 ```
 
 Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. A plugin moves a player between them with `host:worlds/manage`; portals are not in.
+
+## Add an End world
+
+A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. As with the Nether, its generator must support the type: `example:flat` does. `vanilla:end`, the vanilla End generator of 0.1.2, is not in yet.
+
+```toml
+[worlds."loam:world_the_end"]
+type      = "minecraft:the_end"
+generator = "example:flat"
+storage   = "vanilla:anvil"
+path      = "worlds/world"        # the same save: the End is in dimensions/minecraft/the_end
+spawn     = [0.5, 128.0, 0.5]
+```
 
 ## A generator that is a plugin
 

@@ -7,15 +7,15 @@ use loam_server::Instance;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
-use crate::client::{Shared, player};
+use crate::client::{Command, Shared, player};
 use crate::clock::{Grid, JOIN_PHASE};
-use crate::scenario::{Action, Plan};
+use crate::scenario::Plan;
 use crate::wait;
 
 /// The players in the world.
 pub struct Players {
     /// What each player is told to do, by name.
-    pub senders: Vec<(String, mpsc::UnboundedSender<Action>)>,
+    pub senders: Vec<(String, mpsc::UnboundedSender<Command>)>,
     /// The client tasks.
     pub tasks: Vec<JoinHandle<Result<(), String>>>,
     /// The ticks of the steps.

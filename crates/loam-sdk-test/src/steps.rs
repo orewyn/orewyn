@@ -1,26 +1,25 @@
 //! The script: what happens at each step, and the reload.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-
 use loam_server::Instance;
 use tokio::sync::mpsc;
 
-use crate::client::{Seen2, push, status};
+use crate::client::{Command, Seen2, push, status};
 use crate::clock::Grid;
 use crate::config::ScopeKind;
 use crate::package::{self, Staged};
 use crate::scenario::{Action, Plan, Scripted};
 use crate::wait;
 
-/// Sends `actions` to the player `who`.
+/// Sends the `actions` of step `step` to the player `who`.
 pub fn script_step(
-    senders: &[(String, mpsc::UnboundedSender<Action>)],
+    senders: &[(String, mpsc::UnboundedSender<Command>)],
+    step: u64,
     who: &str,
     actions: &[Action],
 ) {
     for (_, tx) in senders.iter().filter(|(n, _)| n == who) {
         for a in actions {
-            let _ = tx.send(a.clone());
+            let _ = tx.send((step, a.clone()));
         }
     }
 }
@@ -39,8 +38,7 @@ pub struct Steps<'a> {
     pub plan: &'a Plan,
     pub staged: &'a Staged,
     pub scope: ScopeKind,
-    pub senders: &'a [(String, mpsc::UnboundedSender<Action>)],
-    pub step: &'a AtomicU64,
+    pub senders: &'a [(String, mpsc::UnboundedSender<Command>)],
     pub log: &'a Seen2,
     pub grid: Grid,
 }
@@ -54,11 +52,10 @@ impl Steps<'_> {
         }
         for s in 1..=self.plan.steps {
             wait::until("the next step", || stats.ticks() >= self.grid.before(s)).await?;
-            self.step.store(s, Ordering::Relaxed);
             for (_, what) in self.plan.script.iter().filter(|(at, _)| *at == s) {
                 match what {
                     Scripted::Act(who, action) => {
-                        script_step(self.senders, who, std::slice::from_ref(action));
+                        script_step(self.senders, s, who, std::slice::from_ref(action));
                     }
                     Scripted::Status => push(
                         self.log,
@@ -70,7 +67,7 @@ impl Steps<'_> {
                 }
             }
             for (who, action) in crate::regions::moves(self.plan, self.scope, s) {
-                script_step(self.senders, &who, &[action]);
+                script_step(self.senders, s, &who, &[action]);
             }
             if self.plan.reload_at == Some(s) {
                 self.reload(instance, s).await?;
@@ -98,5 +95,21 @@ impl Steps<'_> {
             ));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_command_carries_the_step_that_scripts_it() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let senders = [("alice".to_owned(), tx)];
+        script_step(&senders, 2, "alice", &[Action::ObserveBlock(1, 2, 3)]);
+        assert!(matches!(
+            rx.try_recv(),
+            Ok((2, Action::ObserveBlock(1, 2, 3)))
+        ));
     }
 }
