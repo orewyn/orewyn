@@ -8,6 +8,10 @@ cargo xtask extract-data
 
 The task needs Java 25 or newer and network access. It downloads the official server jar, checks its SHA-1, runs the vanilla data generator and writes `data/vanilla/<version>/`. See [ADR 0012](../../docs/adr/0012-vanilla-data-not-committed.md).
 
+## Structure templates
+
+The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR 0167](../../docs/adr/0167-structure-starts-and-templates.md)).
+
 ## Light data
 
 `extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `xtask/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine (from `xtask/java/LightOracle.java`). `loam-light` reads the first and its tests compare with the second ([ADR 0112](../../docs/adr/0112-the-vanilla-light-engine-and-its-oracle.md)).

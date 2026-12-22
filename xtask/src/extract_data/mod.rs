@@ -7,6 +7,7 @@ mod generator;
 mod light;
 mod mojang;
 mod network;
+mod templates;
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -49,13 +50,14 @@ pub fn run(args: &[String]) -> Result<()> {
         fs::remove_dir_all(&out)?;
     }
     write_output(&root, &jar, &generated, &out)?;
+    templates::write(&cache.join(format!("versions/{id}/server-{id}.jar")), &out)?;
     light::run(&java, &cache, &id, &out)?;
     eprintln!("wrote {}", out.display());
     Ok(())
 }
 
 /// Worldgen registries that only the generator reads, relative to `data/minecraft`.
-const WORLDGEN_DATA: [&str; 9] = [
+const WORLDGEN_DATA: [&str; 13] = [
     "worldgen/density_function",
     "worldgen/noise",
     "worldgen/noise_settings",
@@ -65,6 +67,10 @@ const WORLDGEN_DATA: [&str; 9] = [
     "worldgen/material_rule",
     "worldgen/feature",
     "worldgen/placed_feature",
+    "worldgen/structure",
+    "worldgen/structure_set",
+    "worldgen/template_pool",
+    "worldgen/processor_list",
 ];
 
 /// Copies the reports, the synchronized registries and their tags, and

@@ -37,7 +37,7 @@ pub struct TerrainGenerator {
     data: WorldgenData,
     pub(super) state: Arc<RandomState>,
     pub(super) settings: Value,
-    final_density: Sampler,
+    pub(super) final_density: Sampler,
     chunk_surface_level: Sampler,
     sea_level: i32,
     extensions: SurfaceExtensions,
