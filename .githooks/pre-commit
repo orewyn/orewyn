@@ -1,3 +1,4 @@
 #!/bin/sh
-# Every commit passes all checks. Install with: cargo xtask install-hooks
-exec cargo xtask check
+# The fast checks before each commit: format, lints, generated code, standards.
+# The pre-push hook runs the full check. Installed by any `cargo xtask check`.
+exec cargo xtask check --fast

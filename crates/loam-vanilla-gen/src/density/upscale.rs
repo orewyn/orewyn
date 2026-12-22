@@ -2,16 +2,17 @@
 //!
 //! Only the nearest neighbour and linear modes are ported; the overworld uses linear.
 
-use super::sampler::Sampler;
+use super::node::Id;
+use super::volume_eval::Values;
 use crate::volume::Volume;
 
 /// One axis of an upscale: its mode and cell size.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Axis {
+pub(super) struct Axis {
     /// Linear interpolation, else nearest neighbour.
-    pub linear: bool,
+    pub(super) linear: bool,
     /// Blocks between samples.
-    pub cell_size: i32,
+    pub(super) cell_size: i32,
 }
 
 impl Axis {
@@ -111,9 +112,9 @@ impl Plan {
 }
 
 /// `UpscaleFunction`.
-#[derive(Clone)]
-pub struct Upscale {
-    pub(super) input: Sampler,
+#[derive(Debug)]
+pub(super) struct Upscale {
+    pub(super) input: Id,
     pub(super) axes: [Axis; 3],
 }
 
@@ -127,18 +128,16 @@ fn multiply(c: [f32; 2], linear: bool, samples: &[f32], start: usize, stride: us
 }
 
 impl Upscale {
-    /// The value at a block position (`UpscaleFunction.Sampler.sampleValue`).
-    pub(super) fn sample_value(&self, x: i32, y: i32, z: i32) -> f32 {
+    /// The samples around a block position, or `None` when it is on a sample point
+    /// (`UpscaleFunction.Sampler.sampleValue`).
+    pub(super) fn cell_of(&self, x: i32, y: i32, z: i32) -> Option<Volume> {
         let [ax, ay, az] = self.axes;
         let (xi, yi, zi) = (
             x.rem_euclid(ax.cell_size),
             y.rem_euclid(ay.cell_size),
             z.rem_euclid(az.cell_size),
         );
-        if xi == 0 && yi == 0 && zi == 0 {
-            return self.input.sample_value(x, y, z);
-        }
-        let volume = Volume {
+        (xi != 0 || yi != 0 || zi != 0).then(|| Volume {
             size_x: ax.sample_count(),
             size_y: ay.sample_count(),
             size_z: az.sample_count(),
@@ -148,32 +147,39 @@ impl Upscale {
             step_x: ax.cell_size,
             step_y: ay.cell_size,
             step_z: az.cell_size,
+        })
+    }
+
+    /// The value at a block position from the samples of [`Self::cell_of`].
+    pub(super) fn interpolate(&self, samples: &[f32], x: i32, y: i32, z: i32) -> f32 {
+        let [ax, ay, az] = self.axes;
+        let weights = |a: Axis, at: i32| {
+            Axis::table(a.linear, a.cell_size)[at.rem_euclid(a.cell_size) as usize]
         };
-        let mut buffer = vec![0.0_f32; volume.size()];
-        self.input.sample_volume(&mut buffer, &volume);
-        let tx = Axis::table(ax.linear, ax.cell_size);
-        let tz = Axis::table(az.linear, az.cell_size);
-        let ty = Axis::table(ay.linear, ay.cell_size);
-        let stride_z = volume.size_y;
-        let stride_x = volume.size_z * volume.size_y;
+        let (wx, wy, wz) = (weights(ax, x), weights(ay, y), weights(az, z));
+        let stride_z = ay.sample_count();
+        let stride_x = az.sample_count() * stride_z;
         let along_x: Vec<f32> = (0..stride_x)
-            .map(|i| multiply(tx[xi as usize], ax.linear, &buffer, i, stride_x))
+            .map(|i| multiply(wx, ax.linear, samples, i, stride_x))
             .collect();
         let along_z: Vec<f32> = (0..stride_z)
-            .map(|i| multiply(tz[zi as usize], az.linear, &along_x, i, stride_z))
+            .map(|i| multiply(wz, az.linear, &along_x, i, stride_z))
             .collect();
-        multiply(ty[yi as usize], ay.linear, &along_z, 0, 1)
+        multiply(wy, ay.linear, &along_z, 0, 1)
     }
 
     /// The volume path (`UpscaleFunction.Sampler.sampleVolume`).
-    pub(super) fn sample_volume(&self, out: &mut [f32], volume: &Volume) {
+    pub(super) fn sample_volume(
+        &self,
+        volume: &Volume,
+        input: &mut dyn FnMut(&Volume) -> Values,
+    ) -> Values {
         let [ax, ay, az] = self.axes;
         let px = ax.plan(volume.min_x, volume.size_x, volume.step_x);
         let py = ay.plan(volume.min_y, volume.size_y, volume.step_y);
         let pz = az.plan(volume.min_z, volume.size_z, volume.step_z);
         if let (Some(px), Some(py), Some(pz)) = (px, py, pz) {
-            self.sample_and_upscale(out, volume, [px, py, pz]);
-            return;
+            return sample_and_upscale(volume, [px, py, pz], input);
         }
         // The fallback: upscale every block of the box, then pick the points.
         let block = Volume {
@@ -191,10 +197,10 @@ impl Upscale {
             az.plan(block.min_z, block.size_z, 1),
         ];
         let [Some(px), Some(py), Some(pz)] = plans else {
-            return;
+            return vec![0.0; volume.size()].into();
         };
-        let mut buffer = vec![0.0_f32; block.size()];
-        self.sample_and_upscale(&mut buffer, &block, [px, py, pz]);
+        let buffer = sample_and_upscale(&block, [px, py, pz], input);
+        let mut out = vec![0.0; volume.size()];
         for x in 0..volume.size_x {
             for z in 0..volume.size_z {
                 for y in 0..volume.size_y {
@@ -207,27 +213,32 @@ impl Upscale {
                 }
             }
         }
+        out.into()
     }
+}
 
-    fn sample_and_upscale(&self, out: &mut [f32], volume: &Volume, plans: [Plan; 3]) {
-        let [x, y, z] = plans;
-        if x.exactly_aligned && y.exactly_aligned && z.exactly_aligned {
-            self.input.sample_volume(out, volume);
-            return;
-        }
-        let cells = Volume {
-            size_x: x.sample_count,
-            size_y: y.sample_count,
-            size_z: z.sample_count,
-            min_x: x.sample_min,
-            min_y: y.sample_min,
-            min_z: z.sample_min,
-            step_x: x.sample_step,
-            step_y: y.sample_step,
-            step_z: z.sample_step,
-        };
-        let mut buffer = vec![0.0_f32; cells.size()];
-        self.input.sample_volume(&mut buffer, &cells);
-        super::upscale_fill::upscale(plans, out, volume, &buffer, &cells);
+fn sample_and_upscale(
+    volume: &Volume,
+    plans: [Plan; 3],
+    input: &mut dyn FnMut(&Volume) -> Values,
+) -> Values {
+    let [x, y, z] = plans;
+    if x.exactly_aligned && y.exactly_aligned && z.exactly_aligned {
+        return input(volume);
     }
+    let cells = Volume {
+        size_x: x.sample_count,
+        size_y: y.sample_count,
+        size_z: z.sample_count,
+        min_x: x.sample_min,
+        min_y: y.sample_min,
+        min_z: z.sample_min,
+        step_x: x.sample_step,
+        step_y: y.sample_step,
+        step_z: z.sample_step,
+    };
+    let buffer = input(&cells);
+    let mut out = vec![0.0; volume.size()];
+    super::upscale_fill::upscale(plans, &mut out, volume, &buffer, &cells);
+    out.into()
 }

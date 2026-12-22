@@ -1,6 +1,6 @@
 # 0014. Pre-commit checks instead of GitHub CI
 
-Status: accepted (changes the milestone 0.0.1 prompt, which asked for GitHub Actions on Linux, macOS and Windows)
+Status: accepted, changed by [ADR 0147](0147-hooks-install-themselves.md): the full check runs before a push, the fast one before a commit (changes the milestone 0.0.1 prompt, which asked for GitHub Actions on Linux, macOS and Windows)
 
 ## Context
 

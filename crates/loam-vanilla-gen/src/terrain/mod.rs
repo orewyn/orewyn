@@ -14,6 +14,7 @@ mod fill_chunk;
 #[cfg(test)]
 mod fill_tests;
 mod generator;
+mod load_carvers;
 pub mod material;
 mod noise_chunk;
 mod spawn_search;
