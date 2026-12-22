@@ -12,6 +12,7 @@ mod level;
 mod lock;
 mod lz4;
 mod region;
+mod sidecar;
 mod storage;
 mod world;
 
@@ -21,5 +22,6 @@ pub use error::AnvilError;
 pub use level::LevelInfo;
 pub use lock::SessionLock;
 pub use region::{REGION_CHUNKS, RegionFile, SECTOR_BYTES};
+pub use sidecar::{ENTITIES_KEY, POI_KEY};
 pub use storage::AnvilStorage;
 pub use world::{Regions, WorldFolder, read_gzip_nbt};
