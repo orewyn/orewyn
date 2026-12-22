@@ -11,6 +11,7 @@ mod column_scan;
 mod decorate;
 pub mod feature;
 mod heightmap;
+mod java_set;
 pub mod library;
 mod modifier;
 mod placed;
@@ -22,6 +23,7 @@ mod registry;
 mod state_provider;
 mod survive;
 mod tags;
+mod template;
 mod world;
 
 pub use decorate::Decorator;

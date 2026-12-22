@@ -7,6 +7,7 @@ mod generator;
 pub(crate) mod light;
 mod mojang;
 mod network;
+mod structures;
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -51,12 +52,13 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     write_output(&root, &jar, &generated, &out)?;
     light::run(&java, &cache, &id, &out)?;
+    structures::run(&cache, &id, &out)?;
     eprintln!("wrote {}", out.display());
     Ok(())
 }
 
 /// Worldgen registries that only the generator reads, relative to `data/minecraft`.
-const WORLDGEN_DATA: [&str; 9] = [
+const WORLDGEN_DATA: [&str; 10] = [
     "worldgen/density_function",
     "worldgen/noise",
     "worldgen/noise_settings",
@@ -66,6 +68,7 @@ const WORLDGEN_DATA: [&str; 9] = [
     "worldgen/material_rule",
     "worldgen/feature",
     "worldgen/placed_feature",
+    "worldgen/processor_list",
 ];
 
 /// Data that `loam-progress` reads and no client gets from a registry.

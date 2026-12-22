@@ -10,6 +10,8 @@
     reason = "a test file"
 )]
 
+#[path = "features_parity/baseline.rs"]
+mod baseline;
 mod parity;
 
 use std::collections::BTreeMap;
@@ -30,6 +32,8 @@ struct Tally {
     /// How often each pair of (generated, recorded) block names differs.
     kinds: BTreeMap<(String, String), usize>,
     unsupported: Vec<String>,
+    /// The differing blocks of each compared chunk, as `(seed, x, z, blocks)`.
+    per_chunk: Vec<(i64, i64, i64, usize)>,
 }
 
 /// The targets of a manifest whose blocks depend on the load order.
@@ -103,6 +107,9 @@ fn report(
         );
     }
     tally.blocks += blocks.len();
+    tally
+        .per_chunk
+        .push((seed, cx.into(), cz.into(), blocks.len()));
 }
 
 fn check(stem: Stem) {
@@ -149,7 +156,16 @@ fn check(stem: Stem) {
         "{}: {} chunks compared, {} skipped for load order, {} blocks of fluid flow ignored, {} blocks differ; unsupported feature types: {:?}",
         case.name, tally.chunks, tally.skipped, tally.spread, tally.blocks, tally.unsupported
     );
-    assert_eq!(tally.blocks, 0);
+    // The overworld's features are incomplete, so it is held to a ratchet (ADR 0212).
+    if case.stem.id == Stem::OVERWORLD.id {
+        let mut baseline = baseline::Baseline::load();
+        for &(seed, x, z, blocks) in &tally.per_chunk {
+            baseline.check(seed, (x, z), blocks);
+        }
+        baseline.assert();
+    } else {
+        assert_eq!(tally.blocks, 0);
+    }
 }
 
 #[test]

@@ -8,6 +8,8 @@ use serde_json::Value;
 /// Tags as sets of names, with nested tags resolved.
 pub struct Tags {
     sets: BTreeMap<String, BTreeSet<String>>,
+    /// Each tag's entries as its file lists them, for draws that depend on the order.
+    raw: BTreeMap<String, Vec<String>>,
 }
 
 impl Tags {
@@ -24,7 +26,17 @@ impl Tags {
             expand(&raw, &name, &mut out, 0);
             sets.insert(name, out);
         }
-        Self { sets }
+        Self { sets, raw }
+    }
+
+    /// The members in the order the game's `HolderSet` holds them: the file's order, a
+    /// nested tag in place, each block once.
+    #[must_use]
+    pub fn ordered(&self, tag: &str) -> Vec<&str> {
+        let tag = tag.strip_prefix("minecraft:").unwrap_or(tag);
+        let mut out = Vec::new();
+        ordered(&self.raw, tag, &mut BTreeSet::new(), &mut out, 0);
+        out
     }
 
     /// Whether `member` (such as `minecraft:dirt`) is in the tag `tag` (such as
@@ -90,6 +102,26 @@ fn expand(raw: &BTreeMap<String, Vec<String>>, name: &str, out: &mut BTreeSet<St
             );
         } else {
             out.insert(entry.clone());
+        }
+    }
+}
+
+fn ordered<'a>(
+    raw: &'a BTreeMap<String, Vec<String>>,
+    name: &str,
+    seen: &mut BTreeSet<&'a str>,
+    out: &mut Vec<&'a str>,
+    depth: u8,
+) {
+    if depth > 16 {
+        return;
+    }
+    for entry in raw.get(name).into_iter().flatten() {
+        if let Some(nested) = entry.strip_prefix('#') {
+            let nested = nested.strip_prefix("minecraft:").unwrap_or(nested);
+            ordered(raw, nested, seen, out, depth + 1);
+        } else if seen.insert(entry) {
+            out.push(entry);
         }
     }
 }
