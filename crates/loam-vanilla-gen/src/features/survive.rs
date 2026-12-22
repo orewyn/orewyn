@@ -93,6 +93,18 @@ fn may_place_on(region: &dyn Level, block: State, support: State, support_pos: [
         return tag("supports_small_dripleaf")
             || (water_source(region, above) && tag("supports_vegetation"));
     }
+    if [
+        "NetherRootsBlock",
+        "NetherFungusBlock",
+        "NetherSproutsBlock",
+    ]
+    .iter()
+    .any(|class| reg.is_class(block, class))
+    {
+        // Each has its own tag, named after the block.
+        let name = reg.name(block).trim_start_matches("minecraft:");
+        return tag(&format!("supports_{name}"));
+    }
     if reg.is_class(block, "VegetationBlock") {
         return tag("supports_vegetation");
     }
@@ -125,6 +137,14 @@ pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
     }
     if reg.is_class(state, "CactusBlock") {
         return cactus(region, state, pos, support);
+    }
+    if reg.is_class(state, "FireBlock") {
+        // ponytail: vanilla also lets fire stand beside a flammable block, and no feature places
+        // fire there. Upgrade path: the burn odds of `FireBlock` in `BlockReport.java`.
+        return sturdy(region, support, Dir::Up);
+    }
+    if reg.is_class(state, "SoulFireBlock") {
+        return is_tag(region, "soul_fire_base_blocks", support);
     }
     if reg.is_class(state, "MushroomBlock") {
         return center_sturdy(region, support, Dir::Up);

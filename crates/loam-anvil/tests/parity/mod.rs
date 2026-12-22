@@ -1,5 +1,6 @@
 //! One dimension of a parity check: its generator, its recorded chunks and how a generated
 //! chunk differs from a recorded one.
+#![allow(dead_code, reason = "each parity test uses a part of this module")]
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -33,7 +34,8 @@ pub struct Case {
     generator: VanillaGenerator,
 }
 
-pub fn case(dir: &Path, stem: Stem) -> Case {
+/// The case of one dimension and one reference set (`terrain` or `features`).
+pub fn case(dir: &Path, stem: Stem, set: &str) -> Case {
     let name = stem.id.trim_start_matches("vanilla:");
     // The overworld recordings came first and have no folder of their own.
     let folder = if stem.dimension_type == loam_world::DimensionType::OVERWORLD {
@@ -64,7 +66,7 @@ pub fn case(dir: &Path, stem: Stem) -> Case {
     Case {
         name,
         stem,
-        recordings: dir.join("reference").join(folder).join("terrain"),
+        recordings: dir.join("reference").join(folder).join(set),
         codec: ChunkCodec {
             registries: Registries { blocks, biomes },
             dimension: stem.dimension,
@@ -100,17 +102,23 @@ impl Case {
         self.codec.registries.blocks.block_name(state).unwrap()
     }
 
-    /// The blocks that differ. Vanilla ticks fluids when it promotes a chunk and for a while
-    /// after, so a fluid flows into air next to it. That is the fluid step, not terrain: an air
-    /// block that vanilla filled with the fluid of a neighbour is counted as spread instead.
-    pub fn block_differences(&self, want: &Chunk, got: &Chunk) -> (Vec<[i32; 3]>, usize) {
+    /// The blocks of the chunk at `pos` that differ, `got` being the generated state at a
+    /// position. Vanilla ticks fluids when it promotes a chunk and for a while after, so a fluid
+    /// flows into air next to it. That is the fluid step, not generation: an air block that
+    /// vanilla filled with the fluid of a neighbour is counted as spread instead.
+    pub fn block_differences(
+        &self,
+        want: &Chunk,
+        pos: ChunkPos,
+        got: impl Fn([i32; 3]) -> Option<u32>,
+    ) -> (Vec<[i32; 3]>, usize) {
         let extent = self.stem.dimension;
-        let (x0, z0) = (got.pos.x * 16, got.pos.z * 16);
+        let (x0, z0) = (pos.x * 16, pos.z * 16);
         let mut real = Vec::new();
         for y in extent.min_y..extent.min_y + extent.height {
             for z in z0..z0 + 16 {
                 for x in x0..x0 + 16 {
-                    if want.block(x, y, z) != got.block(x, y, z) {
+                    if want.block(x, y, z) != got([x, y, z]) {
                         real.push([x, y, z]);
                     }
                 }
@@ -122,7 +130,7 @@ impl Case {
                 let [x, y, z] = *at;
                 let fluid = self.name_of(want.block(x, y, z).unwrap());
                 matches!(fluid, "minecraft:water" | "minecraft:lava")
-                    && self.name_of(got.block(x, y, z).unwrap()) == "minecraft:air"
+                    && self.name_of(got(*at).unwrap()) == "minecraft:air"
                     && [
                         [1, 0, 0],
                         [-1, 0, 0],
@@ -136,10 +144,8 @@ impl Case {
                         let next = [x + dx, y + dy, z + dz];
                         // A neighbour in another chunk cannot be checked: the fluid may have
                         // flowed in from there.
-                        (next[0] >> 4, next[2] >> 4) != (got.pos.x, got.pos.z)
-                            || got
-                                .block(next[0], next[1], next[2])
-                                .is_some_and(|b| self.name_of(b) == fluid)
+                        (next[0] >> 4, next[2] >> 4) != (pos.x, pos.z)
+                            || got(next).is_some_and(|b| self.name_of(b) == fluid)
                             || spread.contains(&next)
                     })
             });

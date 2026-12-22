@@ -21,6 +21,7 @@ mod lake;
 mod magma;
 mod multiface;
 mod mushroom;
+mod nether;
 mod ore;
 mod patch;
 mod room;
@@ -112,6 +113,8 @@ pub enum Feature {
     CoralClaw(Arc<PlacedFeature>),
     /// `no_op`.
     NoOp,
+    /// The types of the Nether biomes.
+    Nether(Box<nether::Nether>),
     /// `chorus_plant`.
     ChorusPlant,
     /// `end_island`.
@@ -178,6 +181,9 @@ impl Feature {
             "end_platform" => Self::EndPlatform(end_platform::EndPlatform::parse(lib)?),
             "" => return Err(bad("feature without a type")),
             other => {
+                if let Some(nether) = nether::Nether::parse(lib, other, v)? {
+                    return Ok(Self::Nether(Box::new(nether)));
+                }
                 lib.note_unsupported(other);
                 Self::Unsupported(other.to_owned())
             }
@@ -215,6 +221,7 @@ impl Feature {
             Self::CoralTree(part) => coral::tree(ctx, part, origin),
             Self::CoralClaw(part) => coral::claw(ctx, part, origin),
             Self::NoOp => true,
+            Self::Nether(f) => f.place(ctx, origin),
             Self::ChorusPlant => chorus::place(ctx, origin),
             Self::EndIsland => end_island::place(ctx, origin),
             Self::EndGateway => end_gateway::place(ctx, origin),

@@ -1,8 +1,10 @@
 use loam_world::{
-    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, HeightmapKind, SectionLight,
+    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, HeightmapKind, SectionLight, Status,
 };
 
 use super::*;
+
+mod statuses;
 
 const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},
@@ -199,21 +201,6 @@ fn without_sky_light_no_sky_array_is_saved_and_the_chunk_loads_lit() {
     assert!(back.light.is_lit());
     assert_eq!(back.light.sky, vec![SectionLight::Uniform(0); count]);
     assert_eq!(back.light.block, c.light.block);
-}
-
-#[test]
-fn vanilla_statuses_without_a_step_map_to_the_nearest() {
-    assert_eq!(
-        status_from_name("minecraft:structure_starts"),
-        Some(Status::Empty)
-    );
-    assert_eq!(
-        status_from_name("minecraft:initialize_light"),
-        Some(Status::Features)
-    );
-    assert_eq!(status_from_name("minecraft:spawn"), Some(Status::Light));
-    assert_eq!(status_from_name("minecraft:full"), Some(Status::Full));
-    assert_eq!(status_from_name("minecraft:nope"), None);
 }
 
 #[test]

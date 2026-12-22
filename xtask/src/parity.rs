@@ -1,5 +1,5 @@
-//! `cargo xtask parity`: the terrain parity test of `loam-anvil` in a release build, for one
-//! dimension or all, over a sample or every recorded chunk.
+//! `cargo xtask parity`: the terrain and features parity tests of `loam-anvil` in a release
+//! build, for one dimension or all, over a sample or every recorded chunk.
 
 use std::process::Command;
 
@@ -16,6 +16,8 @@ pub fn run(args: &[String]) -> Result<()> {
         "loam-anvil",
         "--test",
         "terrain_parity",
+        "--test",
+        "features_parity",
         "--",
         "--nocapture",
     ]);

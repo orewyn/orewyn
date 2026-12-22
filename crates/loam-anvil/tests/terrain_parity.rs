@@ -45,7 +45,8 @@ fn compare(case: &Case, limit: usize) -> Option<Tally> {
             let nbt = regions.read_nbt(x, z).unwrap().unwrap();
             let want = case.codec.decode(&nbt).unwrap();
             let got = case.generate(seed, x, z);
-            let (blocks, spread) = case.block_differences(&want, &got);
+            let (blocks, spread) =
+                case.block_differences(&want, got.pos, |[x, y, z]| got.block(x, y, z));
             let biomes = case.biome_differences(&want, &got);
             if let Some(&[bx, y, bz]) = blocks.first() {
                 eprintln!(
@@ -87,7 +88,7 @@ fn terrain_matches_the_reference_chunks() {
     let only = std::env::var("LOAM_PARITY_DIMENSION").ok();
     let mut wrong = 0;
     for stem in Stem::ALL {
-        let case = case(&dir, stem);
+        let case = case(&dir, stem, "terrain");
         if only.as_deref().is_some_and(|o| o != case.name) {
             continue;
         }

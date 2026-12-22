@@ -20,7 +20,7 @@ cargo xtask reference-chunks --accept-eula
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--quick` | A small chunk set, to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
-| `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk to load and fail if the log has a warning or error |
+| `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of one dimension (`--dimension`) to load and fail if the log has a warning or error |
 | `--version <id>` | The release (default: the one `schema/java/version.toml` targets) |
 
 ## What you get
@@ -43,9 +43,10 @@ For each seed the recorder first starts the server once to read the world spawn 
 
 ```
 cargo xtask reference-chunks --accept-eula --verify worlds/world
+cargo xtask reference-chunks --accept-eula --verify worlds/world --dimension nether
 ```
 
-The task copies the world (vanilla never changes yours), starts the vanilla server on the copy, loads every chunk that the overworld region files store, and prints the warnings and errors that the server logged. It ignores the offline-mode notice and "Can't keep up". It passes when nothing else is logged. Stop the Loam instance first or the copy carries nothing of its `session.lock`.
+The task copies the world (vanilla never changes yours), starts the vanilla server on the copy, loads every chunk that the region files of the dimension store, and prints the warnings and errors that the server logged. It ignores the offline-mode notice and "Can't keep up". It passes when nothing else is logged. Its server has a port of its own (25599), so it can run next to a recording. Stop the Loam instance first or the copy carries nothing of its `session.lock`.
 
 ## The terrain parity check
 
@@ -58,7 +59,7 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## The features parity check
 
-`cargo test -p loam-anvil --test features_parity --release -- --nocapture` generates each target chunk of the `features` set with `loam_vanilla_gen::features::FeatureWorld` (the terrain of the 5 by 5 chunks around it and the decoration of the 3 by 3 chunks around it) and compares every block state id with the recorded chunk. It skips the `order_dependent_blocks` chunks and counts them. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still missing. Options, all environment variables:
+`cargo test -p loam-anvil --test features_parity --release -- --nocapture` (also part of `cargo xtask parity`) generates each target chunk of the `features` set with `loam_vanilla_gen::features::FeatureWorld` (the terrain of the 5 by 5 chunks around it and the decoration of the 3 by 3 chunks around it, x outside and z inside) and compares every block state id with the recorded chunk. It has one test for each dimension that has a recording (`LOAM_PARITY_DIMENSION=nether` picks one). It skips the `order_dependent_blocks` chunks and counts them, and counts fluid that vanilla let flow into air after promotion apart, as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still missing. Options, all environment variables:
 
 | Variable | Meaning |
 |---|---|
@@ -67,3 +68,11 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
 
 Without a recording the test says so and passes.
+
+### Where the Nether stands
+
+With `LOAM_PARITY_ALL=1`, 1,406 Nether chunks of three seeds are compared and 1,858 are skipped for load order. 1,341 of the compared chunks are exact and 65 differ, in 4,557 blocks. The check therefore fails with `LOAM_PARITY_ALL=1`; the default sample of two chunks of each seed passes.
+
+A feature that crosses a chunk border sees what the neighbours have already written, so the result depends on the order in which the chunks were decorated. Two recordings do not catch every chunk that depends on it. Generating each of the 65 chunks on its own with other orders of the 3 by 3 decoration (8 fixed and 21 shuffled ones) gave the recorded blocks for 45 of them. The other 20 are not explained: no order tried matches them, and they may hold a real difference.
+
+The overworld comparison fails for now: trees, fallen trees, crevasses and templates are not ported, and `LOAM_PARITY_ALL=1` stops at the `volume_match` block predicate.

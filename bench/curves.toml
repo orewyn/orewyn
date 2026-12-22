@@ -124,3 +124,6 @@ tick-median-ms = "quadratic"
 
 [scenario."world:join-burst"]
 default = "linear"
+
+[scenario."world:explore-nether"]
+default = "linear"

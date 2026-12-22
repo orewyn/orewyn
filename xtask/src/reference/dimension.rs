@@ -38,6 +38,19 @@ impl Dimension {
             .with_context(|| format!("unknown dimension {name:?}: overworld or nether"))
     }
 
+    /// The console command that keeps the chunks `min` to `max` of this dimension loaded.
+    /// One command does at most 256 chunks.
+    pub fn forceload(self, min: (i32, i32), max: (i32, i32)) -> String {
+        format!(
+            "execute in {} run forceload add {} {} {} {}",
+            self.id,
+            min.0 * 16,
+            min.1 * 16,
+            max.0 * 16,
+            max.1 * 16
+        )
+    }
+
     /// Where the sets of this dimension go, under `data/vanilla/<version>`.
     pub fn reference_dir(self, vanilla: &Path) -> PathBuf {
         vanilla.join("reference").join(self.folder)
@@ -59,5 +72,14 @@ mod tests {
         assert_eq!(dir(None), Path::new("v/reference"));
         assert_eq!(dir(Some("nether")), Path::new("v/reference/the_nether"));
         assert!(Dimension::parse(Some("end")).is_err());
+    }
+
+    #[test]
+    fn chunks_are_forced_in_their_dimension_at_block_coordinates() {
+        let nether = Dimension::parse(Some("nether")).unwrap();
+        assert_eq!(
+            nether.forceload((-1, 2), (0, 3)),
+            "execute in minecraft:the_nether run forceload add -16 32 0 48"
+        );
     }
 }
