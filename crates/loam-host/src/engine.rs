@@ -1,25 +1,18 @@
-//! The Wasmtime engine: pooled allocation, small stacks, a 1 ms epoch.
+//! The Wasmtime engine: pooled allocation, small stacks, an epoch clock.
 
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::thread::JoinHandle;
-use std::time::Duration;
 
+use crate::clock::Clock;
 use loam_config::PluginLimits;
 use wasmtime::{
     Cache, CacheConfig, Config, Engine, InstanceAllocationStrategy, PoolingAllocationConfig,
 };
 
-/// Time between epochs. Deadlines are counted in these.
-pub const EPOCH: Duration = Duration::from_millis(1);
-
-/// The engine, and the thread that advances its epoch.
+/// The engine, and the clock that advances its epoch.
 pub struct HostEngine {
     engine: Engine,
-    stop: Arc<AtomicBool>,
-    ticks: Arc<AtomicU64>,
-    ticker: Option<JoinHandle<()>>,
+    clock: Arc<Clock>,
     cache: Option<std::path::PathBuf>,
 }
 
@@ -51,35 +44,18 @@ impl HostEngine {
             .max_memory_size((limits.memory_mib as usize) << 20);
         config.allocation_strategy(InstanceAllocationStrategy::Pooling(pool));
         let engine = Engine::new(&config)?;
-        let stop = Arc::new(AtomicBool::new(false));
-        let ticks = Arc::new(AtomicU64::new(0));
-        let ticker = {
-            let engine = engine.clone();
-            let stop = Arc::clone(&stop);
-            let ticks = Arc::clone(&ticks);
-            loam_kernel::spawn_thread("loam-epoch", move || {
-                while !stop.load(Ordering::Relaxed) {
-                    std::thread::sleep(EPOCH);
-                    engine.increment_epoch();
-                    ticks.fetch_add(1, Ordering::Relaxed);
-                }
-            })
-            .ok()
-        };
+        let clock = Arc::new(Clock::start(engine.clone())?);
         Ok(Self {
             engine,
-            stop,
-            ticks,
-            ticker,
+            clock,
             cache,
         })
     }
 
-    /// The epochs that have passed, counted next to the engine's own epoch.
-    /// A call that waits for another copy moves its deadline by the epochs it waited.
+    /// The clock that the deadlines of calls count in.
     #[must_use]
-    pub fn ticks(&self) -> Arc<AtomicU64> {
-        Arc::clone(&self.ticks)
+    pub fn clock(&self) -> Arc<Clock> {
+        Arc::clone(&self.clock)
     }
 
     /// The directory of the compilation cache, if there is one.
@@ -92,15 +68,6 @@ impl HostEngine {
     #[must_use]
     pub fn engine(&self) -> &Engine {
         &self.engine
-    }
-}
-
-impl Drop for HostEngine {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        if let Some(t) = self.ticker.take() {
-            let _ = t.join();
-        }
     }
 }
 

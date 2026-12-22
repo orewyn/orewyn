@@ -1,11 +1,15 @@
 //! Which chunks each client has been told about, and what to send next.
+//!
+//! A client whose view did not move only looks at the chunks that changed in the tick, so a
+//! player who stands still costs next to nothing.
 
 use std::collections::BTreeSet;
 
 use loam_model::PlayerCommand;
 use loam_world::ChunkPos;
 
-use super::state::chunk_of;
+use super::state::{Reports, chunk_of};
+use super::world::{Report, WorldChunks};
 use crate::store::EntityId;
 use crate::tick::State;
 
@@ -19,6 +23,81 @@ pub(crate) struct Stream {
     world: String,
     center: Option<ChunkPos>,
     sent: BTreeSet<ChunkPos>,
+    /// Chunks in view that are at `full` and not sent.
+    waiting: BTreeSet<ChunkPos>,
+}
+
+/// What a client must hear in a tick.
+#[derive(Default)]
+struct News {
+    moved: bool,
+    gone: Vec<ChunkPos>,
+    fresh: Vec<ChunkPos>,
+}
+
+/// Whether `p` is in the view square around `center`.
+fn in_view(center: ChunkPos, view: i32, p: ChunkPos) -> bool {
+    (p.x - center.x).abs() <= view && (p.z - center.z).abs() <= view
+}
+
+impl Stream {
+    /// Moves the view to `here`, takes in what changed, and picks what to send.
+    fn update(&mut self, here: ChunkPos, chunks: &WorldChunks, changed: Option<&Report>) -> News {
+        let view = i32::try_from(chunks.view_distance()).unwrap_or(i32::MAX / 4);
+        let mut news = News {
+            moved: self.center != Some(here),
+            ..News::default()
+        };
+        if news.moved {
+            self.center = Some(here);
+            news.gone
+                .extend(self.sent.iter().filter(|p| !in_view(here, view, **p)));
+            self.waiting.clear();
+            for z in here.z - view..=here.z + view {
+                for x in here.x - view..=here.x + view {
+                    let p = ChunkPos { x, z };
+                    if !self.sent.contains(&p) && chunks.full(p).is_some() {
+                        self.waiting.insert(p);
+                    }
+                }
+            }
+        }
+        if let Some(report) = changed {
+            let ready = report.ready.iter().copied();
+            self.waiting
+                .extend(ready.filter(|p| in_view(here, view, *p) && !self.sent.contains(p)));
+            for p in &report.unloaded {
+                self.waiting.remove(p);
+                if self.sent.contains(p) && in_view(here, view, *p) {
+                    news.gone.push(*p);
+                }
+            }
+        }
+        for p in &news.gone {
+            self.sent.remove(p);
+        }
+        news.gone.sort_unstable();
+        news.fresh = self.next(here);
+        news
+    }
+
+    /// Takes the waiting chunks nearest to `here`, at most [`PER_TICK`].
+    fn next(&mut self, here: ChunkPos) -> Vec<ChunkPos> {
+        if self.waiting.is_empty() {
+            return Vec::new();
+        }
+        let mut fresh: Vec<ChunkPos> = self.waiting.iter().copied().collect();
+        fresh.sort_by_key(|p| {
+            let (dx, dz) = (i64::from(p.x - here.x), i64::from(p.z - here.z));
+            (dx * dx + dz * dz, *p)
+        });
+        fresh.truncate(PER_TICK);
+        for p in &fresh {
+            self.waiting.remove(p);
+        }
+        self.sent.extend(&fresh);
+        fresh
+    }
 }
 
 impl State {
@@ -36,62 +115,35 @@ impl State {
     }
 
     /// Queues the chunks that each client has not seen and forgets the ones that left its view.
-    pub(crate) fn stream_chunks(&mut self) {
+    /// `changed` is what the chunks of each world did in this tick.
+    pub(crate) fn stream_chunks(&mut self, changed: &Reports) {
         self.streams.retain(|e, _| self.clients.contains_key(e));
+        if self.chunks.is_empty() {
+            return;
+        }
         let entities: Vec<EntityId> = self.clients.keys().copied().collect();
         for entity in entities {
-            let Some(world) = self.members.get(&entity).cloned() else {
+            let Some(world) = self.members.get(&entity) else {
                 continue;
             };
-            let Some(pos) = self.parts.positions.get(&entity).copied() else {
+            let Some(pos) = self.parts.positions.get(&entity) else {
                 continue;
             };
-            let Some(chunks) = self.chunks.get(&world) else {
+            let Some(chunks) = self.chunks.get(world) else {
                 self.streams.remove(&entity);
                 continue;
             };
-            let view = i32::try_from(chunks.view_distance()).unwrap_or(i32::MAX / 4);
             let here = chunk_of(pos.x, pos.z);
             let stream = self.streams.entry(entity).or_default();
-            if stream.world != world {
+            if stream.world != *world {
                 *stream = Stream {
-                    world,
+                    world: world.clone(),
                     ..Stream::default()
                 };
             }
-            let in_view =
-                |p: &ChunkPos| (p.x - here.x).abs() <= view && (p.z - here.z).abs() <= view;
-            let gone: Vec<ChunkPos> = stream
-                .sent
-                .iter()
-                .filter(|p| !in_view(p) || chunks.full(**p).is_none())
-                .copied()
-                .collect();
-            let mut fresh: Vec<ChunkPos> = Vec::new();
-            for dz in -view..=view {
-                for dx in -view..=view {
-                    let p = ChunkPos {
-                        x: here.x + dx,
-                        z: here.z + dz,
-                    };
-                    if !stream.sent.contains(&p) && chunks.full(p).is_some() {
-                        fresh.push(p);
-                    }
-                }
-            }
-            fresh.sort_by_key(|p| {
-                let (dx, dz) = (i64::from(p.x - here.x), i64::from(p.z - here.z));
-                (dx * dx + dz * dz, *p)
-            });
-            fresh.truncate(PER_TICK);
-            let batch: Vec<_> = fresh.iter().filter_map(|p| chunks.full(*p)).collect();
-            let moved = stream.center != Some(here);
-            stream.center = Some(here);
-            for p in &gone {
-                stream.sent.remove(p);
-            }
-            stream.sent.extend(fresh);
-            if moved {
+            let news = stream.update(here, chunks, changed.get(world));
+            let batch: Vec<_> = news.fresh.iter().filter_map(|p| chunks.full(*p)).collect();
+            if news.moved {
                 self.push(
                     entity,
                     PlayerCommand::ViewCenter {
@@ -100,8 +152,8 @@ impl State {
                     },
                 );
             }
-            if !gone.is_empty() {
-                let gone = gone.iter().map(|p| (p.x, p.z)).collect();
+            if !news.gone.is_empty() {
+                let gone = news.gone.iter().map(|p| (p.x, p.z)).collect();
                 self.push(entity, PlayerCommand::Forget(gone));
             }
             if !batch.is_empty() {

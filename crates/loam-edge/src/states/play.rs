@@ -45,17 +45,23 @@ pub(crate) async fn run(
     let mut ticker = tokio::time::interval(s.keep_alive_interval);
     let mut pending: Option<(i64, Instant)> = None;
     let mut chunk_tick = tokio::time::interval(std::time::Duration::from_millis(50));
+    // The interval only runs while chunks wait: ticks missed meanwhile are not made up for.
+    chunk_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // One registration for the whole connection: each new one takes the lock that every
+    // connection shares.
+    let shutdown = ctx.shutdown.cancelled();
+    tokio::pin!(shutdown);
     let start = Instant::now();
     loop {
         tokio::select! {
-            () = ctx.shutdown.cancelled() => {
+            () = &mut shutdown => {
                 disconnect(&mut io, "multiplayer.disconnect.server_shutdown").await;
                 return Err(EdgeError::Shutdown);
             }
             command = commands.recv() => if let Some(c) = command {
                 control.run(&mut io, ctx, profile.id, c).await?;
             },
-            _ = chunk_tick.tick() => control.pump(&mut io, ctx).await?,
+            _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(&mut io, ctx).await?,
             _ = ticker.tick() => {
                 if let Some((_, sent)) = pending {
                     if sent.elapsed() >= s.keep_alive_timeout {
@@ -117,7 +123,7 @@ fn incoming(
                 acted(ctx, profile, ClientAction::MenuClosed(menu));
             }
         }
-        Serverbound::ChunkBatchReceived(b) => control.batch_received(b.chunks_per_tick),
+        Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
         Serverbound::Pong(p) => acted(ctx, profile, ClientAction::Pong(p.id)),
         Serverbound::MovePlayerPos(_)
         | Serverbound::MovePlayerPosRot(_)

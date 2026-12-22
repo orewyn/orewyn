@@ -73,7 +73,7 @@ impl State {
                 parts: &self.parts,
                 tick: self.tick,
             };
-            let results = self.pool.map(&mut units, |lane| {
+            let results = self.pool.map_paced(&mut self.pace, &mut units, |lane| {
                 lane.jobs
                     .iter_mut()
                     .map(|job| view.run(job))
