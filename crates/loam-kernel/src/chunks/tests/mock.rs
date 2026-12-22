@@ -4,7 +4,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use loam_world::codec::WorldMeta;
 use loam_world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator, WorldStorage};
-use loam_world::{Chunk, ChunkLight, ChunkPos, SectionLight, Status, StatusPlan, Step};
+use loam_world::{
+    Chunk, ChunkLight, ChunkPos, DimensionType, SectionLight, Status, StatusPlan, Step,
+};
 
 /// A generator that writes the status number into one block of its chunk, and in `features`
 /// reads that every neighbour has reached `surface`.
@@ -64,7 +66,7 @@ pub struct Memory {
 }
 
 impl WorldStorage for Memory {
-    fn open(&self, _: &str, _: &str) -> Result<WorldMeta, String> {
+    fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {
         Ok(WorldMeta::default())
     }
     fn load(&self, _: &str, positions: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {

@@ -8,6 +8,7 @@ pub(crate) mod chunks;
 pub(crate) mod client_info;
 pub(crate) mod configuration;
 pub(crate) mod control;
+mod dimension;
 pub(crate) mod display;
 pub(crate) mod handshake;
 mod interact;
