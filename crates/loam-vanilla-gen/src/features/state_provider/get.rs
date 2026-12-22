@@ -36,6 +36,9 @@ impl StateProvider {
     pub fn get(&self, region: &mut Region, random: &mut WorldgenRandom, pos: [i32; 3]) -> State {
         match self {
             Self::Simple(s) => *s,
+            Self::RandomBlock(states) => {
+                states[random.next_int_bounded(states.len() as i32) as usize]
+            }
             Self::Weighted(w) => w.pick(random).copied().unwrap_or(0),
             Self::Noise {
                 noise,
@@ -78,13 +81,8 @@ impl StateProvider {
                 let dir =
                     direction.unwrap_or_else(|| Dir::ALL[random.next_int_bounded(6) as usize]);
                 let mut state = source.get(region, random, pos);
-                let axis = match dir {
-                    Dir::West | Dir::East => "x",
-                    Dir::Up | Dir::Down => "y",
-                    Dir::North | Dir::South => "z",
-                };
                 let reg2 = &region.shared.registry;
-                state = reg2.with(state, "axis", axis);
+                state = reg2.with(state, "axis", dir.axis());
                 state = reg2.with(state, "facing", dir.name());
                 if !matches!(dir, Dir::Up | Dir::Down) {
                     state = reg2.with(state, "horizontal_facing", dir.name());

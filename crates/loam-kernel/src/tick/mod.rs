@@ -88,7 +88,7 @@ pub(crate) struct State {
     pub tick: u64,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
-    pub catalog: Catalog,
+    pub catalog: Arc<Catalog>,
     pub inspector: Arc<Inspector>,
     pub next_event: u64,
     /// Events that passed the generation limit, for the next tick.
@@ -132,7 +132,7 @@ impl State {
         let insp = Arc::clone(&self.inspector);
         let (tick, max_depth, mut next_id) = (self.tick, self.max_child_depth, self.next_event);
         let left = {
-            let catalog = self.catalog.clone();
+            let catalog = Arc::clone(&self.catalog);
             let mut driver = Kernel { st: self, catalog };
             let mut chain = Chain {
                 driver: &mut driver,
@@ -146,12 +146,15 @@ impl State {
         self.next_event = next_id;
         self.deferred = left
             .into_iter()
-            .map(|e| New {
-                event: e.core.event,
-                world: e.core.world,
-                region: e.core.region,
-                body: e.core.body,
-                reply: None,
+            .map(|e| {
+                let core = e.into_core();
+                New {
+                    event: core.event,
+                    world: core.world,
+                    region: core.region,
+                    body: core.body,
+                    reply: None,
+                }
             })
             .collect();
         self.tick_clocks();

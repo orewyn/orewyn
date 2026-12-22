@@ -1,6 +1,6 @@
 //! The one place where secrets and player addresses are removed from what an
 //! instance writes for people: logs, crash reports and the config and replay
-//! in them ([ADR 0212](../../../docs/adr/0212-one-redaction-module.md)).
+//! in them ([ADR 0219](../../../docs/adr/0219-one-redaction-module.md)).
 //!
 //! `ponytail:` secrets are found by name (`password`, `token`, ...) and every
 //! plugin setting in a report is hidden. A plugin that logs a secret under

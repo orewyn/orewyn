@@ -19,17 +19,18 @@
 - The proxy signs each player identity with the key of its certificate. The token includes a nonce, a timestamp and the receiving instance. Game instances refuse a repeated or old token ([ADR 0163](../adr/0163-signed-identity-tokens.md)).
 - Every length on the link has a limit, its queues are bounded and its waits time out ([ADR 0194](../adr/0194-link-framing-versions-and-backpressure.md)). The link port belongs on a private network.
 - Cluster certificates have no revocation. A leaked key needs a new CA.
-- Velocity-compatible forwarding to external instances uses a shared secret.
+- Velocity-compatible forwarding uses a shared secret, in both directions: to external instances, and to a standalone instance that accepts players from a proxy ([guide](../guides/velocity.md)). Its payload is signed but has no nonce or timestamp, so it is weaker than Loam's own identity: only the proxy may reach such an instance.
+- An instance that accepts forwarding refuses every login without a valid answer, and never logs the secret ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
 - Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.
 - A third-party native foundation runs only if the admin approves it. It is not in the sandbox.
 
 ## Operator tools
 
 - Metrics, RCON and crash reports are described in the [operations guide](../guides/operations.md). Metrics and RCON are off by default and bind to localhost.
-- One source feeds `--metrics-out` and the Prometheus endpoint ([ADR 0211](../adr/0211-one-metrics-source-and-a-prometheus-endpoint.md)).
-- One module redacts logs and reports: no secrets and no player addresses ([ADR 0212](../adr/0212-one-redaction-module.md)).
-- RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR 0213](../adr/0213-rcon-runs-the-command-registry.md)).
-- A panic writes a crash report ([ADR 0214](../adr/0214-crash-reports.md)).
+- One source feeds `--metrics-out` and the Prometheus endpoint ([ADR 0218](../adr/0218-one-metrics-source-and-a-prometheus-endpoint.md)).
+- One module redacts logs and reports: no secrets and no player addresses ([ADR 0219](../adr/0219-one-redaction-module.md)).
+- RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR 0220](../adr/0220-rcon-runs-the-command-registry.md)).
+- A panic writes a crash report ([ADR 0221](../adr/0221-crash-reports.md)).
 
 ## Versioning
 

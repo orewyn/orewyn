@@ -10,7 +10,7 @@ use std::time::Duration;
 use anyhow::Context as _;
 use loam_config::Config;
 use loam_edge::EdgeContext;
-use loam_net::{ConnectionConfig, Limits, Listener};
+use loam_net::{ConnectionConfig, Listener};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -96,7 +96,7 @@ impl Instance {
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
-        let auth = accept::auth(config)?;
+        let auth = crate::settings::auth(config)?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
@@ -147,10 +147,7 @@ impl Instance {
             &registries,
             shutdown.clone(),
         )?);
-        let limits = Limits {
-            max_connections: config.max_connections,
-            max_per_address: config.max_connections_per_address,
-        };
+        let limits = crate::settings::limits(config);
         let listener = Listener::bind(config.bind, limits, ConnectionConfig::default())
             .await
             .with_context(|| format!("binding {}", config.bind))?;

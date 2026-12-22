@@ -32,6 +32,7 @@ fn nether_chunk_cost() {
     let empty = |x, z| Chunk::empty(ChunkPos { x, z }, stem.dimension, formats, 0, 0);
     let generator = VanillaGenerator::for_stem(stem, vanilla::dir(), blocks, biomes);
     let world = WorldCtx {
+        structures: false,
         world: "loam:world_nether".to_owned(),
         seed: 1,
     };

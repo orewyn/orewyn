@@ -1,6 +1,6 @@
 //! The `[metrics]` and `[rcon]` tables: the tools an operator reaches over the
 //! network. Both are off by default and bind to localhost
-//! ([ADR 0213](../../docs/adr/0213-rcon-runs-the-command-registry.md)).
+//! ([ADR 0220](../../docs/adr/0220-rcon-runs-the-command-registry.md)).
 
 use std::fmt;
 use std::net::{IpAddr, SocketAddr};
@@ -113,7 +113,7 @@ pub(crate) fn rcon(f: RconFile) -> Result<Option<RconSettings>, ConfigError> {
     }))
 }
 
-/// The keys of both tables, after the others in [`crate::KEYS`].
+/// The keys of both tables, the last group of [`crate::KEYS`].
 pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "metrics.enabled",

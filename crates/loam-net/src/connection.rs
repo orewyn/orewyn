@@ -12,6 +12,10 @@ use crate::cipher::{self, Decrypt, Encrypt, StreamKeys};
 use crate::error::NetError;
 use crate::frame;
 
+/// The most capacity the write buffer keeps between flushes: a burst of
+/// chunks must not stay allocated for the life of the connection.
+const KEEP_OUT: usize = 64 * 1024;
+
 /// How long [`Connection::shutdown_and_drain`] waits for the peer to close.
 const LINGER: Duration = Duration::from_secs(1);
 
@@ -38,9 +42,13 @@ pub struct Connection {
     reader: OwnedReadHalf,
     writer: OwnedWriteHalf,
     buf: BytesMut,
+    /// Frames that wait for the next flush, encrypted already.
+    out: Vec<u8>,
     decrypt: Option<Decrypt>,
     encrypt: Option<Encrypt>,
     threshold: Option<usize>,
+    /// The longest frame the peer may send in the current state.
+    max_frame: usize,
     peer: SocketAddr,
     config: ConnectionConfig,
 }
@@ -55,9 +63,11 @@ impl Connection {
             reader,
             writer,
             buf: BytesMut::with_capacity(4096),
+            out: Vec::new(),
             decrypt: None,
             encrypt: None,
             threshold: None,
+            max_frame: frame::MAX_FRAME,
             peer,
             config,
         }
@@ -78,8 +88,7 @@ impl Connection {
     /// over a limit.
     pub async fn read_frame(&mut self) -> Result<Vec<u8>, NetError> {
         loop {
-            if let Some(payload) = frame::decode(&mut self.buf, self.threshold)? {
-                crate::counters::frame_in();
+            if let Some(payload) = self.buffered_frame()? {
                 return Ok(payload);
             }
             let start = self.buf.len();
@@ -94,22 +103,85 @@ impl Connection {
         }
     }
 
-    /// Writes one frame around `payload` (packet ID and body).
+    /// The next frame if it has arrived already, without waiting: after
+    /// [`Connection::read_frame`], this takes the frames that came with it,
+    /// so that one wake-up handles all of them.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the frame is malformed or over a limit.
+    pub fn buffered_frame(&mut self) -> Result<Option<Vec<u8>>, NetError> {
+        let frame = frame::decode_within(&mut self.buf, self.threshold, self.max_frame)?;
+        if frame.is_some() {
+            crate::counters::frame_in();
+        }
+        Ok(frame)
+    }
+
+    /// Writes one frame around `payload` (packet ID and body), with the
+    /// frames that wait.
     ///
     /// # Errors
     ///
     /// Fails if the socket fails or the write takes longer than the write timeout.
     pub async fn write_frame(&mut self, payload: &[u8]) -> Result<(), NetError> {
-        let mut bytes = frame::encode(payload, self.threshold);
-        if let Some(e) = self.encrypt.as_mut() {
-            e.apply(&mut bytes);
+        self.queue_frame(payload);
+        self.flush().await
+    }
+
+    /// Frames `payload` and keeps it for the next [`Connection::flush`], so
+    /// that several frames leave in one write.
+    pub fn queue_frame(&mut self, payload: &[u8]) {
+        let start = self.out.len();
+        frame::encode_into(&mut self.out, payload, self.threshold);
+        self.seal(start);
+    }
+
+    /// Keeps a frame that [`frame::encode`] built for the next flush: the
+    /// way to compress a packet once and send it to many clients. The frame
+    /// must be built with this connection's compression threshold.
+    pub fn queue_encoded(&mut self, frame: &[u8]) {
+        let start = self.out.len();
+        self.out.extend_from_slice(frame);
+        self.seal(start);
+    }
+
+    /// Encrypts what was queued from `start` on.
+    fn seal(&mut self, start: usize) {
+        crate::counters::frame_out();
+        if let (Some(e), Some(new)) = (self.encrypt.as_mut(), self.out.get_mut(start..)) {
+            e.apply(new);
+        }
+    }
+
+    /// Writes the queued frames in one write.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the socket fails or the write takes longer than the write
+    /// timeout. The queued frames are dropped then: the stream is broken.
+    pub async fn flush(&mut self) -> Result<(), NetError> {
+        if self.out.is_empty() {
+            return Ok(());
         }
         let timeout = self.config.write_timeout;
-        tokio::time::timeout(timeout, self.writer.write_all(&bytes))
-            .await
-            .map_err(|_| NetError::WriteTimeout(timeout))??;
-        crate::counters::written(bytes.len());
+        let written = tokio::time::timeout(timeout, self.writer.write_all(&self.out)).await;
+        let len = self.out.len();
+        if self.out.capacity() > KEEP_OUT {
+            self.out = Vec::new();
+        } else {
+            self.out.clear();
+        }
+        written.map_err(|_| NetError::WriteTimeout(timeout))??;
+        crate::counters::written(len);
         Ok(())
+    }
+
+    /// Refuses inbound frames over `max` bytes from now on, by their length
+    /// prefix: a state whose packets are short sets a low limit. Never above
+    /// [`frame::MAX_FRAME`].
+    pub fn set_frame_limit(&mut self, max: usize) {
+        self.max_frame = max.min(frame::MAX_FRAME);
     }
 
     /// Compresses payloads of at least `threshold` bytes from now on, in both directions.
@@ -129,6 +201,8 @@ impl Connection {
     /// Flushes and closes the write side, so the peer reads everything
     /// sent so far and then the end of the stream.
     pub async fn shutdown(&mut self) {
+        // Queued frames belong to "everything sent so far".
+        let _ = self.flush().await;
         let _ = tokio::time::timeout(self.config.write_timeout, self.writer.shutdown()).await;
     }
 

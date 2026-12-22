@@ -59,10 +59,7 @@ pub(crate) async fn run(
         let reason = format!("Loam needs the vanilla data of {VERSION_NAME}");
         return Err(disconnect(&mut io, &reason).await);
     }
-    for registry in &ctx.sync.registries {
-        io.send(registry).await?;
-    }
-    io.send(&ctx.sync.tags).await?;
+    io.send_framed(&ctx.sync.packets).await?;
     io.send(&FinishConfiguration).await?;
     loop {
         if let Serverbound::FinishConfiguration(_) =

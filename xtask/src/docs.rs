@@ -110,7 +110,7 @@ fn config() -> String {
         "{HEADER}# Config keys\n\nThe instance reads `loam.toml` (or the file given with `--config`). \
          Every key is optional. A key such as `plugins.dir` is the key `dir` of the table `[plugins]`.\n\n| Key | Default | What it does |\n|---|---|---|\n"
     );
-    for key in loam_config::KEYS {
+    for key in loam_config::KEYS.iter().copied().flatten() {
         let default = loam_config::default_of(key.name).unwrap_or_default();
         let _ = writeln!(out, "| `{}` | `{default}` | {} |", key.name, key.doc);
     }

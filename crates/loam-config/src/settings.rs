@@ -93,6 +93,7 @@ pub struct Config {
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
     pub rcon: Option<RconSettings>,
+    pub forwarding: crate::forwarding::Forwarding,
     pub worlds: WorldSettings,
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
@@ -124,6 +125,13 @@ fn value(key: &'static str, reason: impl Into<String>) -> ConfigError {
         key,
         reason: reason.into(),
     }
+}
+
+fn positive(key: &'static str, n: u32) -> Result<usize, ConfigError> {
+    if n == 0 {
+        return Err(value(key, "must be at least 1"));
+    }
+    usize::try_from(n).map_err(|_| value(key, "too large"))
 }
 
 impl Config {
@@ -167,12 +175,6 @@ impl Config {
                 u32::try_from(n)
                     .map_err(|_| value("compression-threshold", "must be -1 or at least 0"))?,
             ),
-        };
-        let positive = |key: &'static str, n: u32| -> Result<usize, ConfigError> {
-            if n == 0 {
-                return Err(value(key, "must be at least 1"));
-            }
-            usize::try_from(n).map_err(|_| value(key, "too large"))
         };
         if f.commands.permissions.values().any(|l| *l > 4) {
             return Err(value("commands.permissions", "a level is 0 to 4"));
@@ -228,6 +230,7 @@ impl Config {
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,
+            forwarding: crate::forwarding::settings(f.forwarding)?,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
             worlds: worlds::settings(f.worlds)?,

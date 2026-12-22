@@ -1,6 +1,6 @@
 //! Crash reports: a panic writes the version, the redacted config, the plugin
 //! list and, when recording is on, a redacted copy of the replay
-//! ([ADR 0214](../../../docs/adr/0214-crash-reports.md)).
+//! ([ADR 0221](../../../docs/adr/0221-crash-reports.md)).
 
 use std::fmt::Write as _;
 use std::fs::OpenOptions;

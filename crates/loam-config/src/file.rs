@@ -65,6 +65,8 @@ pub struct ConfigFile {
     pub commands: crate::commands::CommandsFile,
     /// Directory for crash reports.
     pub crash_report_dir: String,
+    /// Accepting players from a proxy.
+    pub forwarding: crate::forwarding::ForwardingFile,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
     /// Plugin folder, toggles and approvals.
@@ -115,6 +117,7 @@ impl Default for ConfigFile {
             white_list: false,
             commands: crate::commands::CommandsFile::default(),
             crash_report_dir: "crash-reports".to_owned(),
+            forwarding: crate::forwarding::ForwardingFile::default(),
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),
