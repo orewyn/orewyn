@@ -1,10 +1,9 @@
-# A full loam.toml for the bundled example plugins: example:status (with
-# status/frames and status/sample), example:skyport, example:lobby and example:matches.
-# Build the packages with `cargo xtask plugins`, then copy the loam_example_*.wasm
-# files of plugins/target/packages/ into the `plugins` folder next to this file.
+# A skyport lobby with matches, and an animated server list: every bundled example
+# plugin that changes what a player sees. See README.md next to this file.
 bind = "127.0.0.1"
 port = 25565
 online-mode = false   # local testing only
+data-dir = "../../data/vanilla"
 
 [worlds]
 default = "loam:lobby"
