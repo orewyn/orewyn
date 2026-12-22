@@ -5,7 +5,7 @@ use serde_json::Value;
 use super::{
     Feature, bamboo, blob, column, crevasse, disk, end_platform, end_spike, fossil, geode, iceberg,
     lake, magma, multiface, mushroom, nether, ore, patch, root, sculk, select, simple, speleothem,
-    spike, spring, template,
+    spike, spring, template, tree,
 };
 use crate::data::DataError;
 use crate::features::library::Library;
@@ -65,6 +65,8 @@ impl Feature {
             "end_gateway" => Self::EndGateway,
             "end_spike" => Self::EndSpike(end_spike::EndSpike::parse(lib, v)?),
             "end_platform" => Self::EndPlatform(end_platform::EndPlatform::parse(lib)?),
+            "fallen_tree" => Self::FallenTree(Box::new(tree::Fallen::parse(lib, v)?)),
+            "tree" => Self::Tree(Box::new(tree::Tree::parse(lib, v)?)),
             "" => return Err(bad("feature without a type")),
             other => {
                 if let Some(nether) = nether::Nether::parse(lib, other, v)? {

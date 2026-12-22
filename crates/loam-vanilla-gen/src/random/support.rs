@@ -34,3 +34,11 @@ pub fn seed_from_text(text: &str) -> Option<i64> {
             .unwrap_or_else(|_| i64::from(java_string_hash(text))),
     )
 }
+
+/// `Util.shuffle`: swaps from the last index down to the second.
+pub fn shuffle<T, R: super::RandomSource>(list: &mut [T], random: &mut R) {
+    for i in (2..=list.len()).rev() {
+        let swap_to = random.next_int_bounded(i as i32) as usize;
+        list.swap(i - 1, swap_to);
+    }
+}

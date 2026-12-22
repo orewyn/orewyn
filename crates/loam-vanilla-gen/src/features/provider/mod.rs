@@ -17,6 +17,29 @@ pub(super) fn bad(what: impl Into<String>) -> DataError {
     DataError::invalid(format!("feature data: {}", what.into()))
 }
 
+/// A required integer field.
+pub(super) fn int(v: &Value, key: &str) -> Result<i32, DataError> {
+    v.get(key)
+        .and_then(Value::as_i64)
+        .and_then(|i| i32::try_from(i).ok())
+        .ok_or_else(|| bad(key))
+}
+
+/// An integer field with a default.
+pub(super) fn int_or(v: &Value, key: &str, default: i32) -> i32 {
+    int(v, key).unwrap_or(default)
+}
+
+/// A required number field.
+pub(super) fn float(v: &Value, key: &str) -> Result<f32, DataError> {
+    v[key].as_f64().map(|f| f as f32).ok_or_else(|| bad(key))
+}
+
+/// A required int provider field.
+pub(super) fn int_provider(v: &Value, key: &str) -> Result<IntProvider, DataError> {
+    IntProvider::parse(v.get(key).ok_or_else(|| bad(key))?)
+}
+
 /// The name of a `type` field without its namespace.
 pub(super) fn type_of(v: &Value) -> &str {
     let ty = v.get("type").and_then(Value::as_str).unwrap_or_default();

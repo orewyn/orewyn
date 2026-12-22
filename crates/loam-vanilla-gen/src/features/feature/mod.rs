@@ -41,6 +41,7 @@ mod speleothem;
 mod spike;
 mod spring;
 mod template;
+pub(crate) mod tree;
 mod vines;
 
 use std::sync::Arc;
@@ -138,6 +139,10 @@ pub enum Feature {
     EndSpike(end_spike::EndSpike),
     /// `end_platform`.
     EndPlatform(end_platform::EndPlatform),
+    /// `tree`.
+    Tree(Box<tree::Tree>),
+    /// `fallen_tree`.
+    FallenTree(Box<tree::Fallen>),
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -184,6 +189,8 @@ impl Feature {
             Self::EndGateway => end_gateway::place(ctx, origin),
             Self::EndSpike(s) => s.place(ctx, origin),
             Self::EndPlatform(p) => p.place(ctx, origin),
+            Self::Tree(t) => t.place(ctx, origin),
+            Self::FallenTree(t) => t.place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }

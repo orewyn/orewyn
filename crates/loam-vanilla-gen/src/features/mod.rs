@@ -15,6 +15,7 @@ mod java_set;
 pub mod library;
 mod modifier;
 mod placed;
+pub mod pos;
 mod positions;
 mod predicate;
 mod provider;
