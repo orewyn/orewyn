@@ -11,7 +11,7 @@ pub(super) const REFERENCE: &str = include_str!("../../reference/structure.txt")
 
 /// A debug build generates terrain many times slower, so it checks one seed and a smaller
 /// sample. `LOAM_STRUCTURES_ALL=1` checks every line.
-fn thorough() -> bool {
+pub(super) fn thorough() -> bool {
     std::env::var_os("LOAM_STRUCTURES_ALL").is_some()
 }
 
@@ -32,12 +32,12 @@ pub(super) fn data_dir() -> PathBuf {
     dir
 }
 
-struct World {
-    terrain: TerrainGenerator,
-    structures: WorldStructures,
+pub(super) struct World {
+    pub(super) terrain: TerrainGenerator,
+    pub(super) structures: WorldStructures,
 }
 
-fn worlds() -> BTreeMap<i64, World> {
+pub(super) fn worlds() -> BTreeMap<i64, World> {
     let dir = data_dir();
     let catalog = Arc::new(Catalog::load(&dir).expect("catalog"));
     seeds()
@@ -86,8 +86,18 @@ fn placements_match_vanilla() {
             .catalog()
             .set("minecraft:strongholds")
             .expect("set");
-        let mine = world.structures.rings(&world.terrain, set);
-        assert_eq!(mine.to_vec(), rings[seed], "rings of seed {seed}");
+        // A chunk asks only the seats near it, before all positions are known.
+        let holds = |c: (i32, i32)| world.structures.is_structure_chunk(&world.terrain, set, c);
+        for &(x, z) in &rings[seed][..6] {
+            assert!(holds((x, z)), "ring chunk {x} {z} of seed {seed}");
+            assert!(!holds((x + 1, z)) && !holds((x, z - 9)), "beside {x} {z}");
+        }
+        let mine = world.structures.rings(&world.terrain, set).expect("rings");
+        assert_eq!(
+            mine.all(&world.terrain),
+            rings[seed],
+            "rings of seed {seed}"
+        );
     }
     assert!(placed.len() > 15);
     for ((seed, name), chunks) in &placed {

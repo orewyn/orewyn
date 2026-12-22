@@ -7,6 +7,8 @@ use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 
+use crate::cargo_loam::deny_warnings;
+
 /// Copies the template with `cargo loam new`, builds it, and writes both packages to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     eprintln!("plugin: foundation template (engine and caller)");
@@ -20,7 +22,7 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     std::fs::create_dir_all(&work)?;
     let target = root.join("target/templates-target");
     let loam = |dir: &Path, args: &[&str]| -> Result<()> {
-        let status = Command::new(root.join("target/debug/cargo-loam"))
+        let status = deny_warnings(&mut Command::new(root.join("target/debug/cargo-loam")))
             .current_dir(dir)
             .env("CARGO_TARGET_DIR", &target)
             .arg("loam")

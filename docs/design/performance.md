@@ -199,6 +199,25 @@ Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view 
 
 The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet.
 
+### The tick under load
+
+`cargo bench -p loam-host --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0216](../adr/0216-events-under-load.md).
+
+| Load | Players | Tick before | Tick after | For each move, after |
+|---|---|---|---|---|
+| Nobody watches moves | 100 | 21 to 31 µs | 18 to 23 µs | 0.2 µs |
+| Nobody watches moves | 1,000 | 0.36 ms | 0.35 ms | 0.35 µs |
+| A query plugin, called each tick | 1,000 | 0.44 to 0.46 ms | 0.41 to 0.43 ms | 0.4 µs |
+| A WebAssembly plugin reacts to each move | 100 | 158 to 176 µs | 111 to 112 µs | 1.1 µs |
+| A WebAssembly plugin reacts to each move | 1,000 | 2.0 to 2.2 ms | 1.4 to 1.5 ms | 1.5 µs |
+| A WebAssembly plugin decides each move | 100 | 165 to 227 µs | 98 to 129 µs | 1.0 µs |
+| A WebAssembly plugin decides each move | 1,000 | 1.9 to 2.3 ms | 1.3 to 1.4 ms | 1.4 µs |
+
+- A move that no plugin watches is not an event: it costs the position write, 0.2 to 0.4 µs. The cost for each move grows with the players because the store, the positions and the players are ordered maps and sorted arrays; it is not quadratic.
+- A watched move is an event and costs about five times as much. Of that tick, a quarter is the plugin call and a third is the allocator.
+- One call of a WebAssembly plugin that has nothing to do costs 1.2 µs when it is the only plugin and the tick loop is hot, about 7 µs with 64 plugins (each has its own memory), and about 10 µs in an instance that sleeps 50 ms between ticks (`core:plugin-calls`). The time is in the call itself: entering the copy and passing the input and output. The kernel's own share is under 0.2 µs.
+- The whole instance with walking players (`loam-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
+
 ### `vanilla:overworld` (0.1.0)
 
 Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test vanilla_world light_cost -- --ignored --nocapture`:
@@ -207,12 +226,13 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 |---|---|
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | 23 to 27 ms; 33 to 40 ms in the same session with the sky sampled (step 3 of the [speed design](terrain-generation-speed.md)) |
 | The same on 4 workers | about 10 to 13 ms a chunk of wall time |
-| Memory allocated for one chunk | 12 MB in 3,100 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
+| Memory allocated for one chunk | 10 MB in 2,900 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
+| Instructions for one chunk, terrain only (the five chunks of `terrain_cost`, callgrind) | about 145 M; 195 M before carver source biomes were cached and neighbours' biomes were sampled only where a chunk reads them |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 27 ms and 12 MB). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 9 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
+**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 27 ms and 10 MB). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 8 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
 
 ```sh
 CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
@@ -271,12 +291,20 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 ### Structures (0.1.5, in progress)
 
 Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
+Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla-gen locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
 
-| Unit cost | Off | On |
+| Unit cost | Before | Now |
 |---|---|---|
-| One chunk, one worker | 435 ms | 469 ms |
-| One chunk of one worker, 4 workers | 520 ms | 780 ms |
-| First chunk of a worker | 1.0 s | 8.6 s |
+| First chunk of a worker, with its generator built | 2.9 s | 0.14 s |
+| One chunk, one worker | 31 ms | 33 ms |
+| One chunk, wall time on 4 workers | 34 ms | 11 ms |
+| The 51 searches recorded first, in all | 56.3 s | 0.29 s |
+| The slowest of them (a desert village 6,600 blocks away) | 26.4 s | 0.02 s |
+| All 340 searches, in all | not measured | 2.1 s |
+| The slowest search | not measured | 36 ms |
 
-The extra cost is the starts of the chunks up to 8 away and, once in each worker, the stronghold rings and the caches. Each worker computes its own starts, which is why four of them cost more than one (`ponytail:` share rings and starts between workers when the column cost below is fixed). A terrain height under a structure candidate is a `base_column` call of about 38 ms: 25 ms of density, 5 to 9 ms compiling the aquifer's functions, the rest the aquifer. That makes `nearest` slow where many candidates need a height: from 2,400 blocks to the nearest desert village it took 229 s, where the vanilla server answered within the 4 s between two commands. The shared density graph with column caches and compiling the aquifer once are the upgrade path. Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java.
+The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times Loam's time. It is not the same on every search: 40 of the 340 are slower in Loam, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and Loam moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
 
+Where the time went and what changed ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)): a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
+
+Still open: a terrain height costs 0.7 ms (0.5 ms density, 0.2 ms the aquifer's surface levels), which is the rest of the cost of a search and of a start. Each worker computes its own starts (`ponytail:` share them between workers). Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java for chunks.

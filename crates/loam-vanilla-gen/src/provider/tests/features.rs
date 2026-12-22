@@ -66,7 +66,7 @@ fn a_forest_chunk_has_trees_and_grass() {
                 &[],
             )
             .unwrap();
-        for y in 60..120 {
+        for y in 60..200 {
             for i in 0..256 {
                 let id = chunk.block(cx * 16 + i % 16, y, cz * 16 + i / 16).unwrap();
                 names.insert(blocks.block_name(id).unwrap().to_owned());
