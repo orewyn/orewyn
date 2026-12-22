@@ -25,7 +25,10 @@ pub const BOTH_WORLDS: &str = "worlds = [\"loam:lobby\", \"loam:arena\"]";
 pub async fn join(instance: &Instance, name: &str) -> (TestClient, Joined) {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login(name, |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)));
+    assert!(
+        matches!(outcome, LoginOutcome::Finished(_)),
+        "{name} did not log in: {outcome:?}"
+    );
     client.configure(None).await.unwrap();
     let joined = client.join().await.unwrap();
     (client, joined)
