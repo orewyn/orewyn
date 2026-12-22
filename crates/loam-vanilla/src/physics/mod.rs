@@ -79,11 +79,9 @@ fn holds_water(blocks: &BlockRegistry, id: u32) -> bool {
     matches!(
         blocks.block_name(id),
         Some("minecraft:water" | "minecraft:bubble_column")
-    ) || blocks.state(id).is_some_and(|s| {
-        s.properties
-            .iter()
-            .any(|(k, v)| k == "waterlogged" && v == "true")
-    })
+    ) || blocks
+        .state(id)
+        .is_some_and(|s| s.pairs().any(|pair| pair == ("waterlogged", "true")))
 }
 
 impl Physics for VanillaPhysics {

@@ -2,7 +2,9 @@
 
 #![expect(clippy::indexing_slicing, reason = "a test")]
 
-use loam_world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, Strategy};
+use loam_world::{
+    BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, SectionLight, Strategy,
+};
 
 use super::level_chunk;
 
@@ -59,4 +61,36 @@ fn only_the_heightmaps_that_vanilla_sends_are_sent() {
             id(HeightmapKind::MotionBlockingNoLeaves),
         ]
     );
+}
+
+/// The sky light layers that the packet carries: (in the mask, bytes sent).
+fn sky_sent(c: &Chunk) -> (Vec<bool>, usize) {
+    let packet = level_chunk(c, None).expect("packet");
+    let mask = packet.light.sky_y_mask.bytes();
+    let bit = |i: usize| mask.get(i / 8).is_some_and(|b| b >> (i % 8) & 1 == 1);
+    (
+        (0..c.light.sky.len()).map(bit).collect(),
+        packet.light.sky_updates.len(),
+    )
+}
+
+#[test]
+fn the_open_sky_above_the_terrain_is_not_sent() {
+    let mut c = chunk();
+    let layers = c.light.sky.len();
+    c.light.sky = vec![SectionLight::Uniform(15); layers];
+    c.light.block = vec![SectionLight::Uniform(0); layers];
+    c.light.sky[0] = SectionLight::Uniform(0);
+    c.light.sky[1] = SectionLight::Data(Box::new([0x5F; 2048]));
+    // Fully lit, but below a layer that is not: a client would read it from that layer.
+    c.light.sky[2] = SectionLight::Uniform(15);
+    c.light.sky[3] = SectionLight::Data(Box::new([0xFF; 2048]));
+    let (mask, sent) = sky_sent(&c);
+    let mut want = vec![false; layers];
+    want[1..4].fill(true);
+    assert_eq!(mask, want);
+    assert_eq!(sent, 3);
+
+    c.light.sky = vec![SectionLight::Uniform(15); layers];
+    assert_eq!(sky_sent(&c), (vec![false; layers], 0), "a chunk of air");
 }

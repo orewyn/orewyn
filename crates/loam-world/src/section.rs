@@ -33,6 +33,12 @@ impl ChunkSection {
         }
     }
 
+    /// Packs both containers ([`PalettedContainer::pack`]).
+    pub fn pack(&mut self) {
+        self.blocks.pack();
+        self.biomes.pack();
+    }
+
     /// The block state at a position inside the chunk section.
     #[must_use]
     pub fn block(&self, x: usize, y: usize, z: usize) -> u32 {

@@ -55,6 +55,6 @@ pub fn same(codec: &ChunkCodec, id: u32, block: &str) -> bool {
     let state = blocks.state(id).unwrap();
     props.split(',').filter(|p| !p.is_empty()).all(|p| {
         let (k, v) = p.split_once('=').unwrap();
-        state.properties.iter().any(|(sk, sv)| sk == k && sv == v)
+        state.pairs().any(|(sk, sv)| sk == k && sv == v)
     })
 }

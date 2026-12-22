@@ -1,5 +1,6 @@
 //! Test and example plugins live outside the workspace. They may depend on
-//! `loam-guest` and on no other Loam crate. A template (under `templates/`)
+//! `loam-guest` and `loam-sdk`, their tests also on the harness `loam-sdk-test`,
+//! and on no other Loam crate. A template (under `templates/`)
 //! may depend on the SDK crates and on no host crate
 //! ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-loam-crate-name.md)).
 //! So may a first-party SDK plugin (under `plugins/anticheat/`).
@@ -11,6 +12,14 @@ use anyhow::Result;
 
 /// The Loam crates that a test or example plugin may use.
 const PLUGIN_CRATES: [&str; 2] = ["loam-guest", "loam-sdk"];
+
+/// True when a plugin may have `name` in this dependency table. The harness runs
+/// a host, so only tests may use it.
+fn plugin_may_use(table: &str, name: &str) -> bool {
+    !name.starts_with("loam-")
+        || PLUGIN_CRATES.contains(&name)
+        || (table == "dev-dependencies" && name == "loam-sdk-test")
+}
 
 /// Errors for every plugin crate under `plugins/`.
 pub fn errors(root: &Path) -> Result<Vec<String>> {
@@ -33,7 +42,7 @@ pub fn errors(root: &Path) -> Result<Vec<String>> {
                         .get("package")
                         .and_then(toml::Value::as_str)
                         .unwrap_or(key);
-                    if name.starts_with("loam-") && !PLUGIN_CRATES.contains(&name) {
+                    if !plugin_may_use(table, name) {
                         errors.push(format!(
                             "{} depends on {name}; a plugin may depend on loam-guest and loam-sdk only",
                             manifest.display()
@@ -97,4 +106,16 @@ fn templates(root: &Path) -> Result<Vec<String>> {
         }
     }
     Ok(errors)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plugin_may_use;
+
+    #[test]
+    fn only_the_tests_of_a_plugin_may_use_the_harness() {
+        assert!(plugin_may_use("dev-dependencies", "loam-sdk-test"));
+        assert!(!plugin_may_use("dependencies", "loam-sdk-test"));
+        assert!(!plugin_may_use("dev-dependencies", "loam-host"));
+    }
 }

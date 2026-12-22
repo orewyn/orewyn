@@ -75,7 +75,7 @@ impl TerrainGenerator {
     /// When the data is missing or malformed.
     pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
         let data = WorldgenData::new(vanilla_dir);
-        let settings = NoiseSettings::parse(&data.read("noise_settings", stem.noise_settings)?)?;
+        let settings = NoiseSettings::parse(&*data.read("noise_settings", stem.noise_settings)?)?;
         let anchors = settings.anchors(stem.dimension);
         let state = Arc::new(RandomState::with_algorithm(
             data.clone(),

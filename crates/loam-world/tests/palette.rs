@@ -41,6 +41,37 @@ proptest! {
         }
     }
 
+    /// Packing keeps every value, and leaves a palette of exactly the values in use.
+    #[test]
+    fn a_packed_container_keeps_its_values_and_no_others(
+        ops in prop::collection::vec((0usize..4096, 0u32..40), 0..300),
+        fill in prop::option::of(0u32..40),
+    ) {
+        let mut c = PalettedContainer::filled(BLOCKS, 7);
+        for (i, v) in ops {
+            c.set(i, v);
+        }
+        // Writing one value everywhere leaves all the others in the palette.
+        if let Some(v) = fill {
+            (0..4096).for_each(|i| { c.set(i, v); });
+        }
+        let values: Vec<u32> = (0..4096).map(|i| c.get(i)).collect();
+        let distinct: BTreeSet<u32> = values.iter().copied().collect();
+        c.pack();
+        prop_assert_eq!((0..4096).map(|i| c.get(i)).collect::<Vec<u32>>(), values);
+        match c.wire() {
+            WireView::Single(v) => prop_assert_eq!(distinct, BTreeSet::from([v])),
+            WireView::Indirect { bits, palette, .. } => {
+                prop_assert!(distinct.len() > 1);
+                prop_assert_eq!(palette.len(), distinct.len());
+                prop_assert_eq!(palette.iter().copied().collect::<BTreeSet<u32>>(), distinct);
+                // 40 values at most: a linear palette of 4 bits, or a hash palette of 5 or 6.
+                prop_assert_eq!(usize::from(bits), palette.len().next_power_of_two().ilog2().max(4) as usize);
+            }
+            WireView::Direct { .. } => prop_assert!(false, "40 values never need global IDs"),
+        }
+    }
+
     #[test]
     fn the_wire_parts_build_the_same_container(ops in writes(300)) {
         let mut c = PalettedContainer::filled(BLOCKS, 7);
@@ -140,6 +171,22 @@ fn a_block_palette_has_at_least_four_bits() {
 }
 
 proptest! {
+    /// Counting a word at a time agrees with reading each entry, whatever palette the
+    /// container has and whichever values are wanted.
+    #[test]
+    fn counting_agrees_with_reading_each_entry(
+        writes in proptest::collection::vec((0usize..4096, 0u32..600), 0..900),
+        modulus in 1u32..7,
+    ) {
+        let mut c = PalettedContainer::filled(Strategy::Blocks { global_bits: 15 }, 0);
+        for (i, v) in writes {
+            c.set(i, v);
+        }
+        let wanted = |v: u32| v.is_multiple_of(modulus);
+        let read = (0..c.len()).filter(|i| wanted(c.get(*i))).count();
+        prop_assert_eq!(c.count(wanted), read);
+    }
+
     /// `set_all` is `set` for every entry in order: the same palette, kind and storage.
     #[test]
     fn writing_all_entries_at_once_is_writing_each(
