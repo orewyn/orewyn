@@ -1,0 +1,52 @@
+{
+"ticks": 60,
+"blocks": [
+ {"at": [-1, 100, 543], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 544], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 545], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 546], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 547], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 548], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 549], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 550], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 551], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 552], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 553], "state": "minecraft:stone", "count": 14},
+ {"at": [1, 101, 544], "state": "minecraft:stone_pressure_plate"},
+ {"at": [2, 101, 544], "state": "minecraft:redstone_wire"},
+ {"at": [3, 101, 544], "state": "minecraft:redstone_lamp"},
+ {"at": [1, 101, 547], "state": "minecraft:oak_pressure_plate"},
+ {"at": [2, 101, 547], "state": "minecraft:redstone_wire"},
+ {"at": [3, 101, 547], "state": "minecraft:redstone_lamp"},
+ {"at": [1, 101, 550], "state": "minecraft:light_weighted_pressure_plate"},
+ {"at": [2, 101, 550], "state": "minecraft:redstone_wire"},
+ {"at": [3, 101, 550], "state": "minecraft:redstone_lamp"},
+ {"at": [1, 101, 553], "state": "minecraft:heavy_weighted_pressure_plate"},
+ {"at": [2, 101, 553], "state": "minecraft:redstone_wire"},
+ {"at": [3, 101, 553], "state": "minecraft:redstone_lamp"}
+],
+"actions": [
+ {"tick": 1, "do": "enter", "at": [1, 101, 544], "count": 3},
+ {"tick": 30, "do": "leave", "at": [1, 101, 544]},
+ {"tick": 1, "do": "enter", "at": [1, 101, 547], "count": 3},
+ {"tick": 30, "do": "leave", "at": [1, 101, 547]},
+ {"tick": 1, "do": "enter", "at": [1, 101, 550], "count": 3},
+ {"tick": 30, "do": "leave", "at": [1, 101, 550]},
+ {"tick": 1, "do": "enter", "at": [1, 101, 553], "count": 3},
+ {"tick": 30, "do": "leave", "at": [1, 101, 553]}
+],
+"watch": [
+ {"state": [1, 101, 544]},
+ {"state": [2, 101, 544]},
+ {"state": [3, 101, 544]},
+ {"state": [1, 101, 547]},
+ {"state": [2, 101, 547]},
+ {"state": [3, 101, 547]},
+ {"state": [1, 101, 550]},
+ {"state": [2, 101, 550]},
+ {"state": [3, 101, 550]},
+ {"state": [1, 101, 553]},
+ {"state": [2, 101, 553]},
+ {"state": [3, 101, 553]}
+]
+}
