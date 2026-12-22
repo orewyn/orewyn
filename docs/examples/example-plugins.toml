@@ -13,6 +13,8 @@ default = "loam:lobby"
 [worlds."loam:lobby"]
 generator = "example:skyport"
 lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+game-mode = "adventure"
 spawn     = [0.5, 101.0, 0.5]
 
 [plugins]
@@ -32,8 +34,8 @@ permissions = { approved = ["host:blocks/read"] }
 [plugins."example:lobby"]
 scope = "world"
 worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage"] }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write"] }
 
 [plugins."example:matches"]
 worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage"] }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write"] }

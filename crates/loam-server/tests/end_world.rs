@@ -36,3 +36,36 @@ async fn a_generator_that_cannot_fill_the_end_stops_the_start() {
         "{e}"
     );
 }
+
+#[tokio::test]
+async fn the_nether_generator_cannot_fill_the_end() {
+    let worlds =
+        "[worlds.\"loam:end\"]\ntype = \"minecraft:the_end\"\ngenerator = \"vanilla:nether\"\n";
+    let Err(e) = start(worlds).await else {
+        panic!("the instance must not start");
+    };
+    assert!(
+        e.contains("loam:end") && e.contains("supports only minecraft:the_nether"),
+        "{e}"
+    );
+}
+
+/// `vanilla:end` makes the main island around the middle: End stone, air above the noise and
+/// below the island.
+#[tokio::test]
+async fn a_client_in_a_vanilla_end_sees_the_main_island() {
+    let worlds = "[worlds.\"loam:end\"]\ntype = \"minecraft:the_end\"\ngenerator = \"vanilla:end\"\nspawn = [0.5, 100.0, 0.5]\n";
+    let instance = start(worlds).await.expect("instance starts");
+    let (mut client, _) = join(&instance, "Ann").await;
+    chunks(&mut client).await;
+    assert_eq!(client.dimension_type(), "minecraft:the_end");
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");
+    let report = std::fs::read_to_string(format!("{data}/reports/blocks.json")).unwrap();
+    let blocks = loam_world::BlockRegistry::from_report(&report).unwrap();
+    let id = |n: &str| blocks.state_id(n, &[]);
+    let stone = id("minecraft:end_stone");
+    assert!((0..128).any(|y| client.block_at(0, y, 0) == stone));
+    assert_eq!(client.block_at(0, 0, 0), id("minecraft:air"));
+    assert_eq!(client.block_at(0, 200, 0), id("minecraft:air"));
+    instance.shutdown().await;
+}

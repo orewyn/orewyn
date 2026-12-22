@@ -55,6 +55,16 @@ pub enum ManifestError {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum GraphError {
+    /// Two plugins add a command with one name.
+    #[error("{first} and {second} both add the command `{command}`")]
+    CommandConflict {
+        /// The name.
+        command: String,
+        /// The first plugin in ID order.
+        first: PluginId,
+        /// The other.
+        second: PluginId,
+    },
     /// A plugin requires a contract that no plugin provides.
     #[error("{plugin} requires the contract {contract}, but no plugin provides it")]
     Missing {

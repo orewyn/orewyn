@@ -31,6 +31,15 @@ async fn the_island_is_built_and_greets_the_player() {
         let block = registry.block_name(state);
         assert_eq!(block, Some(name), "at {at:?}");
     }
+    // The departure clock: digits that the lobby writes in blocks while it counts down.
+    let lit = (105..=112)
+        .flat_map(|y| (-7..=8).map(move |z| [-29, y, z]))
+        .filter(|[x, y, z]| {
+            let state = ann.block_at(*x, *y, *z).unwrap_or(0);
+            registry.block_name(state) == Some("minecraft:sea_lantern")
+        })
+        .count();
+    assert!(lit > 10, "only {lit} lit blocks on the clock: {got:?}");
     let air = registry.state_id("minecraft:air", &[]);
 
     assert_eq!(ann.block_at(0, 40, 0), air, "the island floats");

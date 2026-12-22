@@ -6,6 +6,8 @@ use loam::kit::cooldowns::seconds;
 use loam::prelude::*;
 use loam::text::{Rgb, gradient, mini};
 
+use super::board;
+
 const BRASS: Rgb = Rgb(0xff, 0xd2, 0x7f);
 const COPPER: Rgb = Rgb(0xc8, 0x6b, 0x3c);
 /// The boss bar of the next airship.
@@ -42,16 +44,26 @@ pub fn departure<'a>(ctx: &mut Ctx, players: impl Iterator<Item = &'a PlayerHand
         return;
     }
     let gone = tick % CYCLE == 0;
+    let mut anyone = false;
     for player in players {
+        anyone = true;
         countdown(ctx, *player);
         if gone {
             let _ = ctx.action_bar(*player, &Text::plain("All aboard! The airship casts off."));
         }
     }
+    if anyone {
+        board::show(ctx, seconds_left(tick));
+    }
+}
+
+/// The seconds to the next airship, from 1 to 60.
+fn seconds_left(tick: u64) -> u64 {
+    (CYCLE - tick % CYCLE) / seconds(1)
 }
 
 fn countdown(ctx: &mut Ctx, player: PlayerHandle) {
-    let left = (CYCLE - ctx.tick() % CYCLE) / seconds(1);
+    let left = seconds_left(ctx.tick());
     let name = mini(&format!(
         "<gold>Next airship</gold> <gray>in</gray> <white>{left}s</white>"
     ));

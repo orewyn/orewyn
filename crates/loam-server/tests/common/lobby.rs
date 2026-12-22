@@ -16,7 +16,8 @@ use super::worlds::{join, seen};
 const WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 8000\n\
     [worlds]\ndefault = \"loam:lobby\"\nview-distance = 4\n\
     [worlds.\"loam:lobby\"]\ngenerator = \"example:skyport\"\n\
-    lighting = \"vanilla:lighting\"\nspawn = [0.5, 101.0, 0.5]\n";
+    lighting = \"vanilla:lighting\"\n\
+    physics = \"vanilla:physics\"\ngame-mode = \"adventure\"\nspawn = [0.5, 101.0, 0.5]\n";
 
 pub async fn start() -> (plugins::Dir, Instance) {
     let both = "worlds = [\"loam:lobby\", \"example:match-*\"]";

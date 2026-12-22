@@ -8,6 +8,7 @@ What it handles:
 
 - The 8 KiB header (1,024 locations and 1,024 timestamps) and 4 KiB sectors.
 - gzip, zlib, no compression and LZ4 (the lz4-java block stream that vanilla writes). A custom compression (127) is refused with the chunk's name.
+- A dimension without sky light saves no `SkyLight`, as vanilla does; its chunks load lit, with a zero sky layer.
 - Chunks of 256 sectors or more in the external `c.<x>.<z>.mcc` file, as vanilla does.
 - Writes go to free sectors first, then one header entry swaps to them, then the old sectors are freed. A crash leaves the old chunk or the new one, never a half-written chunk ([ADR 0102](../../docs/adr/0102-the-anvil-crate-and-the-region-write-order.md)).
 - A header entry that points outside the file is an error for that chunk only.
@@ -20,3 +21,5 @@ World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzi
 Depends on `loam-rules` for the state it saves and on `loam-protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
 
 Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz target `anvil_region` in `fuzz/`.
+
+Since 0.2.0: `WorldFolder::read_player` and `write_player` for `players/data/<uuid>.dat`; unknown keys are kept ([ADR 0201](../../docs/adr/0201-player-data-in-the-vanilla-format.md)).

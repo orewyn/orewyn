@@ -14,11 +14,13 @@ mod docs;
 mod engine_examples;
 mod events;
 mod extract_data;
+mod files;
 mod foundation_fixture;
 mod fuzz;
 mod guides;
 mod hooks;
 mod layering;
+mod parity;
 mod plugins;
 pub(crate) mod reference;
 mod replay;
@@ -54,11 +56,15 @@ tasks:
   compare --accept-eula [options]  Loam against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
+      --dimension <name>  overworld (default) or nether
       --set <name>        terrain or features (default: both)
       --seed <n>          one seed instead of the three fixed ones
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
+  parity [options]        compare generated chunks with the recorded reference chunks (release build)
+      --dimension <name>  overworld or nether (default: both)
+      --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
@@ -86,6 +92,7 @@ fn main() -> Result<()> {
         "behaviour-record" => behaviour::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
+        "parity" => parity::run(rest),
         "bench" => bench::run(rest),
         "compare" => compare::run(rest),
         "replay" => replay::run(rest),

@@ -25,12 +25,16 @@ spawn = [0.5, 100.0, 0.5]
   | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
   | `lighting` | A plugin ID that provides `loam:lighting/api`. Empty: full sky light, no block light. |
+  | `physics` | A plugin ID that provides `loam:physics/api`, normally `vanilla:physics`. Empty: the instance trusts the positions that clients send. |
+  | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
   | `path` | The settings that storage gets, for example the folder of an Anvil world. |
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
 
-- A world with a `generator`, `storage` or `lighting` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of the three stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
+- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of them stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
 - `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does; features (trees, ores, plants) are not in yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla: a chunk takes about 25 ms of one core, so a large new area takes a few seconds to fill in (see [performance](../design/performance.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
+- A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)).
+- When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
 - With no world table the instance has one world, `loam:world`, the vanilla world above. For a void world write `[worlds."loam:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
@@ -52,7 +56,9 @@ See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...
 
 ## Add a Nether world
 
-A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `example:flat` does, `vanilla:overworld` does not and stops the start. `vanilla:nether`, the vanilla Nether generator of 0.1.1, is not in yet.
+A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `vanilla:nether` and `example:flat` do, `vanilla:overworld` does not and stops the start.
+
+`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are not in the served world yet, and nor are structures: the decoration step runs in the parity check (`FeatureWorld`), not in the provider. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
 
 ```toml
 [worlds]
@@ -66,23 +72,27 @@ path      = "worlds/world"
 
 [worlds."loam:world_nether"]
 type      = "minecraft:the_nether"
-generator = "example:flat"
+generator = "vanilla:nether"
 storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
 path      = "worlds/world"        # the same save: the Nether is in dimensions/minecraft/the_nether
-spawn     = [0.5, 128.0, 0.5]
+seed      = "loam"
 ```
 
 Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. A plugin moves a player between them with `host:worlds/manage`; portals are not in.
 
+To turn a vanilla generator off, set `"vanilla:nether" = false` in `[plugins]`, or `"vanilla:worldgen" = false` for all of them. A world that names a generator that is off stops the start.
+
 ## Add an End world
 
-A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. As with the Nether, its generator must support the type: `example:flat` does. `vanilla:end`, the vanilla End generator of 0.1.2, is not in yet.
+A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. `vanilla:end` makes the terrain and biomes of the vanilla End for the seed: the main island, the ring of void and the outer islands. Spikes, chorus plants and the other features are not in yet.
 
 ```toml
 [worlds."loam:world_the_end"]
 type      = "minecraft:the_end"
-generator = "example:flat"
+generator = "vanilla:end"
 storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
 path      = "worlds/world"        # the same save: the End is in dimensions/minecraft/the_end
 spawn     = [0.5, 128.0, 0.5]
 ```
@@ -103,6 +113,8 @@ default = "loam:lobby"
 [worlds."loam:lobby"]
 generator = "example:skyport"
 lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+game-mode = "adventure"
 spawn     = [0.5, 101.0, 0.5]
 
 [plugins."example:skyport"]
@@ -111,20 +123,21 @@ permissions = { approved = ["host:blocks/read"] }
 [plugins."example:lobby"]
 scope = "world"
 worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage"] }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write"] }
 
 [plugins."example:matches"]
 worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage"] }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write"] }
 ```
 
 On the island:
 
+- A clock in blocks above the dock counts down to the next airship, and the boss bar shows the same.
 - A player gets a title, a sidebar, a countdown to the next airship in a boss bar, and steam and spark particles.
 - Right-click the **lectern** for the departures menu, which moves you to the clock tower, the boiler works, the airship deck or back to the plaza.
 - Right-click the **bell** to ring it for everyone (three times in twenty seconds at most).
 - Swing your arm to vent steam (once every three seconds).
-- Right-click the **copper bulb** at the airship dock to join the arena list. Two players on the list go to a temporary world `example:match-1`, which unloads when both have left. It is an empty world: the island effects stay off there.
+- Right-click the **copper bulb** at the airship dock to join the arena list. Two players on the list go to a temporary world `example:match-1`, which unloads when both have left. It is an empty world: players float there as spectators, and the island effects stay off.
 - A player who falls off is put back at the plaza, and nobody can dig the island.
 
 ## Slime worlds

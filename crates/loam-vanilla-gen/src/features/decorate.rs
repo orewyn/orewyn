@@ -2,13 +2,12 @@
 //! per-chunk decoration seed.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use std::sync::Arc;
 
 use super::feature::Ctx;
 use super::library::Library;
 use super::placed::place_placed;
-use super::region::{MIN_Y, Region};
+use super::region::Region;
 use crate::data::DataError;
 use crate::random::WorldgenRandom;
 
@@ -18,7 +17,7 @@ struct Step {
     index: BTreeMap<String, usize>,
 }
 
-/// The decoration of the overworld for one seed.
+/// The decoration of one dimension for one seed.
 pub struct Decorator {
     lib: Arc<Library>,
     seed: i64,
@@ -58,30 +57,17 @@ fn dfs(
 }
 
 impl Decorator {
-    /// Builds the sorted feature steps over the biomes of the overworld parameter list.
+    /// Builds the sorted feature steps over `biomes`, the possible biomes of the dimension's
+    /// biome source in its order.
     ///
     /// # Errors
     /// When the data is missing, malformed or the feature order has a cycle.
-    pub fn new(vanilla_dir: &Path, lib: Arc<Library>, seed: i64) -> Result<Self, DataError> {
-        let path = vanilla_dir.join("reports/biome_parameters/overworld.json");
-        let text = std::fs::read_to_string(&path).map_err(|source| DataError::Read {
-            path: path.clone(),
-            source,
-        })?;
-        let report: serde_json::Value =
-            serde_json::from_str(&text).map_err(|source| DataError::Parse { path, source })?;
-        let mut biomes: Vec<String> = Vec::new();
-        for e in report["biomes"].as_array().into_iter().flatten() {
-            let name = e["biome"].as_str().unwrap_or_default().to_owned();
-            if !biomes.contains(&name) {
-                biomes.push(name);
-            }
-        }
+    pub fn new(biomes: &[String], lib: Arc<Library>, seed: i64) -> Result<Self, DataError> {
         let mut biome_steps = BTreeMap::new();
-        for b in &biomes {
+        for b in biomes {
             biome_steps.insert(b.clone(), lib.biome_features(b)?);
         }
-        let steps = sort(&biomes, &biome_steps)?;
+        let steps = sort(biomes, &biome_steps)?;
         Ok(Self {
             lib,
             seed,
@@ -107,7 +93,7 @@ impl Decorator {
         biomes: &[Arc<str>],
     ) -> Result<(), DataError> {
         region.center = (cx, cz);
-        let origin = [cx * 16, MIN_Y, cz * 16];
+        let origin = [cx * 16, region.min_y(), cz * 16];
         let mut random = WorldgenRandom::new(0);
         let decoration_seed = random.set_decoration_seed(self.seed, origin[0], origin[2]);
         for (step_index, step) in self.steps.iter().enumerate() {

@@ -15,6 +15,7 @@ fn generated() -> WorldChunks {
             generator: Some(Arc::new(Test { calls: 0.into() })),
             storage: None,
             lighting: Some(Arc::new(Dark)),
+            blocks: Vec::new(),
         },
         settings(),
     )

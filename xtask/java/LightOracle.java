@@ -44,7 +44,10 @@ import net.minecraft.world.level.material.Fluids;
  * `y * 256 + z * 16 + x` order), then the sky light and the block light of the middle chunk for
  * 26 chunk sections (one below and one above), one byte for each block.
  *
- * Usage: LightOracle.java OUTDIR SCENES SEED. Run by `cargo xtask extract-data`.
+ * After those, `scene-<n>-nosky.bin` holds scenes of a dimension without sky light: the vanilla
+ * engine has no sky layer there, so their sky light is zero.
+ *
+ * Usage: LightOracle.java OUTDIR SCENES SEED NOSKY_SCENES. Run by `cargo xtask extract-data`.
  */
 public final class LightOracle {
     private static final int MIN_Y = -64;
@@ -59,14 +62,18 @@ public final class LightOracle {
         Files.createDirectories(out);
         int scenes = Integer.parseInt(args[1]);
         long seed = Long.parseLong(args[2]);
+        int darkScenes = Integer.parseInt(args[3]);
         PalettedContainerFactory factory = factory();
         List<Integer> special = special();
-        for (int n = 0; n < scenes; n++) {
+        for (int n = 0; n < scenes + darkScenes; n++) {
             Random rng = new Random(seed * 1000003L + n);
             int[][][] blocks = scene(rng, special, n);
             // Light in two orders: all chunks together, and one at a time as vanilla does.
-            byte[][] lit = light(factory, blocks, 5 + n, -3 - n, n % 2 == 0);
-            try (OutputStream os = Files.newOutputStream(out.resolve("scene-" + n + ".bin"));
+            // The extra scenes are lit as a dimension without sky light.
+            boolean sky = n < scenes;
+            byte[][] lit = light(factory, blocks, 5 + n, -3 - n, n % 2 == 0, sky);
+            String name = "scene-" + n + (sky ? "" : "-nosky") + ".bin";
+            try (OutputStream os = Files.newOutputStream(out.resolve(name));
                     DataOutputStream d = new DataOutputStream(new java.io.BufferedOutputStream(os))) {
                 d.writeInt(5 + n);
                 d.writeInt(-3 - n);
@@ -179,7 +186,7 @@ public final class LightOracle {
             null);
     }
 
-    private static byte[][] light(PalettedContainerFactory factory, int[][][] blocks, int mx, int mz, boolean together) {
+    private static byte[][] light(PalettedContainerFactory factory, int[][][] blocks, int mx, int mz, boolean together, boolean sky) {
         LevelHeightAccessor height = LevelHeightAccessor.create(MIN_Y, HEIGHT);
         Map<Long, ProtoChunk> chunks = new HashMap<>();
         for (int cz = 0; cz < 3; cz++) {
@@ -238,7 +245,7 @@ public final class LightOracle {
                 return level;
             }
         };
-        LevelLightEngine engine = new LevelLightEngine(getter, true, true);
+        LevelLightEngine engine = new LevelLightEngine(getter, true, sky);
         List<ProtoChunk> order = new ArrayList<>();
         // The middle chunk goes last when lighting one at a time, so it has to pull light in.
         for (int cz = 0; cz < 3; cz++) {

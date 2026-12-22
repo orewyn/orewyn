@@ -4,7 +4,7 @@ Preview: this API changes before 0.7.3.
 
 `loam::kit` holds helpers that plugins on other platforms take from shared libraries. A kit helper computes and never calls the host: it gives you positions, points or a yes or no, and you hand them to whatever host call consumes them. The same input gives the same output on every instance and in every replay. Why each helper exists, and what still waits for host features, is in [the kit design](../../design/sdk-kit.md).
 
-The [example lobby](../worlds.md#the-example-lobby-a-steampunk-skyport) uses every module: `plugins/example/skyport` builds an island with `shapes`, `blocktext` and `schematic`, and `plugins/example/lobby` draws with `patterns` and limits abilities with `cooldowns`. A generator places kit positions into its chunks itself; a game plugin cannot place blocks yet (0.2.1).
+The [example lobby](../worlds.md#the-example-lobby-a-steampunk-skyport) uses every module: `plugins/example/skyport` builds an island with `shapes`, `blocktext` and `schematic`, and `plugins/example/lobby` draws with `patterns` and limits abilities with `cooldowns`. A generator places kit positions into its chunks itself; a game plugin sets them with `ctx.set_blocks`, as the departure clock at the dock does with `blocktext`.
 
 ## Positions
 
@@ -40,7 +40,7 @@ fn arena(centre: BlockPos) -> Result<usize, TooLarge> {
 
 A shape whose bounding box holds more than `shapes::MAX_VOLUME` blocks, or which yields more than `shapes::MAX_BLOCKS`, returns `TooLarge` at once: a plugin call has a deadline ([limits](limits.md)). Split a large build across ticks.
 
-Placing the blocks needs block placing in the host (0.2.1).
+Set the blocks with `ctx.set_blocks` (`host:blocks/write`), at most 32768 a tick; the kit does not split a larger shape over ticks yet.
 
 ## Particle patterns
 

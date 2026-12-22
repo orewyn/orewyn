@@ -7,7 +7,6 @@ use crate::data::DataError;
 use crate::features::library::Library;
 use crate::features::predicate::{BlockPredicate, Dir};
 use crate::features::provider::bad;
-use crate::features::region::{HEIGHT, MIN_Y};
 use crate::features::registry::{State, flag};
 use crate::features::state_provider::StateProvider;
 use crate::random::RandomSource;
@@ -60,8 +59,8 @@ impl Mushroom {
     /// `isValidPosition`.
     fn fits(&self, ctx: &mut Ctx, origin: [i32; 3], height: i32) -> bool {
         let [x, y, z] = origin;
-        if y < MIN_Y + 1
-            || y + height + 1 > MIN_Y + HEIGHT - 1
+        if y < ctx.region.min_y() + 1
+            || y + height + 1 > ctx.region.max_y()
             || !self.can_place_on.test(ctx.region, Dir::Down.from(origin))
         {
             return false;

@@ -1,4 +1,4 @@
-//! What a tick raises first.
+//! The events that a tick starts with.
 
 use super::{JOIN, LOGIN, PING, State};
 use crate::events::chain::New;

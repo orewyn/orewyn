@@ -27,6 +27,12 @@ pub const GEAR: BlockPos = BlockPos::new(16, DECK + 7, -14);
 /// The centre of the airship's balloon, moored west.
 pub const BALLOON: BlockPos = BlockPos::new(-45, DECK + 14, 0);
 
+/// The top left of the departure clock as a player on the island reads it, facing east. The
+/// clock is `CLOCK_WIDTH` blocks wide towards north and 8 tall.
+pub const CLOCK: BlockPos = BlockPos::new(-29, DECK + 12, 8);
+/// Two characters of the kit's fixed 8 by 8 font.
+pub const CLOCK_WIDTH: i32 = 16;
+
 /// Right-click for the departures menu.
 pub const BOARD: BlockPos = BlockPos::new(4, DECK + 1, -5);
 /// Right-click to sound the town bell.

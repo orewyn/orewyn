@@ -8,7 +8,7 @@ use loam::kit::schematic::Schematic;
 use loam::kit::shapes::{self, Fill};
 
 use super::model::Model;
-use crate::layout::{BALLOON, DECK, RADIUS};
+use crate::layout::{BALLOON, CLOCK, CLOCK_WIDTH, DECK, RADIUS};
 
 /// A Sponge schematic, as `WorldEdit` saves it. Replace the file to change the ship.
 const GONDOLA: &[u8] = include_bytes!("../assets/gondola.schem");
@@ -77,6 +77,29 @@ fn balloon(m: &mut Model) -> Result<(), String> {
     Ok(())
 }
 
+/// The board that the lobby writes the countdown on, framed, on two posts.
+fn clock(m: &mut Model) -> Result<(), String> {
+    let low_right = CLOCK.offset(0, -7, 1 - CLOCK_WIDTH);
+    m.shape(
+        shapes::cuboid(CLOCK, low_right, Fill::Solid),
+        "minecraft:deepslate_tiles",
+    )?;
+    m.shape(
+        shapes::edges(CLOCK.offset(0, 1, 1), low_right.offset(0, -1, -1)),
+        "minecraft:waxed_copper_block",
+    )?;
+    for z in [CLOCK.z + 1, low_right.z - 1] {
+        m.shape(
+            shapes::line(
+                BlockPos::new(CLOCK.x, DECK + 1, z),
+                BlockPos::new(CLOCK.x, low_right.y - 2, z),
+            ),
+            "minecraft:dark_oak_fence",
+        )?;
+    }
+    Ok(())
+}
+
 pub fn build(m: &mut Model) -> Result<(), String> {
     // The dock: planks from the rim to the ship, with rails.
     let (west, east) = (-40, -RADIUS);
@@ -97,6 +120,7 @@ pub fn build(m: &mut Model) -> Result<(), String> {
             "minecraft:dark_oak_fence",
         )?;
     }
+    clock(m)?;
     gondola(m)?;
     balloon(m)?;
     // Chains hold the gondola under the balloon.

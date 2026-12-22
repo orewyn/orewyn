@@ -28,6 +28,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("client-info", true),
         ("latency", true),
         ("operator-level", true),
+        ("has-permission", true),
     ],
 };
 
@@ -63,6 +64,12 @@ pub trait ClientsRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn operator_level(&self, player: Handle) -> Result<u32, ContractError>;
+    /// `has-permission`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn has_permission(&self, player: Handle, permission: String) -> Result<bool, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -102,6 +109,12 @@ impl ClientsRead for Guard {
         }
         self.inner.operator_level(player)
     }
+    fn has_permission(&self, player: Handle, permission: String) -> Result<bool, ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.has_permission(player, permission)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -140,6 +153,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.operator_level(player).map(Value::from)
             }
+            "has-permission" => {
+                let mut a = Args::new("has-permission", args);
+                let player = a.handle()?;
+                let permission = a.string()?;
+                a.done()?;
+                self.0.has_permission(player, permission).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -163,6 +183,12 @@ impl ClientsRead for Proxy {
     }
     fn operator_level(&self, player: Handle) -> Result<u32, ContractError> {
         from_value(self.0.call("operator-level", vec![Value::from(player)])?)
+    }
+    fn has_permission(&self, player: Handle, permission: String) -> Result<bool, ContractError> {
+        from_value(self.0.call(
+            "has-permission",
+            vec![Value::from(player), Value::from(permission)],
+        )?)
     }
 }
 

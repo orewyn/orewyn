@@ -1,6 +1,7 @@
 //! `example:lobby`: what happens to a player on the island.
 
 mod ambience;
+mod board;
 mod hud;
 mod menu;
 
@@ -80,6 +81,11 @@ impl Lobby {
 impl Lobby {
     #[loam::on_world("loam:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        // A match world is empty: float there rather than fall. The lobby's `game-mode`
+        // applies again on the way back.
+        if !on_island(ctx) {
+            let _ = ctx.set_game_mode(event.player, GameMode::Spectator);
+        }
         let Some(handle) = ctx.scope().world_handle() else {
             return;
         };

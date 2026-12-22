@@ -1,4 +1,5 @@
-//! Reading blocks, biomes and heights of loaded chunks (`host:blocks/read`).
+//! Reading blocks, biomes and heights of loaded chunks (`host:blocks/read`), and setting
+//! blocks (`host:blocks/write`).
 //!
 //! A read never loads a chunk: a position in a chunk that is not loaded gives `None`. States are
 //! typed by name, such as `"minecraft:stone"` or `"minecraft:oak_log[axis=y]"`.
@@ -43,7 +44,7 @@ mod calls {
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
-    use crate::world::host::blocks::read;
+    use crate::world::host::blocks::{read, write};
 
     /// The answer of the host for a position that has none.
     const NONE: u32 = u32::MAX;
@@ -107,6 +108,27 @@ mod calls {
             Ok(words(&bytes)
                 .map(|v| (v != NONE).then_some(BlockState(v)))
                 .collect())
+        }
+
+        /// Sets blocks of loaded chunks at the end of the tick (`host:blocks/write`). With
+        /// `updates` the neighbours react. A plugin writes at most 32768 blocks in one tick.
+        ///
+        /// # Errors
+        ///
+        /// When the world handle is stale, a state does not exist, the limit is passed or the
+        /// permission is missing.
+        pub fn set_blocks(
+            &mut self,
+            world: WorldHandle,
+            blocks: &[([i32; 3], BlockState)],
+            updates: bool,
+        ) -> Result<(), Error> {
+            let bytes: Vec<u8> = blocks
+                .iter()
+                .flat_map(|([x, y, z], s)| [*x, *y, *z, s.0.cast_signed()].map(i32::to_le_bytes))
+                .flatten()
+                .collect();
+            Ok(write::set(world.to_wit(), &bytes, updates)?)
         }
 
         /// The biomes at positions, in order; `None` where the chunk is not loaded.

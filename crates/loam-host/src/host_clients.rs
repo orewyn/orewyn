@@ -34,6 +34,12 @@ pub(crate) fn call(
         ("host:clients/read", "operator-level", []) => {
             return Ok(Value::U32(row.operator.into()));
         }
+        ("host:clients/read", "has-permission", [Value::Str(name)]) => {
+            return worlds
+                .has_permission(player, name)
+                .map(Value::Bool)
+                .map_err(failed);
+        }
         ("host:clients/manage", "kick", [Value::Str(reason)]) => {
             ClientOp::Kick(Text::plain(reason.clone()))
         }
@@ -43,6 +49,9 @@ pub(crate) fn call(
         ),
         ("host:clients/manage", "ping", [Value::S32(id)]) => {
             ClientOp::Show(PlayerCommand::Ping(*id))
+        }
+        ("host:clients/manage", "send-payload", [Value::Str(channel), Value::Bytes(data)]) => {
+            payload(channel, data)?
         }
         ("host:clients/manage", "set-abilities", [Value::Str(text)]) => {
             ClientOp::Abilities(Abilities::from_text(text, row.abilities).map_err(failed)?)
@@ -57,6 +66,35 @@ pub(crate) fn call(
         .client_op(by, player, op)
         .map(|()| Value::Unit)
         .map_err(failed)
+}
+
+/// The longest payload a plugin may send
+/// ([ADR 0202](../../../docs/adr/0202-custom-payload-limit.md)).
+const MAX_PAYLOAD: usize = 32_767;
+
+fn payload(channel: &str, data: &[u8]) -> Result<ClientOp, ContractError> {
+    let fits = |part: &str, more: &str| {
+        !part.is_empty()
+            && part
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || more.contains(c))
+    };
+    if !channel
+        .split_once(':')
+        .is_some_and(|(n, p)| fits(n, "_.-") && fits(p, "_.-/"))
+    {
+        return Err(failed(format!("`{channel}` is not a `namespace:path`")));
+    }
+    if data.len() > MAX_PAYLOAD {
+        return Err(failed(format!(
+            "a payload is at most {MAX_PAYLOAD} bytes, not {}",
+            data.len()
+        )));
+    }
+    Ok(ClientOp::Show(PlayerCommand::Payload {
+        channel: channel.to_owned(),
+        data: data.to_vec(),
+    }))
 }
 
 /// `x y z yaw pitch`, all finite.
