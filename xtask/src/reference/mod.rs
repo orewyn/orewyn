@@ -1,5 +1,6 @@
 //! `cargo xtask reference-chunks`: record reference chunks from the vanilla
-//! server into `data/vanilla/<version>/reference/<set>/<seed>/`.
+//! server into `data/vanilla/<version>/reference/<set>/<seed>/`, or for the Nether
+//! (`--dimension nether`) `reference/the_nether/<set>/<seed>/`.
 //!
 //! For each set and seed it runs the vanilla server twice on a fresh world,
 //! with `generate-structures=false`: once loading the chunks in order, once in
@@ -7,6 +8,7 @@
 //! differ between the runs depend on vanilla's load order, and the manifest
 //! lists them. Nothing it writes is committed (ADR 0012).
 
+mod dimension;
 pub mod pack;
 mod plan;
 mod record;
@@ -19,6 +21,7 @@ use std::fs;
 use anyhow::{Context, Result, bail};
 
 use crate::{flag_value, workspace_root};
+use dimension::Dimension;
 use run::{Config, Set};
 
 pub fn run(args: &[String]) -> Result<()> {
@@ -70,6 +73,7 @@ pub fn run(args: &[String]) -> Result<()> {
         dir: root.join(".cache"),
         seed: 0,
         set: Set::Terrain,
+        dimension: Dimension::parse(flag_value(args, "--dimension"))?,
         vanilla_data: vanilla.join("data"),
         data_format,
     };
@@ -114,16 +118,24 @@ fn record_one(
     let a = run::generate(forward, &batches)?;
     eprintln!("{} {}: reverse run", forward.set.name(), forward.seed);
     let b = run::generate(reverse, &reversed)?;
-    let out = vanilla
-        .join("reference")
+    let out = forward
+        .dimension
+        .reference_dir(vanilla)
         .join(forward.set.name())
         .join(forward.seed.to_string());
-    let outcome = record::record(&forward.world(), &reverse.world(), &out, &batches)?;
+    let outcome = record::record(
+        &forward.world(),
+        &reverse.world(),
+        &out,
+        &batches,
+        forward.dimension,
+    )?;
     record::write_manifest(
         &out,
         &record::Manifest {
             version,
             set: forward.set,
+            dimension: forward.dimension,
             seed: forward.seed,
             spawn_chunk: spawn,
             batches: &batches,

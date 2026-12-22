@@ -10,8 +10,13 @@ use super::{Ctx, Feature};
 use crate::biome::ChunkBiomes;
 use crate::data::WorldgenData;
 use crate::features::library::Library;
-use crate::features::region::{ChunkData, HEIGHT, MIN_Y, Region, Shared};
+use crate::features::region::{ChunkData, Region, Shared};
 use crate::random::{RandomSource, WorldgenRandom};
+use crate::state::Anchors;
+use loam_world::Dimension;
+
+const MIN_Y: i32 = Dimension::OVERWORLD.min_y;
+const HEIGHT: i32 = Dimension::OVERWORLD.height;
 
 const REFERENCE: &str = include_str!("../../../reference/chorus_island.txt");
 
@@ -32,7 +37,12 @@ fn surface(x: i32, z: i32) -> i32 {
 fn synthetic(shared: &Arc<Shared>) -> Region {
     let state = |name: &str| shared.registry.default_state(name).unwrap();
     let (air, stone) = (state("minecraft:air"), state("minecraft:end_stone"));
-    let mut region = Region::new(Arc::clone(shared), 0);
+    let mut region = Region::new(
+        Arc::clone(shared),
+        0,
+        Dimension::OVERWORLD,
+        Anchors::OVERWORLD,
+    );
     for (cx, cz) in (-1..=1).flat_map(|cx| (-1..=1).map(move |cz| (cx, cz))) {
         let states = (MIN_Y..MIN_Y + HEIGHT)
             .flat_map(|y| (0..256).map(move |i| (cx * 16 + i % 16, y, cz * 16 + i / 16)))

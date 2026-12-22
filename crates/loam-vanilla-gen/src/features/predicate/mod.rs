@@ -5,7 +5,7 @@ use serde_json::Value;
 use super::blockset::{BlockSet, parse_state};
 use super::heightmap::Heightmap;
 use super::provider::{bad, type_of};
-use super::region::{HEIGHT, MIN_Y, Region};
+use super::region::Region;
 use super::registry::{State, StateRegistry, flag};
 use super::survive::can_survive;
 
@@ -14,7 +14,6 @@ mod rule_test;
 
 use crate::carver::VerticalAnchor;
 use crate::data::DataError;
-use crate::state::Anchors;
 pub use dir::Dir;
 pub use rule_test::RuleTest;
 
@@ -160,17 +159,13 @@ impl BlockPredicate {
                 region.has(p[0], p[1], p[2], flag::REPLACEABLE)
             }
             Self::SturdyFace(o, dir) => region.is_sturdy(at(o), *dir),
-            Self::InsideWorld(o) => Region::in_height(at(o)[1]),
+            Self::InsideWorld(o) => region.in_height(at(o)[1]),
             Self::BelowHeightmap(map) => pos[1] < region.height(*map, pos[0], pos[2]),
             Self::Not(p) => !p.test(region, pos),
             Self::AllOf(ps) => ps.iter().all(|p| p.test(region, pos)),
             Self::AnyOf(ps) => ps.iter().any(|p| p.test(region, pos)),
             Self::HeightRange(a, b) => {
-                let ctx = Anchors {
-                    min_y: MIN_Y,
-                    height: HEIGHT,
-                    sea_level: 63,
-                };
+                let ctx = region.anchors();
                 (a.resolve(ctx)..=b.resolve(ctx)).contains(&pos[1])
             }
         }

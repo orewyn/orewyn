@@ -138,3 +138,15 @@ fn the_same_input_gives_the_same_light() {
     let f = |x: i32, y: i32, z: i32| ((x * 7 + y * 3 + z) % 11 == 0).then_some(STONE);
     assert_eq!(light_with(f).1, light_with(f).1);
 }
+
+#[test]
+fn a_dimension_without_sky_light_has_a_lit_zero_sky_layer() {
+    let mut c = chunk_with(0, 0, |x, y, z| {
+        (x == 4 && y == 0 && z == 4).then_some(TORCH)
+    });
+    c.dimension.sky_light = false;
+    let l = lighting().light_chunk(&c, &[]).unwrap();
+    assert_eq!(l.sky, vec![SectionLight::Uniform(0); 4]);
+    assert!(l.is_lit(), "so the chunk is not lit again");
+    assert_eq!(block(&c, &l, 5, 0, 4), 13);
+}
