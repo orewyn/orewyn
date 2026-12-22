@@ -25,7 +25,7 @@ mod world;
 pub use decorate::Decorator;
 pub use heightmap::Heightmap;
 pub use library::Library;
-pub use region::{ChunkData, HEIGHT, MIN_Y, Region, Shared};
+pub use region::{ChunkData, Region, Shared};
 pub use registry::{State, StateRegistry, flag};
 pub use tags::Tags;
 pub use world::FeatureWorld;

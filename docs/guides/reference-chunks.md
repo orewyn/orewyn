@@ -15,6 +15,7 @@ cargo xtask reference-chunks --accept-eula
 
 | Option | Meaning |
 |---|---|
+| `--dimension nether` | Record the Nether instead of the overworld, into `reference/the_nether/<set>/<seed>/` |
 | `--set terrain` or `--set features` | Record one set (default: both) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--quick` | A small chunk set, to try the recorder |
@@ -48,7 +49,12 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## The terrain parity check
 
-`cargo test -p loam-anvil --test terrain_parity --release` generates each target chunk of the `terrain` set with `loam_vanilla_gen::terrain::TerrainGenerator` and compares every block (name, and the properties that the generator names) with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to a fluid that it marked for post processing is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk. Without a recording the test says so and passes. By default it compares the first six targets of each seed, because the generator is slow in a debug build. `LOAM_PARITY_ALL=1 cargo test -p loam-anvil --test terrain_parity --release` compares them all (242 chunks of four seeds, about two minutes, with no difference).
+`cargo xtask parity` runs `loam-anvil`'s `terrain_parity` test in a release build. It generates each target chunk of the recorded `terrain` sets with the generator of the dimension and compares every block state and biome with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to the same fluid is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk. A dimension with no recording says so and passes.
+
+| Option | Meaning |
+|---|---|
+| `--dimension overworld` or `--dimension nether` | One dimension (default: both) |
+| `--full` | Every recorded chunk, not the first six of each seed |
 
 ## The features parity check
 

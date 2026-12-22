@@ -2,7 +2,7 @@
 
 use super::{MaterialContext, MaterialRule, RuleEvaluator};
 use crate::density::Sampler;
-use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
+use crate::random::{PositionalFactory, RandomSource, WorldFactory};
 use crate::terrain::{Block, Bound};
 use crate::volume::Volume;
 
@@ -23,7 +23,7 @@ pub struct OreVeinRule {
     /// Where the filler leaves gaps.
     pub filler_gap: Sampler,
     /// The factory of `minecraft:ore`.
-    pub random: XoroshiroFactory,
+    pub random: WorldFactory,
     /// The chunk's volume, which `density` and `richness` are sampled over before use.
     pub volume: Volume,
 }
@@ -68,7 +68,7 @@ struct Evaluator {
     density: Getter,
     richness: Getter,
     gap: Getter,
-    random: XoroshiroFactory,
+    random: WorldFactory,
 }
 
 impl MaterialRule for OreVeinRule {

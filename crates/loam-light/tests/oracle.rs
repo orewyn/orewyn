@@ -43,7 +43,7 @@ impl Bytes<'_> {
     }
 }
 
-fn read_scene(bytes: &[u8]) -> Scene {
+fn read_scene(bytes: &[u8], dimension: Dimension) -> Scene {
     let mut b = Bytes(bytes);
     let (mx, mz) = (b.int(), b.int());
     let formats = Formats {
@@ -57,7 +57,7 @@ fn read_scene(bytes: &[u8]) -> Scene {
                 x: mx - 1 + cx,
                 z: mz - 1 + cz,
             };
-            let mut chunk = Chunk::empty(pos, Dimension::OVERWORLD, formats, 0, 0);
+            let mut chunk = Chunk::empty(pos, dimension, formats, 0, 0);
             for s in 0..SECTIONS {
                 for i in 0..4096usize {
                     let id = b.int();
@@ -151,7 +151,12 @@ fn loam_lights_random_worlds_like_vanilla() {
     let mut failures = Vec::new();
     let mut spent = std::time::Duration::ZERO;
     for path in &paths {
-        let scene = read_scene(&std::fs::read(path).unwrap());
+        // The oracle names the scenes of a dimension without sky light `scene-<n>-nosky.bin`.
+        let dimension = Dimension {
+            sky_light: !path.to_string_lossy().ends_with("-nosky.bin"),
+            ..Dimension::OVERWORLD
+        };
+        let scene = read_scene(&std::fs::read(path).unwrap(), dimension);
         let start = std::time::Instant::now();
         let result = compare(&scene, &lighting);
         spent += start.elapsed();

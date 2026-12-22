@@ -7,9 +7,10 @@ use std::sync::Arc;
 
 use super::decorate::Decorator;
 use super::library::Library;
-use super::region::{ChunkData, HEIGHT, MIN_Y, Region, Shared};
+use super::region::{ChunkData, Region, Shared};
 use super::registry::{State, StateRegistry};
 use crate::data::{DataError, WorldgenData};
+use crate::stem::Stem;
 use crate::terrain::TerrainGenerator;
 
 /// Terrain chunks and the decoration written into them.
@@ -23,20 +24,29 @@ pub struct FeatureWorld {
 }
 
 impl FeatureWorld {
-    /// A world of one seed over the extracted data in `vanilla_dir`.
+    /// An overworld of one seed over the extracted data in `vanilla_dir`.
     ///
     /// # Errors
     /// When the data is missing or malformed.
     pub fn new(vanilla_dir: &Path, seed: i64) -> Result<Self, DataError> {
+        Self::for_stem(vanilla_dir, Stem::OVERWORLD, seed)
+    }
+
+    /// A world of the dimension of `stem`.
+    ///
+    /// # Errors
+    /// When the data is missing or malformed.
+    pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
         let shared = Arc::new(Shared::load(vanilla_dir)?);
         let lib = Arc::new(Library::new(
             Arc::clone(&shared),
             WorldgenData::new(vanilla_dir),
         ));
+        let terrain = TerrainGenerator::for_stem(vanilla_dir, stem, seed)?;
         Ok(Self {
-            terrain: TerrainGenerator::new(vanilla_dir, seed)?,
-            decorator: Decorator::new(vanilla_dir, lib, seed)?,
-            region: Region::new(shared, seed),
+            decorator: Decorator::new(terrain.possible_biomes(), lib, seed)?,
+            region: Region::new(shared, seed, stem.dimension, terrain.anchors()),
+            terrain,
             biomes: BTreeMap::new(),
             decorated: BTreeSet::new(),
         })
@@ -55,9 +65,9 @@ impl FeatureWorld {
         let buffer = self.terrain.generate(pos.0, pos.1)?;
         let biomes = Arc::new(self.terrain.chunk_biomes(pos.0, pos.1));
         let registry = &self.region.shared.registry;
-        let mut states: Vec<State> = Vec::with_capacity(HEIGHT as usize * 256);
+        let mut states: Vec<State> = Vec::new();
         let air = registry.default_state("minecraft:air").unwrap_or(0);
-        for y in MIN_Y..MIN_Y + HEIGHT {
+        for y in self.region.min_y()..=self.region.max_y() {
             for z in 0..16 {
                 for x in 0..16 {
                     let block = buffer.get(pos.0 * 16 + x, y, pos.1 * 16 + z);

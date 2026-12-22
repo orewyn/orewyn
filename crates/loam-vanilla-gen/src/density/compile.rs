@@ -176,7 +176,7 @@ fn noise(state: &RandomState, v: &Value) -> Result<Sampler, DataError> {
         .get("noise")
         .and_then(Value::as_str)
         .ok_or_else(|| DataError::invalid("noise function without `noise`"))?;
-    let noise = state.noise(name)?;
+    let noise = state.density_noise(name)?;
     let scale = |key: &str| {
         v.get(key)
             .and_then(Value::as_f64)

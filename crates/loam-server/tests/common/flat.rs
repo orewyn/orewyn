@@ -1,4 +1,5 @@
-//! A native flat generator for tests: bedrock at the bottom of the dimension and 126 blocks of stone above it.
+//! A native flat generator for tests: bedrock at the bottom of the dimension and 126 blocks of
+//! stone above it. Without sky light, each chunk also has a glowstone lamp on the floor.
 
 use std::sync::Arc;
 
@@ -8,6 +9,7 @@ use loam_world::{BlockRegistry, Chunk, DimensionType, HeightmapKind, Status, Sta
 pub struct Flat {
     pub bedrock: u32,
     pub stone: u32,
+    pub glowstone: u32,
 }
 
 /// The block states of the vanilla report in `data/vanilla`.
@@ -26,6 +28,7 @@ pub fn flat() -> Arc<Flat> {
     Arc::new(Flat {
         bedrock: id("minecraft:bedrock"),
         stone: id("minecraft:stone"),
+        glowstone: id("minecraft:glowstone"),
     })
 }
 
@@ -54,6 +57,9 @@ impl WorldGenerator for Flat {
                     chunk.set_block(x0 + x, y, z0 + z, state);
                 }
             }
+        }
+        if !chunk.dimension.sky_light {
+            chunk.set_block(x0 + 8, bottom + 127, z0 + 8, self.glowstone);
         }
         for kind in [
             HeightmapKind::WorldSurface,

@@ -14,6 +14,7 @@ mod extract_data;
 mod foundation_fixture;
 mod guides;
 mod layering;
+mod parity;
 mod plugins;
 mod reference;
 mod replay;
@@ -44,11 +45,15 @@ tasks:
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
+      --dimension <name>  overworld (default) or nether
       --set <name>        terrain or features (default: both)
       --seed <n>          one seed instead of the three fixed ones
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
+  parity [options]        compare generated chunks with the recorded reference chunks (release build)
+      --dimension <name>  overworld or nether (default: both)
+      --full              every recorded chunk, not a sample
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
       --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
@@ -71,6 +76,7 @@ fn main() -> Result<()> {
         "extract-data" => extract_data::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
+        "parity" => parity::run(rest),
         "bench" => bench::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),

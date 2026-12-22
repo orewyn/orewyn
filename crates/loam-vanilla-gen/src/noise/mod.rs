@@ -4,6 +4,7 @@
 
 mod blended;
 mod gradient;
+mod legacy_nether;
 mod normal;
 mod perlin;
 mod simplex;

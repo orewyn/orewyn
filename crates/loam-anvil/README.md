@@ -8,6 +8,7 @@ What it handles:
 
 - The 8 KiB header (1,024 locations and 1,024 timestamps) and 4 KiB sectors.
 - gzip, zlib, no compression and LZ4 (the lz4-java block stream that vanilla writes). A custom compression (127) is refused with the chunk's name.
+- A dimension without sky light saves no `SkyLight`, as vanilla does; its chunks load lit, with a zero sky layer.
 - Chunks of 256 sectors or more in the external `c.<x>.<z>.mcc` file, as vanilla does.
 - Writes go to free sectors first, then one header entry swaps to them, then the old sectors are freed. A crash leaves the old chunk or the new one, never a half-written chunk ([ADR 0102](../../docs/adr/0102-the-anvil-crate-and-the-region-write-order.md)).
 - A header entry that points outside the file is an error for that chunk only.

@@ -3,6 +3,7 @@
 
 mod end;
 mod parameters;
+mod provider;
 mod temperature;
 mod tree;
 mod zoom;
@@ -17,6 +18,7 @@ pub use end::{
     THE_END,
 };
 pub use parameters::{Parameter, ParameterPoint, TargetPoint, quantize};
+pub use provider::{BiomeContext, BiomeProvider, BiomeSourceFactory, MultiNoise};
 pub use temperature::BiomeTemperature;
 pub use tree::{BiomeSource, SearchMemory};
 pub use zoom::{ChunkBiomes, obfuscate_seed};

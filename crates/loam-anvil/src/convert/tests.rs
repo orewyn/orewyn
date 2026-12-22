@@ -173,6 +173,35 @@ fn an_unlit_chunk_stays_unlit() {
 }
 
 #[test]
+fn without_sky_light_no_sky_array_is_saved_and_the_chunk_loads_lit() {
+    let mut codec = codec();
+    codec.dimension = Dimension::NETHER;
+    let pos = ChunkPos { x: 0, z: 0 };
+    let formats = codec.registries.formats();
+    let mut c = Chunk::empty(pos, codec.dimension, formats, 0, 0);
+    c.status = Status::Full;
+    let count = c.sections.len() + 2;
+    c.light.block = vec![SectionLight::Uniform(3); count];
+    // A sky layer with light, which such a dimension never saves or loads.
+    c.light.sky = vec![SectionLight::Uniform(15); count];
+    let nbt = codec.encode(&c).unwrap();
+    assert_eq!(nbt.get("isLightOn"), Some(&Nbt::Byte(1)));
+    let sections = nbt.get("sections").and_then(|s| match s {
+        Nbt::List(l) => Some(l.items()),
+        _ => None,
+    });
+    let has = |key| {
+        let found = |s: &Nbt| s.as_compound().is_some_and(|s| s.get(key).is_some());
+        sections.unwrap().iter().any(found)
+    };
+    assert!(has("BlockLight") && !has("SkyLight"));
+    let back = codec.decode(&nbt).unwrap();
+    assert!(back.light.is_lit());
+    assert_eq!(back.light.sky, vec![SectionLight::Uniform(0); count]);
+    assert_eq!(back.light.block, c.light.block);
+}
+
+#[test]
 fn vanilla_statuses_without_a_step_map_to_the_nearest() {
     assert_eq!(
         status_from_name("minecraft:structure_starts"),

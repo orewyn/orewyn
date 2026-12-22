@@ -4,6 +4,9 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use loam_config::Config;
+use loam_plugin::{PluginId, Toggles};
+use loam_vanilla_gen::provider::VanillaGenerator;
+use loam_vanilla_gen::stem::Stem;
 use loam_world::{BiomeRegistry, BlockRegistry, Dimension};
 
 use crate::world_providers::WorldProviders;
@@ -17,7 +20,7 @@ pub(crate) fn add(
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     anvil(p, config, blocks, biomes)?;
-    overworld(p, config, blocks, biomes);
+    worldgen(p, config, blocks, biomes)?;
     let wants = config
         .worlds
         .worlds
@@ -41,30 +44,54 @@ pub(crate) fn add(
     Ok(())
 }
 
-/// `vanilla:overworld`, for worlds that name it in `generator`.
-fn overworld(
+/// The parent of the vanilla generators: `[plugins] "vanilla:worldgen" = false` turns all of
+/// them off ([ADR 0137](../../../docs/adr/0137-the-vanilla-worldgen-parent-id.md)).
+const WORLDGEN: &str = "vanilla:worldgen";
+
+/// The vanilla generators that worlds name in `generator`.
+fn worldgen(
     p: &mut WorldProviders,
     config: &Config,
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
-) {
-    const OVERWORLD: &str = "vanilla:overworld";
-    let wants = config
-        .worlds
-        .worlds
-        .iter()
-        .any(|w| w.generator.as_deref() == Some(OVERWORLD));
-    if wants && !p.generators.contains_key(OVERWORLD) {
+) -> anyhow::Result<()> {
+    let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
+    for stem in Stem::ALL {
+        let Some(world) = config
+            .worlds
+            .worlds
+            .iter()
+            .find(|w| w.generator.as_deref() == Some(stem.id))
+        else {
+            continue;
+        };
+        if p.generators.contains_key(stem.id) {
+            continue;
+        }
+        anyhow::ensure!(
+            enabled(&toggles, stem.id)?,
+            "world `{}` has `generator = \"{}\"`, which `[plugins]` turns off",
+            world.id,
+            stem.id
+        );
         let dir = config.data_dir.join(loam_edge::VERSION_NAME);
         p.generators.insert(
-            OVERWORLD.to_owned(),
-            Arc::new(loam_vanilla_gen::provider::VanillaOverworld::new(
+            stem.id.to_owned(),
+            Arc::new(VanillaGenerator::for_stem(
+                stem,
                 dir,
                 Arc::clone(blocks),
                 biomes.clone(),
             )),
         );
     }
+    Ok(())
+}
+
+/// Whether the config leaves the vanilla generator `id` on.
+fn enabled(toggles: &Toggles, id: &str) -> anyhow::Result<bool> {
+    let id: PluginId = id.parse()?;
+    Ok(toggles.enabled_in(&id, &WORLDGEN.parse()?))
 }
 
 /// `vanilla:anvil`, for worlds that name it in `storage`.

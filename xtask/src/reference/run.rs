@@ -7,13 +7,13 @@ use anyhow::{Result, bail};
 use loam_anvil::WorldFolder;
 use loam_protocol::Nbt;
 
+use super::dimension::Dimension;
 use super::pack;
 use super::plan::Batch;
 use super::server::Server;
 
 /// How long one batch may take to reach `full`.
 const BATCH_TIMEOUT: Duration = Duration::from_mins(30);
-const OVERWORLD: &str = "minecraft:overworld";
 
 /// The two reference sets ([parity](../../../docs/design/parity.md)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +43,7 @@ pub struct Config {
     pub dir: PathBuf,
     pub seed: i64,
     pub set: Set,
+    pub dimension: Dimension,
     /// `data/vanilla/<version>/data`, for the terrain pack.
     pub vanilla_data: PathBuf,
     pub data_format: u64,
@@ -107,7 +108,8 @@ pub fn generate(cfg: &Config, batches: &[Batch]) -> Result<Duration> {
 fn force(cfg: &Config, server: &mut Server, batch: Batch) -> Result<()> {
     let (min, max) = (batch.min, batch.max);
     server.command(&format!(
-        "forceload add {} {} {} {}",
+        "execute in {} run forceload add {} {} {} {}",
+        cfg.dimension.id,
         min.0 * 16,
         min.1 * 16,
         max.0 * 16,
@@ -128,7 +130,7 @@ fn force(cfg: &Config, server: &mut Server, batch: Batch) -> Result<()> {
 }
 
 fn all_full(cfg: &Config, batch: Batch) -> Result<bool> {
-    let mut regions = cfg.world().dimension(OVERWORLD, false)?;
+    let mut regions = cfg.world().dimension(cfg.dimension.id, false)?;
     for (x, z) in batch.chunks() {
         let status = regions
             .read_nbt(x, z)?

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use loam_world::provider::{NeighbourRef, WorldCtx};
-use loam_world::{Chunk, ChunkLight, ChunkPos, SectionLight, Status, Step};
+use loam_world::{Chunk, ChunkLight, ChunkPos, Dimension, SectionLight, Status, Step};
 
 use super::world::{Providers, WorldChunks};
 use crate::tick::pool::Pool;
@@ -24,10 +24,13 @@ struct Job {
     result: Option<Result<Chunk, String>>,
 }
 
-/// Full sky light and no block light: what a world with no lighting provider sends.
-fn default_light(sections: usize) -> ChunkLight {
+/// Full sky light (none where the dimension has no sky) and no block light: what a world with
+/// no lighting provider sends.
+fn default_light(dimension: Dimension) -> ChunkLight {
+    let sections = dimension.sections();
+    let sky = if dimension.sky_light { 15 } else { 0 };
     ChunkLight {
-        sky: vec![SectionLight::Uniform(15); sections + 2],
+        sky: vec![SectionLight::Uniform(sky); sections + 2],
         block: vec![SectionLight::Uniform(0); sections + 2],
     }
 }
@@ -58,7 +61,7 @@ fn run(job: &mut Job, ctx: &WorldCtx, p: &Providers) {
             Ok(chunk)
         }),
         (Action::Finish, ..) => {
-            chunk.light = default_light(sections);
+            chunk.light = default_light(chunk.dimension);
             chunk.status = Status::Full;
             Ok(chunk)
         }

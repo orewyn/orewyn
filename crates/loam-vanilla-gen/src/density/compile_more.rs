@@ -11,7 +11,6 @@ use super::sampler::Sampler;
 use super::upscale::{Axis, Upscale};
 use crate::data::DataError;
 use crate::noise::create_fbm_set;
-use crate::random::PositionalFactory;
 use crate::state::RandomState;
 
 pub(super) fn interval_select(state: &RandomState, v: &Value) -> Result<Sampler, DataError> {
@@ -121,7 +120,7 @@ pub(super) fn old_blended_noise(state: &RandomState, v: &Value) -> Result<Sample
     let (xz_scale, y_scale) = (f64::from(xz_scale), f64::from(y_scale));
     let xz_multiplier = 684.412 * xz_scale;
     let y_multiplier = 684.412 * y_scale;
-    let mut random = state.random().with_hash_of("minecraft:terrain");
+    let mut random = state.named_random("minecraft:terrain");
     let set = create_fbm_set(
         &mut random,
         y_multiplier,
@@ -156,7 +155,7 @@ pub(super) fn shift(state: &RandomState, v: &Value, ty: &str) -> Result<Sampler,
         .get("noise")
         .and_then(Value::as_str)
         .ok_or_else(|| DataError::invalid("shift function without `noise`"))?;
-    let noise = state.noise(name)?;
+    let noise = state.density_noise(name)?;
     if ty == "shift_b" {
         return Ok(Sampler::ShiftB(noise));
     }

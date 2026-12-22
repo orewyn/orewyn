@@ -11,10 +11,10 @@ use loam_model::hash_bytes;
 use loam_protocol::{Nbt, NbtCompound};
 use serde_json::json;
 
+use super::dimension::Dimension;
 use super::plan::Batch;
 use super::run::Set;
 
-const OVERWORLD: &str = "minecraft:overworld";
 /// The chunk keys that generation decides. The others (`LastUpdate`,
 /// `InhabitedTime`) are the clock of the run.
 const GENERATED: [&str; 6] = [
@@ -75,14 +75,15 @@ pub fn record(
     second: &WorldFolder,
     out: &Path,
     batches: &[Batch],
+    dimension: Dimension,
 ) -> Result<Outcome> {
-    let mut a = first.dimension(OVERWORLD, false)?;
-    let mut b = second.dimension(OVERWORLD, false)?;
+    let mut a = first.dimension(dimension.id, false)?;
+    let mut b = second.dimension(dimension.id, false)?;
     let world = WorldFolder::new(out);
     if out.exists() {
         fs::remove_dir_all(out)?;
     }
-    let mut dst = world.dimension(OVERWORLD, true)?;
+    let mut dst = world.dimension(dimension.id, true)?;
     let targets: BTreeSet<_> = batches.iter().flat_map(Batch::chunks).collect();
     let mut order_dependent = BTreeSet::new();
     let mut order_dependent_blocks = BTreeSet::new();
@@ -134,6 +135,7 @@ fn copy_dir(from: &Path, to: &Path) -> Result<()> {
 pub struct Manifest<'a> {
     pub version: &'a str,
     pub set: Set,
+    pub dimension: Dimension,
     pub seed: i64,
     pub spawn_chunk: (i32, i32),
     pub batches: &'a [Batch],
@@ -151,6 +153,7 @@ pub fn write_manifest(out: &Path, m: &Manifest) -> Result<()> {
     let manifest = json!({
         "version": m.version,
         "set": m.set.name(),
+        "dimension": m.dimension.id,
         "seed": m.seed,
         "generate_structures": false,
         "spawn_chunk": [m.spawn_chunk.0, m.spawn_chunk.1],

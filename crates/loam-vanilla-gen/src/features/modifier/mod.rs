@@ -6,20 +6,13 @@ use self::scan::{count_on_every_layer, scan};
 use super::heightmap::Heightmap;
 use super::predicate::{BlockPredicate, Dir};
 use super::provider::{HeightProvider, IntProvider};
-use super::region::{MIN_Y, Region};
+use super::region::Region;
 use super::registry::flag;
 use crate::noise::{Noise, SimplexNoise};
 use crate::random::{LegacyRandom, RandomSource, WorldgenRandom};
-use crate::state::Anchors;
 
 mod parse;
 mod scan;
-
-const ANCHORS: Anchors = Anchors {
-    min_y: MIN_Y,
-    height: 384,
-    sea_level: 63,
-};
 
 /// `Biome.BIOME_INFO_NOISE`.
 fn biome_info_noise() -> &'static SimplexNoise {
@@ -121,11 +114,11 @@ impl Modifier {
             }
             Self::Heightmap(map) => {
                 let height = region.height(*map, x, z);
-                if height > MIN_Y {
+                if height > region.min_y() {
                     out.push([x, height, z]);
                 }
             }
-            Self::HeightRange(h) => out.push([x, h.sample(random, ANCHORS), z]),
+            Self::HeightRange(h) => out.push([x, h.sample(random, region.anchors()), z]),
             Self::Filter(p) => {
                 if p.test(region, origin) {
                     out.push(origin);
