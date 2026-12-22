@@ -4,13 +4,14 @@ Loam is an open-source Minecraft server platform, written from scratch in Rust. 
 
 ## Status
 
-Loam is at milestone **0.0.1**. A vanilla Java Edition **26.4.1** client (protocol 779) can:
+Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1** client (protocol 779) can:
 
-- see the server in its server list, with MOTD, favicon, version and player counts;
+- see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
-- join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet, and slow to generate) saved as Anvil in `worlds/world`, or a void world that the config names, and stay connected.
+- join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet) saved as Anvil in `worlds/world`, and look around as a spectator;
+- see what plugins add: server list changes, messages, titles, boss bars and more.
 
-There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+There is no gameplay yet: no block changes, no entities, no inventory, no chat. Players do not see each other. The [run guide](docs/guides/run.md) has the full list. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
 Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come blocks and players, entities and mobs, redstone, full survival, the proxy, hardening and more world formats. A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) file, and `loam-server convert` copies worlds between storage formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
@@ -50,7 +51,7 @@ online-mode = true
 compression-threshold = 256   # -1 turns compression off
 ```
 
-Every key, its type and its default are listed in [docs/reference/config.md](docs/reference/config.md). The guide [docs/guides/configure.md](docs/guides/configure.md) explains them.
+Every key, its type and its default are listed in [docs/reference/config.md](docs/reference/config.md). The [run guide](docs/guides/run.md) takes a fresh clone to a running instance, and lists what works and what does not.
 
 ## Run
 
