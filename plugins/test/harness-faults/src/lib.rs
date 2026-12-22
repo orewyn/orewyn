@@ -1,0 +1,92 @@
+//! One plugin with every fault that the harness of `loam-sdk-test` must catch.
+//!
+//! It counts the ticks in which it sees a player, in memory, and tells each
+//! player `seen N` every 5 ticks. The names of the players pick the rest:
+//!
+//! - `clock`: tell every tick, not every 5 ticks.
+//! - `looper`: the tick handler never returns.
+//! - `forgetful`: `restore` drops the count.
+//! - `refuser`: `restore` fails.
+//!
+//! It declares `region`, which is wrong: a count in memory, no merge or split hooks.
+#![no_std]
+#![forbid(unsafe_code)]
+
+extern crate alloc;
+
+use alloc::vec::Vec;
+
+use loam::prelude::*;
+
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+enum Restore {
+    #[default]
+    Keeps,
+    Forgets,
+    Fails,
+}
+
+#[loam::plugin]
+struct Faults {
+    seen: u32,
+    every: u32,
+    restore: Restore,
+}
+
+#[loam::handlers]
+impl Faults {
+    #[loam::tick]
+    fn count(&mut self, ctx: &mut Ctx) {
+        let Some(query) = ctx.query("players") else {
+            return;
+        };
+        let players: Vec<PlayerHandle> = query.players().collect();
+        if players.is_empty() {
+            return;
+        }
+        if self.every == 0 {
+            self.every = 5;
+        }
+        for row in query.column::<[u8; 32]>("host:player/profile").iter() {
+            match loam::components::padded_str(row.get(16..).unwrap_or_default()) {
+                "looper" => loop {
+                    core::hint::black_box(&mut self.seen);
+                },
+                "clock" => self.every = 1,
+                "forgetful" => self.restore = Restore::Forgets,
+                "refuser" => self.restore = Restore::Fails,
+                _ => {}
+            }
+        }
+        self.seen += 1;
+        if self.seen % self.every == 0 {
+            for player in players {
+                let _ = ctx.tell(player, &text!("seen {}", self.seen).plain_text());
+            }
+        }
+    }
+
+    #[loam::save]
+    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
+        let mut bytes = self.seen.to_le_bytes().to_vec();
+        bytes.extend_from_slice(&[self.every as u8, self.restore as u8]);
+        Ok(alloc::vec![StateEntry::instance(bytes)])
+    }
+
+    #[loam::restore]
+    fn restore(&mut self, _ctx: &mut Ctx, _from: &str, entries: Vec<StateEntry>) -> Result<(), Error> {
+        for entry in entries {
+            let Ok([a, b, c, d, every, restore]) = <[u8; 6]>::try_from(entry.bytes.as_slice()) else {
+                continue;
+            };
+            if restore == Restore::Fails as u8 {
+                return Err(Error::new("this restore always fails"));
+            }
+            self.every = u32::from(every);
+            if restore != Restore::Forgets as u8 {
+                self.seen = u32::from_le_bytes([a, b, c, d]);
+            }
+        }
+        Ok(())
+    }
+}

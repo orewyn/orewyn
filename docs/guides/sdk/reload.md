@@ -6,6 +6,8 @@ The host reloads a plugin when its package changes, between two ticks. A plugin 
 
 ## Save and restore
 
+The hooks exist only in the `scoped-plugin` world, so set `features = ["scoped-plugin"]` on `loam` in `Cargo.toml`, also for a plugin that only runs at instance scope. A hook method in another world does not compile. A plugin with its own WIT also needs a scope beyond instance in `[plugin.scaling] safe`.
+
 ```rust
 use loam::prelude::*;
 
