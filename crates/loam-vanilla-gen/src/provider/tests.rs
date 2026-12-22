@@ -11,6 +11,8 @@ use loam_world::{
 
 use super::VanillaOverworld;
 
+mod reference;
+
 fn setup() -> Option<(VanillaOverworld, Arc<BlockRegistry>, BiomeRegistry)> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     let report = std::fs::read_to_string(dir.join("reports/blocks.json")).ok()?;

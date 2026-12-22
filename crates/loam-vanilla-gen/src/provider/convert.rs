@@ -1,16 +1,16 @@
-//! From the generator's text blocks and biome names to the chunk model's IDs, and the
-//! heightmaps of the result.
+//! From the generator's blocks and biome names to the chunk model's IDs, a whole chunk
+//! section at a time.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use loam_world::{BiomeRegistry, BlockRegistry, Chunk, HeightmapKind};
+use loam_world::{BiomeRegistry, BlockRegistry, Chunk, PaletteKind};
 
 use crate::biome::ChunkBiomes;
-use crate::terrain::ChunkBuffer;
+use crate::terrain::{Block, ChunkBuffer};
 
-/// The state ID of a text block such as `minecraft:deepslate[axis=y]`. Properties that the text
-/// leaves out keep their default.
+/// Marks a noise biome that the registry does not know; an error only when a block has it.
+const UNKNOWN: u32 = u32::MAX;
+
 fn state_id(blocks: &BlockRegistry, text: &str) -> Option<u32> {
     let (name, props) = text
         .split_once('[')
@@ -30,7 +30,53 @@ fn state_id(blocks: &BlockRegistry, text: &str) -> Option<u32> {
     blocks.state_id(name, &wanted)
 }
 
-/// Writes the blocks and biomes of a generated chunk into `chunk`.
+/// The registry IDs of the generator's blocks: a chunk has few different ones, in long runs.
+struct States<'a> {
+    blocks: &'a BlockRegistry,
+    known: Vec<(Block, u32)>,
+}
+
+impl States<'_> {
+    fn id(&mut self, block: Block) -> Result<u32, String> {
+        if let Some((_, id)) = self.known.iter().find(|(b, _)| *b == block) {
+            return Ok(*id);
+        }
+        let id = state_id(self.blocks, block.as_str())
+            .ok_or_else(|| format!("unknown block state {}", block.as_str()))?;
+        self.known.push((block, id));
+        Ok(id)
+    }
+}
+
+/// The registry ID of each noise biome around the chunk, [`UNKNOWN`] for a name that the
+/// registry does not have.
+fn biome_ids(biomes: &ChunkBiomes, registry: &BiomeRegistry) -> Vec<u32> {
+    let mut known: Vec<(&Arc<str>, u32)> = Vec::new();
+    let mut last: Option<(&Arc<str>, u32)> = None;
+    biomes
+        .noise_biomes()
+        .iter()
+        .map(|name| {
+            if let Some((_, id)) = last.filter(|(n, _)| Arc::ptr_eq(n, name)) {
+                return id;
+            }
+            let found = known
+                .iter()
+                .find(|(n, _)| ***n == **name)
+                .map(|(_, id)| *id);
+            let id = found.unwrap_or_else(|| {
+                let id = registry.id(name).unwrap_or(UNKNOWN);
+                known.push((name, id));
+                id
+            });
+            last = Some((name, id));
+            id
+        })
+        .collect()
+}
+
+/// Writes the blocks and the block biomes of `buffer` into `chunk`. Air leaves the block
+/// that the chunk had. A chunk section outside the heights of `buffer` is left as it is.
 pub(super) fn fill(
     chunk: &mut Chunk,
     buffer: &ChunkBuffer,
@@ -39,100 +85,56 @@ pub(super) fn fill(
     registry: &BiomeRegistry,
 ) -> Result<(), String> {
     let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
-    let mut ids: BTreeMap<Arc<str>, Option<u32>> = BTreeMap::new();
-    let mut cache: BTreeMap<String, u32> = BTreeMap::new();
     let air = blocks.state_id("minecraft:air", &[]).ok_or("no air")?;
-    for y in buffer.min_y()..=buffer.max_y() {
-        for z in 0..16 {
-            for x in 0..16 {
-                let (bx, bz) = (x0 + x, z0 + z);
-                let block = buffer.get(bx, y, bz);
-                let id = if let Some(id) = cache.get(block.as_str()) {
-                    *id
-                } else {
-                    let id = state_id(blocks, block.as_str())
-                        .ok_or_else(|| format!("unknown block state {}", block.as_str()))?;
-                    cache.insert(block.as_str().to_owned(), id);
-                    id
-                };
-                if id != air {
-                    chunk.set_block(bx, y, bz, id);
-                }
-                let name = biomes.biome(bx, y, bz);
-                let found = if let Some(b) = ids.get(&name) {
-                    *b
-                } else {
-                    let b = registry.id(&name);
-                    ids.insert(Arc::clone(&name), b);
-                    b
-                };
-                let biome = found.ok_or_else(|| format!("unknown biome {name}"))?;
-                chunk.set_biome(bx, y, bz, biome);
-            }
+    let mut states = States {
+        blocks,
+        known: vec![(Block::air(), air)],
+    };
+    let noise_ids = biome_ids(biomes, registry);
+    // Most chunks lie inside one biome: then no block needs the search for its nearest.
+    let uniform = noise_ids
+        .first()
+        .copied()
+        .filter(|first| noise_ids.iter().all(|id| id == first));
+    let mut ids = vec![0_u32; 4096];
+    let mut section_y = chunk.dimension.min_y;
+    for section in &mut chunk.sections {
+        let y0 = section_y;
+        section_y += 16;
+        if y0 < buffer.min_y() || y0 + 15 > buffer.max_y() {
+            continue;
         }
+        let single = section.blocks.kind() == PaletteKind::Single;
+        let kept = single.then(|| section.blocks.get(0));
+        let mut last = (Block::air(), air);
+        for (i, slot) in (0_i32..).zip(&mut ids) {
+            let block = buffer.get(x0 + (i & 15), y0 + (i >> 8), z0 + ((i >> 4) & 15));
+            if block != last.0 {
+                last = (block, states.id(block)?);
+            }
+            *slot = match (last.1 == air, kept) {
+                (false, _) => last.1,
+                (true, Some(kept)) => kept,
+                (true, None) => section.blocks.get(i as usize),
+            };
+        }
+        section.blocks.set_all(&ids);
+        match uniform {
+            Some(biome) => ids.fill(biome),
+            None => biomes.fill_section(y0, &noise_ids, &mut ids),
+        }
+        if ids.contains(&UNKNOWN) {
+            return Err(unknown_biome(biomes, registry));
+        }
+        section.biomes.set_all(&ids);
     }
     Ok(())
 }
 
-fn is_fluid(name: &str) -> bool {
-    matches!(
-        name,
-        "minecraft:water" | "minecraft:lava" | "minecraft:bubble_column"
-    )
-}
-
-/// The heightmaps of a chunk, from the block names.
-// ponytail: air is free; for the ocean floor and motion blocking, fluids are free and
-// everything else blocks. That is right for terrain, where the only blocks are cubes and fluids.
-// Upgrade path: collision and leaf data from the block report once features place plants.
-pub(super) fn heightmaps(chunk: &mut Chunk, blocks: &BlockRegistry) {
-    let min_y = chunk.dimension.min_y;
-    let top = min_y + chunk.dimension.height - 1;
-    let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
-    let mut surface = [0_u16; 256];
-    let mut floor = [0_u16; 256];
-    for z in 0..16 {
-        for x in 0..16 {
-            let (mut s, mut f) = (None, None);
-            for y in (min_y..=top).rev() {
-                let name = chunk
-                    .block(x0 + x, y, z0 + z)
-                    .and_then(|id| blocks.block_name(id))
-                    .unwrap_or("minecraft:air");
-                if s.is_none() && !blocks_is_air(name) {
-                    s = Some(y);
-                }
-                if f.is_none() && !blocks_is_air(name) && !is_fluid(name) {
-                    f = Some(y);
-                }
-                if s.is_some() && f.is_some() {
-                    break;
-                }
-            }
-            let at = |v: Option<i32>| v.map_or(0, |y| u16::try_from(y + 1 - min_y).unwrap_or(0));
-            let i = (z * 16 + x) as usize;
-            surface[i] = at(s);
-            floor[i] = at(f);
-        }
-    }
-    for kind in [HeightmapKind::WorldSurfaceWg, HeightmapKind::WorldSurface] {
-        chunk.heightmaps.set_map(kind, surface);
-    }
-    for kind in [HeightmapKind::OceanFloorWg, HeightmapKind::OceanFloor] {
-        chunk.heightmaps.set_map(kind, floor);
-    }
-    // Motion blocking counts a fluid as blocking, so it follows the surface.
-    for kind in [
-        HeightmapKind::MotionBlocking,
-        HeightmapKind::MotionBlockingNoLeaves,
-    ] {
-        chunk.heightmaps.set_map(kind, surface);
-    }
-}
-
-fn blocks_is_air(name: &str) -> bool {
-    matches!(
-        name,
-        "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
-    )
+fn unknown_biome(biomes: &ChunkBiomes, registry: &BiomeRegistry) -> String {
+    let name = biomes
+        .noise_biomes()
+        .iter()
+        .find(|name| registry.id(name).is_none());
+    format!("unknown biome {}", name.map_or("", |n| &**n))
 }

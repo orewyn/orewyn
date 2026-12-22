@@ -5,6 +5,7 @@
 //! them adds steps to the plan and recomputes the heightmaps.
 
 mod convert;
+mod heights;
 mod spawn;
 
 use std::cell::RefCell;
@@ -74,7 +75,7 @@ impl VanillaOverworld {
             .with_terrain(seed, |t| t.generate_with_biomes(cx, cz))?
             .map_err(|e| format!("vanilla:overworld chunk {cx} {cz}: {e}"))?;
         convert::fill(chunk, &buffer, &biomes, &self.blocks, &self.biomes)?;
-        convert::heightmaps(chunk, &self.blocks);
+        heights::heightmaps(chunk, &self.blocks);
         Ok(())
     }
 }

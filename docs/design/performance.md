@@ -208,6 +208,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | 25 to 29 ms; about 33 ms while the rule tree was read for every chunk, 40 ms before ore veins were sampled on demand, 290 ms before [ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md) |
 | The same on 4 workers | about 10 ms a chunk of wall time |
 | Memory allocated for one chunk | 17 MB in 3,000 calls (20 MB in 81,500 before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0193](../adr/0193-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p loam-vanilla-gen --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |

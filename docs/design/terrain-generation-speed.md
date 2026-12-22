@@ -199,6 +199,20 @@ Read at their latest commits on 2026-12-22. Only the ideas are used.
 - **C2ME** ([source](https://github.com/RelativityMC/C2ME-fabric)), for vanilla 26.4.1: compiles density functions to JVM code, has native noise for each instruction set, and an OpenCL module. LGPL-3.0, with parts all rights reserved. It shows that vectorised noise is a proven approach. Its speed was not measured here.
 - **Pumpkin** ([source](https://github.com/Pumpkin-MC/Pumpkin)), a server in Rust: flat component graph with minimum and maximum values on its nodes, and pooled density buffers. A text search found no SIMD code of its own in its crates. GPL-3.0. Its speed was not measured here.
 
+## The conversion to the chunk model
+
+The figures above stop at the terrain's own buffer. A world also pays for the conversion of that buffer to the chunk model and for the heightmaps, in `VanillaOverworld::generate`. Measured with callgrind on 16 neighbouring chunks of seed 1, after step 2:
+
+| For each chunk | Instructions | Share of the provider |
+|---|---|---|
+| Terrain step | 210 M | 68% |
+| Conversion and heightmaps, one write for each block | 98 M | 32% |
+| Conversion and heightmaps, a chunk section at a time ([ADR 0193](../adr/0193-the-provider-writes-a-chunk-section-at-a-time.md)) | 11 M | 5% |
+
+- 11 M instructions are about 1.2 ms, so the conversion alone is still above the stretch target. Its rows in the floor table (0.05 ms for block biomes, part of 0.25 ms for the fill) hold only when the fill hands over state IDs in runs and the provider never visits a block by itself.
+- Of the 11 M, about 1.6 M read the buffer one block at a time, 3 M build palettes and pack them, and 2 M find block biomes in chunks with more than one biome.
+- The gate of the provider is `cargo test -p loam-vanilla-gen --test provider_cost`.
+
 ## How a step is accepted
 
 1. Every terrain reference chunk is identical, with each instruction set: scalar, AVX2 and AVX-512.
