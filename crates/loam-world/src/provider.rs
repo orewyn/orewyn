@@ -204,4 +204,10 @@ pub trait Lighting: Send + Sync {
         chunk: &Chunk,
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String>;
+
+    /// Whether a change of a block from the state `old` to `new` can change light. A provider
+    /// that cannot tell says yes.
+    fn changes_light(&self, _old: u32, _new: u32) -> bool {
+        true
+    }
 }

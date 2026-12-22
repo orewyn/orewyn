@@ -6,16 +6,19 @@
 #![deny(missing_docs)]
 
 mod behave;
+mod blocks;
 mod capture;
 mod chunks;
 mod client;
 mod codec;
+mod commands;
 mod configuration;
 mod error;
 mod interact;
 mod login;
 mod markup;
 mod menu;
+mod others;
 mod play;
 mod shown;
 mod status;
@@ -32,6 +35,7 @@ pub use error::ClientError;
 pub use login::LoginOutcome;
 pub use markup::markup;
 pub use menu::ShownItem;
+pub use others::Other;
 pub use play::{Joined, KeptAlive};
 pub use stub::StubSessionService;
 pub use world::Seen;

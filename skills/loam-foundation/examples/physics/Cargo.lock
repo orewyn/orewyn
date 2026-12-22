@@ -1350,9 +1350,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-blocks"
+version = "0.0.1"
+dependencies = [
+ "loam-vanilla-gen",
+ "loam-world",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-config"
 version = "0.0.1"
 dependencies = [
+ "loam-model",
  "serde",
  "thiserror",
  "toml",
@@ -1464,6 +1475,7 @@ version = "0.0.1"
 dependencies = [
  "loam-world",
  "serde",
+ "serde_json",
  "thiserror",
  "tokio",
  "tracing",
@@ -1484,9 +1496,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-physics"
+version = "0.0.1"
+dependencies = [
+ "loam-world",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-plugin"
 version = "0.0.1"
 dependencies = [
+ "loam-model",
  "semver",
  "serde",
  "thiserror",
@@ -1555,6 +1578,7 @@ dependencies = [
  "getrandom 0.4.4",
  "loam-anvil",
  "loam-auth",
+ "loam-blocks",
  "loam-config",
  "loam-edge",
  "loam-host",
@@ -1563,6 +1587,7 @@ dependencies = [
  "loam-link",
  "loam-model",
  "loam-net",
+ "loam-physics",
  "loam-plugin",
  "loam-vanilla-gen",
  "loam-world",

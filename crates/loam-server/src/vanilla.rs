@@ -50,15 +50,28 @@ pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
 ///
 /// Fails if the file is missing or not in the expected shape.
 pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
+    registry_ids(data_dir, "minecraft:item")
+}
+
+/// The entity type ID of a player.
+pub(crate) fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
+    registry_ids(data_dir, "minecraft:entity_type")?
+        .get("minecraft:player")
+        .copied()
+        .context("the registry report has no `minecraft:player` entity type")
+}
+
+/// The protocol ID of each entry of a registry in the report.
+fn registry_ids(data_dir: &Path, registry: &str) -> anyhow::Result<BTreeMap<String, i32>> {
     let path = data_dir.join(VERSION_NAME).join("reports/registries.json");
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
     let doc: Value = serde_json::from_str(&text).with_context(|| path.display().to_string())?;
     let entries = doc
-        .get("minecraft:item")
+        .get(registry)
         .and_then(|r| r.get("entries"))
         .and_then(Value::as_object)
-        .with_context(|| format!("{} has no item registry", path.display()))?;
+        .with_context(|| format!("{} has no {registry} registry", path.display()))?;
     entries
         .iter()
         .map(|(name, entry)| {
@@ -66,7 +79,7 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
                 .get("protocol_id")
                 .and_then(Value::as_i64)
                 .and_then(|id| i32::try_from(id).ok())
-                .with_context(|| format!("item {name} has no protocol_id"))?;
+                .with_context(|| format!("{name} has no protocol_id"))?;
             Ok((name.clone(), id))
         })
         .collect()

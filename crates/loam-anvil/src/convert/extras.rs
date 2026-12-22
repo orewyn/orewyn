@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use loam_protocol::{Decode, Nbt, NbtCompound, NbtList, encode_to_vec};
+use loam_protocol::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use loam_world::{BlockEntity, BlockPos, Dimension, HeightmapKind, Heightmaps};
 
 use super::bad;
@@ -91,7 +91,7 @@ pub fn write_block_entities(
     let mut items = Vec::new();
     for (pos, entity) in entities {
         let mut input = entity.nbt.as_slice();
-        let mut c = NbtCompound::decode(&mut input)
+        let mut c = NbtCompound::decode_stored(&mut input)
             .map_err(|e| bad(what, format!("a block entity's NBT: {e}")))?;
         c.insert("x", Nbt::Int(pos.x));
         c.insert("y", Nbt::Int(pos.y));
@@ -119,8 +119,8 @@ pub fn write_opaque(opaque: &[u8], out: &mut NbtCompound, what: &str) -> Result<
         return Ok(());
     }
     let mut input = opaque;
-    let rest =
-        NbtCompound::decode(&mut input).map_err(|e| bad(what, format!("the opaque part: {e}")))?;
+    let rest = NbtCompound::decode_stored(&mut input)
+        .map_err(|e| bad(what, format!("the opaque part: {e}")))?;
     for (k, v) in rest.iter() {
         out.insert(k, v.clone());
     }

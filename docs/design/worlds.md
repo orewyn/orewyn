@@ -2,7 +2,7 @@
 
 ## The chunk model (0.1.0)
 
-The chunk model is the crate `loam-world` ([ADR 0112](../adr/0105-the-chunk-model-and-its-crate.md)). It has no I/O and no threads and knows no Java packet types. Generation, storage and lighting depend on it, not on each other.
+The chunk model is the crate `loam-world` ([ADR 0105](../adr/0105-the-chunk-model-and-its-crate.md)). It has no I/O and no threads and knows no Java packet types. Generation, storage and lighting depend on it, not on each other.
 
 - A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 4096 biomes (one for each block, as vanilla 26.4.1 stores and sends them) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
 - A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR 0106](../adr/0106-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
@@ -27,7 +27,17 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 ## Lighting (0.1.0)
 
-`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla stores no sky light above the highest layer that the terrain reaches, so in a dimension with sky light `vanilla:anvil` reads those layers as full sky light. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
+`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla stores no sky light above the highest layer that the terrain reaches, so in a dimension with sky light `vanilla:anvil` reads those layers as full sky light. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. After a block change the chunks within 15 blocks are lit again, at most 9 a tick for each world, and the clients get the light sections that differ ([ADR 0196](../adr/0196-light-updates-relight-chunks.md)).
+
+## Block changes (0.2.1)
+
+A client digs and places in creative and survival mode (the `game-mode` key of its world; the default world is survival, and a world with no key leaves players as spectators). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
+
+What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); `vanilla:blocks` is the crate `loam-blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
+
+Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and tick ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
+
+Not built: block entities of placed or written blocks, drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 

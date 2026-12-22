@@ -124,7 +124,8 @@ impl TestClient {
                 Clientbound::KeepAlive(k) => {
                     seen += 1;
                     if answer {
-                        self.send_packet(&KeepAlive { id: k.id }).await?;
+                        // A closing instance no longer reads; its reason is still to be read.
+                        let _ = self.send_packet(&KeepAlive { id: k.id }).await;
                     }
                 }
                 Clientbound::Disconnect(d) => {
