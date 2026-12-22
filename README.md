@@ -9,6 +9,7 @@ Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1
 - see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
 - join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet) saved as Anvil in `worlds/world`, and look around as a spectator;
+- join a Nether world (`type = "minecraft:the_nether"`, terrain, caves and biomes for the seed; its features are not placed in the served world yet);
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
 There is no gameplay yet: no block changes, no entities, no inventory, no chat. Players do not see each other. The [run guide](docs/guides/run.md) has the full list. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.

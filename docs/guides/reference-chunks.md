@@ -68,3 +68,11 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
 
 Without a recording the test says so and passes.
+
+### Where the Nether stands
+
+With `LOAM_PARITY_ALL=1`, 1,406 Nether chunks of three seeds are compared and 1,858 are skipped for load order. 1,341 of the compared chunks are exact and 65 differ, in 4,557 blocks. The check therefore fails with `LOAM_PARITY_ALL=1`; the default sample of two chunks of each seed passes.
+
+A feature that crosses a chunk border sees what the neighbours have already written, so the result depends on the order in which the chunks were decorated. Two recordings do not catch every chunk that depends on it. Generating each of the 65 chunks on its own with other orders of the 3 by 3 decoration (8 fixed and 21 shuffled ones) gave the recorded blocks for 45 of them. The other 20 are not explained: no order tried matches them, and they may hold a real difference.
+
+The overworld comparison does not run yet: its data uses a block predicate and a state provider that are not ported.
