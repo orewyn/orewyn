@@ -2,15 +2,10 @@
 //! so benchmarks can call them; connections use them through
 //! [`crate::Connection`].
 
-use std::io::Read as _;
-use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
-
 use bytes::{Buf, BytesMut};
-use flate2::read::ZlibDecoder;
-use flate2::{Compress, Compression, FlushCompress, Status};
 
 use crate::error::NetError;
-use crate::varint;
+use crate::{varint, zlib};
 
 /// The longest frame: the largest length a 3-byte VarInt holds.
 pub const MAX_FRAME: usize = 2_097_151;
@@ -18,68 +13,62 @@ pub const MAX_FRAME: usize = 2_097_151;
 /// The longest packet after decompression, as in vanilla.
 pub const MAX_DECOMPRESSED: usize = 8_388_608;
 
+/// Room for the longest frame length prefix.
+const PREFIX: usize = 3;
+
 /// Builds a frame around `payload` (packet ID and body).
 ///
 /// With a compression threshold, payloads of at least `threshold` bytes are
 /// compressed; shorter ones are sent with a data length of 0.
 #[must_use]
 pub fn encode(payload: &[u8], threshold: Option<usize>) -> Vec<u8> {
-    let mut inner = Vec::with_capacity(payload.len().saturating_add(5));
-    match threshold {
-        None => inner.extend_from_slice(payload),
-        Some(t) if payload.len() < t => {
-            varint::write(&mut inner, 0);
-            inner.extend_from_slice(payload);
-        }
-        Some(_) => {
-            varint::write(&mut inner, u32::try_from(payload.len()).unwrap_or(u32::MAX));
-            deflate(payload, &mut inner);
-        }
-    }
-    let mut frame = Vec::with_capacity(inner.len().saturating_add(3));
-    varint::write(&mut frame, u32::try_from(inner.len()).unwrap_or(u32::MAX));
-    frame.extend_from_slice(&inner);
+    let mut frame = Vec::with_capacity(payload.len().saturating_add(8));
+    encode_into(&mut frame, payload, threshold);
     frame
 }
 
-/// The compressors, one for each core. The state of one is some 340 KiB, too
-/// much to make for each packet. All are made at the first use, so what the
-/// instance allocates does not depend on which thread compresses.
-static COMPRESSORS: LazyLock<Vec<Mutex<Compress>>> = LazyLock::new(|| {
-    let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-    std::iter::repeat_with(|| Mutex::new(Compress::new(Compression::default(), true)))
-        .take(cores)
-        .collect()
-});
-
-/// A free compressor, or the first one once it is free. A poisoned one is
-/// usable, because every use starts with a reset.
-fn compressor() -> Option<MutexGuard<'static, Compress>> {
-    COMPRESSORS
-        .iter()
-        .find_map(|c| c.try_lock().ok())
-        .or_else(|| {
-            let first = COMPRESSORS.first()?;
-            Some(first.lock().unwrap_or_else(PoisonError::into_inner))
-        })
+/// Appends the frame around `payload` to `out`, as [`encode`] builds it,
+/// without a buffer of its own.
+pub fn encode_into(out: &mut Vec<u8>, payload: &[u8], threshold: Option<usize>) {
+    let start = out.len();
+    out.extend([0; PREFIX]);
+    match threshold {
+        None => out.extend_from_slice(payload),
+        Some(t) if payload.len() < t => {
+            out.push(0);
+            out.extend_from_slice(payload);
+        }
+        Some(_) => {
+            let body = out.len();
+            varint::write(out, u32::try_from(payload.len()).unwrap_or(u32::MAX));
+            if !zlib::compress_into(out, payload) {
+                // Cannot happen with a buffer of the bound; a client takes a
+                // long packet that is not compressed.
+                out.truncate(body);
+                out.push(0);
+                out.extend_from_slice(payload);
+            }
+        }
+    }
+    close_prefix(out, start);
 }
 
-/// Appends the zlib stream of `payload` to `out`.
-fn deflate(mut payload: &[u8], out: &mut Vec<u8>) {
-    // There is at least one compressor, so this never returns early.
-    let Some(mut z) = compressor() else { return };
-    z.reset();
-    out.reserve(payload.len() / 2 + 64);
-    loop {
-        let before = z.total_in();
-        let status = z.compress_vec(payload, out, FlushCompress::Finish);
-        let used = usize::try_from(z.total_in() - before).unwrap_or(payload.len());
-        payload = payload.get(used..).unwrap_or_default();
-        // Compressing into a Vec cannot fail.
-        if !matches!(status, Ok(Status::Ok | Status::BufError)) {
-            break;
-        }
-        out.reserve(payload.len() / 2 + 1024);
+/// Writes the length of the frame that starts at `start` into the room kept
+/// for it, and moves the frame up against it.
+fn close_prefix(out: &mut Vec<u8>, start: usize) {
+    let body = start.saturating_add(PREFIX);
+    let len = out.len().saturating_sub(body);
+    let (prefix, used) = varint::encode(u32::try_from(len).unwrap_or(u32::MAX));
+    let used = used.min(PREFIX);
+    if let (Some(room), Some(bytes)) = (
+        out.get_mut(start..start.saturating_add(used)),
+        prefix.get(..used),
+    ) {
+        room.copy_from_slice(bytes);
+    }
+    if used < PREFIX {
+        out.copy_within(body.., start.saturating_add(used));
+        out.truncate(start.saturating_add(used).saturating_add(len));
     }
 }
 
@@ -135,47 +124,5 @@ fn decompress(frame: &[u8], threshold: usize) -> Result<Vec<u8>, NetError> {
             "decompressed length over the limit",
         ));
     }
-    let mut out = Vec::with_capacity(data_len);
-    // Read one byte past the claimed length to catch a lying data length.
-    let limit = u64::try_from(data_len.saturating_add(1)).unwrap_or(u64::MAX);
-    ZlibDecoder::new(body)
-        .take(limit)
-        .read_to_end(&mut out)
-        .map_err(|_| NetError::BadCompression("bad zlib data"))?;
-    if out.len() != data_len {
-        return Err(NetError::BadCompression("data length does not match"));
-    }
-    Ok(out)
-}
-
-#[cfg(test)]
-#[allow(clippy::unwrap_used, reason = "a test")]
-mod tests {
-    use std::io::Write as _;
-
-    use flate2::write::ZlibEncoder;
-
-    use super::*;
-
-    /// The reused compressor writes the bytes that a new one writes, also
-    /// for data that does not shrink and needs more than the first reserve.
-    #[test]
-    fn the_reused_compressor_matches_a_new_one() {
-        let mut x = 1_u32;
-        let noise: Vec<u8> = std::iter::repeat_with(|| {
-            x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            x.to_be_bytes()[0]
-        })
-        .take(200_000)
-        .collect();
-        let runs = vec![5_u8; 70_000];
-        let short: &[u8] = noise.get(..300).unwrap_or_default();
-        for payload in [noise.as_slice(), runs.as_slice(), short, &[]] {
-            let mut z = ZlibEncoder::new(Vec::new(), Compression::default());
-            z.write_all(payload).unwrap();
-            let mut out = Vec::new();
-            deflate(payload, &mut out);
-            assert_eq!(out, z.finish().unwrap());
-        }
-    }
+    zlib::decompress(body, data_len).map_err(NetError::BadCompression)
 }

@@ -1,15 +1,26 @@
 //! Writing chunks: new data goes to free sectors, then one header entry
 //! swaps to it, so a crash leaves either the old chunk or the new one.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Seek, SeekFrom, Write};
 
-use super::{ENTRIES, EXTERNAL, RegionFile, SECTOR_BYTES, index};
+use super::{ChunkData, ENTRIES, EXTERNAL, RegionFile, SECTOR_BYTES, index};
 use crate::compression::Compression;
 use crate::error::AnvilError;
 
 /// A chunk of this many sectors or more goes to a `.mcc` file.
 const MAX_INLINE_SECTORS: usize = 256;
+
+/// A chunk whose data is written and whose header entry is not.
+struct Staged {
+    index: usize,
+    location: u32,
+    /// The sectors of the data that the header points at now.
+    old: Option<(usize, usize)>,
+    /// The chunk's position, if its new data is in the region file.
+    inline_at: Option<(i32, i32)>,
+}
 
 impl RegionFile {
     /// Writes the chunk at `(x, z)`: `nbt` is the uncompressed named-root NBT.
@@ -26,49 +37,93 @@ impl RegionFile {
         compression: Compression,
         timestamp: u32,
     ) -> Result<(), AnvilError> {
-        let Some(i) = index(x, z) else {
-            return Err(AnvilError::Invalid(format!(
-                "chunk ({x}, {z}) is not in a region"
-            )));
-        };
-        let payload = compression.compress(nbt);
+        self.write_chunks(&[(x, z, nbt)], compression, timestamp)
+    }
+
+    /// Writes many chunks of this region, as [`Self::write_chunk`] does one, with two syncs
+    /// for all of them. A crash leaves each chunk old or new. A chunk that is listed twice
+    /// gets its last data.
+    ///
+    /// # Errors
+    ///
+    /// Fails if coordinates are outside the region or a write fails. No header entry has
+    /// changed unless every chunk's data is on disk.
+    pub fn write_chunks(
+        &mut self,
+        chunks: &[ChunkData<'_>],
+        compression: Compression,
+        timestamp: u32,
+    ) -> Result<(), AnvilError> {
+        let mut latest = BTreeMap::new();
+        for &(x, z, nbt) in chunks {
+            let Some(i) = index(x, z) else {
+                return Err(AnvilError::Invalid(format!(
+                    "chunk ({x}, {z}) is not in a region"
+                )));
+            };
+            latest.insert(i, (x, z, nbt));
+        }
+        let mut staged = Vec::with_capacity(latest.len());
+        for (i, (x, z, nbt)) in latest {
+            staged.push(self.stage(i, (x, z), &compression.compress(nbt), compression)?);
+        }
+        self.sync()?;
+        for chunk in &staged {
+            self.set_entry(chunk.index, chunk.location, timestamp)?;
+        }
+        self.sync()?;
+        // Old sectors are free only once no header entry on disk points at them.
+        for chunk in staged {
+            if let Some((offset, count)) = chunk.old {
+                self.sectors.free(offset, count);
+                if let Some((x, z)) = chunk.inline_at {
+                    // The chunk may have been external before.
+                    let _ = fs::remove_file(self.external_path(x, z));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Writes a chunk's data to free sectors, without pointing the header at it.
+    fn stage(
+        &mut self,
+        index: usize,
+        (x, z): (i32, i32),
+        payload: &[u8],
+        compression: Compression,
+    ) -> Result<Staged, AnvilError> {
         let sectors = (payload.len() + 5).div_ceil(SECTOR_BYTES);
         let external = sectors >= MAX_INLINE_SECTORS;
         let mut buffer = Vec::new();
         if external {
             buffer.extend_from_slice(&1u32.to_be_bytes());
             buffer.push(compression.id() | EXTERNAL);
+            // The `.mcc` file is replaced whole, through a temporary file.
+            let path = self.external_path(x, z);
+            let tmp = path.with_extension("mcc.tmp");
+            fs::write(&tmp, payload).map_err(|e| AnvilError::io(&tmp, e))?;
+            fs::rename(&tmp, &path).map_err(|e| AnvilError::io(&path, e))?;
         } else {
             let length = u32::try_from(payload.len() + 1).unwrap_or(u32::MAX);
             buffer.extend_from_slice(&length.to_be_bytes());
             buffer.push(compression.id());
-            buffer.extend_from_slice(&payload);
+            buffer.extend_from_slice(payload);
         }
         let count = buffer.len().div_ceil(SECTOR_BYTES);
         buffer.resize(count * SECTOR_BYTES, 0);
-        if external {
-            // The `.mcc` file is replaced whole, through a temporary file.
-            let path = self.external_path(x, z);
-            let tmp = path.with_extension("mcc.tmp");
-            fs::write(&tmp, &payload).map_err(|e| AnvilError::io(&tmp, e))?;
-            fs::rename(&tmp, &path).map_err(|e| AnvilError::io(&path, e))?;
-        }
-        let old = self.valid_entry(i);
+        let old = self.valid_entry(index);
         let offset = self.sectors.allocate(count);
         self.write_at(offset * SECTOR_BYTES, &buffer)?;
-        self.sync()?;
         let location = u32::try_from(offset << 8 | count).map_err(|_| {
             AnvilError::corrupt(self.chunk_name(x, z), "the region file is too large")
         })?;
-        self.set_entry(i, location, timestamp)?;
-        if let Some((o, c)) = old {
-            self.sectors.free(o, c);
-        }
-        if !external && old.is_some() {
-            // The chunk may have been external before.
-            let _ = fs::remove_file(self.external_path(x, z));
-        }
-        Ok(())
+        Ok(Staged {
+            index,
+            location,
+            old,
+            inline_at: (!external).then_some((x, z)),
+        })
     }
 
     /// Removes the chunk at `(x, z)`, if stored.
@@ -84,6 +139,7 @@ impl RegionFile {
         };
         let old = self.valid_entry(i);
         self.set_entry(i, 0, 0)?;
+        self.sync()?;
         if let Some((o, c)) = old {
             self.sectors.free(o, c);
         }
@@ -103,7 +159,6 @@ impl RegionFile {
     fn set_entry(&mut self, i: usize, location: u32, timestamp: u32) -> Result<(), AnvilError> {
         self.write_at(i * 4, &location.to_be_bytes())?;
         self.write_at(SECTOR_BYTES + i * 4, &timestamp.to_be_bytes())?;
-        self.sync()?;
         if let Some(slot) = self.locations.get_mut(i) {
             *slot = location;
         }

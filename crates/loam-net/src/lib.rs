@@ -13,6 +13,7 @@ mod error;
 pub mod frame;
 mod listener;
 mod varint;
+mod zlib;
 
 pub use cipher::{StreamKey, StreamKeys};
 pub use connection::{Connection, ConnectionConfig};

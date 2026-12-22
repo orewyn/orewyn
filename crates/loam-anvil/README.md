@@ -2,15 +2,17 @@
 
 Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) and the chunk NBT inside them. It is the storage half of `vanilla:anvil` (milestone 0.1.0, track C).
 
-Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`), `ChunkCodec` and `Registries` (chunk NBT to the `loam-world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` provider of `loam:world-storage/api`).
+Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `write_chunks`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`), `ChunkCodec` and `Registries` (chunk NBT to the `loam-world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` provider of `loam:world-storage/api`).
 
 What it handles:
 
 - The 8 KiB header (1,024 locations and 1,024 timestamps) and 4 KiB sectors.
 - gzip, zlib, no compression and LZ4 (the lz4-java block stream that vanilla writes). A custom compression (127) is refused with the chunk's name.
 - Chunks of 256 sectors or more in the external `c.<x>.<z>.mcc` file, as vanilla does.
-- Writes go to free sectors first, then one header entry swaps to them, then the old sectors are freed. A crash leaves the old chunk or the new one, never a half-written chunk ([ADR 0102](../../docs/adr/0102-the-anvil-crate-and-the-region-write-order.md)).
+- Writes go to free sectors first, then one header entry swaps to them, then the old sectors are freed. A crash leaves the old chunk or the new one, never a half-written chunk ([ADR 0102](../../docs/adr/0102-the-anvil-crate-and-the-region-write-order.md)). A batch shares two syncs ([ADR 0152](../../docs/adr/0152-region-saves-share-syncs-and-loads-keep-palettes.md)).
 - A header entry that points outside the file is an error for that chunk only.
+
+A lit chunk with sky light reads the layers above its highest `SkyLight` array as 15, because vanilla writes none for the open sky; other missing layers are dark.
 
 World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzip NBT, the spawn is `Data.spawn.pos`), `data/minecraft/world_gen_settings.dat` (the seed), `session.lock` and `dimensions/<namespace>/<path>/region/r.<x>.<z>.mca` for each dimension. Palette entries are a bare block name, `{"": name}` or `{id, properties}`; biomes are stored for each block ([ADR 0119](../../docs/adr/0119-biomes-are-stored-for-each-block.md)).
 

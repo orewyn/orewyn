@@ -52,6 +52,28 @@ fn every_compression_round_trips_through_the_file() {
 }
 
 #[test]
+fn a_batch_of_writes_stores_every_chunk_and_the_last_of_a_repeat() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = region_path(&dir);
+    let (first, second, other) = (nbt_bytes(9000, 1), nbt_bytes(20, 2), nbt_bytes(5000, 3));
+    let mut file = RegionFile::open_or_create(&path).unwrap();
+    file.write_chunk(0, 0, &first, Compression::Zlib, 1)
+        .unwrap();
+
+    file.write_chunks(
+        &[(0, 0, &first), (1, 0, &other), (0, 0, &second)],
+        Compression::Zlib,
+        2,
+    )
+    .unwrap();
+
+    let mut file = RegionFile::open(&path).unwrap();
+    assert_eq!(file.read_chunk(0, 0).unwrap(), Some(second));
+    assert_eq!(file.read_chunk(1, 0).unwrap(), Some(other));
+    assert_eq!(file.timestamp(0, 0), Some(2));
+}
+
+#[test]
 fn a_large_chunk_goes_to_an_mcc_file_and_back() {
     let dir = tempfile::tempdir().unwrap();
     let mut file = RegionFile::open_or_create(&region_path(&dir)).unwrap();

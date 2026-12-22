@@ -16,7 +16,7 @@ use loam_world::Chunk;
 use crate::chunk_wire::level_chunk;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
-use crate::io::Io;
+use crate::io::{Io, payload_into};
 
 /// Chunks per tick that a client is asked to take until it says otherwise, as in vanilla.
 const START_RATE: f32 = 9.0;
@@ -42,6 +42,23 @@ impl Default for ChunkOut {
             quota: 0.0,
         }
     }
+}
+
+/// The framed packet of a chunk, shared with every client that the chunk goes to.
+fn chunk_frame(ctx: &EdgeContext, chunk: &Arc<Chunk>) -> Result<Arc<[u8]>, EdgeError> {
+    ctx.frames
+        .frame(chunk, || {
+            let packet =
+                level_chunk(chunk, ctx.settings.blocks.as_deref()).map_err(|e| e.to_string())?;
+            let mut payload = Vec::new();
+            payload_into(&mut payload, &packet);
+            let threshold = ctx
+                .settings
+                .compression
+                .map(|t| usize::try_from(t).unwrap_or(usize::MAX));
+            Ok(loam_net::frame::encode(&payload, threshold))
+        })
+        .map_err(EdgeError::Setup)
 }
 
 fn pos(x: i32, z: i32) -> i64 {
@@ -96,10 +113,10 @@ impl ChunkOut {
             let before = self.outbox.len();
             self.outbox.retain(|c| (c.pos.x, c.pos.z) != (*x, *z));
             if self.outbox.len() == before {
-                io.send(&ForgetLevelChunk { pos: pos(*x, *z) }).await?;
+                io.queue(&ForgetLevelChunk { pos: pos(*x, *z) });
             }
         }
-        Ok(())
+        io.flush().await
     }
 
     /// Whether a tick has something to do: chunks wait and the client answered the last batch.
@@ -125,15 +142,14 @@ impl ChunkOut {
             reason = "the quota is below `MAX_BATCH`, so the cast cannot lose a chunk"
         )]
         let n = (self.quota.floor() as usize).min(self.outbox.len());
-        io.send(&ChunkBatchStart).await?;
+        io.queue(&ChunkBatchStart);
         for chunk in self.outbox.drain(..n) {
-            io.send(&level_chunk(&chunk, ctx.settings.blocks.as_deref())?)
-                .await?;
+            io.queue_frame(&chunk_frame(ctx, &chunk)?);
         }
-        io.send(&ChunkBatchFinished {
+        io.queue(&ChunkBatchFinished {
             batch_size: VarInt(i32::try_from(n).unwrap_or(0)),
-        })
-        .await?;
+        });
+        io.flush().await?;
         #[allow(
             clippy::cast_precision_loss,
             reason = "a batch is far below 2^24 chunks"

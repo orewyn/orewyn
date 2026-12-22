@@ -7,7 +7,7 @@ use loam_protocol::NbtCompound;
 
 use crate::compression::Compression;
 use crate::error::AnvilError;
-use crate::region::{REGION_CHUNKS, RegionFile};
+use crate::region::{ChunkData, REGION_CHUNKS, RegionFile};
 
 /// The region files of one dimension, opened when first used.
 #[derive(Debug)]
@@ -52,17 +52,40 @@ impl Regions {
         compression: Compression,
         timestamp: u32,
     ) -> Result<(), AnvilError> {
-        let (key, x, z) = split(cx, cz);
-        let create = self.create;
-        if create && !self.dir.exists() {
+        self.write_chunks(&[(cx, cz, nbt)], compression, timestamp)
+    }
+
+    /// Writes chunks, with two syncs for each region file that they are in (see
+    /// [`RegionFile::write_chunks`]).
+    ///
+    /// # Errors
+    ///
+    /// Fails if a region file cannot be created or written.
+    pub fn write_chunks(
+        &mut self,
+        chunks: &[ChunkData<'_>],
+        compression: Compression,
+        timestamp: u32,
+    ) -> Result<(), AnvilError> {
+        let mut regions: BTreeMap<(i32, i32), Vec<ChunkData<'_>>> = BTreeMap::new();
+        for &(cx, cz, nbt) in chunks {
+            let (key, x, z) = split(cx, cz);
+            regions.entry(key).or_default().push((x, z, nbt));
+        }
+        if self.create && !self.dir.exists() {
             std::fs::create_dir_all(&self.dir).map_err(|e| AnvilError::io(&self.dir, e))?;
         }
-        match self.file(key, true)? {
-            Some(file) => file.write_chunk(x, z, nbt, compression, timestamp),
-            None => Err(AnvilError::Invalid(format!(
-                "no region file for chunk ({cx}, {cz}) and the dimension is read-only"
-            ))),
+        for (key, chunks) in regions {
+            match self.file(key, true)? {
+                Some(file) => file.write_chunks(&chunks, compression, timestamp)?,
+                None => {
+                    return Err(AnvilError::Invalid(format!(
+                        "no region file {key:?} and the dimension is read-only"
+                    )));
+                }
+            }
         }
+        Ok(())
     }
 
     /// Every stored chunk of every region file in the folder, sorted by region then position.

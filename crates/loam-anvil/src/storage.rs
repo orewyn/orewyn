@@ -14,7 +14,11 @@ use crate::compression::Compression;
 use crate::convert::ChunkCodec;
 use crate::error::AnvilError;
 use crate::lock::SessionLock;
+use crate::region::ChunkData;
 use crate::world::{Regions, WorldFolder};
+
+/// The chunks that are encoded before they are written, so a large save does not hold them all.
+const SAVE_BATCH: usize = 64;
 
 struct Open {
     folder: WorldFolder,
@@ -153,12 +157,23 @@ impl WorldStorage for AnvilStorage {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
-        for chunk in chunks {
-            let nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
-            let mut bytes = Vec::new();
-            nbt.encode_named("", &mut bytes);
+        // Sorted by region, so that a batch shares its region file and its syncs.
+        let mut chunks: Vec<&Chunk> = chunks.iter().collect();
+        chunks.sort_by_key(|c| (c.pos.x >> 5, c.pos.z >> 5));
+        for batch in chunks.chunks(SAVE_BATCH) {
+            let mut encoded = Vec::with_capacity(batch.len());
+            for chunk in batch {
+                let nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
+                let mut bytes = Vec::new();
+                nbt.encode_named("", &mut bytes);
+                encoded.push((chunk.pos.x, chunk.pos.z, bytes));
+            }
+            let batch: Vec<ChunkData<'_>> = encoded
+                .iter()
+                .map(|(x, z, bytes)| (*x, *z, bytes.as_slice()))
+                .collect();
             open.regions
-                .write_chunk(chunk.pos.x, chunk.pos.z, &bytes, Compression::Zlib, now)
+                .write_chunks(&batch, Compression::Zlib, now)
                 .map_err(|e| e.to_string())?;
         }
         Ok(())

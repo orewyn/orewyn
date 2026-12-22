@@ -102,3 +102,59 @@ impl BitStorage {
         }
     }
 }
+
+/// Unpacks `out.len()` values of `bits` bits each from words packed as [`BitStorage`] packs
+/// them. It reads a word at a time, so it is much faster than [`BitStorage::get`] for every index.
+/// Values past the words stay as they are.
+pub fn unpack(bits: u8, words: &[u64], out: &mut [u32]) {
+    let bits = bits.clamp(1, 32);
+    let mask = (1u64 << bits) - 1;
+    for (values, &word) in out.chunks_mut(64 / usize::from(bits)).zip(words) {
+        let mut word = word;
+        for value in values {
+            // The mask is at most 32 bits, so the value fits.
+            *value = u32::try_from(word & mask).unwrap_or(0);
+            word >>= bits;
+        }
+    }
+}
+
+/// Packs `values` as [`BitStorage`] does, `bits` bits each; values are cut to `bits` bits.
+#[must_use]
+pub fn pack(bits: u8, values: &[u32]) -> Vec<u64> {
+    let bits = bits.clamp(1, 32);
+    let mask = (1u64 << bits) - 1;
+    values
+        .chunks(64 / usize::from(bits))
+        .map(|chunk| {
+            chunk
+                .iter()
+                .rev()
+                .fold(0, |word, &v| (word << bits) | (u64::from(v) & mask))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        /// The bulk forms agree with reading and writing one value at a time.
+        #[test]
+        fn bulk_forms_match_single_values(bits in 1u8..=32, values in proptest::collection::vec(any::<u32>(), 0..300)) {
+            let mut storage = BitStorage::new(bits, values.len());
+            for (i, v) in values.iter().enumerate() {
+                storage.set(i, *v);
+            }
+            let words = pack(bits, &values);
+            prop_assert_eq!(&words, &storage.words().to_vec());
+            let mut out = vec![0; values.len()];
+            unpack(bits, &words, &mut out);
+            for (i, v) in out.iter().enumerate() {
+                prop_assert_eq!(*v, storage.get(i));
+            }
+        }
+    }
+}

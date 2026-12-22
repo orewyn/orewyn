@@ -88,3 +88,49 @@ async fn closed_peer_is_reported() {
         Err(NetError::Closed | NetError::Io(_))
     ));
 }
+
+fn keys() -> (StreamKeys, StreamKeys) {
+    let one = StreamKey {
+        key: [7; 16],
+        iv: [1; 16],
+    };
+    let two = StreamKey {
+        key: [9; 16],
+        iv: [2; 16],
+    };
+    (
+        StreamKeys {
+            outbound: one.clone(),
+            inbound: two.clone(),
+        },
+        StreamKeys {
+            outbound: two,
+            inbound: one,
+        },
+    )
+}
+
+#[tokio::test]
+async fn queued_frames_leave_in_order_with_one_flush() {
+    let (mut a, mut b) = pair().await;
+    let (ka, kb) = keys();
+    a.enable_compression(64);
+    b.enable_compression(64);
+    a.enable_encryption(&ka);
+    b.enable_encryption(&kb);
+    // A frame built once, as for a packet that many clients get.
+    let shared = loam_net::frame::encode(&[0x55; 500], Some(64));
+    for p in payloads() {
+        a.queue_frame(&p);
+        a.queue_encoded(&shared);
+    }
+    a.flush().await.unwrap();
+    for p in payloads() {
+        assert_eq!(b.read_frame().await.unwrap(), p);
+        assert_eq!(b.read_frame().await.unwrap(), vec![0x55; 500]);
+    }
+    // Nothing is left over: the next frame is the next one written.
+    a.flush().await.unwrap();
+    a.write_frame(&[1, 2, 3]).await.unwrap();
+    assert_eq!(b.read_frame().await.unwrap(), vec![1, 2, 3]);
+}

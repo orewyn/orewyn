@@ -3,7 +3,7 @@
 
 use loam_anvil::{AnvilStorage, ChunkCodec, Registries, WorldFolder};
 use loam_world::provider::WorldStorage;
-use loam_world::{BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, Status};
+use loam_world::{BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, SectionLight, Status};
 
 const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},
@@ -131,4 +131,27 @@ fn overworld() -> loam_world::DimensionType {
         has_ceiling: false,
         ambient_light: 0.0,
     }
+}
+
+/// The vanilla server writes no sky light for the chunk sections above the terrain: they are
+/// open sky.
+#[test]
+fn sky_light_left_out_above_the_terrain_is_full() {
+    let codec = codec(VERSION);
+    let mut chunk = stone_chunk(&codec, 0, 0);
+    let layers = chunk.light.sky.len();
+    chunk.light.block = vec![SectionLight::Uniform(0); layers];
+    // Dark underground, one lit layer, then nothing written.
+    chunk.light.sky = vec![SectionLight::Uniform(0); layers];
+    chunk.light.sky[8] = SectionLight::Uniform(15);
+
+    let read = codec.decode(&codec.encode(&chunk).unwrap()).unwrap();
+
+    assert_eq!(read.light.sky[..8], chunk.light.sky[..8]);
+    assert!(
+        read.light.sky[8..]
+            .iter()
+            .all(|s| *s == SectionLight::Uniform(15))
+    );
+    assert_eq!(read.light.block, chunk.light.block);
 }

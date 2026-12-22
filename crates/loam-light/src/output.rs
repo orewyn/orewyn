@@ -1,35 +1,41 @@
-//! From the grid of levels back to the light of the chunk.
+//! From the bit planes of levels back to the light of the chunk.
 
-use loam_world::{ChunkLight, LIGHT_BYTES, SectionLight};
+use loam_world::{LIGHT_BYTES, SectionLight};
 
-use crate::grid::Grid;
+use crate::bits::{ONES, spread_bits};
+use crate::grid::{Grid, WIDTH};
+use crate::spread::Planes;
 
-/// The light of the middle chunk: one entry per chunk section plus one below and one above.
-pub fn chunk_light(grid: &Grid, sky: &[u8], block: &[u8]) -> ChunkLight {
-    let layer = |levels: &[u8]| {
-        (0..grid.sections + 2)
-            .map(|s| section(levels, s))
-            .collect::<Vec<_>>()
-    };
-    ChunkLight {
-        sky: layer(sky),
-        block: layer(block),
-    }
+/// The light of the middle chunk in one layer: one entry per chunk section plus one below and
+/// one above. Sections above the grid are all `above`.
+pub fn layer(grid: &Grid<'_>, planes: &Planes, above: u8) -> Vec<SectionLight> {
+    (0..grid.sections + 2)
+        .map(|s| {
+            if s < grid.layers {
+                section(planes, s)
+            } else {
+                SectionLight::Uniform(above)
+            }
+        })
+        .collect()
 }
 
-fn section(levels: &[u8], s: usize) -> SectionLight {
+fn section(planes: &Planes, s: usize) -> SectionLight {
+    let mut words = [0u64; LIGHT_BYTES / 8];
+    for (r, word) in words.iter_mut().enumerate() {
+        // The middle chunk starts at bit 17 and row 17 of a layer.
+        let row = (s * 16 + 1 + r / 16) * WIDTH + 17 + r % 16;
+        for (b, plane) in planes.iter().enumerate() {
+            *word |= spread_bits(plane[row] >> 17 & 0xFFFF) << b;
+        }
+    }
+    let first = words[0] & 15;
+    if words.iter().all(|w| *w == first * ONES) {
+        return SectionLight::Uniform(u8::try_from(first).unwrap_or(0));
+    }
     let mut data = Box::new([0u8; LIGHT_BYTES]);
-    let first = levels[Grid::index(17, s * 16 + 1, 17)];
-    let mut uniform = true;
-    for i in 0..4096 {
-        let (x, y, z) = (i & 15, i >> 8, (i >> 4) & 15);
-        let level = levels[Grid::index(17 + x, s * 16 + 1 + y, 17 + z)];
-        uniform &= level == first;
-        data[i >> 1] |= level << ((i & 1) * 4);
+    for (bytes, word) in data.chunks_exact_mut(8).zip(words) {
+        bytes.copy_from_slice(&word.to_le_bytes());
     }
-    if uniform {
-        SectionLight::Uniform(first)
-    } else {
-        SectionLight::Data(data)
-    }
+    SectionLight::Data(data)
 }

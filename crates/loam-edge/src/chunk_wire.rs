@@ -52,16 +52,23 @@ pub(crate) fn write_container(out: &mut Vec<u8>, c: &PalettedContainer) {
     }
 }
 
+/// The block and fluid counts of a chunk section.
 fn counts(section: &ChunkSection, reg: Option<&BlockRegistry>) -> (i16, i16) {
-    let air = |id: u32| reg.map_or(id == 0, |r| r.is_air(id));
-    let fluid = |id: u32| reg.is_some_and(|r| r.holds_fluid(id));
-    let (mut solid, mut fluids) = (0i16, 0i16);
-    for i in 0..4096 {
-        let id = section.blocks.get(i);
-        solid += i16::from(!air(id));
-        fluids += i16::from(fluid(id));
-    }
-    (solid, fluids)
+    let (mut solid, mut fluids) = (0u16, 0u16);
+    section.blocks.for_each_value(|id, n| {
+        solid += if reg.map_or(id != 0, |r| !r.is_air(id)) {
+            n
+        } else {
+            0
+        };
+        fluids += if reg.is_some_and(|r| r.is_fluid(id)) {
+            n
+        } else {
+            0
+        };
+    });
+    let signed = |n: u16| i16::try_from(n).unwrap_or(i16::MAX);
+    (signed(solid), signed(fluids))
 }
 
 fn light_part(

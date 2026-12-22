@@ -41,7 +41,7 @@ CPU rules:
 - Use event-driven redstone: a signal graph, not recursive block updates.
 - Batch light updates.
 - Track entities with a spatial grid.
-- Compress with libdeflate. Reuse cached chunk packets.
+- Compress with libdeflate ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)). Reuse cached chunk packets.
 - Encode each update once for each online variant.
 - Set a time budget for each plugin. Work that can wait stops when the tick budget ends.
 - Keep the core free of global locks on world data. Keep atomics off hot paths. Use the system allocator: mimalloc saved no CPU and took about 60 % more memory ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)).
@@ -156,6 +156,24 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
 - The growth-curve gate (`bench/curves.toml`) does not hold these yet. They are measured by hand with the bench above and recorded here. See the milestone report.
 
+## Framing, compression and encryption (0.1.0)
+
+`cargo bench -p loam-net`, the same 4-core Xeon, level 6. Before is flate2 with a new encoder for each frame; after is libdeflate with one compressor for each thread ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
+
+| What | Before | After |
+|---|---|---|
+| Frame and compress 1 KiB | 28.4 µs | 11.5 µs |
+| Frame and compress 16 KiB | 402 µs (39 MiB/s) | 88.5 µs (177 MiB/s) |
+| Frame and compress 256 KiB | 5.85 ms | 1.23 ms |
+| Decompress 1 KiB / 16 KiB / 256 KiB | 5.5 µs / 18.5 µs / 268 µs | 1.9 µs / 10.6 µs / 96.8 µs |
+| 64 frames of 300 bytes into one buffer | not possible | 455 µs (7.1 µs a frame) |
+| AES/CFB8, either direction | 64 MiB/s | the same: the floor of the cipher with AES-NI |
+
+Open, measured but not fixed here:
+
+- The edge builds and compresses a chunk packet for each player who gets the chunk (`states/chunks.rs`, `chunk_wire::level_chunk`), and writes each packet on its own. Over loopback, a batch of 64 chunk-like packets of 12 kB costs 4.2 ms that way, 3.3 ms queued with one flush, and 0.29 ms when each frame is built once and queued with `Connection::queue_encoded`. The rule "reuse cached chunk packets" above is not implemented yet.
+- `Io::send` allocates a vector for each packet, and `frame::decode` copies each inbound frame into a vector.
+
 ## Worlds (0.1.0)
 
 Two scenarios run a world whose generator is `example:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player): `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time). `world:save` is not here: a world has no way to change a chunk until block changes come (0.1.x), so nothing is dirty to save; the save path has unit tests with a mock store ([ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md)).
@@ -209,7 +227,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | The same on 4 workers | about 10 ms a chunk of wall time |
 | Memory allocated for one chunk | 17 MB in 3,000 calls (20 MB in 81,500 before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
-| Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
+| Light for one chunk of generated terrain (3 by 3 chunks read) | about 0.15 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
 **Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 29 ms and 17 MB on the same chunks). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 13 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
@@ -221,3 +239,22 @@ java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 ```
 
 Not measured: save time for each chunk, the peak memory of either side, and features.
+
+### Lighting, chunk packets and region files
+
+Measured in December 2026 on one core of a 4-core container, on 36 chunks of seed 1 terrain with no features, release build. Java is the 26.4.1 classes on JDK 25, JIT warm, on the same bytes.
+
+| Work for one chunk | Loam | Java | Loam before |
+|---|---|---|---|
+| Initial light | 0.15 ms | 0.33 ms (vanilla light engine, 9 chunks lit together) | 3.7 ms |
+| Build and serialise the chunk packet (57 kB) | 0.07 ms | not measured | 0.29 ms |
+| Frame and compress it, once | 0.21 ms (libdeflate) | 0.41 ms (`Deflater`), for each player | 0.33 ms, for each player |
+| Compressed bytes on the wire | 2,111 | not measured | 2,121 |
+| The same chunk for each further player | copy and encrypt | the compression again | everything again |
+| NBT bytes to tree | 0.05 ms | 0.07 ms | 0.05 ms |
+| Tree to chunk model | 0.06 ms | not measured | 0.56 ms |
+| Inflate from the region file | 0.05 ms | 0.10 ms | 0.04 ms |
+| Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
+| Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
+
+Open: a second factor for light needs the masks of a chunk section to be shared between the 9 lightings that read it. Loam also sends sky light for the open sky above the terrain, which vanilla leaves out: 16 of the 26 layers of these chunks, 32 kB of each packet before compression.

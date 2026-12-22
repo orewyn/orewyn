@@ -10,6 +10,7 @@ use loam_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
 use crate::error::EdgeError;
+use crate::frame_cache::FrameCache;
 use crate::registries::{RegistrySync, SyncPackets};
 
 /// The edge's settings, mapped from the config by the instance.
@@ -75,6 +76,8 @@ pub struct EdgeContext {
     pub session_id: Uuid,
     /// The registry and tag packets of the configuration state.
     pub(crate) sync: SyncPackets,
+    /// The framed chunk packets that clients share.
+    pub(crate) frames: FrameCache,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -103,6 +106,7 @@ impl EdgeContext {
             link,
             session_id,
             sync: SyncPackets::build(registries)?,
+            frames: FrameCache::default(),
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             shutdown,
