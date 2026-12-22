@@ -9,6 +9,7 @@ use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
 use loam_world::{Chunk, ChunkPos, Dimension, Formats, Status};
 
 use super::plan::Pipeline;
+use super::template::Template;
 use super::tickets::{Shape, Wants};
 use crate::tick::pool::Pool;
 
@@ -60,6 +61,7 @@ pub struct Report {
 }
 
 #[derive(Default)]
+#[allow(clippy::struct_excessive_bools, reason = "four independent facts")]
 pub(super) struct Entry {
     /// `None` before it is loaded, and when storage could not read it.
     pub chunk: Option<Arc<Chunk>>,
@@ -77,6 +79,8 @@ pub(super) struct Entry {
     pub version: u64,
     pub saved: u64,
     pub reported: bool,
+    /// A block in it changed: a copy keeps it until it is reset.
+    pub written: bool,
 }
 
 impl Entry {
@@ -115,6 +119,8 @@ pub struct WorldChunks {
     pub(super) tick: u64,
     /// Chunks whose light a block change may have changed.
     pub(super) relight: BTreeSet<ChunkPos>,
+    /// The template that this world is a copy of.
+    pub(super) template: Option<Arc<Template>>,
 }
 
 impl WorldChunks {
@@ -140,6 +146,7 @@ impl WorldChunks {
             ready: BTreeSet::new(),
             tick: 0,
             relight: BTreeSet::new(),
+            template: None,
         }
     }
 

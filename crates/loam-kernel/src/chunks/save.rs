@@ -82,7 +82,7 @@ impl WorldChunks {
         }
         // ponytail: with no storage a chunk is never dropped, so nothing that changed is lost.
         // Upgrade path: drop chunks that the generator can make again.
-        if self.providers.storage.is_none() {
+        if self.providers.storage.is_none() && self.template.is_none() {
             self.leaving.clear();
             return;
         }
@@ -95,7 +95,7 @@ impl WorldChunks {
             let clean = self
                 .entries
                 .get(&pos)
-                .is_some_and(|e| e.failed || e.version == e.saved);
+                .is_some_and(|e| self.template.is_some() || e.failed || e.version == e.saved);
             if !clean {
                 // The save failed: it is tried again in the next tick.
                 self.leaving.insert((self.tick, pos));
@@ -116,10 +116,11 @@ impl WorldChunks {
                 self.leaving.insert((due, pos));
                 break;
             }
-            let left = self
-                .entries
-                .get(&pos)
-                .is_some_and(|e| e.wants.status().is_none() && e.leaves_at <= due);
+            let left = self.entries.get(&pos).is_some_and(|e| {
+                // A copy has no storage: a changed block exists only here.
+                let kept = self.template.is_some() && e.written;
+                !kept && e.wants.status().is_none() && e.leaves_at <= due
+            });
             if left {
                 gone.push(pos);
             }

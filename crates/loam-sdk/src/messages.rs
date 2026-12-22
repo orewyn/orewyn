@@ -89,16 +89,6 @@ mod send {
             Ok(read::player_count(world.to_wit())?)
         }
 
-        /// Creates a temporary void world; it starts at the next tick. `spawn` is
-        /// `"x y z"`, or empty for the spawn of the default world. Needs `host:worlds/manage`.
-        ///
-        /// # Errors
-        ///
-        /// When the name is taken or the spawn does not parse.
-        pub fn create_world(&mut self, name: &str, spawn: &str) -> Result<WorldHandle, Error> {
-            Ok(WorldHandle::from_wit(manage::create(name, spawn)?))
-        }
-
         /// Unloads a temporary world; its players go to the default world.
         ///
         /// # Errors

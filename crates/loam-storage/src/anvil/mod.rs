@@ -14,6 +14,7 @@ mod lock;
 mod lz4;
 mod players;
 pub mod poi;
+mod read_only;
 mod region;
 mod saved;
 mod sidecar;

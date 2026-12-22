@@ -48,7 +48,17 @@ impl RegionFile {
             .write(true)
             .open(path)
             .map_err(|e| AnvilError::io(path, e))?;
-        Self::from_file(path, file)
+        Self::from_file(path, file, true)
+    }
+
+    /// Opens a region file without write access. A file with a partial header is read as it is.
+    ///
+    /// # Errors
+    ///
+    /// As [`RegionFile::open`].
+    pub fn open_read_only(path: &Path) -> Result<Self, AnvilError> {
+        let file = File::open(path).map_err(|e| AnvilError::io(path, e))?;
+        Self::from_file(path, file, false)
     }
 
     /// Opens a region file, and creates it with an empty header if it is missing.
@@ -64,10 +74,10 @@ impl RegionFile {
             .truncate(false)
             .open(path)
             .map_err(|e| AnvilError::io(path, e))?;
-        Self::from_file(path, file)
+        Self::from_file(path, file, true)
     }
 
-    fn from_file(path: &Path, mut file: File) -> Result<Self, AnvilError> {
+    fn from_file(path: &Path, mut file: File, writable: bool) -> Result<Self, AnvilError> {
         let region = parse_name(path)?;
         let len = file.metadata().map_err(|e| AnvilError::io(path, e))?.len();
         let mut header = vec![0u8; 2 * SECTOR_BYTES];
@@ -88,7 +98,7 @@ impl RegionFile {
             sectors: SectorMap::new(),
             len,
         };
-        if have < header.len() {
+        if writable && have < header.len() {
             this.ensure_header()?;
         }
         for index in 0..ENTRIES {

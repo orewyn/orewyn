@@ -298,6 +298,19 @@ What the measurements say:
 - One call of a WebAssembly plugin that has nothing to do costs 1.2 µs when it is the only plugin and the tick loop is hot, about 7 µs with 64 plugins (each has its own memory), and about 10 µs in an instance that sleeps 50 ms between ticks (`core:plugin-calls`). The time is in the call itself: entering the copy and passing the input and output. The kernel's own share is under 0.2 µs.
 - The whole instance with walking players (`loam-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
 
+### Temporary worlds from templates (0.1.3)
+
+`world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p loam-bench -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):
+
+| Unit cost, for each copy | Value |
+|---|---|
+| Memory, with its one player (`peak-rss-kib`) | about 180 KiB |
+| Tick time (`tick-median-ms`) | about 0.013 ms |
+| CPU for each tick (`cpu-ms-per-tick`) | about 0.06 ms |
+| Bytes to the player | about 37,000 (81 chunks) |
+
+The memory for each copy is far below the size of the template: a copy holds the chunks that it changed and a reference for each chunk in view. Tick time and CPU grow no faster than the copies (exponent 0.72 to 0.73), so creating a copy costs the same whichever number it is. Creation time has no metric of its own.
+
 ### `vanilla:overworld` (0.1.0)
 
 Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test chunk_cost -- --ignored --nocapture`:

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use super::AnvilStorage;
 use crate::anvil::error::AnvilError;
 use crate::anvil::level::LevelInfo;
-use crate::anvil::lock::SessionLock;
+use crate::anvil::lock::{SessionLock, shared_lock};
 use crate::anvil::upgrade::{Backup, RegionJob, upgrade_world};
 use crate::anvil::world::WorldFolder;
 
@@ -25,7 +25,7 @@ impl AnvilStorage {
         };
         let folder = WorldFolder::new(settings);
         std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
-        let session = self.session(&folder)?;
+        let session = shared_lock(&mut super::lock(&self.locks), &folder)?;
         self.current_level(&folder)?;
         let jobs = RegionJob::all(folder.root(), upgrade, self.codec.data_version)?;
         Ok((jobs, session))
@@ -44,8 +44,30 @@ impl AnvilStorage {
         }
     }
 
+    /// The level info of a world. A world opened to be written is upgraded first if it is
+    /// older; a read-only one is never changed, so an older version is refused.
+    pub(super) fn level(
+        &self,
+        folder: &WorldFolder,
+        read_only: bool,
+    ) -> Result<LevelInfo, AnvilError> {
+        if !read_only {
+            return self.current_level(folder);
+        }
+        let info = folder.read_level_info()?;
+        let current = self.codec.data_version;
+        match info.data_version.filter(|v| *v != current) {
+            None => Ok(info),
+            Some(found) => Err(AnvilError::Invalid(format!(
+                "{} has DataVersion {found}, but a read-only world must have {current}: \
+                 load it once as a world to upgrade it",
+                folder.level_dat().display(),
+            ))),
+        }
+    }
+
     /// The level info of the world, upgraded first if the world is older.
-    pub(super) fn current_level(&self, folder: &WorldFolder) -> Result<LevelInfo, AnvilError> {
+    fn current_level(&self, folder: &WorldFolder) -> Result<LevelInfo, AnvilError> {
         let info = folder.read_level_info()?;
         let current = self.codec.data_version;
         let Some(found) = info.data_version.filter(|v| *v != current) else {

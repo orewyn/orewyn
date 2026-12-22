@@ -7,6 +7,7 @@ use std::time::Duration;
 use crate::file::ConfigFile;
 use crate::limits::{self, PluginLimits};
 use crate::plugins::{self, PluginSettings};
+use crate::templates::{self, TemplateSettings};
 use crate::worlds::{self, WorldSettings};
 
 /// Why the config could not be read.
@@ -93,6 +94,7 @@ pub struct Config {
     pub commands: crate::commands::CommandsFile,
     pub forwarding: crate::forwarding::Forwarding,
     pub worlds: WorldSettings,
+    pub templates: TemplateSettings,
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
     pub reload: crate::reload::ReloadSettings,
@@ -220,6 +222,7 @@ impl Config {
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
             worlds: worlds::settings(f.worlds)?,
+            templates: templates::settings(f.templates)?,
             plugins: plugins::settings(f.plugins)?,
             events: crate::events::settings(f.events)?,
             database: crate::database::settings(f.database, |name| std::env::var(name).ok())?,

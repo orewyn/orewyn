@@ -121,6 +121,8 @@ pub struct InstanceSpec {
     /// More TOML for the instance config, as whole tables such as `[tick]`
     /// and `[regions]`. It comes after the worlds.
     pub extra: Option<String>,
+    /// The chunks of a flat template `test:arena` that the runner writes and declares.
+    pub template_chunks: Option<u64>,
     /// The plugins.
     #[serde(default)]
     pub plugins: Vec<PluginSpec>,

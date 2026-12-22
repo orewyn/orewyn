@@ -16,6 +16,7 @@ mod player_store;
 pub mod replay;
 mod seed;
 mod settings;
+mod templates;
 mod upgrade;
 mod vanilla;
 mod world_providers;
