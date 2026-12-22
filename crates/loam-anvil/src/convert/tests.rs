@@ -1,5 +1,5 @@
 use loam_world::{
-    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, HeightmapKind, SectionLight,
+    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, HeightmapKind, SectionLight, Status,
 };
 
 use super::*;
@@ -15,7 +15,7 @@ const REPORT: &str = r#"{
 
 const VERSION: i32 = 5141;
 
-fn codec() -> ChunkCodec {
+pub(super) fn codec() -> ChunkCodec {
     ChunkCodec {
         registries: Registries {
             blocks: BlockRegistry::from_report(REPORT).unwrap(),
@@ -59,7 +59,8 @@ fn chunk(codec: &ChunkCodec) -> Chunk {
     }
     c.heightmaps.set_map(HeightmapKind::WorldSurface, map);
     for (i, s) in c.light.sky.iter_mut().enumerate() {
-        *s = SectionLight::Uniform(if i > 5 { 15 } else { 0 });
+        // Dark only below the terrain: no empty section is dark under a lit one.
+        *s = SectionLight::Uniform(if i > 1 { 15 } else { 0 });
     }
     c.light.block = vec![SectionLight::Uniform(0); c.light.sky.len()];
     let mut data = Box::new([0u8; 2048]);
@@ -199,21 +200,6 @@ fn without_sky_light_no_sky_array_is_saved_and_the_chunk_loads_lit() {
     assert!(back.light.is_lit());
     assert_eq!(back.light.sky, vec![SectionLight::Uniform(0); count]);
     assert_eq!(back.light.block, c.light.block);
-}
-
-#[test]
-fn vanilla_statuses_without_a_step_map_to_the_nearest() {
-    assert_eq!(
-        status_from_name("minecraft:structure_starts"),
-        Some(Status::Empty)
-    );
-    assert_eq!(
-        status_from_name("minecraft:initialize_light"),
-        Some(Status::Features)
-    );
-    assert_eq!(status_from_name("minecraft:spawn"), Some(Status::Light));
-    assert_eq!(status_from_name("minecraft:full"), Some(Status::Full));
-    assert_eq!(status_from_name("minecraft:nope"), None);
 }
 
 #[test]

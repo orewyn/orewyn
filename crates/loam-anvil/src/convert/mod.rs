@@ -8,9 +8,10 @@ mod extras;
 mod light;
 mod registries;
 mod sections;
+mod status;
 
 use loam_protocol::{Nbt, NbtCompound};
-use loam_world::{Chunk, ChunkLight, ChunkPos, Dimension, Status};
+use loam_world::{Chunk, ChunkLight, ChunkPos, Dimension};
 
 pub use registries::Registries;
 
@@ -29,18 +30,6 @@ pub struct ChunkCodec {
     pub dimension: Dimension,
     /// The only `DataVersion` that is read and written.
     pub data_version: i32,
-}
-
-/// The vanilla status names that the model has no step for, and where they map.
-fn status_from_name(name: &str) -> Option<Status> {
-    let short = name.strip_prefix("minecraft:").unwrap_or(name);
-    match short {
-        // Chunks that only have structure data have no terrain yet.
-        "structure_starts" | "structure_references" => Some(Status::Empty),
-        "initialize_light" => Some(Status::Features),
-        "spawn" => Some(Status::Light),
-        other => Status::from_name(other),
-    }
 }
 
 fn int(nbt: &NbtCompound, key: &str, what: &str) -> Result<i32, AnvilError> {
@@ -80,7 +69,7 @@ impl ChunkCodec {
         let status = nbt
             .get("status")
             .and_then(Nbt::as_str)
-            .and_then(status_from_name)
+            .and_then(status::from_vanilla_name)
             .ok_or_else(|| bad(&what, "the status is missing or unknown"))?;
         let lit = matches!(nbt.get("isLightOn"), Some(Nbt::Byte(1)));
         let entries = match nbt.get("sections") {
@@ -122,7 +111,7 @@ impl ChunkCodec {
             .with("zPos", Nbt::Int(z))
             .with(
                 "status",
-                Nbt::String(format!("minecraft:{}", chunk.status.name())),
+                Nbt::String(format!("minecraft:{}", status::vanilla_name(chunk.status))),
             )
             .with("isLightOn", Nbt::Byte(i8::from(light_is_on(&chunk.light))));
         extras::write_opaque(&chunk.opaque, &mut out, &what)?;
@@ -167,5 +156,7 @@ fn defaults(out: &mut NbtCompound) {
     }
 }
 
+#[cfg(test)]
+mod light_tests;
 #[cfg(test)]
 mod tests;
