@@ -42,8 +42,8 @@ pub use command::{COMMAND_FIELDS, PlayerCommand};
 pub use convert::{RawReaction, Reaction};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use interaction::{
-    BlockFace, DigStage, Hand, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing,
-    PlayerUseItem, PlayerUseOnBlock,
+    BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
+    PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
 };
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{

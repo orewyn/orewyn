@@ -64,6 +64,16 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# A click in a real inventory: cancelling it leaves every item where it was.
+[event."loam:player/container-click"]
+world = true
+
+[event."loam:player/container-click".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 [event."loam:player/use-item"]
 world = true
 

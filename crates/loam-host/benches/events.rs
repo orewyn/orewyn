@@ -61,6 +61,7 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
     let mut approved = approve(&["example:status", "example:status/frames"], &[]);
     approved.extend(approve(&["example:status/sample"], &["host:players/read"]));
     PluginSettings {
+        namespaces: BTreeMap::new(),
         approve_all: false,
         dir: dir.to_path_buf(),
         cache_dir: std::path::PathBuf::new(),
@@ -99,6 +100,7 @@ fn main() {
         events,
         Duration::from_millis(50),
         PipelineSettings {
+            database: std::sync::Arc::default(),
             max_players: 20,
             events: &loam_config::EventSettings::default(),
             regions: loam_config::RegionSettings {
@@ -109,6 +111,7 @@ fn main() {
             config_path: None,
             recording: None,
             chunk_worlds: BTreeMap::new(),
+            templates: loam_kernel::TemplateWorlds::default(),
             generators: Vec::new(),
             commands: loam_kernel::CommandEnv::default(),
             players: loam_kernel::PlayerSettings::default(),

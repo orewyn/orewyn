@@ -2,6 +2,7 @@
 //! event adds one arm here.
 
 use loam_kernel::events::wire::{ClientEvent, CommandCall, CommandValue};
+use loam_model::item::ClickMode;
 use loam_model::{ClientAction, DigStage, Face, Hand};
 
 use super::events::handle_to_wit;
@@ -31,6 +32,18 @@ fn block([x, y, z]: [i32; 3]) -> pe::BlockPosition {
 
 fn rotation([yaw, pitch]: [f32; 2]) -> pe::Rotation {
     pe::Rotation { yaw, pitch }
+}
+
+fn click_mode(mode: ClickMode) -> pe::ClickMode {
+    match mode {
+        ClickMode::Pickup => pe::ClickMode::Pickup,
+        ClickMode::QuickMove => pe::ClickMode::QuickMove,
+        ClickMode::Swap => pe::ClickMode::Swap,
+        ClickMode::Clone => pe::ClickMode::Clone,
+        ClickMode::Throw => pe::ClickMode::Throw,
+        ClickMode::QuickCraft => pe::ClickMode::QuickCraft,
+        ClickMode::PickupAll => pe::ClickMode::PickupAll,
+    }
 }
 
 fn action(action: &ClientAction) -> pe::ClientAction {
@@ -78,6 +91,13 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             button: m.button,
             shift: m.shift,
         }),
+        ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
+            window: c.window,
+            block: c.block.map(block),
+            slot: c.slot,
+            button: c.button,
+            mode: click_mode(c.mode),
+        }),
         ClientAction::MenuClosed(m) => pe::ClientAction::MenuClosed(pe::MenuClosed {
             plugin: m.plugin.clone(),
             menu: m.number,
@@ -87,7 +107,10 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         // Not events: the kernel never raises them.
         ClientAction::Confirmed(_)
         | ClientAction::Suggest { .. }
-        | ClientAction::CreativeSlot { .. } => pe::ClientAction::Pong(0),
+        | ClientAction::CreativeSlot { .. }
+        | ClientAction::ContainerClosed(_)
+        | ClientAction::SwapHands
+        | ClientAction::Drop => pe::ClientAction::Pong(0),
     }
 }
 

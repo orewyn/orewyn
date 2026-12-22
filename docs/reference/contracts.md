@@ -49,6 +49,12 @@ Version 0.1.0; implemented by the host.
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
+## `host:database/query`
+
+Version 0.1.0; implemented by the host.
+
+- `submit(request: Vec<u8>) -> u64`
+
 ## `host:display/write`
 
 Version 0.1.0; implemented by the host.
@@ -100,17 +106,24 @@ Version 0.1.0; implemented by the host.
 - `get(key: String) -> String`
 - `keys() -> String`
 
+## `host:templates/write`
+
+Version 0.1.0; implemented by the host.
+
+- `save-template(target: Handle, template_name: String, path: String) -> ()`
+
 ## `host:worlds/manage`
 
-Version 0.3.0; implemented by the host.
+Version 0.4.0; implemented by the host.
 
-- `create(world_name: String, spawn: String) -> Handle`
+- `create(world_name: String, spawn: String, template: String, generator: String, seed: String) -> Handle`
+- `reset(target: Handle) -> ()`
 - `unload(target: Handle) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
 
 ## `host:worlds/read`
 
-Version 0.3.0; implemented by the host.
+Version 0.4.0; implemented by the host.
 
 - `all() -> String`
 - `lookup(world_name: String) -> Handle`
@@ -138,9 +151,10 @@ Version 0.1.0; exclusive: one provider.
 
 ## `loam:world-storage/api`
 
-Version 0.1.0; exclusive: one provider.
+Version 0.2.0; exclusive: one provider.
 
-- `open(target: Handle, settings: String) -> Vec<u8>`
+- `open(target: Handle, settings: String, read_only: bool) -> Vec<u8>`
+- `stored(target: Handle) -> Vec<u8>`
 - `load(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `save(target: Handle, chunks: Vec<u8>) -> ()`
 - `close(target: Handle) -> ()`

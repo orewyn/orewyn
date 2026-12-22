@@ -1,7 +1,9 @@
 //! Players are entities while they are connected.
 
+use crate::plugin::BusMessage;
 use loam_model::{
-    ClientChange, ConnectionInfo, EdgeEvent, Input, PlayerCommand, PlayerProfile, SavedPlayer,
+    ClientChange, ConnectionInfo, DatabaseReply, EdgeEvent, Input, PlayerCommand, PlayerProfile,
+    SavedPlayer,
 };
 
 use crate::players::{
@@ -50,10 +52,13 @@ impl State {
                 } => {
                     self.join(profile, &connection, saved, commands);
                 }
-                EdgeEvent::Console(line) => {
+                EdgeEvent::Console { line, answer } => {
                     self.note(|| Input::Console(line.clone()));
-                    // The sender of standard input is told in the log.
-                    let _ = self.run_command(None, &line);
+                    let said = self.run_console(&line);
+                    if let Some(answer) = answer {
+                        // The console that asked may have gone.
+                        let _ = answer.send(said);
+                    }
                 }
                 EdgeEvent::Client { uuid, change } => {
                     self.note(|| Input::Client {
@@ -64,9 +69,11 @@ impl State {
                         self.apply_change(entity, change);
                     }
                 }
+                EdgeEvent::Database(reply) => self.database_reply(reply),
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
                     self.reserved.remove(&uuid);
+                    self.stow(uuid);
                     self.save_uuid(uuid);
                     if let Some(entity) = self.players.remove(&uuid) {
                         self.remove_player(entity);
@@ -74,6 +81,31 @@ impl State {
                 }
             }
         }
+    }
+
+    /// Puts the answer of the database into the inbox of the copy that asked,
+    /// as a message from [`crate::DATABASE_SENDER`].
+    fn database_reply(&mut self, reply: Box<DatabaseReply>) {
+        self.note(|| Input::Database(reply.clone()));
+        let region = self.absorbed_into(&reply.world, reply.region);
+        let live = self.slots.iter().any(|s| {
+            s.on && s.id().as_str() == reply.plugin
+                && s.world.as_deref().unwrap_or_default() == reply.world
+                && s.region.map_or(0, |r| r.0) == region
+        });
+        if !live {
+            tracing::warn!(plugin = %reply.plugin, "a database reply was dropped: the copy that asked is gone");
+            return;
+        }
+        self.inboxes
+            .entry((reply.plugin, reply.world, region))
+            .or_default()
+            .push(BusMessage {
+                from: crate::DATABASE_SENDER.to_owned(),
+                from_region: None,
+                seq: reply.ticket,
+                payload: reply.bytes,
+            });
     }
 
     fn join(
@@ -84,6 +116,7 @@ impl State {
         commands: tokio::sync::mpsc::Sender<PlayerCommand>,
     ) {
         // The old connection of the same player is saved before it is read.
+        self.stow(profile.uuid);
         self.save_uuid(profile.uuid);
         let saved = saved.or_else(|| self.load_player(profile.uuid));
         self.note(|| Input::Joined {
@@ -115,6 +148,7 @@ impl State {
         } else {
             self.enter_game_mode(entity);
         }
+        self.join_inventory(entity, saved.as_ref().map(|s| &s.items));
         self.send_tree(entity);
         let player = self.handles.ensure(entity);
         self.pending_joins
@@ -130,6 +164,7 @@ impl State {
         self.actions.forget(entity);
         self.addresses.remove(&entity);
         self.blocks.forget(entity);
+        self.inventories.players.remove(&entity);
         self.bodies.remove(&entity);
         self.store.despawn(entity);
     }

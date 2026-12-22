@@ -2,7 +2,6 @@
 
 use loam_contracts::Handle;
 use loam_model::Text;
-use loam_plugin::PluginId;
 
 use super::{Op, Queue, Sender, Sent, Worlds, lock_err};
 
@@ -23,48 +22,6 @@ impl Worlds {
         *n += 1;
         let key = (who.0, who.1, who.2, *n);
         q.ops.push((key, op));
-    }
-
-    /// Asks for a temporary world. It starts at the end of the tick.
-    ///
-    /// # Errors
-    ///
-    /// A bad or used ID, or no room under `worlds.max`.
-    pub fn create(
-        &self,
-        by: &Sender<'_>,
-        id: &str,
-        spawn: (f64, f64, f64),
-    ) -> Result<Handle, String> {
-        let valid = id.parse::<PluginId>().is_ok() && !id.starts_with("minecraft:");
-        if !valid {
-            return Err(format!(
-                "`{id}` is not a world ID (`namespace:name`, not `minecraft`)"
-            ));
-        }
-        let dir = self.dir.read().map_err(|_| lock_err())?;
-        let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        if dir.worlds.contains_key(id) || q.pending.contains(id) {
-            return Err(format!("world `{id}` exists"));
-        }
-        if dir.worlds.len() + q.pending.len() >= self.limits.max_worlds {
-            return Err(format!(
-                "too many worlds: `worlds.max` is {}",
-                self.limits.max_worlds
-            ));
-        }
-        q.pending.insert(id.to_owned());
-        Self::push_locked(
-            &mut q,
-            by,
-            Op::Create {
-                id: id.to_owned(),
-                spawn,
-            },
-        );
-        drop(q);
-        drop(dir);
-        Ok(self.handles.ensure_world(id))
     }
 
     /// Asks to unload a temporary world.
@@ -107,7 +64,7 @@ impl Worlds {
                 .lock()
                 .map_err(|_| lock_err())?
                 .pending
-                .contains(&id);
+                .contains_key(&id);
         if !known {
             return Err("unavailable in this world: it is not loaded".to_owned());
         }
@@ -159,6 +116,24 @@ impl Worlds {
             .filter(|_| by.region != 0)
             .ok_or("a region key needs region scope")?;
         self.bus_push(by, (world.to_owned(), to_region), payload)
+    }
+
+    /// The number of the next database request of a copy, from 1. It is the
+    /// same in a replay.
+    ///
+    /// # Errors
+    ///
+    /// A poisoned lock.
+    pub fn database_ticket(&self, by: &Sender<'_>) -> Result<u64, String> {
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let key = (
+            by.plugin.to_owned(),
+            by.world.unwrap_or_default().to_owned(),
+            by.region,
+        );
+        let ticket = q.tickets.entry(key).or_default();
+        *ticket += 1;
+        Ok(*ticket)
     }
 
     fn bus_push(&self, by: &Sender<'_>, to: (String, u64), payload: &[u8]) -> Result<(), String> {

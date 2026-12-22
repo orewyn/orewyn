@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::client::GameMode;
+use crate::item::ItemStack;
 
 /// A player as it was when it left.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -20,6 +21,21 @@ pub struct SavedPlayer {
     pub mode: GameMode,
     /// Whether the player flew.
     pub flying: bool,
+    /// What the player carried.
+    pub items: SavedItems,
+}
+
+/// The items of a player.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct SavedItems {
+    /// The inventory, by the slot of the player's window: 5 to 8 are armour, 9 to 35 the
+    /// main part, 36 to 44 the hotbar and 45 the off hand.
+    pub inventory: Vec<(u8, ItemStack)>,
+    /// The ender chest, by slot.
+    pub ender: Vec<(u8, ItemStack)>,
+    /// The selected hotbar slot, 0 to 8.
+    pub selected: u8,
 }
 
 // A store gives finite values only, so equality is total.

@@ -185,10 +185,26 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     )
     .unwrap();
     let behaviours = [(ping_once.id.clone(), ping_once)].into();
-    let seen = Swarm::new()
-        .run_with(instance.local_addr(), &flood, &behaviours, 300)
-        .await
-        .unwrap();
+    // The player keeps answering during the flood, as a real client does. A
+    // silent one is timed out when a loaded machine makes the flood slow.
+    let done = std::cell::Cell::new(false);
+    let swarm = Swarm::new();
+    let (seen, ()) = tokio::join!(
+        async {
+            let seen = swarm
+                .run_with(instance.local_addr(), &flood, &behaviours, 300)
+                .await;
+            done.set(true);
+            seen.unwrap()
+        },
+        async {
+            while !done.get() {
+                let kept = player.keep_alive_for(Duration::from_millis(200), true);
+                let kept = kept.await.unwrap();
+                assert!(matches!(kept, KeptAlive::Open(_)), "{kept:?}");
+            }
+        }
+    );
     assert_eq!(seen.status_ok, 300, "{:?}", seen.status_failed);
     still_connected(&mut player).await;
     instance.shutdown().await;

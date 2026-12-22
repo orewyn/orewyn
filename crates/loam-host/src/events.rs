@@ -26,12 +26,16 @@ pub struct PipelineSettings<'a> {
     pub recording: Option<loam_kernel::replay::RecordingRequest>,
     /// The worlds that load chunks, with their providers.
     pub chunk_worlds: BTreeMap<String, loam_kernel::ChunkWorld>,
+    /// What temporary worlds are made from.
+    pub templates: loam_kernel::TemplateWorlds,
     /// Generators that are WebAssembly plugins: each is bound to its plugin once the plugins load.
     pub generators: Vec<std::sync::Arc<crate::wasm_generator::WasmGenerator>>,
     /// The settings of the commands and what they act on.
     pub commands: loam_kernel::CommandEnv,
     /// The rules of players: game modes and view distance.
     pub players: loam_kernel::PlayerSettings,
+    /// The way to the database, for `host:database`.
+    pub database: std::sync::Arc<crate::db::PluginDb>,
     /// Each item name with its ID, for `host:menus`.
     pub items: std::sync::Arc<BTreeMap<String, i32>>,
 }

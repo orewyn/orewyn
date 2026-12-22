@@ -6,15 +6,6 @@ use std::sync::Arc;
 use super::Worlds;
 
 impl Worlds {
-    /// The name of the item with an ID in the item registry.
-    pub(crate) fn item_name(&self, id: i32) -> Option<String> {
-        let items = self.items.read().ok()?;
-        items
-            .iter()
-            .find(|(_, i)| **i == id)
-            .map(|(name, _)| name.clone())
-    }
-
     /// Replaces the item registry: each item name with its ID.
     pub fn set_item_registry(&self, items: Arc<BTreeMap<String, i32>>) {
         if let Ok(mut i) = self.items.write() {

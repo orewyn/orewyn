@@ -76,6 +76,20 @@ impl WorldFolder {
         Ok(Regions::new(self.dimension_dir(id)?.join("region"), create))
     }
 
+    /// Opens the chunks of a dimension with no write access.
+    ///
+    /// # Errors
+    ///
+    /// Fails if `id` is not a dimension ID.
+    pub fn dimension_read_only(&self, id: &str) -> Result<Regions, AnvilError> {
+        Ok(Regions::read_only(self.dimension_dir(id)?.join("region")))
+    }
+
+    /// Like [`WorldFolder::part`], with no write access.
+    pub(crate) fn part_read_only(&self, id: &str, part: &str) -> Result<Regions, AnvilError> {
+        Ok(Regions::read_only(self.dimension_dir(id)?.join(part)))
+    }
+
     /// The region files of another kind of a dimension, such as `entities`.
     pub(crate) fn part(&self, id: &str, part: &str) -> Result<Regions, AnvilError> {
         Ok(Regions::new(self.dimension_dir(id)?.join(part), true))

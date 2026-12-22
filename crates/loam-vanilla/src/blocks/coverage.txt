@@ -16,7 +16,7 @@ AzaleaBlock plain
 BambooSaplingBlock plain 0.2.3 growth and random ticks
 BambooStalkBlock plain 0.5.2 its own shapes and uses
 BannerBlock AbstractBannerBlock
-BarrelBlock plain 0.2.2 opening
+BarrelBlock BarrelBlock
 BarrierBlock plain
 BaseCoralFanBlock BaseCoralFanBlock
 BaseCoralPlantBlock plain
@@ -28,7 +28,7 @@ BeetrootBlock CropBlock 0.2.3 growth and random ticks
 BellBlock plain 0.5.2 its own shapes and uses
 BigDripleafBlock plain 0.5.2 its own shapes and uses
 BigDripleafStemBlock plain 0.5.2 its own shapes and uses
-BlastFurnaceBlock plain 0.2.2 opening
+BlastFurnaceBlock AbstractFurnaceBlock
 Block plain
 BonemealableFeaturePlacerBlock plain
 BrewingStandBlock plain 0.2.2 opening
@@ -54,7 +54,7 @@ CaveVinesBlock GrowingPlantBlock 0.2.3 growth and random ticks
 CaveVinesPlantBlock GrowingPlantBlock
 CeilingHangingSignBlock CeilingHangingSignBlock
 ChainBlock RotatedPillarBlock
-ChestBlock plain 0.2.2 opening; a double chest
+ChestBlock ChestBlock
 ChiseledBookShelfBlock plain 0.2.2 opening
 ChorusFlowerBlock plain 0.5.2 its own shapes and uses
 ChorusPlantBlock plain 0.5.2 its own shapes and uses
@@ -66,34 +66,34 @@ ComposterBlock plain 0.5.2 its own shapes and uses
 ConcretePowderBlock plain 0.2.3 falling
 ConduitBlock plain 0.5.2 its own shapes and uses
 CopperBulbBlock plain 0.4.0 redstone signals
-CopperChestBlock plain 0.2.2 opening; a double chest
+CopperChestBlock ChestBlock
 CopperGolemStatueBlock plain 0.5.2 its own shapes and uses
 CoralBlock plain 0.5.2 its own shapes and uses
 CoralFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
 CoralPlantBlock plain 0.5.2 its own shapes and uses
 CoralWallFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
 CrafterBlock plain 0.2.2 opening
-CraftingTableBlock plain 0.2.2 opening
+CraftingTableBlock plain
 CreakingHeartBlock plain 0.5.2 its own shapes and uses
 CropBlock CropBlock 0.2.3 growth and random ticks
 CryingObsidianBlock plain
 DaylightDetectorBlock plain 0.4.0 redstone signals
 DecoratedPotBlock plain 0.2.2 opening
 DetectorRailBlock BaseRailBlock 0.4.1 moving and powered parts
-DispenserBlock plain 0.4.1 moving and powered parts
+DispenserBlock DispenserBlock 0.4.1 moving and powered parts
 DoorBlock DoorBlock
 DoublePlantBlock DoublePlantBlock
 DragonEggBlock plain 0.2.3 falling
 DriedGhastBlock plain 0.5.2 its own shapes and uses
 DropExperienceBlock plain
-DropperBlock plain 0.4.1 moving and powered parts
+DropperBlock DispenserBlock 0.4.1 moving and powered parts
 DryVegetationBlock plain
 EnchantingTableBlock plain 0.2.2 opening
 EndGatewayBlock plain 0.5.2 its own shapes and uses
 EndPortalBlock plain 0.5.2 its own shapes and uses
 EndPortalFrameBlock plain 0.5.2 its own shapes and uses
 EndRodBlock RodBlock
-EnderChestBlock plain 0.2.2 opening
+EnderChestBlock EnderChestBlock
 EyeblossomBlock plain
 FarmlandBlock plain 0.2.3 growth and random ticks
 FenceBlock FenceBlock
@@ -105,7 +105,7 @@ FlowerBlock plain
 FlowerPotBlock plain 0.5.2 its own shapes and uses
 FrogspawnBlock plain 0.2.3 growth and random ticks
 FrostedIceBlock plain 0.2.3 growth and random ticks
-FurnaceBlock plain 0.2.2 opening
+FurnaceBlock AbstractFurnaceBlock
 GlazedTerracottaBlock plain
 GlowLichenBlock MultifaceBlock
 GrassBlock SnowyBlock 0.2.3 growth and random ticks
@@ -204,7 +204,7 @@ SlabBlock SlabBlock
 SlimeBlock plain
 SmallDripleafBlock SmallDripleafBlock 0.5.2 its own shapes and uses
 SmithingTableBlock plain 0.2.2 opening
-SmokerBlock plain 0.2.2 opening
+SmokerBlock AbstractFurnaceBlock
 SnifferEggBlock plain 0.2.3 growth and random ticks
 SnowLayerBlock SnowLayerBlock
 SnowyBlock SnowyBlock
@@ -239,7 +239,7 @@ TorchBlock BaseTorchBlock
 TorchflowerCropBlock CropBlock 0.2.3 growth and random ticks
 TransparentBlock plain
 TrapDoorBlock TrapDoorBlock
-TrappedChestBlock plain 0.2.2 opening; a double chest
+TrappedChestBlock ChestBlock
 TrialSpawnerBlock plain 0.5.2 its own shapes and uses
 TripWireBlock plain 0.4.0 redstone signals
 TripWireHookBlock plain 0.4.0 redstone signals
@@ -259,7 +259,7 @@ WaterloggedTransparentBlock plain
 WeatheringCopperBarsBlock IronBarsBlock
 WeatheringCopperBulbBlock plain 0.4.0 redstone signals
 WeatheringCopperChainBlock RotatedPillarBlock
-WeatheringCopperChestBlock plain 0.2.2 opening; a double chest
+WeatheringCopperChestBlock ChestBlock
 WeatheringCopperDoorBlock DoorBlock
 WeatheringCopperFullBlock plain
 WeatheringCopperGolemStatueBlock plain 0.5.2 its own shapes and uses

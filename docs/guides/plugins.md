@@ -36,6 +36,7 @@ Permissions in 0.0.2:
 
 | Permission | Allows |
 |---|---|
+| `host:database/use` | Using the shared database ([database guide](database.md)). The plugin's SQL can name the tables of other plugins. |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
@@ -90,7 +91,7 @@ The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packa
 
 `plugins/example/skyblock` is a world generator for the SkyBlock islands ([setup](worlds.md#a-skyblock-world)).
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/skyport` are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status`, `plugins/example/lobby`, `plugins/example/skyport` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 
@@ -130,14 +131,17 @@ The instance does not start, and the message names the plugin, when:
 | Contract | Permission | What it does |
 |---|---|---|
 | `host:worlds/read` | `host:worlds/read` | `all`, `lookup`, `id`, `kind`, `spawn`, `player-count`, `world-of` |
-| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world, `unload` it, `move-player` |
+| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world (empty or from a template), `reset` it, `unload` it, `move-player` |
+| `host:templates/write` | `host:templates/write` | `save-template`: write a copy of a template as a new template ([worlds guide](worlds.md#templates-and-copies)) |
 | `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
 | `host:bus/send` | `host:bus/send` | `send` bytes to the copy of the same plugin in another world, or `send-region` to the copy in another region of the same world |
 | `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels, client settings), `operator-level` (1 to 4 from `ops.json`, 0 for none) and `latency` (keep-alive round trip) of a player; decide may call them |
+| `loam:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel the `loam:player/use-on-block` of its block |
 | `host:menus/write` | `host:menus/write` | `open` a menu of 1 to 6 rows with a title and named items (count, name, lore) or change the open one, and `close` it. A click moves no item. Clicks and closing are the events `loam:player/menu-click` and `loam:player/menu-closed`, with the ID of the plugin that opened the menu |
 | `host:display/write` | `host:display/write` | `message` (styled), `action-bar`, `title` with subtitle and times, `clear-title`, `boss-bar` (show or change a numbered bar of the plugin), `remove-boss-bar`, `sidebar` (a title and at most 15 lines), `clear-sidebar`, `team` (prefix, suffix, colour and members, on one client), `remove-team`, `particle` (a particle without options, a centre, a spread and a count, for one player) |
 | `host:blocks/read` | `host:blocks/read` | `state-id` and `state-name` (a block state by name, such as `minecraft:oak_log[axis=y]`), `blocks` and `biomes` (many positions in one call), `height` (a heightmap for many columns); only loaded chunks, never loads one |
 | `host:blocks/write` | `host:blocks/write` | `set` blocks of loaded chunks at the end of the tick, with or without neighbour updates, at most 32768 blocks for each plugin and tick |
+| `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
 | `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `loam:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes) |
 

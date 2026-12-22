@@ -24,7 +24,7 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 | Contract | What it does | First-party provider |
 |---|---|---|
 | `loam:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
-| `loam:world-storage/api` | `open`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
+| `loam:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
 | `loam:lighting/api` | `light` | `vanilla:lighting` |
 
 A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `loam_world::codec`; native providers implement the typed traits in `loam_world::provider` and skip the bytes.
@@ -53,6 +53,16 @@ Not built: block entities of placed or written blocks, drops, tools, the off han
 ### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
 
 A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. A plugin has one copy, so pool jobs queue on it; `example:flat` is the reference.
+
+## Templates and copies (0.1.3)
+
+A template is a named, read-only world, declared by the admin in config and opened read-only through `loam:world-storage/api` ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
+
+- A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0224](../adr/0224-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
+- A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
+- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0225](../adr/0225-saving-a-copy-as-a-template.md)).
+- Blocks of a copy change as in every world: by players and by `host:blocks/write` ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)). A plugin write to a copy also loads the template chunks that it needs.
+- The edge builds the packet of a shared chunk once for all its viewers ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
 
 ## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
 

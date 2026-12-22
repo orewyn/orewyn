@@ -68,6 +68,43 @@ A plugin moves a player with `host:worlds/manage`. The client gets `respawn` wit
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 
+## Templates and copies
+
+A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in Loam. Loam never writes to it.
+
+```toml
+[templates]
+max-chunks = 4096            # the size limit of each template
+
+[templates."example:arena"]
+storage = "vanilla:anvil"
+path    = "templates/arena"
+preload = true               # load every chunk at start; default false: load on first use
+```
+
+- A template over `max-chunks` stops the start, with its size and the limit. The count is of stored chunks. A chunk that vanilla did not finish (below status `full`) is not part of the template.
+- A storage that cannot open a world read-only cannot hold a template.
+- Entities in a template are ignored.
+
+A plugin with `host:worlds/manage` creates a copy. With the SDK:
+
+```rust,ignore
+let arena = ctx.create_world_from("example:match-1", &loam::WorldOptions::template("example:arena"))?;
+```
+
+| Option | Meaning |
+|---|---|
+| `spawn` | `x y z`. Empty: the spawn point of the template, or else of the default world. |
+| `template` | A template ID. Without it the world starts empty. |
+| `generator` | A generator for the chunks outside the template. Without it they are empty. It is a generator linked into the instance, such as `vanilla:overworld`, or a plugin generator that a configured world names. |
+| `seed` | The seed for the generator, read as the config `seed` is. |
+
+A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
+
+- `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. In a copy it loads the chunks that it writes; in other worlds a write to a chunk that is not loaded is left out. It works in the tick that creates the world.
+- `ctx.reset_world(world)` puts the template's blocks back and raises `loam:world/reset`. The event's `player` field carries the world handle.
+- `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new Anvil template. The path is relative, with no `..`, and does not exist yet or is empty. Add the template to the config to keep it after a restart.
+
 ## Run a plugin in each world
 
 See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...]` in the plugin's table. An extension with no `worlds` list runs in the default world only.
@@ -143,11 +180,11 @@ permissions = { approved = ["host:blocks/read"] }
 [plugins."example:lobby"]
 scope = "world"
 worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write"] }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write", "host:settings/read"] }
 
 [plugins."example:matches"]
 worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write"] }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write", "host:settings/read"] }
 ```
 
 On the island:
@@ -157,7 +194,8 @@ On the island:
 - Right-click the **lectern** for the departures menu, which moves you to the clock tower, the boiler works, the airship deck or back to the plaza.
 - Right-click the **bell** to ring it for everyone (three times in twenty seconds at most).
 - Swing your arm to vent steam (once every three seconds).
-- Right-click the **copper bulb** at the airship dock to join the arena list. Two players on the list go to a temporary world `example:match-1`, which unloads when both have left. It is an empty world: players float there as spectators, and the island effects stay off.
+- Right-click the **copper bulb** at the airship dock to join the arena list. Two players on the list go to a temporary world `example:match-1`, which unloads when both have left. The island effects stay off there.
+- The match world is a copy of the template that the `template` setting of `example:matches` names (`settings = { template = "example:arena" }`, with a `[templates."example:arena"]` table), or an empty world without it.
 - A player who falls off is put back at the plaza, and nobody can dig the island.
 
 ## The arena of the Mob Arena example
@@ -212,7 +250,7 @@ path     = "maps/arena.slime"
 spawn    = [0.5, 64.0, 0.5]
 ```
 
-- Loam reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Loam's (26.4.1) needs the upgrade provider, which has no fixers yet, so it is refused too. This includes maps from current AdvancedSlimePaper builds for 26.3.
+- Loam reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Loam's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps from AdvancedSlimePaper builds for 26.3.
 - The file does not keep the seed or spawn point, so set `spawn`.
 - The whole world is in memory and every save rewrites the file: use it for small maps.
 - Not yet checked against files of AdvancedSlimePaper, in either direction ([ADR 0192](../adr/0192-the-slime-format.md)). Keep a copy of the original map.
@@ -232,10 +270,10 @@ spawn   = [0.5, 64.0, 0.5]
 - A file that does not exist is an empty world. The first save creates it.
 - A Polar file has no seed and no spawn point. Set `spawn`, or name a generator that finds one.
 - A chunk that the file does not hold comes from the `generator`, as with Anvil.
-- Files of Polar versions 1 to 8 are read. Files written by Minecraft 26.4 and 26.4.1 load; older data needs upgrade fixers that are not in yet, and is refused.
+- Files of Polar versions 1 to 8 are read. Data written by an older Minecraft, back to 1.18, is upgraded as it is read.
 - The dimension type must have the same height as the file.
 - Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
-- Templates from a Polar file arrive with the templates of milestone 0.1.3.
+- A Polar file cannot be a template yet: only `vanilla:anvil` opens read-only.
 
 ## Convert a world
 

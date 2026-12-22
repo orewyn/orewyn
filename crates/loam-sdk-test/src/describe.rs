@@ -25,21 +25,23 @@ fn payload(channel: &str, data: &[u8]) -> String {
     format!("{channel} {}", String::from_utf8_lossy(data))
 }
 
-pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
+/// What menus, inventory and container screens show.
+fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
         Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
         Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
         Seen::MenuClosed => ("menu-closed", String::new()),
-        Seen::Message(t) => ("message", t),
-        Seen::ActionBar(t) => ("action-bar", t),
-        Seen::BossBar {
-            name,
-            progress,
-            color,
-        } => ("boss-bar", format!("{name} {progress:.2} {color}")),
-        Seen::BossBarName(n) => ("boss-bar-name", n),
-        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
-        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
+        Seen::ScreenOpened { window, menu } => ("screen", format!("{window} {menu}")),
+        Seen::Screen(s) => ("inventory", format!("{} {:?}", s.window, s.slots)),
+        Seen::ScreenData(property, value) => ("screen-data", format!("{property} {value}")),
+        Seen::HeldSlot(slot) => ("held-slot", slot.to_string()),
+        other => ("screen", format!("{other:?}")),
+    }
+}
+
+/// What the sidebar and the teams show.
+fn board(seen: Seen) -> (&'static str, String) {
+    match seen {
         Seen::Sidebar(t) => ("sidebar", t),
         Seen::SidebarLine(t, score) => ("sidebar-line", format!("{score} {t}")),
         Seen::SidebarLineRemoved => ("sidebar-line-removed", String::new()),
@@ -61,6 +63,37 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         Seen::TeamJoined(_, names) => ("team-joined", names.join(",")),
         Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
         Seen::TeamRemoved(_) => ("team-removed", String::new()),
+        other => ("sidebar", format!("{other:?}")),
+    }
+}
+
+pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
+    match seen {
+        s @ (Seen::MenuOpened { .. }
+        | Seen::MenuItems(_)
+        | Seen::MenuClosed
+        | Seen::ScreenOpened { .. }
+        | Seen::Screen(_)
+        | Seen::ScreenData(..)
+        | Seen::HeldSlot(_)) => screen(s, items),
+        Seen::Message(t) => ("message", t),
+        Seen::ActionBar(t) => ("action-bar", t),
+        Seen::BossBar {
+            name,
+            progress,
+            color,
+        } => ("boss-bar", format!("{name} {progress:.2} {color}")),
+        Seen::BossBarName(n) => ("boss-bar-name", n),
+        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
+        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
+        s @ (Seen::Sidebar(_)
+        | Seen::SidebarLine(..)
+        | Seen::SidebarLineRemoved
+        | Seen::SidebarRemoved
+        | Seen::Team { .. }
+        | Seen::TeamJoined(..)
+        | Seen::TeamLeft(..)
+        | Seen::TeamRemoved(_)) => board(s),
         Seen::Particles(name, (x, y, z), _, count) => (
             "particles",
             format!("{count} {name} at {x:.1},{y:.1},{z:.1}"),

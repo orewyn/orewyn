@@ -1,5 +1,7 @@
 //! The config as the edge and the kernel read it.
 
+use loam_host::db::{Database, Limits as DatabaseLimits, PluginDb};
+use loam_model::EdgeLink;
 use std::sync::Arc;
 
 use loam_config::{Compression, Config, Forwarding, Mode};
@@ -128,4 +130,18 @@ pub(crate) fn limits(config: &Config) -> Limits {
             Forwarding::Velocity { .. } => config.max_connections,
         },
     }
+}
+
+/// The way of the plugins to the database, which connects when one of them
+/// first asks for it. Replies come back through `link`.
+pub(crate) fn database(config: &Config, link: EdgeLink) -> anyhow::Result<Arc<PluginDb>> {
+    let limits = DatabaseLimits {
+        connections: config.database.max_connections,
+        timeout: config.database.timeout,
+        ..DatabaseLimits::default()
+    };
+    let runtime = tokio::runtime::Handle::current();
+    let database = Database::new(config.database.url.clone(), limits, runtime.clone())?;
+    let configured = config.plugins.namespaces.clone();
+    Ok(Arc::new(PluginDb::new(database, link, runtime, configured)))
 }

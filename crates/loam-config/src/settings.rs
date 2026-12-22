@@ -4,9 +4,11 @@ use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use crate::admin::{self, RconSettings};
 use crate::file::ConfigFile;
 use crate::limits::{self, PluginLimits};
 use crate::plugins::{self, PluginSettings};
+use crate::templates::{self, TemplateSettings};
 use crate::worlds::{self, WorldSettings};
 
 /// Why the config could not be read.
@@ -91,12 +93,18 @@ pub struct Config {
     pub banned_ips_file: PathBuf,
     pub white_list: bool,
     pub commands: crate::commands::CommandsFile,
+    pub crash_report_dir: PathBuf,
+    /// Where the metrics endpoint listens, when it is on.
+    pub metrics: Option<SocketAddr>,
+    pub rcon: Option<RconSettings>,
     pub forwarding: crate::forwarding::Forwarding,
     pub worlds: WorldSettings,
+    pub templates: TemplateSettings,
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
     pub reload: crate::reload::ReloadSettings,
     pub events: crate::events::EventSettings,
+    pub database: crate::database::DatabaseSettings,
     pub replay: crate::replay::ReplaySettings,
     pub regions: crate::regions::RegionSettings,
     /// The file that the config was read from; `None` for text or defaults.
@@ -123,6 +131,13 @@ pub(crate) fn value(key: &'static str, reason: impl Into<String>) -> ConfigError
         key,
         reason: reason.into(),
     }
+}
+
+fn positive(key: &'static str, n: u32) -> Result<usize, ConfigError> {
+    if n == 0 {
+        return Err(value(key, "must be at least 1"));
+    }
+    usize::try_from(n).map_err(|_| value(key, "too large"))
 }
 
 impl Config {
@@ -167,12 +182,6 @@ impl Config {
                     .map_err(|_| value("compression-threshold", "must be -1 or at least 0"))?,
             ),
         };
-        let positive = |key: &'static str, n: u32| -> Result<usize, ConfigError> {
-            if n == 0 {
-                return Err(value(key, "must be at least 1"));
-            }
-            usize::try_from(n).map_err(|_| value(key, "too large"))
-        };
         if f.commands.permissions.values().any(|l| *l > 4) {
             return Err(value("commands.permissions", "a level is 0 to 4"));
         }
@@ -215,12 +224,17 @@ impl Config {
             banned_ips_file: PathBuf::from(f.banned_ips_file),
             white_list: f.white_list,
             commands: f.commands,
+            crash_report_dir: PathBuf::from(f.crash_report_dir),
+            metrics: admin::metrics(&f.metrics)?,
+            rcon: admin::rcon(f.rcon)?,
             forwarding: crate::forwarding::settings(f.forwarding)?,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
             worlds: worlds::settings(f.worlds)?,
+            templates: templates::settings(f.templates)?,
             plugins: plugins::settings(f.plugins)?,
             events: crate::events::settings(f.events)?,
+            database: crate::database::settings(f.database, |name| std::env::var(name).ok())?,
             replay: crate::replay::settings(f.replay),
             regions: crate::regions::settings(&f.regions, &f.tick)?,
             source: None,

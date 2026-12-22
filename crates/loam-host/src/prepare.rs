@@ -93,6 +93,7 @@ pub(crate) fn prepare(
     let loaded = load(
         &graph,
         Sources {
+            database: Arc::clone(&pipeline.database),
             manifests: &manifests,
             origins: &origins,
             packages: &packages,
@@ -117,6 +118,7 @@ pub(crate) fn prepare(
         worlds,
         world_set: world_set.clone(),
         chunk_worlds: BTreeMap::new(),
+        templates: loam_kernel::TemplateWorlds::default(),
         graph,
         registry: Arc::clone(&registry),
         handles,

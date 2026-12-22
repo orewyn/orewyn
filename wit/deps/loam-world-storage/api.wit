@@ -1,4 +1,4 @@
-package loam:world-storage@0.1.0;
+package loam:world-storage@0.2.0;
 
 /// World storage: keeps the chunks of a world between runs. A world has one storage.
 ///
@@ -12,8 +12,13 @@ interface api {
   use host:types/handles@0.2.0.{world-handle};
 
   /// Opens the world. `settings` is the `path` of the world config. Returns a `WorldMeta`:
-  /// the seed and the spawn point that storage kept, if it has them.
-  open: func(target: world-handle, settings: string) -> result<list<u8>, string>;
+  /// the seed and the spawn point that storage kept, if it has them. With `read-only` nothing
+  /// is created, written or locked, and `save` fails; a storage that cannot open read-only
+  /// answers an error.
+  open: func(target: world-handle, settings: string, read-only: bool) -> result<list<u8>, string>;
+
+  /// The positions of every stored chunk (`encode_positions`).
+  stored: func(target: world-handle) -> result<list<u8>, string>;
 
   /// Loads the chunks at these positions (`encode_positions`). The answer has one entry for each
   /// position, in order: the chunk, or none for a chunk that is not stored (`encode_loaded`).

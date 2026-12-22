@@ -30,6 +30,8 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:menus/write",
         "host:blocks/read",
         "host:blocks/write",
+        "host:templates/write",
+        "host:database/use",
     ]
     .iter()
     .any(|p| wants(p))

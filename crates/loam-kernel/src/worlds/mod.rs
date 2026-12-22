@@ -3,11 +3,10 @@
 //! the message bus
 //! ([ADR 0034](../../../docs/adr/0034-worlds-as-store-partitions.md)).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::{Mutex, RwLock};
 
 use loam_contracts::Handle;
-use loam_model::Text;
 
 use crate::handles::{SharedHandles, Target};
 use crate::store::EntityId;
@@ -23,6 +22,8 @@ pub struct WorldRow {
     pub players: u32,
     /// Its handle.
     pub handle: Handle,
+    /// Whether it is a copy of a template.
+    pub copy: bool,
 }
 
 #[derive(Debug, Default)]
@@ -33,48 +34,6 @@ struct Directory {
     player_region: BTreeMap<EntityId, (String, u64)>,
     /// What plugins can read about each player's client.
     player_client: BTreeMap<EntityId, ClientRow>,
-}
-
-/// A change that a plugin asked for. The kernel applies them after the
-/// plugin calls of a tick, in the order asked.
-#[derive(Debug)]
-pub enum Op {
-    /// A new temporary world.
-    Create {
-        /// Its ID.
-        id: String,
-        /// Its spawn point.
-        spawn: (f64, f64, f64),
-    },
-    /// End a temporary world.
-    Unload {
-        /// Its ID.
-        id: String,
-    },
-    /// Move a player.
-    Move {
-        /// The player.
-        entity: EntityId,
-        /// The world ID.
-        world: String,
-    },
-    /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
-    /// whether the neighbours react.
-    SetBlocks(String, Vec<([i32; 3], u32)>, bool),
-    /// A system message for a player.
-    Message {
-        /// The player.
-        entity: EntityId,
-        /// The text.
-        text: Text,
-    },
-    /// A change of a player's client: kick, teleport, game mode, abilities.
-    Client {
-        /// The player.
-        entity: EntityId,
-        /// The change.
-        op: ClientOp,
-    },
 }
 
 /// The copy that makes a request: its plugin, world and region. Requests
@@ -113,10 +72,12 @@ pub struct Sent {
 struct Queue {
     ops: Vec<((String, String, u64, u64), Op)>,
     op_seq: BTreeMap<(String, String, u64), u64>,
-    pending: BTreeSet<String>,
+    /// Worlds that this tick creates, and whether each is a copy of a template.
+    pending: BTreeMap<String, bool>,
     bus: Vec<Sent>,
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
+    tickets: BTreeMap<(String, String, u64), u64>,
 }
 
 /// Limits of the bus and of the world count.
@@ -144,6 +105,8 @@ pub struct Worlds {
     chunks: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<loam_world::BlockRegistry>>>,
+    /// The templates and generators that temporary worlds can name.
+    catalog: RwLock<Catalog>,
     /// The operator level that each named permission needs.
     permissions: RwLock<BTreeMap<String, u8>>,
     /// The time of day of each world.
@@ -169,6 +132,7 @@ impl Worlds {
             values: RwLock::default(),
             chunks: RwLock::default(),
             registry: RwLock::default(),
+            catalog: RwLock::default(),
             items: RwLock::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
@@ -235,6 +199,10 @@ impl Worlds {
 
 mod blocks;
 mod clients;
+mod copies;
+mod op;
+pub use copies::{Catalog, check_template_path};
+pub use op::Op;
 mod items;
 mod permissions;
 mod settings;

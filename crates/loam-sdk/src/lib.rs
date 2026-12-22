@@ -60,6 +60,7 @@ pub mod commands;
 pub mod components;
 pub mod contracts;
 mod ctx;
+pub mod db;
 pub mod display;
 mod error;
 pub mod events;
@@ -74,6 +75,7 @@ pub mod random;
 pub mod rt;
 mod scope;
 pub mod settings;
+pub mod temporary;
 pub mod text;
 #[doc(hidden)]
 // The allow list of `loam-guest`'s bindings: a plugin with its own WIT gets them here.
@@ -126,11 +128,11 @@ pub mod prelude {
     pub use crate::components::{Row, Rows};
     pub use crate::display::{BarColor, Team};
     pub use crate::events::{
-        BlockFace, Cancellable, Decisions, DigStage, Hand, Kind, Modifier, PlayerChat,
-        PlayerCommand, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem,
-        PlayerUseOnBlock, Reaction, SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent,
-        WorldEventKind,
+        BlockFace, Cancellable, ClickMode, Decisions, DigStage, Hand, Kind, Modifier, PlayerChat,
+        PlayerCommand, PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin,
+        PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerSwing,
+        PlayerUseItem, PlayerUseOnBlock, Reaction, SampleEntry, StatusPing, StatusView, Step,
+        Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
@@ -138,6 +140,7 @@ pub mod prelude {
     pub use crate::messages::Message;
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;
+    pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
     pub use crate::{Ctx, Error, Query, Scope, text};
 }

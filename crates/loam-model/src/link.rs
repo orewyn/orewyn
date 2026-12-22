@@ -3,6 +3,7 @@
 //! The edge never blocks on the kernel: a full queue means the edge answers
 //! with its defaults. The kernel drains the queues once for each tick.
 
+mod console;
 mod events;
 
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
@@ -50,8 +51,14 @@ pub enum EdgeEvent {
         /// Who.
         uuid: Uuid,
     },
-    /// A command line from standard input.
-    Console(String),
+    /// A command line from standard input or a remote console.
+    Console {
+        /// The line, with or without its `/`.
+        line: String,
+        /// Where the kernel sends what the command says; `None` for standard
+        /// input, which reads the log.
+        answer: Option<oneshot::Sender<String>>,
+    },
     /// A player's client changed in play.
     Client {
         /// Who.
@@ -59,6 +66,8 @@ pub enum EdgeEvent {
         /// What changed.
         change: ClientChange,
     },
+    /// The database answered a plugin.
+    Database(Box<crate::database::DatabaseReply>),
 }
 
 /// One status request waiting for plugin decisions.
@@ -85,7 +94,7 @@ const LOGIN_WAIT: Duration = Duration::from_secs(5);
 /// The edge's end of the channels.
 #[derive(Debug, Clone)]
 pub struct EdgeLink {
-    presence: SyncSender<EdgeEvent>,
+    pub(crate) presence: SyncSender<EdgeEvent>,
     pub(crate) status: SyncSender<StatusEvent>,
     pub(crate) login: SyncSender<LoginEvent>,
     actions: SyncSender<Acted>,
@@ -171,11 +180,6 @@ impl EdgeLink {
     /// Tells the kernel that a player's client changed.
     pub fn client(&self, uuid: Uuid, change: ClientChange) {
         self.presence_event(EdgeEvent::Client { uuid, change });
-    }
-
-    /// Gives the kernel a command line of standard input.
-    pub fn console(&self, line: String) {
-        self.presence_event(EdgeEvent::Console(line));
     }
 
     /// Tells the kernel that a player left.

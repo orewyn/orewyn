@@ -1,6 +1,6 @@
 # Commands, operators and access lists
 
-Players type commands with `/`. Standard input takes the same lines, without or with the `/`, at operator level 4.
+Players type commands with `/`. Standard input takes the same lines, without or with the `/`, at operator level 4. So does [RCON](operations.md#rcon), which shows the answer.
 
 ## Become an operator
 
@@ -21,6 +21,8 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `me <action>` | 0 | Says what you do |
 | `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message |
 | `say <message>` | 2 | Says something to everyone |
+| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit is not kept |
+| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
 | `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `seed` | 2 | Shows the seed of the world |
@@ -37,7 +39,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 
 A player is named by name, `@s`, `@p` (both the sender) or, where many fit, `@a`. A coordinate is a number or `~` with an offset.
 
-`give`, `clear`, `setblock`, `fill` and `locate` are not there yet.
+`setblock`, `fill` and `locate` are not there yet.
 
 ## Time
 
@@ -61,4 +63,4 @@ In online mode, only players who are online can be named by `op`, `ban` and `whi
 
 ## Commands of plugins
 
-A plugin adds commands in its code with `#[loam::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input cannot run a plugin command.
+A plugin adds commands in its code with `#[loam::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input and RCON cannot run a plugin command.

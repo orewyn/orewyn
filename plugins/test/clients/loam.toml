@@ -270,6 +270,10 @@ react = true
 sets = ["cancel"]
 react = true
 
+[plugin.events."loam:player/container-click"]
+sets = ["cancel"]
+react = true
+
 [plugin.events."loam:player/swing"]
 react = true
 

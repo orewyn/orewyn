@@ -24,6 +24,8 @@ Since 0.0.7: `reload` applies a reload set between two ticks (`ReloadPlan`, `Cha
 
 Since 0.1.0: `chunks`, the chunk loading of a world (`WorldChunks`, `Providers`, `Settings`, `ChunkWorld`): tickets, statuses, pool jobs, saving and unloading, and the stream of chunks to each client ([ADR 0115](../../docs/adr/0115-chunk-loading-tickets-and-pool-jobs.md), [ADR 0117](../../docs/adr/0117-chunks-to-the-client.md)). `KernelParts::chunk_worlds` lists the worlds that load chunks.
 
+Since 0.2.2: inventories, containers, crafting and furnaces (`inventory/`), `give` and `clear` ([ADR 0246](../../docs/adr/0246-the-instance-owns-every-inventory.md)).
+
 Since 0.2.0: movement validation in worlds with physics ([ADR 0199](../../docs/adr/0199-movement-validation-behind-the-movement-event.md)), player visibility and game modes ([ADR 0200](../../docs/adr/0200-player-visibility-and-game-modes.md)) and saving players through `PlayerStore` ([ADR 0201](../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
 
 Since the efficiency work of 0.1.0: a tick looks at what changed ([ADR 0160](../../docs/adr/0160-ticks-cost-what-changed.md)). `chunks/tickets.rs` counts the viewers of each chunk and queues chunks with work, `WorldChunks::tick` reports the chunks that became ready or unloaded, `Pool::map_paced` keeps small phases on the tick thread, and the `Inspector` keeps typed records and makes JSON only for its readers.

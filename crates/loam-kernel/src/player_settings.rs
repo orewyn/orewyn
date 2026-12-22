@@ -20,6 +20,8 @@ pub struct PlayerSettings {
     pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// Where players are kept between visits.
     pub store: Option<Arc<dyn PlayerStore>>,
+    /// The items and recipes of the data.
+    pub items: Arc<loam_model::item::ItemData>,
 }
 
 impl Default for PlayerSettings {
@@ -29,6 +31,7 @@ impl Default for PlayerSettings {
             view_distance: 10,
             physics: BTreeMap::new(),
             store: None,
+            items: Arc::default(),
         }
     }
 }

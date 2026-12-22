@@ -25,6 +25,14 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `loam:player/container-click`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `loam:player/dig`
 
 Raised with a world: yes.
@@ -130,6 +138,12 @@ Raised with a world: yes.
 No field: handlers react to it.
 
 ## `loam:world/player-left`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `loam:world/reset`
 
 Raised with a world: yes.
 

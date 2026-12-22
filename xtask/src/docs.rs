@@ -19,6 +19,7 @@ pub fn run(args: &[String]) -> Result<()> {
         ("events.md", crate::events::reference(HEADER)),
         ("contracts.md", contracts()?),
         ("bench.md", bench()),
+        ("metrics.md", metrics()),
         ("README.md", index()),
     ]);
     if check {
@@ -44,7 +45,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn index() -> String {
     format!(
-        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n"
+        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n- [metrics.md](metrics.md): every metric of the metrics endpoint\n"
     )
 }
 
@@ -112,6 +113,29 @@ fn config() -> String {
     for key in loam_config::KEYS.iter().copied().flatten() {
         let default = loam_config::default_of(key.name).unwrap_or_default();
         let _ = writeln!(out, "| `{}` | `{default}` | {} |", key.name, key.doc);
+    }
+    out
+}
+
+/// The names that the metrics endpoint serves.
+fn metrics() -> String {
+    let mut out = format!(
+        "{HEADER}# Metrics\n\nServed at `/metrics` in the Prometheus text format when `metrics.enabled` is true. `--metrics-out` writes the same source as JSON lines.\n\n| Name | Type | Label | What it is |\n|---|---|---|---|\n"
+    );
+    for m in loam_model::metrics::ALL {
+        let label = m.label.map_or_else(String::new, |l| format!("`{l}`"));
+        let note = if m.needs_feature {
+            " Only in a build with the `metrics` feature."
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            out,
+            "| `{}` | {} | {label} | {}{note} |",
+            m.name,
+            m.kind.name(),
+            m.help
+        );
     }
     out
 }

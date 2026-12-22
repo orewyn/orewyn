@@ -2,9 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::admin::{MetricsFile, RconFile};
 use crate::events::EventsFile;
 use crate::limits::LimitsFile;
 use crate::plugins::PluginsFile;
+use crate::templates::TemplatesFile;
 use crate::worlds::WorldsFile;
 
 /// The config file. Every key is optional; missing keys take the defaults.
@@ -68,10 +70,14 @@ pub struct ConfigFile {
     pub white_list: bool,
     /// Built-in commands and permission levels.
     pub commands: crate::commands::CommandsFile,
+    /// Directory for crash reports.
+    pub crash_report_dir: String,
     /// Accepting players from a proxy.
     pub forwarding: crate::forwarding::ForwardingFile,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
+    /// Named, read-only worlds that temporary worlds copy.
+    pub templates: TemplatesFile,
     /// Plugin folder, toggles and approvals.
     pub plugins: PluginsFile,
     /// Time and memory limits for plugin calls.
@@ -80,12 +86,18 @@ pub struct ConfigFile {
     pub plugin_reload: crate::reload::ReloadFile,
     /// The event pipeline and the inspector.
     pub events: EventsFile,
+    /// The database that plugins share.
+    pub database: crate::database::DatabaseFile,
     /// Recording for deterministic replay.
     pub replay: crate::replay::ReplayFile,
     /// How worlds split into regions.
     pub regions: crate::regions::RegionsFile,
     /// Workers and queued calls of the tick.
     pub tick: crate::regions::TickFile,
+    /// The metrics endpoint.
+    pub metrics: MetricsFile,
+    /// Remote console.
+    pub rcon: RconFile,
 }
 
 impl Default for ConfigFile {
@@ -118,15 +130,20 @@ impl Default for ConfigFile {
             banned_ips_file: "banned-ips.json".to_owned(),
             white_list: false,
             commands: crate::commands::CommandsFile::default(),
+            crash_report_dir: "crash-reports".to_owned(),
             forwarding: crate::forwarding::ForwardingFile::default(),
             worlds: WorldsFile::default(),
+            templates: TemplatesFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),
             plugin_reload: crate::reload::ReloadFile::default(),
             events: EventsFile::default(),
+            database: crate::database::DatabaseFile::default(),
             replay: crate::replay::ReplayFile::default(),
             regions: crate::regions::RegionsFile::default(),
             tick: crate::regions::TickFile::default(),
+            metrics: MetricsFile::default(),
+            rcon: RconFile::default(),
         }
     }
 }

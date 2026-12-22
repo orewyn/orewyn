@@ -1,6 +1,7 @@
 //! One tick: drain the edge queues, raise the events, run them through the
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
+mod gauges;
 mod phases;
 pub mod pool;
 mod raise;
@@ -61,6 +62,8 @@ pub(crate) struct State {
     pub world_plugins: Vec<WorldPlugin>,
     /// The chunks of the worlds that load them.
     pub chunks: BTreeMap<String, crate::chunks::WorldChunks>,
+    /// What temporary worlds are made from.
+    pub templates: crate::chunks::TemplateWorlds,
     /// What each client has been told about, by player.
     pub streams: BTreeMap<EntityId, crate::chunks::Stream>,
     /// Reload sets that wait for the next tick boundary.
@@ -81,6 +84,8 @@ pub(crate) struct State {
     pub actions: crate::actions::Actions,
     /// What players hold and dig, and the blocks that changed in this tick.
     pub blocks: crate::blocks::Blocks,
+    /// What players carry, their open screens and the furnaces that burn.
+    pub inventories: crate::inventory::Inventories,
     /// Bus messages by plugin, world and region (0 below region scope).
     pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
     pub trap_totals: BTreeMap<PluginId, u32>,
@@ -103,6 +108,8 @@ pub(crate) struct State {
     pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
     /// The commands that plugins add, as of the last load.
     pub plugin_commands: Vec<loam_model::command::CommandSpec>,
+    /// What the console command that runs now has said.
+    pub console_answer: Option<String>,
     /// The day cycle of each world.
     pub clocks: crate::clock::Clocks,
     /// Collects the record of each tick, when recording or replaying.
@@ -156,7 +163,11 @@ impl State {
             .collect();
         self.tick_clocks();
         let changed = self.tick_chunks();
+        for (world, report) in &changed {
+            self.wake_loaded(world, &report.ready);
+        }
         self.stream_chunks(&changed);
+        self.tick_furnaces();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
@@ -164,8 +175,8 @@ impl State {
         self.track_players();
         self.autosave_players();
         self.periodic_saves();
-        self.stats.set_players(self.players.len());
         self.close_tap();
         self.mark_tick();
+        self.publish_gauges();
     }
 }

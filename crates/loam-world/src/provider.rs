@@ -107,6 +107,21 @@ pub trait WorldStorage: Send + Sync {
         dimension: &DimensionType,
     ) -> Result<WorldMeta, String>;
 
+    /// Opens a world to read it only, as a template is read: nothing is created, written or
+    /// locked, and [`WorldStorage::save`] fails on it. The default refuses.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the storage cannot open read-only or the world cannot be opened.
+    fn open_read_only(
+        &self,
+        _world: &str,
+        _settings: &str,
+        _dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        Err("this storage cannot open a world read-only".into())
+    }
+
     /// Loads chunks; `None` for a chunk that is not stored.
     ///
     /// # Errors

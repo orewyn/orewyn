@@ -57,6 +57,8 @@ impl WorldGenerator for Course {
     }
 }
 
+const PATIENCE: Duration = Duration::from_mins(1);
+
 const WORLD: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
     [worlds]\ndefault = \"loam:course\"\nview-distance = 2\n\
     [worlds.\"loam:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\n\
@@ -81,7 +83,9 @@ async fn start(plugin: &str, extra: &str) -> (Instance, Dir) {
 /// Joins and waits until the chunks around the spawn point are loaded.
 async fn walker(instance: &Instance) -> TestClient {
     let (mut ann, _) = join(instance, "Ann").await;
-    seen(&mut ann, 1500).await;
+    // Until the blocks are loaded a move is held, not judged.
+    assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
+    seen(&mut ann, 500).await;
     ann
 }
 
@@ -91,6 +95,39 @@ async fn walk(client: &mut TestClient, path: &[[f64; 3]]) -> Vec<Seen> {
         tokio::time::sleep(Duration::from_millis(60)).await;
     }
     seen(client, 500).await
+}
+
+/// Walks, then waits for what the walk must cause: a busy machine answers
+/// later than any fixed window.
+async fn walk_until(
+    client: &mut TestClient,
+    path: &[[f64; 3]],
+    wanted: impl Fn(&Seen) -> bool,
+) -> Vec<Seen> {
+    let mut got = walk(client, path).await;
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while !got.iter().any(&wanted) && tokio::time::Instant::now() < deadline {
+        got.extend(seen(client, 200).await);
+    }
+    got
+}
+
+fn teleport(s: &Seen) -> bool {
+    matches!(s, Seen::Teleport { .. })
+}
+
+/// Walks to one point and repeats the move until the plugin says it applied.
+async fn step(client: &mut TestClient, to: [f64; 3]) {
+    let applied = Seen::Message(format!("moved {} {} {} ground true", to[0], to[1], to[2]));
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    loop {
+        let got = walk(client, &[to]).await;
+        if got.contains(&applied) {
+            return;
+        }
+        setbacks(client, &got).await;
+        assert!(tokio::time::Instant::now() < deadline, "{got:?}");
+    }
 }
 
 /// The setbacks among what a client saw, confirmed.
@@ -109,7 +146,7 @@ async fn setbacks(client: &mut TestClient, seen: &[Seen]) -> Vec<(f64, f64, f64)
 async fn a_wall_and_a_long_jump_set_back_and_a_slab_and_a_stair_do_not() {
     let (instance, _dir) = start("", WORLD).await;
     let mut ann = walker(&instance).await;
-    let got = walk(&mut ann, &[[2.7, 63.0, 0.5], [3.2, 63.0, 0.5]]).await;
+    let got = walk_until(&mut ann, &[[2.7, 63.0, 0.5], [3.2, 63.0, 0.5]], teleport).await;
     assert_eq!(
         setbacks(&mut ann, &got).await,
         [(2.7, 63.0, 0.5)],
@@ -131,7 +168,7 @@ async fn a_wall_and_a_long_jump_set_back_and_a_slab_and_a_stair_do_not() {
     let got = walk(&mut ann, &stair).await;
     assert_eq!(setbacks(&mut ann, &got).await, [], "{got:?}");
 
-    let got = walk(&mut ann, &[[0.5, 64.0, 97.5]]).await;
+    let got = walk_until(&mut ann, &[[0.5, 64.0, 97.5]], teleport).await;
     assert_eq!(
         setbacks(&mut ann, &got).await,
         [(0.5, 64.0, -2.6)],
@@ -145,23 +182,28 @@ async fn a_plugin_sees_a_refused_move_and_a_cancelled_one_is_set_back_once() {
     let (instance, _dir) = start("test:moves", WORLD).await;
     let mut ann = walker(&instance).await;
     // Refused: into the floor.
-    let got = walk(&mut ann, &[[0.5, 62.0, 0.5]]).await;
+    let got = walk_until(&mut ann, &[[0.5, 62.0, 0.5]], teleport).await;
     assert_eq!(
         setbacks(&mut ann, &got).await,
         [(0.5, 63.0, 0.5)],
         "{got:?}"
     );
     // Nobody reacts to a refused move; the handler that decided it saw it.
-    let got = walk(&mut ann, &[[0.5, 63.0, 0.6]]).await;
+    let got = walk_until(&mut ann, &[[0.5, 63.0, 0.6]], |s| {
+        *s == Seen::Message("saw a move into the floor".into())
+    })
+    .await;
     assert!(
         got.contains(&Seen::Message("saw a move into the floor".into())),
         "{got:?}"
     );
     // Cancelled by the plugin: it is past x = 50, though the blocks allow it.
-    let path: Vec<[f64; 3]> = (1..=7)
-        .map(|i| [0.5 + f64::from(i) * 8.0, 66.0, 0.5])
-        .collect();
-    let got = walk(&mut ann, &path).await;
+    // Each step before it is repeated until it applies: a move into blocks
+    // that are still loading is held, and the next one would then be too far.
+    for i in 1..=6 {
+        step(&mut ann, [0.5 + f64::from(i) * 8.0, 66.0, 0.5]).await;
+    }
+    let got = walk_until(&mut ann, &[[56.5, 66.0, 0.5]], teleport).await;
     assert_eq!(
         setbacks(&mut ann, &got).await,
         [(48.5, 66.0, 0.5)],

@@ -1,9 +1,12 @@
+//! The keys of the config for `cargo xtask docs`.
+
 use crate::Key;
 
+mod database;
 mod plugin;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
-pub const KEYS: &[&[Key]] = &[GENERAL, plugin::KEYS];
+pub const KEYS: &[&[Key]] = &[GENERAL, plugin::KEYS, database::KEYS, crate::admin::KEYS];
 
 const GENERAL: &[Key] = &[
     Key {
@@ -107,6 +110,10 @@ const GENERAL: &[Key] = &[
         doc: "Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start.",
     },
     Key {
+        name: "crash-report-dir",
+        doc: "Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay.",
+    },
+    Key {
         name: "commands.disabled",
         doc: "Built-in commands that are turned off, by name, such as `[\"seed\", \"me\"]`.",
     },
@@ -149,6 +156,10 @@ const GENERAL: &[Key] = &[
     Key {
         name: "worlds.unload-delay",
         doc: "Ticks that a chunk with no player near it stays loaded before it saves and unloads.",
+    },
+    Key {
+        name: "templates.max-chunks",
+        doc: "Most stored chunks of one template; a template over the limit stops the start. Each template is a table `[templates.\"namespace:name\"]`. Its keys: `storage` (a plugin ID that provides `loam:world-storage/api` and can open a world read-only, for example `vanilla:anvil`), `path` (the storage settings, for example the folder of an Anvil world) and `preload` (load every chunk at start; default `false`: a chunk loads when a copy first uses it). A template is never written.",
     },
     Key {
         name: "plugins.dir",
