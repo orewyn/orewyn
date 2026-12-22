@@ -34,7 +34,7 @@ fn is_tag(region: &Region, tag: &str, state: State) -> bool {
         .contains(tag, region.shared.registry.name(state))
 }
 
-fn water_source(region: &Region, state: State) -> bool {
+pub(super) fn water_source(region: &Region, state: State) -> bool {
     let reg = &region.shared.registry;
     reg.has(state, flag::FLUID) && !reg.has(state, flag::LAVA) && reg.has(state, flag::FLUID_SOURCE)
 }

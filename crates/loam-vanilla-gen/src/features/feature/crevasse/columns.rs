@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::HORIZONTAL;
+use crate::features::predicate::Dir;
 use crate::features::registry::State;
 
 /// Columns by `(x, z)`, in vanilla's carving order.
@@ -29,7 +29,7 @@ impl Column {
 
 /// Whether a neighbouring column's surface is more than one block higher or lower.
 fn steep(columns: &Columns, column: &Column) -> bool {
-    HORIZONTAL.iter().any(|dir| {
+    Dir::HORIZONTAL.iter().any(|dir| {
         let next = dir.from(column.surface);
         columns
             .get(&(next[0], next[2]))
@@ -49,7 +49,7 @@ pub(super) fn keep_connected(columns: &mut Columns, origin: [i32; 3]) {
     let mut index = 0;
     while index < queue.len() {
         let surface = columns[&queue[index]].surface;
-        for dir in HORIZONTAL {
+        for dir in Dir::HORIZONTAL {
             let next = dir.from(surface);
             let key = (next[0], next[2]);
             let gentle = columns.get(&key).is_some_and(|n| !steep(columns, n));

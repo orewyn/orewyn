@@ -14,8 +14,6 @@ use crate::features::state_provider::StateProvider;
 use crate::random::RandomSource;
 use columns::{Column, Columns};
 
-const HORIZONTAL: [Dir; 4] = [Dir::North, Dir::East, Dir::South, Dir::West];
-
 /// The config of `crevasse`.
 pub struct Crevasse {
     max_width: i32,
@@ -206,7 +204,7 @@ impl Crevasse {
         pos: [i32; 3],
         placed: State,
     ) {
-        for dir in HORIZONTAL {
+        for dir in Dir::HORIZONTAL {
             let next = dir.from(pos);
             let carved_too = columns
                 .get(&(next[0], next[2]))
@@ -231,7 +229,7 @@ impl Crevasse {
 }
 
 fn wet_beside(ctx: &Ctx, pos: [i32; 3]) -> bool {
-    HORIZONTAL.iter().any(|dir| {
+    Dir::HORIZONTAL.iter().any(|dir| {
         let [x, y, z] = dir.from(pos);
         ctx.region.has(x, y, z, flag::FLUID)
     })

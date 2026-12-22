@@ -21,6 +21,7 @@ mod registry;
 mod state_provider;
 mod survive;
 mod tags;
+mod template;
 mod world;
 
 pub use decorate::Decorator;

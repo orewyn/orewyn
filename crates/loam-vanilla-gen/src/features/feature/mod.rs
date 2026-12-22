@@ -2,6 +2,8 @@
 
 mod bamboo;
 mod blob;
+#[cfg(test)]
+mod carved_tests;
 mod chorus;
 #[cfg(test)]
 mod chorus_island_tests;
@@ -15,6 +17,7 @@ mod end_platform;
 mod end_spike;
 #[cfg(test)]
 mod end_spike_tests;
+mod fossil;
 mod geode;
 mod ice;
 mod iceberg;
@@ -32,6 +35,7 @@ mod snow;
 mod speleothem;
 mod spike;
 mod spring;
+mod template;
 mod vines;
 
 use std::sync::Arc;
@@ -113,6 +117,10 @@ pub enum Feature {
     CoralClaw(Arc<PlacedFeature>),
     /// `crevasse`.
     Crevasse(Box<crevasse::Crevasse>),
+    /// `template`.
+    Template(Box<template::TemplateFeature>),
+    /// `fossil`.
+    Fossil(Box<fossil::Fossil>),
     /// `no_op`.
     NoOp,
     /// `chorus_plant`.
@@ -174,6 +182,8 @@ impl Feature {
             "coral_tree" => Self::CoralTree(lib.placed_from(&v["feature"])?),
             "coral_claw" => Self::CoralClaw(lib.placed_from(&v["feature"])?),
             "crevasse" => Self::Crevasse(Box::new(crevasse::Crevasse::parse(lib, v)?)),
+            "template" => Self::Template(Box::new(template::TemplateFeature::parse(lib, v)?)),
+            "fossil" => Self::Fossil(Box::new(fossil::Fossil::parse(lib, v)?)),
             "no_op" => Self::NoOp,
             "chorus_plant" => Self::ChorusPlant,
             "end_island" => Self::EndIsland,
@@ -219,6 +229,8 @@ impl Feature {
             Self::CoralTree(part) => coral::tree(ctx, part, origin),
             Self::CoralClaw(part) => coral::claw(ctx, part, origin),
             Self::Crevasse(f) => f.place(ctx, origin),
+            Self::Template(f) => f.place(ctx, origin),
+            Self::Fossil(f) => f.place(ctx, origin),
             Self::NoOp => true,
             Self::ChorusPlant => chorus::place(ctx, origin),
             Self::EndIsland => end_island::place(ctx, origin),
