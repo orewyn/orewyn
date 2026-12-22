@@ -173,18 +173,18 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 
 | What | Vanilla | Loam | Ratio |
 |---|---|---|---|
-| Start, empty world | 10.5 s | 0.24 s | 44x |
-| Start, saved world | 7.0 s | 0.24 s | 29x |
-| Peak memory | 833 MiB | 308 MiB | 2.7x |
-| 99th percentile tick, 9 idle players | 3.8 ms | 1.4 ms | 2.7x |
-| Idle CPU, 9 players | 88 ms/s | 49 ms/s | 1.8x |
-| Median tick, 9 idle players | 1.5 ms | 0.90 ms | 1.7x |
-| Join a made world | 1.00 s | 0.88 s | 1.1x |
-| CPU for each new chunk, at join | 50 ms | 365 ms | 0.14x |
-| Join an empty world, whole view | 6.1 s | 47 s | 0.13x |
-| Catch up after flying 512 blocks | 6.7 s | 47 s | 0.14x |
-| CPU for each new chunk, in flight | 30 ms | 424 ms | 0.07x |
+| Start, empty world | 8.7 s | 0.27 s | 32x |
+| Start, saved world | 7.5 s | 0.25 s | 30x |
+| Peak memory | 827 MiB | 250 MiB | 3.3x |
+| Idle CPU, 9 players | 89 ms/s | 41 ms/s | 2.2x |
+| 99th percentile tick, 9 idle players | 2.8 ms | 1.3 ms | 2.1x |
+| Median tick, 9 idle players | 1.5 ms | 0.82 ms | 1.8x |
+| Join a made world | 0.91 s | 0.78 s | 1.2x |
+| CPU for each new chunk, at join | 47 ms | 79 ms | 0.60x |
+| Join an empty world, whole view | 5.5 s | 9.3 s | 0.60x |
+| Catch up after flying 512 blocks | 6.8 s | 11.5 s | 0.59x |
+| CPU for each new chunk, in flight | 29 ms | 71 ms | 0.41x |
 
-- **Chunk generation misses the target by far:** Loam uses 7 to 14 times vanilla's CPU for a chunk. Everything that waits for new chunks is as much slower. The cause and the first steps are under [`vanilla:overworld`](#vanillaoverworld-010).
-- Start time, memory and tick times are over the target or near it, but they compare a server that does less: Loam has no entities, block ticks or features yet. Expect these ratios to fall as those land.
+- **Chunk generation misses the target:** Loam uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph ([ADR 0148](../adr/0148-density-functions-as-one-shared-graph.md)) the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld-010).
+- Start time, memory and idle cost are over the target or near it, but they compare a server that does less: Loam has no entities, block ticks or features yet. Expect these ratios to fall as those land.
 - The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.
