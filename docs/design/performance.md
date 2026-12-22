@@ -178,7 +178,26 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | The same on 4 workers | 55 ms a chunk of wall time, 3.6 times one worker, so the per-worker generators do not wait on each other |
 | First chunk of a worker, with its generator built | about 430 ms |
 | Where the 380 ms go | density over the 98,000 points of the volume 128 ms, the 9 noise biome grids 230 ms (a neighbour reuses 8 of them), aquifer set-up 10 ms, rule fill 11 ms, carving mask 2 ms |
-| Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
+| Light for one chunk of generated terrain (3 by 3 chunks read) | about 0.15 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
 The vanilla server on the same machine, JIT warm, one core, with the 26.4.1 `ChunkTerrainBuilder` filling a chunk with the density, the aquifer, the two ore veins and stone only (no surface rules, biomes, carvers or light): about 6 ms a chunk (42 ms for the first round). That is a lower bound for vanilla's own work, and Loam's number covers more, so the comparison is not exact. It shows the gap that matters: **`vanilla:overworld` is far above the target "no slower than vanilla per chunk on one core"**, about 30 times the vanilla fill. The cost is in the density functions: Loam's `sample_volume` takes 1.3 µs a point and vanilla's batch path about 60 ns. The provider and the server add little. The first thing to do is an evaluator that works on flat arrays with the 2D caches that vanilla's `NoiseChunk` keeps (`ponytail:` the tree is walked for each point today); then the biome grids (climate functions of 4 by 96 by 4 quarts for 9 chunks) can share the same evaluator. Not measured: save time for each chunk, and the vanilla server's time for the whole `noise` to `carvers` status.
+
+### Lighting, chunk packets and region files
+
+Measured in December 2026 on one core of a 4-core container, on 36 chunks of seed 1 terrain with no features, release build. Java is the 26.4.1 classes on JDK 25, JIT warm, on the same bytes.
+
+| Work for one chunk | Loam | Java | Loam before |
+|---|---|---|---|
+| Initial light | 0.15 ms | 0.33 ms (vanilla light engine, 9 chunks lit together) | 3.7 ms |
+| Build and serialise the chunk packet (57 kB) | 0.07 ms | not measured | 0.29 ms |
+| Frame and compress it, once | 0.21 ms (libdeflate) | 0.41 ms (`Deflater`), for each player | 0.33 ms, for each player |
+| Compressed bytes on the wire | 2,111 | not measured | 2,121 |
+| The same chunk for each further player | copy and encrypt | the compression again | everything again |
+| NBT bytes to tree | 0.05 ms | 0.07 ms | 0.05 ms |
+| Tree to chunk model | 0.06 ms | not measured | 0.56 ms |
+| Inflate from the region file | 0.05 ms | 0.10 ms | 0.04 ms |
+| Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
+| Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
+
+Open: a second factor for light needs the masks of a chunk section to be shared between the 9 lightings that read it. Loam also sends sky light for the open sky above the terrain, which vanilla leaves out: 16 of the 26 layers of these chunks, 32 kB of each packet before compression.
