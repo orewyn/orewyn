@@ -30,6 +30,7 @@ Scenario::new()
 
 - `Action` moves a player and nothing else: a scenario cannot swing, dig, use, change the held slot or send a custom payload yet. An acknowledged dig or use would show as a `block-ack` observation.
 - A step is three server ticks, and an observation belongs to the step of the tick that sent it. What a player sees while joining (step 0) is not recorded, so assert on the server list, or on something after step 0.
+- A call may take 250 ms in a test and 20 ms by default in an instance, so a slow plugin can pass here and trap there: watch for `overran` and keep calls short.
 - Only the plugin under test changes scope; siblings stay at instance scope.
 - An action that the scenario sends travels in real time: on a heavily loaded machine it can take effect a tick or two late. Do not assert the exact step of an answer to an action.
 - All players join in one tick; a plugin that acts every N ticks has the same phase in every run only if N divides 20.

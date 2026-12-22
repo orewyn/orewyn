@@ -13,7 +13,9 @@ use loam_testclient::protocol::generated::types::Intent;
 use loam_testclient::{KeptAlive, LoginOutcome, TestClient};
 use serde_json::Value;
 
-const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 1500\n";
+// The timeout is long because a test does not read while it does other things, and these
+// tests are about plugins, not about keep-alives.
+const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 20000\n";
 
 async fn status(instance: &loam_server::Instance) -> Value {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();

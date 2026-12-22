@@ -1,6 +1,7 @@
 //! One run of a scenario at one scope.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use loam_config::Config;
 use loam_kernel::replay::{MemorySink, RecordingRequest};
@@ -28,6 +29,11 @@ pub struct RunResult {
     pub disabled: Vec<(String, String)>,
 }
 
+/// How long a plugin call may take in a test. An instance allows under half a tick of wall-clock
+/// time, which a busy machine with a debug host passes for plugins that do nothing wrong. A
+/// plugin that never returns still traps.
+const HARD_DEADLINE: Duration = Duration::from_millis(250);
+
 /// Runs the plan once, with the plugins at `scope`.
 ///
 /// # Errors
@@ -36,7 +42,8 @@ pub struct RunResult {
 pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunResult, String> {
     let text = config::text(plan, &staged.dir, &staged.ids, &staged.test_ids, scope);
     write_operators(plan, &staged.dir)?;
-    let config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
+    let mut config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
+    config.plugin_limits.hard_deadline = HARD_DEADLINE;
     let sink = MemorySink::new();
     let mut header = loam_server::replay::header(&config);
     header.full = true;
