@@ -174,7 +174,7 @@ pub fn parts_full(
         world_plugins,
         worlds,
         world_set,
-        chunk_worlds: std::collections::BTreeMap::new(),
+        chunk_worlds: BTreeMap::new(),
         graph,
         registry,
         handles,

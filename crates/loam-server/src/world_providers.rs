@@ -98,7 +98,8 @@ fn generator(
     let g = wasm
         .entry(id.to_owned())
         .or_insert_with(|| WasmGenerator::new(id));
-    Arc::clone(g) as Arc<dyn WorldGenerator>
+    let generator: Arc<dyn WorldGenerator> = Arc::<WasmGenerator>::clone(g);
+    generator
 }
 
 /// Gives each world that names a provider its providers, seed and settings.

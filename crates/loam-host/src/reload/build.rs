@@ -42,12 +42,12 @@ fn replace(
         .cloned()
         .ok_or_else(|| format!("{id} is not a WebAssembly plugin"))?;
     let factory: Option<Box<dyn loam_kernel::CopyFactory>> = (provider.scope != Scope::Instance)
-        .then(|| {
+        .then(|| -> Box<dyn loam_kernel::CopyFactory> {
             Box::new(WasmFactory {
                 shared: Arc::clone(&shared),
                 routes: Arc::clone(&provider.routes),
                 hooks: crate::start::has_region_hooks(&ctx.engine, component),
-            }) as Box<dyn loam_kernel::CopyFactory>
+            })
         });
     let change = Change::Replace {
         manifest: manifest.clone(),
