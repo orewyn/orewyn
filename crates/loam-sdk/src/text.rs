@@ -109,7 +109,7 @@ impl Text {
     /// the text's length (four bytes, little-endian) and bytes.
     #[cfg_attr(
         not(loam_worlds),
-        allow(dead_code, reason = "used by the display calls")
+        allow(dead_code, reason = "used by the display and menu calls")
     )]
     pub(crate) fn to_wire(&self) -> Vec<u8> {
         let mut out = Vec::new();

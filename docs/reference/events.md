@@ -6,6 +6,39 @@ The events that the host raises, from the sidecar files in `wit/`. A plugin that
 
 Each decision is checked against these tables. The result of an event does not depend on the order of the plugins: decisions sort by kind, band, `events.rank` and plugin ID.
 
+## `loam:player/chat`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `format` | text | value | override, set | open: the field keeps its default |
+| `message` | string | value | override, set | open: the field keeps its default |
+| `recipients` | player | set-ops | add, remove | open: the field keeps its default |
+
+## `loam:player/command`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `loam:player/dig`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `loam:player/held-slot`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `loam:player/join`
 
 Raised with a world: yes.
@@ -24,6 +57,18 @@ Raised with a world: no.
 | `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
 | `reason` | text | value | override, set | open: the field keeps its default |
 
+## `loam:player/menu-click`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `loam:player/menu-closed`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `loam:player/move`
 
 Raised with a world: yes.
@@ -32,12 +77,37 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `loam:player/payload`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `loam:player/pong`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `loam:player/swing`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `loam:player/use-item`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `loam:player/use-on-block`
 
 Raised with a world: yes.
 
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `loam:status/ping`
 
@@ -57,22 +127,19 @@ Raised with a world: no.
 
 Raised with a world: yes.
 
-| Field | Type | Merge rule | Kinds | On timeout |
-|---|---|---|---|---|
+No field: handlers react to it.
 
 ## `loam:world/player-left`
 
 Raised with a world: yes.
 
-| Field | Type | Merge rule | Kinds | On timeout |
-|---|---|---|---|---|
+No field: handlers react to it.
 
 ## `loam:world/reset`
 
 Raised with a world: yes.
 
-| Field | Type | Merge rule | Kinds | On timeout |
-|---|---|---|---|---|
+No field: handlers react to it.
 
 ## Rules
 

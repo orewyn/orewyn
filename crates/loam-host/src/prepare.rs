@@ -59,6 +59,14 @@ impl Headless {
     }
 }
 
+fn native_ids(origins: &BTreeMap<PluginId, Origin>) -> std::collections::BTreeSet<PluginId> {
+    origins
+        .iter()
+        .filter(|(_, o)| matches!(o, Origin::Native))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
 /// Loads the plugins and builds the kernel parts.
 pub(crate) fn prepare(
     settings: &PluginSettings,
@@ -77,13 +85,9 @@ pub(crate) fn prepare(
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let placements = placement::decide(&manifests, &graph.enabled, settings, world_set)?;
     let engine = make_engine(settings, limits, world_set, &graph, &placements)?;
-    let natives_ids: std::collections::BTreeSet<PluginId> = origins
-        .iter()
-        .filter(|(_, o)| matches!(o, Origin::Native))
-        .map(|(id, _)| id.clone())
-        .collect();
+    let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
-    let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings));
+    let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings, pipeline));
     let registry = Arc::new(loam_kernel::Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
     let loaded = load(
@@ -103,10 +107,11 @@ pub(crate) fn prepare(
         &registry,
     );
     let report = crate::collect::report_of(&graph, &loaded);
-    let graph_copy = graph.clone();
+    let (graph_copy, providers) = (graph.clone(), loaded.providers);
     let worlds_ctx = Arc::clone(&worlds);
     let parts = KernelParts {
         events,
+        commands: pipeline.commands.clone(),
         slots: loaded.slots,
         world_plugins: loaded.world_plugins,
         worlds,
@@ -116,6 +121,7 @@ pub(crate) fn prepare(
         graph,
         registry: Arc::clone(&registry),
         handles,
+        players: pipeline.players.clone(),
         config: kernel_config(limits, pipeline, tick),
         events_settings: crate::events::kernel_settings(settings, pipeline.events)?,
         recording: None,
@@ -132,7 +138,7 @@ pub(crate) fn prepare(
             manifests,
             graph: graph_copy,
             placements,
-            providers: loaded.providers,
+            providers,
             natives: natives_ids,
         },
     );
@@ -157,6 +163,7 @@ fn worlds_for(
     world_set: &WorldSet,
     limits: &PluginLimits,
     settings: &PluginSettings,
+    pipeline: &PipelineSettings<'_>,
 ) -> Worlds {
     let worlds = Worlds::new(
         handles.clone(),
@@ -170,5 +177,6 @@ fn worlds_for(
     // ponytail: plugin settings are read at start only. Upgrade path: hand
     // them to the kernel with the swap of a reload, at a tick boundary.
     worlds.set_plugin_values(settings.values.clone());
+    worlds.set_item_registry(Arc::clone(&pipeline.items));
     worlds
 }

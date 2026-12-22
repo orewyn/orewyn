@@ -25,6 +25,8 @@ pub enum Seen {
     /// A system message, as [`crate::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),
+    /// A custom payload: its channel and its bytes.
+    Payload(String, Vec<u8>),
     /// The action bar, as markup.
     ActionBar(String),
     /// A title: the title and the subtitle, as markup, and the times in ticks.
@@ -92,10 +94,26 @@ pub enum Seen {
     TeamRemoved(String),
     /// Particles: the particle, such as `Flame`, the centre, the spread and the count.
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
-    /// A ping with this number. The client does not answer it; call [`TestClient::pong`].
+    /// A ping with this number, from a plugin or, after each tick, from a test harness that
+    /// asks (`loam_model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
+    /// The instance answered a dig or a use with this sequence number.
+    BlockAck(i32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
+    /// A menu screen opened: its rows of 9 slots and its title as markup.
+    MenuOpened {
+        /// Rows.
+        rows: i32,
+        /// The title.
+        title: String,
+    },
+    /// The items of the open menu, when they are sent.
+    MenuItems(Vec<crate::menu::ShownItem>),
+    /// The instance closed the menu.
+    MenuClosed,
+    /// Completions: where they start, how much they replace, and the words.
+    Suggestions(i32, i32, Vec<String>),
     /// The abilities packet.
     Abilities {
         /// May start flying.
@@ -165,54 +183,13 @@ impl TestClient {
                     }
                 }
                 other => {
-                    if let Some(seen) = simple(&other) {
+                    let menu = crate::menu::seen(&mut self.menu, &other);
+                    if let Some(seen) = menu.or_else(|| simple(&other)) {
                         return Ok(Some(seen));
                     }
                 }
             }
         }
-    }
-
-    /// Confirms a teleport, as a vanilla client does once it moved there.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn confirm_teleport(
-        &mut self,
-        id: i32,
-        (x, y, z): (f64, f64, f64),
-    ) -> Result<(), ClientError> {
-        self.send_packet(&AcceptTeleportation {
-            id: loam_protocol::VarInt(id),
-            x,
-            y,
-            z,
-            y_rot: 0.0,
-            x_rot: 0.0,
-        })
-        .await
-    }
-
-    /// Answers a ping.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn pong(&mut self, id: i32) -> Result<(), ClientError> {
-        self.send_packet(&loam_protocol::generated::play::serverbound::Pong { id })
-            .await
-    }
-
-    /// Tells the instance that the player starts or stops flying.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn set_flying(&mut self, flying: bool) -> Result<(), ClientError> {
-        let flags = if flying { 2 } else { 0 };
-        self.send_packet(&loam_protocol::generated::play::serverbound::PlayerAbilities { flags })
-            .await
     }
 
     /// Every thing seen within `time`, in order.

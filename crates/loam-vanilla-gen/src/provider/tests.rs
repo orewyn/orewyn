@@ -9,9 +9,16 @@ use loam_world::{
     Strategy,
 };
 
-use super::VanillaOverworld;
+use super::VanillaGenerator;
+use crate::stem::Stem;
 
-fn setup() -> Option<(VanillaOverworld, Arc<BlockRegistry>, BiomeRegistry)> {
+mod features;
+
+fn setup() -> Option<(VanillaGenerator, Arc<BlockRegistry>, BiomeRegistry)> {
+    setup_stem(Stem::OVERWORLD)
+}
+
+fn setup_stem(stem: Stem) -> Option<(VanillaGenerator, Arc<BlockRegistry>, BiomeRegistry)> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     let report = std::fs::read_to_string(dir.join("reports/blocks.json")).ok()?;
     let blocks = Arc::new(BlockRegistry::from_report(&report).ok()?);
@@ -28,13 +35,23 @@ fn setup() -> Option<(VanillaOverworld, Arc<BlockRegistry>, BiomeRegistry)> {
     names.sort();
     let biomes = BiomeRegistry::new(names);
     Some((
-        VanillaOverworld::new(dir, Arc::clone(&blocks), biomes.clone()),
+        VanillaGenerator::for_stem(stem, dir, Arc::clone(&blocks), biomes.clone()),
         blocks,
         biomes,
     ))
 }
 
 fn empty(blocks: &BlockRegistry, biomes: &BiomeRegistry, x: i32, z: i32) -> Chunk {
+    empty_in(Dimension::OVERWORLD, blocks, biomes, x, z)
+}
+
+fn empty_in(
+    dimension: Dimension,
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+    x: i32,
+    z: i32,
+) -> Chunk {
     let formats = Formats {
         blocks: Strategy::Blocks {
             global_bits: blocks.global_bits(),
@@ -43,7 +60,7 @@ fn empty(blocks: &BlockRegistry, biomes: &BiomeRegistry, x: i32, z: i32) -> Chun
             global_bits: biomes.global_bits(),
         },
     };
-    Chunk::empty(ChunkPos { x, z }, Dimension::OVERWORLD, formats, 0, 0)
+    Chunk::empty(ChunkPos { x, z }, dimension, formats, 0, 0)
 }
 
 #[test]
@@ -55,6 +72,7 @@ fn a_chunk_has_bedrock_stone_a_surface_and_heightmaps() {
     let world = WorldCtx {
         world: "minecraft:overworld".into(),
         seed: 1,
+        structures: true,
     };
     let chunk = g
         .generate(&world, empty(&blocks, &biomes, 3, -2), Status::Carvers, &[])
@@ -105,6 +123,7 @@ fn the_spawn_stands_on_dry_ground() {
     let world = WorldCtx {
         world: "minecraft:overworld".into(),
         seed: 1,
+        structures: true,
     };
     let (x, y, z) = g.spawn(&world).expect("a spawn");
     let chunk = g
@@ -120,6 +139,45 @@ fn the_spawn_stands_on_dry_ground() {
     assert_ne!(name_at(&chunk, &blocks, x, y - 1, z), "minecraft:water");
 }
 
+#[test]
+fn a_nether_chunk_has_bedrock_twice_a_lava_sea_and_a_spawn_under_the_roof() {
+    let Some((g, blocks, biomes)) = setup_stem(Stem::NETHER) else {
+        eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
+        return;
+    };
+    let world = WorldCtx {
+        structures: true,
+        world: "loam:nether".into(),
+        seed: 1,
+    };
+    assert_eq!(
+        g.dimension_types(&world),
+        Ok(vec!["minecraft:the_nether".to_owned()])
+    );
+    let generate = |x, z| {
+        let chunk = empty_in(Dimension::NETHER, &blocks, &biomes, x, z);
+        g.generate(&world, chunk, Status::Carvers, &[]).unwrap()
+    };
+    let chunk = generate(0, 0);
+    let mut lava = false;
+    for x in 0..16 {
+        for z in 0..16 {
+            assert_eq!(name_at(&chunk, &blocks, x, 0, z), "minecraft:bedrock");
+            assert_eq!(name_at(&chunk, &blocks, x, 127, z), "minecraft:bedrock");
+            assert_eq!(name_at(&chunk, &blocks, x, 128, z), "minecraft:air");
+            lava |= (0..32).any(|y| name_at(&chunk, &blocks, x, y, z) == "minecraft:lava");
+        }
+    }
+    assert!(lava, "the sea below y 32");
+    let (x, y, z) = g.spawn(&world).expect("a spawn");
+    assert!(y < 127, "under the roof, not on it");
+    let chunk = generate(x >> 4, z >> 4);
+    assert_eq!(name_at(&chunk, &blocks, x, y, z), "minecraft:air");
+    assert_eq!(name_at(&chunk, &blocks, x, y + 1, z), "minecraft:air");
+    assert_ne!(name_at(&chunk, &blocks, x, y - 1, z), "minecraft:air");
+    assert_ne!(name_at(&chunk, &blocks, x, y - 1, z), "minecraft:lava");
+}
+
 /// CPU for each chunk of the provider, one core and then all cores:
 /// `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture`.
 #[test]
@@ -133,6 +191,7 @@ fn chunk_cost() {
     let world = WorldCtx {
         world: "minecraft:overworld".into(),
         seed: 1,
+        structures: true,
     };
     // A block of neighbouring chunks, as a player's view is.
     let positions: Vec<(i32, i32)> = (0..8)

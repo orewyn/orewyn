@@ -1,50 +1,24 @@
 //! The providers of the three world engine contracts that are linked into the server, and the
 //! step that gives each world its providers, seed and settings from the config.
 
+mod set;
+
+pub use set::WorldProviders;
+
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::seed::world_seed;
+use crate::vanilla::{read_blocks, read_dimension_type};
 use anyhow::Context as _;
 use loam_config::Config;
 use loam_edge::RegistrySync;
 use loam_host::WasmGenerator;
 use loam_kernel::{ChunkWorld, Providers, TemplateWorlds};
-use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
-use loam_world::{BiomeRegistry, BlockRegistry, Formats, Strategy, seed_from_text};
-
-/// Providers of the world engine contracts, by plugin ID. The server links the first-party ones;
-/// a test adds its own.
-#[derive(Clone, Default)]
-pub struct WorldProviders {
-    pub(crate) generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
-    pub(crate) storages: BTreeMap<String, Arc<dyn WorldStorage>>,
-    pub(crate) lightings: BTreeMap<String, Arc<dyn Lighting>>,
-}
-
-impl WorldProviders {
-    /// Adds a generator that worlds name in `generator`.
-    #[must_use]
-    pub fn generator(mut self, id: &str, g: Arc<dyn WorldGenerator>) -> Self {
-        self.generators.insert(id.to_owned(), g);
-        self
-    }
-
-    /// Adds a storage that worlds name in `storage`.
-    #[must_use]
-    pub fn storage(mut self, id: &str, s: Arc<dyn WorldStorage>) -> Self {
-        self.storages.insert(id.to_owned(), s);
-        self
-    }
-
-    /// Adds a lighting provider that worlds name in `lighting`.
-    #[must_use]
-    pub fn lighting(mut self, id: &str, l: Arc<dyn Lighting>) -> Self {
-        self.lightings.insert(id.to_owned(), l);
-        self
-    }
-}
+use loam_world::physics::Physics;
+use loam_world::provider::{WorldCtx, WorldGenerator, check_dimension};
+use loam_world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
 
 /// What the config and the providers decided for the worlds.
 pub(crate) struct Chunked {
@@ -52,6 +26,10 @@ pub(crate) struct Chunked {
     pub worlds: BTreeMap<String, ChunkWorld>,
     /// The spawn points that storage or the generator found, for worlds with no `spawn`.
     pub spawns: BTreeMap<String, (f64, f64, f64)>,
+    /// The seed of each world that loads chunks.
+    pub seeds: BTreeMap<String, i64>,
+    /// The physics of each world that names one.
+    pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// The block states, for the edge.
     pub blocks: Option<Arc<BlockRegistry>>,
     /// What temporary worlds are made from.
@@ -69,22 +47,6 @@ fn pick<T: ?Sized>(
     map.get(id).cloned().with_context(|| {
         format!("world `{world}` has `{key} = \"{id}\"`, but no plugin with that ID provides it")
     })
-}
-
-fn random_seed() -> i64 {
-    let t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    i64::try_from(t & u128::from(u64::MAX >> 1)).unwrap_or(0)
-}
-
-fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
-    let path = data_dir
-        .join(loam_edge::VERSION_NAME)
-        .join("reports/blocks.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
 }
 
 /// The generator that a world names: one linked into the server, or else a plugin, which the host
@@ -118,24 +80,20 @@ pub(crate) fn chunked(
     let mut out = Chunked {
         worlds: BTreeMap::new(),
         spawns: BTreeMap::new(),
+        seeds: BTreeMap::new(),
         blocks: None,
+        physics: BTreeMap::new(),
         templates: TemplateWorlds::default(),
         generators: BTreeMap::new(),
     };
     let loads = |w: &loam_config::WorldDef| {
-        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some()
+        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some() || w.physics.is_some()
     };
     if !config.worlds.worlds.iter().any(loads) && config.templates.templates.is_empty() {
         return Ok(out);
     }
     let blocks = Arc::new(read_blocks(&config.data_dir)?);
-    let names = sync
-        .registries
-        .iter()
-        .find(|(n, _)| n == "minecraft:worldgen/biome")
-        .map(|(_, e)| e.clone())
-        .unwrap_or_default();
-    let biomes = BiomeRegistry::new(names);
+    let biomes = biome_registry(sync);
     let mut p = p.clone();
     crate::first_party::add(&mut p, config, &blocks, &biomes)?;
     let p = &p;
@@ -154,10 +112,19 @@ pub(crate) fn chunked(
         formats,
         tick,
     };
-    for w in config.worlds.worlds.iter().filter(|w| loads(w)) {
+    // Overworlds open first, so that a save that they share with another dimension gets its
+    // seed and spawn point from them.
+    let mut order: Vec<_> = config.worlds.worlds.iter().filter(|w| loads(w)).collect();
+    order.sort_by_key(|w| w.dimension != DimensionType::OVERWORLD);
+    for w in order {
         let (world, spawn) = one_world(&shared, p, w, &mut out.generators)?;
         if let Some(spawn) = spawn {
             out.spawns.insert(w.id.clone(), spawn);
+        }
+        out.seeds.insert(w.id.clone(), world.seed);
+        if let Some(id) = &w.physics {
+            let physics = pick(&p.physics, &w.id, "physics", id)?;
+            out.physics.insert(w.id.clone(), physics);
         }
         out.worlds.insert(w.id.clone(), world);
     }
@@ -167,10 +134,20 @@ pub(crate) fn chunked(
         let g: Arc<WasmGenerator> = Arc::clone(g);
         p.generators.insert(id.clone(), g);
     }
-    out.templates =
-        crate::templates::open(config, &p, crate::templates::settings(&shared, &blocks)?)?;
+    out.templates = crate::templates::open(&shared, &p)?;
     out.blocks = Some(Arc::clone(&blocks));
     Ok(out)
+}
+
+/// The biomes, in the order of the registry that clients get.
+pub(crate) fn biome_registry(sync: &RegistrySync) -> BiomeRegistry {
+    let names = sync
+        .registries
+        .iter()
+        .find(|(n, _)| n == "minecraft:worldgen/biome")
+        .map(|(_, e)| e.clone())
+        .unwrap_or_default();
+    BiomeRegistry::new(names)
 }
 
 pub(crate) struct Shared<'a> {
@@ -189,7 +166,7 @@ fn one_world(
     w: &loam_config::WorldDef,
     wasm: &mut BTreeMap<String, Arc<WasmGenerator>>,
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
-    let blocks = sh.blocks;
+    let config = sh.config;
     let providers = Providers {
         generator: w.generator.as_deref().map(|id| generator(p, wasm, id)),
         storage: w
@@ -202,25 +179,30 @@ fn one_world(
             .as_deref()
             .map(|id| pick(&p.lightings, &w.id, "lighting", id))
             .transpose()?,
+        blocks: p.blocks.clone(),
     };
+    let dimension = read_dimension_type(&config.data_dir, &w.dimension)?;
     let meta = match &providers.storage {
         Some(s) => s
-            .open(&w.id, &w.path)
+            .open(&w.id, &w.path, &dimension)
             .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?,
         None => loam_world::codec::WorldMeta::default(),
     };
-    let configured = seed_from_text(&w.seed);
-    if let (Some(kept), Some(set)) = (meta.seed, configured)
-        && kept != set
-    {
-        tracing::warn!(world = %w.id, "the config seed {set} differs from the seed {kept} that storage keeps; the stored seed wins");
-    }
-    let seed = meta.seed.or(configured).unwrap_or_else(random_seed);
+    let seed = world_seed(&w.id, &w.seed, meta.seed);
     let mut spawn: Spawn = None;
     let ctx = WorldCtx {
         world: w.id.clone(),
         seed,
+        structures: w.structures,
     };
+    // A plugin generator is checked by the host, once the plugins have loaded.
+    if let (Some(id), Some(g)) = (&w.generator, &providers.generator) {
+        match wasm.get(id) {
+            Some(plugin) => plugin.serves(&ctx, &dimension.id),
+            None => check_dimension(g.as_ref(), id, &ctx, &dimension.id)
+                .map_err(|e| anyhow::anyhow!(e))?,
+        }
+    }
     let mut found_spawn = None;
     if !w.spawn_set {
         let found = meta
@@ -233,11 +215,12 @@ fn one_world(
         s.world_ready(&w.id, seed, found_spawn)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
-    let settings = crate::templates::settings(sh, blocks)?;
+    let settings = crate::templates::settings(sh, dimension.extent)?;
     Ok((
         ChunkWorld {
             providers,
             seed,
+            structures: w.structures,
             settings,
         },
         spawn,

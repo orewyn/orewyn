@@ -5,10 +5,18 @@
 use loam::prelude::*;
 
 mod board;
+mod chat;
+mod commands;
 mod events;
+mod interaction;
+mod menu;
 
 use board::{Board, Particles};
-use events::{Moves, Pings};
+use chat::Chat;
+use commands::Commands;
+use events::{Moves, Payloads, Pings};
+use interaction::Hands;
+use menu::{Operator, Shop};
 
 fn joined(event: &WorldEvent) -> bool {
     event.other_world.is_empty()
@@ -231,7 +239,7 @@ impl Bossbar {
 
 loam::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Pings
+    Payloads, Pings, Operator, Shop, Hands, Chat, Commands
 );
 
 /// Waits until the chunk around a joined player is loaded, then tells the player what the blocks
@@ -286,9 +294,22 @@ impl Blocks {
                 ctx.biomes(world, &[[5, 0, 5]]).map_or(0, |b| b.len())
             ),
             format!("bad {}", ctx.block_state("minecraft:nope").is_err()),
+            Self::write(ctx, world),
         ];
         for line in lines {
             let _ = ctx.tell(player, &line);
         }
+    }
+
+    /// Sets one block, then asks for one more than a plugin may write in a tick
+    /// (milestone 0.2.1).
+    fn write(ctx: &mut Ctx, world: WorldHandle) -> String {
+        let Ok(air) = ctx.block_state("minecraft:air") else {
+            return String::new();
+        };
+        let one = ctx.set_blocks(world, &[([5, 62, 5], air)], true).is_ok();
+        let many: Vec<_> = core::iter::repeat_n(([5, 61, 5], air), 32_768).collect();
+        let over = ctx.set_blocks(world, &many, false).err();
+        format!("wrote {one}, over the limit: {over:?}")
     }
 }

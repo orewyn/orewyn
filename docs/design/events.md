@@ -12,6 +12,10 @@
 - The favicon must be a 64 x 64 PNG of at most 12 KiB. The MOTD, the version text and the sample have length limits.
 - The edge waits one tick plus the hard deadline plus 30 ms. After that it answers with the defaults, so a hanging plugin costs one answer and never a joined player.
 
+## Interaction and payload events
+
+Since 0.0.12 a plugin sees what a client does with its hands and channels, in the order of the client's packets (`seq`): `loam:player/swing`, `dig` (start, abort, finish), `use-on-block` (how a client places a block), `use-item`, `held-slot` and `payload` ([ADR 0127](../adr/0127-interaction-and-payload-events.md)). A plugin can cancel `dig` and `use-on-block`. A dig or a placement that nothing cancels changes the world in the Apply state ([worlds](worlds.md#block-changes-021)). The client gets the changed blocks and then the acknowledgement at the end of the tick; a cancelled one gets the true blocks back ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)).
+
 ## Event pipeline
 
 Handlers do not change events. Each handler returns decisions, and the host merges them. The result does not depend on handler order.

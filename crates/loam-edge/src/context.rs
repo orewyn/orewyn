@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::chunk_cache::ChunkCache;
 use crate::error::EdgeError;
+use crate::forwarding::ForwardingSecret;
 use crate::registries::{RegistrySync, SyncPackets};
 
 /// The edge's settings, mapped from the config by the instance.
@@ -24,12 +25,20 @@ pub struct EdgeSettings {
     pub max_players: u32,
     /// How long the edge waits for each packet before play.
     pub handshake_timeout: Duration,
+    /// How long a client has in total to reach play after it connects.
+    pub pre_play_timeout: Duration,
+    /// The logins a minute that one address may start.
+    pub max_logins_per_address_per_minute: u32,
+    /// The packets a second that a client in play may send on average.
+    pub max_packets_per_second: u32,
     /// Compress packets of at least this many bytes; `None` for no compression.
     pub compression: Option<u32>,
     /// Accept clients that arrive by a transfer.
     pub allow_transfers: bool,
     /// The persistent worlds and the world that players join.
     pub worlds: WorldSet,
+    /// The dimension type of each world by world ID. A world that is not listed is an overworld.
+    pub dimension_types: std::collections::BTreeMap<String, String>,
     /// Time between keep-alives in play.
     pub keep_alive_interval: Duration,
     /// How long a client has to answer a keep-alive.
@@ -40,12 +49,21 @@ pub struct EdgeSettings {
     pub simulation_distance: u32,
     /// The block states, for the block counts of chunk sections. Without it only state 0 is air.
     pub blocks: Option<Arc<loam_world::BlockRegistry>>,
+    /// The operators, bans and whitelist.
+    pub access: Arc<loam_model::access::Access>,
+    /// Spawn points that `setworldspawn` moved.
+    pub spawns: loam_model::Spawns,
+    /// The entity type ID of a player, from the vanilla registry report.
+    pub player_type: i32,
 }
 
 /// How players are checked.
 pub enum Auth {
     /// Key exchange, encryption and the session check.
     Online(Arc<SessionService>),
+    /// A Velocity proxy checks players and forwards who they are; a login
+    /// without its signed answer is refused.
+    Forwarded(ForwardingSecret),
     /// No check: offline IDs and no encryption. For development only.
     Offline,
 }
@@ -54,6 +72,7 @@ impl std::fmt::Debug for Auth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::Online(_) => "Online",
+            Self::Forwarded(_) => "Forwarded",
             Self::Offline => "Offline",
         })
     }
@@ -74,6 +93,12 @@ pub struct EdgeContext {
     pub(crate) sync: SyncPackets,
     /// The encoded packets of the chunks that clients share.
     pub(crate) chunk_cache: ChunkCache,
+    /// The players in play, for the others that see them.
+    pub(crate) roster: crate::roster::Roster,
+    /// The connection of each player in play.
+    pub(crate) sessions: crate::sessions::Sessions,
+    /// The login budget of each address.
+    pub(crate) logins: crate::throttle::LoginThrottle,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -97,12 +122,20 @@ impl EdgeContext {
         shutdown: CancellationToken,
     ) -> Result<Self, EdgeError> {
         Ok(Self {
+            sync: SyncPackets::build(
+                registries,
+                settings
+                    .compression
+                    .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
+            )?,
+            logins: crate::throttle::LoginThrottle::new(settings.max_logins_per_address_per_minute),
             settings,
             auth,
             link,
             session_id,
-            sync: SyncPackets::build(registries)?,
             chunk_cache: ChunkCache::default(),
+            roster: crate::roster::Roster::default(),
+            sessions: crate::sessions::Sessions::default(),
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             shutdown,

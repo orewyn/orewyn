@@ -19,7 +19,7 @@ use loam_server::Instance;
 use loam_testclient::{LoginOutcome, TestClient};
 use loam_vanilla_gen::provider::VanillaOverworld;
 use loam_world::provider::{WorldCtx, WorldGenerator};
-use loam_world::{BiomeRegistry, Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
+use loam_world::{Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
 
 const SEED: i64 = 1;
 
@@ -37,22 +37,9 @@ fn config(world: &std::path::Path) -> Config {
 
 /// The chunk that the generator makes alone, for the same registries as the instance.
 fn expected(x: i32, z: i32) -> Chunk {
-    let dir = std::path::PathBuf::from(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1"
-    ));
+    let dir = common::vanilla::dir();
     let blocks = Arc::new(common::flat::registry());
-    let names = std::fs::read_dir(dir.join("data/minecraft/worldgen/biome"))
-        .unwrap()
-        .flatten()
-        .filter_map(|e| {
-            let name = e.file_name().into_string().ok()?;
-            Some(format!("minecraft:{}", name.strip_suffix(".json")?))
-        })
-        .collect();
-    let mut names: Vec<String> = names;
-    names.sort();
-    let biomes = BiomeRegistry::new(names);
+    let biomes = common::vanilla::biomes();
     let formats = Formats {
         blocks: Strategy::Blocks {
             global_bits: blocks.global_bits(),
@@ -65,9 +52,10 @@ fn expected(x: i32, z: i32) -> Chunk {
     let world = WorldCtx {
         world: "loam:world".to_owned(),
         seed: SEED,
+        structures: true,
     };
     VanillaOverworld::new(dir, blocks, biomes)
-        .generate(&world, empty, Status::Carvers, &[])
+        .generate(&world, empty, Status::Features, &[])
         .unwrap()
 }
 
@@ -143,6 +131,7 @@ fn light_cost() {
     let world = WorldCtx {
         world: "loam:world".to_owned(),
         seed: SEED,
+        structures: true,
     };
     let started = std::time::Instant::now();
     let mut n = 0;

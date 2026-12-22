@@ -4,11 +4,16 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod commands;
+pub mod convert;
 mod favicon;
 mod first_party;
+mod forwarding;
 mod instance;
 pub mod metrics;
+mod player_store;
 pub mod replay;
+mod seed;
 mod settings;
 mod templates;
 mod vanilla;

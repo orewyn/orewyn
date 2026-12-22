@@ -19,6 +19,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
+    ("host:menus/write", "host:menus/write"),
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
     ("host:templates/write", "host:templates/write"),
@@ -72,7 +73,7 @@ pub fn call(
             .map(|r| Value::Handle(r.handle))
             .ok_or_else(|| failed(format!("no world `{id}`"))),
         ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
-        ("host:worlds/manage" | "host:templates/write" | "host:blocks/write", f, args) => {
+        ("host:worlds/manage" | "host:templates/write", f, args) => {
             crate::host_worlds::call(worlds, &by, contract, f, args)
         }
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
@@ -99,8 +100,14 @@ pub fn call(
         ("host:blocks/read", f, [Value::Handle(w), rest @ ..]) => {
             crate::host_blocks::call(worlds, f, *w, rest)
         }
+        ("host:blocks/write", "set", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {
+            crate::host_blocks::write(worlds, &by, *w, b, *updates)
+        }
         ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_display::call(worlds, &by, f, *p, rest)
+        }
+        ("host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
+            crate::host_menus::call(worlds, &by, f, *p, rest)
         }
         ("host:settings/read", "get", [Value::Str(key)]) => worlds
             .plugin_values(&caller.plugin)
@@ -167,6 +174,7 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
             row.spawn.0, row.spawn.1, row.spawn.2
         ))),
         "player-count" => Ok(Value::U32(row.players)),
+        "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }
 }

@@ -15,7 +15,7 @@ use loam_guest::world_plugin::exports::loam::plugin::entry::{
 };
 use loam_guest::world_plugin::host::bus::send as bus;
 use loam_guest::world_plugin::host::log::log as host_log;
-use loam_guest::world_plugin::host::players::message as message;
+use loam_guest::world_plugin::host::players::message;
 use loam_guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
 use loam_guest::world_plugin::host::worlds::{manage, read};
 use loam_guest::world_plugin::loam::plugin::types::{Command, LogLine, WriteColumn};
@@ -70,7 +70,13 @@ impl Guest for Worlds {
     fn start(context: ScopeContext) -> Result<(), String> {
         STATE.with(new, |s| {
             s.world = context.world_name.clone();
-            log(2, &format!("{} started at {} scope in `{}`", s.id, context.scope, context.world_name));
+            log(
+                2,
+                &format!(
+                    "{} started at {} scope in `{}`",
+                    s.id, context.scope, context.world_name
+                ),
+            );
         });
         Ok(())
     }
@@ -165,7 +171,10 @@ impl State {
                 self.counts[at].1 += 1;
                 self.counts[at].1
             };
-            tell(e.player, &format!("{n} players have entered {}", e.world_name));
+            tell(
+                e.player,
+                &format!("{n} players have entered {}", e.world_name),
+            );
         }
     }
 
@@ -195,7 +204,11 @@ impl State {
     /// Writes two rows when it got one, in the arena. The host must refuse it.
     fn rogue(&mut self, input: &TickInput, out: &mut TickOutput) {
         let rows = input.queries.first().map_or(0, |q| q.rows as usize);
-        let n = if self.world == "loam:arena" { rows + 1 } else { rows };
+        let n = if self.world == "loam:arena" {
+            rows + 1
+        } else {
+            rows
+        };
         out.writes.push(WriteColumn {
             query: "players".to_string(),
             component: "test:world-mark".to_string(),
@@ -257,7 +270,9 @@ impl State {
                     }
                 }
             } else if e.event == LEFT {
-                self.here.retain(|(p, _)| (p.slot, p.generation) != (e.player.slot, e.player.generation));
+                self.here.retain(|(p, _)| {
+                    (p.slot, p.generation) != (e.player.slot, e.player.generation)
+                });
             }
         }
         for m in &input.messages {
@@ -333,7 +348,11 @@ impl State {
             }
         }
         for m in &mut self.matches {
-            if !m.moved && m.players.iter().all(|p| manage::move_player(*p, m.handle).is_ok()) {
+            if !m.moved
+                && m.players
+                    .iter()
+                    .all(|p| manage::move_player(*p, m.handle).is_ok())
+            {
                 m.moved = true;
                 m.present = u32::try_from(m.players.len()).unwrap_or(0);
             }

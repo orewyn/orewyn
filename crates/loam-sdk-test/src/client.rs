@@ -1,110 +1,20 @@
 //! The simulated clients: players that join and watch, and the server list.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+use loam_model::marked_tick;
 use loam_testclient::{Seen, TestClient};
 use loam_world::BlockRegistry;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 
+use crate::clock::Grid;
+use crate::describe::{ItemNames, block_text, describe};
 use crate::observe::Observation;
-use crate::scenario::Action;
+use crate::scenario::{Action, Persona};
 
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
-
-fn describe(seen: Seen) -> (&'static str, String) {
-    match seen {
-        Seen::Message(t) => ("message", t),
-        Seen::ActionBar(t) => ("action-bar", t),
-        Seen::BossBar {
-            name,
-            progress,
-            color,
-        } => ("boss-bar", format!("{name} {progress:.2} {color}")),
-        Seen::BossBarName(n) => ("boss-bar-name", n),
-        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
-        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
-        Seen::Sidebar(t) => ("sidebar", t),
-        Seen::SidebarLine(t, score) => ("sidebar-line", format!("{score} {t}")),
-        Seen::SidebarLineRemoved => ("sidebar-line-removed", String::new()),
-        Seen::SidebarRemoved => ("sidebar-removed", String::new()),
-        Seen::Team {
-            prefix,
-            suffix,
-            color,
-            members,
-            ..
-        } => (
-            "team",
-            format!(
-                "{prefix}|{suffix} {} {}",
-                color.unwrap_or_default(),
-                members.join(",")
-            ),
-        ),
-        Seen::TeamJoined(_, names) => ("team-joined", names.join(",")),
-        Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
-        Seen::TeamRemoved(_) => ("team-removed", String::new()),
-        Seen::Particles(name, (x, y, z), _, count) => (
-            "particles",
-            format!("{count} {name} at {x:.1},{y:.1},{z:.1}"),
-        ),
-        Seen::Title {
-            title, subtitle, ..
-        } => ("title", format!("{title} / {subtitle}")),
-        Seen::Respawn {
-            dimension,
-            position,
-            ..
-        } => (
-            "respawn",
-            format!(
-                "{dimension} at {:.1},{:.1},{:.1}",
-                position.0, position.1, position.2
-            ),
-        ),
-        Seen::Disconnected(r) => ("disconnected", r),
-        Seen::Teleport {
-            position, rotation, ..
-        } => (
-            "teleport",
-            format!(
-                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
-                position.0, position.1, position.2, rotation.0, rotation.1
-            ),
-        ),
-        Seen::Ping(n) => ("ping", n.to_string()),
-        Seen::GameMode(m) => ("game-mode", m.to_string()),
-        Seen::Abilities {
-            may_fly,
-            flying,
-            instabuild,
-            fly_speed,
-        } => (
-            "abilities",
-            format!(
-                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
-            ),
-        ),
-    }
-}
-
-/// The text of a block state: `name[k=v,...]`.
-fn block_text(blocks: &BlockRegistry, id: u32) -> String {
-    let name = blocks.block_name(id).unwrap_or("unknown");
-    match blocks.state(id) {
-        Some(s) if !s.properties.is_empty() => {
-            let props: Vec<String> = s
-                .properties
-                .iter()
-                .map(|(k, v)| format!("{k}={v}"))
-                .collect();
-            format!("{name}[{}]", props.join(","))
-        }
-        _ => name.to_owned(),
-    }
-}
 
 /// An `ObserveBlock` that waits for its chunk: the step it was asked in, and the position.
 type Pending = (u64, (i32, i32, i32));
@@ -131,71 +41,141 @@ fn observe(
     });
 }
 
+/// An action and the step that scripts it: a player that gets to it late still files what
+/// it observes under that step.
+pub type Command = (u64, Action);
+
 /// What every simulated player of a run shares.
 #[derive(Clone)]
 pub struct Shared {
-    /// The scenario step now running; 0 is the warm-up.
-    pub step: Arc<AtomicU64>,
     /// Where observations go.
     pub log: Seen2,
-    /// Set when the run ends.
-    pub halt: Arc<AtomicBool>,
+    /// The ticks of the steps; set before any player joins the world.
+    pub grid: Arc<OnceLock<Grid>>,
+    /// How many players have logged in.
+    pub logged_in: Arc<AtomicU64>,
     /// How many players have joined.
     pub joined: Arc<AtomicU64>,
     /// The block states, to name what a player observes.
     pub blocks: Arc<BlockRegistry>,
+    /// What this player's client says about itself.
+    pub persona: Persona,
+    /// The item names, to name what a menu shows.
+    pub items: Arc<ItemNames>,
 }
 
-/// A player: joins, then reads what the instance shows and does what the script says.
+/// Makes the client say what the persona says about itself.
+fn introduce(client: &mut TestClient, persona: &Persona) {
+    if let Some(brand) = &persona.brand {
+        client.hello.brand.clone_from(brand);
+        client.hello.channels.clone_from(&persona.channels);
+    }
+}
+
+/// Records what a player saw in `step`. `true` when the player is gone.
+async fn heard(
+    client: &mut TestClient,
+    shared: &Shared,
+    name: &str,
+    step: u64,
+    seen: Seen,
+) -> Result<bool, String> {
+    let gone = matches!(seen, Seen::Disconnected(_));
+    // A vanilla client confirms a setback; until it does, its moves are dropped.
+    if let Seen::Teleport { id, position, .. } = &seen {
+        client
+            .confirm_teleport(*id, *position)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    let (kind, value) = describe(seen, &shared.items);
+    // Step 0 is the warm-up: joining and placement are not part of the scenario, but a
+    // player who is kicked in it is gone for the rest of the run.
+    if step > 0 || gone {
+        push(&shared.log, step, name, kind, value);
+    }
+    Ok(gone)
+}
+
+/// A player: logs in, waits for `go`, joins, then reads what the instance shows and does what
+/// the script says, until the mark of the last tick of the run.
 pub async fn player(
     name: String,
     addr: std::net::SocketAddr,
     shared: Shared,
-    mut commands: mpsc::UnboundedReceiver<Action>,
+    go: oneshot::Receiver<()>,
+    mut commands: mpsc::UnboundedReceiver<Command>,
 ) -> Result<(), String> {
-    let Shared {
-        step,
-        log,
-        halt,
-        joined,
-        blocks,
-    } = shared;
     let mut client = TestClient::connect(addr).await.map_err(|e| e.to_string())?;
+    introduce(&mut client, &shared.persona);
     client
         .login(&name, |_, _| {})
         .await
         .map_err(|e| e.to_string())?;
+    shared.logged_in.fetch_add(1, Ordering::Relaxed);
+    go.await.map_err(|e| e.to_string())?;
     client.configure(None).await.map_err(|e| e.to_string())?;
     client.join().await.map_err(|e| e.to_string())?;
-    joined.fetch_add(1, Ordering::Relaxed);
+    shared.joined.fetch_add(1, Ordering::Relaxed);
     let mut pending: Vec<Pending> = Vec::new();
-    while !halt.load(Ordering::Relaxed) {
-        while let Ok(action) = commands.try_recv() {
+    // The last tick that is over: what arrives now is of the tick after it.
+    let mut over = 0;
+    loop {
+        while let Ok((step, action)) = commands.try_recv() {
             match action {
                 Action::MoveTo(x, y, z) => {
                     client.move_to(x, y, z).await.map_err(|e| e.to_string())?;
                 }
+                Action::ClickMenu(slot) => {
+                    client
+                        .click_menu(slot, 0)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
+                Action::CloseMenu => client.close_menu().await.map_err(|e| e.to_string())?,
                 Action::ObserveBlock(x, y, z) => {
-                    pending.push((step.load(Ordering::Relaxed), (x, y, z)));
+                    pending.push((step, (x, y, z)));
                 }
             }
         }
-        observe(&client, &blocks, &log, &name, &mut pending);
-        if let Some(seen) = client
+        observe(&client, &shared.blocks, &shared.log, &name, &mut pending);
+        let next = client
             .next_seen(Duration::from_millis(30))
             .await
-            .map_err(|e| e.to_string())?
-        {
-            let (kind, value) = describe(seen);
-            // Step 0 is the warm-up: joining and placement are not part of the scenario.
-            let now = step.load(Ordering::Relaxed);
-            if now > 0 {
-                push(&log, now, &name, kind, value);
+            .map_err(|e| e.to_string())?;
+        let Some(grid) = shared.grid.get() else {
+            // Joining is not part of the scenario, but a player who is kicked in it is gone
+            // for the rest of the run.
+            if let Some(seen @ Seen::Disconnected(_)) = next {
+                let (kind, value) = describe(seen, &shared.items);
+                push(&shared.log, 0, &name, kind, value);
+                break;
             }
+            continue;
+        };
+        match next {
+            Some(Seen::Ping(id)) if marked_tick(id).is_some() => {
+                over = marked_tick(id).unwrap_or(over);
+                if over >= grid.end() {
+                    break;
+                }
+            }
+            Some(seen) => {
+                if heard(&mut client, &shared, &name, grid.step_of(over + 1), seen).await? {
+                    break;
+                }
+            }
+            None => {}
         }
     }
     for (at, (x, y, z)) in pending {
-        push(&log, at, &name, "block", format!("{x},{y},{z} unloaded"));
+        push(
+            &shared.log,
+            at,
+            &name,
+            "block",
+            format!("{x},{y},{z} unloaded"),
+        );
     }
     Ok(())
 }

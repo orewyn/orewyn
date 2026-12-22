@@ -1,13 +1,15 @@
-//! A native flat generator for tests: bedrock at the bottom, stone up to y 62.
+//! A native flat generator for tests: bedrock at the bottom of the dimension and 126 blocks of
+//! stone above it. Without sky light, each chunk also has a glowstone lamp on the floor.
 
 use std::sync::Arc;
 
 use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use loam_world::{BlockRegistry, Chunk, HeightmapKind, Status, StatusPlan};
+use loam_world::{BlockRegistry, Chunk, DimensionType, HeightmapKind, Status, StatusPlan};
 
 pub struct Flat {
     pub bedrock: u32,
     pub stone: u32,
+    pub glowstone: u32,
 }
 
 /// The block states of the vanilla report in `data/vanilla`.
@@ -26,6 +28,7 @@ pub fn flat() -> Arc<Flat> {
     Arc::new(Flat {
         bedrock: id("minecraft:bedrock"),
         stone: id("minecraft:stone"),
+        glowstone: id("minecraft:glowstone"),
     })
 }
 
@@ -42,13 +45,21 @@ impl WorldGenerator for Flat {
         _: &[NeighbourRef<'_>],
     ) -> Result<Chunk, String> {
         let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
-        for y in -64..=62 {
-            let state = if y == -64 { self.bedrock } else { self.stone };
+        let bottom = chunk.dimension.min_y;
+        for y in bottom..=bottom + 126 {
+            let state = if y == bottom {
+                self.bedrock
+            } else {
+                self.stone
+            };
             for z in 0..16 {
                 for x in 0..16 {
                     chunk.set_block(x0 + x, y, z0 + z, state);
                 }
             }
+        }
+        if !chunk.dimension.sky_light {
+            chunk.set_block(x0 + 8, bottom + 127, z0 + 8, self.glowstone);
         }
         for kind in [
             HeightmapKind::WorldSurface,
@@ -64,5 +75,13 @@ impl WorldGenerator for Flat {
 
     fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
         Some((0, 63, 0))
+    }
+
+    fn dimension_types(&self, _: &WorldCtx) -> Result<Vec<String>, String> {
+        Ok(vec![
+            DimensionType::OVERWORLD.to_owned(),
+            DimensionType::THE_NETHER.to_owned(),
+            DimensionType::THE_END.to_owned(),
+        ])
     }
 }

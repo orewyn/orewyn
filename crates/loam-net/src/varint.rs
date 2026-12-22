@@ -15,6 +15,23 @@ pub fn write(out: &mut Vec<u8>, value: u32) {
     }
 }
 
+/// `value` as a VarInt: its bytes and how many of them count.
+pub fn encode(value: u32) -> ([u8; 5], usize) {
+    let mut bytes = [0; 5];
+    let mut v = value;
+    let mut used = 0;
+    for slot in &mut bytes {
+        *slot = u8::try_from(v & 0x7f).unwrap_or(0);
+        v >>= 7;
+        used += 1;
+        if v == 0 {
+            break;
+        }
+        *slot |= 0x80;
+    }
+    (bytes, used)
+}
+
 /// The result of reading a VarInt from the front of a buffer.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Read {

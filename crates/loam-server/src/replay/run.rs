@@ -46,6 +46,12 @@ pub enum ReplayRunError {
     /// A recorded reload set that the plugins refuse now.
     #[error("a recorded reload cannot be applied: {0}")]
     Reload(String),
+    /// The vanilla data cannot be read.
+    #[error("{0:#}")]
+    Data(anyhow::Error),
+    /// The access lists cannot be read.
+    #[error("{0:#}")]
+    Lists(anyhow::Error),
 }
 
 impl fmt::Display for Divergence {
@@ -125,6 +131,18 @@ pub fn run(
         &worlds,
         natives,
         &PipelineSettings {
+            // A replay writes no list and no time.
+            commands: loam_kernel::CommandEnv {
+                time_folders: std::collections::BTreeMap::new(),
+                ..crate::commands::env(
+                    config,
+                    std::sync::Arc::new(
+                        crate::commands::access(config)
+                            .map_err(ReplayRunError::Lists)?
+                            .detached(),
+                    ),
+                )
+            },
             max_players: config.max_players,
             events: &config.events,
             regions: config.regions,
@@ -134,6 +152,10 @@ pub fn run(
             chunk_worlds: std::collections::BTreeMap::new(),
             templates: loam_kernel::TemplateWorlds::default(),
             generators: Vec::new(),
+            players: crate::settings::player_settings(config),
+            items: std::sync::Arc::new(
+                crate::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
+            ),
         },
         full,
     )?;

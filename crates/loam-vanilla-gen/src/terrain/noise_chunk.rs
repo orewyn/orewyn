@@ -2,7 +2,8 @@
 
 use super::aquifer::Aquifer;
 use super::column::{Cell, NoiseColumn};
-use crate::density::Sampler;
+use crate::density::{Bounds, Sampler};
+use crate::structure::Beardifier;
 use crate::volume::Volume;
 
 /// The noise of one chunk (or one column, for `getBaseColumn`).
@@ -16,9 +17,25 @@ pub struct NoiseChunk {
 impl NoiseChunk {
     /// Samples `final_density` over `volume` and finds the top of every column.
     #[must_use]
-    pub fn new(volume: Volume, final_density: &Sampler, mut aquifer: Aquifer) -> Self {
-        let mut density = vec![0.0; volume.size()];
-        final_density.sample_volume(&mut density, &volume);
+    pub fn new(volume: Volume, final_density: &Sampler, aquifer: Aquifer) -> Self {
+        Self::with_beard(volume, final_density, aquifer, None)
+    }
+
+    /// [`Self::new`], with what structures add to the density (the router's `beardifier`,
+    /// which is the last term of `final_density`, so it is added after sampling).
+    #[must_use]
+    pub fn with_beard(
+        volume: Volume,
+        final_density: &Sampler,
+        mut aquifer: Aquifer,
+        beard: Option<&Beardifier>,
+    ) -> Self {
+        // With a beard the value matters everywhere, not only its sign.
+        let sign_only = beard.map_or_else(|| aquifer.sign_only_above_y(), |_| i32::MAX);
+        let mut density = sample_density(&volume, final_density, sign_only);
+        if let Some(beard) = beard {
+            add_beard(&mut density, &volume, beard);
+        }
         let mut column_max_ys = vec![-1; volume.size_x * volume.size_z];
         for z in 0..volume.size_z {
             for x in 0..volume.size_x {
@@ -82,6 +99,67 @@ impl NoiseChunk {
         }
         column
     }
+}
+
+/// Bounds are asked for layers of this height, the overworld's cell.
+const LAYER: usize = 8;
+
+/// The number of blocks from the bottom of `volume` that need their density. Above them it
+/// is nowhere positive, and the aquifer only reads the sign.
+fn height_to_sample(volume: &Volume, final_density: &Sampler, sign_only_above_y: i32) -> usize {
+    let mut bounds = Bounds::without_noise_samples(final_density.clone(), *volume);
+    let mut height = volume.size_y;
+    while height >= LAYER {
+        let y = volume.block_y(height - LAYER);
+        let layer = Volume::new(
+            [volume.size_x, LAYER, volume.size_z],
+            [volume.min_x, y, volume.min_z],
+        );
+        if y <= sign_only_above_y || bounds.upper(&layer) > 0.0 {
+            break;
+        }
+        height -= LAYER;
+    }
+    height
+}
+
+/// Adds what the structures around the chunk add to the density.
+fn add_beard(density: &mut [f32], volume: &Volume, beard: &Beardifier) {
+    for x in 0..volume.size_x {
+        for z in 0..volume.size_z {
+            for y in 0..volume.size_y {
+                density[volume.index(x, y, z)] +=
+                    beard.sample(volume.block_x(x), volume.block_y(y), volume.block_z(z));
+            }
+        }
+    }
+}
+
+/// `final_density` over `volume`; where only the sign matters and is known, -1.
+fn sample_density(volume: &Volume, final_density: &Sampler, sign_only_above_y: i32) -> Vec<f32> {
+    // The interpolation and the bounds work on blocks.
+    let height = if volume.step_y == 1 {
+        height_to_sample(volume, final_density, sign_only_above_y)
+    } else {
+        volume.size_y
+    };
+    let mut density = vec![-1.0; volume.size()];
+    if height == 0 {
+        return density;
+    }
+    let lower = Volume {
+        size_y: height,
+        ..*volume
+    };
+    let mut values = vec![0.0; lower.size()];
+    final_density.sample_volume(&mut values, &lower);
+    for x in 0..volume.size_x {
+        for z in 0..volume.size_z {
+            let (to, from) = (volume.index(x, 0, z), lower.index(x, 0, z));
+            density[to..to + height].copy_from_slice(&values[from..from + height]);
+        }
+    }
+    density
 }
 
 fn find_column_max_y(

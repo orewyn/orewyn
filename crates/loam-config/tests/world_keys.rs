@@ -49,7 +49,10 @@ fn old_configs_keep_their_void_worlds_and_the_new_defaults_apply() {
 
 #[test]
 fn bad_world_keys_are_refused_with_a_reason() {
-    assert!(worlds_error("[worlds.\"a:b\"]\ntype = \"minecraft:the_nether\"\n").contains("0.1.1"));
+    assert!(
+        worlds_error("[worlds.\"a:b\"]\ntype = \"minecraft:the_moon\"\n")
+            .contains("minecraft:the_end")
+    );
     assert!(worlds_error("[worlds.\"a:b\"]\ngenerator = \"Not An Id\"\n").contains("generator"));
     assert!(worlds_error("[worlds.\"a:b\"]\nstorage = \"vanilla:anvil\"\n").contains("path"));
     assert!(worlds_error("[worlds]\nview-distance = 1\n").contains("view-distance"));
@@ -73,5 +76,22 @@ fn a_config_with_no_world_gets_the_vanilla_world_and_an_empty_table_is_void() {
     assert_eq!(
         (w.generator.clone(), w.storage.clone(), w.lighting.clone()),
         (None, None, None)
+    );
+}
+
+#[test]
+fn worlds_share_a_save_folder_only_when_their_dimension_types_differ() {
+    let two = |second: &str| {
+        format!(
+            "[worlds]\ndefault = \"a:one\"\n\
+             [worlds.\"a:one\"]\nstorage = \"vanilla:anvil\"\npath = \"worlds/world\"\n\
+             [worlds.\"a:two\"]\nstorage = \"vanilla:anvil\"\npath = \"worlds/./world\"\ntype = \"{second}\"\n"
+        )
+    };
+    assert!(Config::from_toml(&two("minecraft:the_nether")).is_ok());
+    let error = worlds_error(&two("minecraft:overworld"));
+    assert!(
+        error.contains("a:one") && error.contains("a:two"),
+        "{error}"
     );
 }

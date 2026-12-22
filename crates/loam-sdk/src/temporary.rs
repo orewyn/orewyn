@@ -1,4 +1,4 @@
-//! Temporary worlds: void, or a copy of a template; their blocks, reset and save.
+//! Temporary worlds: void, or a copy of a template; their reset and save.
 //!
 //! ```
 //! use loam::prelude::*;
@@ -7,7 +7,7 @@
 //!     let options = WorldOptions::template("example:arena");
 //!     let world = ctx.create_world_from("example:match-1", &options)?;
 //!     let gold = ctx.block_state("minecraft:gold_block")?;
-//!     ctx.set_blocks(world, &[([0, 64, 0], gold)])?;
+//!     ctx.set_blocks(world, &[([0, 64, 0], gold)], false)?;
 //!     Ok(world)
 //! }
 //! # let _ = arena;
@@ -41,14 +41,10 @@ impl WorldOptions {
 
 #[cfg(loam_worlds)]
 mod calls {
-    use alloc::vec::Vec;
-
     use super::WorldOptions;
-    use crate::blocks::BlockState;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
-    use crate::world::host::blocks::write;
     use crate::world::host::templates::write as templates;
     use crate::world::host::worlds::manage;
 
@@ -96,26 +92,6 @@ mod calls {
         /// When the world is not a copy.
         pub fn reset_world(&mut self, world: WorldHandle) -> Result<(), Error> {
             Ok(manage::reset(world.to_wit())?)
-        }
-
-        /// Sets blocks at the end of the tick, with no block or light updates. A copy of a
-        /// template loads the chunks that it needs; elsewhere a write to a chunk that is not
-        /// loaded is dropped. Needs `host:blocks/write`.
-        ///
-        /// # Errors
-        ///
-        /// When the world has no chunks or a state does not exist.
-        pub fn set_blocks(
-            &mut self,
-            world: WorldHandle,
-            blocks: &[([i32; 3], BlockState)],
-        ) -> Result<(), Error> {
-            let positions: Vec<u8> = blocks
-                .iter()
-                .flat_map(|(p, _)| p.iter().flat_map(|v| v.to_le_bytes()))
-                .collect();
-            let states: Vec<u8> = blocks.iter().flat_map(|(_, s)| s.0.to_le_bytes()).collect();
-            Ok(write::set(world.to_wit(), &positions, &states)?)
         }
 
         /// Saves a copy as a new template at `path`, a relative folder that holds nothing, at

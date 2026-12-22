@@ -49,7 +49,7 @@ impl Templates {
         let name = format!("test:copy-{}", self.joined);
         let world = Self::create(ctx, player, &name, &options(TEMPLATE, None, ""))?;
         let blocks: Vec<_> = (0..100).map(|i| ([i % 10, 70, i / 10], gold)).collect();
-        ctx.set_blocks(world, &blocks)
+        ctx.set_blocks(world, &blocks, false)
     }
 
     fn step(&mut self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
@@ -58,7 +58,7 @@ impl Templates {
         match self.joined {
             1 => {
                 let world = Self::create(ctx, player, "test:a", &arena)?;
-                ctx.set_blocks(world, &[(AT, gold)])?;
+                ctx.set_blocks(world, &[(AT, gold)], false)?;
                 self.first = Some((world, player));
             }
             2 => {
@@ -71,7 +71,7 @@ impl Templates {
             }
             4 => {
                 if let Some((world, _)) = self.first {
-                    ctx.set_blocks(world, &[([2, 70, 2], gold)])?;
+                    ctx.set_blocks(world, &[([2, 70, 2], gold)], false)?;
                     let path = ctx.setting("save-to").unwrap_or_default();
                     ctx.save_template(world, "test:saved", &path)?;
                 }
@@ -119,4 +119,3 @@ impl Templates {
         }
     }
 }
-

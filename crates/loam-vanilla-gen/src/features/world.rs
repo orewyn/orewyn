@@ -7,10 +7,14 @@ use std::sync::Arc;
 
 use super::decorate::Decorator;
 use super::library::Library;
-use super::region::{ChunkData, HEIGHT, MIN_Y, Region, Shared};
+use super::region::{ChunkData, Region, Shared};
 use super::registry::{State, StateRegistry};
+use crate::biome::ChunkBiomes;
 use crate::data::{DataError, WorldgenData};
-use crate::terrain::TerrainGenerator;
+use crate::stem::Stem;
+use crate::terrain::{ChunkBuffer, TerrainGenerator};
+
+pub mod alone;
 
 /// Terrain chunks and the decoration written into them.
 pub struct FeatureWorld {
@@ -23,23 +27,38 @@ pub struct FeatureWorld {
 }
 
 impl FeatureWorld {
-    /// A world of one seed over the extracted data in `vanilla_dir`.
+    /// An overworld of one seed over the extracted data in `vanilla_dir`.
     ///
     /// # Errors
     /// When the data is missing or malformed.
     pub fn new(vanilla_dir: &Path, seed: i64) -> Result<Self, DataError> {
+        Self::for_stem(vanilla_dir, Stem::OVERWORLD, seed)
+    }
+
+    /// A world of the dimension of `stem`.
+    ///
+    /// # Errors
+    /// When the data is missing or malformed.
+    pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
         let shared = Arc::new(Shared::load(vanilla_dir)?);
         let lib = Arc::new(Library::new(
             Arc::clone(&shared),
             WorldgenData::new(vanilla_dir),
         ));
+        let terrain = TerrainGenerator::for_stem(vanilla_dir, stem, seed)?;
         Ok(Self {
-            terrain: TerrainGenerator::new(vanilla_dir, seed)?,
-            decorator: Decorator::new(vanilla_dir, lib, seed)?,
-            region: Region::new(shared, seed),
+            decorator: Decorator::new(terrain.possible_biomes(), lib, seed)?,
+            region: Region::new(shared, seed, stem.dimension, terrain.anchors()),
+            terrain,
             biomes: BTreeMap::new(),
             decorated: BTreeSet::new(),
         })
+    }
+
+    /// The chunks that the last call worked on.
+    #[must_use]
+    pub fn region(&self) -> &Region {
+        &self.region
     }
 
     /// The decorator.
@@ -52,12 +71,33 @@ impl FeatureWorld {
         if self.region.chunk(pos).is_some() {
             return Ok(());
         }
-        let buffer = self.terrain.generate(pos.0, pos.1)?;
-        let biomes = Arc::new(self.terrain.chunk_biomes(pos.0, pos.1));
+        let (buffer, biomes) = self.terrain.generate_with_biomes(pos.0, pos.1)?;
+        self.insert_terrain(pos, &buffer, biomes);
+        Ok(())
+    }
+
+    fn insert_terrain(&mut self, pos: (i32, i32), buffer: &ChunkBuffer, biomes: Arc<ChunkBiomes>) {
+        let chunk = self.undecorated(pos, buffer, biomes);
+        self.insert_chunk(pos, chunk);
+    }
+
+    fn insert_chunk(&mut self, pos: (i32, i32), chunk: ChunkData) {
+        self.biomes.insert(pos, chunk.biomes().distinct());
+        self.region.insert(pos, chunk);
+    }
+
+    /// The terrain of the chunk at `pos` as decoration reads and writes it.
+    #[must_use]
+    pub fn undecorated(
+        &self,
+        pos: (i32, i32),
+        buffer: &ChunkBuffer,
+        biomes: Arc<ChunkBiomes>,
+    ) -> ChunkData {
         let registry = &self.region.shared.registry;
-        let mut states: Vec<State> = Vec::with_capacity(HEIGHT as usize * 256);
+        let mut states: Vec<State> = Vec::new();
         let air = registry.default_state("minecraft:air").unwrap_or(0);
-        for y in MIN_Y..MIN_Y + HEIGHT {
+        for y in self.region.min_y()..=self.region.max_y() {
             for z in 0..16 {
                 for x in 0..16 {
                     let block = buffer.get(pos.0 * 16 + x, y, pos.1 * 16 + z);
@@ -65,9 +105,13 @@ impl FeatureWorld {
                 }
             }
         }
-        self.biomes.insert(pos, biomes.distinct());
-        self.region.insert(pos, ChunkData::new(states, biomes));
-        Ok(())
+        ChunkData::new(states, biomes)
+    }
+
+    /// The terrain generator under the decoration.
+    #[must_use]
+    pub fn terrain(&self) -> &TerrainGenerator {
+        &self.terrain
     }
 
     /// Generates and decorates chunk `(cx, cz)` and everything it needs: the terrain of the 5 by 5
@@ -81,8 +125,10 @@ impl FeatureWorld {
                 self.ensure_terrain((cx + dx, cz + dz))?;
             }
         }
-        for dz in -1..=1 {
-            for dx in -1..=1 {
+        // X outside, z inside: the order in which the vanilla server's chunks match. Blobs that
+        // cross a chunk border depend on which chunk decorates first.
+        for dx in -1..=1 {
+            for dz in -1..=1 {
                 let pos = (cx + dx, cz + dz);
                 if self.decorated.contains(&pos) {
                     continue;

@@ -15,16 +15,21 @@
 
 ## Security
 
-- Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates.
-- The proxy signs each player identity. The signature includes a nonce and a timestamp. Game instances refuse a repeated or old signature.
-- Velocity-compatible forwarding to external instances uses a shared secret.
+The threat model, the rules and the check behind each rule are in [security.md](security.md). The points below are the cluster's part of it.
+
+- Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates, which carry the instance's name and role ([ADR 0164](../adr/0164-cluster-certificates.md)).
+- The proxy signs each player identity with the key of its certificate. The token includes a nonce, a timestamp and the receiving instance. Game instances refuse a repeated or old token ([ADR 0163](../adr/0163-signed-identity-tokens.md)).
+- Every length on the link has a limit, its queues are bounded and its waits time out ([ADR 0194](../adr/0194-link-framing-versions-and-backpressure.md)). The link port belongs on a private network.
+- Cluster certificates have no revocation. A leaked key needs a new CA.
+- Velocity-compatible forwarding uses a shared secret, in both directions: to external instances, and to a standalone instance that accepts players from a proxy ([guide](../guides/velocity.md)). Its payload is signed but has no nonce or timestamp, so it is weaker than Loam's own identity: only the proxy may reach such an instance.
+- An instance that accepts forwarding refuses every login without a valid answer, and never logs the secret ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
 - Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.
 - A third-party native foundation runs only if the admin approves it. It is not in the sandbox.
 
 ## Versioning
 
 - Contracts use semantic versions. The host links a plugin only to a compatible contract version.
-- The internal protocol has a version handshake. Instances support the current version and the previous version. This permits rolling upgrades.
+- The internal protocol has a version handshake. Instances support the current version and the previous version, and a link uses the lower one. This permits rolling upgrades.
 - Component schemas have versions and migrations. A reload migrates the rows of a component on a copy of its column with the new plugin's `loam:lifecycle/migrate` and swaps the result in with the new code, or rolls back ([ADR 0081](../adr/0081-migrations-on-column-copies.md), [ADR 0083](../adr/0083-rollback-and-the-reload-budget.md)).
 - The plugin compilation cache (`plugins.cache-dir`) holds native code. Only the instance user may write to it ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - The host owns all handles, so a reload keeps them valid. A handle to a removed entity returns an error.

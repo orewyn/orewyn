@@ -1,85 +1,50 @@
-//! What a plugin does to the chunks of a world: block writes, a reset to the template, and the
-//! chunks that a new template is saved from.
+//! What the chunks of a copy do beyond other worlds: load for a write, reset to the template,
+//! and give the chunks that a new template is saved from.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use loam_world::behaviour::Pos;
 use loam_world::{Chunk, ChunkPos, Status};
 
 use super::world::{Entry, WorldChunks};
 use crate::tick::pool::Pool;
 
-/// A block state to set at a position.
-pub type BlockWrite = ([i32; 3], u32);
-
-/// What a batch of block writes did.
-#[derive(Debug, Default)]
-pub struct Written {
-    /// The chunks that changed.
-    pub chunks: Vec<ChunkPos>,
-    /// Writes that found no loaded chunk.
-    pub dropped: usize,
-}
-
 impl WorldChunks {
-    /// Sets blocks. A copy loads the chunks that it needs from its template; other writes reach
-    /// only chunks that are loaded. A shared chunk is copied before its first write.
-    // ponytail: no block updates, light updates or neighbour reactions. Upgrade path: 0.2.1.
-    pub fn write(&mut self, pool: &Pool, writes: &[BlockWrite]) -> Written {
-        let mut by_chunk: BTreeMap<ChunkPos, Vec<BlockWrite>> = BTreeMap::new();
-        for w in writes {
-            let [x, _, z] = w.0;
-            by_chunk
-                .entry(ChunkPos::of_block(x, z))
-                .or_default()
-                .push(*w);
+    /// Loads the chunks of a copy that these blocks are in, so that a write reaches them before
+    /// any player does. Other worlds write only to the chunks that are loaded.
+    pub(crate) fn load_for_write(&mut self, pool: &Pool, blocks: &[(Pos, u32)]) {
+        if self.template.is_none() {
+            return;
         }
-        if self.template.is_some() {
-            for pos in by_chunk.keys() {
-                let e = self.entries.entry(*pos).or_insert_with(Entry::new);
-                e.wanted_at = self.tick;
-            }
-            self.load(pool);
+        for ([x, _, z], _) in blocks {
+            let pos = ChunkPos::of_block(*x, *z);
+            self.entries.entry(pos).or_insert_with(|| {
+                self.unloaded.push(pos);
+                Entry::default()
+            });
         }
-        let mut out = Written::default();
-        for (pos, writes) in by_chunk {
-            if self.write_chunk(pos, &writes) {
-                out.chunks.push(pos);
-            } else {
-                out.dropped += writes.len();
-            }
-        }
-        out
-    }
-
-    fn write_chunk(&mut self, pos: ChunkPos, writes: &[BlockWrite]) -> bool {
-        let Some(e) = self.entries.get_mut(&pos) else {
-            return false;
-        };
-        let Some(chunk) = e.chunk.as_mut().filter(|c| c.status == Status::Full) else {
-            return false;
-        };
-        let chunk = Arc::make_mut(chunk);
-        let mut columns = std::collections::BTreeSet::new();
-        for ([x, y, z], state) in writes {
-            if chunk.set_block(*x, *y, *z, *state).is_some() {
-                columns.insert((x & 15, z & 15));
-            }
-        }
-        if let Some(blocks) = &self.settings.blocks {
-            for (x, z) in columns {
-                let at = |v: i32| usize::try_from(v).unwrap_or(0);
-                chunk.refresh_column(at(x), at(z), blocks);
-            }
-        }
-        e.version += 1;
-        e.written = true;
-        true
+        self.load(pool);
     }
 
     /// Drops every change and every loaded chunk; they load again from the template.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.entries.clear();
+        self.viewers.clear();
+        self.unloaded.clear();
+        self.behind.clear();
+        self.leaving.clear();
+        self.ready.clear();
+        self.relight.clear();
+    }
+
+    /// Every chunk at `full`, by position.
+    fn full_chunks(&self) -> BTreeMap<ChunkPos, Arc<Chunk>> {
+        self.entries
+            .iter()
+            .filter_map(|(p, e)| Some((*p, Arc::clone(e.chunk.as_ref()?))))
+            .filter(|(_, c)| c.status == Status::Full)
+            .collect()
     }
 
     /// Every chunk that a template saved from this world has: the loaded `full` ones, and the
@@ -88,7 +53,7 @@ impl WorldChunks {
     /// # Errors
     ///
     /// A template chunk that cannot be read.
-    pub fn snapshot(&self) -> Result<Vec<Arc<Chunk>>, String> {
+    pub(crate) fn snapshot(&self) -> Result<Vec<Arc<Chunk>>, String> {
         let mut out = self.full_chunks();
         if let Some(t) = &self.template {
             let rest: Vec<ChunkPos> = t
@@ -102,5 +67,21 @@ impl WorldChunks {
             }
         }
         Ok(out.into_values().collect())
+    }
+
+    /// Makes these chunks a copy of `template`.
+    pub(super) fn copy_of(mut self, template: Arc<super::template::Template>) -> Self {
+        self.template = Some(template);
+        self
+    }
+
+    /// The template that this world is a copy of.
+    pub(super) fn template(&self) -> Option<&Arc<super::template::Template>> {
+        self.template.as_ref()
+    }
+
+    /// The seed that the providers get.
+    pub(super) fn seed(&self) -> i64 {
+        self.ctx.seed
     }
 }

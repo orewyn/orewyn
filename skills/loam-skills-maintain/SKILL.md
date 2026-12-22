@@ -22,6 +22,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 |---|---|
 | a manifest key, the plugin kind | `loam-plugin-start`, `loam-foundation`, the skill of the key |
 | an event or a decision | `loam-extension` |
+| commands, named permissions | `loam-commands` |
 | an engine contract in `wit/` | `loam-foundation` |
 | plugin contracts, `loam::contract!`, `provides` | `loam-contracts` |
 | scopes, hooks, the message bus | `loam-scopes`, `loam-reload` |
@@ -33,6 +34,10 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 ## What the check does
 
 Layout and symlinks, every `loam::` path and `cargo loam` flag and ID, every code block and manifest block, coverage of every SDK module, harness item, manifest key, command, template and guide, and the fingerprints of the sources in each `sources.toml`. A new item that no skill names fails until a skill covers it, or `skills/uncovered.toml` lists it with a reason. Rust blocks are `rust` (items), `rust,fn` (statements) or `rust,ignore` quoting a file of an example, which the examples check builds. Manifest blocks are `toml manifest`.
+
+## Evaluate with agents
+
+The check cannot tell whether a skill leads an agent to a working plugin. After a large change to a skill, repeat the evaluation: `cargo xtask skill-eval` makes each task's project and scores the result ([the skills guide](../../docs/guides/sdk/skills.md)).
 
 ## Add a skill
 

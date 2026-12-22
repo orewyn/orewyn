@@ -1,0 +1,34 @@
+//! The server list entry, seen by a test client.
+
+#![allow(
+    dead_code,
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "each test file uses some helpers"
+)]
+
+use std::time::Duration;
+
+use loam_testclient::TestClient;
+
+/// The MOTD of one status request.
+pub async fn motd(instance: &loam_server::Instance) -> String {
+    let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
+    c.status().await.unwrap()["description"]["text"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+/// Asks for the status until the MOTD contains `part`, and returns the MOTD.
+pub async fn wait_for(instance: &loam_server::Instance, part: &str) -> String {
+    let mut last = String::new();
+    for _ in 0..50 {
+        last = motd(instance).await;
+        if last.contains(part) {
+            return last;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("the MOTD never had `{part}`; last was `{last}`");
+}

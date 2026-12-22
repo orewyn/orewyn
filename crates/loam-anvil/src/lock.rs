@@ -4,11 +4,14 @@
 //! record lock (`fcntl`) on Linux and macOS. `std`'s `File::try_lock` is a `flock`, which
 //! does not exclude the other, so on Unix this uses `fcntl` through `rustix`.
 
+use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Weak};
 
 use crate::error::AnvilError;
+use crate::world::WorldFolder;
 
 /// What vanilla writes in the file: the snowman, as Java's `writeUTF` (a length, then the bytes).
 const SNOWMAN: [u8; 5] = [0, 3, 0xE2, 0x98, 0x83];
@@ -81,6 +84,22 @@ fn try_lock(file: &File) -> std::io::Result<()> {
         std::fs::TryLockError::WouldBlock => std::io::ErrorKind::WouldBlock.into(),
         std::fs::TryLockError::Error(e) => e,
     })
+}
+
+/// The session lock of a folder, shared with whoever in this process holds it already: the
+/// dimensions of one save share one lock.
+pub(crate) fn shared_lock(
+    locks: &mut BTreeMap<PathBuf, Weak<SessionLock>>,
+    folder: &WorldFolder,
+) -> Result<Arc<SessionLock>, AnvilError> {
+    let root =
+        std::fs::canonicalize(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
+    if let Some(held) = locks.get(&root).and_then(Weak::upgrade) {
+        return Ok(held);
+    }
+    let new = Arc::new(SessionLock::acquire(&folder.session_lock())?);
+    locks.insert(root, Arc::downgrade(&new));
+    Ok(new)
 }
 
 #[cfg(test)]

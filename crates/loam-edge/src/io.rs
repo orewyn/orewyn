@@ -9,8 +9,34 @@ use loam_protocol::{DecodeResult, Packet, read_varint, write_varint};
 
 use crate::error::EdgeError;
 
-/// The payload of a packet: its ID, then its body.
-pub(crate) fn encode<P: Packet>(packet: &P) -> Vec<u8> {
+/// A clientbound packet of state `S`, encoded and compressed once for every
+/// client that gets the same bytes.
+pub(crate) struct Framed<S> {
+    frame: Vec<u8>,
+    state: PhantomData<S>,
+}
+
+impl<S> Framed<S> {
+    /// Frames `packet` for connections that compress from `threshold` bytes on.
+    pub(crate) fn new<P>(packet: &P, threshold: Option<usize>) -> Self
+    where
+        P: Packet<StateMarker = S, DirectionMarker = Clientbound>,
+    {
+        Self {
+            frame: loam_net::frame::encode(&payload(packet), threshold),
+            state: PhantomData,
+        }
+    }
+}
+
+impl<S> std::fmt::Debug for Framed<S> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Framed({} bytes)", self.frame.len())
+    }
+}
+
+/// The packet ID and the body of `packet`.
+fn payload<P: Packet>(packet: &P) -> Vec<u8> {
     let mut payload = Vec::with_capacity(64);
     write_varint(&mut payload, P::ID);
     packet.encode(&mut payload);
@@ -38,12 +64,23 @@ impl<S> Io<S> {
     where
         P: Packet<StateMarker = S, DirectionMarker = Clientbound>,
     {
-        self.send_encoded(&encode(packet)).await
+        self.conn.write_frame(&payload(packet)).await?;
+        Ok(())
     }
 
-    /// Sends a payload that [`encode`] made of a packet of this state.
-    pub(crate) async fn send_encoded(&mut self, payload: &[u8]) -> Result<(), EdgeError> {
-        self.conn.write_frame(payload).await?;
+    /// Sends packets that were framed once, in one write. They must be framed
+    /// with the compression threshold of this connection.
+    pub(crate) async fn send_framed<'a>(
+        &mut self,
+        packets: impl IntoIterator<Item = &'a Framed<S>>,
+    ) -> Result<(), EdgeError>
+    where
+        S: 'a,
+    {
+        for packet in packets {
+            self.conn.queue_encoded(&packet.frame);
+        }
+        self.conn.flush().await?;
         Ok(())
     }
 
@@ -61,9 +98,28 @@ impl<S> Io<S> {
                 waiting_for,
                 after: timeout,
             })??;
-        let mut body = frame.as_slice();
-        let id = read_varint(&mut body)?;
-        Ok(decode(id, body)?)
+        parse(&frame, decode)
+    }
+
+    /// Waits for the next packet without a timer of its own, for a state
+    /// that watches the time itself: a timer for each packet costs more than
+    /// the packet.
+    pub(crate) async fn next<T>(
+        &mut self,
+        decode: fn(i32, &[u8]) -> DecodeResult<T>,
+    ) -> Result<T, EdgeError> {
+        parse(&self.conn.read_frame().await?, decode)
+    }
+
+    /// The next packet if it has arrived already.
+    pub(crate) fn buffered<T>(
+        &mut self,
+        decode: fn(i32, &[u8]) -> DecodeResult<T>,
+    ) -> Result<Option<T>, EdgeError> {
+        match self.conn.buffered_frame()? {
+            Some(frame) => parse(&frame, decode).map(Some),
+            None => Ok(None),
+        }
     }
 
     /// Compresses packets of at least `threshold` bytes from now on.
@@ -81,13 +137,21 @@ impl<S> Io<S> {
         Io::new(self.conn)
     }
 
-    /// Ends the write side; the client sees the end after what was sent.
+    /// Ends the write side and waits a moment for the client to close, so that
+    /// what was sent last, such as a disconnect reason, is not lost to a reset.
     pub(crate) async fn shutdown(&mut self) {
-        self.conn.shutdown().await;
+        self.conn.shutdown_and_drain().await;
     }
 
     /// Closes the connection.
     pub(crate) async fn close(self) {
         self.conn.close().await;
     }
+}
+
+/// Decodes the packet of one frame.
+fn parse<T>(frame: &[u8], decode: fn(i32, &[u8]) -> DecodeResult<T>) -> Result<T, EdgeError> {
+    let mut body = frame;
+    let id = read_varint(&mut body)?;
+    Ok(decode(id, body)?)
 }

@@ -1,0 +1,126 @@
+//! The text of what a player saw, for the observation log.
+
+use std::collections::BTreeMap;
+
+use loam_testclient::{Seen, ShownItem};
+use loam_world::BlockRegistry;
+
+/// The name of each item ID.
+pub type ItemNames = BTreeMap<i32, String>;
+
+/// `slot name xcount "shown name" ["lore"]`, one item a line.
+fn menu_items(shown: &[ShownItem], items: &ItemNames) -> String {
+    shown
+        .iter()
+        .map(|i| {
+            let item = items.get(&i.item).map_or("unknown", String::as_str);
+            let name = i.name.as_deref().unwrap_or_default();
+            format!("{} {item} x{} {name} {:?}", i.slot, i.count, i.lore)
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn payload(channel: &str, data: &[u8]) -> String {
+    format!("{channel} {}", String::from_utf8_lossy(data))
+}
+
+pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
+    match seen {
+        Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
+        Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
+        Seen::MenuClosed => ("menu-closed", String::new()),
+        Seen::Message(t) => ("message", t),
+        Seen::ActionBar(t) => ("action-bar", t),
+        Seen::BossBar {
+            name,
+            progress,
+            color,
+        } => ("boss-bar", format!("{name} {progress:.2} {color}")),
+        Seen::BossBarName(n) => ("boss-bar-name", n),
+        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
+        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
+        Seen::Sidebar(t) => ("sidebar", t),
+        Seen::SidebarLine(t, score) => ("sidebar-line", format!("{score} {t}")),
+        Seen::SidebarLineRemoved => ("sidebar-line-removed", String::new()),
+        Seen::SidebarRemoved => ("sidebar-removed", String::new()),
+        Seen::Team {
+            prefix,
+            suffix,
+            color,
+            members,
+            ..
+        } => (
+            "team",
+            format!(
+                "{prefix}|{suffix} {} {}",
+                color.unwrap_or_default(),
+                members.join(",")
+            ),
+        ),
+        Seen::TeamJoined(_, names) => ("team-joined", names.join(",")),
+        Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
+        Seen::TeamRemoved(_) => ("team-removed", String::new()),
+        Seen::Particles(name, (x, y, z), _, count) => (
+            "particles",
+            format!("{count} {name} at {x:.1},{y:.1},{z:.1}"),
+        ),
+        Seen::Title {
+            title, subtitle, ..
+        } => ("title", format!("{title} / {subtitle}")),
+        Seen::Respawn {
+            dimension,
+            position,
+            ..
+        } => (
+            "respawn",
+            format!(
+                "{dimension} at {:.1},{:.1},{:.1}",
+                position.0, position.1, position.2
+            ),
+        ),
+        Seen::Disconnected(r) => ("disconnected", r),
+        Seen::Teleport {
+            position, rotation, ..
+        } => (
+            "teleport",
+            format!(
+                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
+                position.0, position.1, position.2, rotation.0, rotation.1
+            ),
+        ),
+        // A plugin's ping; the client loop takes the harness's tick marks.
+        Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
+        Seen::Ping(n) => ("ping", n.to_string()),
+        Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
+        Seen::BlockAck(n) => ("block-ack", n.to_string()),
+        Seen::GameMode(m) => ("game-mode", m.to_string()),
+        Seen::Abilities {
+            may_fly,
+            flying,
+            instabuild,
+            fly_speed,
+        } => (
+            "abilities",
+            format!(
+                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
+            ),
+        ),
+    }
+}
+
+/// The text of a block state: `name[k=v,...]`.
+pub(crate) fn block_text(blocks: &BlockRegistry, id: u32) -> String {
+    let name = blocks.block_name(id).unwrap_or("unknown");
+    match blocks.state(id) {
+        Some(s) if !s.properties.is_empty() => {
+            let props: Vec<String> = s
+                .properties
+                .iter()
+                .map(|(k, v)| format!("{k}={v}"))
+                .collect();
+            format!("{name}[{}]", props.join(","))
+        }
+        _ => name.to_owned(),
+    }
+}

@@ -42,6 +42,12 @@ pub struct ConfigFile {
     pub keep_alive_timeout_ms: u64,
     /// Milliseconds a client has for each step before play.
     pub login_timeout_ms: u64,
+    /// Milliseconds a client has in total to reach play after it connects.
+    pub pre_play_timeout_ms: u64,
+    /// Logins a minute that one address may start.
+    pub max_logins_per_address_per_minute: u32,
+    /// Packets a second that a client in play may send on average.
+    pub max_packets_per_second: u32,
     /// URL of the Minecraft services discovery document, which names the
     /// session check endpoint.
     pub services_discovery_url: String,
@@ -49,6 +55,22 @@ pub struct ConfigFile {
     pub session_timeout_ms: u64,
     /// Directory created by `cargo xtask extract-data`.
     pub data_dir: String,
+    /// The vanilla `ops.json` with the operators; a missing file means none.
+    pub ops_file: String,
+    /// Require signed chat. Not supported: `true` is refused.
+    pub enforce_secure_chat: bool,
+    /// The vanilla `whitelist.json`.
+    pub whitelist_file: String,
+    /// The vanilla `banned-players.json`.
+    pub banned_players_file: String,
+    /// The vanilla `banned-ips.json`.
+    pub banned_ips_file: String,
+    /// Only players on the whitelist and operators may join.
+    pub white_list: bool,
+    /// Built-in commands and permission levels.
+    pub commands: crate::commands::CommandsFile,
+    /// Accepting players from a proxy.
+    pub forwarding: crate::forwarding::ForwardingFile,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
     /// Named, read-only worlds that temporary worlds copy.
@@ -85,10 +107,21 @@ impl Default for ConfigFile {
             keep_alive_interval_ms: 15_000,
             keep_alive_timeout_ms: 30_000,
             login_timeout_ms: 30_000,
+            pre_play_timeout_ms: 60_000,
+            max_logins_per_address_per_minute: 60,
+            max_packets_per_second: 500,
             services_discovery_url: "https://discovery.minecraftservices.com/minecraft/client"
                 .to_owned(),
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
+            ops_file: "ops.json".to_owned(),
+            enforce_secure_chat: false,
+            whitelist_file: "whitelist.json".to_owned(),
+            banned_players_file: "banned-players.json".to_owned(),
+            banned_ips_file: "banned-ips.json".to_owned(),
+            white_list: false,
+            commands: crate::commands::CommandsFile::default(),
+            forwarding: crate::forwarding::ForwardingFile::default(),
             worlds: WorldsFile::default(),
             templates: TemplatesFile::default(),
             plugins: PluginsFile::default(),

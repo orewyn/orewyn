@@ -1,4 +1,5 @@
-//! `host:blocks/read`: a plugin reads the blocks, biomes and heights of loaded chunks (milestone 0.1.0).
+//! `host:blocks`: a plugin reads the blocks, biomes and heights of loaded chunks (milestone 0.1.0)
+//! and sets blocks in bounded batches (milestone 0.2.1).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -41,7 +42,11 @@ async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
             "height Some(Some(63))",
             "biomes 1",
             "bad true",
+            "wrote true, over the limit: Some(Error { message: \"a plugin writes at most 32768 blocks in one \
+             tick; 1 wait and 32768 more were asked\" })",
         ]
     );
+    let air = common::flat::registry().state_id("minecraft:air", &[]);
+    assert_eq!(client.block_at(5, 62, 5), air);
     instance.shutdown().await;
 }

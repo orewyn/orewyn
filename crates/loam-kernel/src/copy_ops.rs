@@ -1,10 +1,9 @@
-//! The kernel's side of temporary worlds: their chunks, block writes, resets and saves.
+//! The kernel's side of temporary worlds: their chunks, resets and saves.
 
 use loam_model::WorldInfo;
 
-use crate::chunks::{BlockWrite, CopyRequest};
+use crate::chunks::CopyRequest;
 use crate::tick::State;
-use crate::worlds::BlocksKind;
 
 /// The event of a copy going back to its template.
 pub const RESET: &str = "loam:world/reset";
@@ -26,28 +25,7 @@ impl State {
     pub(crate) fn unload_chunks(&mut self, id: &str) {
         self.chunks.remove(id);
         self.worlds.drop_chunks(id);
-    }
-
-    fn publish(&mut self, world: &str) {
-        if let Some(chunks) = self.chunks.get(world) {
-            self.worlds.publish_chunks(world, chunks.full_chunks());
-        }
-    }
-
-    pub(crate) fn set_blocks(&mut self, world: &str, writes: &[BlockWrite]) {
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return;
-        };
-        let done = chunks.write(&self.pool, writes);
-        if done.dropped > 0 {
-            tracing::warn!(
-                world,
-                "{} block writes dropped: their chunks are not loaded",
-                done.dropped
-            );
-        }
-        self.resend_chunks(world, Some(&done.chunks));
-        self.publish(world);
+        self.blocks.changed.remove(id);
     }
 
     pub(crate) fn reset_world(&mut self, world: &str) {
@@ -55,8 +33,9 @@ impl State {
             return;
         };
         chunks.reset();
-        self.resend_chunks(world, None);
-        self.publish(world);
+        self.resend_world(world);
+        self.worlds.drop_chunks(world);
+        self.blocks.changed.remove(world);
         let handle = self.handles.ensure_world(world);
         self.raise(RESET, handle, world, "");
     }
@@ -82,14 +61,8 @@ impl State {
         }
     }
 
-    /// Loads the persistent worlds and publishes what temporary worlds can be made from.
-    pub(crate) fn start_worlds(&mut self, persistent: &[WorldInfo]) {
-        for w in persistent {
-            self.load_world(w, true);
-        }
-        for id in self.chunks.keys() {
-            self.worlds.set_blocks_kind(id, BlocksKind::Chunks);
-        }
+    /// Publishes what temporary worlds can be made from.
+    pub(crate) fn publish_templates(&self) {
         self.worlds.set_catalog(self.templates.catalog());
         if let Some(blocks) = self
             .templates

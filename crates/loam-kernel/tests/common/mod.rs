@@ -169,6 +169,7 @@ pub fn parts_full(
         .collect();
     let graph = resolve(&manifests, &BTreeMap::new(), &Catalog).unwrap();
     let parts = KernelParts {
+        commands: loam_kernel::CommandEnv::default(),
         events,
         slots,
         world_plugins,
@@ -176,6 +177,7 @@ pub fn parts_full(
         world_set,
         templates: loam_kernel::TemplateWorlds::default(),
         chunk_worlds: BTreeMap::new(),
+        players: loam_kernel::PlayerSettings::default(),
         graph,
         registry,
         handles,
@@ -192,4 +194,27 @@ pub fn parts_full(
         reload: None,
     };
     (parts, link)
+}
+
+/// The next command that is not the command tree, which a join sends.
+pub async fn world_change(
+    rx: &mut tokio::sync::mpsc::Receiver<loam_model::PlayerCommand>,
+) -> Option<loam_model::PlayerCommand> {
+    loop {
+        match rx.recv().await {
+            Some(
+                loam_model::PlayerCommand::CommandTree(_) | loam_model::PlayerCommand::Time { .. },
+            ) => {}
+            other => return other,
+        }
+    }
+}
+
+/// A sender of the plugin `t:p`.
+pub fn by(world: Option<&str>) -> loam_kernel::Sender<'_> {
+    loam_kernel::Sender {
+        plugin: "t:p",
+        world,
+        region: 0,
+    }
 }

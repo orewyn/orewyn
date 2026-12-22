@@ -23,6 +23,8 @@ pub struct ClientRow {
     pub info: ClientInfo,
     /// The round trip of the last keep-alive in milliseconds; `None` before the first.
     pub latency: Option<u32>,
+    /// The operator level, 0 for none.
+    pub operator: u8,
 }
 
 /// A change of a player's client, as a plugin asked for it.
@@ -84,6 +86,11 @@ impl Worlds {
             }
         }
         self.push(by, Op::Client { entity, op })
+    }
+
+    /// The client row of a player entity.
+    pub(crate) fn client_of(&self, entity: EntityId) -> Option<ClientRow> {
+        self.dir.read().ok()?.player_client.get(&entity).cloned()
     }
 
     /// Sets a player's client row, when the kernel applies a change.

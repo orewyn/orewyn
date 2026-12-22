@@ -40,12 +40,6 @@ impl Heightmap {
     pub fn index(self) -> usize {
         self as usize
     }
-
-    /// Whether the two types that world generation keeps up to date as blocks change.
-    #[must_use]
-    pub fn is_worldgen(self) -> bool {
-        matches!(self, Self::WorldSurfaceWg | Self::OceanFloorWg)
-    }
 }
 
 /// The `isOpaque` predicate of each type, as a table over all states.

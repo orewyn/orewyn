@@ -7,13 +7,13 @@ use anyhow::{Result, bail};
 use loam_anvil::WorldFolder;
 use loam_protocol::Nbt;
 
+use super::dimension::Dimension;
 use super::pack;
 use super::plan::Batch;
 use super::server::Server;
 
 /// How long one batch may take to reach `full`.
 const BATCH_TIMEOUT: Duration = Duration::from_mins(30);
-const OVERWORLD: &str = "minecraft:overworld";
 
 /// The two reference sets ([parity](../../../docs/design/parity.md)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,15 +22,18 @@ pub enum Set {
     Terrain,
     /// The vanilla data, features included.
     Features,
+    /// The vanilla data with `generate-structures=true`.
+    Structures,
 }
 
 impl Set {
-    pub const ALL: [Self; 2] = [Self::Terrain, Self::Features];
+    pub const ALL: [Self; 3] = [Self::Terrain, Self::Features, Self::Structures];
 
     pub const fn name(self) -> &'static str {
         match self {
             Self::Terrain => "terrain",
             Self::Features => "features",
+            Self::Structures => "structures",
         }
     }
 }
@@ -43,6 +46,7 @@ pub struct Config {
     pub dir: PathBuf,
     pub seed: i64,
     pub set: Set,
+    pub dimension: Dimension,
     /// `data/vanilla/<version>/data`, for the terrain pack.
     pub vanilla_data: PathBuf,
     pub data_format: u64,
@@ -62,6 +66,10 @@ impl Config {
                 self.data_format,
             )?;
             extra = format!("initial-enabled-packs=vanilla,file/{}\n", pack::NAME);
+        }
+        if self.set == Set::Structures {
+            // A later line of a properties file wins over the recorder's `false`.
+            extra.push_str("generate-structures=true\n");
         }
         Server::start(&self.java, &self.jar, &self.dir, self.seed, &extra)
     }
@@ -106,13 +114,7 @@ pub fn generate(cfg: &Config, batches: &[Batch]) -> Result<Duration> {
 
 fn force(cfg: &Config, server: &mut Server, batch: Batch) -> Result<()> {
     let (min, max) = (batch.min, batch.max);
-    server.command(&format!(
-        "forceload add {} {} {} {}",
-        min.0 * 16,
-        min.1 * 16,
-        max.0 * 16,
-        max.1 * 16
-    ))?;
+    server.command(&cfg.dimension.forceload(min, max))?;
     let started = Instant::now();
     loop {
         std::thread::sleep(Duration::from_secs(2));
@@ -128,11 +130,14 @@ fn force(cfg: &Config, server: &mut Server, batch: Batch) -> Result<()> {
 }
 
 fn all_full(cfg: &Config, batch: Batch) -> Result<bool> {
-    let mut regions = cfg.world().dimension(OVERWORLD, false)?;
+    let mut regions = cfg.world().dimension(cfg.dimension.id, false)?;
     for (x, z) in batch.chunks() {
-        let status = regions
-            .read_nbt(x, z)?
-            .and_then(|c| c.get("status").and_then(Nbt::as_str).map(str::to_owned));
+        // The server may still be writing the region file: a chunk that does not read is not
+        // ready yet, and `BATCH_TIMEOUT` ends a chunk that never reads.
+        let Ok(chunk) = regions.read_nbt(x, z) else {
+            return Ok(false);
+        };
+        let status = chunk.and_then(|c| c.get("status").and_then(Nbt::as_str).map(str::to_owned));
         if status.as_deref() != Some("minecraft:full") {
             return Ok(false);
         }

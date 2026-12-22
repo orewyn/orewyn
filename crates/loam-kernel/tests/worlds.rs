@@ -11,19 +11,11 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use common::{Running, join_rx, manifest, start_in, until};
+use common::{Running, by, join_rx, manifest, start_in, until, world_change};
 use fixtures::{CreateVoid, Maker, native};
 use loam_kernel::{ScopeContext, TickOutput, WorldEvent, WorldPlugin};
 use loam_model::{PlayerCommand, WorldInfo, WorldSet};
 use loam_plugin::WorldSelect;
-
-fn by(world: Option<&str>) -> loam_kernel::Sender<'_> {
-    loam_kernel::Sender {
-        plugin: "t:p",
-        world,
-        region: 0,
-    }
-}
 
 fn set(max: usize) -> WorldSet {
     let w = |id: &str, y: f64| WorldInfo {
@@ -94,7 +86,7 @@ async fn each_copy_gets_the_events_of_its_world_only() {
         ("t:lobby", "t:arena")
     );
     assert_eq!(entered.0, "t:arena");
-    let respawn = rx.recv().await.unwrap();
+    let respawn = world_change(&mut rx).await.unwrap();
     assert_eq!(
         respawn,
         PlayerCommand::Respawn(WorldInfo {
@@ -124,11 +116,13 @@ async fn unloading_a_world_moves_its_players_to_the_default_world_and_ends_its_c
     r.worlds.move_player(&by(None), player, temp).unwrap();
     until(|| r.worlds.row("t:temp-1").is_some_and(|w| w.players == 1)).await;
     assert!(
-        matches!(rx.recv().await, Some(PlayerCommand::Respawn(w)) if w.id == "t:temp-1" && w.spawn == (1.0, 2.0, 3.0))
+        matches!(world_change(&mut rx).await, Some(PlayerCommand::Respawn(w)) if w.id == "t:temp-1" && w.spawn == (1.0, 2.0, 3.0))
     );
     r.worlds.unload(&by(None), temp).unwrap();
     until(|| r.worlds.row("t:temp-1").is_none()).await;
-    assert!(matches!(rx.recv().await, Some(PlayerCommand::Respawn(w)) if w.id == "t:lobby"));
+    assert!(
+        matches!(world_change(&mut rx).await, Some(PlayerCommand::Respawn(w)) if w.id == "t:lobby")
+    );
     assert_eq!(r.worlds.row("t:lobby").unwrap().players, 1);
     assert!(
         r.worlds

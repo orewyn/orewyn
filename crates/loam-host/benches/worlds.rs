@@ -106,6 +106,9 @@ fn run(dir: &std::path::Path, n: usize) {
             chunk_worlds: BTreeMap::new(),
             templates: loam_kernel::TemplateWorlds::default(),
             generators: Vec::new(),
+            commands: loam_kernel::CommandEnv::default(),
+            players: loam_kernel::PlayerSettings::default(),
+            items: std::sync::Arc::default(),
         },
     )
     .expect("host starts");

@@ -8,14 +8,14 @@
 //! busy contract. The bridge waits and tries again, so generation by WebAssembly is one chunk at
 //! a time. Upgrade path: one copy of the generator for each pool worker.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use loam_contracts::generated::loam_world_gen_api as world_gen_api;
 use loam_contracts::{ContractError, Handle, Registry};
 use loam_kernel::SharedHandles;
 use loam_world::codec::{Neighbour, decode_chunk, decode_spawn, encode_chunk, encode_neighbours};
-use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator, check_dimension};
 use loam_world::{Chunk, Status, StatusPlan};
 
 use crate::BootError;
@@ -34,6 +34,8 @@ struct Bound {
 pub struct WasmGenerator {
     plugin: String,
     bound: OnceLock<Bound>,
+    /// The worlds that name this generator, with their dimension types.
+    worlds: Mutex<Vec<(WorldCtx, String)>>,
 }
 
 impl WasmGenerator {
@@ -43,6 +45,7 @@ impl WasmGenerator {
         Arc::new(Self {
             plugin: plugin.to_owned(),
             bound: OnceLock::new(),
+            worlds: Mutex::default(),
         })
     }
 
@@ -50,6 +53,14 @@ impl WasmGenerator {
     #[must_use]
     pub fn plugin(&self) -> &str {
         &self.plugin
+    }
+
+    /// Records a world that uses the generator, to check its dimension type once it is bound.
+    pub fn serves(&self, world: &WorldCtx, dimension_type: &str) {
+        self.worlds
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push((world.clone(), dimension_type.to_owned()));
     }
 
     /// Binds the generator to the provider in the registry.
@@ -77,6 +88,14 @@ impl WasmGenerator {
             api,
             handles: handles.clone(),
         });
+        let worlds = self
+            .worlds
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for (world, dimension_type) in worlds.iter() {
+            check_dimension(self, &self.plugin, world, dimension_type)
+                .map_err(BootError::Kernel)?;
+        }
         Ok(())
     }
 
@@ -151,5 +170,10 @@ impl WorldGenerator for WasmGenerator {
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
         let bytes = self.call(world, |api, h| api.spawn(h, world.seed)).ok()?;
         decode_spawn(&bytes).ok().flatten()
+    }
+
+    fn dimension_types(&self, world: &WorldCtx) -> Result<Vec<String>, String> {
+        let types = self.call(world, |api, h| api.dimension_types(h))?;
+        Ok(types.lines().map(str::to_owned).collect())
     }
 }

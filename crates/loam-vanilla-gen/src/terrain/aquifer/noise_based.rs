@@ -4,13 +4,14 @@ use std::collections::BTreeMap;
 
 use super::{FluidPicker, FluidStatus};
 use crate::density::Sampler;
-use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
+use crate::random::{PositionalFactory, RandomSource, WorldFactory};
 use crate::terrain::{Block, Cell};
 use crate::volume::Volume;
 
 const FLOWING_UPDATE_SIMILARITY: f64 = -0.76; // similarity(10 * 10, 12 * 12)
 
 /// The six density functions of `Aquifer.Config`.
+#[derive(Clone)]
 pub struct Config {
     /// `barrier`.
     pub barrier: Sampler,
@@ -29,7 +30,7 @@ pub struct Config {
 /// The aquifer of one chunk.
 pub struct NoiseBasedAquifer {
     pub(super) c: Config,
-    random: XoroshiroFactory,
+    random: WorldFactory,
     pub(super) cache: Vec<Option<FluidStatus>>,
     locations: Vec<Option<[i32; 3]>>,
     pub(super) picker: Box<dyn FluidPicker>,
@@ -65,7 +66,7 @@ impl NoiseBasedAquifer {
     #[must_use]
     pub fn new(
         config: Config,
-        random: XoroshiroFactory,
+        random: WorldFactory,
         volume: &Volume,
         picker: Box<dyn FluidPicker>,
     ) -> Self {
@@ -117,6 +118,10 @@ impl NoiseBasedAquifer {
         ((y * self.grid_size_z + z) * self.grid_size_x + x) as usize
     }
 
+    pub(super) fn skip_sampling_above_y(&self) -> i32 {
+        self.skip_sampling_above_y
+    }
+
     /// Whether the last block needs a fluid update.
     #[must_use]
     pub fn should_schedule_fluid_update(&self) -> bool {
@@ -136,7 +141,7 @@ impl NoiseBasedAquifer {
         }
         if global.at(by).is("minecraft:lava") {
             self.schedule = false;
-            return Cell::Block(Block::new("minecraft:lava"));
+            return Cell::Block(Block::lava());
         }
         let anchor = [grid_x(bx - 5), grid_y(by + 1), grid_x(bz - 5)];
         let mut d = [i32::MAX; 4];

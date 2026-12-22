@@ -2,6 +2,7 @@
 //! in a bounded buffer and, if the admin asks, in a JSON lines file
 //! ([ADR 0049](../../../../docs/adr/0049-the-inspector-format.md)).
 
+mod line;
 mod writer;
 
 use std::collections::VecDeque;
@@ -10,9 +11,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use super::decision::Outcome;
+use line::{Line, Names, What};
+
 use super::resolve::Record;
 use super::state::Core;
 
@@ -34,11 +36,18 @@ pub struct InspectorSettings {
     pub max_mib: u64,
 }
 
+/// The records in memory and the names that they share.
+#[derive(Debug, Default)]
+struct Kept {
+    ring: VecDeque<Line<u32>>,
+    names: Names,
+}
+
 /// The inspector. The kernel writes to it; tests and admins read it.
 #[derive(Debug)]
 pub struct Inspector {
-    ring: Mutex<VecDeque<Value>>,
-    outbox: Option<SyncSender<Value>>,
+    kept: Mutex<Kept>,
+    outbox: Option<SyncSender<Line<Arc<str>>>>,
     dropped: Arc<AtomicU64>,
 }
 
@@ -52,73 +61,83 @@ impl Inspector {
             .then(|| writer::spawn(settings, Arc::clone(&dropped), OUTBOX))
             .flatten();
         Self {
-            ring: Mutex::new(VecDeque::new()),
+            kept: Mutex::default(),
             outbox,
             dropped,
         }
     }
 
-    fn push(&self, line: Value) {
-        let full = self
-            .outbox
-            .as_ref()
-            .is_some_and(|tx| matches!(tx.try_send(line.clone()), Err(TrySendError::Full(_))));
+    /// Keeps one record. `what` gets the shared names, so a record copies no
+    /// name and builds no JSON on the tick.
+    fn push(&self, tick: u64, what: impl FnOnce(&mut Names) -> What<u32>) {
+        let Ok(mut kept) = self.kept.lock() else {
+            return;
+        };
+        let what = what(&mut kept.names);
+        let line = Line { tick, what };
+        let full = self.outbox.as_ref().is_some_and(|tx| {
+            let named = line.named(&kept.names);
+            matches!(tx.try_send(named), Err(TrySendError::Full(_)))
+        });
         if full {
             // The tick never waits for the writer; the file says how many lines it lost.
             self.dropped.fetch_add(1, Ordering::Relaxed);
         }
-        if let Ok(mut ring) = self.ring.lock() {
-            if ring.len() >= RING {
-                ring.pop_front();
-            }
-            ring.push_back(line);
+        if kept.ring.len() >= RING {
+            kept.ring.pop_front();
         }
+        kept.ring.push_back(line);
     }
 
     /// A state change of an event.
-    pub fn state(&self, tick: u64, core: &Core, state: &str) {
-        self.push(json!({
-            "v": FORMAT, "tick": tick, "event": core.id, "parent": core.parent,
-            "type": core.event, "state": state,
-            "world": (!core.world.is_empty()).then_some(&core.world),
-        }));
+    pub fn state(&self, tick: u64, core: &Core, state: &'static str) {
+        self.push(tick, |names| What::State {
+            event: core.id,
+            parent: core.parent,
+            kind: names.id(&core.event),
+            state,
+            world: (!core.world.is_empty()).then(|| names.id(&core.world)),
+        });
     }
 
     /// One decision with what became of it.
     pub fn decision(&self, tick: u64, core: &Core, r: &Record) {
-        let (outcome, why) = outcome(&r.outcome);
-        self.push(json!({
-            "v": FORMAT, "tick": tick, "event": core.id, "type": core.event,
-            "decision": {
-                "plugin": r.origin.plugin.as_str(), "band": r.origin.band.as_str(),
-                "field": r.field, "kind": r.kind.as_str(), "value": r.value,
-                "outcome": outcome, "why": why,
-            },
-        }));
+        self.push(tick, |names| What::Decision {
+            event: core.id,
+            kind: names.id(&core.event),
+            plugin: names.id(r.origin.plugin.as_str()),
+            band: r.origin.band.as_str(),
+            field: names.id(&r.field),
+            decides: r.kind.as_str(),
+            value: r.value.as_str().into(),
+            outcome: r.outcome.clone(),
+        });
     }
 
     /// A plugin that timed out, trapped or passed the soft deadline in a call.
-    pub fn fault(&self, tick: u64, event: &str, plugin: &str, field: &str, what: &str) {
-        self.push(json!({
-            "v": FORMAT, "tick": tick, "type": event,
-            "decision": { "plugin": plugin, "field": field, "outcome": what },
-        }));
+    pub fn fault(&self, tick: u64, event: &str, plugin: &str, field: &str, what: &'static str) {
+        self.push(tick, |names| What::Fault {
+            kind: names.id(event),
+            plugin: names.id(plugin),
+            field: names.id(field),
+            what,
+        });
     }
 
     /// A note about an event: a cut chain, a deferral, an empty clamp.
     pub fn note(&self, tick: u64, core: Option<&Core>, note: &str) {
-        self.push(json!({
-            "v": FORMAT, "tick": tick, "event": core.map(|c| c.id),
-            "type": core.map(|c| &c.event), "note": note,
-        }));
+        self.push(tick, |names| What::Note {
+            event: core.map(|c| (c.id, names.id(&c.event))),
+            note: note.into(),
+        });
     }
 
     /// The records in memory, oldest first.
     #[must_use]
     pub fn records(&self) -> Vec<Value> {
-        self.ring
+        self.kept
             .lock()
-            .map(|r| r.iter().cloned().collect())
+            .map(|k| k.ring.iter().map(|l| l.named(&k.names).json()).collect())
             .unwrap_or_default()
     }
 
@@ -126,17 +145,5 @@ impl Inspector {
     #[must_use]
     pub fn dropped(&self) -> u64 {
         self.dropped.load(Ordering::Relaxed)
-    }
-}
-
-fn outcome(o: &Outcome) -> (&'static str, Option<String>) {
-    match o {
-        Outcome::Won => ("won", None),
-        Outcome::Agreed => ("agreed", None),
-        Outcome::Combined => ("combined", None),
-        Outcome::Lost(w) => ("lost", Some(w.as_str().to_owned())),
-        Outcome::Dropped(check) => ("dropped", Some(check.clone())),
-        Outcome::TimedOut => ("timed-out", None),
-        Outcome::Overran => ("overran", None),
     }
 }

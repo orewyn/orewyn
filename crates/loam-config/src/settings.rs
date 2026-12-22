@@ -80,9 +80,19 @@ pub struct Config {
     pub keep_alive_interval: Duration,
     pub keep_alive_timeout: Duration,
     pub login_timeout: Duration,
+    pub pre_play_timeout: Duration,
+    pub max_packets_per_second: u32,
+    pub max_logins_per_address_per_minute: u32,
     pub services_discovery_url: String,
     pub session_timeout: Duration,
     pub data_dir: PathBuf,
+    pub ops_file: PathBuf,
+    pub whitelist_file: PathBuf,
+    pub banned_players_file: PathBuf,
+    pub banned_ips_file: PathBuf,
+    pub white_list: bool,
+    pub commands: crate::commands::CommandsFile,
+    pub forwarding: crate::forwarding::Forwarding,
     pub worlds: WorldSettings,
     pub templates: TemplateSettings,
     pub plugins: PluginSettings,
@@ -110,7 +120,7 @@ fn unreachable_default() -> Config {
     panic!("the built-in config defaults are invalid")
 }
 
-fn value(key: &'static str, reason: impl Into<String>) -> ConfigError {
+pub(crate) fn value(key: &'static str, reason: impl Into<String>) -> ConfigError {
     ConfigError::Value {
         key,
         reason: reason.into(),
@@ -165,19 +175,16 @@ impl Config {
             }
             usize::try_from(n).map_err(|_| value(key, "too large"))
         };
-        if f.keep_alive_timeout_ms <= f.keep_alive_interval_ms {
+        if f.commands.permissions.values().any(|l| *l > 4) {
+            return Err(value("commands.permissions", "a level is 0 to 4"));
+        }
+        if f.enforce_secure_chat {
             return Err(value(
-                "keep-alive-timeout-ms",
-                "must be longer than keep-alive-interval-ms",
+                "enforce-secure-chat",
+                "Loam sends chat as unsigned messages and cannot require signed chat",
             ));
         }
-        let url = &f.services_discovery_url;
-        if !url.starts_with("https://") && !url.starts_with("http://") {
-            return Err(value(
-                "services-discovery-url",
-                "must be an http or https URL",
-            ));
-        }
+        crate::network::check(&f)?;
         Ok(Self {
             bind: SocketAddr::new(ip, f.port),
             motd: f.motd,
@@ -198,9 +205,19 @@ impl Config {
             keep_alive_interval: Duration::from_millis(f.keep_alive_interval_ms),
             keep_alive_timeout: Duration::from_millis(f.keep_alive_timeout_ms),
             login_timeout: Duration::from_millis(f.login_timeout_ms),
+            pre_play_timeout: Duration::from_millis(f.pre_play_timeout_ms),
+            max_packets_per_second: f.max_packets_per_second,
+            max_logins_per_address_per_minute: f.max_logins_per_address_per_minute,
             services_discovery_url: f.services_discovery_url,
             session_timeout: Duration::from_millis(f.session_timeout_ms),
             data_dir: PathBuf::from(f.data_dir),
+            ops_file: PathBuf::from(f.ops_file),
+            whitelist_file: PathBuf::from(f.whitelist_file),
+            banned_players_file: PathBuf::from(f.banned_players_file),
+            banned_ips_file: PathBuf::from(f.banned_ips_file),
+            white_list: f.white_list,
+            commands: f.commands,
+            forwarding: crate::forwarding::settings(f.forwarding)?,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
             worlds: worlds::settings(f.worlds)?,

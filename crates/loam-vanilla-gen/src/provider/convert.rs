@@ -39,7 +39,6 @@ pub(super) fn fill(
     registry: &BiomeRegistry,
 ) -> Result<(), String> {
     let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
-    let mut ids: BTreeMap<Arc<str>, Option<u32>> = BTreeMap::new();
     let mut cache: BTreeMap<String, u32> = BTreeMap::new();
     let air = blocks.state_id("minecraft:air", &[]).ok_or("no air")?;
     for y in buffer.min_y()..=buffer.max_y() {
@@ -58,6 +57,26 @@ pub(super) fn fill(
                 if id != air {
                     chunk.set_block(bx, y, bz, id);
                 }
+            }
+        }
+    }
+    self::biomes(chunk, biomes, registry)
+}
+
+/// Writes the biomes of a generated chunk into `chunk`.
+pub(super) fn biomes(
+    chunk: &mut Chunk,
+    biomes: &ChunkBiomes,
+    registry: &BiomeRegistry,
+) -> Result<(), String> {
+    let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
+    let mut ids: BTreeMap<Arc<str>, Option<u32>> = BTreeMap::new();
+    // Biomes cover the whole dimension, which can be higher than the noise (the Nether).
+    let extent = chunk.dimension;
+    for y in extent.min_y..extent.min_y + extent.height {
+        for z in 0..16 {
+            for x in 0..16 {
+                let (bx, bz) = (x0 + x, z0 + z);
                 let name = biomes.biome(bx, y, bz);
                 let found = if let Some(b) = ids.get(&name) {
                     *b
@@ -74,14 +93,65 @@ pub(super) fn fill(
     Ok(())
 }
 
-/// The heightmaps of a chunk, from its blocks.
+fn is_fluid(name: &str) -> bool {
+    matches!(
+        name,
+        "minecraft:water" | "minecraft:lava" | "minecraft:bubble_column"
+    )
+}
+
+/// The heightmaps of a chunk, from the block names.
+// ponytail: air is free; for the ocean floor and motion blocking, fluids are free and
+// everything else blocks. That is right for terrain, where the only blocks are cubes and fluids.
+// Upgrade path: collision and leaf data from the block report once features place plants.
 pub(super) fn heightmaps(chunk: &mut Chunk, blocks: &BlockRegistry) {
-    for kind in HeightmapKind::ALL {
-        chunk.heightmaps.set_map(kind, [0; 256]);
-    }
+    let min_y = chunk.dimension.min_y;
+    let top = min_y + chunk.dimension.height - 1;
+    let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
+    let mut surface = [0_u16; 256];
+    let mut floor = [0_u16; 256];
     for z in 0..16 {
         for x in 0..16 {
-            chunk.refresh_column(x, z, blocks);
+            let (mut s, mut f) = (None, None);
+            for y in (min_y..=top).rev() {
+                let name = chunk
+                    .block(x0 + x, y, z0 + z)
+                    .and_then(|id| blocks.block_name(id))
+                    .unwrap_or("minecraft:air");
+                if s.is_none() && !blocks_is_air(name) {
+                    s = Some(y);
+                }
+                if f.is_none() && !blocks_is_air(name) && !is_fluid(name) {
+                    f = Some(y);
+                }
+                if s.is_some() && f.is_some() {
+                    break;
+                }
+            }
+            let at = |v: Option<i32>| v.map_or(0, |y| u16::try_from(y + 1 - min_y).unwrap_or(0));
+            let i = (z * 16 + x) as usize;
+            surface[i] = at(s);
+            floor[i] = at(f);
         }
     }
+    for kind in [HeightmapKind::WorldSurfaceWg, HeightmapKind::WorldSurface] {
+        chunk.heightmaps.set_map(kind, surface);
+    }
+    for kind in [HeightmapKind::OceanFloorWg, HeightmapKind::OceanFloor] {
+        chunk.heightmaps.set_map(kind, floor);
+    }
+    // Motion blocking counts a fluid as blocking, so it follows the surface.
+    for kind in [
+        HeightmapKind::MotionBlocking,
+        HeightmapKind::MotionBlockingNoLeaves,
+    ] {
+        chunk.heightmaps.set_map(kind, surface);
+    }
+}
+
+fn blocks_is_air(name: &str) -> bool {
+    matches!(
+        name,
+        "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
+    )
 }

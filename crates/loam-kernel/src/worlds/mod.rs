@@ -22,8 +22,8 @@ pub struct WorldRow {
     pub players: u32,
     /// Its handle.
     pub handle: Handle,
-    /// What a plugin can change in it.
-    pub blocks: BlocksKind,
+    /// Whether it is a copy of a template.
+    pub copy: bool,
 }
 
 #[derive(Debug, Default)]
@@ -72,7 +72,8 @@ pub struct Sent {
 struct Queue {
     ops: Vec<((String, String, u64, u64), Op)>,
     op_seq: BTreeMap<(String, String, u64), u64>,
-    pending: BTreeMap<String, BlocksKind>,
+    /// Worlds that this tick creates, and whether each is a copy of a template.
+    pending: BTreeMap<String, bool>,
     bus: Vec<Sent>,
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
@@ -105,6 +106,12 @@ pub struct Worlds {
     registry: RwLock<Option<std::sync::Arc<loam_world::BlockRegistry>>>,
     /// The templates and generators that temporary worlds can name.
     catalog: RwLock<Catalog>,
+    /// The operator level that each named permission needs.
+    permissions: RwLock<BTreeMap<String, u8>>,
+    /// The time of day of each world.
+    day_times: RwLock<BTreeMap<String, u64>>,
+    /// Each item name with its ID, for menus.
+    items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -125,6 +132,9 @@ impl Worlds {
             chunks: RwLock::default(),
             registry: RwLock::default(),
             catalog: RwLock::default(),
+            items: RwLock::default(),
+            permissions: RwLock::default(),
+            day_times: RwLock::default(),
         }
     }
 
@@ -189,11 +199,13 @@ impl Worlds {
 mod blocks;
 mod clients;
 mod copies;
-pub use copies::{BlocksKind, Catalog, MAX_WRITES, check_template_path};
+mod op;
+pub use copies::{Catalog, check_template_path};
+pub use op::Op;
+mod items;
+mod permissions;
 mod settings;
 pub use clients::{ClientOp, ClientRow};
 mod kernel_side;
-mod op;
 pub(crate) use kernel_side::sort_bus;
-pub use op::Op;
 mod requests;

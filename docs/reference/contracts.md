@@ -18,7 +18,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
-- `set(target: Handle, positions: Vec<u8>, states: Vec<u8>) -> ()`
+- `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
 
 ## `host:bus/send`
 
@@ -36,6 +36,7 @@ Version 0.1.0; implemented by the host.
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, abilities: String) -> ()`
 - `ping(player: Handle, number: i32) -> ()`
+- `send-payload(player: Handle, channel: String, data: Vec<u8>) -> ()`
 
 ## `host:clients/read`
 
@@ -45,6 +46,8 @@ Version 0.1.0; implemented by the host.
 - `abilities(player: Handle) -> String`
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
+- `operator-level(player: Handle) -> u32`
+- `has-permission(player: Handle, permission: String) -> bool`
 
 ## `host:display/write`
 
@@ -67,6 +70,13 @@ Version 0.1.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `write(level: u8, message: String) -> ()`
+
+## `host:menus/write`
+
+Version 0.1.0; implemented by the host.
+
+- `open(player: Handle, menu: u32, rows: u8, title: Vec<u8>, items: Vec<u8>) -> ()`
+- `close(player: Handle, menu: u32) -> ()`
 
 ## `host:players/message`
 
@@ -114,6 +124,7 @@ Version 0.4.0; implemented by the host.
 - `id(target: Handle) -> String`
 - `kind(target: Handle) -> String`
 - `spawn(target: Handle) -> String`
+- `time(target: Handle) -> u64`
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 
@@ -130,6 +141,7 @@ Version 0.1.0; exclusive: one provider.
 - `statuses(target: Handle) -> Vec<u8>`
 - `generate(target: Handle, seed: i64, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
 - `spawn(target: Handle, seed: i64) -> Vec<u8>`
+- `dimension-types(target: Handle) -> String`
 
 ## `loam:world-storage/api`
 

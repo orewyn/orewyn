@@ -17,7 +17,7 @@ cargo run --profile bench -p loam-bench -- gate    # the gate alone
 3. a time or memory unit cost is over 200% above the baseline, or an allocation count over 25% (the margins are in `bench/curves.toml`; short windows on a shared machine are noisy, and a rise must also move the total at the largest size by more than a floor);
 4. a simulated player receives a packet that does not decode, or does not encode again to the same bytes.
 
-A run in which the swarm is the bottleneck (median schedule slip over 5 ms, or 99th percentile over 25 ms) is reported as invalid. The gate then has no verdict and exits with status 2: close other programs and run it again.
+A run in which the swarm is the bottleneck (median schedule slip over 5 ms, or 99th percentile over 25 ms) is reported as invalid. The gate then has no verdict and exits with status 2: close other programs and run it again. A run in which the instance trapped a plugin is invalid too: a trapped call does no work, so the run looks cheaper than it is. A call traps when it passes `plugin-limits.hard-deadline-ms`, which is wall-clock time, so a busy machine can trap a heavy plugin.
 
 ## Baselines
 
@@ -38,9 +38,34 @@ cargo run --profile bench -p loam-bench -- run core:connections [--sizes 16,32] 
 
 Each table has one row for each metric: the class of the growth curve (constant or logarithmic, linear, quadratic, or "unclear" with the nearest class), the exponent `b` of `log(cost) = a + b·log(size)`, R², and the unit cost. The cost at a size is the median over the repeats minus the cost at size 0 (the instance with the load of the scenario's fixed groups), so a fixed cost does not hide a curve. Counters of a scenario with `per-tick = true` are per tick. JSON with every run is in `target/loam-bench/reports/`. The hash of each size's schedule is printed: two runs with equal hashes sent the same schedule.
 
+## Compare with the vanilla server
+
+```
+cargo xtask extract-data                 # once; needs Java 25+ and network
+cargo xtask compare --accept-eula        # pass --java <path> or set JAVA if `java` is older
+```
+
+`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local servers of the run. Each round starts vanilla, then Loam, and both do the same things: start on an empty world, take one player who waits for the view, let that player fly 512 blocks into new terrain, take eight more players, idle, stop and start again. Three rounds take about 15 minutes on 4 cores. Close other programs: the run does not detect a busy machine.
+
+| Metric | What it is |
+|---|---|
+| `cold-start-s`, `warm-start-s` | Process start to the first status answer, on an empty and on a saved world |
+| `first-view-s` | Join until every chunk within view distance minus 2 has arrived |
+| `full-view-s` | Join until the last chunk of the view has arrived |
+| `flight-s` | Take-off until the chunks around the destination have arrived |
+| `view-cpu-ms-per-chunk`, `flight-cpu-ms-per-chunk` | CPU time of the whole process for each chunk the player received |
+| `warm-join-s` | Median time for a later player to get the chunks of a made world |
+| `idle-cpu-ms-per-s`, `tick-p50-ms`, `tick-p99-ms` | Nine players standing still for 10 seconds. Vanilla's ticks come from `tick query` |
+| `peak-rss-mib` | The largest resident memory of the process |
+| `view-chunks`, `flight-chunks` | Chunks received; not compared, because the two sides send different shapes |
+
+A ratio is vanilla's median divided by Loam's, so above 1 Loam is better. `bench/compare.toml` holds the target, the stretch and the floors; raise a floor when Loam gets faster. The samples are in `target/loam-bench/reports/compare.json`. Options: `--rounds`, `--view-distance`, `--players`, `--flight-ticks`, `--heap`, `--server-cores`, `--player-cores`, `--no-pin`, `--require-target`. The comparison is not part of `cargo xtask check` ([ADR 0189](../adr/0189-comparing-with-the-vanilla-server.md)).
+
 ## Write a scenario and a behaviour
 
-A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test or example packages: the test plugin `loam-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`.
+A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test or example packages: the test plugin `loam-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`. Each run starts with the plugin cache off, so every size compiles its plugins and the baseline is like the others.
+
+Choose `gate-sizes` so that the stressor is at work in most ticks at every size. The tick metrics are medians: when fewer than half the ticks hold the stressor, the median tick measures how close the busy share is to a half, and the curve looks steeper than it is and changes class from run to run. `core:login-events` had this at 2, 4 and 8 players of `churn`, which logs in once in 21 ticks; its gate sizes are 16, 32 and 64.
 
 ## Use the swarm in a test
 
@@ -57,14 +82,17 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 
 | Scenario | Stressor |
 |---|---|
+| `core:walkers` | Players who walk, one position packet each tick and no plugin: the cost of a wake-up and a read for each packet. |
 | `core:regions-w1`, `-w2`, `-w4`, `-w8` | Regions of one busy plugin ticked on N workers: the speed-up is the ratio of the unit costs. |
 | `core:region-overhead-instance`, `-region` | One region: the same plugin at instance and at region scope. |
 | `core:region-map-clustered`, `-spread` | The cost of the region map as players grow. |
 | `core:region-merge-split` | Constant merging and splitting. |
 | `core:region-calls` | Calls from region copies to an instance provider. |
 
-## World scenarios (0.1.0)
+## World scenarios
 
 `world:explore` and `world:join-burst` use `bench/instances/flat.toml` and `example:flat` (`cargo xtask plugins` builds it). The behaviour `flyer` uses the `fly` option of the `move` step: each move goes that many blocks further along x, in the lane at `z = index * spread`, so players with a spread of 64 or more never share a chunk. The scenario puts the world in `instance.extra`, because the runner adds the port to the end of the instance file. The numbers are in [performance](../design/performance.md#worlds-010).
+
+`world:explore-nether` flies the same way through a Nether world that `vanilla:nether` makes and `vanilla:lighting` lights, so it needs `cargo xtask extract-data` and no plugin.
 
 `world:template-copies` (0.1.3) sets `instance.template-chunks = 1024`: the runner writes a flat Anvil template of that many chunks into the run folder and declares it as `test:arena`. Its stressor is the copies, one player each, with the setting `bench` of `test:templates`. The numbers are in [performance](../design/performance.md#temporary-worlds-from-templates-013).

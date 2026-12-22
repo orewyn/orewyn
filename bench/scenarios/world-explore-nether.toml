@@ -1,0 +1,33 @@
+format = 1
+id = "world:explore-nether"
+# `world:explore` in a Nether world: `vanilla:nether` makes the chunks and `vanilla:lighting`
+# lights them. Needs `cargo xtask extract-data`.
+stressor = "players"
+unit = "player"
+seed = 1
+sizes = [1, 2, 4, 8, 16]
+gate-sizes = [1, 2, 4]
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "loam:world_nether"
+view-distance = 4
+[worlds."loam:world_nether"]
+type = "minecraft:the_nether"
+spawn = [0.5, 100.0, 0.5]
+seed = "12345"
+generator = "vanilla:nether"
+lighting = "vanilla:lighting"
+'''
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 10 }
+behaviour = "flyer"

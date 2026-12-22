@@ -6,7 +6,6 @@ use loam_world::{Chunk, ChunkPos, Status};
 
 use super::jobs::default_light;
 use super::template::Template;
-
 use super::world::WorldChunks;
 use crate::tick::pool::Pool;
 
@@ -19,12 +18,8 @@ const LOAD_BATCH: usize = 16;
 impl WorldChunks {
     /// Loads the chunks that entered memory: from storage, or empty with no storage.
     pub(super) fn load(&mut self, pool: &Pool) {
-        let pending: Vec<ChunkPos> = self
-            .entries
-            .iter()
-            .filter(|(_, e)| !e.loaded)
-            .map(|(p, _)| *p)
-            .collect();
+        let mut pending = std::mem::take(&mut self.unloaded);
+        pending.sort_unstable();
         if pending.is_empty() {
             return;
         }
@@ -99,7 +94,7 @@ impl WorldChunks {
     fn beyond_template(&self, pos: ChunkPos) -> Chunk {
         let mut chunk = self.empty_chunk(pos);
         if self.providers.generator.is_none() {
-            chunk.light = default_light(chunk.sections.len());
+            chunk.light = default_light(chunk.dimension);
             chunk.status = Status::Full;
         }
         chunk
@@ -115,5 +110,6 @@ impl WorldChunks {
             e.failed = chunk.is_none();
             e.chunk = chunk;
         }
+        self.changed(pos);
     }
 }

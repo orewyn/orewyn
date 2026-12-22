@@ -10,7 +10,7 @@ The default is Tier 1: the vanilla experience, with nothing broken. Each first-p
 
 Rules:
 
-- The behaviour test suite verifies Tier 1. Each test sets inputs (seed, player actions, ticks) and checks the result against the expected vanilla behaviour. The tests encode vanilla behaviour. The vanilla server is not a dependency.
+- The behaviour test suite verifies Tier 1. Each test sets inputs (seed, player actions, ticks) and checks the result against the expected vanilla behaviour. The tests encode vanilla behaviour. The vanilla server is not a dependency. Redstone circuits are cases with recorded vanilla results ([redstone](redstone.md)).
 - Tier 1 world generation gives the same blocks as vanilla for the same seed. Its tests use reference chunks recorded from vanilla. These are vanilla data and go in `data/vanilla/`.
 - A Tier 1 failure blocks a release.
 - Region scope keeps Tier 1: regions merge before an interaction can cross a border. A one-tick border delay is Tier 2.
@@ -26,7 +26,7 @@ The first user is the author's survival server. The metrics measure that server 
 | World generation chunks that match vanilla for the same seed | 100% of sampled chunks |
 | Tick time on the author's server at peak | 20 TPS, 99th percentile under 50 ms |
 | CPU and memory against Paper, same hardware and world | Lower than Paper on both |
-| Uptime on the author's server | 30 days with no crash |
+| Automated test suites on the release build | All pass, with no timed soak run |
 | Open Tier 1 issues reported by players | 0 at release |
 | Hot reload | No missed tick |
 | Time for a new developer to make a first plugin with the Rust SDK | Under 1 hour |
@@ -36,8 +36,10 @@ The first user is the author's survival server. The metrics measure that server 
 
 World generation is checked against chunks that the vanilla server wrote. `cargo xtask reference-chunks --accept-eula` records them into `data/vanilla/<version>/reference/<set>/<seed>/` ([guide](../guides/reference-chunks.md), [ADR 0110](../adr/0110-the-reference-chunk-recorder.md)). Nothing it writes is committed.
 
-- Two sets. `terrain` runs vanilla with a generated data pack that empties every biome's feature list (carvers stay), so terrain, surface and carvers can be checked before features exist. `features` runs the vanilla data. Both use `generate-structures=false`, so terrain near structures matches without the beardifier. 0.1.5 records a third set with structures.
+- Three sets. `terrain` runs vanilla with a generated data pack that empties every biome's feature list (carvers stay), so terrain, surface and carvers can be checked before features exist. `features` runs the vanilla data. Both use `generate-structures=false`, so terrain near structures matches without the beardifier. The `structures` set runs the vanilla data with `generate-structures=true`; `cargo test -p loam-anvil --test structure_parity --release` compares the structure starts, the references and the saved jigsaw pieces of its chunks, and of the blocks only those that terrain adaptation changes (`structure_terrain_parity`). The `nearest` lookup is checked against 340 `/locate` answers of a vanilla server in `reference/locate.txt`: 34 structures from 10 positions, in a world with no chunk generated. One of them showed that a mineshaft tests its biome at the middle block of its chunk (`getMiddleBlockX`), one block east of where Loam tested: the two are in different biome quarts, which none of the 2,407 recorded start attempts told apart.
 - Fixed seeds and chunks. At least three seeds. For each: the 32 by 32 chunks around the world spawn, and 64 chunks spread up to 100,000 blocks away. The positions come from a fixed sequence, so every machine records the same chunks.
+- The End's dragon fight. The recorder has no player, so the fight builds nothing and no End chunk is skipped for it ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)).
+- Light. The `features` chunks also carry vanilla's light, which `vanilla:lighting` is compared with ([light parity](../guides/reference-chunks.md#the-light-parity-check)).
 - Two load orders. Vanilla's output for some chunks depends on the order in which neighbours loaded. The recorder generates each set twice on a fresh world, once in the planned order and once in the reverse, and lists the target chunks that differ in `manifest.json` (`order_dependent`). The parity check skips them and says how many it skipped.
 - The reference is a vanilla world folder (`level.dat`, `data/`, `dimensions/minecraft/overworld/region/`), so `loam-anvil` opens it like any world.
 

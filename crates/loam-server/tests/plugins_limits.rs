@@ -13,7 +13,9 @@ use loam_testclient::protocol::generated::types::Intent;
 use loam_testclient::{KeptAlive, LoginOutcome, TestClient};
 use serde_json::Value;
 
-const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 1500\n";
+// The timeout is long because a test does not read while it does other things, and these
+// tests are about plugins, not about keep-alives.
+const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 20000\n";
 
 async fn status(instance: &loam_server::Instance) -> Value {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
@@ -92,10 +94,24 @@ async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() 
         "loam_test_behaviors",
         &[pings("test:slow", &["motd"], &[], "")],
     )]);
-    let limits = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 24\n";
-    let instance = plugins::start(&dir, limits).await;
+    let mut config = plugins::config(&dir, "[plugin-limits]\nsoft-deadline-ms = 1\n");
+    // Longer than a config file allows: the hard deadline is wall-clock time, and no load on
+    // the test machine may turn this slow answer into a trap.
+    config.plugin_limits.hard_deadline = Duration::from_secs(10);
+    let instance = loam_server::Instance::start(&config).await.unwrap();
     let s = status(&instance).await;
-    assert_eq!(s["description"]["text"], "slow but done");
+    assert_eq!(
+        s["description"]["text"], "slow but done",
+        "the decision counts"
+    );
+    let inspector = instance.kernel_stats().inspector().unwrap();
+    let records = inspector.records();
+    assert!(
+        records.iter().any(
+            |r| r["decision"]["plugin"] == "test:slow" && r["decision"]["outcome"] == "overran"
+        ),
+        "{records:?}"
+    );
     assert!(instance.kernel_stats().disabled_plugins().is_empty());
     instance.shutdown().await;
 }
@@ -153,7 +169,7 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
     // loopback accept queue of a small machine takes.
     let instance = plugins::start(
         &hang_and_max(),
-        &format!("{KEEP_ALIVE}max-connections-per-address = 5000\nmax-connections = 5000\n"),
+        &format!("{KEEP_ALIVE}max-connections-per-address = 5000\nmax-connections = 5000\nmax-logins-per-address-per-minute = 100000\n"),
     )
     .await;
     let mut player = join(&instance).await;

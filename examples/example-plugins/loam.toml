@@ -1,0 +1,31 @@
+# A lobby with matches, and an animated server list: every bundled example
+# plugin that changes what a player sees. See README.md next to this file.
+bind = "127.0.0.1"
+port = 25565
+online-mode = false   # local testing only
+data-dir = "../../data/vanilla"
+
+[worlds]
+default = "loam:lobby"
+
+[worlds."loam:lobby"]
+
+[plugins]
+dir = "plugins"
+# Approves every permission a plugin asks for. The explicit lists below
+# state what the example plugins need; they also keep working if you set
+# this to false.
+approve-all-permissions = true
+
+[plugins."example:status/sample"]
+enabled = true
+permissions = { approved = ["host:players/read"] }
+
+[plugins."example:lobby"]
+scope = "world"
+worlds = ["loam:lobby", "example:match-*"]
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"] }
+
+[plugins."example:matches"]
+worlds = ["loam:lobby", "example:match-*"]
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"] }

@@ -2,13 +2,15 @@
 
 use std::time::Instant;
 
-use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
+use loam_model::{ClientInfo, PlayerCommand};
 
-use crate::states::client_info;
+use crate::rate::PacketBudget;
+use crate::states::budget;
+use crate::states::chat::ChatGate;
 use crate::states::control::Control;
-use loam_protocol::generated::play::Serverbound;
+use crate::states::inbound;
 use loam_protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
-use loam_protocol::generated::types::{GameType, MoveFlags, PlayerInfoAdd, PlayerInfoEntry};
+use loam_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
 
@@ -19,41 +21,79 @@ use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::world;
 
+/// The most packets that one wake-up handles before the other work of the connection
+/// (commands, chunks, keep-alives) gets its turn.
+const PACKETS_PER_WAKE: u32 = 32;
+
+/// What ends a connection in play from the outside.
+pub(crate) struct End {
+    /// What the kernel wants the client to show. Closed when the kernel drops the player.
+    pub commands: mpsc::Receiver<PlayerCommand>,
+    /// Cancelled when the player logs in again on another connection.
+    pub replaced: tokio_util::sync::CancellationToken,
+}
+
 /// Puts the player in the world and keeps the connection alive until the
 /// client leaves, stops answering, or the instance shuts down.
 pub(crate) async fn run(
     mut io: Io<marker::Play>,
     ctx: &EdgeContext,
     profile: &Profile,
-    mut commands: mpsc::Receiver<PlayerCommand>,
+    end: End,
     mut info: ClientInfo,
+    entity_id: i32,
 ) -> Result<(), EdgeError> {
+    let End {
+        mut commands,
+        replaced,
+    } = end;
     let _online = ctx.join();
+    let mut gate = ChatGate::new();
     let mut control = Control::default();
     let Some(first) = ctx.settings.worlds.default_world() else {
         return Err(EdgeError::Setup(
             "the default world is not configured".into(),
         ));
     };
-    world::join(&mut io, ctx, profile, first).await?;
+    let first = &ctx.settings.spawns.apply(first);
+    world::join(&mut io, ctx, entity_id, first).await?;
     show_in_tab_list(&mut io, profile).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
     let mut ticker = tokio::time::interval(s.keep_alive_interval);
     let mut pending: Option<(i64, Instant)> = None;
     let mut chunk_tick = tokio::time::interval(std::time::Duration::from_millis(50));
+    // The interval only runs while chunks wait: ticks missed meanwhile are not made up for.
+    chunk_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // One registration for the whole connection: each new one takes the lock that every
+    // connection shares.
+    let shutdown = ctx.shutdown.cancelled();
+    tokio::pin!(shutdown);
     let start = Instant::now();
+    let mut heard = start;
+    let mut rate = PacketBudget::new(s.max_packets_per_second, start);
     loop {
         tokio::select! {
-            () = ctx.shutdown.cancelled() => {
+            () = &mut shutdown => {
                 disconnect(&mut io, "multiplayer.disconnect.server_shutdown").await;
                 return Err(EdgeError::Shutdown);
             }
-            command = commands.recv() => if let Some(c) = command {
-                control.run(&mut io, ctx, profile.id, c).await?;
+            () = replaced.cancelled() => {
+                disconnect(&mut io, "multiplayer.disconnect.duplicate_login").await;
+                return Err(EdgeError::Refused("logged in from another connection".into()));
+            }
+            command = commands.recv() => match command {
+                Some(c) => control.run(&mut io, ctx, profile.id, c).await?,
+                // A closed queue never waits: without this the loop would spin.
+                None => return Err(EdgeError::Dropped),
             },
-            _ = chunk_tick.tick() => control.pump(&mut io, ctx).await?,
+            _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(&mut io, ctx).await?,
             _ = ticker.tick() => {
+                if heard.elapsed() >= s.keep_alive_timeout {
+                    // The client sends nothing at all: the read has no timer of its own.
+                    disconnect(&mut io, "disconnect.timeout").await;
+                    return Err(EdgeError::Timeout { waiting_for: "a play packet", after: s.keep_alive_timeout });
+                }
                 if let Some((_, sent)) = pending {
                     if sent.elapsed() >= s.keep_alive_timeout {
                         disconnect(&mut io, "disconnect.timeout").await;
@@ -65,94 +105,41 @@ pub(crate) async fn run(
                     pending = Some((id, Instant::now()));
                 }
             }
-            packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
-                incoming(ctx, profile, &mut control, &mut info, &mut pending, packet?);
+            packet = io.next(budget::decode) => {
+                heard = Instant::now();
+                // What arrived with it is handled in this wake-up, up to a limit that
+                // lets the other branches run.
+                let mut next = Some(packet?);
+                let mut left = PACKETS_PER_WAKE;
+                while let Some(packet) = next {
+                    within_budget(&mut io, &mut rate).await?;
+                    let op = ctx.settings.access.level(profile.id) > 0;
+                    let kick = inbound::answer(&mut io, ctx, profile, (&mut gate, op), &mut control, &packet).await?;
+                    if let Some(key) = kick {
+                        disconnect(&mut io, key).await;
+                        return Err(EdgeError::Refused(key.to_owned()));
+                    }
+                    inbound::incoming(ctx, profile, &mut control, &mut info, &mut pending, packet);
+                    left -= 1;
+                    next = if left == 0 { None } else { io.buffered(budget::decode)? };
+                }
             }
         }
     }
 }
 
-/// Handles one packet from the client.
-fn incoming(
-    ctx: &EdgeContext,
-    profile: &Profile,
-    control: &mut Control,
-    info: &mut ClientInfo,
-    pending: &mut Option<(i64, Instant)>,
-    packet: Serverbound,
-) {
-    let me = profile.id;
-    match packet {
-        Serverbound::KeepAlive(k) => {
-            if let Some((id, sent)) = *pending
-                && id == k.id
-            {
-                *pending = None;
-                let ms = u32::try_from(sent.elapsed().as_millis()).unwrap_or(u32::MAX);
-                ctx.link.client(me, ClientChange::Latency(ms));
-            }
-        }
-        Serverbound::AcceptTeleportation(t) => {
-            if let Some(n) = control.confirmed(t.id.0) {
-                acted(ctx, profile, ClientAction::Confirmed(n));
-            }
-        }
-        Serverbound::ChunkBatchReceived(b) => control.batch_received(b.chunks_per_tick),
-        Serverbound::Pong(p) => acted(ctx, profile, ClientAction::Pong(p.id)),
-        Serverbound::MovePlayerPos(_)
-        | Serverbound::MovePlayerPosRot(_)
-        | Serverbound::MovePlayerRot(_)
-        | Serverbound::MovePlayerStatusOnly(_)
-            if !control.takes_moves() => {}
-        Serverbound::MovePlayerPos(p) => {
-            moved(ctx, profile, Some([p.x, p.y, p.z]), None, &p.flags);
-        }
-        Serverbound::MovePlayerPosRot(p) => moved(
-            ctx,
-            profile,
-            Some([p.x, p.y, p.z]),
-            Some([p.y_rot, p.x_rot]),
-            &p.flags,
-        ),
-        Serverbound::MovePlayerRot(p) => {
-            moved(ctx, profile, None, Some([p.y_rot, p.x_rot]), &p.flags);
-        }
-        Serverbound::MovePlayerStatusOnly(p) => moved(ctx, profile, None, None, &p.flags),
-        Serverbound::ClientInformation(c) => {
-            client_info::options(info, &c.information);
-            ctx.link.client(me, ClientChange::Info(info.clone()));
-        }
-        Serverbound::PlayerAbilities(a) => {
-            ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
-        }
-        p => tracing::trace!(packet = p.name(), "play packet"),
+/// Disconnects a client that sends packets faster than its budget.
+async fn within_budget(
+    io: &mut Io<marker::Play>,
+    rate: &mut PacketBudget,
+) -> Result<(), EdgeError> {
+    if rate.take(Instant::now()) {
+        return Ok(());
     }
-}
-
-/// Tells the kernel where the client says it is. `ponytail:` the position is
-/// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
-/// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
-fn moved(
-    ctx: &EdgeContext,
-    profile: &Profile,
-    position: Option<[f64; 3]>,
-    rotation: Option<[f32; 2]>,
-    flags: &MoveFlags,
-) {
-    let movement = Movement {
-        position,
-        rotation,
-        on_ground: flags.on_ground,
-        horizontal_collision: flags.horizontal_collision,
-    };
-    acted(ctx, profile, ClientAction::Move(movement));
-}
-
-/// Queues what the client did, in packet order.
-fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
-    if let Some(a) = Acted::new(profile.id, action) {
-        ctx.link.acted(a);
-    }
+    disconnect(io, "disconnect.spam").await;
+    Err(EdgeError::Flood {
+        per_second: rate.per_second(),
+    })
 }
 
 /// Adds the player to its own tab list as a listed spectator. The client

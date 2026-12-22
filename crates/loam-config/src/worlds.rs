@@ -89,6 +89,22 @@ pub fn valid_world_id(id: &str) -> bool {
     })
 }
 
+/// Two worlds may share a save folder only when their dimension types differ.
+fn one_world_per_dimension(worlds: &[WorldDef]) -> Result<(), ConfigError> {
+    let mut seen = BTreeMap::new();
+    for w in worlds {
+        let Some(storage) = &w.storage else { continue };
+        let path: std::path::PathBuf = std::path::Path::new(&w.path).components().collect();
+        if let Some(other) = seen.insert((storage, path, &w.dimension), &w.id) {
+            return Err(bad(format!(
+                "`{other}` and `{}` have the same `path` and the same `type`",
+                w.id
+            )));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
     if f.max == 0 {
         return Err(bad("`max` must be at least 1".to_owned()));
@@ -124,10 +140,10 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
             worlds.len()
         )));
     }
-    let default = if f.default.is_empty() && worlds.len() == 1 {
-        worlds[0].id.clone()
-    } else {
-        f.default
+    one_world_per_dimension(&worlds)?;
+    let default = match worlds.as_slice() {
+        [only] if f.default.is_empty() => only.id.clone(),
+        _ => f.default,
     };
     if !worlds.iter().any(|w| w.id == default) {
         return Err(bad(format!(

@@ -85,6 +85,16 @@ impl WorldFolder {
         Ok(Regions::read_only(self.dimension_dir(id)?.join("region")))
     }
 
+    /// Like [`WorldFolder::part`], with no write access.
+    pub(crate) fn part_read_only(&self, id: &str, part: &str) -> Result<Regions, AnvilError> {
+        Ok(Regions::read_only(self.dimension_dir(id)?.join(part)))
+    }
+
+    /// The region files of another kind of a dimension, such as `entities`.
+    pub(crate) fn part(&self, id: &str, part: &str) -> Result<Regions, AnvilError> {
+        Ok(Regions::new(self.dimension_dir(id)?.join(part), true))
+    }
+
     /// Reads `level.dat`: gzip-compressed NBT.
     ///
     /// # Errors

@@ -1,0 +1,23 @@
+{
+"ticks": 8,
+"blocks": [
+ {"at": [-1, 100, 447], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 448], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 449], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 450], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 451], "state": "minecraft:stone", "count": 14},
+ {"at": [2, 101, 448], "state": "minecraft:stone"},
+ {"at": [2, 103, 448], "state": "minecraft:stone"}
+],
+"actions": [
+ {"tick": 1, "do": "set", "at": [1, 102, 448], "state": "minecraft:redstone_block"},
+ {"tick": 3, "do": "set", "at": [4, 102, 448], "state": "minecraft:redstone_block"},
+ {"tick": 5, "do": "break", "at": [1, 102, 448]}
+],
+"watch": [
+ {"signal": [2, 101, 448]},
+ {"quasi": [2, 101, 448]},
+ {"signal": [4, 101, 448]},
+ {"quasi": [4, 101, 448]}
+]
+}

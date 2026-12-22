@@ -1,5 +1,4 @@
-//! Requests about temporary worlds and their blocks: create, write, reset and save as a
-//! template.
+//! Requests about temporary worlds and their blocks: create, reset and save as a template.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path};
@@ -8,22 +7,7 @@ use loam_contracts::Handle;
 use loam_plugin::PluginId;
 
 use super::{Op, Sender, Worlds, lock_err};
-use crate::chunks::{BlockWrite, CopyRequest};
-
-/// The most blocks in one write.
-pub const MAX_WRITES: usize = 65_536;
-
-/// What a plugin can change in a world.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum BlocksKind {
-    /// A world with no chunks.
-    #[default]
-    None,
-    /// A world with chunks: its blocks can be written.
-    Chunks,
-    /// A copy of a template: it can also be reset and saved.
-    Copy,
-}
+use crate::chunks::CopyRequest;
 
 /// The templates and generators that temporary worlds can name.
 #[derive(Debug, Default)]
@@ -90,11 +74,7 @@ impl Worlds {
             })
             .or_else(|| self.row(&self.default).map(|r| r.spawn))
             .unwrap_or((0.5, 64.0, 0.5));
-        let kind = match (&from.template, &from.generator) {
-            (Some(_), _) => BlocksKind::Copy,
-            (None, Some(_)) => BlocksKind::Chunks,
-            (None, None) => BlocksKind::None,
-        };
+        let copy = from.template.is_some();
         let dir = self.dir.read().map_err(|_| lock_err())?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         if dir.worlds.contains_key(id) || q.pending.contains_key(id) {
@@ -106,7 +86,7 @@ impl Worlds {
                 self.limits.max_worlds
             ));
         }
-        q.pending.insert(id.to_owned(), kind);
+        q.pending.insert(id.to_owned(), copy);
         Self::push_locked(
             &mut q,
             by,
@@ -139,53 +119,28 @@ impl Worlds {
         }
     }
 
-    /// The world that a handle names and what can change in it, also one that this tick creates.
-    fn target(&self, world: Handle) -> Result<(String, BlocksKind), String> {
+    /// The ID of the world that a handle names, also one that this tick creates.
+    pub(super) fn known(&self, world: Handle) -> Result<String, String> {
         let id = self
             .handles
             .resolve_world(world)
-            .ok_or("not a live world handle")?;
-        let kind = self.row(&id).map(|r| r.blocks).or_else(|| {
-            self.queue
-                .lock()
-                .ok()
-                .and_then(|q| q.pending.get(&id).copied())
-        });
-        match kind {
-            Some(k) => Ok((id, k)),
-            None => Err(format!("no world `{id}`")),
-        }
+            .filter(|id| self.is_copy(id).is_some());
+        id.ok_or_else(|| "not a live world handle".to_owned())
+    }
+
+    fn is_copy(&self, id: &str) -> Option<bool> {
+        self.row(id)
+            .map(|r| r.copy)
+            .or_else(|| self.queue.lock().ok()?.pending.get(id).copied())
     }
 
     fn copy_target(&self, world: Handle) -> Result<String, String> {
-        match self.target(world)? {
-            (id, BlocksKind::Copy) => Ok(id),
-            (id, _) => Err(format!("`{id}` is not a copy of a template")),
+        let id = self.known(world)?;
+        if self.is_copy(&id) == Some(true) {
+            Ok(id)
+        } else {
+            Err(format!("`{id}` is not a copy of a template"))
         }
-    }
-
-    /// Asks to set blocks at the end of the tick.
-    ///
-    /// # Errors
-    ///
-    /// A world with no chunks, too many writes, or a state that does not exist.
-    pub fn set_blocks(
-        &self,
-        by: &Sender<'_>,
-        world: Handle,
-        writes: Vec<BlockWrite>,
-    ) -> Result<(), String> {
-        let (id, kind) = self.target(world)?;
-        if kind == BlocksKind::None {
-            return Err(format!("`{id}` has no chunks to write in"));
-        }
-        if writes.len() > MAX_WRITES {
-            return Err(format!("at most {MAX_WRITES} blocks in one call"));
-        }
-        for (_, state) in &writes {
-            self.state_name(*state)?;
-        }
-        self.push(by, Op::SetBlocks { world: id, writes })
     }
 
     /// Asks to drop the changes of a copy.

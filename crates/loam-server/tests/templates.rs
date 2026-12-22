@@ -24,6 +24,7 @@ fn other() -> Arc<Flat> {
     Arc::new(Flat {
         bedrock: f.stone,
         stone: f.bedrock,
+        glowstone: f.glowstone,
     })
 }
 

@@ -1,9 +1,14 @@
 //! The login state: checks after the handshake, the player's name, the
-//! online or offline check, compression, and `login_finished`.
+//! online, forwarded or offline check, compression, and `login_finished`.
 
+mod forwarded;
 mod online;
+mod slot;
+
+use std::net::IpAddr;
 
 use loam_auth::session::Profile;
+use loam_model::access::Refusal;
 use loam_model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile};
 use loam_net::Admission;
 use loam_protocol::generated::handshake::serverbound::Intention;
@@ -25,23 +30,40 @@ use crate::text::{component, plain, translate};
 /// Flag of `login_finished`: turn on compression.
 const OPTION_COMPRESSION: i8 = 2;
 
+pub(crate) use slot::LoginSlot;
+
 /// A player who finished login.
-pub(crate) struct LoggedIn {
+pub(crate) struct LoggedIn<'a> {
     /// The connection, now in the configuration state.
     pub io: Io<marker::Configuration>,
     /// Who the player is.
     pub profile: Profile,
+    /// Where the player is, if a proxy said so.
+    pub forwarded_ip: Option<IpAddr>,
+    /// The player's place until play.
+    pub slot: LoginSlot<'a>,
 }
 
 /// Runs the login from the handshake to `login_acknowledged`.
-pub(crate) async fn run(
+pub(crate) async fn run<'a>(
     mut io: Io<marker::Login>,
     hello: &Intention,
-    connection: ConnectionInfo,
+    mut connection: ConnectionInfo,
     admission: Admission,
-    ctx: &EdgeContext,
-) -> Result<LoggedIn, EdgeError> {
+    ctx: &'a EdgeContext,
+) -> Result<LoggedIn<'a>, EdgeError> {
     if let Some(reason) = refusal(hello, admission, ctx) {
+        return Err(disconnect(&mut io, reason).await);
+    }
+    // Before the key exchange and the session check, which are what a login costs.
+    // Behind a proxy every player arrives from the proxy's address, so the budget per
+    // address would be a budget for the whole instance.
+    if !matches!(ctx.auth, Auth::Forwarded(_))
+        && !ctx
+            .logins
+            .allow(connection.remote_ip, std::time::Instant::now())
+    {
+        let reason = plain("You are logging in too often. Wait a moment and try again.");
         return Err(disconnect(&mut io, reason).await);
     }
     let timeout = ctx.settings.handshake_timeout;
@@ -52,6 +74,7 @@ pub(crate) async fn run(
     if !valid_name(&name) {
         return Err(disconnect(&mut io, plain("Invalid characters in username")).await);
     }
+    let mut forwarded_ip = None;
     let profile = match &ctx.auth {
         Auth::Offline => Profile {
             id: loam_auth::offline_uuid(&name),
@@ -59,7 +82,21 @@ pub(crate) async fn run(
             properties: Vec::new(),
         },
         Auth::Online(service) => online::run(&mut io, name, service, ctx).await?,
+        Auth::Forwarded(secret) => {
+            let player = forwarded::run(&mut io, secret, ctx).await?;
+            forwarded_ip = Some(player.address);
+            connection.remote_ip = player.address;
+            player.profile
+        }
     };
+    if let Some(refused) = ctx
+        .settings
+        .access
+        .refusal(profile.id, connection.remote_ip)
+    {
+        tracing::info!(name = %profile.name, "login refused: {refused:?}");
+        return Err(disconnect(&mut io, access_reason(refused)).await);
+    }
     // The login event: plugins can refuse the player, and the kernel checks
     // the player limit. After the answer the player counts as logging in;
     // the edge ends that if the login does not reach play.
@@ -74,12 +111,25 @@ pub(crate) async fn run(
         tracing::info!(name = %profile.name, "login refused: {}", reason.to_plain());
         return Err(disconnect(&mut io, component(&reason)).await);
     }
-    let id = profile.id;
-    let result = finish(io, profile, ctx).await;
-    if result.is_err() {
-        ctx.link.left(id);
+    let slot = LoginSlot::new(&ctx.link, profile.id);
+    let (io, profile) = finish(io, profile, ctx).await?;
+    Ok(LoggedIn {
+        io,
+        profile,
+        forwarded_ip,
+        slot,
+    })
+}
+
+/// Vanilla's message for a ban or the whitelist.
+fn access_reason(refused: Refusal) -> Value {
+    match refused {
+        Refusal::Banned(why) => translate("multiplayer.disconnect.banned.reason", &[&why]),
+        Refusal::BannedAddress(why) => {
+            translate("multiplayer.disconnect.banned_ip.reason", &[&why])
+        }
+        Refusal::NotWhitelisted => translate("multiplayer.disconnect.not_whitelisted", &[]),
     }
-    result
 }
 
 /// Why the client may not log in, checked before hello as vanilla does.
@@ -102,7 +152,7 @@ fn refusal(hello: &Intention, admission: Admission, ctx: &EdgeContext) -> Option
 }
 
 /// Vanilla's rule: at most 16 characters, none of them space or control.
-fn valid_name(name: &str) -> bool {
+pub(super) fn valid_name(name: &str) -> bool {
     !name.is_empty() && name.chars().count() <= 16 && name.chars().all(|c| ('!'..='~').contains(&c))
 }
 
@@ -120,7 +170,7 @@ async fn finish(
     mut io: Io<marker::Login>,
     profile: Profile,
     ctx: &EdgeContext,
-) -> Result<LoggedIn, EdgeError> {
+) -> Result<(Io<marker::Configuration>, Profile), EdgeError> {
     let threshold = ctx.settings.compression;
     if let Some(t) = threshold {
         let threshold = VarInt(i32::try_from(t).unwrap_or(i32::MAX));
@@ -156,10 +206,7 @@ async fn finish(
     if let Some(t) = threshold {
         io.enable_compression(usize::try_from(t).unwrap_or(usize::MAX));
     }
-    Ok(LoggedIn {
-        io: io.into_state(),
-        profile,
-    })
+    Ok((io.into_state(), profile))
 }
 
 /// The profile in packet form. Values over a limit are cut, which only

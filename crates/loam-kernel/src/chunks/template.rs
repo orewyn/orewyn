@@ -1,12 +1,12 @@
 //! A template: a stored world that temporary worlds are copies of. It is opened read-only and
 //! its chunks are shared, never changed
-//! ([ADR 0138](../../../../docs/adr/0138-copy-on-write-chunks.md)).
+//! ([ADR 0219](../../../../docs/adr/0219-copy-on-write-chunks.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
 use loam_world::provider::WorldStorage;
-use loam_world::{Chunk, ChunkPos, SectionLight, Status};
+use loam_world::{Chunk, ChunkPos, DimensionType, SectionLight, Status};
 
 use super::jobs::default_light;
 
@@ -23,6 +23,7 @@ pub struct Template {
     key: String,
     storage: Arc<dyn WorldStorage>,
     positions: BTreeSet<ChunkPos>,
+    dimension: DimensionType,
     cache: RwLock<Cache>,
     /// The seed that storage kept.
     pub seed: Option<i64>,
@@ -46,16 +47,16 @@ impl Template {
         id: &str,
         storage: Arc<dyn WorldStorage>,
         path: &str,
+        dimension: &DimensionType,
         max_chunks: usize,
     ) -> Result<Self, String> {
         let key = storage_key(id);
         let failed = |e: String| format!("template `{id}` did not open: {e}");
-        let meta = storage.open_read_only(&key, path).map_err(failed)?;
-        let positions: BTreeSet<ChunkPos> = storage
-            .stored_chunks(&key)
-            .map_err(failed)?
-            .into_iter()
-            .collect();
+        let meta = storage
+            .open_read_only(&key, path, dimension)
+            .map_err(failed)?;
+        let positions: BTreeSet<ChunkPos> =
+            storage.chunks(&key).map_err(failed)?.into_iter().collect();
         if positions.len() > max_chunks {
             return Err(format!(
                 "template `{id}` has {} chunks, over the limit of {max_chunks} \
@@ -68,6 +69,7 @@ impl Template {
             key,
             storage,
             positions,
+            dimension: dimension.clone(),
             cache: RwLock::default(),
             seed: meta.seed,
             spawn: meta.spawn,
@@ -84,6 +86,12 @@ impl Template {
     #[must_use]
     pub fn storage(&self) -> &Arc<dyn WorldStorage> {
         &self.storage
+    }
+
+    /// The dimension that the template was opened for.
+    #[must_use]
+    pub fn dimension(&self) -> &DimensionType {
+        &self.dimension
     }
 
     /// The positions that the template stores.
@@ -153,7 +161,7 @@ fn shared(mut chunk: Chunk) -> Option<Arc<Chunk>> {
     }
     let unlit = |l: &[SectionLight]| l.iter().all(|s| matches!(s, SectionLight::Unlit));
     if unlit(&chunk.light.sky) && unlit(&chunk.light.block) {
-        chunk.light = default_light(chunk.sections.len());
+        chunk.light = default_light(chunk.dimension);
     }
     Some(Arc::new(chunk))
 }

@@ -11,7 +11,7 @@ A world generator is a foundation that provides `loam:world-gen/api`. The kernel
 ## Steps
 
 1. Make a foundation plugin that provides `loam:world-gen/api` and asks for `host:blocks/read` (the IDs of block states). Build it with `cargo loam build`; plain `cargo build` has no bindings for an engine contract.
-2. Implement `statuses`, `generate` and `spawn` with `#[loam::provides("loam:world-gen/api@0.1")]`. Use `loam::chunks` for the chunk model: decode the chunk with `loam::chunks::codec::decode_chunk`, change it, set the `status`, and encode it with `encode_chunk`.
+2. Implement `statuses`, `generate`, `spawn` and `dimension-types` with `#[loam::provides("loam:world-gen/api@0.1")]`. Use `loam::chunks` for the chunk model: decode the chunk with `loam::chunks::codec::decode_chunk`, change it, set the `status`, and encode it with `encode_chunk`.
 3. Make `generate` pure: the answer depends on the seed, the chunk position, the status and the neighbours only. No clock, no randomness that the seed does not feed.
 4. Set the four heightmaps and give blocks by ID (`read::state_id("minecraft:stone")`).
 5. Pick it in the config: `generator = "<plugin id>"` on the world. Test it by joining a client, as `crates/loam-server/tests/plugins_generator.rs` does.
@@ -40,6 +40,7 @@ impl Flat {
 
 ## Rules
 
+- `dimension_types` returns the IDs that the generator fills, one on each line (`minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`). A world with another `type` stops the start. Read the height from `chunk.dimension` (`min_y`, `height`, `sky_light`); the Nether and the End start at y 0.
 - A plan lists steps with the neighbour radius each reads; the kernel loads those neighbours and the generator never asks for a chunk. A flat world needs radius 0.
 - A plugin has one copy, so chunks come one at a time; a heavy generator is native.
 - The spawn point of a plugin generator is not asked before the plugins load: set `spawn` in the config.

@@ -31,6 +31,7 @@ fn request() -> StatusRequest {
             port: 25565,
             remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
             client: loam_model::ClientInfo::default(),
+            operator: 0,
         },
         online: 0,
         defaults: StatusView {
@@ -110,6 +111,9 @@ fn main() {
             chunk_worlds: BTreeMap::new(),
             templates: loam_kernel::TemplateWorlds::default(),
             generators: Vec::new(),
+            commands: loam_kernel::CommandEnv::default(),
+            players: loam_kernel::PlayerSettings::default(),
+            items: std::sync::Arc::default(),
         },
     )
     .expect("host starts");
@@ -128,9 +132,16 @@ fn main() {
         }
         let one = (stats.busy() - before).as_nanos() as f64 / PINGS as f64;
         let before = stats.busy();
-        let calls: Vec<_> = (0..PINGS).map(|_| link.status(request())).collect();
+        // A task for each ping, so that all of them are in the queue before the next tick: a
+        // future that nobody polls has sent nothing.
+        let calls: Vec<_> = (0..PINGS)
+            .map(|_| {
+                let link = link.clone();
+                tokio::spawn(async move { link.status(request()).await })
+            })
+            .collect();
         for c in calls {
-            black_box(c.await);
+            black_box(c.await.unwrap());
         }
         let all = (stats.busy() - before).as_nanos() as f64 / PINGS as f64;
         println!("3 WebAssembly handlers, {PINGS} pings:");

@@ -70,6 +70,16 @@ mod send {
             Ok(bus::send_region(key, payload)?)
         }
 
+        /// The time of day of a world in ticks, counted over all days: 0 is
+        /// sunrise and one day is 24000.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is not a live world handle.
+        pub fn world_time(&self, world: WorldHandle) -> Result<u64, Error> {
+            Ok(read::time(world.to_wit())?)
+        }
+
         /// The number of players in a world. Needs `host:worlds/read`.
         ///
         /// # Errors

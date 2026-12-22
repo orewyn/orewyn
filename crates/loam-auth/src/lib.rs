@@ -11,7 +11,7 @@
 //! 4. The session digest is the `serverId` of the session check.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
-#![deny(clippy::indexing_slicing)]
+#![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 mod base32;
 pub mod exchange;

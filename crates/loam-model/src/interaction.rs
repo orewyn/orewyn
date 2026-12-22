@@ -1,0 +1,93 @@
+//! What a client does with its hands and channels: swing, dig, use, the held
+//! slot and custom payloads
+//! ([ADR 0127](../../../docs/adr/0127-interaction-and-payload-events.md)).
+
+use serde::{Deserialize, Serialize};
+
+/// Which hand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Hand {
+    /// The main hand.
+    Main,
+    /// The off hand.
+    Off,
+}
+
+/// A face of a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[allow(missing_docs, reason = "the names are the faces")]
+pub enum Face {
+    Down,
+    Up,
+    North,
+    South,
+    West,
+    East,
+}
+
+/// How far a dig is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DigStage {
+    /// The client hits the block. In creative mode it is broken at once.
+    Start,
+    /// The client stopped before the block broke.
+    Abort,
+    /// The client says the block broke.
+    Finish,
+}
+
+/// One step of digging a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct Dig {
+    /// How far.
+    pub stage: DigStage,
+    /// The block `[x, y, z]`.
+    pub block: [i32; 3],
+    /// The face that the client hits.
+    pub face: Face,
+    /// The client's block change sequence number, which the instance acknowledges.
+    pub sequence: i32,
+}
+
+/// The held item used on a block, which is how a client places one.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct UseOnBlock {
+    /// Which hand.
+    pub hand: Hand,
+    /// The block `[x, y, z]` that was clicked. A placed block would go
+    /// against its `face`.
+    pub block: [i32; 3],
+    /// The clicked face.
+    pub face: Face,
+    /// Where on the block, from its lowest corner.
+    pub cursor: [f32; 3],
+    /// The client says its head is inside the block.
+    pub inside: bool,
+    /// The client's block change sequence number, which the instance acknowledges.
+    pub sequence: i32,
+}
+
+/// The held item used in the air.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct UseItem {
+    /// Which hand.
+    pub hand: Hand,
+    /// Where the client looked, `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+}
+
+/// A custom payload.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct Payload {
+    /// `namespace:path`.
+    pub channel: String,
+    /// At most 32767 bytes, as the client wrote them.
+    pub data: Vec<u8>,
+}

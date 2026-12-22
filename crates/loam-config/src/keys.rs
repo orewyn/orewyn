@@ -1,17 +1,11 @@
-//! The documented list of keys, for `cargo xtask docs`.
+use crate::Key;
 
-/// One config key and what it does. Types and defaults come from
-/// [`crate::ConfigFile::default`].
-#[derive(Debug, Clone, Copy)]
-pub struct Key {
-    /// The TOML key.
-    pub name: &'static str,
-    /// What it does.
-    pub doc: &'static str,
-}
+mod plugin;
 
-/// Every key, in file order.
-pub const KEYS: &[Key] = &[
+/// Every key, in file order and in groups, for `cargo xtask docs`.
+pub const KEYS: &[&[Key]] = &[GENERAL, plugin::KEYS];
+
+const GENERAL: &[Key] = &[
     Key {
         name: "bind",
         doc: "IP address to listen on.",
@@ -65,8 +59,20 @@ pub const KEYS: &[Key] = &[
         doc: "Milliseconds a client has for each step before play.",
     },
     Key {
+        name: "pre-play-timeout-ms",
+        doc: "Milliseconds a client has in total to reach play after it connects. A client that takes longer is disconnected.",
+    },
+    Key {
+        name: "max-logins-per-address-per-minute",
+        doc: "Logins a minute that one address may start; an IPv6 `/64` counts as one address. A minute of logins may come at once. A login over the limit is refused with a reason before the key exchange and the session check. Server list pings do not count.",
+    },
+    Key {
+        name: "max-packets-per-second",
+        doc: "Packets a second that a client in play may send on average. A burst of up to 7 seconds of packets passes; a client that sends more is disconnected with `disconnect.spam`.",
+    },
+    Key {
         name: "services-discovery-url",
-        doc: "URL of the Minecraft services discovery document, which names the session check endpoint.",
+        doc: "URL of the Minecraft services discovery document, which names the session check endpoint. It must be `https`; `http` is accepted only for a loopback address, for tests.",
     },
     Key {
         name: "session-timeout-ms",
@@ -77,12 +83,52 @@ pub const KEYS: &[Key] = &[
         doc: "Directory created by `cargo xtask extract-data`.",
     },
     Key {
+        name: "ops-file",
+        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start and written by `op` and `deop`. A missing file means that nobody is an operator.",
+    },
+    Key {
+        name: "whitelist-file",
+        doc: "The players that may join while the whitelist is on, in vanilla's `whitelist.json` format.",
+    },
+    Key {
+        name: "banned-players-file",
+        doc: "The banned players, in vanilla's `banned-players.json` format.",
+    },
+    Key {
+        name: "banned-ips-file",
+        doc: "The banned addresses, in vanilla's `banned-ips.json` format.",
+    },
+    Key {
+        name: "white-list",
+        doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops.",
+    },
+    Key {
+        name: "enforce-secure-chat",
+        doc: "Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start.",
+    },
+    Key {
+        name: "commands.disabled",
+        doc: "Built-in commands that are turned off, by name, such as `[\"seed\", \"me\"]`.",
+    },
+    Key {
+        name: "commands.permissions",
+        doc: "The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `\"acme:arena/admin\" = 3`.",
+    },
+    Key {
+        name: "forwarding.mode",
+        doc: "`\"velocity\"` accepts players only from a Velocity proxy with modern forwarding: the proxy checks them and sends their address, UUID, name and skin, and a login without a valid signed answer is refused. `online-mode` then has no effect, and `max-connections-per-address` is not applied, because every player comes from the proxy's address. `\"none\"` lets players connect directly. Read at start.",
+    },
+    Key {
+        name: "forwarding.secret-file",
+        doc: "The file with the secret that the proxy and the instance share (Velocity's `forwarding.secret`); spaces and line ends around it are ignored. The environment variable `LOAM_FORWARDING_SECRET` wins over the file. Used only when `forwarding.mode` is `\"velocity\"`.",
+    },
+    Key {
         name: "worlds.default",
         doc: "The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`.",
     },
     Key {
         name: "worlds.max",
-        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, only `minecraft:overworld`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage` and `lighting` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api`; empty means a void world, chunks in memory only, and full sky light; a config with no world tables gets one world `loam:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world` and `vanilla:lighting`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of an Anvil world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise). The `minecraft` namespace is reserved.",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api`, `loam:lighting/api` and `loam:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `loam:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting`, `vanilla:physics` and `game-mode = \"survival\"`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of an Anvil world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join or enter the world; empty keeps the mode, and players join as spectators). The `minecraft` namespace is reserved.",
     },
     Key {
         name: "worlds.view-distance",
@@ -106,7 +152,7 @@ pub const KEYS: &[Key] = &[
     },
     Key {
         name: "plugins.dir",
-        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. `[plugins.\"vendor:name\".settings]` holds values that the plugin reads with `host:settings/read`: strings, numbers, booleans and lists of them, read as text; a restart applies a change.",
+        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off (`\"vanilla:worldgen\" = false` turns off the vanilla world generators), and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. `[plugins.\"vendor:name\".settings]` holds values that the plugin reads with `host:settings/read`: strings, numbers, booleans and lists of them, read as text; a restart applies a change.",
     },
     Key {
         name: "plugins.cache-dir",
@@ -172,67 +218,4 @@ pub const KEYS: &[Key] = &[
         name: "tick.max-call-rounds",
         doc: "Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins.",
     },
-    Key {
-        name: "plugin-reload.enabled",
-        doc: "Look for changed, added and removed plugin files, and for changed toggles, permissions and scopes in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only.",
-    },
-    Key {
-        name: "plugin-reload.poll-ms",
-        doc: "Milliseconds between two looks at the plugin directory and the config file.",
-    },
-    Key {
-        name: "plugin-reload.debounce-ms",
-        doc: "Changes that are seen within this many milliseconds of each other make one reload.",
-    },
-    Key {
-        name: "plugin-reload.budget-ms",
-        doc: "Milliseconds that the save, migrate and restore steps of one reload may take together. A reload over the budget is rolled back. Must be under 50, one tick.",
-    },
-    Key {
-        name: "plugin-reload.save-interval-ticks",
-        doc: "Ticks between two saves of each plugin copy that has a save hook. After a trap the new copy restores the last good save. At least 1.",
-    },
-    Key {
-        name: "plugin-reload.state-max-mib",
-        doc: "Most MiB that the save hook of one plugin copy may return. A copy over the limit keeps its previous save, and a reload that needs it is rolled back.",
-    },
-    Key {
-        name: "plugin-limits.soft-deadline-ms",
-        doc: "A plugin call over this many milliseconds logs an overrun and continues.",
-    },
-    Key {
-        name: "plugin-limits.hard-deadline-ms",
-        doc: "A plugin call over this many milliseconds traps. Must be under 25, half a tick.",
-    },
-    Key {
-        name: "plugin-limits.memory-mib",
-        doc: "Memory for each plugin copy, in MiB. A plugin that grows past it traps.",
-    },
-    Key {
-        name: "plugin-limits.traps-before-disable",
-        doc: "Traps before the host disables the plugin and the plugins that need it.",
-    },
-    Key {
-        name: "plugin-limits.max-copies",
-        doc: "Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit.",
-    },
-    Key {
-        name: "plugin-limits.bus-payload-bytes",
-        doc: "Largest payload of one message on the message bus, in bytes.",
-    },
-    Key {
-        name: "plugin-limits.bus-messages-per-tick",
-        doc: "Most bus messages that one plugin copy sends in one tick.",
-    },
 ];
-
-/// The default of a key as TOML text. A key of a table is `table.key`.
-#[must_use]
-pub fn default_of(name: &str) -> Option<String> {
-    let table = toml::Table::try_from(crate::ConfigFile::default()).ok()?;
-    let mut value = toml::Value::Table(table);
-    for part in name.split('.') {
-        value = value.as_table()?.get(part)?.clone();
-    }
-    Some(value.to_string())
-}

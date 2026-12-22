@@ -1,19 +1,21 @@
 //! The packets of chunks that are shared: each is encoded once and the bytes are reused while the
-//! same chunk object lives ([ADR 0140](../../../docs/adr/0140-the-shared-chunk-packet-cache.md)).
+//! same chunk object lives ([ADR 0220](../../../docs/adr/0220-the-shared-chunk-packet-cache.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, Weak};
 
+use loam_protocol::marker;
 use loam_world::{BlockRegistry, Chunk};
 
 use crate::chunk_wire::level_chunk;
 use crate::error::EdgeError;
-use crate::io::encode;
+use crate::io::Framed;
 
 /// Entries after which the ones whose chunk is gone are dropped.
 const SWEEP_AT: usize = 1024;
 
-type Entry = (Weak<Chunk>, Arc<[u8]>);
+type Packet = Arc<Framed<marker::Play>>;
+type Entry = (Weak<Chunk>, Packet);
 
 #[derive(Debug, Default)]
 struct Entries {
@@ -22,19 +24,20 @@ struct Entries {
     sweep_at: usize,
 }
 
-/// The encoded `level_chunk_with_light` packets of live chunks.
+/// The framed `level_chunk_with_light` packets of live chunks.
 // ponytail: an entry is per chunk object, not per light state. Upgrade path: none needed until
 // light updates in 0.2.1.
 #[derive(Debug, Default)]
 pub(crate) struct ChunkCache(Mutex<Entries>);
 
 impl ChunkCache {
-    /// The payload of the packet of `chunk`.
+    /// The packet of `chunk`, framed for the compression threshold of the instance.
     pub(crate) fn packet(
         &self,
         chunk: &Arc<Chunk>,
         reg: Option<&BlockRegistry>,
-    ) -> Result<Arc<[u8]>, EdgeError> {
+        threshold: Option<usize>,
+    ) -> Result<Packet, EdgeError> {
         let key = Arc::as_ptr(chunk) as usize;
         let lock = || {
             self.0
@@ -46,7 +49,7 @@ impl ChunkCache {
         {
             return Ok(Arc::clone(bytes));
         }
-        let bytes: Arc<[u8]> = encode(&level_chunk(chunk, reg)?).into();
+        let bytes = Arc::new(Framed::new(&level_chunk(chunk, reg)?, threshold));
         let mut entries = lock();
         if entries.by_chunk.len() >= entries.sweep_at.max(SWEEP_AT) {
             entries.by_chunk.retain(|_, (w, _)| w.strong_count() > 0);
@@ -77,10 +80,13 @@ mod tests {
     fn a_shared_chunk_is_encoded_once_and_a_written_one_again() {
         let cache = ChunkCache::default();
         let mut mine = Arc::new(chunk());
-        let first = cache.packet(&mine, None).unwrap();
-        assert!(Arc::ptr_eq(&first, &cache.packet(&mine, None).unwrap()));
+        let first = cache.packet(&mine, None, None).unwrap();
+        assert!(Arc::ptr_eq(
+            &first,
+            &cache.packet(&mine, None, None).unwrap()
+        ));
         Arc::make_mut(&mut mine).set_block(1, 2, 3, 1);
-        let second = cache.packet(&mine, None).unwrap();
-        assert_ne!(first, second);
+        let second = cache.packet(&mine, None, None).unwrap();
+        assert!(!Arc::ptr_eq(&first, &second));
     }
 }

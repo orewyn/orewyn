@@ -5,8 +5,11 @@ use std::collections::BTreeMap;
 use loam_world::ChunkPos;
 use loam_world::provider::WorldCtx;
 
-use super::world::{Providers, Settings, WorldChunks};
+use super::world::{Providers, Report, Settings, WorldChunks};
 use crate::tick::State;
+
+/// What changed in a tick, by world.
+pub(crate) type Reports = BTreeMap<String, Report>;
 
 /// A world that loads chunks: its providers, seed and settings.
 pub struct ChunkWorld {
@@ -14,6 +17,8 @@ pub struct ChunkWorld {
     pub providers: Providers,
     /// The seed, after storage and config have agreed on it.
     pub seed: i64,
+    /// Whether the world has structures.
+    pub structures: bool,
     /// How chunks load.
     pub settings: Settings,
 }
@@ -33,6 +38,7 @@ pub(crate) fn build(
             let ctx = WorldCtx {
                 world: id.clone(),
                 seed: w.seed,
+                structures: w.structures,
             };
             (id, WorldChunks::new(ctx, w.providers, w.settings))
         })
@@ -50,8 +56,13 @@ pub(super) fn chunk_of(x: f64, z: f64) -> ChunkPos {
 }
 
 impl State {
-    /// Moves the chunks of each world forward, with the players' chunks as tickets.
-    pub(crate) fn tick_chunks(&mut self) {
+    /// Moves the chunks of each world forward, with the players' chunks as tickets, and returns
+    /// what changed in each world where something did.
+    pub(crate) fn tick_chunks(&mut self) -> Reports {
+        let mut reports = Reports::new();
+        if self.chunks.is_empty() {
+            return reports;
+        }
         let mut viewers: BTreeMap<&str, Vec<ChunkPos>> = BTreeMap::new();
         for (entity, world) in &self.members {
             if let Some(p) = self.parts.positions.get(entity) {
@@ -62,14 +73,16 @@ impl State {
             }
         }
         for (id, chunks) in &mut self.chunks {
-            let mut at = viewers.remove(id.as_str()).unwrap_or_default();
-            at.sort();
+            let at = viewers.remove(id.as_str()).unwrap_or_default();
             let report = chunks.tick(&self.pool, &at);
             if !report.ready.is_empty() || !report.unloaded.is_empty() {
-                self.worlds.publish_chunks(id, chunks.full_chunks());
+                let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
+                self.worlds.publish_chunks(id, ready, &report.unloaded);
                 tracing::debug!(world = %id, ready = report.ready.len(), unloaded = report.unloaded.len(), "chunks changed");
+                reports.insert(id.clone(), report);
             }
         }
+        reports
     }
 
     /// Saves every changed chunk, at shutdown.

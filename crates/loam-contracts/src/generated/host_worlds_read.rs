@@ -28,6 +28,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("id", true),
         ("kind", true),
         ("spawn", true),
+        ("time", true),
         ("player-count", true),
         ("world-of", true),
     ],
@@ -65,6 +66,12 @@ pub trait WorldsRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn spawn(&self, target: Handle) -> Result<String, ContractError>;
+    /// `time`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn time(&self, target: Handle) -> Result<u64, ContractError>;
     /// `player-count`.
     ///
     /// # Errors
@@ -109,6 +116,12 @@ impl WorldsRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.spawn(target)
+    }
+    fn time(&self, target: Handle) -> Result<u64, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.time(target)
     }
     fn player_count(&self, target: Handle) -> Result<u32, ContractError> {
         if !self.handles.is_valid(target) {
@@ -159,6 +172,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.spawn(target).map(Value::from)
             }
+            "time" => {
+                let mut a = Args::new("time", args);
+                let target = a.handle()?;
+                a.done()?;
+                self.0.time(target).map(Value::from)
+            }
             "player-count" => {
                 let mut a = Args::new("player-count", args);
                 let target = a.handle()?;
@@ -194,6 +213,9 @@ impl WorldsRead for Proxy {
     }
     fn spawn(&self, target: Handle) -> Result<String, ContractError> {
         from_value(self.0.call("spawn", vec![Value::from(target)])?)
+    }
+    fn time(&self, target: Handle) -> Result<u64, ContractError> {
+        from_value(self.0.call("time", vec![Value::from(target)])?)
     }
     fn player_count(&self, target: Handle) -> Result<u32, ContractError> {
         from_value(self.0.call("player-count", vec![Value::from(target)])?)

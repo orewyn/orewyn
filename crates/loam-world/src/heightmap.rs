@@ -63,16 +63,6 @@ impl Heightmaps {
         map.get((z & 15) * 16 + (x & 15)).copied()
     }
 
-    /// Sets one column of a map that is set; does nothing when the chunk has no such map.
-    pub fn set(&mut self, kind: HeightmapKind, x: usize, z: usize, value: u16) {
-        if let Some(v) = self.maps[kind as usize]
-            .as_mut()
-            .and_then(|m| m.get_mut((z & 15) * 16 + (x & 15)))
-        {
-            *v = value;
-        }
-    }
-
     /// Sets the whole map of a kind.
     pub fn set_map(&mut self, kind: HeightmapKind, values: [u16; 256]) {
         self.maps[kind as usize] = Some(Box::new(values));

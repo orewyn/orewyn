@@ -1,55 +1,23 @@
 //! `WorldGenRegion`: the chunks that features read and write, with their heightmaps and biomes.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 
 mod height;
+mod query;
+mod shared;
+
+pub use shared::Shared;
 
 use self::height::{prime, update_height};
-use super::heightmap::{HeightPredicates, Heightmap};
-use super::registry::{State, StateRegistry, flag};
-use super::tags::Tags;
+use super::heightmap::Heightmap;
+use super::registry::{State, flag};
 use crate::biome::ChunkBiomes;
-use crate::data::DataError;
-
-/// The lowest block Y of the overworld.
-pub const MIN_Y: i32 = -64;
-/// The number of blocks from the lowest Y up.
-pub const HEIGHT: i32 = 384;
-
-/// What the region shares between chunks.
-pub struct Shared {
-    /// The block states.
-    pub registry: StateRegistry,
-    /// The block tags.
-    pub blocks: Tags,
-    /// The fluid tags.
-    pub fluids: Tags,
-    /// The heightmap predicates.
-    pub heights: HeightPredicates,
-}
-
-impl Shared {
-    /// Reads the registry and the tags of the extracted data in `vanilla_dir`.
-    ///
-    /// # Errors
-    /// When a report is missing or malformed.
-    pub fn load(vanilla_dir: &Path) -> Result<Self, DataError> {
-        let registry = StateRegistry::load(vanilla_dir)?;
-        let blocks = Tags::load(vanilla_dir, "block");
-        let fluids = Tags::load(vanilla_dir, "fluid");
-        let heights = HeightPredicates::new(&registry, &blocks);
-        Ok(Self {
-            registry,
-            blocks,
-            fluids,
-            heights,
-        })
-    }
-}
+use crate::state::Anchors;
+use loam_world::Dimension;
 
 /// One chunk's blocks, biomes and heightmaps.
+#[derive(Clone)]
 pub struct ChunkData {
     states: Vec<State>,
     biomes: Arc<ChunkBiomes>,
@@ -59,7 +27,14 @@ pub struct ChunkData {
 }
 
 impl ChunkData {
-    /// A chunk from its states, indexed `((y - MIN_Y) * 16 + z) * 16 + x`.
+    /// The biomes of the chunk.
+    #[must_use]
+    pub fn biomes(&self) -> &ChunkBiomes {
+        &self.biomes
+    }
+
+    /// A chunk from its states, indexed `((y - min_y) * 16 + z) * 16 + x`, over the whole height
+    /// of the dimension.
     #[must_use]
     pub fn new(states: Vec<State>, biomes: Arc<ChunkBiomes>) -> Self {
         Self {
@@ -82,16 +57,20 @@ pub struct Region {
     pub center: (i32, i32),
     /// `isAir` of void air, the block outside the height.
     void_air: State,
+    extent: Dimension,
+    anchors: Anchors,
 }
 
-fn index(x: i32, y: i32, z: i32) -> usize {
-    (((y - MIN_Y) as usize * 16) + (z & 15) as usize) * 16 + (x & 15) as usize
+/// The index of a block in the states of a chunk that starts at `min_y`.
+fn index(min_y: i32, x: i32, y: i32, z: i32) -> usize {
+    (((y - min_y) as usize * 16) + (z & 15) as usize) * 16 + (x & 15) as usize
 }
 
 impl Region {
-    /// An empty region.
+    /// An empty region of a dimension of `extent`, whose features resolve vertical anchors
+    /// against `anchors`.
     #[must_use]
-    pub fn new(shared: Arc<Shared>, seed: i64) -> Self {
+    pub fn new(shared: Arc<Shared>, seed: i64, extent: Dimension, anchors: Anchors) -> Self {
         let void_air = shared
             .registry
             .default_state("minecraft:void_air")
@@ -102,11 +81,18 @@ impl Region {
             chunks: BTreeMap::new(),
             center: (0, 0),
             void_air,
+            extent,
+            anchors,
         }
     }
 
-    /// Adds a chunk.
-    pub fn insert(&mut self, pos: (i32, i32), chunk: ChunkData) {
+    /// Adds a chunk as the terrain step leaves it. The `_WG` heightmaps are taken now, because
+    /// no later write changes them.
+    pub fn insert(&mut self, pos: (i32, i32), mut chunk: ChunkData) {
+        for map in [Heightmap::WorldSurfaceWg, Heightmap::OceanFloorWg] {
+            chunk.heightmaps[map.index()] =
+                Some(prime(&self.shared, &chunk.states, self.extent, map));
+        }
         self.chunks.insert(pos, chunk);
     }
 
@@ -121,21 +107,41 @@ impl Region {
         self.chunks.get_mut(&pos)
     }
 
+    /// The lowest block Y of the dimension.
+    #[must_use]
+    pub fn min_y(&self) -> i32 {
+        self.extent.min_y
+    }
+
+    /// The highest block Y of the dimension.
+    #[must_use]
+    pub fn max_y(&self) -> i32 {
+        self.extent.min_y + self.extent.height - 1
+    }
+
+    /// `WorldGenerationContext`: what vertical anchors resolve against.
+    #[must_use]
+    pub fn anchors(&self) -> Anchors {
+        self.anchors
+    }
+
     /// Whether `y` is inside the build height.
     #[must_use]
-    pub fn in_height(y: i32) -> bool {
-        (MIN_Y..MIN_Y + HEIGHT).contains(&y)
+    pub fn in_height(&self, y: i32) -> bool {
+        (self.min_y()..=self.max_y()).contains(&y)
     }
 
     /// The block state at a position; void air outside the height or the region.
     #[must_use]
     pub fn get(&self, x: i32, y: i32, z: i32) -> State {
-        if !Self::in_height(y) {
+        if !self.in_height(y) {
             return self.void_air;
         }
         self.chunks
             .get(&(x >> 4, z >> 4))
-            .map_or(self.void_air, |c| c.states[index(x, y, z)])
+            .map_or(self.void_air, |c| {
+                c.states[index(self.extent.min_y, x, y, z)]
+            })
     }
 
     /// `ensureCanWrite`: whether a position is in the 3 by 3 chunks around the centre.
@@ -149,18 +155,35 @@ impl Region {
         if !self.can_write(x, z) {
             return false;
         }
-        if !Self::in_height(y) {
+        if !self.in_height(y) {
             return true;
         }
         let shared = Arc::clone(&self.shared);
+        let extent = self.extent;
         let Some(chunk) = self.chunks.get_mut(&(x >> 4, z >> 4)) else {
             return false;
         };
-        chunk.states[index(x, y, z)] = state;
-        // Only the worldgen heightmaps follow block changes while a chunk is being generated.
-        for map in [Heightmap::WorldSurfaceWg, Heightmap::OceanFloorWg] {
+        chunk.states[index(extent.min_y, x, y, z)] = state;
+        // Every status from `terrain` on keeps the final heightmaps and not the `_WG` ones
+        // (`ChunkStatus.heightmapsAfter`). A map that is not primed yet needs no update.
+        for map in [
+            Heightmap::WorldSurface,
+            Heightmap::OceanFloor,
+            Heightmap::MotionBlocking,
+            Heightmap::MotionBlockingNoLeaves,
+        ] {
             if let Some(h) = chunk.heightmaps[map.index()].as_mut() {
-                update_height(h, &shared, &chunk.states, map, x & 15, y, z & 15, state);
+                update_height(
+                    h,
+                    &shared,
+                    &chunk.states,
+                    extent,
+                    map,
+                    x & 15,
+                    y,
+                    z & 15,
+                    state,
+                );
             }
         }
         true
@@ -176,27 +199,11 @@ impl Region {
     /// The biome name at a block position.
     #[must_use]
     pub fn biome(&self, x: i32, y: i32, z: i32) -> Arc<str> {
-        let y = y.clamp(MIN_Y, MIN_Y + HEIGHT - 1);
+        let y = y.clamp(self.min_y(), self.max_y());
         self.chunks.get(&(x >> 4, z >> 4)).map_or_else(
             || Arc::from("minecraft:plains"),
             |c| c.biomes.biome(x, y, z),
         )
-    }
-
-    /// `getHeight(type, x, z)`: the Y of the first block above the highest that counts, as
-    /// `WorldGenRegion.getHeight` returns it (one more than the highest taken block).
-    pub fn height(&mut self, map: Heightmap, x: i32, z: i32) -> i32 {
-        let shared = Arc::clone(&self.shared);
-        let Some(chunk) = self.chunks.get_mut(&(x >> 4, z >> 4)) else {
-            return MIN_Y;
-        };
-        if chunk.heightmaps[map.index()].is_none() {
-            chunk.heightmaps[map.index()] = Some(prime(&shared, &chunk.states, map));
-        }
-        let h = chunk.heightmaps[map.index()]
-            .as_ref()
-            .map_or(0, |h| h[((z & 15) * 16 + (x & 15)) as usize]);
-        i32::from(h) + MIN_Y
     }
 }
 
@@ -217,11 +224,12 @@ impl Region {
 impl Region {
     /// `section.setBlockState(..., false)`: a write that skips the heightmaps, as ore placement does.
     pub fn set_raw(&mut self, x: i32, y: i32, z: i32, state: State) {
-        if !Self::in_height(y) {
+        if !self.in_height(y) {
             return;
         }
+        let min_y = self.min_y();
         if let Some(chunk) = self.chunks.get_mut(&(x >> 4, z >> 4)) {
-            chunk.states[index(x, y, z)] = state;
+            chunk.states[index(min_y, x, y, z)] = state;
         }
     }
 }
@@ -232,3 +240,6 @@ impl Region {
         self.chunks.retain(|p, _| keep(*p));
     }
 }
+
+#[cfg(test)]
+mod tests;

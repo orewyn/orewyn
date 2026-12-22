@@ -4,15 +4,17 @@ Loam is an open-source Minecraft server platform, written from scratch in Rust. 
 
 ## Status
 
-Loam is at milestone **0.0.1**. A vanilla Java Edition **26.4.1** client (protocol 779) can:
+Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1** client (protocol 779) can:
 
-- see the server in its server list, with MOTD, favicon, version and player counts;
+- see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
-- join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet, and slow to generate) saved as Anvil in `worlds/world`, or a void world that the config names, and stay connected.
+- join the default world, a vanilla overworld (terrain, caves, biomes, ores, trees and plants for the seed) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
+- join a Nether world (`type = "minecraft:the_nether"`, terrain, caves, biomes and features for the seed);
+- see what plugins add: server list changes, messages, titles, boss bars and more.
 
-There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+In creative and survival mode (the `game-mode` key of a world) players break and place blocks, with vanilla placement and neighbour rules; chat and vanilla commands work. Worlds can also be stored in the Slime format (`slime:storage`, not yet checked against files of other tools; see the [worlds guide](docs/guides/worlds.md#slime-worlds)). There are no mobs, dropped items or inventory yet. The [run guide](docs/guides/run.md) has the full list. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
-Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come blocks and players, entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+Of milestone 0.2.4, chat, vanilla commands that need no blocks or items, operator levels, bans and the whitelist, plugin commands and the day cycle are built; no real vanilla client has checked them yet. Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. 0.2.0, in progress, lets players walk: they see each other, worlds set a game mode, positions are saved, impossible moves are set back and plugins send custom payloads. 0.2.1, in progress, lets them break and place blocks. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) file, and `loam-server convert` copies worlds between storage formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
 Also done: 0.1.3 makes temporary worlds from templates. A plugin creates a copy of an Anvil world declared in `[templates]`, writes blocks in it, resets it or saves it as a new template, and copies share the template's chunks until they write them ([worlds guide](docs/guides/worlds.md#templates-and-copies)).
 
@@ -36,7 +38,7 @@ Loam needs some data from the vanilla game (registries and tags). It is Mojang's
 cargo xtask extract-data
 ```
 
-This needs [Java 25](https://adoptium.net) or newer and network access. It downloads the official server jar from Mojang, checks it, runs Mojang's data generator and writes `data/vanilla/26.4.1/`, including the light properties of every block and a set of worlds that the vanilla light engine lit, which the lighting tests compare with. Run the binary from the repository root, or set `data-dir` in the config to point at `data/vanilla`.
+This needs [Java 25](https://adoptium.net) or newer and network access. It downloads the official server jar from Mojang, checks it, runs Mojang's data generator and writes `data/vanilla/26.4.1/`, including the light properties and collision shapes of every block (run it again after an update that adds one) and a set of worlds that the vanilla light engine lit, which the lighting tests compare with. Run the binary from the repository root, or set `data-dir` in the config to point at `data/vanilla`.
 
 ## Configure
 
@@ -52,7 +54,7 @@ online-mode = true
 compression-threshold = 256   # -1 turns compression off
 ```
 
-Every key, its type and its default are listed in [docs/reference/config.md](docs/reference/config.md). The guide [docs/guides/configure.md](docs/guides/configure.md) explains them.
+Ready-made setups, such as a public instance, a void lobby or local development, are in [examples/](examples/). Every key, its type and its default are listed in [docs/reference/config.md](docs/reference/config.md). The [run guide](docs/guides/run.md) takes a fresh clone to a running instance, and lists what works and what does not.
 
 ## Run
 
@@ -66,9 +68,14 @@ Set `RUST_LOG=debug` for more detailed logs.
 
 Offline mode (`online-mode = false`) skips the Mojang session check. Use it only for development: anyone can join with any name.
 
+## Chat and commands
+
+Players chat and run vanilla's commands; the operators, bans and whitelist use vanilla's files. See [docs/guides/commands.md](docs/guides/commands.md).
+To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
+
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The only plugins in the repository today are the test and example plugins in `plugins/`. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test and example plugins in `plugins/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): a login gate against bot attacks and client checks against self-announcing cheat clients (game or proxy), and movement checks with setback and kick (game). Build each with `cargo loam build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Build the bundled plugins
 
@@ -99,7 +106,7 @@ This builds every crate in `plugins/` for `wasm32-wasip2` and writes the package
    permissions = { approved = ["host:players/read"] }
    ```
 
-   Turn a plugin off with `"example:status" = false` under `[plugins]`. A full config for all the example plugins is in [docs/examples/example-plugins.toml](docs/examples/example-plugins.toml).
+   Turn a plugin off with `"example:status" = false` under `[plugins]`. A full config for the example plugins is in [examples/example-plugins](examples/example-plugins/).
 3. Start the server. The log names each plugin that starts, and why one does not.
 
 See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, scope and worlds.
@@ -109,6 +116,7 @@ See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, sc
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to make a change.
 - [AGENTS.md](AGENTS.md): commands and rules, for humans and coding agents alike.
 - [docs/](docs/README.md): design, decisions and guides.
+- [SECURITY.md](SECURITY.md): how to report a flaw. The security standards are in [docs/design/security.md](docs/design/security.md).
 
 Run the tests with `cargo test --workspace` (or `cargo nextest run --workspace`).
 

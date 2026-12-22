@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use loam_anvil::{AnvilStorage, ChunkCodec, Registries};
 use loam_world::provider::WorldStorage;
-use loam_world::{BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, Status};
+use loam_world::{BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, DimensionType, Status};
 
 const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},
@@ -36,6 +36,15 @@ fn chunk(x: i32, z: i32) -> Chunk {
     c
 }
 
+fn overworld() -> DimensionType {
+    DimensionType::from_json(
+        DimensionType::OVERWORLD,
+        r#"{"min_y": -64, "height": 384, "logical_height": 384,
+            "has_skylight": true, "has_ceiling": false, "ambient_light": 0.0}"#,
+    )
+    .unwrap()
+}
+
 fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     let mut out = BTreeMap::new();
     for entry in std::fs::read_dir(dir).unwrap() {
@@ -63,7 +72,7 @@ fn a_read_only_open_lists_and_loads_chunks_and_changes_no_byte() {
     let world = dir.path().join("arena");
     let path = world.to_str().unwrap();
     let writer = storage();
-    writer.open("t:a", path).unwrap();
+    writer.open("t:a", path, &overworld()).unwrap();
     writer.world_ready("t:a", 7, Some((1, 2, 3))).unwrap();
     writer.save("t:a", &[chunk(0, 0), chunk(-1, 40)]).unwrap();
     writer.close("t:a").unwrap();
@@ -71,9 +80,9 @@ fn a_read_only_open_lists_and_loads_chunks_and_changes_no_byte() {
     set_read_only(&world, true);
 
     let reader = storage();
-    let meta = reader.open_read_only("t:a", path).unwrap();
+    let meta = reader.open_read_only("t:a", path, &overworld()).unwrap();
     assert_eq!((meta.seed, meta.spawn), (Some(7), Some((1, 2, 3))));
-    let mut stored = reader.stored_chunks("t:a").unwrap();
+    let mut stored = reader.chunks("t:a").unwrap();
     stored.sort();
     assert_eq!(stored, [ChunkPos { x: -1, z: 40 }, ChunkPos { x: 0, z: 0 }]);
     let loaded = reader.load("t:a", &[ChunkPos { x: 0, z: 0 }]).unwrap();
@@ -90,7 +99,7 @@ fn a_folder_that_is_not_a_world_is_refused_and_not_created() {
     let dir = tempfile::tempdir().unwrap();
     let missing = dir.path().join("none");
     let why = storage()
-        .open_read_only("t:a", missing.to_str().unwrap())
+        .open_read_only("t:a", missing.to_str().unwrap(), &overworld())
         .unwrap_err();
     assert!(why.contains("not a world"), "{why}");
     assert!(!missing.exists());

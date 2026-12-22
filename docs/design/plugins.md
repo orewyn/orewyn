@@ -4,7 +4,7 @@
 
 Milestone 0.0.2 builds the plugin host at instance scope. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
 
-- `loam-host` runs WebAssembly components in Wasmtime 51 ([ADR 0025](../adr/0025-wasmtime-version.md)): a pooling allocator, an epoch clock of 1 ms, NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
+- `loam-host` runs WebAssembly components in Wasmtime 51 ([ADR 0025](../adr/0025-wasmtime-version.md)): a pooling allocator, an epoch clock of 1 ms that runs only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)), NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
 - A package is a component with a `loam:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
 - The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Anything else fails to link, with the reason in the log.
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
@@ -27,7 +27,13 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - New events `loam:world/player-entered` and `loam:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage`, `host:players/message` and `host:bus/send`, each with a permission of the same name.
 - 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own `[plugins."<id>".settings]` table ([ADR 0116](../adr/0116-plugin-settings.md)).
 - 0.0.12 raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `loam:player/move` for each movement packet, which a plugin can cancel to set the client back, and `loam:player/pong` for the answer to `ping` of `host:clients/manage`.
+- 0.2.0 checks each move after the plugins' decisions in worlds with physics ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)): a plugin sees every move in its decide handler, a move that the instance refuses reaches no react handler, and it sets the client back as a cancelled one does. No plugin can make the instance accept a refused move. It adds `send-payload` to `host:clients/manage`, at most 32767 bytes ([ADR 0202](../adr/0202-custom-payload-limit.md)).
+- 0.0.12 adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR 0128](../adr/0128-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR 0129](../adr/0129-operator-levels.md)).
 - 0.1.0 adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR 0130](../adr/0130-host-blocks-read.md)).
+- 0.2.1 adds `host:blocks/write`: bounded batches of blocks, with or without neighbour updates ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
+- 0.0.12 adds the interaction and payload events of a client ([ADR 0127](../adr/0127-interaction-and-payload-events.md), [events](events.md#interaction-and-payload-events)).
+- 0.2.4 adds chat and commands: the events `loam:player/chat` ([ADR 0204](../adr/0204-unsigned-chat.md)) and `loam:player/command`, plugin commands and named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR 0206](../adr/0206-one-command-registry.md)).
+- 0.2.4 adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0207](../adr/0207-world-time.md)).
 - 0.0.11 adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
@@ -37,7 +43,7 @@ A plugin is a foundation, an extension, or both. All kinds use the same manifest
 | Attribute | Foundation | Extension |
 |---|---|---|
 | Role | Implements an engine contract | Adds game logic |
-| Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, polar:storage | vanilla:mobs/zombie, vanilla:redstone, acme:bedwars |
+| Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, vanilla:redstone, polar:storage | vanilla:mobs/zombie, acme:bedwars |
 | Runtime | Native or WebAssembly | WebAssembly |
 | Native code | First-party, or third-party if the admin approves | Not permitted |
 | Enabled in | All worlds, unless the admin restricts it | Worlds that the admin selects |
@@ -144,7 +150,7 @@ interface api {
 
 ## Plugin time limits
 
-- Each plugin call has a soft deadline and a hard deadline. Defaults: soft 5 ms, hard 20 ms. Operators can change both. The hard deadline must be less than half a tick (25 ms). The host uses Wasmtime epoch interruption, with a 1 ms epoch.
+- Each plugin call has a soft deadline and a hard deadline. Defaults: soft 5 ms, hard 20 ms. Operators can change both. The hard deadline must be less than half a tick (25 ms). The host uses Wasmtime epoch interruption, with a 1 ms epoch that stands still between calls.
 - At the soft deadline, the host records an overrun. The call continues.
 - At the hard deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
 - After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.

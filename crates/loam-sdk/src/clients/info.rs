@@ -88,5 +88,25 @@ mod calls {
         pub fn latency(&self, player: PlayerHandle) -> Result<Option<u32>, Error> {
             Ok(u32::try_from(read::latency(player.to_wit())?).ok())
         }
+
+        /// The player's operator level from `ops.json`, 1 to 4, or 0 for a
+        /// player who is not an operator. Needs `host:clients/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn operator_level(&self, player: PlayerHandle) -> Result<u8, Error> {
+            Ok(u8::try_from(read::operator_level(player.to_wit())?).unwrap_or(u8::MAX))
+        }
+
+        /// Whether the player's operator level reaches the level of a named
+        /// permission that a plugin declares in `named-permissions`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale or no plugin declares the permission.
+        pub fn has_permission(&self, player: PlayerHandle, name: &str) -> Result<bool, Error> {
+            Ok(read::has_permission(player.to_wit(), name)?)
+        }
     }
 }

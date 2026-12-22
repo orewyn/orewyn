@@ -3,14 +3,26 @@
 //!
 //! [`Io`]: crate::io::Io
 
+mod abilities;
+pub(crate) mod block_view;
 pub(crate) mod board;
+mod board_commands;
+mod budget;
+pub(crate) mod chat;
 pub(crate) mod chunks;
 pub(crate) mod client_info;
+pub(crate) mod commands;
 pub(crate) mod configuration;
 pub(crate) mod control;
+mod dimension;
 pub(crate) mod display;
 pub(crate) mod handshake;
+mod inbound;
+mod interact;
 pub(crate) mod login;
+pub(crate) mod menu;
+pub(crate) mod others;
 pub(crate) mod play;
 pub(crate) mod status;
+mod time;
 pub(crate) mod world;

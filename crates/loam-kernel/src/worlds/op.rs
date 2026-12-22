@@ -3,7 +3,7 @@
 use loam_model::Text;
 
 use super::ClientOp;
-use crate::chunks::{BlockWrite, CopyRequest};
+use crate::chunks::CopyRequest;
 use crate::store::EntityId;
 
 /// A change that a plugin asked for. The kernel applies them after the
@@ -19,13 +19,9 @@ pub enum Op {
         /// What its chunks are made of.
         from: CopyRequest,
     },
-    /// Set blocks of a world.
-    SetBlocks {
-        /// The world ID.
-        world: String,
-        /// The positions and states.
-        writes: Vec<BlockWrite>,
-    },
+    /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
+    /// whether the neighbours react.
+    SetBlocks(String, Vec<([i32; 3], u32)>, bool),
     /// Put a copy back to its template.
     Reset {
         /// The world ID.

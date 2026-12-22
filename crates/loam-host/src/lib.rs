@@ -6,8 +6,10 @@
 #![deny(missing_docs)]
 
 mod bindings;
+mod byte_calls;
 mod cache;
 mod cell;
+mod clock;
 mod collect;
 mod convert;
 mod copy;
@@ -23,6 +25,7 @@ mod host_api;
 mod host_blocks;
 mod host_clients;
 mod host_display;
+mod host_menus;
 mod host_worlds;
 mod lifecycle;
 mod linker;

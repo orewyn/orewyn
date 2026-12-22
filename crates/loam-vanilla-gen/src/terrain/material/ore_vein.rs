@@ -1,10 +1,10 @@
 //! `ore_vein`: veins of ore with a filler, from three density functions.
 
+use super::cells::Cells;
 use super::{MaterialContext, MaterialRule, RuleEvaluator};
 use crate::density::Sampler;
-use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
-use crate::terrain::{Block, Bound};
-use crate::volume::Volume;
+use crate::random::{PositionalFactory, RandomSource, WorldFactory};
+use crate::terrain::Block;
 
 /// `OreVeinRule`.
 pub struct OreVeinRule {
@@ -23,41 +23,7 @@ pub struct OreVeinRule {
     /// Where the filler leaves gaps.
     pub filler_gap: Sampler,
     /// The factory of `minecraft:ore`.
-    pub random: XoroshiroFactory,
-    /// The chunk's volume, which `density` and `richness` are sampled over before use.
-    pub volume: Volume,
-}
-
-/// A density function read from a prefilled buffer where the position is inside it.
-struct Getter {
-    sampler: Sampler,
-    buffer: Option<Vec<f32>>,
-    volume: Volume,
-}
-
-impl Getter {
-    fn new(sampler: Sampler, volume: Volume, prefill: bool) -> Self {
-        let buffer = prefill.then(|| Bound::sample_volume(&sampler, &volume));
-        Self {
-            sampler,
-            buffer,
-            volume,
-        }
-    }
-
-    fn get(&self, x: i32, y: i32, z: i32) -> f32 {
-        if let Some(buffer) = &self.buffer {
-            let v = &self.volume;
-            let (rx, ry, rz) = (x - v.min_x, y - v.min_y, z - v.min_z);
-            if rx >= 0 && ry >= 0 && rz >= 0 {
-                let (ix, iy, iz) = (rx as usize, ry as usize, rz as usize);
-                if ix < v.size_x && iy < v.size_y && iz < v.size_z {
-                    return buffer[v.index(ix, iy, iz)];
-                }
-            }
-        }
-        self.sampler.sample_value(x, y, z)
-    }
+    pub random: WorldFactory,
 }
 
 struct Evaluator {
@@ -65,22 +31,24 @@ struct Evaluator {
     raw: Block,
     filler: Block,
     raw_chance: f32,
-    density: Getter,
-    richness: Getter,
-    gap: Getter,
-    random: XoroshiroFactory,
+    density: Cells,
+    richness: Cells,
+    gap: Sampler,
+    random: WorldFactory,
 }
 
 impl MaterialRule for OreVeinRule {
-    fn compile(&self, _ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator> {
+    fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator> {
+        // `density` and `richness` are sampled over the cells of the chunk, when a block asks.
+        let chunk = ctx.chunk();
         Box::new(Evaluator {
-            rule: self.ore_block.clone(),
-            raw: self.raw_ore_block.clone(),
-            filler: self.filler_block.clone(),
+            rule: self.ore_block,
+            raw: self.raw_ore_block,
+            filler: self.filler_block,
             raw_chance: self.raw_ore_chance,
-            density: Getter::new(self.density.clone(), self.volume, true),
-            richness: Getter::new(self.richness.clone(), self.volume, true),
-            gap: Getter::new(self.filler_gap.clone(), self.volume, false),
+            density: Cells::new(self.density.clone(), chunk).skipping_non_positive(),
+            richness: Cells::new(self.richness.clone(), chunk),
+            gap: self.filler_gap.clone(),
             random: self.random,
         })
     }
@@ -97,14 +65,14 @@ impl RuleEvaluator for Evaluator {
             return None;
         }
         let richness = self.richness.get(x, y, z);
-        if random.next_float() < richness && self.gap.get(x, y, z) < 0.0 {
+        if random.next_float() < richness && self.gap.sample_value(x, y, z) < 0.0 {
             Some(if random.next_float() < self.raw_chance {
-                self.raw.clone()
+                self.raw
             } else {
-                self.rule.clone()
+                self.rule
             })
         } else {
-            Some(self.filler.clone())
+            Some(self.filler)
         }
     }
 }

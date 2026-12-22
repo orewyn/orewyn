@@ -60,8 +60,10 @@ Files under `bench/`, read by `loam-bench` ([guide](../guides/benchmarks.md)). U
 | `core:regions-w4` | regions ticked on 4 workers | region | [1, 2, 4, 8, 16, 32] |
 | `core:regions-w8` | regions ticked on 8 workers | region | [1, 2, 4, 8, 16, 32] |
 | `core:status` | status requests | status ping | [8, 16, 32, 64, 128, 256, 512] |
+| `core:walkers` | players who walk | player | [50, 100, 200, 400] |
 | `core:worlds` | worlds | world | [1, 2, 4, 8, 16, 32] |
 | `example:status` | one plugin in isolation | status ping | [8, 16, 32, 64, 128, 256] |
+| `world:explore-nether` | players | player | [1, 2, 4, 8, 16] |
 | `world:explore` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:join-burst` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:template-copies` | copies | copy | [1, 2, 4, 8, 16, 32, 64, 128, 256] |

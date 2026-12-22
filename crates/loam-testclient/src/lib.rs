@@ -6,14 +6,19 @@
 #![deny(missing_docs)]
 
 mod behave;
+mod blocks;
 mod capture;
 mod chunks;
 mod client;
 mod codec;
+mod commands;
 mod configuration;
 mod error;
+mod interact;
 mod login;
 mod markup;
+mod menu;
+mod others;
 mod play;
 mod shown;
 mod status;
@@ -23,12 +28,14 @@ mod world;
 pub use behave::{Pumped, SEND_NAMES};
 pub use capture::{Captured, read_capture, write_capture};
 pub use chunks::ChunkFormat;
-pub use client::TestClient;
+pub use client::{QueryAnswer, TestClient};
 pub use codec::check_frame;
 pub use configuration::{Configured, Hello};
 pub use error::ClientError;
 pub use login::LoginOutcome;
 pub use markup::markup;
+pub use menu::ShownItem;
+pub use others::Other;
 pub use play::{Joined, KeptAlive};
 pub use stub::StubSessionService;
 pub use world::Seen;

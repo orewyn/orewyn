@@ -1,12 +1,22 @@
 //! The providers that the server links in.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Context as _;
 use loam_config::Config;
+use loam_plugin::{PluginId, Toggles};
+use loam_vanilla_gen::provider::VanillaGenerator;
+use loam_vanilla_gen::stem::Stem;
+use loam_world::provider::WorldStorage;
 use loam_world::{BiomeRegistry, BlockRegistry, Dimension};
 
 use crate::world_providers::WorldProviders;
+
+const ANVIL: &str = "vanilla:anvil";
+const SLIME: &str = "slime:storage";
+const POLAR: &str = "polar:storage";
+const STORAGES: [&str; 3] = [ANVIL, POLAR, SLIME];
 
 /// Adds the first-party providers that a world names and the caller did not give.
 pub(crate) fn add(
@@ -16,8 +26,13 @@ pub(crate) fn add(
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
-    anvil(p, config, blocks, biomes)?;
-    overworld(p, config, blocks, biomes);
+    storages(p, config, blocks, biomes)?;
+    // `vanilla:blocks`, the block behaviour of every world that loads chunks.
+    let dir = config.data_dir.join(loam_edge::VERSION_NAME);
+    p.blocks
+        .push(Arc::new(loam_blocks::VanillaBlocks::load(&dir)?));
+    physics(p, config, blocks)?;
+    worldgen(p, config, blocks, biomes)?;
     let wants = config
         .worlds
         .worlds
@@ -43,76 +58,142 @@ pub(crate) fn add(
     Ok(())
 }
 
-/// `vanilla:overworld`, for worlds that name it in `generator`.
-fn overworld(
+/// The parent of the vanilla generators: `[plugins] "vanilla:worldgen" = false` turns all of
+/// them off ([ADR 0137](../../../docs/adr/0137-the-vanilla-worldgen-parent-id.md)).
+const WORLDGEN: &str = "vanilla:worldgen";
+
+/// The vanilla generators that worlds name in `generator`.
+fn worldgen(
     p: &mut WorldProviders,
     config: &Config,
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
-) {
-    const OVERWORLD: &str = "vanilla:overworld";
-    let wants = config
-        .worlds
-        .worlds
-        .iter()
-        .any(|w| w.generator.as_deref() == Some(OVERWORLD));
-    if wants && !p.generators.contains_key(OVERWORLD) {
+) -> anyhow::Result<()> {
+    let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
+    for stem in Stem::ALL {
+        let Some(world) = config
+            .worlds
+            .worlds
+            .iter()
+            .find(|w| w.generator.as_deref() == Some(stem.id))
+        else {
+            continue;
+        };
+        if p.generators.contains_key(stem.id) {
+            continue;
+        }
+        anyhow::ensure!(
+            enabled(&toggles, stem.id)?,
+            "world `{}` has `generator = \"{}\"`, which `[plugins]` turns off",
+            world.id,
+            stem.id
+        );
         let dir = config.data_dir.join(loam_edge::VERSION_NAME);
         p.generators.insert(
-            OVERWORLD.to_owned(),
-            Arc::new(loam_vanilla_gen::provider::VanillaOverworld::new(
-                dir,
-                Arc::clone(blocks),
-                biomes.clone(),
-            )),
+            stem.id.to_owned(),
+            Arc::new(
+                VanillaGenerator::for_stem(stem, dir, Arc::clone(blocks), biomes.clone())
+                    .saving_structures(loam_anvil::structures_opaque),
+            ),
         );
     }
+    Ok(())
 }
 
-/// `vanilla:anvil`, for worlds that name it in `storage`.
-fn anvil(
+/// Whether the config leaves the vanilla generator `id` on.
+fn enabled(toggles: &Toggles, id: &str) -> anyhow::Result<bool> {
+    let id: PluginId = id.parse()?;
+    Ok(toggles.enabled_in(&id, &WORLDGEN.parse()?))
+}
+
+/// The first-party storage providers that worlds name in `storage`.
+fn storages(
     p: &mut WorldProviders,
     config: &Config,
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
-    const ANVIL: &str = "vanilla:anvil";
-    let wants = config
-        .worlds
-        .worlds
-        .iter()
-        .any(|w| w.storage.as_deref() == Some(ANVIL))
-        || config
-            .templates
-            .templates
+    for id in STORAGES {
+        let wants = config
+            .worlds
+            .worlds
             .iter()
-            .any(|t| t.storage == ANVIL);
-    if !wants || p.storages.contains_key(ANVIL) {
-        return Ok(());
+            .any(|w| w.storage.as_deref() == Some(id))
+            || config.templates.templates.iter().any(|t| t.storage == id);
+        if wants && !p.storages.contains_key(id) {
+            let storage = storage(id, &config.data_dir, blocks, biomes)?;
+            p.storages.insert(id.to_owned(), storage);
+        }
     }
-    let path = config
-        .data_dir
-        .join(loam_edge::VERSION_NAME)
-        .join("version.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    let info: serde_json::Value =
-        serde_json::from_str(&text).with_context(|| path.display().to_string())?;
-    let data_version = info["world_version"]
-        .as_i64()
-        .and_then(|v| i32::try_from(v).ok())
-        .with_context(|| format!("{} has no `world_version`", path.display()))?;
-    let codec = loam_anvil::ChunkCodec {
+    Ok(())
+}
+
+/// The first-party storage provider `id`, for worlds and for the converter.
+pub(crate) fn storage(
+    id: &str,
+    data_dir: &Path,
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+) -> anyhow::Result<Arc<dyn WorldStorage>> {
+    anyhow::ensure!(
+        STORAGES.contains(&id),
+        "no storage provider has the ID `{id}`"
+    );
+    let version = data_version(data_dir)?;
+    let upgrader = Arc::new(loam_upgrade::VanillaUpgrade::new(version));
+    let codec = || loam_anvil::ChunkCodec {
         registries: loam_anvil::Registries {
             blocks: blocks.clone(),
             biomes: biomes.clone(),
         },
         dimension: Dimension::OVERWORLD,
-        data_version,
+        data_version: version,
     };
-    p.storages.insert(
-        ANVIL.to_owned(),
-        Arc::new(loam_anvil::AnvilStorage::new(codec)),
-    );
+    Ok(match id {
+        SLIME => {
+            let slime = loam_storage::Slime::new(codec(), upgrader);
+            Arc::new(loam_storage::WholeWorld::new(slime))
+        }
+        POLAR => {
+            let polar = loam_storage::Polar::new(blocks.clone(), biomes.clone(), version, upgrader);
+            Arc::new(loam_storage::WholeWorld::new(polar))
+        }
+        _ => Arc::new(loam_anvil::AnvilStorage::new(codec())),
+    })
+}
+
+/// `vanilla:physics`, for worlds that name it in `physics`.
+fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> anyhow::Result<()> {
+    const PHYSICS: &str = "vanilla:physics";
+    let wants = config
+        .worlds
+        .worlds
+        .iter()
+        .any(|w| w.physics.as_deref() == Some(PHYSICS));
+    if !wants || p.physics.contains_key(PHYSICS) {
+        return Ok(());
+    }
+    let path = config
+        .data_dir
+        .join(loam_edge::VERSION_NAME)
+        .join("reports/collision.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let physics = loam_physics::VanillaPhysics::from_report(&text, blocks)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+    p.physics.insert(PHYSICS.to_owned(), Arc::new(physics));
     Ok(())
+}
+
+/// The `DataVersion` of the release that the vanilla data is of.
+pub(crate) fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
+    let path = data_dir.join(loam_edge::VERSION_NAME).join("version.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let info: serde_json::Value =
+        serde_json::from_str(&text).with_context(|| path.display().to_string())?;
+    info["world_version"]
+        .as_i64()
+        .and_then(|v| i32::try_from(v).ok())
+        .with_context(|| format!("{} has no `world_version`", path.display()))
 }

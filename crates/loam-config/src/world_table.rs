@@ -12,7 +12,7 @@ pub struct WorldTable {
     /// Where a player appears: x, y, z. Missing: the generator finds it, or `0.5, 64, 0.5`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spawn: Option<[f64; 3]>,
-    /// The dimension type. Only `minecraft:overworld` in 0.1.0.
+    /// The dimension type: one of [`DIMENSION_TYPES`].
     #[serde(rename = "type")]
     pub dimension: String,
     /// The seed: an integer, or text that is hashed as vanilla does. Empty: random, kept by storage.
@@ -23,12 +23,25 @@ pub struct WorldTable {
     pub storage: String,
     /// The plugin that provides `loam:lighting/api`. Empty: full sky light and no block light.
     pub lighting: String,
+    /// The plugin that provides `loam:physics/api`. Empty: moves are trusted.
+    pub physics: String,
     /// The storage settings, for example the folder of an Anvil world.
     pub path: String,
+    /// The game mode of players in this world: `survival`, `creative`, `adventure` or `spectator`. Empty: players keep their game mode and join as spectators.
+    #[serde(rename = "game-mode")]
+    pub game_mode: String,
+    /// Whether the generator places structures (vanilla's `generate-structures`).
+    pub structures: bool,
 }
 
-/// The dimension type that 0.1.0 accepts.
+/// The default dimension type.
 pub const OVERWORLD: &str = "minecraft:overworld";
+
+/// The dimension types that a world can have.
+pub const DIMENSION_TYPES: [&str; 3] = [OVERWORLD, "minecraft:the_nether", "minecraft:the_end"];
+
+/// The game modes that `game-mode` can name.
+pub const GAME_MODES: [&str; 4] = ["survival", "creative", "adventure", "spectator"];
 
 /// The spawn point of a world with no `spawn` setting and no generator.
 pub const FALLBACK_SPAWN: (f64, f64, f64) = (0.5, 64.0, 0.5);
@@ -42,7 +55,10 @@ impl Default for WorldTable {
             generator: String::new(),
             storage: String::new(),
             lighting: String::new(),
+            physics: String::new(),
             path: String::new(),
+            game_mode: String::new(),
+            structures: true,
         }
     }
 }
@@ -57,7 +73,9 @@ impl WorldTable {
             generator: "vanilla:overworld".to_owned(),
             storage: "vanilla:anvil".to_owned(),
             lighting: "vanilla:lighting".to_owned(),
+            physics: "vanilla:physics".to_owned(),
             path: "worlds/world".to_owned(),
+            game_mode: "survival".to_owned(),
             ..Self::default()
         }
     }
@@ -82,8 +100,14 @@ pub struct WorldDef {
     pub storage: Option<String>,
     /// The lighting plugin, if the world has one.
     pub lighting: Option<String>,
+    /// The physics plugin, if the world checks moves.
+    pub physics: Option<String>,
     /// The storage settings.
     pub path: String,
+    /// The game mode that the world gives its players, if it sets one.
+    pub game_mode: Option<String>,
+    /// Whether the generator places structures.
+    pub structures: bool,
 }
 
 pub(crate) fn plugin_id(
@@ -122,12 +146,23 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
             "`{id}` has a spawn point that is not a number"
         )));
     }
-    if t.dimension != OVERWORLD {
+    if !DIMENSION_TYPES.contains(&t.dimension.as_str()) {
         return Err(bad(format!(
-            "`{id}` has `type = \"{}\"`; only `{OVERWORLD}` works in 0.1.0 (the Nether and the End come in 0.1.1 and 0.1.2)",
-            t.dimension
+            "`{id}` has `type = \"{}\"`; the types are {}",
+            t.dimension,
+            DIMENSION_TYPES.join(", ")
         )));
     }
+    let game_mode = match t.game_mode.as_str() {
+        "" => None,
+        name if GAME_MODES.contains(&name) => Some(name.to_owned()),
+        name => {
+            return Err(bad(format!(
+                "`{id}` has `game-mode = \"{name}\"`; the modes are {}",
+                GAME_MODES.join(", ")
+            )));
+        }
+    };
     let storage = plugin_id("worlds", &id, "storage", &t.storage)?;
     if storage.is_some() && t.path.is_empty() {
         return Err(bad(format!("`{id}` has a `storage` but no `path` to open")));
@@ -136,12 +171,15 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
     Ok(WorldDef {
         generator: plugin_id("worlds", &id, "generator", &t.generator)?,
         lighting: plugin_id("worlds", &id, "lighting", &t.lighting)?,
+        physics: plugin_id("worlds", &id, "physics", &t.physics)?,
         spawn_set: t.spawn.is_some(),
         dimension: t.dimension,
         seed: t.seed,
         path: t.path,
+        structures: t.structures,
         storage,
         spawn,
+        game_mode,
         id,
     })
 }

@@ -13,10 +13,9 @@ use loam_world::{
 
 use crate::error::EdgeError;
 
-/// The heightmaps that the client reads: the others only matter during generation.
-const SENT: [HeightmapKind; 4] = [
+/// The heightmaps that the vanilla server sends.
+const SENT: [HeightmapKind; 3] = [
     HeightmapKind::WorldSurface,
-    HeightmapKind::OceanFloor,
     HeightmapKind::MotionBlocking,
     HeightmapKind::MotionBlockingNoLeaves,
 ];
@@ -53,22 +52,9 @@ pub(crate) fn write_container(out: &mut Vec<u8>, c: &PalettedContainer) {
     }
 }
 
-fn is_fluid(reg: &BlockRegistry, id: u32) -> bool {
-    let Some(info) = reg.state(id) else {
-        return false;
-    };
-    let name = reg.block_name(id).unwrap_or("");
-    name == "minecraft:water"
-        || name == "minecraft:lava"
-        || info
-            .properties
-            .iter()
-            .any(|(k, v)| k == "waterlogged" && v == "true")
-}
-
 fn counts(section: &ChunkSection, reg: Option<&BlockRegistry>) -> (i16, i16) {
     let air = |id: u32| reg.map_or(id == 0, |r| r.is_air(id));
-    let fluid = |id: u32| reg.is_some_and(|r| is_fluid(r, id));
+    let fluid = |id: u32| reg.is_some_and(|r| r.holds_fluid(id));
     let (mut solid, mut fluids) = (0i16, 0i16);
     for i in 0..4096 {
         let id = section.blocks.get(i);
@@ -76,6 +62,13 @@ fn counts(section: &ChunkSection, reg: Option<&BlockRegistry>) -> (i16, i16) {
         fluids += i16::from(fluid(id));
     }
     (solid, fluids)
+}
+
+/// Sets the bit of section `i` in a mask that has a bit for each section.
+fn mark(mask: &mut [u8], i: usize, bit: u8) {
+    if let Some(byte) = mask.get_mut(i / 8) {
+        *byte |= bit;
+    }
 }
 
 fn light_part(
@@ -91,21 +84,23 @@ fn light_part(
         let bytes = match s {
             SectionLight::Unlit => continue,
             SectionLight::Uniform(0) => {
-                empty[i / 8] |= bit;
+                mark(&mut empty, i, bit);
                 continue;
             }
             SectionLight::Uniform(l) => vec![(*l & 15) | ((*l & 15) << 4); 2048],
             SectionLight::Data(d) => d.to_vec(),
         };
-        set[i / 8] |= bit;
+        mark(&mut set, i, bit);
         data.push(PrefixedBytes::new(bytes).map_err(|_| bad("light bytes"))?);
     }
     let mask = |b| BitSet::from_bytes(b).map_err(|_| bad("light mask"));
     Ok((mask(set)?, mask(empty)?, data))
 }
 
-fn light_data(light: &ChunkLight) -> Result<LightData, EdgeError> {
-    let (sky, sky_empty, sky_data) = light_part(&light.sky)?;
+/// A dimension without sky light sends neither sky mask, as the vanilla server does.
+pub(crate) fn light_data(light: &ChunkLight, sky_light: bool) -> Result<LightData, EdgeError> {
+    let sky_layer: &[SectionLight] = if sky_light { &light.sky } else { &[] };
+    let (sky, sky_empty, sky_data) = light_part(sky_layer)?;
     let (block, block_empty, block_data) = light_part(&light.block)?;
     let list = |v| PrefixedVec::new(v).map_err(|_| bad("light sections"));
     Ok(LightData {
@@ -157,6 +152,9 @@ pub fn level_chunk(
             sections: PrefixedBytes::new(sections).map_err(|_| bad("sections"))?,
             block_entities: PrefixedVec::empty(),
         },
-        light: light_data(&chunk.light)?,
+        light: light_data(&chunk.light, chunk.dimension.sky_light)?,
     })
 }
+
+#[cfg(test)]
+mod tests;

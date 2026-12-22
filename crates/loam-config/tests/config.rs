@@ -52,7 +52,8 @@ fn flatten(prefix: &str, table: &toml::Table, out: &mut Vec<String>) {
         } else {
             format!("{prefix}.{k}")
         };
-        match v.as_table() {
+        // An empty table is a key of its own: a map with no entry yet.
+        match v.as_table().filter(|t| !t.is_empty()) {
             Some(t) => flatten(&name, t, out),
             None => out.push(name),
         }
@@ -65,7 +66,7 @@ fn every_key_is_documented() {
     let table: toml::Table = file.parse().unwrap();
     let mut actual = Vec::new();
     flatten("", &table, &mut actual);
-    let documented: Vec<&str> = KEYS.iter().map(|k| k.name).collect();
+    let documented: Vec<&str> = KEYS.iter().copied().flatten().map(|k| k.name).collect();
     assert_eq!(documented.len(), actual.len(), "{documented:?} {actual:?}");
     for key in actual {
         assert!(
@@ -220,4 +221,21 @@ fn a_save_interval_of_zero_is_refused() {
         e.to_string().contains("plugin-reload.save-interval-ticks"),
         "{e}"
     );
+}
+
+#[test]
+fn forwarding_is_off_unless_the_mode_says_velocity() {
+    use loam_config::Forwarding;
+
+    let off = Config::from_toml("").unwrap();
+    assert_eq!(off.forwarding, Forwarding::None);
+    let on = Config::from_toml("[forwarding]\nmode = \"velocity\"\n").unwrap();
+    assert_eq!(
+        on.forwarding,
+        Forwarding::Velocity {
+            secret_file: "forwarding.secret".into()
+        }
+    );
+    assert!(Config::from_toml("[forwarding]\nmode = \"velocity\"\nsecret-file = \"\"\n").is_err());
+    assert!(Config::from_toml("[forwarding]\nmode = \"bungeecord\"\n").is_err());
 }

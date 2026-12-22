@@ -27,6 +27,7 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:clients/manage",
         "host:settings/read",
         "host:display/write",
+        "host:menus/write",
         "host:blocks/read",
         "host:blocks/write",
         "host:templates/write",

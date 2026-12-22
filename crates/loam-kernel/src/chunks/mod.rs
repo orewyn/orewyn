@@ -8,20 +8,23 @@
 //! order, so the chunks are the same on one worker and on sixteen.
 
 mod copy;
+mod edit;
 mod factory;
 mod jobs;
 mod load;
 mod plan;
+mod relight;
 mod save;
 mod state;
 mod stream;
 mod template;
 #[cfg(test)]
 mod tests;
+mod tickets;
 mod world;
 
-pub use copy::{BlockWrite, Written};
 pub use factory::{CopyRequest, TemplateWorlds};
+pub(crate) use relight::Relit;
 pub use state::ChunkWorld;
 pub(crate) use state::build;
 pub(crate) use stream::Stream;

@@ -1,7 +1,8 @@
 //! `example:flat`: a flat world generator as a WebAssembly foundation.
 //!
 //! It is the smallest real implementation of `loam:world-gen/api`: one step that takes an empty
-//! chunk to `features`, filling it with bedrock at the bottom and stone up to y 62. The chunk
+//! chunk to `features`, filling it with bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in
+//! the overworld). The chunk
 //! arrives and leaves as bytes in the formats of the `loam-world` crate.
 
 #![no_std]
@@ -15,14 +16,16 @@ use alloc::vec::Vec;
 use loam::world::host::blocks::read;
 use loam::world::host::types::handles::WorldHandle;
 use loam::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
-use loam::chunks::{HeightmapKind, Status, StatusPlan};
+use loam::chunks::{HeightmapKind, PalettedContainer, Status, StatusPlan};
 
-/// The lowest block of the world, bedrock.
-const BOTTOM: i32 = -64;
-/// The highest block of the ground.
-const TOP: i32 = 62;
+/// The blocks of ground above the bedrock at the bottom of the world.
+const GROUND: i32 = 126;
 /// The heightmap value of that ground: blocks above the world's bottom, plus one.
 const HEIGHT: u16 = 127;
+/// The sections above the bottom one that are stone all through.
+const FULL_SECTIONS: usize = (GROUND as usize + 1) / 16 - 1;
+/// The top of the ground in the overworld, whose lowest block is -64.
+const OVERWORLD_TOP: i32 = 62;
 
 #[loam::plugin]
 struct Flat;
@@ -52,8 +55,17 @@ impl Flat {
         let mut chunk = decode_chunk(&chunk).map_err(|e| e.to_string())?;
         let (bedrock, stone) = (state("minecraft:bedrock")?, state("minecraft:stone")?);
         let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
-        for y in BOTTOM..=TOP {
-            let block = if y == BOTTOM { bedrock } else { stone };
+        let bottom = chunk.dimension.min_y;
+        // Sections of nothing but stone are filled at once. Setting their blocks one by one
+        // costs a large part of the hard deadline, and a busy machine then traps the call.
+        let strategy = chunk.formats.blocks;
+        for section in chunk.sections.iter_mut().skip(1).take(FULL_SECTIONS) {
+            section.blocks = PalettedContainer::filled(strategy, stone);
+        }
+        // The bottom section holds the bedrock, and the top one ends below its last layer.
+        let top = bottom + GROUND;
+        for y in (bottom..bottom + 16).chain(top - top.rem_euclid(16)..=top) {
+            let block = if y == bottom { bedrock } else { stone };
             for z in 0..16 {
                 for x in 0..16 {
                     chunk.set_block(x0 + x, y, z0 + z, block);
@@ -72,7 +84,12 @@ impl Flat {
         Ok(encode_chunk(&chunk))
     }
 
+    fn dimension_types(&mut self, _world: WorldHandle) -> Result<String, String> {
+        Ok("minecraft:overworld\nminecraft:the_nether\nminecraft:the_end".to_string())
+    }
+
     fn spawn(&mut self, _world: WorldHandle, _seed: i64) -> Result<Vec<u8>, String> {
-        Ok(encode_spawn(Some((0, TOP + 1, 0))))
+        // ponytail: the spawn point of an overworld; another dimension sets `spawn`.
+        Ok(encode_spawn(Some((0, OVERWORLD_TOP + 1, 0))))
     }
 }

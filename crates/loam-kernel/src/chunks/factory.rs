@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use loam_world::behaviour::BlockBehaviour;
 use loam_world::provider::{Lighting, WorldCtx, WorldGenerator};
 
 use super::template::Template;
@@ -33,6 +34,8 @@ pub struct TemplateWorlds {
     pub lighting: Option<Arc<dyn Lighting>>,
     /// How the chunks of a temporary world load; `None` when the instance has no block registry.
     pub settings: Option<Settings>,
+    /// The block behaviour of the worlds that load chunks.
+    pub blocks: Vec<Arc<dyn BlockBehaviour>>,
     /// The most chunks that a template can have.
     pub max_chunks: usize,
 }
@@ -53,11 +56,13 @@ impl TemplateWorlds {
         let ctx = WorldCtx {
             world: world.to_owned(),
             seed: req.seed.or_else(|| template?.seed).unwrap_or(0),
+            structures: true,
         };
         let providers = Providers {
             generator: generator.cloned(),
             storage: None,
             lighting: self.lighting.clone().filter(|_| generator.is_some()),
+            blocks: self.blocks.clone(),
         };
         let chunks = WorldChunks::new(ctx, providers, settings);
         Some(match template {
@@ -98,13 +103,14 @@ impl TemplateWorlds {
             ));
         }
         let storage = Arc::clone(from.storage());
+        let from_dimension = from.dimension().clone();
         let seed = chunks.seed();
         let key = super::template::storage_key(id);
         let mut job = [None];
         pool.map(&mut job, |out| {
             let owned: Vec<_> = snapshot.iter().map(|c| (**c).clone()).collect();
             let written = storage
-                .open(&key, path)
+                .open(&key, path, &from_dimension)
                 .and_then(|_| storage.save(&key, &owned))
                 .and_then(|()| storage.world_ready(&key, seed, Some(spawn)));
             // Close also after a failed write.
@@ -113,7 +119,7 @@ impl TemplateWorlds {
         });
         let [done] = job;
         done.ok_or("the save did not run")??;
-        let template = Template::open(id, storage, path, self.max_chunks)?;
+        let template = Template::open(id, storage, path, &from_dimension, self.max_chunks)?;
         self.templates.insert(id.to_owned(), Arc::new(template));
         Ok(())
     }

@@ -23,13 +23,19 @@ loam-config = { path = "../loam-config" }
 loam-edge = { path = "../loam-edge" }
 loam-host = { path = "../loam-host" }
 loam-kernel = { path = "../loam-kernel" }
+loam-link = { path = "../loam-link" }
 loam-model = { path = "../loam-model" }
 loam-anvil = { path = "../loam-anvil" }
+loam-blocks = { path = "../loam-blocks" }
 loam-light = { path = "../loam-light" }
+loam-storage = { path = "../loam-storage" }
+loam-upgrade = { path = "../loam-upgrade" }
+loam-physics = { path = "../loam-physics" }
 loam-vanilla-gen = { path = "../loam-vanilla-gen" }
 loam-world = { path = "../loam-world" }
 loam-net = { path = "../loam-net" }
 loam-plugin = { path = "../loam-plugin" }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 stats_alloc = { version = "0.1.10", optional = true }
 thiserror = "2.0.21"
@@ -44,7 +50,7 @@ tempfile = "3"
 loam-testclient = { path = "../loam-testclient" }
 loam-contracts = { path = "../loam-contracts" }
 serde_json = "1.0.157"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "sync"] }
 loam-bench = { path = "../loam-bench" }
 
 [[bench]]

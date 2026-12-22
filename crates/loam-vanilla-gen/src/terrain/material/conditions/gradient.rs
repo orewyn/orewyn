@@ -1,6 +1,6 @@
 //! `vertical_gradient`: true below one Y, false above another, random in between.
 
-use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
+use crate::random::{PositionalFactory, RandomSource, WorldFactory};
 use crate::terrain::material::{ConditionEvaluator, LazyY, MaterialCondition, MaterialContext};
 
 /// `vertical_gradient`.
@@ -10,7 +10,7 @@ pub struct VerticalGradient {
     /// The Y at and above which the condition is false.
     pub false_at_and_above: i32,
     /// The random factory of `random_name`.
-    pub factory: XoroshiroFactory,
+    pub factory: WorldFactory,
 }
 
 impl MaterialCondition for VerticalGradient {
@@ -27,7 +27,7 @@ impl MaterialCondition for VerticalGradient {
 struct Eval {
     true_at: i32,
     false_at: i32,
-    factory: XoroshiroFactory,
+    factory: WorldFactory,
     cache: LazyY<bool>,
 }
 

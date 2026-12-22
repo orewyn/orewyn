@@ -32,8 +32,7 @@ pub trait BlocksWrite: Send + Sync {
     /// # Errors
     ///
     /// The provider's error, or why the call failed.
-    fn set(&self, target: Handle, positions: Vec<u8>, states: Vec<u8>)
-    -> Result<(), ContractError>;
+    fn set(&self, target: Handle, blocks: Vec<u8>, updates: bool) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -43,16 +42,11 @@ struct Guard {
 }
 
 impl BlocksWrite for Guard {
-    fn set(
-        &self,
-        target: Handle,
-        positions: Vec<u8>,
-        states: Vec<u8>,
-    ) -> Result<(), ContractError> {
+    fn set(&self, target: Handle, blocks: Vec<u8>, updates: bool) -> Result<(), ContractError> {
         if !self.handles.is_valid(target) {
             return Err(ContractError::InvalidHandle(target));
         }
-        self.inner.set(target, positions, states)
+        self.inner.set(target, blocks, updates)
     }
 }
 
@@ -65,10 +59,10 @@ impl DynContract for Adapter {
             "set" => {
                 let mut a = Args::new("set", args);
                 let target = a.handle()?;
-                let positions = a.bytes()?;
-                let states = a.bytes()?;
+                let blocks = a.bytes()?;
+                let updates = a.boolean()?;
                 a.done()?;
-                self.0.set(target, positions, states).map(Value::from)
+                self.0.set(target, blocks, updates).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -79,18 +73,13 @@ impl DynContract for Adapter {
 pub struct Proxy(pub Arc<dyn DynContract>);
 
 impl BlocksWrite for Proxy {
-    fn set(
-        &self,
-        target: Handle,
-        positions: Vec<u8>,
-        states: Vec<u8>,
-    ) -> Result<(), ContractError> {
+    fn set(&self, target: Handle, blocks: Vec<u8>, updates: bool) -> Result<(), ContractError> {
         from_value(self.0.call(
             "set",
             vec![
                 Value::from(target),
-                Value::from(positions),
-                Value::from(states),
+                Value::from(blocks),
+                Value::from(updates),
             ],
         )?)
     }

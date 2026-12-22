@@ -6,7 +6,8 @@ use std::sync::Arc;
 
 use loam_world::provider::WorldStorage;
 use loam_world::{
-    BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Status, Strategy,
+    BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, DimensionType, Formats, Status,
+    Strategy,
 };
 
 use crate::error::BenchError;
@@ -76,8 +77,10 @@ pub fn write(data: &Path, at: &Path, chunks: u64) -> Result<(), BenchError> {
         data_version,
     });
     let storage: Arc<dyn WorldStorage> = Arc::new(storage);
+    let file = read(&release.join("data/minecraft/dimension_type/overworld.json"))?;
+    let overworld = DimensionType::from_json(DimensionType::OVERWORLD, &file).map_err(failed)?;
     storage
-        .open("template", &at.display().to_string())
+        .open("template", &at.display().to_string(), &overworld)
         .map_err(failed)?;
     let all: Vec<Chunk> = square(chunks)
         .into_iter()

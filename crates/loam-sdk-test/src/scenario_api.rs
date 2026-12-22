@@ -2,16 +2,15 @@
 
 use std::path::PathBuf;
 
-use crate::compare;
-use crate::config::ScopeKind;
-use crate::package::{self, Staged};
-use crate::run::{self, RunResult};
+use crate::package;
+use crate::run::RunResult;
 use crate::scenario::{Action, Plan, Scripted};
+use crate::verdict;
 use crate::view::View;
 
 /// The inputs of a test. See the [crate](crate) docs.
 pub struct Scenario {
-    plan: Plan,
+    pub(crate) plan: Plan,
     every_scope: bool,
 }
 
@@ -46,6 +45,14 @@ impl Scenario {
     #[must_use]
     pub const fn plugin_under_test(mut self) -> Self {
         self.plan.under_test = true;
+        self
+    }
+
+    /// The plugin under test is the package at `package`, not the one of `LOAM_PACKAGE`: for a
+    /// test of a package that `cargo loam test` did not build.
+    #[must_use]
+    pub fn package_under_test(mut self, package: impl Into<PathBuf>) -> Self {
+        self.plan.tested = Some(package.into());
         self
     }
 
@@ -126,8 +133,9 @@ impl Scenario {
         self
     }
 
-    /// Reloads the plugin under test at a step, between two ticks. The harness then
-    /// compares the run with a run that has no reload.
+    /// Reloads the plugin under test before the first tick of a step. The harness then
+    /// compares the run with a run that has no reload. A reload that the instance rolls back
+    /// fails the test.
     #[must_use]
     pub const fn reload_at(mut self, step: u64) -> Self {
         self.plan.reload_at = Some(step);
@@ -159,7 +167,7 @@ impl Scenario {
     ///
     /// # Errors
     ///
-    /// A wrong declaration, a broken reload, a plugin that trapped, or an
+    /// A wrong declaration, a broken or rolled back reload, a plugin that trapped, or an
     /// instance that did not start.
     pub fn execute(self) -> Result<RunResult, String> {
         let staged = package::stage(&self.plan)?;
@@ -167,68 +175,6 @@ impl Scenario {
             .enable_all()
             .build()
             .map_err(|e| e.to_string())?;
-        rt.block_on(self.all_runs(&staged))
+        rt.block_on(verdict::all_runs(&self.plan, self.every_scope, &staged))
     }
-
-    async fn all_runs(&self, staged: &Staged) -> Result<RunResult, String> {
-        let name = &self.plan.name;
-        let mut plain = self.plan.clone();
-        plain.reload_at = None;
-        let base = run::run(&plain, staged, ScopeKind::Instance).await?;
-        let base_replay = compare::save_if(name, "instance", &base, staged, false);
-        trapped(&base, staged, name)?;
-        if self.every_scope {
-            self.scopes(staged, &base, &base_replay).await?;
-        }
-        if self.plan.reload_at.is_some() {
-            let reloaded = run::run(&self.plan, staged, ScopeKind::Instance).await?;
-            trapped(&reloaded, staged, name)?;
-            let again = compare::save(name, "reload", &reloaded, staged);
-            let first = compare::save(name, "no-reload", &base, staged);
-            if let Some(m) = compare::reload_failure(&base, &reloaded, (&first, &again)) {
-                return Err(m);
-            }
-        }
-        Ok(base)
-    }
-
-    async fn scopes(
-        &self,
-        staged: &Staged,
-        base: &RunResult,
-        base_replay: &std::path::Path,
-    ) -> Result<(), String> {
-        let name = &self.plan.name;
-        let mut plain = self.plan.clone();
-        plain.reload_at = None;
-        for declared in &staged.declared {
-            let scope = match declared.as_str() {
-                "world" => ScopeKind::World,
-                "region" => ScopeKind::Region,
-                _ => continue,
-            };
-            let other = run::run(&plain, staged, scope).await?;
-            trapped(&other, staged, name)?;
-            let replay = compare::save(name, scope.name(), &other, staged);
-            let first = compare::save(name, "instance", base, staged);
-            let _ = base_replay;
-            let ids: Vec<String> = staged.test_ids.clone();
-            if let Some(m) = compare::scope_failure(&ids, scope, base, &other, (&first, &replay)) {
-                return Err(m);
-            }
-        }
-        Ok(())
-    }
-}
-
-/// A plugin that the host turned off fails the test with the host's reason.
-fn trapped(run: &RunResult, staged: &Staged, test: &str) -> Result<(), String> {
-    let Some((plugin, why)) = run.disabled.first() else {
-        return Ok(());
-    };
-    let replay = compare::save(test, "trap", run, staged);
-    Err(format!(
-        "the plugin {plugin} was turned off during the run: {why}\nreplay: {}",
-        replay.display()
-    ))
 }
