@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-mod spread;
+pub(super) mod spread;
 
 use super::Ctx;
 use crate::data::DataError;

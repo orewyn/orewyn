@@ -3,7 +3,7 @@
 //! Each pool worker owns a generator ([ADR 0125](../../../docs/adr/0125-the-vanilla-overworld-provider.md)),
 //! and a generator used to read and keep its own copy of every table. The tables that never
 //! change after they are read are shared here instead, so their memory does not grow with the
-//! worker count ([ADR 0211](../../../docs/adr/0211-tables-are-shared-and-chunks-are-packed.md)).
+//! worker count ([ADR 0215](../../../docs/adr/0215-tables-are-shared-and-chunks-are-packed.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};

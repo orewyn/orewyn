@@ -48,7 +48,7 @@ impl DataError {
 type Files = Mutex<BTreeMap<PathBuf, Arc<Value>>>;
 
 /// The files of every folder in use, so that the generators of all workers read and keep each
-/// file once ([ADR 0211](../../../docs/adr/0211-tables-are-shared-and-chunks-are-packed.md)).
+/// file once ([ADR 0215](../../../docs/adr/0215-tables-are-shared-and-chunks-are-packed.md)).
 static OPEN: Shared<PathBuf, Files> = Shared::new();
 
 fn read_json(path: PathBuf) -> Result<Value, DataError> {
@@ -85,8 +85,20 @@ impl WorldgenData {
     /// # Errors
     /// When the file is missing or is not JSON.
     pub fn read(&self, registry: &str, id: &str) -> Result<Arc<Value>, DataError> {
+        self.json(&self.root.join(registry), id)
+    }
+
+    /// The structure template `id`, which sits beside the `worldgen` directory.
+    ///
+    /// # Errors
+    /// When the file is missing or is not JSON.
+    pub fn structure(&self, id: &str) -> Result<Arc<Value>, DataError> {
+        self.json(&self.root.with_file_name("structure"), id)
+    }
+
+    fn json(&self, dir: &Path, id: &str) -> Result<Arc<Value>, DataError> {
         let name = id.strip_prefix("minecraft:").unwrap_or(id);
-        let path = self.root.join(registry).join(format!("{name}.json"));
+        let path = dir.join(format!("{name}.json"));
         let cache = || self.read.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(json) = cache().get(&path) {
             return Ok(Arc::clone(json));

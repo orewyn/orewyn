@@ -58,8 +58,9 @@ fn full_chunk(x: i32) -> Chunk {
     c.status = Status::Full;
     c.set_block(x * 16 + 1, -64, 33, 1);
     let sky = c.light.sky.len();
+    // The layer below the build height has no place in the file. It holds no blocks, so it
+    // loads as the bottom of the layer above, the way vanilla reads a layer that is left out.
     c.light.sky = vec![SectionLight::Uniform(15); sky];
-    c.light.sky[0] = SectionLight::Uniform(0);
     c.light.block = vec![SectionLight::Uniform(0); sky];
     let mut data = Box::new([0u8; 2048]);
     data[9] = 0x5a;

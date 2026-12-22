@@ -1,6 +1,6 @@
 //! The memory gate: the bytes that stay allocated for the vanilla tables, for the generator of
 //! each worker and for each loaded chunk, against a budget
-//! ([ADR 0211](../../../docs/adr/0211-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
+//! ([ADR 0215](../../../docs/adr/0215-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
 //! by the allocator, so they do not depend on the machine or its load. When a change lowers a
 //! figure, lower its budget.
 //!
@@ -88,6 +88,7 @@ impl World {
             ctx: WorldCtx {
                 world: "loam:world".to_owned(),
                 seed: 1,
+                structures: true,
             },
         }
     }
