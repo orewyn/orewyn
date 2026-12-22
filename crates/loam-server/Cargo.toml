@@ -23,6 +23,7 @@ loam-config = { path = "../loam-config" }
 loam-edge = { path = "../loam-edge" }
 loam-host = { path = "../loam-host" }
 loam-kernel = { path = "../loam-kernel" }
+loam-link = { path = "../loam-link" }
 loam-model = { path = "../loam-model" }
 loam-anvil = { path = "../loam-anvil" }
 loam-light = { path = "../loam-light" }
