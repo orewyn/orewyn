@@ -53,9 +53,11 @@ pub fn stage(
             path.display().to_string()
         );
     }
+    // No plugin cache: it would outlive the run, so that the first run (the baseline) would
+    // compile the plugins and the later ones would not.
     let _ = writeln!(
         text,
-        "[plugins]\ndir = {:?}",
+        "[plugins]\ncache-dir = \"\"\ndir = {:?}",
         dir.join("plugins").display().to_string()
     );
     for (n, spec) in scenario.instance.plugins.iter().enumerate() {
@@ -184,3 +186,6 @@ fn read(path: &Path) -> Result<Vec<u8>, BenchError> {
         ))
     })
 }
+
+#[cfg(test)]
+mod tests;

@@ -95,6 +95,11 @@ impl Interval {
         }
     }
 
+    /// Through `f`, which never decreases.
+    pub(super) fn increasing(self, f: impl Fn(f32) -> f32) -> Self {
+        Self::of([f(self.lo), f(self.hi), f(self.lo), f(self.hi)]).widened()
+    }
+
     pub(super) fn abs(self) -> Self {
         let nearest = if self.lo > 0.0 {
             self.lo

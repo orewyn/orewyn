@@ -97,6 +97,16 @@ impl Aquifer {
         }
     }
 
+    /// The Y above which the block of a gap does not depend on how far the density is
+    /// below zero.
+    #[must_use]
+    pub fn sign_only_above_y(&self) -> i32 {
+        match self {
+            Self::Disabled(_) => i32::MIN,
+            Self::Noise(a) => a.skip_sampling_above_y(),
+        }
+    }
+
     /// Whether the last block needs a fluid update.
     #[must_use]
     pub fn should_schedule_fluid_update(&self) -> bool {

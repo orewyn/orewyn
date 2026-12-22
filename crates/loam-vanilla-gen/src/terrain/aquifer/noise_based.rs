@@ -118,6 +118,10 @@ impl NoiseBasedAquifer {
         ((y * self.grid_size_z + z) * self.grid_size_x + x) as usize
     }
 
+    pub(super) fn skip_sampling_above_y(&self) -> i32 {
+        self.skip_sampling_above_y
+    }
+
     /// Whether the last block needs a fluid update.
     #[must_use]
     pub fn should_schedule_fluid_update(&self) -> bool {

@@ -7,7 +7,7 @@
 //! differ between the runs depend on vanilla's load order, and the manifest
 //! lists them. Nothing it writes is committed (ADR 0012).
 
-mod pack;
+pub mod pack;
 mod plan;
 mod record;
 mod run;
@@ -142,7 +142,7 @@ fn record_one(
 }
 
 /// The data pack format of the version, from `version.json`.
-fn data_format(vanilla: &std::path::Path) -> Result<u64> {
+pub fn data_format(vanilla: &std::path::Path) -> Result<u64> {
     let text = fs::read_to_string(vanilla.join("version.json")).context(
         "data/vanilla/<version>/version.json is missing: run `cargo xtask extract-data`",
     )?;

@@ -13,6 +13,7 @@ pub mod analysis;
 pub mod baseline;
 pub mod behaviour;
 pub mod builtin;
+pub mod compare;
 pub mod curve;
 pub mod curves_file;
 pub mod error;

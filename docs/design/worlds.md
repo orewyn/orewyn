@@ -20,7 +20,7 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 | Contract | What it does | First-party provider |
 |---|---|---|
 | `loam:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
-| `loam:world-storage/api` | `open`, `load`, `save`, `close` | `vanilla:anvil` |
+| `loam:world-storage/api` | `open`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
 | `loam:lighting/api` | `light` | `vanilla:lighting` |
 
 A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `loam_world::codec`; native providers implement the typed traits in `loam_world::provider` and skip the bytes.
@@ -57,6 +57,33 @@ World storage is an exclusive slot for each world. The default foundation is van
 - A separate world-upgrade foundation upgrades old Anvil chunk data (by DataVersion) before load. Anvil support does not include upgrades.
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
+
+## Whole-world formats
+
+`loam-storage` holds the formats that keep a world in one file ([ADR 0190](../adr/0190-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.
+
+`slime:storage` is Slime ([ADR 0192](../adr/0192-the-slime-format.md)): versions 12 and 13 are read and 13 is written. Chunks go through `loam-anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. No file of a real Slime tool has been checked yet.
+
+### Polar (0.8.0, [ADR 0191](../adr/0191-the-polar-storage.md))
+
+`polar:storage` is in the crate `loam-storage`. It reads Polar versions 1 to 8 and writes version 8, as the reference implementation of Hollow Cube does at commit `12568e87`. The whole world is one file: it is decoded into memory when the world opens and written whole, to a temporary file that is renamed, when chunks are saved. Chunks that are not finished are not written. Unknown block states and biomes, a newer version, data from before 1.18 and a file with another height than the world's dimension type are refused. Lengths are limited (64 Ki chunks, 512 MiB of world data).
+
+#### Numbers
+
+441 finished chunks of `vanilla:overworld` (seed 1, lit), the same chunks in both formats, release build, on a 4 core virtual machine that was busy with other work, three runs:
+
+| | `vanilla:anvil` | `polar:storage` |
+|---|---|---|
+| Size | 2.35 MB | 1.21 MB |
+| Open and load all chunks | 534 to 565 ms | 225 to 234 ms |
+| Save all chunks | 1.03 s | 84 to 109 ms |
+| Resident memory with all chunks loaded | 9.6 MiB | 9.9 to 10.1 MiB |
+
+The Anvil save compresses each chunk with zlib and syncs the region file after each one; the Polar save is one zstd pass and one file sync. To measure a world of your own, convert it to each format and run `cargo run --release -p loam-server --example storage_bench -- <storage> <path> [copy-to]`.
+
+## World rules
+
+Game rules, weather, sleeping and the world border: [world-rules.md](world-rules.md).
 
 ## Sharding
 

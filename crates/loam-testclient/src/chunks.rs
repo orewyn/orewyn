@@ -14,6 +14,10 @@ use crate::client::TestClient;
 use crate::error::ClientError;
 use decode::decode;
 
+/// The chunk rate a client asks for unless [`TestClient::set_chunk_rate`] says otherwise.
+/// ponytail: a fixed rate; measure it as vanilla does when a tool needs it.
+pub(crate) const CHUNK_RATE: f32 = 9.0;
+
 /// What the client needs to know to read chunk bytes: the sizes of the registries and the height.
 #[derive(Debug, Clone, Copy)]
 pub struct ChunkFormat {
@@ -92,13 +96,18 @@ impl TestClient {
             Clientbound::ChunkBatchFinished(_) => {
                 self.view.batches += 1;
                 self.send_packet(&ChunkBatchReceived {
-                    chunks_per_tick: 25.0,
+                    chunks_per_tick: self.chunk_rate,
                 })
                 .await?;
             }
             _ => {}
         }
         Ok(())
+    }
+
+    /// Sets the chunks per tick that the client asks for after each chunk batch.
+    pub const fn set_chunk_rate(&mut self, chunks_per_tick: f32) {
+        self.chunk_rate = chunks_per_tick;
     }
 
     /// The dimension type of the world that the client is in, such as `minecraft:the_nether`.

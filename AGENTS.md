@@ -13,8 +13,10 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-protocol` | Primitive types, NBT, text, generated packet codecs |
 | `crates/loam-net` | Listener, framing, compression, encryption |
 | `crates/loam-auth` | Mojang session check |
+| `crates/loam-link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
 | `crates/loam-edge` | Java connection state machine |
 | `crates/loam-anvil` | Anvil region files (milestone 0.1.0) |
+| `crates/loam-storage` | World formats other than Anvil, and the converter (0.8.x) |
 | `crates/loam-config` | Config file and defaults |
 | `crates/loam-server` | The binary; integration tests in `tests/` |
 | `crates/loam-testclient` | Client on the generated codecs |
@@ -25,6 +27,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-redstone` | The parity redstone engine of `vanilla:redstone` on its own `Host` trait; circuit cases and vanilla recordings in `tests/` |
 | `crates/loam-loot` | The vanilla loot table engine: contexts, conditions, functions, pools (0.5.0, in progress) |
 | `crates/loam-world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
+| `crates/loam-rules` | World rules: game rules, weather, sleeping, world border (not wired into the server yet) |
 | `crates/loam-progress` | Advancements and statistics: catalogue, player progress, triggers, vanilla player files (0.5.1, core only) |
 | `crates/loam-kernel` | Store, tick loop, queries, plugin scheduler |
 | `crates/loam-plugin` | Manifest, IDs, toggles, dependency graph |
@@ -66,6 +69,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Benchmarks (by hand) | `cargo bench -p loam-protocol -p loam-net` |
 | Mutants, coverage (by hand) | `cargo mutants -p loam-protocol`, `cargo llvm-cov nextest --workspace` |
 | Benchmark gate, full suite | `cargo xtask check` runs the gate; `cargo xtask bench [--accept]` runs every scenario ([guide](docs/guides/benchmarks.md)) |
+| Compare with the vanilla server | `cargo xtask compare --accept-eula` (after `extract-data`; [guide](docs/guides/benchmarks.md#compare-with-the-vanilla-server)) |
 | Replay a recording | `cargo xtask replay <file> [--config loam.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
 | Templates build and pass their tests | `cargo xtask templates` (part of `cargo xtask check` without `--fast`) |
 | Skills drift check | `cargo xtask skills`; `--accept <name>` after you read a skill against a change |
