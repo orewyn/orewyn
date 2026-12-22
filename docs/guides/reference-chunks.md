@@ -20,7 +20,7 @@ cargo xtask reference-chunks --accept-eula
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--quick` | A small chunk set, to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
-| `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk to load and fail if the log has a warning or error |
+| `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of the overworld, the Nether and the End to load and fail if the log has a warning or error |
 | `--version <id>` | The release (default: the one `schema/java/version.toml` targets) |
 
 ## What you get
@@ -67,3 +67,7 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
 
 Without a recording the test says so and passes.
+
+## The light parity check
+
+`cargo test -p loam-anvil --test light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity --dimension end` runs it with the terrain and features checks.

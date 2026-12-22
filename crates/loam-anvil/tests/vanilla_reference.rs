@@ -3,6 +3,7 @@
 //! recording needs Java 25 and takes minutes.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use loam_anvil::{ChunkCodec, Registries, WorldFolder};
@@ -64,36 +65,50 @@ fn every_vanilla_reference_chunk_survives_the_model() {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
     };
-    let Ok(sets) = std::fs::read_dir(dir.join("reference")) else {
-        eprintln!(
-            "skipped: no reference chunks (run `cargo xtask reference-chunks --accept-eula --quick`)"
-        );
-        return;
-    };
-    let codec = codec(&dir);
+    let mut codec = codec(&dir);
     let mut checked = 0;
-    for set in sets.flatten() {
-        for seed in std::fs::read_dir(set.path()).unwrap().flatten() {
+    // Where the recorder puts each dimension below `reference/`.
+    for (folder, name, extent) in [
+        ("", "minecraft:overworld", Dimension::OVERWORLD),
+        ("the_nether", "minecraft:the_nether", Dimension::NETHER),
+        ("the_end", "minecraft:the_end", Dimension::END),
+    ] {
+        codec.dimension = extent;
+        let seeds = ["terrain", "features"]
+            .into_iter()
+            .filter_map(|set| std::fs::read_dir(dir.join("reference").join(folder).join(set)).ok())
+            .flat_map(Iterator::flatten);
+        for seed in seeds {
             let mut regions = WorldFolder::new(seed.path())
-                .dimension("minecraft:overworld", false)
+                .dimension(name, false)
                 .unwrap();
+            // A debug build is slow at this, so a normal run takes a few chunks of each status.
+            let mut taken = BTreeMap::new();
             for (x, z) in regions.chunks().unwrap() {
                 let nbt = regions.read_nbt(x, z).unwrap().unwrap();
-                if nbt.get("status").and_then(|s| s.as_str()) != Some("minecraft:full") {
+                let status = nbt.get("status").and_then(|s| s.as_str()).unwrap();
+                let seen = taken.entry(status.to_owned()).or_insert(0);
+                *seen += 1;
+                if *seen > 16 && std::env::var_os("LOAM_PARITY_ALL").is_none() {
                     continue;
                 }
                 let chunk = codec.decode(&nbt).unwrap();
                 let again = codec.decode(&codec.encode(&chunk).unwrap()).unwrap();
-                assert_eq!(contents(&chunk), contents(&again), "chunk ({x}, {z})");
-                assert_eq!(chunk.heightmaps, again.heightmaps, "chunk ({x}, {z})");
-                assert_eq!(chunk.light, again.light, "chunk ({x}, {z})");
+                assert_eq!(contents(&chunk), contents(&again), "{name} ({x}, {z})");
+                assert_eq!(chunk.heightmaps, again.heightmaps, "{name} ({x}, {z})");
+                assert_eq!(chunk.light, again.light, "{name} ({x}, {z})");
                 assert_eq!(
                     chunk.block_entities, again.block_entities,
-                    "chunk ({x}, {z})"
+                    "{name} ({x}, {z})"
                 );
                 checked += 1;
             }
         }
+    }
+    if checked == 0 {
+        eprintln!(
+            "skipped: no reference chunks (run `cargo xtask reference-chunks --accept-eula --quick`)"
+        );
     }
     eprintln!("{checked} vanilla chunks read, written and read again");
 }

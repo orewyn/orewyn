@@ -20,7 +20,7 @@ pub fn run(args: &[String]) -> Result<()> {
     // ponytail: the features set is checked only for the End, the one dimension whose features
     // are all ported. Upgrade path: every dimension once their features are.
     if flag_value(args, "--dimension") == Some("end") {
-        test.args(["--test", "features_parity"]);
+        test.args(["--test", "features_parity", "--test", "light_parity"]);
     }
     test.args(["--", "--nocapture"]);
     if let Some(dimension) = flag_value(args, "--dimension") {

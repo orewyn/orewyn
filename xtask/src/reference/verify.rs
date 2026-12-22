@@ -10,17 +10,18 @@ use loam_anvil::WorldFolder;
 
 use super::server::Server;
 
-const OVERWORLD: &str = "minecraft:overworld";
+const DIMENSIONS: [&str; 3] = [
+    "minecraft:overworld",
+    "minecraft:the_nether",
+    "minecraft:the_end",
+];
 
 /// Copies `world` (so vanilla never changes it), starts the vanilla server on the copy,
 /// forces every stored chunk to load and reports what the server logged.
 pub fn run(java: &str, jar: &Path, scratch: &Path, world: &Path) -> Result<()> {
-    let chunks = WorldFolder::new(world)
-        .dimension(OVERWORLD, false)?
-        .chunks()
-        .context("reading the region files of the world")?;
+    let chunks = stored(world)?;
     if chunks.is_empty() {
-        bail!("{} stores no overworld chunks", world.display());
+        bail!("{} stores no chunks", world.display());
     }
     if scratch.exists() {
         fs::remove_dir_all(scratch)?;
@@ -33,8 +34,9 @@ pub fn run(java: &str, jar: &Path, scratch: &Path, world: &Path) -> Result<()> {
         world.display()
     );
     let mut server = Server::start(java, jar, scratch, 0, "")?;
-    for (x, z) in &chunks {
-        server.command(&format!("forceload add {} {}", x * 16, z * 16))?;
+    for (dimension, x, z) in &chunks {
+        let (x, z) = (x * 16, z * 16);
+        server.command(&format!("execute in {dimension} run forceload add {x} {z}"))?;
     }
     let wait = 20 + chunks.len() / 20;
     eprintln!("loading {} chunks, waiting {wait} s", chunks.len());
@@ -55,6 +57,20 @@ pub fn run(java: &str, jar: &Path, scratch: &Path, world: &Path) -> Result<()> {
         "the vanilla server logged {} warnings or errors",
         problems.len()
     )
+}
+
+/// Every chunk that the world stores, with its dimension.
+fn stored(world: &Path) -> Result<Vec<(&'static str, i32, i32)>> {
+    let folder = WorldFolder::new(world);
+    let mut chunks = Vec::new();
+    for name in DIMENSIONS {
+        let found = folder
+            .dimension(name, false)?
+            .chunks()
+            .with_context(|| format!("reading the region files of {name}"))?;
+        chunks.extend(found.into_iter().map(|(x, z)| (name, x, z)));
+    }
+    Ok(chunks)
 }
 
 fn copy_dir(from: &Path, to: &Path) -> Result<()> {
