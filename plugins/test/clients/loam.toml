@@ -227,7 +227,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -292,7 +292,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:player/join"]
 react = true
@@ -310,7 +310,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:player/command"]
 react = true
