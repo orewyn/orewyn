@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
+use crate::light::grid::flag;
+
 /// The six directions, in the order of the report: down, up, north, south, west, east. The
 /// opposite of direction `d` is `d ^ 1`.
 pub const DIRECTIONS: usize = 6;
@@ -86,8 +88,9 @@ impl StateLight {
 pub struct LightProps {
     classes: Vec<StateLight>,
     class_of_state: Vec<u16>,
+    /// The [`flag`] bits of each class.
+    flags: Vec<u8>,
     air: u16,
-    wall: u16,
 }
 
 impl LightProps {
@@ -104,9 +107,8 @@ impl LightProps {
     fn collect(states: impl Iterator<Item = Result<StateLight, String>>) -> Result<Self, String> {
         let mut ids: BTreeMap<StateLight, u16> = BTreeMap::new();
         let mut classes = Vec::new();
-        let mut class_of_state = Vec::with_capacity(states.size_hint().0 + 1);
-        let wall = StateLight::plain(0, 15);
-        for s in states.chain(std::iter::once(Ok(wall))) {
+        let mut class_of_state = Vec::with_capacity(states.size_hint().0);
+        for s in states {
             let s = s?;
             let next = u16::try_from(classes.len()).map_err(|_| "too many light classes")?;
             let id = *ids.entry(s).or_insert_with(|| {
@@ -115,13 +117,13 @@ impl LightProps {
             });
             class_of_state.push(id);
         }
-        let wall = class_of_state.pop().ok_or("no states")?;
         let air = *class_of_state.first().ok_or("no states")?;
+        let flags = classes.iter().map(flags_of).collect();
         Ok(Self {
             classes,
             class_of_state,
+            flags,
             air,
-            wall,
         })
     }
 
@@ -129,7 +131,7 @@ impl LightProps {
     ///
     /// The rows go from the text into fixed arrays and from there into classes: as a tree of
     /// JSON values the report took 48 MB to read
-    /// ([ADR 0241](../../../../docs/adr/0241-tables-are-shared-and-chunks-are-packed.md)).
+    /// ([ADR 0265](../../../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)).
     ///
     /// # Errors
     ///
@@ -159,16 +161,15 @@ impl LightProps {
         &self.classes[class as usize]
     }
 
+    /// The [`flag`] bits of a class.
+    pub(crate) fn flags(&self, class: u16) -> u8 {
+        self.flags[usize::from(class)]
+    }
+
     /// The class of air.
     #[must_use]
     pub fn air(&self) -> u16 {
         self.air
-    }
-
-    /// The class of the wall around the work area, which no light enters.
-    #[must_use]
-    pub fn wall(&self) -> u16 {
-        self.wall
     }
 
     /// All classes.
@@ -200,6 +201,22 @@ fn state_of(row: &[u16; 3 + DIRECTIONS], masks: &[Mask]) -> Result<StateLight, S
         air: flags & 2 == 2,
         faces,
     })
+}
+
+fn flags_of(s: &StateLight) -> u8 {
+    let shaped = s.faces.iter().any(|f| *f != EMPTY);
+    let enters = s.cost() < 15;
+    let plain = s.cost() == 1 && !shaped;
+    let mut out = 0;
+    for (bit, on) in [
+        (flag::PLAIN, plain),
+        (flag::ODD, enters && !plain),
+        (flag::SHAPED, shaped),
+        (flag::CLEAR, s.dampening == 0),
+    ] {
+        out |= if on { bit } else { 0 };
+    }
+    out
 }
 
 fn parse_mask(hex: &str) -> Result<Mask, String> {

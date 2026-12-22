@@ -14,7 +14,7 @@ use crate::registry::report::Report;
 /// The properties of a block state as name and value, sorted by name. States with equal
 /// properties share one list, and every name and value is stored once: the report has 37,840
 /// states, 6,496 distinct lists and 238 distinct texts
-/// ([ADR 0241](../../../../docs/adr/0241-tables-are-shared-and-chunks-are-packed.md)).
+/// ([ADR 0265](../../../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)).
 pub type Properties = Arc<[(Arc<str>, Arc<str>)]>;
 
 /// One block state.
@@ -53,6 +53,34 @@ struct Tables {
     by_name: BTreeMap<String, u32>,
     states: Vec<StateInfo>,
     by_block: Vec<Vec<u32>>,
+    /// The [`AIR`] and [`FLUID`] bits of each state, so that asking costs one read.
+    kinds: Vec<u8>,
+}
+
+const AIR: u8 = 1;
+const FLUID: u8 = 2;
+
+/// Blocks that hold water or lava in every state, though no property says so.
+#[cfg(feature = "report")]
+const ALWAYS_FLUID: [&str; 7] = [
+    "minecraft:bubble_column",
+    "minecraft:kelp",
+    "minecraft:kelp_plant",
+    "minecraft:lava",
+    "minecraft:seagrass",
+    "minecraft:tall_seagrass",
+    "minecraft:water",
+];
+
+#[cfg(feature = "report")]
+fn kind_of(name: &str, state: &StateInfo) -> u8 {
+    let air = matches!(
+        name,
+        "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
+    );
+    let waterlogged = state.pairs().any(|pair| pair == ("waterlogged", "true"));
+    let fluid = waterlogged || ALWAYS_FLUID.contains(&name);
+    (u8::from(air) * AIR) | (u8::from(fluid) * FLUID)
 }
 
 impl BlockRegistry {
@@ -85,12 +113,17 @@ impl BlockRegistry {
             .enumerate()
             .map(|(i, n)| (n.clone(), u32::try_from(i).unwrap_or(0)))
             .collect();
+        let kinds = states
+            .iter()
+            .map(|s| kind_of(&names[s.block as usize], s))
+            .collect();
         Ok(Self {
             inner: Arc::new(Tables {
                 names,
                 by_name,
                 states,
                 by_block,
+                kinds,
             }),
         })
     }
@@ -164,29 +197,17 @@ impl BlockRegistry {
     /// Whether a state is air: `air`, `cave_air` or `void_air`.
     #[must_use]
     pub fn is_air(&self, id: u32) -> bool {
-        matches!(
-            self.block_name(id),
-            Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air")
-        )
+        self.kind(id) & AIR != 0
     }
 
     /// Whether a state holds water or lava (vanilla's `!getFluidState().isEmpty()`): the
     /// liquids, the blocks that only exist in water, and every waterlogged state.
     #[must_use]
-    pub fn holds_fluid(&self, id: u32) -> bool {
-        matches!(
-            self.block_name(id),
-            Some(
-                "minecraft:water"
-                    | "minecraft:lava"
-                    | "minecraft:bubble_column"
-                    | "minecraft:kelp"
-                    | "minecraft:kelp_plant"
-                    | "minecraft:seagrass"
-                    | "minecraft:tall_seagrass"
-            )
-        ) || self
-            .state(id)
-            .is_some_and(|s| s.pairs().any(|pair| pair == ("waterlogged", "true")))
+    pub fn is_fluid(&self, id: u32) -> bool {
+        self.kind(id) & FLUID != 0
+    }
+
+    fn kind(&self, id: u32) -> u8 {
+        self.inner.kinds.get(id as usize).copied().unwrap_or(0)
     }
 }

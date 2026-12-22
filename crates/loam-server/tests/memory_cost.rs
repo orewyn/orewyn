@@ -1,6 +1,6 @@
 //! The memory gate: the bytes that stay allocated for the vanilla tables, for the generator of
 //! each worker and for each loaded chunk, against a budget
-//! ([ADR 0241](../../../docs/adr/0241-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
+//! ([ADR 0265](../../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
 //! by the allocator, so they do not depend on the machine or its load. When a change lowers a
 //! figure, lower its budget.
 //!
@@ -30,10 +30,11 @@ const TABLES: usize = 2_700_000;
 /// before features; the block states and tags that features read are 4.8 MB of it now.
 // ponytail: features keep their own table of the block states. Upgrade path: read them from
 // the block registry of the instance, which holds the same states.
-const FIRST_GENERATOR: usize = 9_800_000;
+const FIRST_GENERATOR: usize = 10_500_000;
 /// The generator of one more worker, with nothing in its caches. It took 5.9 MB before the
-/// tables were shared, and 5.4 MB with features before their library was.
-const NEXT_GENERATOR: usize = 950_000;
+/// tables were shared, and 5.4 MB with features before their library was. 0.8 MB of it is the
+/// work space that the lighting keeps for each worker.
+const NEXT_GENERATOR: usize = 1_750_000;
 /// One generated and lit chunk of the overworld, as the kernel keeps it. It took 50 KB before
 /// the kernel packed what a generator returns.
 const CHUNK: usize = 33_000;

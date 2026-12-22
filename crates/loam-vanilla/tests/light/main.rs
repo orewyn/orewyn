@@ -2,5 +2,8 @@
 
 mod common;
 mod data;
+mod differential;
 mod oracle;
+mod reference;
 mod rules;
+mod terrain;
