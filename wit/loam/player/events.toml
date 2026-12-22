@@ -42,3 +42,33 @@ timeout = "open"
 # No field: handlers react to it.
 [event."loam:player/pong"]
 world = true
+
+[event."loam:player/swing"]
+world = true
+
+[event."loam:player/dig"]
+world = true
+
+[event."loam:player/dig".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."loam:player/use-on-block"]
+world = true
+
+[event."loam:player/use-on-block".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."loam:player/use-item"]
+world = true
+
+[event."loam:player/held-slot"]
+world = true
+
+[event."loam:player/payload"]
+world = true

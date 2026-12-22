@@ -75,6 +75,7 @@ fn describe(seen: Seen) -> (&'static str, String) {
             ),
         ),
         Seen::Ping(n) => ("ping", n.to_string()),
+        Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         Seen::Abilities {
             may_fly,

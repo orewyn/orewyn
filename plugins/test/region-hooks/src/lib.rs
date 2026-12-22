@@ -3,7 +3,6 @@
 #![no_std]
 extern crate alloc;
 
-
 use loam_guest::region_plugin as g;
 
 include!("../../regions/src/logic.rs");

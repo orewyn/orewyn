@@ -11,6 +11,7 @@ pub(crate) mod control;
 mod dimension;
 pub(crate) mod display;
 pub(crate) mod handshake;
+mod interact;
 pub(crate) mod login;
 pub(crate) mod play;
 pub(crate) mod status;

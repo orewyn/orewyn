@@ -37,7 +37,7 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 ## Client events
 
-What a client does in play raises an event: `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
+What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
 
 ```rust
 use loam::prelude::*;
@@ -52,6 +52,28 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 ```
 
 The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."loam:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
+
+### Hands, slot and payloads
+
+A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client does. Each event has `player` and `seq`, which orders the events of a client across types; events of one type arrive in one batch, so compare `seq` when the order between types matters.
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `loam:player/swing` | `PlayerSwing` | none: a swing at nothing | no |
+| `loam:player/dig` | `PlayerDig` | `stage` (`DigStage`), `block`, `face` (`BlockFace`) | yes |
+| `loam:player/use-on-block` | `PlayerUseOnBlock` | `hand`, `block`, `face`, `cursor`, `inside` | yes |
+| `loam:player/use-item` | `PlayerUseItem` | `hand`, `rotation` | no |
+| `loam:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
+| `loam:player/payload` | `PlayerPayload` | `channel`, `data` | no |
+
+```toml
+# loam.toml
+[plugin.events."loam:player/dig"]
+sets = ["cancel"]
+react = true
+```
+
+A cancelled event reaches no `#[loam::react]` handler. No client can break or place a block yet, so a cancel changes nothing that the player sees. The values are what the client claims: check the reach and the face yourself.
 
 ## Plugin-defined events
 
