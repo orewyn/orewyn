@@ -9,7 +9,10 @@ use anyhow::{Context, Result, ensure};
 use crate::cargo_loam::deny_warnings;
 
 /// The example crates, as `(directory, package file)`.
-const EXAMPLES: &[(&str, &str)] = &[("plugins/example/flat", "loam-example-flat")];
+const EXAMPLES: &[(&str, &str)] = &[
+    ("plugins/example/flat", "loam-example-flat"),
+    ("plugins/example/skyport", "loam-example-skyport"),
+];
 
 /// Builds each example and writes its package to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {

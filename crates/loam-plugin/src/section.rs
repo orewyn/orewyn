@@ -6,7 +6,7 @@
 //!
 //! The commands of a plugin are not in the manifest: each `#[loam::command]`
 //! method leaves a line of JSON in the `loam:commands` section of the module
-//! inside the component ([ADR 0241](../../../docs/adr/0241-commands-are-declared-in-code.md)).
+//! inside the component ([ADR 0280](../../../docs/adr/0280-commands-are-declared-in-code.md)).
 
 use wasmparser::{Parser, Payload};
 

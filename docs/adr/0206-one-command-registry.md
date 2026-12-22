@@ -1,6 +1,6 @@
 # 0206. One command registry, built in and from plugins
 
-Status: accepted; how a plugin declares a command is superseded by [ADR 0241](0241-commands-are-declared-in-code.md)
+Status: accepted; how a plugin declares a command is superseded by [ADR 0280](0280-commands-are-declared-in-code.md)
 
 ## Context
 

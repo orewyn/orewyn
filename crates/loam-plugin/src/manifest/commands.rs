@@ -1,6 +1,6 @@
 //! The commands that a plugin declares in its code, and the
 //! `[named-permissions]` table of its manifest
-//! ([ADR 0241](../../../../docs/adr/0241-commands-are-declared-in-code.md)).
+//! ([ADR 0280](../../../../docs/adr/0280-commands-are-declared-in-code.md)).
 
 use std::collections::BTreeMap;
 
