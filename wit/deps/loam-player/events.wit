@@ -104,6 +104,26 @@ interface events {
     data: list<u8>,
   }
 
+  /// A click on a slot of a menu of `host:menus`.
+  record menu-click {
+    /// The ID of the plugin that opened the menu.
+    plugin: string,
+    /// The plugin's number for the menu.
+    menu: u32,
+    /// The slot, 0 at the top left.
+    slot: u8,
+    /// The mouse button: 0 left, 1 right.
+    button: u8,
+    shift: bool,
+  }
+
+  /// A menu of `host:menus` that closed: the player closed it, another menu
+  /// took its place or the player changed worlds.
+  record menu-closed {
+    plugin: string,
+    menu: u32,
+  }
+
   /// Something a client did. Each case is an event of its own.
   variant client-action {
     /// `loam:player/move`.
@@ -122,6 +142,10 @@ interface events {
     held-slot(u8),
     /// `loam:player/payload`.
     payload(payload),
+    /// `loam:player/menu-click`.
+    menu-click(menu-click),
+    /// `loam:player/menu-closed`.
+    menu-closed(menu-closed),
   }
 
   /// The body of every client event.

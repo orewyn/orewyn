@@ -46,6 +46,9 @@ pub enum ReplayRunError {
     /// A recorded reload set that the plugins refuse now.
     #[error("a recorded reload cannot be applied: {0}")]
     Reload(String),
+    /// The vanilla data cannot be read.
+    #[error("{0:#}")]
+    Data(anyhow::Error),
 }
 
 impl fmt::Display for Divergence {
@@ -133,6 +136,9 @@ pub fn run(
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
             generators: Vec::new(),
+            items: std::sync::Arc::new(
+                crate::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
+            ),
         },
         full,
     )?;

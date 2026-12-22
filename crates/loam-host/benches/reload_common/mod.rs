@@ -80,6 +80,7 @@ pub fn headless(dir: &Path, cache: &Path, save_every: u64) -> Headless {
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
             generators: Vec::new(),
+            items: std::sync::Arc::default(),
         },
         false,
     )

@@ -71,6 +71,17 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             channel: payload.channel.clone(),
             data: payload.data.clone(),
         }),
+        ClientAction::MenuClick(m) => pe::ClientAction::MenuClick(pe::MenuClick {
+            plugin: m.menu.plugin.clone(),
+            menu: m.menu.number,
+            slot: m.slot,
+            button: m.button,
+            shift: m.shift,
+        }),
+        ClientAction::MenuClosed(m) => pe::ClientAction::MenuClosed(pe::MenuClosed {
+            plugin: m.plugin.clone(),
+            menu: m.number,
+        }),
         // Not an event: the kernel never raises it.
         ClientAction::Confirmed(_) => pe::ClientAction::Pong(0),
     }

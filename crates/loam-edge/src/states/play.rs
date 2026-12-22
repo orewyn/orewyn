@@ -75,6 +75,12 @@ pub(crate) async fn run(
                 if let Some(sequence) = interact::sequence(&packet) {
                     io.send(&BlockChangedAck { sequence }).await?;
                 }
+                // A click on a menu needs an answer at once too: it is undone.
+                if let Serverbound::ContainerClick(c) = &packet
+                    && let Some(click) = control.menu.clicked(&mut io, c).await?
+                {
+                    acted(ctx, profile, ClientAction::MenuClick(click));
+                }
                 incoming(ctx, profile, &mut control, &mut info, &mut pending, packet);
             }
         }
@@ -104,6 +110,11 @@ fn incoming(
         Serverbound::AcceptTeleportation(t) => {
             if let Some(n) = control.confirmed(t.id.0) {
                 acted(ctx, profile, ClientAction::Confirmed(n));
+            }
+        }
+        Serverbound::ContainerClose(c) => {
+            if let Some(menu) = control.menu.closed(c.container.0) {
+                acted(ctx, profile, ClientAction::MenuClosed(menu));
             }
         }
         Serverbound::ChunkBatchReceived(b) => control.batch_received(b.chunks_per_tick),

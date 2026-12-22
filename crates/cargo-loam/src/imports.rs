@@ -7,7 +7,7 @@ use loam_plugin::Manifest;
 use wasmparser::{Chunk, Parser, Payload};
 
 /// Each host contract with the permission that asks for it.
-const HOST_CONTRACTS: [(&str, &str); 10] = [
+const HOST_CONTRACTS: [(&str, &str); 11] = [
     ("host:log/log", "host:log/write"),
     ("host:worlds/read", "host:worlds/read"),
     ("host:worlds/manage", "host:worlds/manage"),
@@ -17,6 +17,7 @@ const HOST_CONTRACTS: [(&str, &str); 10] = [
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
+    ("host:menus/write", "host:menus/write"),
     ("host:blocks/read", "host:blocks/read"),
 ];
 
