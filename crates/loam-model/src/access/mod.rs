@@ -1,6 +1,6 @@
 //! Who is an operator, who is banned and who is on the whitelist, in the
 //! vanilla files `ops.json`, `banned-players.json`, `banned-ips.json` and
-//! `whitelist.json` ([ADR 0192](../../../../docs/adr/0192-the-access-lists.md)).
+//! `whitelist.json` ([ADR 0205](../../../../docs/adr/0205-the-access-lists.md)).
 //!
 //! One store serves the login check of the edge and the commands of the
 //! kernel. A change is written to its file at once.

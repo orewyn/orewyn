@@ -1,5 +1,5 @@
 //! What a client types: chat. Vanilla's limits apply before anything reaches
-//! the kernel ([ADR 0190](../../../../docs/adr/0190-unsigned-chat.md)).
+//! the kernel ([ADR 0204](../../../../docs/adr/0204-unsigned-chat.md)).
 
 use std::time::Instant;
 

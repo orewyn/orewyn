@@ -1,5 +1,5 @@
 //! Chat: the defaults of `loam:player/chat` and the delivery of a message
-//! to its recipients ([ADR 0190](../../../docs/adr/0190-unsigned-chat.md)).
+//! to its recipients ([ADR 0204](../../../docs/adr/0204-unsigned-chat.md)).
 
 use loam_model::{ClientAction, PlayerCommand, Span, Text};
 
