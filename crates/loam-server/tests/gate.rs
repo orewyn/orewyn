@@ -4,13 +4,18 @@
 //! process, as the gate does, so they need the `metrics` feature for the
 //! counters (`cargo test --all-features`).
 #![cfg(feature = "metrics")]
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "tests fail loudly"
+)]
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use loam_bench::analysis::analyse;
+use loam_bench::analysis::{Analysis, analyse};
 use loam_bench::baseline::unit_costs;
 use loam_bench::curves_file::Curves;
 use loam_bench::gate::{Finding, evaluate};
@@ -21,9 +26,23 @@ use loam_bench::scenario::Scenario;
 use loam_bench::suite::measure;
 use tokio::sync::Mutex;
 
-/// Held by each test that measures: two of them at once take each other's CPU time, and a
-/// curve of real time then shows the neighbour instead of the plugin.
+/// Every test here measures the machine, so they take turns: side by side, their instances
+/// and swarms slow each other down, the runs become invalid and plugins pass their deadline.
 static MACHINE: Mutex<()> = Mutex::const_new(());
+
+/// Measures until the measurement is valid. A machine that other work keeps busy gives an
+/// invalid one, which the gate leaves undecided, so it says nothing about the build under test.
+async fn valid(runner: &Runner, lib: &Library, scenario: &Scenario) -> Analysis {
+    let mut why = Vec::new();
+    for _ in 0..5 {
+        let a = analyse(scenario, &measure(runner, lib, scenario).await.unwrap());
+        if a.invalid.is_empty() {
+            return a;
+        }
+        why = a.invalid;
+    }
+    panic!("no valid measurement in 5 attempts: {why:?}");
+}
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -59,6 +78,13 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
     scenario.instance.plugins[0].id = "test:bench/quadratic-{i}".into();
     // Measure after the players arrived, so that every tick has all the rows.
     (scenario.warmup_ticks, scenario.ticks) = (25, 20);
+    // Fewer rows than the gate's 64: the swarm of a test build is slow, and with more players it
+    // falls behind on its schedule, which makes the run invalid.
+    scenario.sizes = vec![16, 32, 48];
+    // The hard deadline is wall-clock time: a plugin that passes it traps and does no work. Give
+    // the call the longest deadline that the config allows.
+    scenario.instance.extra =
+        Some("[plugin-limits]\nsoft-deadline-ms = 5\nhard-deadline-ms = 24".into());
     // The work is real CPU time, so a busy machine can hide the growth in one measurement. A
     // plugin that is quadratic shows it in some measurement; one that is not shows it in none.
     let mut verdict = None;
@@ -110,16 +136,10 @@ async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
     let _machine = MACHINE.lock().await;
     let lib = Library::load(&root()).unwrap();
     let scenario = gate_scenario(&lib, "core:status");
-    let normal = analyse(
-        &scenario,
-        &measure(&runner(), &lib, &scenario).await.unwrap(),
-    );
+    let normal = valid(&runner(), &lib, &scenario).await;
     let baseline = unit_costs(&normal);
     let doubled = runner().env("LOAM_TEST_DOUBLE_STATUS", "1");
-    let worse = analyse(
-        &scenario,
-        &measure(&doubled, &lib, &scenario).await.unwrap(),
-    );
+    let worse = valid(&doubled, &lib, &scenario).await;
     let verdict = evaluate(
         &worse,
         &curves(&["core:status"], "quadratic"),

@@ -56,7 +56,9 @@ async fn a_toggle_in_the_config_removes_a_plugin_and_turning_it_on_brings_back_i
     }
     run.dir = run.dir.toggle(id, false);
     run.save_config();
-    run.wait_for("A Loam server").await;
+    // Wait in the log: a ping that reaches the plugin before it is off would count.
+    run.wait_for_log(&["plugin removed", id]).await;
+    assert!(run.motd().await.contains("A Loam server"));
     run.dir = run.dir.toggle(id, true);
     run.save_config();
     run.wait_for("v1 frame 4").await;

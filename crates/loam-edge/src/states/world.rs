@@ -5,7 +5,7 @@
 use loam_auth::session::Profile;
 use loam_model::{Text, WorldInfo};
 use loam_protocol::generated::play::clientbound::{
-    GameEvent, Login, PlayerPosition, Respawn, SetDefaultSpawnPosition, SystemChat, TabList,
+    GameEvent, Login, Ping, PlayerPosition, Respawn, SetDefaultSpawnPosition, SystemChat, TabList,
 };
 use loam_protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
@@ -224,4 +224,9 @@ pub(crate) async fn message(io: &mut Io<marker::Play>, text: &Text) -> Result<()
         overlay: false,
     })
     .await
+}
+
+/// Sends a ping with this ID; the client answers with a pong.
+pub(crate) async fn ping(io: &mut Io<marker::Play>, id: i32) -> Result<(), EdgeError> {
+    io.send(&Ping { id }).await
 }

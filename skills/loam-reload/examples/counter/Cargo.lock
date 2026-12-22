@@ -1442,6 +1442,7 @@ dependencies = [
  "loam-auth",
  "loam-config",
  "loam-kernel",
+ "loam-model",
  "loam-plugin",
  "loam-server",
  "loam-testclient",

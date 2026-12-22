@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use loam_testclient::{Seen, ShownItem};
+use loam_world::BlockRegistry;
 
 /// The name of each item ID.
 pub type ItemNames = BTreeMap<i32, String>;
@@ -84,6 +85,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
                 position.0, position.1, position.2, rotation.0, rotation.1
             ),
         ),
+        // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Ping(n) => ("ping", n.to_string()),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
@@ -98,5 +100,21 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
                 "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
             ),
         ),
+    }
+}
+
+/// The text of a block state: `name[k=v,...]`.
+pub(crate) fn block_text(blocks: &BlockRegistry, id: u32) -> String {
+    let name = blocks.block_name(id).unwrap_or("unknown");
+    match blocks.state(id) {
+        Some(s) if !s.properties.is_empty() => {
+            let props: Vec<String> = s
+                .properties
+                .iter()
+                .map(|(k, v)| format!("{k}={v}"))
+                .collect();
+            format!("{name}[{}]", props.join(","))
+        }
+        _ => name.to_owned(),
     }
 }

@@ -6,6 +6,7 @@ mod common;
 
 use common::plugins::{self, stage, world};
 use common::worlds::{BOTH_WORLDS, TWO_WORLDS, join, message, respawn, seen};
+use loam_testclient::TestClient;
 
 const ARENA: (f64, f64, f64) = (0.5, 100.0, 0.5);
 const API: &str = "\"test:world-api/api\" = ";
@@ -40,6 +41,33 @@ fn api_dir(provider_worlds: &str) -> plugins::Dir {
         &format!("scope = \"world\"\nworlds = {provider_worlds}"),
     )
     .set("test:api-caller", BOTH_WORLDS)
+}
+
+#[tokio::test]
+async fn a_decide_call_cannot_call_a_function_that_is_not_read_only() {
+    let ping = "[events.\"loam:status/ping\"]\nsets = [\"motd\"]\n";
+    let decider = world(
+        "test:api-caller",
+        "extension",
+        &[],
+        &format!("{ping}[requires]\n{API}\"^1\""),
+    );
+    let dir = stage(&[
+        (
+            "loam_test_world_api_provider",
+            &[provider("test:api-provider")],
+        ),
+        ("loam_test_world_api_caller", &[decider]),
+    ]);
+    let instance = plugins::start(&dir, "").await;
+    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
+    let status = client.status().await.unwrap();
+    let motd = status["description"]["text"].as_str().unwrap();
+    for call in ["test:world-api/api.where-is", "host:players/message.send"] {
+        let refusal = format!("{call} is not read-only; a decide handler cannot call it");
+        assert!(motd.contains(&refusal), "{motd}");
+    }
+    instance.shutdown().await;
 }
 
 #[tokio::test]
