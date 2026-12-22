@@ -22,11 +22,8 @@ pub fn block_id(blocks: &BlockRegistry, text: &str) -> Result<u32, String> {
     if given.is_empty() {
         return Ok(default);
     }
-    let defaults = &blocks.state(default).ok_or_else(unknown)?.properties;
-    let mut properties: Vec<(&str, &str)> = defaults
-        .iter()
-        .map(|(k, v)| (k.as_str(), v.as_str()))
-        .collect();
+    let defaults = blocks.state(default).ok_or_else(unknown)?;
+    let mut properties: Vec<(&str, &str)> = defaults.pairs().collect();
     for pair in given.split(',') {
         let (key, value) = pair.split_once('=').ok_or_else(unknown)?;
         let slot = properties.iter_mut().find(|(k, _)| *k == key);

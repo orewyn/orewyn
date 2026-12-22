@@ -88,7 +88,7 @@ impl RandomState {
             "minecraft:nether/vegetation" => 1,
             _ => return self.noise(&id),
         };
-        let parameters = noise_parameters(&self.data.read("noise", &id)?, &id)?;
+        let parameters = noise_parameters(&*self.data.read("noise", &id)?, &id)?;
         let mut random = LegacyRandom::new(self.seed.wrapping_add(offset));
         parameters
             .create_for_legacy_nether_biome(&mut random)
@@ -140,7 +140,7 @@ impl RandomState {
         {
             return Ok(Arc::clone(found));
         }
-        let parameters = noise_parameters(&self.data.read("noise", &id)?, &id)?;
+        let parameters = noise_parameters(&*self.data.read("noise", &id)?, &id)?;
         let stack = Arc::new(parameters.create(&mut self.random.with_hash_of(&id)));
         self.noises
             .lock()

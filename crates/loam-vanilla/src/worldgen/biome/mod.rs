@@ -5,6 +5,7 @@ mod end;
 mod filter;
 mod parameters;
 mod provider;
+mod report;
 mod search;
 mod temperature;
 mod tree;
