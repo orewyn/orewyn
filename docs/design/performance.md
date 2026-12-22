@@ -112,6 +112,27 @@ Measured on a 4-core cloud container, release (bench) profile. Run them with `ca
 
 The ping time is mostly the wait for the next tick (0 to 50 ms, [ADR 0030](../adr/0030-status-event-path.md)); the plugin calls add under a millisecond. Pings that arrive in step with the tick take about 50 ms.
 
+## Measurements for 0.0.3
+
+Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Other builds and tests ran on the machine (load average 2 to 3), so the times are rough: take the order of magnitude and the shape, not the last digit.
+
+| What | Result | How to run it |
+|---|---|---|
+| Start of one world-scope plugin in 1, 10, 64 worlds | 150 to 200 ms in all three, mostly the compile | `cargo bench -p loam-host --bench worlds` |
+| Memory of one more copy of a plugin (64 worlds) | 24 to 28 KiB resident | the same |
+| Tick with one native world-scope plugin, each copy called, 1 / 10 / 64 worlds | 3 to 6 / 10 to 14 / 45 to 50 µs, linear, about 0.7 µs a copy | `cargo bench -p loam-kernel --bench worlds` |
+| Instance tick (median) with a WebAssembly copy in 1 / 10 / 64 worlds that gets no input, 8 players | 0.36 / 0.34 / 0.38 ms (0.32 with no plugin) | `loam-bench run core:worlds --sizes 1,10,64` |
+| One contract call to a WebAssembly provider, instance scope | median 0.87 µs (0.58 to 1.25, 11 runs) | `cargo bench -p loam-host --bench calls` |
+| The same call to a world-scope provider, routed by handle | median 1.14 µs (0.75 to 1.55, 11 runs) | the same |
+| Bus: 1,024 messages (the limit of one copy) of 64 B in one tick | all delivered, 0.4 to 1.0 ms a tick, 0.4 to 0.9 µs a message | `cargo bench -p loam-kernel --bench worlds` |
+| Bus: 1,024 messages of 64 KiB (the largest payload) in one tick | all delivered, 13 to 25 ms a tick | the same |
+| World move, from the plugin's `move-player` to the respawn command in the player's queue, 50 ms tick | median 80 to 160 µs, p95 about 300 µs (one run 800 µs) | the same |
+
+- The kernel calls a copy only when it has a query, an event or a message, so idle copies add nothing to a tick.
+- One copy that sends at both bus limits takes up to half of a tick. The limits are for each copy, so more copies can take more.
+- A move is applied at the end of the tick of the call, so the latency is the rest of that tick. The edge's encoding and the socket are not measured.
+- A routed call costs about 0.3 µs more than a call at instance scope. The spread of the runs is larger than that difference.
+
 ## Measurements in 0.0.7
 
 `cargo bench -p loam-host --bench reload` (after `cargo xtask plugins`), release profile, the same 4-core container. The pause is the time of the tick that applies a reload minus the time of a plain tick. It includes saving the old copy, starting and restoring the new one, and the swap.
