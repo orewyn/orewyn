@@ -19,6 +19,7 @@ pub mod behaviour;
 mod bits;
 mod chunk;
 pub mod codec;
+pub mod db;
 mod dimension;
 mod error;
 mod heightmap;
