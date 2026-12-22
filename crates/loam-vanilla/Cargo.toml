@@ -17,6 +17,7 @@ sha2 = "0.11.3"
 thiserror = "2.0.21"
 
 [dev-dependencies]
+proptest = "1.12.0"
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 stats_alloc = "0.1.10"
 

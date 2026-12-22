@@ -5,7 +5,7 @@ use alloc::collections::BTreeMap;
 
 use super::strategy::Config;
 use super::{PaletteKind, PalettedContainer, Repr, Strategy};
-use crate::bits::BitStorage;
+use crate::bits::{BitStorage, unpack};
 use crate::error::WorldError;
 
 /// The parts of a container that go on the wire, borrowed.
@@ -81,7 +81,9 @@ pub fn from_wire(
                 return Err(bad("the palette is empty or longer than its bits allow"));
             }
             let storage = BitStorage::from_words(bits, strategy.size(), words)?;
-            if (0..strategy.size()).any(|i| storage.get(i) as usize >= palette.len()) {
+            let mut indices = [0u32; 4096];
+            unpack(bits, storage.words(), &mut indices);
+            if indices.iter().any(|&i| i as usize >= palette.len()) {
                 return Err(bad("an entry indexes outside the palette"));
             }
             let index = indexed(&palette, kind);
