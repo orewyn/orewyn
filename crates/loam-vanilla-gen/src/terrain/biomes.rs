@@ -5,9 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::TerrainGenerator;
-use crate::biome::{ChunkBiomes, SearchMemory, TargetPoint, obfuscate_seed};
-use crate::density::Sampler;
-use crate::state::Anchors;
+use crate::biome::{ChunkBiomes, obfuscate_seed};
 use crate::volume::Volume;
 
 /// The noise biome grids of the chunks that were asked for last. A chunk reads the grids of its
@@ -18,20 +16,24 @@ pub(super) struct GridCache(RefCell<BTreeMap<(i32, i32), Arc<Grid>>>);
 
 /// The noise biomes of one chunk: its distinct biomes, and for each quart which of them it has.
 /// A chunk has a handful of biomes, so a quart takes 2 bytes and not the 16 of a shared name:
-/// a full cache is 1.6 MB for each worker instead of 12.6 MB
-/// ([ADR 0185](../../../../docs/adr/0185-tables-are-shared-and-chunks-are-packed.md)).
-#[derive(Default)]
+/// a full cache is 0.8 MB for each worker instead of 12.6 MB
+/// ([ADR 0211](../../../../docs/adr/0211-tables-are-shared-and-chunks-are-packed.md)).
 pub(super) struct Grid {
     biomes: Vec<Arc<str>>,
     quarts: Vec<u16>,
 }
 
 impl Grid {
-    fn with_capacity(quarts: usize) -> Self {
-        Self {
+    /// The grid of the biomes of every quart, in the order of the volume.
+    fn new(of_quarts: &[Arc<str>]) -> Self {
+        let mut grid = Self {
             biomes: Vec::new(),
-            quarts: Vec::with_capacity(quarts),
+            quarts: Vec::with_capacity(of_quarts.len()),
+        };
+        for biome in of_quarts {
+            grid.push(biome);
         }
+        grid
     }
 
     /// Adds the biome of the next quart. The biome before is the likely one, so it is tried
@@ -47,7 +49,7 @@ impl Grid {
             self.biomes.push(Arc::clone(biome));
             self.biomes.len() - 1
         });
-        // A grid has 1,536 quarts, so an index always fits.
+        // A grid of the overworld has 1,536 quarts, so an index always fits.
         self.quarts.push(u16::try_from(index).unwrap_or(u16::MAX));
     }
 
@@ -62,11 +64,11 @@ const GRIDS: usize = 512;
 
 impl TerrainGenerator {
     /// [`Self::noise_biomes`] of a chunk, from the cache when a neighbour already asked for it.
-    fn cached_biomes(&self, cx: i32, cz: i32, anchors: Anchors) -> Arc<Grid> {
+    fn cached_biomes(&self, cx: i32, cz: i32) -> Arc<Grid> {
         if let Some(grid) = self.grids.0.borrow().get(&(cx, cz)) {
             return Arc::clone(grid);
         }
-        let grid = Arc::new(self.noise_biomes(cx, cz, anchors));
+        let grid = Arc::new(self.noise_biomes(cx, cz));
         let mut cache = self.grids.0.borrow_mut();
         if cache.len() >= GRIDS {
             cache.clear();
@@ -79,21 +81,18 @@ impl TerrainGenerator {
     /// biomes, one for each block position.
     #[must_use]
     pub fn chunk_biomes(&self, cx: i32, cz: i32) -> ChunkBiomes {
-        let anchors = Anchors::OVERWORLD;
+        let extent = self.stem.dimension;
         let mut grids = BTreeMap::new();
         for dx in -1..=1 {
             for dz in -1..=1 {
-                grids.insert(
-                    (cx + dx, cz + dz),
-                    self.cached_biomes(cx + dx, cz + dz, anchors),
-                );
+                grids.insert((cx + dx, cz + dz), self.cached_biomes(cx + dx, cz + dz));
             }
         }
-        let rows = (anchors.height / 4) as usize;
-        let min_quart_y = anchors.min_y >> 2;
+        let rows = (extent.height / 4) as usize;
+        let min_quart_y = extent.min_y >> 2;
         ChunkBiomes::new(
             (cx, cz),
-            (anchors.min_y, anchors.height),
+            (extent.min_y, extent.height),
             obfuscate_seed(self.seed),
             |qx, qy, qz| {
                 let row = ((qy - min_quart_y).max(0) as usize).min(rows - 1);
@@ -103,19 +102,13 @@ impl TerrainGenerator {
         )
     }
 
-    /// `createResolverForChunk`: the noise biomes of a chunk, 4 by 96 by 4 quarts sampled
-    /// over a volume as vanilla does.
-    pub(super) fn noise_biomes(&self, cx: i32, cz: i32, anchors: Anchors) -> Grid {
-        let rows = (anchors.height / 4) as usize;
-        let mut volume = Volume::new([4, rows, 4], [cx * 16, anchors.min_y, cz * 16]);
+    /// `createResolverForChunk`: the noise biomes of a chunk, 4 by 4 quarts for each quart of the
+    /// dimension's height, sampled over a volume as vanilla does.
+    pub(super) fn noise_biomes(&self, cx: i32, cz: i32) -> Grid {
+        let extent = self.stem.dimension;
+        let rows = (extent.height / 4) as usize;
+        let mut volume = Volume::new([4, rows, 4], [cx * 16, extent.min_y, cz * 16]);
         (volume.step_x, volume.step_y, volume.step_z) = (4, 4, 4);
-        let values = Sampler::sample_volumes(&self.climate.0, &volume);
-        let mut last = SearchMemory::default();
-        let mut grid = Grid::with_capacity(volume.size());
-        (0..volume.size()).for_each(|i| {
-            let target = TargetPoint::from_floats([0, 1, 2, 3, 4, 5].map(|k| values[k][i]));
-            grid.push(self.biome_source.find_near(target, &mut last));
-        });
-        grid
+        Grid::new(&self.biomes.grid(&volume))
     }
 }

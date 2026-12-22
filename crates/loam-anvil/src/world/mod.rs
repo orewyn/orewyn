@@ -76,6 +76,11 @@ impl WorldFolder {
         Ok(Regions::new(self.dimension_dir(id)?.join("region"), create))
     }
 
+    /// The region files of another kind of a dimension, such as `entities`.
+    pub(crate) fn part(&self, id: &str, part: &str) -> Result<Regions, AnvilError> {
+        Ok(Regions::new(self.dimension_dir(id)?.join(part), true))
+    }
+
     /// Reads `level.dat`: gzip-compressed NBT.
     ///
     /// # Errors

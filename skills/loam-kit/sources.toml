@@ -23,5 +23,5 @@ sources = ["docs/guides/sdk/kit.md", "docs/design/sdk-kit.md", "crates/loam-kit/
 "crates/loam-sdk/src/text/legacy.rs" = "165430c1f44b62dd"
 "crates/loam-sdk/src/text/mini.rs" = "8adbe9e4c4e8fcbe"
 "crates/loam-sdk/src/text/mini/tests.rs" = "c11b6f5f04824774"
-"docs/design/sdk-kit.md" = "ef9cf6df2a613cdc"
-"docs/guides/sdk/kit.md" = "b737bba332903584"
+"docs/design/sdk-kit.md" = "ed5db2477305e4ba"
+"docs/guides/sdk/kit.md" = "74ee39ebb9646388"

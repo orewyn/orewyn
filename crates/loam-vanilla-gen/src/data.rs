@@ -48,8 +48,16 @@ impl DataError {
 type Files = Mutex<BTreeMap<PathBuf, Arc<Value>>>;
 
 /// The files of every folder in use, so that the generators of all workers read and keep each
-/// file once ([ADR 0185](../../../docs/adr/0185-tables-are-shared-and-chunks-are-packed.md)).
+/// file once ([ADR 0211](../../../docs/adr/0211-tables-are-shared-and-chunks-are-packed.md)).
 static OPEN: Shared<PathBuf, Files> = Shared::new();
+
+fn read_json(path: PathBuf) -> Result<Value, DataError> {
+    let text = std::fs::read_to_string(&path).map_err(|source| DataError::Read {
+        path: path.clone(),
+        source,
+    })?;
+    serde_json::from_str(&text).map_err(|source| DataError::Parse { path, source })
+}
 
 /// The `data/minecraft/worldgen` folder of one vanilla version.
 #[derive(Clone, Debug)]
@@ -83,16 +91,39 @@ impl WorldgenData {
         if let Some(json) = cache().get(&path) {
             return Ok(Arc::clone(json));
         }
-        let text = std::fs::read_to_string(&path).map_err(|source| DataError::Read {
-            path: path.clone(),
-            source,
-        })?;
-        let json: Value = serde_json::from_str(&text).map_err(|source| DataError::Parse {
-            path: path.clone(),
-            source,
-        })?;
-        let json = Arc::new(json);
+        let json = Arc::new(read_json(path.clone())?);
         cache().insert(path, Arc::clone(&json));
         Ok(json)
+    }
+}
+
+impl WorldgenData {
+    /// The path of the `data/vanilla/<version>/reports/biome_parameters/<preset>.json` report
+    /// that sits beside the worldgen data.
+    pub(crate) fn biome_parameters(vanilla_dir: &Path, preset: &str) -> PathBuf {
+        vanilla_dir.join(format!("reports/biome_parameters/{preset}.json"))
+    }
+}
+
+/// The IDs of a holder set of the data: one ID, or a list of them.
+pub(crate) fn ids(value: &Value) -> Vec<String> {
+    match value {
+        Value::Array(list) => list
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
+        other => other.as_str().map(str::to_owned).into_iter().collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ids;
+
+    #[test]
+    fn a_holder_set_is_one_id_or_a_list() {
+        assert_eq!(ids(&serde_json::json!("a:b")), ["a:b"]);
+        assert_eq!(ids(&serde_json::json!(["a:b", "c:d"])), ["a:b", "c:d"]);
+        assert!(ids(&serde_json::Value::Null).is_empty());
     }
 }

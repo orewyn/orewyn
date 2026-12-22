@@ -48,7 +48,8 @@ async fn a_plugin_sees_what_the_client_does_in_packet_order() {
         let (acks, said): (Vec<_>, Vec<_>) = got
             .into_iter()
             .partition(|s| matches!(s, Seen::BlockAck(_)));
-        assert_eq!(acks, [1, 2, 3].map(Seen::BlockAck));
+        // As vanilla: the highest sequence of each tick.
+        assert_eq!(acks.last(), Some(&Seen::BlockAck(3)));
         // Events of one type come in one batch, so the plugin may hear types
         // in another order; `seq` still follows the packets.
         let mut said: Vec<String> = said
@@ -90,7 +91,13 @@ async fn a_cancelled_dig_or_use_is_acknowledged_and_nothing_reacts() {
         ann.use_item_on([100, 63, 2], BlockFace::Up, 8)
             .await
             .unwrap();
-        assert_eq!(seen(&mut ann, 600).await, [7, 8].map(Seen::BlockAck));
+        // The true blocks come back, then the acknowledgement; nothing else.
+        let got = seen(&mut ann, 600).await;
+        assert!(
+            got.iter().all(|s| matches!(s, Seen::BlockAck(7 | 8))),
+            "{got:?}"
+        );
+        assert_eq!(got.last(), Some(&Seen::BlockAck(8)));
         ann.dig(
             PlayerActionKind::AbortDestroyBlock,
             [2, 63, 2],
@@ -102,8 +109,8 @@ async fn a_cancelled_dig_or_use_is_acknowledged_and_nothing_reacts() {
         assert_eq!(
             seen(&mut ann, 600).await,
             [
-                Seen::BlockAck(9),
-                message("dig DigStage::Abort 2 63 2 BlockFace::East")
+                message("dig DigStage::Abort 2 63 2 BlockFace::East"),
+                Seen::BlockAck(9)
             ]
         );
         instance.shutdown().await;

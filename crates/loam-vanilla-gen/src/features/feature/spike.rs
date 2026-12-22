@@ -7,7 +7,6 @@ use crate::data::DataError;
 use crate::features::blockset::parse_state;
 use crate::features::library::Library;
 use crate::features::predicate::BlockPredicate;
-use crate::features::region::MIN_Y;
 use crate::features::registry::State;
 use crate::random::RandomSource;
 
@@ -29,7 +28,9 @@ impl Spike {
     }
 
     pub(super) fn place(&self, ctx: &mut Ctx, mut origin: [i32; 3]) -> bool {
-        while ctx.region.is_air(origin[0], origin[1], origin[2]) && origin[1] > MIN_Y + 2 {
+        while ctx.region.is_air(origin[0], origin[1], origin[2])
+            && origin[1] > ctx.region.min_y() + 2
+        {
             origin[1] -= 1;
         }
         if !self.can_place_on.test(ctx.region, origin) {

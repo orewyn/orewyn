@@ -62,6 +62,11 @@ impl PerlinNoise {
 }
 
 impl Noise for PerlinNoise {
+    fn bound(&self) -> f32 {
+        // A gradient dot is at most 2 inside a cell, and the sample interpolates eight.
+        2.0
+    }
+
     fn get2(&self, x: f64, y: f64) -> f32 {
         self.get3(GradientNoise::wrap(x), 0.0, GradientNoise::wrap(y))
     }

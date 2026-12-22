@@ -38,7 +38,7 @@ fn arena(centre: BlockPos) -> Result<usize, TooLarge> {
 
 A shape whose bounding box holds more than `shapes::MAX_VOLUME` blocks, or which yields more than `shapes::MAX_BLOCKS`, returns `TooLarge` at once: a plugin call has a deadline ([limits](limits.md)). Split a large build across ticks.
 
-Placing the blocks needs block placing in the host (0.2.1).
+Set the blocks with `ctx.set_blocks` (`host:blocks/write`), at most 32768 a tick; the kit does not split a larger shape over ticks yet.
 
 ## Particle patterns
 

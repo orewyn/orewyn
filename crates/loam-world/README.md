@@ -5,7 +5,7 @@ Purpose: the chunk model. Chunk sections with paletted block states and biomes, 
 Public API:
 
 - `Chunk`, `ChunkSection`, `PalettedContainer` (with `Strategy`, `PaletteKind`, `WireView`, `from_wire`), `BitStorage`, `Heightmaps`, `ChunkLight` and `SectionLight`, `BlockEntity`, `Status`, `StatusPlan`, `Step`.
-- `BlockRegistry` (read from the vanilla block report) and `BiomeRegistry`. A `BlockRegistry` is a handle on shared tables, so a clone copies nothing; states with equal properties share one `Properties` list, and `StateInfo::pairs` gives them as `(&str, &str)` ([ADR 0185](../../docs/adr/0185-tables-are-shared-and-chunks-are-packed.md)).
+- `BlockRegistry` (read from the vanilla block report) and `BiomeRegistry`. A `BlockRegistry` is a handle on shared tables, so a clone copies nothing; states with equal properties share one `Properties` list, and `StateInfo::pairs` gives them as `(&str, &str)` ([ADR 0211](../../docs/adr/0211-tables-are-shared-and-chunks-are-packed.md)).
 - `PalettedContainer::pack`, `ChunkSection::pack` and `Chunk::pack` drop the palette entries that nothing uses. The kernel packs what a generator returns, so a generator does not have to.
 - `codec`: chunk, light, neighbours, positions, chunk lists, storage answers, spawn and `WorldMeta` as bytes.
 - `provider`: the typed traits `WorldGenerator`, `WorldStorage` and `Lighting` that native providers implement.
@@ -13,4 +13,4 @@ Public API:
 
 Must not depend on: `loam-protocol`, Wasmtime, or any other Loam crate.
 
-Decisions: [ADR 0111](../../docs/adr/0105-the-chunk-model-and-its-crate.md) (the model), [ADR 0106](../../docs/adr/0106-the-neutral-block-state-id.md) (block state IDs), [ADR 0107](../../docs/adr/0107-the-world-engine-contracts.md) (the contracts and their bytes).
+Decisions: [ADR 0105](../../docs/adr/0105-the-chunk-model-and-its-crate.md) (the model), [ADR 0106](../../docs/adr/0106-the-neutral-block-state-id.md) (block state IDs), [ADR 0107](../../docs/adr/0107-the-world-engine-contracts.md) (the contracts and their bytes).

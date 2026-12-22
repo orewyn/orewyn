@@ -3,7 +3,9 @@
 
 use loam_model::{ClientAction, Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 use loam_protocol::generated::play::Serverbound;
-use loam_protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
+use loam_protocol::generated::types::{
+    BlockFace, InteractionHand, PlayerActionKind, UntrustedItemStack,
+};
 use loam_protocol::{Position, VarInt};
 
 /// The action that a packet reports, if it is one of these.
@@ -14,6 +16,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
             stage: stage(p.action)?,
             block: block(p.pos),
             face: face_of(p.face)?,
+            sequence: p.sequence.0,
         }),
         Serverbound::UseItemOn(u) => ClientAction::UseOnBlock(UseOnBlock {
             hand: hand(u.hand)?,
@@ -21,6 +24,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
             face: face(u.hit.face)?,
             cursor: [u.hit.cursor_x, u.hit.cursor_y, u.hit.cursor_z],
             inside: u.hit.inside,
+            sequence: u.sequence.0,
         }),
         Serverbound::UseItem(u) => ClientAction::UseItem(UseItem {
             hand: hand(u.hand)?,
@@ -29,6 +33,14 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
         Serverbound::SetCarriedItem(s) => {
             ClientAction::HeldSlot(u8::try_from(s.slot).ok().filter(|s| *s < 9)?)
         }
+        Serverbound::SetCreativeModeSlot(s) => ClientAction::CreativeSlot {
+            slot: s.slot,
+            item: match &s.item {
+                UntrustedItemStack::Empty => None,
+                UntrustedItemStack::Stack { item, .. } => Some(item.0),
+                _ => return None,
+            },
+        },
         Serverbound::CustomPayload(p) => ClientAction::Payload(Payload {
             channel: p.channel.as_str().to_owned(),
             data: p.data.to_vec(),
@@ -37,12 +49,11 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
     })
 }
 
-/// The sequence number of a packet after which the client predicts a change
-/// of blocks.
+/// The sequence number of a packet that the edge can acknowledge at once: using an item in
+/// the air changes no block. The kernel acknowledges digging and using on a block, after it
+/// applied them.
 pub(crate) fn sequence(packet: &Serverbound) -> Option<VarInt> {
     match packet {
-        Serverbound::PlayerAction(p) => stage(p.action).map(|_| p.sequence),
-        Serverbound::UseItemOn(u) => Some(u.sequence),
         Serverbound::UseItem(u) => Some(u.sequence),
         _ => None,
     }

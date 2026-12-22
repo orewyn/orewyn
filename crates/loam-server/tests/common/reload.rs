@@ -23,6 +23,9 @@ use super::plugins::{self, Dir};
 /// default 25 ms, and the reload then rolls back, which fails a test about something else.
 pub const FAST: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nbudget-ms = 49\n";
 
+/// A liveness bound, not a speed check: compiling a new package takes long on a busy machine.
+const RELOAD_BOUND: Duration = Duration::from_mins(1);
+
 /// A running instance, its directory and its config file.
 pub struct Running {
     /// The plugin directory and the toggles of the config.
@@ -81,9 +84,9 @@ impl Running {
     ///
     /// # Panics
     ///
-    /// If it does not show within ten seconds, with the last description.
+    /// If it does not show within a minute, with the last description.
     pub async fn wait_for(&self, text: &str) {
-        let until = Instant::now() + Duration::from_secs(10);
+        let until = Instant::now() + RELOAD_BOUND;
         let mut last = String::new();
         while Instant::now() < until {
             last = self.motd().await;
@@ -106,9 +109,9 @@ impl Running {
     ///
     /// # Panics
     ///
-    /// If none does within ten seconds.
+    /// If none does within a minute.
     pub async fn wait_for_log(&self, parts: &[&str]) {
-        let until = Instant::now() + Duration::from_secs(10);
+        let until = Instant::now() + RELOAD_BOUND;
         while Instant::now() < until {
             if super::logs::has_line(parts) {
                 return;

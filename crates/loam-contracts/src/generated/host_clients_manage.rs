@@ -28,6 +28,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("set-game-mode", true),
         ("set-abilities", true),
         ("ping", true),
+        ("send-payload", true),
     ],
 };
 
@@ -63,6 +64,17 @@ pub trait ClientsManage: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn ping(&self, player: Handle, number: i32) -> Result<(), ContractError>;
+    /// `send-payload`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn send_payload(
+        &self,
+        player: Handle,
+        channel: String,
+        data: Vec<u8>,
+    ) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -101,6 +113,17 @@ impl ClientsManage for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.ping(player, number)
+    }
+    fn send_payload(
+        &self,
+        player: Handle,
+        channel: String,
+        data: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.send_payload(player, channel, data)
     }
 }
 
@@ -145,6 +168,14 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.ping(player, number).map(Value::from)
             }
+            "send-payload" => {
+                let mut a = Args::new("send-payload", args);
+                let player = a.handle()?;
+                let channel = a.string()?;
+                let data = a.bytes()?;
+                a.done()?;
+                self.0.send_payload(player, channel, data).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -183,6 +214,17 @@ impl ClientsManage for Proxy {
             self.0
                 .call("ping", vec![Value::from(player), Value::from(number)])?,
         )
+    }
+    fn send_payload(
+        &self,
+        player: Handle,
+        channel: String,
+        data: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "send-payload",
+            vec![Value::from(player), Value::from(channel), Value::from(data)],
+        )?)
     }
 }
 

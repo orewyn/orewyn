@@ -1,6 +1,6 @@
 # 0070. Positions place players in regions and are not validated
 
-Status: accepted
+Status: superseded by [0171](0199-movement-validation-behind-the-movement-event.md)
 
 ## Context
 

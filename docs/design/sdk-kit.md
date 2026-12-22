@@ -49,7 +49,7 @@ Not built in the kit. Each becomes a thin SDK wrapper over the kit when its host
 
 | Helper | Needs from the host | Roadmap |
 |---|---|---|
-| Place a shape, block text or a schematic | A plugin call that sets blocks, in a bounded batch | 0.2.1 (block placing) |
+| Place a shape, block text or a schematic | A plugin call that sets blocks, in a bounded batch | 0.2.1: `ctx.set_blocks` exists (at most 32768 a tick); the wrapper over the kit shapes is not built |
 | Particle options and the players near a point | Speed, dust colour and block state; a call for every player within view | After [0.0.11](../milestones/0.0.11.md), which shows particles without options to one player |
 | Chat with formatting | Chat messages as events, with text components | 0.2.4 (chat) |
 | Menus (triumph-gui) | Open an inventory, click events, cancel | 0.2.2 (inventories) |

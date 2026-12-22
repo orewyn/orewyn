@@ -184,7 +184,7 @@ fn biome_ids(json: &Value) -> Result<Vec<String>, DataError> {
 }
 
 /// A block state: a name, or a `Name` with `Properties`.
-fn block(json: &Value) -> Result<Block, DataError> {
+pub(crate) fn block(json: &Value) -> Result<Block, DataError> {
     if let Some(name) = json.as_str() {
         return Ok(Block::new(name));
     }

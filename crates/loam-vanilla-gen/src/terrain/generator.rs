@@ -1,4 +1,4 @@
-//! `TerrainGenerator`: the `noise` status of the overworld, from a seed to the blocks of a
+//! `TerrainGenerator`: the `noise` status of a dimension, from a seed to the blocks of a
 //! chunk: climate and biomes, carving mask, aquifer, ore veins, surface rules and stone.
 
 use std::collections::BTreeMap;
@@ -10,32 +10,22 @@ use serde_json::Value;
 use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
 use super::load_carvers::load_carvers;
 use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule, SurfaceEnv};
+use super::router::Router;
 use super::surface::{MaterialSystem, SurfaceExtensions};
-use super::{Block, Bound, ChunkBuffer, NoiseChunk, fill_chunk};
-use crate::biome::{BiomeSource, ChunkBiomes, SearchMemory, TargetPoint};
+use super::{Bound, ChunkBuffer, NoiseChunk, NoiseSettings, fill_chunk};
+use crate::biome::{BiomeContext, BiomeProvider, ChunkBiomes};
 use crate::carver::{Carver, ChunkPos, generate_carving_mask};
 use crate::data::{DataError, WorldgenData};
-use crate::density::{Sampler, compile_all};
+use crate::density::Sampler;
 use crate::state::{Anchors, RandomState};
+use crate::stem::Stem;
 use crate::volume::Volume;
 
-/// The six climate functions, in the order of `Climate.Sampler`.
-pub(super) struct Climate(pub(super) [Sampler; 6]);
-
-impl Climate {
-    /// The biome id at a quart position (`NoiseBiomeResolver.getNoiseBiome`).
-    fn biome(&self, source: &BiomeSource, qx: i32, qy: i32, qz: i32) -> Arc<str> {
-        let (x, y, z) = (qx << 2, qy << 2, qz << 2);
-        let values = Sampler::sample_values(&self.0, x, y, z);
-        let target = TargetPoint::from_floats(values);
-        Arc::from(source.find(target, &mut SearchMemory::default()))
-    }
-}
-
-/// Reads the overworld's material rule; `ore_vein` comes through the loader's hook.
+/// Reads the dimension's material rule; `ore_vein` comes through the loader's hook.
 fn load_material_rule(
     data: &WorldgenData,
     state: &RandomState,
+    json: &Value,
 ) -> Result<Box<dyn MaterialRule>, DataError> {
     let hook = |ty: &str, json: &Value| -> Result<Option<Box<dyn MaterialRule>>, DataError> {
         if ty != "ore_vein" {
@@ -43,100 +33,103 @@ fn load_material_rule(
         }
         Ok(Some(Box::new(OreVeinRule::from_json(state, json)?)))
     };
-    Loader::new(data, state, &hook).load_rule("overworld")
+    Loader::new(data, state, &hook).rule(json)
 }
 
-/// The overworld terrain of one seed.
+/// The terrain of one dimension and seed.
 pub struct TerrainGenerator {
     pub(super) seed: i64,
     /// The surface rule tree with its ore veins, read once for every chunk.
     rule: Box<dyn MaterialRule>,
     pub(super) state: Arc<RandomState>,
-    pub(super) settings: Arc<Value>,
+    pub(super) stem: Stem,
+    pub(super) settings: NoiseSettings,
     final_density: Sampler,
-    aquifer_config: Config,
+    aquifer_config: Option<Config>,
     chunk_surface_level: Sampler,
-    sea_level: i32,
     extensions: SurfaceExtensions,
     carvers: BTreeMap<String, Carver>,
     biome_carvers: BTreeMap<String, Vec<String>>,
-    pub(super) climate: Arc<Climate>,
-    pub(super) biome_source: Arc<BiomeSource>,
+    pub(super) biomes: Box<dyn BiomeProvider>,
     /// The noise biome grids of the chunks asked for last, shared by neighbours.
     pub(super) grids: super::biomes::GridCache,
 }
 
 impl TerrainGenerator {
-    /// The generator for `seed` over the extracted data in `vanilla_dir`.
+    /// The overworld generator for `seed` over the extracted data in `vanilla_dir`.
     ///
     /// # Errors
     /// When the data is missing or malformed.
     pub fn new(vanilla_dir: &Path, seed: i64) -> Result<Self, DataError> {
+        Self::for_stem(vanilla_dir, Stem::OVERWORLD, seed)
+    }
+
+    /// The generator of `stem` for `seed`.
+    ///
+    /// # Errors
+    /// When the data is missing or malformed.
+    pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
         let data = WorldgenData::new(vanilla_dir);
-        let state = Arc::new(RandomState::new(data.clone(), seed, Anchors::OVERWORLD));
-        let settings = data.read("noise_settings", "overworld")?;
-        let router = &settings["noise_router"];
-        let sea_level = i32::try_from(settings["sea_level"].as_i64().unwrap_or(63))
-            .map_err(|_| DataError::invalid("sea_level"))?;
-        // One graph, so that the router's functions share continents, erosion and the rest.
-        let [
-            temperature,
-            vegetation,
-            continents,
-            erosion,
-            depth,
-            ridges,
-            final_density,
-            chunk_surface_level,
-        ] = compile_all(
-            &state,
-            [
-                "temperature",
-                "vegetation",
-                "continents",
-                "erosion",
-                "depth",
-                "ridges",
-                "final_density",
-                "chunk_surface_level",
-            ]
-            .map(|name| &router[name]),
-        )?;
-        let climate = Arc::new(Climate([
-            temperature,
-            vegetation,
-            continents,
-            erosion,
-            depth,
-            ridges,
-        ]));
-        let report = vanilla_dir.join("reports/biome_parameters/overworld.json");
-        let biome_source = BiomeSource::shared(&report)?;
-        let (carvers, biome_carvers) = load_carvers(&data, biome_source.biomes())?;
-        let aquifer_config = Config::from_json(&state, &settings["aquifers"])?;
-        let rule = load_material_rule(&data, &state)?;
+        let settings = NoiseSettings::parse(&*data.read("noise_settings", stem.noise_settings)?)?;
+        let anchors = settings.anchors(stem.dimension);
+        let state = Arc::new(RandomState::with_algorithm(
+            data.clone(),
+            seed,
+            anchors,
+            settings.algorithm,
+        ));
+        let router = Router::compile(&state, &settings.router)?;
+        let biomes = (stem.biomes)(&BiomeContext {
+            state: &state,
+            climate: router.climate,
+            vanilla_dir,
+        })?;
+        let (carvers, biome_carvers) = load_carvers(&data, biomes.possible())?;
+        let aquifer_config = settings
+            .aquifers
+            .as_ref()
+            .map(|json| Config::from_json(&state, json))
+            .transpose()?;
+        let rule = load_material_rule(&data, &state, &settings.material_rule)?;
         Ok(Self {
             rule,
             aquifer_config,
-            extensions: SurfaceExtensions::new(&state, sea_level)?,
-            final_density,
-            chunk_surface_level,
+            extensions: SurfaceExtensions::new(&state, settings.sea_level)?,
+            final_density: router.final_density,
+            chunk_surface_level: router.chunk_surface_level,
             seed,
             state,
+            stem,
             settings,
-            sea_level,
             carvers,
             biome_carvers,
-            climate,
-            biome_source,
+            biomes,
             grids: super::biomes::GridCache::default(),
         })
+    }
+
+    /// The dimension that the generator fills.
+    #[must_use]
+    pub fn stem(&self) -> &Stem {
+        &self.stem
+    }
+
+    /// The heights that the noise fills and that vertical anchors resolve against.
+    #[must_use]
+    pub fn anchors(&self) -> Anchors {
+        self.state.anchors()
+    }
+
+    /// `possibleBiomes()` of the dimension's biome source.
+    #[must_use]
+    pub fn possible_biomes(&self) -> &[String] {
+        self.biomes.possible()
     }
 
     /// The biome at a quart position.
     #[must_use]
     pub fn biome_at_quart(&self, qx: i32, qy: i32, qz: i32) -> Arc<str> {
-        self.climate.biome(&self.biome_source, qx, qy, qz)
+        self.biomes.biome(qx, qy, qz)
     }
 
     /// The `noise` status of chunk `(cx, cz)`: stone, ore veins, fluids and the surface,
@@ -158,18 +151,12 @@ impl TerrainGenerator {
         cx: i32,
         cz: i32,
     ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
-        let anchors = Anchors::OVERWORLD;
+        let anchors = self.anchors();
         let volume = Volume::new(
             [16, anchors.height as usize, 16],
             [cx * 16, anchors.min_y, cz * 16],
         );
-        let picker = SeaFluidPicker::new(anchors.sea_level, Block::new("minecraft:water"));
-        let aquifer = Aquifer::Noise(Box::new(NoiseBasedAquifer::new(
-            self.aquifer_config.clone(),
-            self.state.random_factory("minecraft:aquifer"),
-            &volume,
-            Box::new(picker),
-        )));
+        let aquifer = self.aquifer(&volume);
         let mut noise = NoiseChunk::new(volume, &self.final_density, aquifer);
         let carving = generate_carving_mask(
             self.seed,
@@ -179,7 +166,7 @@ impl TerrainGenerator {
             7,
             |source| self.carvers_of(source),
         );
-        let (env, biomes) = self.env(cx, cz, anchors)?;
+        let (env, biomes) = self.env(cx, cz)?;
         let mut ctx = MaterialContext::with_env(Arc::clone(&env));
         let surface = Volume::new([16, 1, 16], [cx * 16, 0, cz * 16]);
         let levels = Bound::sample_volume(&self.chunk_surface_level, &surface);
@@ -199,19 +186,31 @@ impl TerrainGenerator {
         Ok((chunk, biomes))
     }
 
+    /// The aquifer of the settings, or the disabled one, over the dimension's sea.
+    fn aquifer(&self, volume: &Volume) -> Aquifer {
+        let picker = Box::new(SeaFluidPicker::new(
+            self.settings.sea_level,
+            self.settings.default_fluid,
+        ));
+        let Some(config) = &self.aquifer_config else {
+            return Aquifer::Disabled(picker);
+        };
+        Aquifer::Noise(Box::new(NoiseBasedAquifer::new(
+            config.clone(),
+            self.state.random_factory("minecraft:aquifer"),
+            volume,
+            picker,
+        )))
+    }
+
     /// The surface environment of one chunk: block biomes from the zoomed noise biomes.
-    fn env(
-        &self,
-        cx: i32,
-        cz: i32,
-        _anchors: Anchors,
-    ) -> Result<(Arc<SurfaceEnv>, Arc<ChunkBiomes>), DataError> {
+    fn env(&self, cx: i32, cz: i32) -> Result<(Arc<SurfaceEnv>, Arc<ChunkBiomes>), DataError> {
         let biomes = Arc::new(self.chunk_biomes(cx, cz));
         let lookup = Arc::clone(&biomes);
         let surface = self.chunk_surface_level.clone();
         let env = Arc::new(SurfaceEnv::new(
             Arc::clone(&self.state),
-            MaterialSystem::new(&self.state, self.sea_level)?,
+            MaterialSystem::new(&self.state, self.settings.sea_level)?,
             Box::new(move |x, y, z| lookup.biome(x, y, z)),
             Box::new(move |x, z| surface.sample_value(x, 0, z)),
         ));

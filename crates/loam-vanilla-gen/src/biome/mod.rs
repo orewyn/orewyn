@@ -3,6 +3,7 @@
 
 mod end;
 mod parameters;
+mod provider;
 mod report;
 mod search;
 mod temperature;
@@ -19,6 +20,7 @@ pub use end::{
     THE_END,
 };
 pub use parameters::{Parameter, ParameterPoint, TargetPoint, quantize};
+pub use provider::{BiomeContext, BiomeProvider, BiomeSourceFactory, MultiNoise};
 pub use search::SearchMemory;
 pub use temperature::BiomeTemperature;
 pub use tree::BiomeSource;

@@ -51,6 +51,8 @@ pub enum DecodeErrorKind {
     },
     /// NBT nested deeper than the limit.
     NbtTooDeep,
+    /// NBT from the network that would take more than its memory budget.
+    NbtTooBig,
     /// Bytes were left after the packet.
     TrailingBytes(usize),
     /// No packet has this ID in this state and direction.
@@ -130,6 +132,7 @@ impl fmt::Display for DecodeErrorKind {
             Self::InvalidValue { what, value } => write!(f, "{value} is not a valid {what}"),
             Self::Malformed { what, reason } => write!(f, "malformed {what}: {reason}"),
             Self::NbtTooDeep => write!(f, "NBT nests too deeply"),
+            Self::NbtTooBig => f.write_str("NBT over its size budget"),
             Self::TrailingBytes(n) => write!(f, "{n} bytes left after the packet"),
             Self::UnknownPacket {
                 state,

@@ -3,10 +3,14 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod cluster_certs;
+
 use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
 use loam_config::Config;
+
+mod convert_cli;
 
 use loam_server::Instance;
 use tracing_subscriber::EnvFilter;
@@ -32,11 +36,18 @@ const fn alloc_stats() -> (u64, u64) {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    let mut words = std::env::args().skip(1);
+    if words.next().is_some_and(|w| w == "certs") {
+        return cluster_certs::run(words);
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .init();
+    if std::env::args().nth(1).as_deref() == Some("convert") {
+        return convert_cli::run(std::env::args().skip(2));
+    }
     let args = parse_args()?;
     let mut config = load_config(args.config.clone())?;
     if args.check_plugins {
@@ -64,7 +75,17 @@ async fn main() -> anyhow::Result<()> {
         })
         .transpose()
         .context("opening the metrics file")?;
-    wait_for_signal().await?;
+    let mut lines = read_stdin();
+    let stats = instance.kernel_stats();
+    let signal = wait_for_signal();
+    tokio::pin!(signal);
+    loop {
+        tokio::select! {
+            r = &mut signal => break r?,
+            () = stats.stop_requested() => break,
+            Some(line) = lines.recv() => instance.command(&line),
+        }
+    }
     // The last line counts the run, not the shutdown.
     metrics_stop.cancel();
     if let Some(m) = metrics {
@@ -113,11 +134,26 @@ fn parse_args() -> anyhow::Result<Args> {
             }
             "--full" => out.full = true,
             _ => bail!(
-                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]"
+                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]\n       loam-server convert --help\n       loam-server certs <dir> [--proxy <name>]... [--game <name>]... [--days <n>]"
             ),
         }
     }
     Ok(out)
+}
+
+/// The lines of standard input, each a command at operator level 4. A
+/// thread reads them, so that shutdown never waits for a line.
+fn read_stdin() -> tokio::sync::mpsc::Receiver<String> {
+    let (tx, rx) = tokio::sync::mpsc::channel(16);
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lines() {
+            let Ok(line) = line else { break };
+            if !line.trim().is_empty() && tx.blocking_send(line.trim().to_owned()).is_err() {
+                break;
+            }
+        }
+    });
+    rx
 }
 
 /// Runs a recording again with no network and says whether every tick matched.
