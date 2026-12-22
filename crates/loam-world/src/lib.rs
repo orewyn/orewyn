@@ -15,6 +15,7 @@ mod prelude {
     pub use alloc::vec::Vec;
 }
 
+pub mod behaviour;
 mod bits;
 mod chunk;
 pub mod codec;
@@ -23,12 +24,14 @@ mod error;
 mod heightmap;
 mod light;
 pub mod palette;
+pub mod physics;
 mod pos;
 pub mod provider;
 mod registry;
 mod section;
 mod seed;
 mod status;
+pub mod structures;
 
 pub use bits::BitStorage;
 pub use chunk::{BlockEntity, Chunk, Formats};

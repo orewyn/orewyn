@@ -23,7 +23,7 @@ use crate::tick::State;
 /// The driver of one tick: the kernel state, borrowed.
 pub(crate) struct Kernel<'a> {
     pub st: &'a mut State,
-    pub catalog: Catalog,
+    pub catalog: std::sync::Arc<Catalog>,
 }
 
 impl Driver for Kernel<'_> {
@@ -32,7 +32,7 @@ impl Driver for Kernel<'_> {
     }
 
     fn defaults(&mut self, core: &Core) -> Defaults {
-        defaults::of(core)
+        self.st.event_defaults(core)
     }
 
     fn decide(&mut self, def: &EventDef, items: &[&Core]) -> Decide {

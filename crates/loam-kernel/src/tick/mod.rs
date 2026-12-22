@@ -21,7 +21,6 @@ use crate::events::wire::JoinInfo;
 use crate::events::{Catalog, Origin};
 use crate::handles::SharedHandles;
 use crate::pipeline::Kernel;
-use crate::pipeline::jobs::Job;
 use crate::plugin::{BusMessage, WorldEvent};
 use crate::slot::PluginSlot;
 use crate::stats::KernelStats;
@@ -70,15 +69,25 @@ pub(crate) struct State {
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
     pub pending_joins: Vec<JoinInfo>,
+    /// The rules of players, from the config.
+    pub player_settings: crate::PlayerSettings,
+    /// The moves of each player in this tick.
+    pub moves: crate::movement::Moves,
+    /// The pose of each player.
+    pub bodies: BTreeMap<EntityId, crate::tracking::Body>,
+    /// What each client knows about the other players.
+    pub tracking: crate::tracking::Tracking,
     /// What clients did since the last tick, and who is being set back.
     pub actions: crate::actions::Actions,
+    /// What players hold and dig, and the blocks that changed in this tick.
+    pub blocks: crate::blocks::Blocks,
     /// Bus messages by plugin, world and region (0 below region scope).
     pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
     pub trap_totals: BTreeMap<PluginId, u32>,
     pub tick: u64,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
-    pub catalog: Catalog,
+    pub catalog: Arc<Catalog>,
     pub inspector: Arc<Inspector>,
     pub next_event: u64,
     /// Events that passed the generation limit, for the next tick.
@@ -88,6 +97,14 @@ pub(crate) struct State {
     pub rank: BTreeMap<PluginId, u32>,
     pub bands: BTreeMap<PluginId, Band>,
     pub max_child_depth: u32,
+    /// The settings of the commands and what they act on.
+    pub commands: crate::CommandEnv,
+    /// The address each player connected from.
+    pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
+    /// The commands that plugins add, as of the last load.
+    pub plugin_commands: Vec<loam_model::command::CommandSpec>,
+    /// The day cycle of each world.
+    pub clocks: crate::clock::Clocks,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::replay::Tap>,
 }
@@ -112,7 +129,7 @@ impl State {
         let insp = Arc::clone(&self.inspector);
         let (tick, max_depth, mut next_id) = (self.tick, self.max_child_depth, self.next_event);
         let left = {
-            let catalog = self.catalog.clone();
+            let catalog = Arc::clone(&self.catalog);
             let mut driver = Kernel { st: self, catalog };
             let mut chain = Chain {
                 driver: &mut driver,
@@ -126,61 +143,29 @@ impl State {
         self.next_event = next_id;
         self.deferred = left
             .into_iter()
-            .map(|e| New {
-                event: e.core.event,
-                world: e.core.world,
-                region: e.core.region,
-                body: e.core.body,
-                reply: None,
+            .map(|e| {
+                let core = e.into_core();
+                New {
+                    event: core.event,
+                    world: core.world,
+                    region: core.region,
+                    body: core.body,
+                    reply: None,
+                }
             })
             .collect();
+        self.tick_clocks();
         let changed = self.tick_chunks();
         self.stream_chunks(&changed);
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        self.flush_blocks();
+        self.track_players();
+        self.autosave_players();
         self.periodic_saves();
         self.stats.set_players(self.players.len());
         self.close_tap();
         self.mark_tick();
-    }
-
-    /// Calls each plugin copy that has queries or bus messages, once.
-    fn run_systems(&mut self) {
-        let mut jobs = Vec::new();
-        for i in 0..self.slots.len() {
-            let Some(slot) = self.slots.get(i) else {
-                continue;
-            };
-            if !slot.on {
-                continue;
-            }
-            let key = (
-                slot.manifest.id.to_string(),
-                slot.world.clone().unwrap_or_default(),
-                slot.region.map_or(0, |r| r.0),
-            );
-            let has_queries = !slot.manifest.queries.is_empty();
-            let messages = if slot.world.is_some() {
-                self.inboxes.remove(&key).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            if !has_queries && messages.is_empty() {
-                continue;
-            }
-            jobs.push(Job {
-                slot: i,
-                fill: Box::new(move |input| input.messages = messages),
-            });
-        }
-        for (i, result) in self.run_jobs(jobs) {
-            if let Ok(out) = result {
-                let raised = self.accept(i, out);
-                if !raised.is_empty() {
-                    self.defer_raised(i, raised);
-                }
-            }
-        }
     }
 }

@@ -1,6 +1,7 @@
 //! Vanilla's random sources: the legacy 48-bit generator that `java.util.Random`
 //! uses and the Xoroshiro128++ generator, each with its positional factory.
 
+mod any;
 mod gaussian;
 mod java_random;
 mod legacy;
@@ -13,9 +14,10 @@ mod tests;
 #[cfg(test)]
 mod worldgen_tests;
 
+pub use any::{Algorithm, WorldFactory, WorldRandom};
 pub use java_random::JavaRandom;
 pub use legacy::{LegacyPositionalFactory, LegacyRandom};
-pub use support::{get_seed, java_string_hash, seed_from_text};
+pub use support::{get_seed, java_string_hash, seed_from_text, shuffle};
 pub use worldgen::{WorldgenFactory, WorldgenRandom};
 pub use xoroshiro::{XoroshiroFactory, XoroshiroRandom};
 

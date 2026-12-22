@@ -5,6 +5,9 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use loam_config::Config;
+use loam_plugin::{PluginId, Toggles};
+use loam_vanilla_gen::provider::VanillaGenerator;
+use loam_vanilla_gen::stem::Stem;
 use loam_world::provider::WorldStorage;
 use loam_world::{BiomeRegistry, BlockRegistry, Dimension};
 
@@ -24,7 +27,12 @@ pub(crate) fn add(
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     storages(p, config, blocks, biomes)?;
-    overworld(p, config, blocks, biomes);
+    // `vanilla:blocks`, the block behaviour of every world that loads chunks.
+    let dir = config.data_dir.join(loam_edge::VERSION_NAME);
+    p.blocks
+        .push(Arc::new(loam_blocks::VanillaBlocks::load(&dir)?));
+    physics(p, config, blocks)?;
+    worldgen(p, config, blocks, biomes)?;
     let wants = config
         .worlds
         .worlds
@@ -48,30 +56,52 @@ pub(crate) fn add(
     Ok(())
 }
 
-/// `vanilla:overworld`, for worlds that name it in `generator`.
-fn overworld(
+/// The parent of the vanilla generators: `[plugins] "vanilla:worldgen" = false` turns all of
+/// them off ([ADR 0137](../../../docs/adr/0137-the-vanilla-worldgen-parent-id.md)).
+const WORLDGEN: &str = "vanilla:worldgen";
+
+/// The vanilla generators that worlds name in `generator`.
+fn worldgen(
     p: &mut WorldProviders,
     config: &Config,
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
-) {
-    const OVERWORLD: &str = "vanilla:overworld";
-    let wants = config
-        .worlds
-        .worlds
-        .iter()
-        .any(|w| w.generator.as_deref() == Some(OVERWORLD));
-    if wants && !p.generators.contains_key(OVERWORLD) {
+) -> anyhow::Result<()> {
+    let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
+    for stem in Stem::ALL {
+        let Some(world) = config
+            .worlds
+            .worlds
+            .iter()
+            .find(|w| w.generator.as_deref() == Some(stem.id))
+        else {
+            continue;
+        };
+        if p.generators.contains_key(stem.id) {
+            continue;
+        }
+        anyhow::ensure!(
+            enabled(&toggles, stem.id)?,
+            "world `{}` has `generator = \"{}\"`, which `[plugins]` turns off",
+            world.id,
+            stem.id
+        );
         let dir = config.data_dir.join(loam_edge::VERSION_NAME);
         p.generators.insert(
-            OVERWORLD.to_owned(),
-            Arc::new(loam_vanilla_gen::provider::VanillaOverworld::new(
-                dir,
-                Arc::clone(blocks),
-                biomes.clone(),
-            )),
+            stem.id.to_owned(),
+            Arc::new(
+                VanillaGenerator::for_stem(stem, dir, Arc::clone(blocks), biomes.clone())
+                    .saving_structures(loam_anvil::structures_opaque),
+            ),
         );
     }
+    Ok(())
+}
+
+/// Whether the config leaves the vanilla generator `id` on.
+fn enabled(toggles: &Toggles, id: &str) -> anyhow::Result<bool> {
+    let id: PluginId = id.parse()?;
+    Ok(toggles.enabled_in(&id, &WORLDGEN.parse()?))
 }
 
 /// The first-party storage providers that worlds name in `storage`.
@@ -129,8 +159,31 @@ pub(crate) fn storage(
     })
 }
 
-/// The `DataVersion` of the extracted data.
-fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
+/// `vanilla:physics`, for worlds that name it in `physics`.
+fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> anyhow::Result<()> {
+    const PHYSICS: &str = "vanilla:physics";
+    let wants = config
+        .worlds
+        .worlds
+        .iter()
+        .any(|w| w.physics.as_deref() == Some(PHYSICS));
+    if !wants || p.physics.contains_key(PHYSICS) {
+        return Ok(());
+    }
+    let path = config
+        .data_dir
+        .join(loam_edge::VERSION_NAME)
+        .join("reports/collision.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let physics = loam_physics::VanillaPhysics::from_report(&text, blocks)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+    p.physics.insert(PHYSICS.to_owned(), Arc::new(physics));
+    Ok(())
+}
+
+/// The `DataVersion` of the release that the vanilla data is of.
+pub(crate) fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
     let path = data_dir.join(loam_edge::VERSION_NAME).join("version.json");
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;

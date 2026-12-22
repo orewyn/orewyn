@@ -24,10 +24,14 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Dimension type | The vanilla description of a kind of world, such as `minecraft:the_nether`: its height, sky light, ceiling and ambient light. A world names one with `type`. |
 | Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |
 | Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the region unit. |
+| Block update | A neighbour changed: vanilla's `neighborChanged`. A block may react, as a redstone component does. |
+| Shape update | A neighbour changed: vanilla's `updateShape`. A block may change its state or break, as a fence joins or a torch falls. |
+| Block behaviour | The rules of a block for placing it and for both updates, from a provider of `loam:block-behaviour/api`. |
 | Status | How far a chunk has come: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. |
 | Game rule | A vanilla setting of a world, such as `minecraft:keep_inventory`, a boolean or a whole number. |
 | Weather level | How strong rain or thunder is, 0 to 1, fading towards the saved weather. |
 | World border | The square, around a centre, outside which players are hurt; it can shrink or grow. |
+| Collision shape | The boxes of a block state that stop a moving box. `cargo xtask extract-data` takes them from vanilla. |
 | Loot table | A vanilla data file that says what a block, entity, chest or action gives: pools of weighted entries with conditions and functions ([loot](design/loot.md)). |
 | Loot seed | The number that fixes what one loot table gives; 0 means the table's random sequence. |
 | Random sequence | A named random source of a world, which continues from roll to roll ([loot](design/loot.md#random-sources)). |
@@ -56,6 +60,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Tick | One 50 ms step of the kernel loop (20 TPS). |
 | Plugin copy | One instance of a plugin's WebAssembly code with its own memory. A trap replaces it. |
 | Handle | An opaque token the host issues for an entity. Plugins pass handles, never entity IDs. |
+| Operator level | What a player may run, 0 to 4, as in vanilla: 0 for everyone, 4 for an operator that `op` made. |
+| Named permission | A `vendor:name` that a plugin declares with the operator level it needs; the admin can change the level. |
 | Manifest | The TOML that describes one plugin: ID, version, contracts, permissions, queries, events. |
 | Cluster identity | The core ID of a player. It maps to a Java UUID or a Bedrock XUID. |
 | Cluster services | Shared state for all instances in a cluster: player data, chat, economy. |
@@ -102,3 +108,8 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
 | Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR 0090](adr/0090-the-observation-log.md)). |
 | Scope comparison | The harness check that runs a scenario at instance scope and at each declared safe scope and fails when the observation logs differ: the scope declaration is wrong. |
+| Structure | A built thing that the generator places across chunks, such as a village or a stronghold. |
+| Structure set | Vanilla's group of structures that share one placement: the chunks that may hold a start, and how one structure is drawn. |
+| Structure start | One structure at one chunk, with its pieces. A chunk that a start reaches holds a reference to it. |
+| Piece | One part of a structure start, with its bounding box. |
+| Jigsaw | The vanilla system that builds a structure from template pieces joined at jigsaw blocks. |

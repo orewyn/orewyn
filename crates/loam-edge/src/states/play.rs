@@ -4,9 +4,10 @@ use std::time::Instant;
 
 use loam_model::{ClientInfo, PlayerCommand};
 
+use crate::states::budget;
+use crate::states::chat::ChatGate;
 use crate::states::control::Control;
 use crate::states::inbound;
-use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
 use loam_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
@@ -31,15 +32,18 @@ pub(crate) async fn run(
     profile: &Profile,
     mut commands: mpsc::Receiver<PlayerCommand>,
     mut info: ClientInfo,
+    entity_id: i32,
 ) -> Result<(), EdgeError> {
     let _online = ctx.join();
+    let mut gate = ChatGate::new();
     let mut control = Control::default();
     let Some(first) = ctx.settings.worlds.default_world() else {
         return Err(EdgeError::Setup(
             "the default world is not configured".into(),
         ));
     };
-    world::join(&mut io, ctx, profile, first).await?;
+    let first = &ctx.settings.spawns.apply(first);
+    world::join(&mut io, ctx, entity_id, first).await?;
     show_in_tab_list(&mut io, profile).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
@@ -81,17 +85,22 @@ pub(crate) async fn run(
                     pending = Some((id, Instant::now()));
                 }
             }
-            packet = io.next(Serverbound::decode) => {
+            packet = io.next(budget::decode) => {
                 heard = Instant::now();
                 // What arrived with it is handled in this wake-up, up to a limit that
                 // lets the other branches run.
                 let mut next = Some(packet?);
                 let mut left = PACKETS_PER_WAKE;
                 while let Some(packet) = next {
-                    inbound::answer(&mut io, ctx, profile, &mut control, &packet).await?;
+                    let op = ctx.settings.access.level(profile.id) > 0;
+                    let kick = inbound::answer(&mut io, ctx, profile, (&mut gate, op), &mut control, &packet).await?;
+                    if let Some(key) = kick {
+                        disconnect(&mut io, key).await;
+                        return Err(EdgeError::Refused(key.to_owned()));
+                    }
                     inbound::incoming(ctx, profile, &mut control, &mut info, &mut pending, packet);
                     left -= 1;
-                    next = if left == 0 { None } else { io.buffered(Serverbound::decode)? };
+                    next = if left == 0 { None } else { io.buffered(budget::decode)? };
                 }
             }
         }

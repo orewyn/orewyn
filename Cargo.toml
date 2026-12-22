@@ -19,6 +19,8 @@ members = [
     "crates/loam-world",
     "crates/loam-light",
     "crates/loam-rules",
+    "crates/loam-blocks",
+    "crates/loam-physics",
     "crates/loam-progress",
     "crates/loam-loot",
     "crates/loam-kernel",

@@ -1,0 +1,63 @@
+//! What plugins asked of the worlds in a tick.
+
+use loam_model::{PlayerCommand, RegionKey, WorldInfo};
+
+use crate::plugin::BusMessage;
+use crate::tick::State;
+use crate::worlds::Op;
+
+impl State {
+    /// Applies what plugins asked for in this tick, then delivers the bus
+    /// messages to the copies for the next tick.
+    pub(crate) fn apply_requests(&mut self) {
+        let (ops, mut bus) = self.worlds.take();
+        for op in ops {
+            match op {
+                Op::Create { id, spawn } => {
+                    if self.worlds.row(&id).is_some() {
+                        self.worlds.drop_pending(&id);
+                    } else {
+                        self.load_world(&WorldInfo { id, spawn }, false);
+                    }
+                }
+                Op::Unload { id } => {
+                    if self.worlds.row(&id).is_some_and(|r| !r.persistent) {
+                        self.unload_world(&id);
+                    }
+                }
+                Op::Move { entity, world } => self.move_player(entity, &world),
+                Op::SetBlocks(world, blocks, updates) => {
+                    self.write_blocks(&world, &blocks, updates);
+                }
+                Op::Message { entity, text } => {
+                    if self.clients.contains_key(&entity) {
+                        self.send_command(entity, PlayerCommand::Message(text));
+                    }
+                }
+                Op::Client { entity, op } => self.apply_client(entity, op),
+            }
+        }
+        crate::worlds::sort_bus(&mut bus);
+        for m in bus {
+            let to = self.absorbed_into(&m.to, m.to_region);
+            let live = self.slots.iter().any(|s| {
+                s.on && s.id().as_str() == m.plugin
+                    && s.world.as_deref() == Some(m.to.as_str())
+                    && s.region.map_or(0, |r| r.0) == to
+            });
+            if live {
+                self.inboxes
+                    .entry((m.plugin, m.to, to))
+                    .or_default()
+                    .push(BusMessage {
+                        from: m.from,
+                        from_region: (m.from_region != 0).then_some(RegionKey(m.from_region)),
+                        seq: m.seq,
+                        payload: m.payload,
+                    });
+            } else {
+                tracing::warn!(plugin = %m.plugin, world = %m.to, region = m.to_region, "a bus message was dropped: no copy runs there");
+            }
+        }
+    }
+}

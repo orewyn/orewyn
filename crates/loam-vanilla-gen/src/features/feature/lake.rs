@@ -9,7 +9,6 @@ use super::Ctx;
 use crate::data::DataError;
 use crate::features::library::Library;
 use crate::features::predicate::BlockPredicate;
-use crate::features::region::MIN_Y;
 use crate::features::registry::{State, flag};
 use crate::features::state_provider::StateProvider;
 use crate::random::RandomSource;
@@ -36,7 +35,7 @@ impl Lake {
     }
 
     pub(super) fn place(&self, ctx: &mut Ctx, origin: [i32; 3]) -> bool {
-        if origin[1] <= MIN_Y + 4 {
+        if origin[1] <= ctx.region.min_y() + 4 {
             return false;
         }
         let origin = [origin[0] - 8, origin[1] - 4, origin[2] - 8];

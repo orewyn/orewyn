@@ -1554,6 +1554,7 @@ name = "loam-anvil"
 version = "0.0.1"
 dependencies = [
  "flate2",
+ "loam-light",
  "loam-protocol",
  "loam-rules",
  "loam-vanilla-gen",
@@ -1604,9 +1605,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-blocks"
+version = "0.0.1"
+dependencies = [
+ "loam-vanilla-gen",
+ "loam-world",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-config"
 version = "0.0.1"
 dependencies = [
+ "loam-model",
  "serde",
  "thiserror",
  "toml",
@@ -1735,6 +1747,7 @@ version = "0.0.1"
 dependencies = [
  "loam-world",
  "serde",
+ "serde_json",
  "thiserror",
  "tokio",
  "tracing",
@@ -1758,9 +1771,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-physics"
+version = "0.0.1"
+dependencies = [
+ "loam-world",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-plugin"
 version = "0.0.1"
 dependencies = [
+ "loam-model",
  "proptest",
  "semver",
  "serde",
@@ -1855,6 +1879,7 @@ dependencies = [
  "loam-anvil",
  "loam-auth",
  "loam-bench",
+ "loam-blocks",
  "loam-config",
  "loam-contracts",
  "loam-edge",
@@ -1864,6 +1889,7 @@ dependencies = [
  "loam-link",
  "loam-model",
  "loam-net",
+ "loam-physics",
  "loam-plugin",
  "loam-storage",
  "loam-testclient",
@@ -4341,6 +4367,7 @@ name = "xtask"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "flate2",
  "loam-anvil",
  "loam-config",
  "loam-model",

@@ -100,6 +100,18 @@ impl Stream {
     }
 }
 
+impl Stream {
+    /// Whether this client has been sent the chunk of a world.
+    pub(crate) fn sees(&self, world: &str, pos: ChunkPos) -> bool {
+        self.world == world && self.sent.contains(&pos)
+    }
+
+    /// Forgets that the chunk was sent, so that it is sent again.
+    pub(crate) fn resend(&mut self, pos: ChunkPos) {
+        self.sent.remove(&pos);
+    }
+}
+
 impl State {
     fn push(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
         self.tee(|| match &command {

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use crate::data::DataError;
 use crate::noise::{Noise, NoiseStack};
-use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
+use crate::random::{PositionalFactory, RandomSource, WorldFactory};
 use crate::state::RandomState;
 use crate::terrain::Block;
 
@@ -15,7 +15,7 @@ pub struct MaterialSystem {
     sea_level: i32,
     clay_bands: Vec<Block>,
     clay_bands_offset_noise: Arc<NoiseStack>,
-    noise_random: XoroshiroFactory,
+    noise_random: WorldFactory,
     surface_noise: Arc<NoiseStack>,
     surface_secondary_noise: Arc<NoiseStack>,
 }
@@ -77,7 +77,7 @@ impl MaterialSystem {
 
     /// The positional factory that the surface rules draw from (the root factory of the world).
     #[must_use]
-    pub fn noise_random(&self) -> &XoroshiroFactory {
+    pub fn noise_random(&self) -> &WorldFactory {
         &self.noise_random
     }
 }

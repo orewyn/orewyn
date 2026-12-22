@@ -13,22 +13,30 @@ use loam_protocol::marker;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::chat::{ChatGate, Screened};
 use crate::states::client_info;
 use crate::states::control::Control;
 use crate::states::interact;
 
-/// Answers a packet that needs an answer at once.
+/// Answers a packet that needs an answer at once, and screens chat and commands with `gate`
+/// for a player who is an operator or not. Returns the translation key to disconnect the
+/// client with, if it must go.
 pub(super) async fn answer(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
     profile: &Profile,
+    (gate, operator): (&mut ChatGate, bool),
     control: &mut Control,
     packet: &Serverbound,
-) -> Result<(), EdgeError> {
-    // The answer makes the client drop the block change it predicted:
-    // no client changes a block yet.
+) -> Result<Option<&'static str>, EdgeError> {
+    // Using an item in the air changes no block: acknowledge it here.
     if let Some(sequence) = interact::sequence(packet) {
         io.send(&BlockChangedAck { sequence }).await?;
+    }
+    match gate.screen(packet, operator) {
+        Some(Screened::Kick(key)) => return Ok(Some(key)),
+        Some(Screened::Act(action)) => acted(ctx, profile, action),
+        None => {}
     }
     // A click on a menu needs an answer at once too: it is undone.
     if let Serverbound::ContainerClick(c) = packet
@@ -36,7 +44,7 @@ pub(super) async fn answer(
     {
         acted(ctx, profile, ClientAction::MenuClick(click));
     }
-    Ok(())
+    Ok(None)
 }
 
 /// Handles one packet from the client.
@@ -97,6 +105,14 @@ pub(super) fn incoming(
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
         }
+        Serverbound::PlayerInput(i) => {
+            ctx.link.client(me, ClientChange::Sneaking(i.input.shift));
+        }
+        Serverbound::PlayerCommand(c) => {
+            if let Some(change) = client_info::command(c.action) {
+                ctx.link.client(me, change);
+            }
+        }
         p => {
             if let Some(action) = interact::action(&p) {
                 acted(ctx, profile, action);
@@ -107,8 +123,8 @@ pub(super) fn incoming(
     }
 }
 
-/// Tells the kernel where the client says it is. `ponytail:` the position is
-/// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
+/// Tells the kernel where the client says it is. The kernel checks it in worlds
+/// with physics ([ADR 0199](../../../../docs/adr/0199-movement-validation-behind-the-movement-event.md)).
 /// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
 fn moved(
     ctx: &EdgeContext,

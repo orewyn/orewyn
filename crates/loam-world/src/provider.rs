@@ -34,6 +34,8 @@ pub struct WorldCtx {
     pub world: String,
     /// The world seed, after storage and config have agreed on it.
     pub seed: i64,
+    /// Whether the world has structures (its `structures` config key).
+    pub structures: bool,
 }
 
 /// `loam:world-gen/api`. A generator is pure: its output depends only on the seed, the chunk
@@ -204,4 +206,10 @@ pub trait Lighting: Send + Sync {
         chunk: &Chunk,
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String>;
+
+    /// Whether a change of a block from the state `old` to `new` can change light. A provider
+    /// that cannot tell says yes.
+    fn changes_light(&self, _old: u32, _new: u32) -> bool {
+        true
+    }
 }

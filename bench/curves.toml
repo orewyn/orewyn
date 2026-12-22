@@ -55,6 +55,9 @@ default = "linear"
 
 [scenario."core:login-events"]
 default = "linear"
+# The players log in at one spot, so each is shown to all the others, as in
+# vanilla (ADR 0200).
+packets-out = "quadratic"
 
 [scenario."core:plugin-calls"]
 default = "linear"
@@ -98,6 +101,9 @@ default = "linear"
 
 [scenario."core:region-map-clustered"]
 default = "linear"
+# Every player stands in every other's view, so each move goes to every
+# client, as in vanilla (ADR 0200). The spread scenario stays linear.
+packets-out = "quadratic"
 
 [scenario."core:region-map-spread"]
 default = "linear"
@@ -120,4 +126,7 @@ default = "linear"
 tick-median-ms = "quadratic"
 
 [scenario."world:join-burst"]
+default = "linear"
+
+[scenario."world:explore-nether"]
 default = "linear"

@@ -5,10 +5,11 @@ use loam_model::Text;
 use crate::events::resolve::Defaults;
 use crate::events::state::Core;
 use crate::events::wire::{Body, Datum};
+use crate::tick::State;
 
 /// The defaults of an event: the edge's server list entry for a ping, an
 /// empty text for each tab list field.
-pub(super) fn of(core: &Core) -> Defaults {
+fn of(core: &Core) -> Defaults {
     let mut d = Defaults::default();
     match &core.body {
         Body::Ping(r) => {
@@ -40,4 +41,14 @@ pub(super) fn of(core: &Core) -> Defaults {
         _ => {}
     }
     d
+}
+
+impl State {
+    /// The defaults of an event. Those of a chat message need the players.
+    pub(crate) fn event_defaults(&self, core: &Core) -> Defaults {
+        match &core.body {
+            Body::Client(e) => self.chat_defaults(e),
+            _ => of(core),
+        }
+    }
 }

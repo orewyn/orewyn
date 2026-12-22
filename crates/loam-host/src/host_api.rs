@@ -21,6 +21,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:display/write", "host:display/write"),
     ("host:menus/write", "host:menus/write"),
     ("host:blocks/read", "host:blocks/read"),
+    ("host:blocks/write", "host:blocks/write"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -125,6 +126,9 @@ pub fn call(
         ("host:blocks/read", f, [Value::Handle(w), rest @ ..]) => {
             crate::host_blocks::call(worlds, f, *w, rest)
         }
+        ("host:blocks/write", "set", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {
+            crate::host_blocks::write(worlds, &by, *w, b, *updates)
+        }
         ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_display::call(worlds, &by, f, *p, rest)
         }
@@ -196,6 +200,7 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
             row.spawn.0, row.spawn.1, row.spawn.2
         ))),
         "player-count" => Ok(Value::U32(row.players)),
+        "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }
 }

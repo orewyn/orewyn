@@ -7,6 +7,7 @@ mod generator;
 pub(crate) mod light;
 mod mojang;
 mod network;
+mod structures;
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -15,6 +16,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde_json::Value;
 
+use crate::files::copy_dir;
 use crate::{flag_value, workspace_root};
 
 /// Reports that Loam uses.
@@ -50,12 +52,13 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     write_output(&root, &jar, &generated, &out)?;
     light::run(&java, &cache, &id, &out)?;
+    structures::run(&cache, &id, &out)?;
     eprintln!("wrote {}", out.display());
     Ok(())
 }
 
 /// Worldgen registries that only the generator reads, relative to `data/minecraft`.
-const WORLDGEN_DATA: [&str; 9] = [
+const WORLDGEN_DATA: [&str; 13] = [
     "worldgen/density_function",
     "worldgen/noise",
     "worldgen/noise_settings",
@@ -65,6 +68,10 @@ const WORLDGEN_DATA: [&str; 9] = [
     "worldgen/material_rule",
     "worldgen/feature",
     "worldgen/placed_feature",
+    "worldgen/structure",
+    "worldgen/structure_set",
+    "worldgen/template_pool",
+    "worldgen/processor_list",
 ];
 
 /// Data that `loam-progress` reads and no client gets from a registry.
@@ -87,12 +94,12 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     // The biome placement lists, which the game builds in code and the generator reports.
     let parameters = generated.join("reports/biome_parameters/minecraft");
     if parameters.exists() {
-        copy::copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
+        copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
     }
     // Each item's default components: stack sizes, durability and enchantability.
     let items = generated.join("reports/minecraft/components/item");
     if items.exists() {
-        copy::copy_dir(&items, &out.join("reports/items"))?;
+        copy_dir(&items, &out.join("reports/items"))?;
     }
     let version_json = generator::read_version_json(jar)?;
     let protocol = version_json["protocol_version"]
@@ -109,7 +116,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     for registry in &synced {
         let path = copy::strip_ns(registry);
         if data.join(path).exists() {
-            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+            copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
     // The data that `vanilla:overworld`, the loot engine and `loam-progress` read
@@ -121,7 +128,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
         .chain(PROGRESS_DATA)
     {
         if data.join(path).exists() {
-            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+            copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
     let report: BTreeMap<String, Value> =
@@ -129,7 +136,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     for registry in copy::tag_registries(&data.join("tags"))? {
         let full = format!("minecraft:{registry}");
         if report.contains_key(&full) || synced.contains(&full) {
-            copy::copy_dir(
+            copy_dir(
                 &data.join("tags").join(&registry),
                 &out.join("data/minecraft/tags").join(&registry),
             )?;

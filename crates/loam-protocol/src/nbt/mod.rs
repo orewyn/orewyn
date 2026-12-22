@@ -205,7 +205,7 @@ impl Decode for Nbt {
         if id == tag::END {
             return Err(DecodeError::malformed("NBT", "root is an end tag"));
         }
-        read::read_payload(id, input)
+        read::network(id, input)
     }
 }
 
@@ -228,7 +228,7 @@ impl Decode for OptionalNbt {
         if id == tag::END {
             return Ok(Self(None));
         }
-        read::read_payload(id, input).map(|n| Self(Some(n)))
+        read::network(id, input).map(|n| Self(Some(n)))
     }
 }
 
