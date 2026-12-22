@@ -97,6 +97,25 @@ permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/m
 
 A player who joins is greeted with the world and the number of players in it. Two players who join go to a temporary world `example:match-1`, where the lobby copy greets them again. The world unloads when both have left.
 
+## Polar worlds
+
+`polar:storage` keeps a whole world in one [Polar](https://github.com/hollow-cube/polar) file. It suits small worlds such as lobbies and arenas: the world is in memory while it runs, and every save writes the whole file.
+
+```toml
+[worlds."loam:lobby"]
+storage = "polar:storage"
+path    = "worlds/lobby.polar"
+spawn   = [0.5, 64.0, 0.5]
+```
+
+- A file that does not exist is an empty world. The first save creates it.
+- A Polar file has no seed and no spawn point. Set `spawn`, or name a generator that finds one.
+- A chunk that the file does not hold comes from the `generator`, as with Anvil.
+- Files of Polar versions 1 to 8 are read. Files written by Minecraft 26.4 and 26.4.1 load; older data needs upgrade fixers that are not in yet, and is refused.
+- The dimension type must have the same height as the file.
+- Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
+- Templates from a Polar file arrive with the templates of milestone 0.1.3.
+
 ## Convert a world
 
 `loam-server convert` copies the chunks of one world from one storage provider to another. Stop the cluster first, or the copy misses what it saves later.
@@ -106,3 +125,12 @@ loam-server convert --from vanilla:anvil world --to vanilla:anvil world-copy
 ```
 
 `--from` and `--to` each take a storage ID and the `path` of the world. `--dimension` picks the dimension type (default `minecraft:overworld`), and `--config` names the config file that says where the extracted data is. The command reports the chunks that it wrote and anything the target format cannot hold. If it stops, run it again: chunks that the target has already are skipped.
+
+To and from Polar:
+
+```sh
+loam-server convert --from vanilla:anvil world --to polar:storage lobby.polar
+loam-server convert --from polar:storage lobby.polar --to vanilla:anvil world
+```
+
+A conversion into a whole-world format that stops starts again from the first chunk. Entities, which Anvil keeps in separate files that Loam does not read yet, and the seed and spawn point do not go into a Polar file.
