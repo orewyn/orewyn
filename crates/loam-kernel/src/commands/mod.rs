@@ -3,6 +3,7 @@
 //! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
 
 mod builtin;
+mod call;
 mod env;
 mod info;
 mod lists;
@@ -34,6 +35,12 @@ pub(crate) struct Source {
     pub level: u8,
 }
 
+/// The command that a line means.
+struct Parsed {
+    spec: CommandSpec,
+    invocation: Invocation,
+}
+
 /// A built-in command that matched.
 pub(crate) type Run = fn(&mut State, Source, &Invocation);
 
@@ -61,29 +68,33 @@ impl State {
         out
     }
 
-    /// The commands that plugins add, with the level each needs now.
+    /// The commands that plugins add: one spec for each syntax, with the
+    /// level that its sender needs now.
     fn plugin_specs(&self) -> Vec<CommandSpec> {
         let levels = self.permission_levels();
         let mut out = Vec::new();
         for m in self.manifests() {
             for (name, c) in &m.commands {
-                let needed = c
-                    .permission
-                    .as_ref()
-                    .map_or(0, |p| levels.get(p).copied().unwrap_or(CONSOLE_LEVEL));
-                out.push(CommandSpec {
-                    name: name.clone(),
-                    aliases: Vec::new(),
-                    level: needed,
-                    description: c.description.clone(),
-                    syntaxes: c.syntaxes.clone(),
-                });
+                for s in &c.syntaxes {
+                    let needed = s
+                        .permission
+                        .as_ref()
+                        .map_or(0, |p| levels.get(p).copied().unwrap_or(CONSOLE_LEVEL));
+                    out.push(CommandSpec {
+                        name: name.clone(),
+                        aliases: Vec::new(),
+                        level: needed,
+                        description: c.description.clone(),
+                        syntaxes: vec![s.syntax.clone()],
+                    });
+                }
             }
         }
         out
     }
 
-    /// The commands that a sender of a level may run, by name.
+    /// The commands that a sender of a level may run, by name, each with the
+    /// syntaxes that the level allows.
     pub(crate) fn specs(&self, level: u8) -> Vec<CommandSpec> {
         let builtins = builtin::ALL
             .iter()
@@ -93,7 +104,15 @@ impl State {
             .chain(self.plugin_commands.iter().cloned())
             .filter(|s| s.level <= level)
             .collect();
+        // Stable, so the syntaxes of a command keep their order.
         out.sort_by(|a, b| a.name.cmp(&b.name));
+        out.dedup_by(|next, first| {
+            let same = next.name == first.name;
+            if same {
+                first.syntaxes.append(&mut next.syntaxes);
+            }
+            same
+        });
         out
     }
 
@@ -144,6 +163,22 @@ impl State {
         self.console_answer.take().unwrap_or_default()
     }
 
+    /// Finds the command and the syntax that a line means.
+    fn parse_command(&self, source: Source, line: &str) -> Result<Parsed, String> {
+        let line = line.strip_prefix('/').unwrap_or(line);
+        let (name, args) = line.split_once(' ').unwrap_or((line, ""));
+        let spec = self
+            .specs(source.level)
+            .into_iter()
+            .find(|s| s.is_called(name))
+            .ok_or_else(|| format!("Unknown or incomplete command: {name}"))?;
+        let invocation = command::matches(&spec, args).map_err(|m| {
+            let head = args.get(..m.at).unwrap_or(args);
+            format!("Incorrect argument for command: {name} {head}<--[HERE]")
+        })?;
+        Ok(Parsed { spec, invocation })
+    }
+
     /// Runs a command line, with or without its `/`. `Err` says why it did
     /// not run; the sender has been told.
     pub(crate) fn run_command(
@@ -152,46 +187,38 @@ impl State {
         line: &str,
     ) -> Result<(), String> {
         let source = self.source(player);
-        let line = line.strip_prefix('/').unwrap_or(line);
-        let (name, args) = line.split_once(' ').unwrap_or((line, ""));
-        let Some(spec) = self
-            .specs(source.level)
-            .into_iter()
-            .find(|s| s.is_called(name))
-        else {
-            let why = format!("Unknown or incomplete command: {name}");
-            self.reply(source, &why);
-            return Err(why);
-        };
-        let found = command::matches(&spec, args).map_err(|m| {
-            let head = args.get(..m.at).unwrap_or(args);
-            format!("Incorrect argument for command: {name} {head}<--[HERE]")
-        });
-        let invocation = match found {
-            Ok(i) => i,
-            Err(why) => {
-                self.reply(source, &why);
-                return Err(why);
-            }
-        };
-        if let Some(p) = player {
+        let ran = self.try_command(source, line);
+        if let Err(why) = &ran {
+            self.reply(source, why);
+        }
+        ran
+    }
+
+    fn try_command(&mut self, source: Source, line: &str) -> Result<(), String> {
+        let Parsed { spec, invocation } = self.parse_command(source, line)?;
+        if let Some(p) = source.player {
+            let line = line.strip_prefix('/').unwrap_or(line);
             tracing::info!(target: "loam::command", "{} issued: /{line}", self.player_name(p));
         }
         if let Some(b) = builtin::ALL.iter().find(|b| b.name == spec.name) {
             (b.run)(self, source, &invocation);
-        } else if player.is_none() {
+        } else if source.player.is_none() {
             // ponytail: a plugin command is an event of a player. Upgrade
             // path: an event body with no player, with the console of 0.7.0.
-            let why = "A plugin command needs a player".to_owned();
-            self.reply(source, &why);
-            return Err(why);
+            return Err("A plugin command needs a player".to_owned());
+        } else {
+            // The plugin runs it on the reaction; this says if an argument
+            // names nothing, which stops the reaction.
+            self.call_of(source, &spec, &invocation)?;
         }
         Ok(())
     }
 
-    /// Sends a player the tree of what it may run.
+    /// Sends a player its operator level and the tree of what it may run.
     pub(crate) fn send_tree(&mut self, player: EntityId) {
-        let tree = command::tree(&self.specs(self.level_of(player)));
+        let level = self.level_of(player);
+        self.send_command(player, PlayerCommand::OperatorLevel(level));
+        let tree = command::tree(&self.specs(level));
         self.send_command(player, PlayerCommand::CommandTree(tree));
     }
 

@@ -49,7 +49,7 @@ pub(crate) async fn run(
     } = end;
     let _online = ctx.join();
     let mut gate = ChatGate::new();
-    let mut control = Control::default();
+    let mut control = Control::new(entity_id);
     let Some(first) = ctx.settings.worlds.default_world() else {
         return Err(EdgeError::Setup(
             "the default world is not configured".into(),

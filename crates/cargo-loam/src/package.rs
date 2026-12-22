@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
-use loam_plugin::{Manifest, SEPARATOR, documents_from_loam_toml, wasm_with_manifests};
+use loam_plugin::{
+    Manifest, SEPARATOR, documents_from_loam_toml, manifests_from_wasm, wasm_with_manifests,
+};
 
 use crate::project::{self, Crate};
 use crate::{bindings, imports, run};
@@ -52,7 +54,10 @@ fn build(krate: &Crate, release: bool) -> Result<PathBuf> {
     let dir = krate.target.join("loam");
     fs::create_dir_all(&dir)?;
     let package = dir.join(format!("{}.wasm", krate.name));
-    fs::write(&package, wasm_with_manifests(&wasm, &documents))?;
+    let bytes = wasm_with_manifests(&wasm, &documents);
+    // Reads the package as an instance will, so that a wrong command fails here.
+    manifests_from_wasm(&bytes).map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?;
+    fs::write(&package, bytes)?;
     eprintln!("package: {}", package.display());
     Ok(package)
 }

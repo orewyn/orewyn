@@ -5,6 +5,8 @@ use loam_contracts::Handle;
 use loam_model::{ClientAction, ConnectionInfo, PlayerProfile, SampleEntry, StatusRequest, Text};
 use loam_plugin::DecisionKind;
 
+pub use super::command_call::{CommandCall, CommandValue};
+
 /// The value of a field.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Datum {
@@ -126,6 +128,9 @@ pub struct ClientEvent {
     pub seq: u64,
     /// What it did.
     pub action: ClientAction,
+    /// For `loam:player/command`: the declaration of a plugin that the line
+    /// matched; `None` for a built-in command and for other events.
+    pub command: Option<CommandCall>,
 }
 
 /// What an event is about.

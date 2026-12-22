@@ -27,7 +27,9 @@ fn refusals() -> PingDecision {
         generation: 0,
     };
     let contract = api::where_is(nobody).err().unwrap_or_default();
-    let host = message::send(nobody, "from decide").err().unwrap_or_default();
+    let host = message::send(nobody, "from decide")
+        .err()
+        .unwrap_or_default();
     PingDecision {
         motd: Some(alloc::vec![Span {
             text: [contract, host].join(" | ").to_string(),

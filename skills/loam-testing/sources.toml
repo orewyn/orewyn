@@ -4,7 +4,7 @@
 sources = ["docs/guides/sdk/testing.md", "crates/loam-sdk-test/src/**", "skills/loam-testing/examples/**"]
 
 [fingerprint]
-"crates/loam-sdk-test/src/client.rs" = "bf600a3a5d44d3e5"
+"crates/loam-sdk-test/src/client.rs" = "c6be2809ae97af0d"
 "crates/loam-sdk-test/src/clock.rs" = "7127ad46f8d6fbdd"
 "crates/loam-sdk-test/src/compare.rs" = "5ee9643cefa0a59b"
 "crates/loam-sdk-test/src/config.rs" = "70edd1e7abc595eb"
@@ -16,14 +16,14 @@ sources = ["docs/guides/sdk/testing.md", "crates/loam-sdk-test/src/**", "skills/
 "crates/loam-sdk-test/src/regions.rs" = "f45f123362142a1f"
 "crates/loam-sdk-test/src/reports.rs" = "2c13983e35fca3b2"
 "crates/loam-sdk-test/src/run.rs" = "47f151b57b01a649"
-"crates/loam-sdk-test/src/scenario.rs" = "3dd17c34d8e04252"
+"crates/loam-sdk-test/src/scenario.rs" = "ed4823101dcb82ad"
 "crates/loam-sdk-test/src/scenario_api.rs" = "1557c355fbff0fa6"
 "crates/loam-sdk-test/src/scenario_people.rs" = "f3a8129f1ff3ce99"
 "crates/loam-sdk-test/src/steps.rs" = "231e9f0d8e429419"
 "crates/loam-sdk-test/src/verdict.rs" = "99ef7824b84ad84a"
 "crates/loam-sdk-test/src/view.rs" = "16b439f39f5d0c80"
 "crates/loam-sdk-test/src/wait.rs" = "d6b0eab6deec5ce0"
-"docs/guides/sdk/testing.md" = "6c27656565dafbbf"
+"docs/guides/sdk/testing.md" = "668981bbed38b020"
 "skills/loam-testing/examples/pinger/Cargo.toml" = "23aa0dcdf8bc5696"
 "skills/loam-testing/examples/pinger/README.md" = "381b2014a788e71f"
 "skills/loam-testing/examples/pinger/clippy.toml" = "ed22a16db49a56e0"

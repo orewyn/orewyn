@@ -58,7 +58,7 @@ to give that memory back: about half the resident size, for about a tenth more C
 - Opening a vanilla 26.4.1 world: for 81 chunks, what Loam sends matched what the vanilla server sends, apart from block entities (below) and blocks that vanilla changed between the recordings.
 - Walking in survival mode (the default world), with other players visible; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
-- Chat, vanilla commands that need no items or block edits, operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
+- Chat, vanilla commands that need no items or block edits (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
 - Plugins: the example plugins start and change the server list, and reload while the instance runs.
 
 ## What does not work

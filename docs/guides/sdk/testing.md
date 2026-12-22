@@ -24,7 +24,7 @@ A scenario holds **inputs only**: `seed`, `worlds`, `player`, `client(player, br
 
 A plugin call may take 250 ms in a test, where an instance stops it after `plugin-limits.hard-deadline-ms` (20 ms by default), so that a busy machine does not fail a test. A call that never returns still traps. The soft deadline is the same as in an instance.
 
-A simulated player confirms each setback, as a vanilla client does, and `Action::ClickMenu(slot)` and `Action::CloseMenu` use its open menu. A player who is kicked leaves a `disconnected` observation with the reason, also during the warm-up (step 0), and does nothing more; the others play on.
+A simulated player confirms each setback, as a vanilla client does, and `Action::ClickMenu(slot)` and `Action::CloseMenu` use its open menu. A player who is kicked leaves a `disconnected` observation with the reason, also during the warm-up (step 0), and does nothing more; the others play on. `Action::Command("warp spawn".into())` runs a command, typed without its `/`; what the plugin answers is in `view.messages(player)`.
 
 ## Scope comparison
 
