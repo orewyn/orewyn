@@ -1,7 +1,7 @@
 //! The chunk step that every version shares: the parts of a Slime chunk become the NBT of an
 //! Anvil chunk, which `ChunkCodec` reads. What the model does not hold ends in `Chunk::opaque`.
 
-use loam_anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
+use crate::anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
 use loam_protocol::{Decode as _, Encode as _, Nbt, NbtCompound, NbtList};
 use loam_world::provider::UPGRADE_CHUNK;
 use loam_world::{Chunk, LIGHT_BYTES};

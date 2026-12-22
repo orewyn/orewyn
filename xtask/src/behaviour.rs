@@ -1,4 +1,4 @@
-//! `cargo xtask behaviour-record`: run the circuit cases of `loam-redstone` in the vanilla
+//! `cargo xtask behaviour-record`: run the circuit cases of `loam_vanilla::redstone` in the vanilla
 //! server and commit what each watched block shows on each tick (ADR 0133).
 
 use std::fs;
@@ -30,7 +30,7 @@ pub fn run(args: &[String]) -> Result<()> {
         .map(String::from)
         .or_else(|| std::env::var("JAVA").ok())
         .unwrap_or_else(|| "java".to_owned());
-    let tests = root.join("crates/loam-redstone/tests");
+    let tests = root.join("crates/loam-vanilla/tests/redstone");
     let recordings = tests.join("recordings");
     fs::create_dir_all(&recordings)?;
     let cache = root.join(".cache");

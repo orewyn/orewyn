@@ -1,7 +1,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use loam_anvil::RegionFile;
+use loam_storage::anvil::RegionFile;
 
 // Any bytes as a region file: opening and reading every chunk never panics.
 fuzz_target!(|data: &[u8]| {

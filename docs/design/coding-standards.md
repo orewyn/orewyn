@@ -27,7 +27,7 @@ A change to Loam is good when all of this holds:
 | Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-loam` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0214](../adr/0214-plugin-builds-deny-warnings.md)) |
 | Dependency versions | `cargo xtask check`, step "coding standards" | An external dependency has the same version requirement in every workspace manifest |
 | ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
-| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which |
+| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `loam-vanilla`, `loam-storage` or `loam-net` may use ([ADR 0222](../adr/0222-fewer-crates.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
@@ -39,7 +39,7 @@ A change to Loam is good when all of this holds:
 ## Lint exceptions
 
 - **lint** (`allow_attributes_without_reason`): every `#[allow]` or `#[expect]` has `reason = "..."`. A comment beside it is not enough.
-- **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate (as in `loam-vanilla-gen`, which copies Java's arithmetic).
+- **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate (as in `loam_vanilla::worldgen`, which copies Java's arithmetic).
 - **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
 - Generated code is exempt: its generator writes the `allow`.
 
@@ -68,7 +68,7 @@ A change to Loam is good when all of this holds:
 - **lint** (`rc_buffer`, `rc_mutex`): `Arc<[T]>` and `Arc<str>` instead of `Arc<Vec<T>>` and `Arc<String>`.
 - **lint** (`large_include_file`): no large file compiled into a binary.
 - **lint** (`disallowed-methods` in `clippy.toml`): no `tokio::sync::mpsc::unbounded_channel`, and no `reqwest` body read without a limit (`Response::text`, `json`, `bytes`).
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `loam-protocol`, `loam-net`, `loam-edge`, `loam-auth` and `loam-config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `loam-protocol`, `loam-net`, `loam-edge`, `loam_net::auth` and `loam-config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
 - **review**: every collection that lives longer than one request or tick has a stated bound and a path that removes entries. Every channel is bounded. Every length from the network or a file is checked against a limit before memory is reserved for it.
 - **review**: no reference cycle. A back-pointer is a `Weak` or an ID.
 - **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `loam_kernel::spawn_thread` (**lint** in `loam-kernel` and `loam-host`).
@@ -107,7 +107,7 @@ These rules are measured and wanted, but turning them on today would touch too m
 
 | Rule | Lint | Hits | Way in |
 |---|---|---|---|
-| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `loam-protocol`, `loam-net`, `loam-edge`, `loam-auth`, `loam-config`. Next: `loam-anvil` and `loam-world`, which read files |
+| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `loam-protocol`, `loam-net`, `loam-edge`, `loam_net::auth`, `loam-config`. Next: `loam_storage::anvil` and `loam-world`, which read files |
 | No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `loam-sdk` and `xtask/src/skills` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |

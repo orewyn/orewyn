@@ -1,0 +1,129 @@
+//! Lamps, doors, trapdoors, fence gates and TNT.
+
+use loam_world::BlockPos;
+
+use crate::redstone::state::{Kind, Prop};
+use crate::redstone::{Direction, Flags, Host, Redstone, TickPriority, offset};
+
+/// The delay before a lamp goes out.
+const LAMP_OFF: u32 = 4;
+
+impl Redstone {
+    pub(crate) fn lamp_neighbor_changed<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        let i = self.table.info(state);
+        if i.lit == self.has_neighbor_signal(h, pos) {
+            return;
+        }
+        if i.lit {
+            h.schedule_tick(pos, i.block, LAMP_OFF, TickPriority::Normal);
+        } else {
+            h.set_state(
+                pos,
+                self.table.with_bool(state, Prop::Lit, true),
+                Flags::Shapes,
+            );
+        }
+    }
+
+    pub(crate) fn lamp_tick<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        if self.table.info(state).lit && !self.has_neighbor_signal(h, pos) {
+            h.set_state(
+                pos,
+                self.table.with_bool(state, Prop::Lit, false),
+                Flags::Shapes,
+            );
+        }
+    }
+
+    /// Sets `open` and `powered` together.
+    fn power_openable<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32, powered: bool) {
+        let new = self.table.with_bool(state, Prop::Powered, powered);
+        let new = self.table.with_bool(new, Prop::Open, powered);
+        h.set_state(pos, new, Flags::Shapes);
+    }
+
+    /// Trapdoors and gates follow a change of power, not the power itself.
+    ///
+    /// `ponytail:` a waterlogged trapdoor does not schedule its water. Upgrade path: the
+    /// fluid ticks of milestone 0.2.3 in [`Host`].
+    pub(crate) fn openable_neighbor_changed<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        let powered = self.has_neighbor_signal(h, pos);
+        if powered != self.table.info(state).powered {
+            self.power_openable(h, pos, state, powered);
+        }
+    }
+
+    /// A door reads the power of both halves.
+    pub(crate) fn door_neighbor_changed<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        let i = self.table.info(state);
+        let other = if i.upper {
+            Direction::Down
+        } else {
+            Direction::Up
+        };
+        let powered =
+            self.has_neighbor_signal(h, pos) || self.has_neighbor_signal(h, offset(pos, other));
+        if powered != i.powered {
+            self.power_openable(h, pos, state, powered);
+        }
+    }
+
+    /// One half of a door copies the other, so both open together.
+    pub(crate) fn door_shape<H: Host>(
+        &self,
+        h: &H,
+        pos: BlockPos,
+        state: u32,
+        dir: Direction,
+    ) -> u32 {
+        let i = self.table.info(state);
+        let towards_other = if i.upper {
+            Direction::Down
+        } else {
+            Direction::Up
+        };
+        if dir != towards_other {
+            return state;
+        }
+        let other = h.state(offset(pos, dir));
+        let o = self.table.info(other);
+        if matches!(o.kind, Kind::Door { .. }) && o.upper != i.upper {
+            self.table.with_upper(other, i.upper)
+        } else {
+            self.air
+        }
+    }
+
+    pub(crate) fn toggle_open<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) -> bool {
+        let open = !self.table.info(state).open;
+        h.set_state(
+            pos,
+            self.table.with_bool(state, Prop::Open, open),
+            Flags::Shapes,
+        );
+        true
+    }
+
+    /// A gate that a player opens swings away from them.
+    pub(crate) fn toggle_gate<H: Host>(
+        &self,
+        h: &mut H,
+        pos: BlockPos,
+        state: u32,
+        facing: Direction,
+    ) -> bool {
+        let i = self.table.info(state);
+        let state = if !i.open && i.facing == facing.opposite() {
+            self.table.with_facing(state, facing)
+        } else {
+            state
+        };
+        self.toggle_open(h, pos, state)
+    }
+
+    pub(crate) fn tnt_check<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        if self.has_neighbor_signal(h, pos) && h.prime_tnt(pos) {
+            h.set_state(pos, self.air, Flags::NeighborsAndShapes);
+        }
+    }
+}

@@ -1,10 +1,10 @@
 # Database
 
-Plugins keep shared data in one database of the cluster: SQLite, MySQL or MariaDB, or PostgreSQL ([ADR 0222](../adr/0222-the-database-is-a-host-service.md)).
+Plugins keep shared data in one database of the cluster: SQLite, MySQL or MariaDB, or PostgreSQL ([ADR 0241](../adr/0241-the-database-is-a-host-service.md)).
 
 ## State
 
-- Built: `loam-db` (drivers, namespaces, transactions, migrations, one queue for each plugin) and `loam-db-wire` (the bytes of a request and a reply).
+- Built: `loam_host::db` (drivers, namespaces, transactions, migrations, one queue for each plugin) and `loam_world::db` (the bytes of a request and a reply).
 - Not built yet: the `[database]` table of the config, the `host:database` contract and the SDK calls. No plugin can use the database until they are in.
 
 ## Requests
@@ -19,8 +19,8 @@ A prefix and a suffix name the tables in the shared schema. A schema of its own 
 
 ## Migrations
 
-See [ADR 0223](../adr/0223-plugin-migrations.md). Give a database its own SQL where the common text does not work on it.
+See [ADR 0242](../adr/0242-plugin-migrations.md). Give a database its own SQL where the common text does not work on it.
 
 ## Tests
 
-`cargo test -p loam-db` runs on SQLite. Set `LOAM_TEST_MYSQL` and `LOAM_TEST_POSTGRES` to the URL of an empty database to run the same scenario there.
+`cargo test -p loam-host --test databases` runs on SQLite. Set `LOAM_TEST_MYSQL` and `LOAM_TEST_POSTGRES` to the URL of an empty database to run the same scenario there.

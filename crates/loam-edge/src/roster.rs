@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
-use loam_auth::session::Profile;
+use loam_net::auth::session::Profile;
 use loam_protocol::Uuid;
 
 /// One player in play.
