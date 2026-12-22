@@ -1250,6 +1250,7 @@ version = "0.0.1"
 dependencies = [
  "flate2",
  "loam-protocol",
+ "loam-rules",
  "loam-world",
  "lz4_flex",
  "rustix",
@@ -1410,6 +1411,13 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "loam-rules"
+version = "0.0.1"
+dependencies = [
+ "loam-vanilla-gen",
 ]
 
 [[package]]
