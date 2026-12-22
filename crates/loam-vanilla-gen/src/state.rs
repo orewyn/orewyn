@@ -30,6 +30,7 @@ impl Anchors {
 /// The state that every worldgen step of one world shares.
 pub struct RandomState {
     data: WorldgenData,
+    seed: i64,
     anchors: Anchors,
     random: XoroshiroFactory,
     noises: Mutex<BTreeMap<String, Arc<NoiseStack>>>,
@@ -44,10 +45,17 @@ impl RandomState {
         let random = XoroshiroRandom::new(seed).fork_positional();
         Self {
             data,
+            seed,
             anchors,
             random,
             noises: Mutex::new(BTreeMap::new()),
         }
+    }
+
+    /// The world seed.
+    #[must_use]
+    pub fn seed(&self) -> i64 {
+        self.seed
     }
 
     /// The worldgen data.

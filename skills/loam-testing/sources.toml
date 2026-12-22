@@ -4,7 +4,7 @@
 sources = ["docs/guides/sdk/testing.md", "crates/loam-sdk-test/src/**", "skills/loam-testing/examples/**"]
 
 [fingerprint]
-"crates/loam-sdk-test/src/client.rs" = "fae7018df497ead8"
+"crates/loam-sdk-test/src/client.rs" = "f8713bf73d0c4442"
 "crates/loam-sdk-test/src/compare.rs" = "b12a88b4c9167c2b"
 "crates/loam-sdk-test/src/config.rs" = "decb0ba84905b1c4"
 "crates/loam-sdk-test/src/lib.rs" = "c375a895b6c12096"

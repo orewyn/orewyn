@@ -149,3 +149,23 @@ pub(super) fn old_blended_noise(state: &RandomState, v: &Value) -> Result<Sample
         Box::new(high),
     ))
 }
+
+/// `shift`, `shift_a` and `shift_b`.
+pub(super) fn shift(state: &RandomState, v: &Value, ty: &str) -> Result<Sampler, DataError> {
+    let name = v
+        .get("noise")
+        .and_then(Value::as_str)
+        .ok_or_else(|| DataError::invalid("shift function without `noise`"))?;
+    let noise = state.noise(name)?;
+    if ty == "shift_b" {
+        return Ok(Sampler::ShiftB(noise));
+    }
+    let y_scale = if ty == "shift" { 0.25 } else { 0.0 };
+    let plain = Sampler::Noise {
+        noise,
+        xz_scale: 0.25,
+        y_scale,
+        shifts: [None, None, None],
+    };
+    Ok(Sampler::ConstMul(Box::new(plain), 4.0))
+}

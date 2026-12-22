@@ -2,7 +2,7 @@
 //! plugin host maps them to the WIT records of `loam:plugin`.
 
 use loam_contracts::Handle;
-use loam_model::{ConnectionInfo, PlayerProfile, SampleEntry, StatusRequest, Text};
+use loam_model::{ClientAction, ConnectionInfo, PlayerProfile, SampleEntry, StatusRequest, Text};
 use loam_plugin::DecisionKind;
 
 /// The value of a field.
@@ -117,6 +117,17 @@ pub struct JoinInfo {
     pub profile: PlayerProfile,
 }
 
+/// What a client event carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClientEvent {
+    /// The player.
+    pub player: Handle,
+    /// Orders the actions of a client across event types.
+    pub seq: u64,
+    /// What it did.
+    pub action: ClientAction,
+}
+
 /// What an event is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Body {
@@ -126,6 +137,8 @@ pub enum Body {
     Login(LoginInfo),
     /// A player entering play.
     Join(JoinInfo),
+    /// Something a client did.
+    Client(ClientEvent),
     /// The payload of an event that a plugin defines.
     Custom(Vec<u8>),
     /// A world event; it has no field and reaches react handlers only.

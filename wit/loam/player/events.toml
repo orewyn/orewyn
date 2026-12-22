@@ -1,4 +1,4 @@
-# The player events of the edge: login and join.
+# The player events of the edge: login, join and what a client does in play.
 
 [event."loam:player/login"]
 world = false
@@ -29,3 +29,16 @@ type    = "text"
 merge   = "pipeline"
 kinds   = ["transform"]
 timeout = "open"
+
+[event."loam:player/move"]
+world = true
+
+[event."loam:player/move".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# No field: handlers react to it.
+[event."loam:player/pong"]
+world = true

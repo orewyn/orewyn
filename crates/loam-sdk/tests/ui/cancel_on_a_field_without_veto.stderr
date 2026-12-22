@@ -1,10 +1,16 @@
-error[E0599]: no method named `cancel` found for struct `loam::events::Decisions<loam::events::StatusPing>` in the current scope
+error[E0599]: the method `cancel` exists for struct `loam::events::Decisions<loam::events::StatusPing>`, but its trait bounds were not satisfied
  --> tests/ui/cancel_on_a_field_without_veto.rs:5:44
   |
 5 |     let _ = Decisions::<StatusPing>::new().cancel();
-  |                                            ^^^^^^ method not found in `loam::events::Decisions<loam::events::StatusPing>`
+  |                                            ^^^^^^ method cannot be called on `loam::events::Decisions<loam::events::StatusPing>` due to unsatisfied trait bounds
   |
-  = note: the method was found for `loam::events::Decisions<loam::events::PlayerLogin>`
+ ::: src/events/status.rs
+  |
+  | pub struct StatusPing {
+  | --------------------- doesn't satisfy `loam::events::StatusPing: Cancellable`
+  |
+  = note: the following trait bounds were not satisfied:
+          `loam::events::StatusPing: Cancellable`
 
 error[E0599]: no method named `modify_online` found for struct `loam::events::Decisions<loam::events::PlayerLogin>` in the current scope
  --> tests/ui/cancel_on_a_field_without_veto.rs:7:45
