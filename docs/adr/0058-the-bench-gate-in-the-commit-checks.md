@@ -12,6 +12,7 @@ The roadmap asked for a growth-curve gate in CI. The owner replaced CI with comm
 - The gate fails on a curve above its expected class in two of three fits, on a counter unit cost over its margin, on a time or memory unit cost over its margin against the baseline of the same machine, and on a packet that does not decode or encode again to the same bytes.
 - An exponent between two bands ("unclear") votes for the lower class. The windows of the gate are short, so a time, CPU or memory fit is noisy and its exponent can land near 1.6 for a linear cost; the counters (packets, bytes, allocations) are exact, never unclear, and catch real growth. A first run that finds a curve above its class repeats three times and the majority decides.
 - A run that is invalid because the swarm is the bottleneck is reported as invalid and does not count as a pass or a fail.
+- A run in which the instance trapped a plugin is invalid for the same reason. Without this, a plugin that passed the wall-clock hard deadline on a busy machine was disabled, and the run measured it as free: the quadratic curve test then saw no growth.
 - The gate takes at most 90 seconds on the owner's machine, excluding the build. It uses `gate-sizes` and short runs. If the budget cannot be met, the work stops and reports options; the gate does not move out of the check on its own.
 
 ## Consequences

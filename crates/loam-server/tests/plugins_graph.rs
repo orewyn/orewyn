@@ -7,18 +7,11 @@ mod common;
 use std::time::Duration;
 
 use common::plugins::{self, manifest, pings, stage};
+use common::status::motd;
 use loam_testclient::{LoginOutcome, TestClient};
 
 const PROFILES: &str = "[queries.players]\nread = [\"host:player/profile\"]\n";
 const LOG: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n";
-
-async fn motd(instance: &loam_server::Instance) -> String {
-    let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
-    c.status().await.unwrap()["description"]["text"]
-        .as_str()
-        .unwrap()
-        .to_owned()
-}
 
 async fn max(instance: &loam_server::Instance) -> i64 {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
