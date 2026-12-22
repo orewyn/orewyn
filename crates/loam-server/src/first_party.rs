@@ -21,6 +21,7 @@ pub(crate) fn add(
     let dir = config.data_dir.join(loam_edge::VERSION_NAME);
     p.blocks
         .push(Arc::new(loam_blocks::VanillaBlocks::load(&dir)?));
+    physics(p, config, blocks)?;
     overworld(p, config, blocks, biomes);
     let wants = config
         .worlds
@@ -87,18 +88,7 @@ fn anvil(
     if !wants || p.storages.contains_key(ANVIL) {
         return Ok(());
     }
-    let path = config
-        .data_dir
-        .join(loam_edge::VERSION_NAME)
-        .join("version.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    let info: serde_json::Value =
-        serde_json::from_str(&text).with_context(|| path.display().to_string())?;
-    let data_version = info["world_version"]
-        .as_i64()
-        .and_then(|v| i32::try_from(v).ok())
-        .with_context(|| format!("{} has no `world_version`", path.display()))?;
+    let data_version = data_version(&config.data_dir)?;
     let codec = loam_anvil::ChunkCodec {
         registries: loam_anvil::Registries {
             blocks: blocks.clone(),
@@ -112,4 +102,40 @@ fn anvil(
         Arc::new(loam_anvil::AnvilStorage::new(codec)),
     );
     Ok(())
+}
+
+/// `vanilla:physics`, for worlds that name it in `physics`.
+fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> anyhow::Result<()> {
+    const PHYSICS: &str = "vanilla:physics";
+    let wants = config
+        .worlds
+        .worlds
+        .iter()
+        .any(|w| w.physics.as_deref() == Some(PHYSICS));
+    if !wants || p.physics.contains_key(PHYSICS) {
+        return Ok(());
+    }
+    let path = config
+        .data_dir
+        .join(loam_edge::VERSION_NAME)
+        .join("reports/collision.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let physics = loam_physics::VanillaPhysics::from_report(&text, blocks)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+    p.physics.insert(PHYSICS.to_owned(), Arc::new(physics));
+    Ok(())
+}
+
+/// The `DataVersion` of the release that the vanilla data is of.
+pub(crate) fn data_version(data_dir: &std::path::Path) -> anyhow::Result<i32> {
+    let path = data_dir.join(loam_edge::VERSION_NAME).join("version.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let info: serde_json::Value =
+        serde_json::from_str(&text).with_context(|| path.display().to_string())?;
+    info["world_version"]
+        .as_i64()
+        .and_then(|v| i32::try_from(v).ok())
+        .with_context(|| format!("{} has no `world_version`", path.display()))
 }

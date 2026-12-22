@@ -2,15 +2,16 @@
 //! worlds, starting their copies, moving players, applying the changes that
 //! plugins asked for.
 
+mod requests;
+
 use loam_contracts::Handle;
-use loam_model::{PlayerCommand, RegionKey, WorldInfo};
+use loam_model::{PlayerCommand, WorldInfo};
 use loam_plugin::{Scope, WorldSelect};
 
-use crate::plugin::{BusMessage, ScopeContext, WorldEvent};
+use crate::plugin::{ScopeContext, WorldEvent};
 use crate::slot::PluginSlot;
 use crate::store::EntityId;
 use crate::tick::State;
-use crate::worlds::Op;
 
 /// The event of a player entering a world.
 pub const ENTERED: &str = "loam:world/player-entered";
@@ -147,6 +148,13 @@ impl State {
         self.parts.touch();
     }
 
+    /// Makes a player a member of a world.
+    pub(crate) fn enter_world(&mut self, entity: EntityId, world: &str) {
+        self.members.insert(entity, world.to_owned());
+        self.worlds.place(entity, world);
+        self.set_world_component(entity, world);
+    }
+
     fn set_world_component(&mut self, entity: EntityId, world: &str) {
         let handle = self.handles.ensure_world(world);
         let _ = self
@@ -168,9 +176,7 @@ impl State {
         }
         let player = self.handles.ensure(entity);
         self.raise(LEFT, player, &from, to);
-        self.members.insert(entity, to.to_owned());
-        self.worlds.place(entity, to);
-        self.set_world_component(entity, to);
+        self.enter_world(entity, to);
         self.place_at_spawn(entity);
         self.raise(ENTERED, player, to, &from);
         if self.clients.contains_key(&entity) {
@@ -180,64 +186,12 @@ impl State {
             };
             self.send_command(entity, PlayerCommand::Respawn(info));
         }
+        self.enter_game_mode(entity);
     }
 
     /// Queues a command for a player's client (and the replay tap); whether it was queued.
     pub(crate) fn send_command(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
         self.tee(|| format!("command {entity:?} {command:?}"));
         self.send_unrecorded(entity, command)
-    }
-
-    /// Applies what plugins asked for, then delivers the bus messages for the next tick.
-    pub(crate) fn apply_requests(&mut self) {
-        let (ops, mut bus) = self.worlds.take();
-        for op in ops {
-            match op {
-                Op::Create { id, spawn } => {
-                    if self.worlds.row(&id).is_some() {
-                        self.worlds.drop_pending(&id);
-                    } else {
-                        self.load_world(&WorldInfo { id, spawn }, false);
-                    }
-                }
-                Op::Unload { id } => {
-                    if self.worlds.row(&id).is_some_and(|r| !r.persistent) {
-                        self.unload_world(&id);
-                    }
-                }
-                Op::Move { entity, world } => self.move_player(entity, &world),
-                Op::SetBlocks(world, blocks, updates) => {
-                    self.write_blocks(&world, &blocks, updates);
-                }
-                Op::Message { entity, text } => {
-                    if self.clients.contains_key(&entity) {
-                        self.send_command(entity, PlayerCommand::Message(text));
-                    }
-                }
-                Op::Client { entity, op } => self.apply_client(entity, op),
-            }
-        }
-        crate::worlds::sort_bus(&mut bus);
-        for m in bus {
-            let to = self.absorbed_into(&m.to, m.to_region);
-            let live = self.slots.iter().any(|s| {
-                s.on && s.id().as_str() == m.plugin
-                    && s.world.as_deref() == Some(m.to.as_str())
-                    && s.region.map_or(0, |r| r.0) == to
-            });
-            if live {
-                self.inboxes
-                    .entry((m.plugin, m.to, to))
-                    .or_default()
-                    .push(BusMessage {
-                        from: m.from,
-                        from_region: (m.from_region != 0).then_some(RegionKey(m.from_region)),
-                        seq: m.seq,
-                        payload: m.payload,
-                    });
-            } else {
-                tracing::warn!(plugin = %m.plugin, world = %m.to, region = m.to_region, "a bus message was dropped: no copy runs there");
-            }
-        }
     }
 }

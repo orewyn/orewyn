@@ -2,8 +2,10 @@
 //! and its settings
 //! ([ADR 0114](../../../../docs/adr/0114-client-information-and-latency.md)).
 
-use loam_model::ClientInfo;
-use loam_protocol::generated::types::{ChatVisibility, ClientOptions, HumanoidArm, ParticleStatus};
+use loam_model::{ClientChange, ClientInfo};
+use loam_protocol::generated::types::{
+    ChatVisibility, ClientOptions, HumanoidArm, ParticleStatus, PlayerCommandKind,
+};
 use loam_protocol::read_str;
 
 /// The most channels kept from `minecraft:register`, so a client cannot grow the list without end.
@@ -37,6 +39,16 @@ pub(crate) fn options(info: &mut ClientInfo, o: &ClientOptions) {
         _ => "unknown",
     }
     .clone_into(&mut info.particles);
+}
+
+/// What a player command says about the client's body, if anything.
+pub(crate) fn command(kind: PlayerCommandKind) -> Option<ClientChange> {
+    match kind {
+        PlayerCommandKind::StartSprinting => Some(ClientChange::Sprinting(true)),
+        PlayerCommandKind::StopSprinting => Some(ClientChange::Sprinting(false)),
+        PlayerCommandKind::StartFallFlying => Some(ClientChange::Gliding),
+        _ => None,
+    }
 }
 
 /// Reads a custom payload that says something about the client: the brand,

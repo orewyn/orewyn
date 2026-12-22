@@ -67,6 +67,14 @@ pub(crate) struct State {
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
     pub pending_joins: Vec<JoinInfo>,
+    /// The rules of players, from the config.
+    pub player_settings: crate::PlayerSettings,
+    /// The moves of each player in this tick.
+    pub moves: crate::movement::Moves,
+    /// The pose of each player.
+    pub bodies: BTreeMap<EntityId, crate::tracking::Body>,
+    /// What each client knows about the other players.
+    pub tracking: crate::tracking::Tracking,
     /// What clients did since the last tick, and who is being set back.
     pub actions: crate::actions::Actions,
     /// What players hold and dig, and the blocks that changed in this tick.
@@ -148,6 +156,8 @@ impl State {
         self.settle_traps();
         self.apply_requests();
         self.flush_blocks();
+        self.track_players();
+        self.autosave_players();
         self.periodic_saves();
         self.stats.set_players(self.players.len());
         self.close_tap();

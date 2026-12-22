@@ -2,9 +2,7 @@
 
 use std::time::Instant;
 
-use loam_model::{
-    Acted, ClientAction, ClientChange, ClientInfo, GameMode, Movement, PlayerCommand,
-};
+use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
 
 use crate::states::chat::{ChatGate, Screened};
 use crate::states::client_info;
@@ -14,7 +12,7 @@ use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::{
     BlockChangedAck, Disconnect, KeepAlive, PlayerInfoUpdate,
 };
-use loam_protocol::generated::types::{MoveFlags, PlayerInfoAdd, PlayerInfoEntry};
+use loam_protocol::generated::types::{GameType, MoveFlags, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
 
@@ -33,19 +31,19 @@ pub(crate) async fn run(
     profile: &Profile,
     mut commands: mpsc::Receiver<PlayerCommand>,
     mut info: ClientInfo,
+    entity_id: i32,
 ) -> Result<(), EdgeError> {
     let _online = ctx.join();
     let mut gate = ChatGate::new();
-    let s_mode = ctx.settings.game_mode;
-    let mut control = Control::new(s_mode);
+    let mut control = Control::default();
     let Some(first) = ctx.settings.worlds.default_world() else {
         return Err(EdgeError::Setup(
             "the default world is not configured".into(),
         ));
     };
     let first = &ctx.settings.spawns.apply(first);
-    world::join(&mut io, ctx, profile, first).await?;
-    show_in_tab_list(&mut io, profile, s_mode).await?;
+    world::join(&mut io, ctx, entity_id, first).await?;
+    show_in_tab_list(&mut io, profile).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
     let mut ticker = tokio::time::interval(s.keep_alive_interval);
@@ -158,6 +156,14 @@ fn incoming(
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
         }
+        Serverbound::PlayerInput(i) => {
+            ctx.link.client(me, ClientChange::Sneaking(i.input.shift));
+        }
+        Serverbound::PlayerCommand(c) => {
+            if let Some(change) = client_info::command(c.action) {
+                ctx.link.client(me, change);
+            }
+        }
         p => {
             if let Some(action) = interact::action(&p) {
                 acted(ctx, profile, action);
@@ -168,8 +174,8 @@ fn incoming(
     }
 }
 
-/// Tells the kernel where the client says it is. `ponytail:` the position is
-/// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
+/// Tells the kernel where the client says it is. The kernel checks it in worlds
+/// with physics ([ADR 0199](../../../../docs/adr/0199-movement-validation-behind-the-movement-event.md)).
 /// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
 fn moved(
     ctx: &EdgeContext,
@@ -194,15 +200,11 @@ fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
     }
 }
 
-/// Adds the player to its own tab list as a listed player of its game mode.
-/// The client reads its game mode from this entry; without it, a spectator
-/// waits up to 30 seconds for the chunk under it. It must come before
-/// `level_chunks_load_start`.
-async fn show_in_tab_list(
-    io: &mut Io<marker::Play>,
-    profile: &Profile,
-    mode: GameMode,
-) -> Result<(), EdgeError> {
+/// Adds the player to its own tab list as a listed spectator. The client
+/// reads its game mode from this entry; without it, the client is no
+/// spectator and waits up to 30 seconds for the chunk under it. It must
+/// come before `level_chunks_load_start`.
+async fn show_in_tab_list(io: &mut Io<marker::Play>, profile: &Profile) -> Result<(), EdgeError> {
     let wire = super::login::wire_profile(profile);
     let entry = PlayerInfoEntry {
         profile_id: wire.id,
@@ -211,7 +213,7 @@ async fn show_in_tab_list(
             properties: wire.properties,
         }),
         chat_session: None,
-        game_mode: Some(world::game_type(mode)),
+        game_mode: Some(GameType::Spectator),
         listed: Some(true),
         latency: None,
         display_name: None,

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use loam_world::physics::Physics;
 use loam_world::provider::{Lighting, WorldGenerator, WorldStorage};
 
 /// Providers of the world engine contracts, by plugin ID. The server links the first-party ones;
@@ -13,6 +14,7 @@ pub struct WorldProviders {
     pub(crate) storages: BTreeMap<String, Arc<dyn WorldStorage>>,
     pub(crate) lightings: BTreeMap<String, Arc<dyn Lighting>>,
     pub(crate) blocks: Vec<Arc<dyn loam_world::behaviour::BlockBehaviour>>,
+    pub(crate) physics: BTreeMap<String, Arc<dyn Physics>>,
 }
 
 impl WorldProviders {
@@ -34,6 +36,13 @@ impl WorldProviders {
     #[must_use]
     pub fn block_behaviour(mut self, b: Arc<dyn loam_world::behaviour::BlockBehaviour>) -> Self {
         self.blocks.push(b);
+        self
+    }
+
+    /// Adds a physics provider that worlds name in `physics`.
+    #[must_use]
+    pub fn physics(mut self, id: &str, p: Arc<dyn Physics>) -> Self {
+        self.physics.insert(id.to_owned(), p);
         self
     }
 

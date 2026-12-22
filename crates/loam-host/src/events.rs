@@ -14,8 +14,6 @@ use crate::error::BootError;
 pub struct PipelineSettings<'a> {
     /// The player limit, which a login is checked against at apply.
     pub max_players: u32,
-    /// The game mode that players join in.
-    pub game_mode: loam_model::GameMode,
     /// The `[events]` table.
     pub events: &'a EventSettings,
     /// The `[regions]` and `[tick]` tables.
@@ -32,6 +30,8 @@ pub struct PipelineSettings<'a> {
     pub generators: Vec<std::sync::Arc<crate::wasm_generator::WasmGenerator>>,
     /// The settings of the commands and what they act on.
     pub commands: loam_kernel::CommandEnv,
+    /// The rules of players: game modes and view distance.
+    pub players: loam_kernel::PlayerSettings,
     /// Each item name with its ID, for `host:menus`.
     pub items: std::sync::Arc<BTreeMap<String, i32>>,
 }

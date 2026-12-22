@@ -27,6 +27,7 @@ loam-model = { path = "../loam-model" }
 loam-anvil = { path = "../loam-anvil" }
 loam-blocks = { path = "../loam-blocks" }
 loam-light = { path = "../loam-light" }
+loam-physics = { path = "../loam-physics" }
 loam-vanilla-gen = { path = "../loam-vanilla-gen" }
 loam-world = { path = "../loam-world" }
 loam-net = { path = "../loam-net" }

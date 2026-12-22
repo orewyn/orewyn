@@ -31,7 +31,7 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 ## Block changes (0.2.1)
 
-A client digs and places in creative and survival mode (config key `game-mode`; players join as spectators by default). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
+A client digs and places in creative and survival mode (the `game-mode` key of its world; the default world is survival, and a world with no key leaves players as spectators). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
 
 What a block does is the job of its behaviour provider ([ADR 0194](../adr/0194-the-block-behaviour-contract.md)); `vanilla:blocks` is the crate `loam-blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
 

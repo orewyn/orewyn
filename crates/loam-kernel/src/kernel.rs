@@ -1,5 +1,7 @@
 //! The kernel thread: a 20 TPS loop.
 
+mod declared;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,7 +13,6 @@ use loam_plugin::Resolved;
 
 use crate::EventSettings;
 use crate::config::KernelConfig;
-use crate::events::Catalog;
 use crate::events::inspector::Inspector;
 
 use crate::handles::SharedHandles;
@@ -43,6 +44,8 @@ pub struct KernelParts {
     pub world_set: WorldSet,
     /// The worlds that load chunks, by world ID. Other worlds send no chunks.
     pub chunk_worlds: BTreeMap<String, crate::chunks::ChunkWorld>,
+    /// The rules of players.
+    pub players: crate::PlayerSettings,
     /// Settings.
     pub config: KernelConfig,
     /// The event pipeline.
@@ -128,6 +131,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
             next = now + interval;
         }
     }
+    state.save_players();
     state.flush_chunks();
     state.save_clocks();
 }
@@ -140,27 +144,6 @@ fn ranks(list: &[loam_plugin::PluginId]) -> BTreeMap<loam_plugin::PluginId, u32>
         .collect()
 }
 
-/// What the manifests of all plugins declare: the events and the components.
-fn declared(parts: &KernelParts) -> (Catalog, BTreeMap<loam_plugin::PluginId, usize>) {
-    let manifests: Vec<&loam_plugin::Manifest> = parts
-        .slots
-        .iter()
-        .map(|s| &s.manifest)
-        .chain(parts.world_plugins.iter().map(|w| &w.manifest))
-        .collect();
-    (
-        Catalog::build(manifests.iter().copied()),
-        crate::pipeline::components::components(&manifests),
-    )
-}
-
-fn pool(workers: usize) -> crate::tick::pool::Pool {
-    crate::tick::pool::Pool::new(workers).unwrap_or_else(|e| {
-        tracing::error!("the worker pool did not start: {e}; running on one worker");
-        crate::tick::pool::Pool::single()
-    })
-}
-
 /// Builds the state of a kernel: the store, the host components, the worlds.
 fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     parts
@@ -169,8 +152,8 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
     stats.set_inspector(Arc::clone(&inspector));
     let rank = ranks(&parts.events_settings.rank);
-    let (catalog, components) = declared(&parts);
-    let pool = pool(parts.config.workers);
+    let (catalog, components) = declared::declared(&parts);
+    let pool = declared::pool(parts.config.workers);
     let mut st = State {
         pool,
         components,
@@ -183,6 +166,10 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         pending_joins: Vec::new(),
         actions: crate::actions::Actions::default(),
         blocks: crate::blocks::Blocks::default(),
+        player_settings: parts.players,
+        bodies: BTreeMap::new(),
+        moves: BTreeMap::new(),
+        tracking: crate::tracking::Tracking::default(),
         rank,
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,

@@ -100,7 +100,6 @@ fn main() {
         Duration::from_millis(50),
         PipelineSettings {
             max_players: 20,
-            game_mode: loam_model::GameMode::default(),
             events: &loam_config::EventSettings::default(),
             regions: loam_config::RegionSettings {
                 workers: 1,
@@ -112,6 +111,7 @@ fn main() {
             chunk_worlds: BTreeMap::new(),
             generators: Vec::new(),
             commands: loam_kernel::CommandEnv::default(),
+            players: loam_kernel::PlayerSettings::default(),
             items: std::sync::Arc::default(),
         },
     )

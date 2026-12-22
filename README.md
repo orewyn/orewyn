@@ -8,12 +8,12 @@ Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1
 
 - see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
-- join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet) saved as Anvil in `worlds/world`, and look around as a spectator;
+- join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
-In creative and survival mode (config key `game-mode`) players break and place blocks, with vanilla placement and neighbour rules; chat and vanilla commands work. There are no entities or items, and players do not see each other. The [run guide](docs/guides/run.md) has the full list. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+In creative and survival mode (the `game-mode` key of a world) players break and place blocks, with vanilla placement and neighbour rules; chat and vanilla commands work. There are no mobs, dropped items or inventory yet. The [run guide](docs/guides/run.md) has the full list. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
-Of milestone 0.2.4, chat, vanilla commands that need no blocks or items, operator levels, bans and the whitelist, plugin commands and the day cycle are built; no real vanilla client has checked them yet. Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come blocks and players, entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+Of milestone 0.2.4, chat, vanilla commands that need no blocks or items, operator levels, bans and the whitelist, plugin commands and the day cycle are built; no real vanilla client has checked them yet. Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. 0.2.0, in progress, lets players walk: they see each other, worlds set a game mode, positions are saved, impossible moves are set back and plugins send custom payloads. 0.2.1, in progress, lets them break and place blocks. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
 ## Build
 
@@ -35,7 +35,7 @@ Loam needs some data from the vanilla game (registries and tags). It is Mojang's
 cargo xtask extract-data
 ```
 
-This needs [Java 25](https://adoptium.net) or newer and network access. It downloads the official server jar from Mojang, checks it, runs Mojang's data generator and writes `data/vanilla/26.4.1/`, including the light properties of every block and a set of worlds that the vanilla light engine lit, which the lighting tests compare with. Run the binary from the repository root, or set `data-dir` in the config to point at `data/vanilla`.
+This needs [Java 25](https://adoptium.net) or newer and network access. It downloads the official server jar from Mojang, checks it, runs Mojang's data generator and writes `data/vanilla/26.4.1/`, including the light properties and collision shapes of every block (run it again after an update that adds one) and a set of worlds that the vanilla light engine lit, which the lighting tests compare with. Run the binary from the repository root, or set `data-dir` in the config to point at `data/vanilla`.
 
 ## Configure
 

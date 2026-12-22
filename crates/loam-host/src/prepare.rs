@@ -107,8 +107,7 @@ pub(crate) fn prepare(
         &registry,
     );
     let report = crate::collect::report_of(&graph, &loaded);
-    let graph_copy = graph.clone();
-    let providers = loaded.providers;
+    let (graph_copy, providers) = (graph.clone(), loaded.providers);
     let worlds_ctx = Arc::clone(&worlds);
     let parts = KernelParts {
         events,
@@ -121,6 +120,7 @@ pub(crate) fn prepare(
         graph,
         registry: Arc::clone(&registry),
         handles,
+        players: pipeline.players.clone(),
         config: kernel_config(limits, pipeline, tick),
         events_settings: crate::events::kernel_settings(settings, pipeline.events)?,
         recording: None,

@@ -62,7 +62,7 @@ pub fn world(mode: &str, spawn: f64, storage: Option<&Path>) -> String {
         format!("storage = \"vanilla:anvil\"\npath = {:?}\n", p.display())
     });
     format!(
-        "game-mode = \"{mode}\"\n[worlds]\nview-distance = 2\n[worlds.\"loam:world\"]\n\
+        "[worlds]\nview-distance = 2\n[worlds.\"loam:world\"]\ngame-mode = \"{mode}\"\n\
          generator = \"test:flat\"\nspawn = [{spawn}, 63.0, 0.5]\n{storage}"
     )
 }

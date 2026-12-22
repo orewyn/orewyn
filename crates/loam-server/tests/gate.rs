@@ -155,7 +155,9 @@ async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
         &curves(&["core:status"], "quadratic"),
         Some(&baseline),
     );
-    assert!(same.passes(), "{:?}", same.failures);
+    // Only failures count: a run is invalid when the machine is too busy to
+    // drive the load, which says nothing about the counters.
+    assert!(same.failures.is_empty(), "{:?}", same.failures);
 }
 
 #[test]

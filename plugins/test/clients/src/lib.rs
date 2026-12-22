@@ -14,7 +14,7 @@ mod menu;
 use board::{Board, Particles};
 use chat::Chat;
 use commands::Commands;
-use events::{Moves, Pings};
+use events::{Moves, Payloads, Pings};
 use interaction::Hands;
 use menu::{Operator, Shop};
 
@@ -239,7 +239,7 @@ impl Bossbar {
 
 loam::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Pings, Operator, Shop, Hands, Chat, Commands
+    Payloads, Pings, Operator, Shop, Hands, Chat, Commands
 );
 
 /// Waits until the chunk around a joined player is loaded, then tells the player what the blocks

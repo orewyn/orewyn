@@ -1,6 +1,10 @@
 //! The providers of the three world engine contracts that are linked into the server, and the
 //! step that gives each world its providers, seed and settings from the config.
 
+mod set;
+
+pub use set::WorldProviders;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,11 +16,9 @@ use loam_config::Config;
 use loam_edge::RegistrySync;
 use loam_host::WasmGenerator;
 use loam_kernel::{ChunkWorld, Providers, Settings};
+use loam_world::physics::Physics;
 use loam_world::provider::{WorldCtx, WorldGenerator, check_dimension};
-
-mod set;
 use loam_world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
-pub use set::WorldProviders;
 
 /// What the config and the providers decided for the worlds.
 pub(crate) struct Chunked {
@@ -26,6 +28,8 @@ pub(crate) struct Chunked {
     pub spawns: BTreeMap<String, (f64, f64, f64)>,
     /// The seed of each world that loads chunks.
     pub seeds: BTreeMap<String, i64>,
+    /// The physics of each world that names one.
+    pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// The block states, for the edge.
     pub blocks: Option<Arc<BlockRegistry>>,
     /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
@@ -76,10 +80,11 @@ pub(crate) fn chunked(
         spawns: BTreeMap::new(),
         seeds: BTreeMap::new(),
         blocks: None,
+        physics: BTreeMap::new(),
         generators: BTreeMap::new(),
     };
     let loads = |w: &loam_config::WorldDef| {
-        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some()
+        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some() || w.physics.is_some()
     };
     if !config.worlds.worlds.iter().any(loads) {
         return Ok(out);
@@ -120,6 +125,10 @@ pub(crate) fn chunked(
             out.spawns.insert(w.id.clone(), spawn);
         }
         out.seeds.insert(w.id.clone(), world.seed);
+        if let Some(id) = &w.physics {
+            let physics = pick(&p.physics, &w.id, "physics", id)?;
+            out.physics.insert(w.id.clone(), physics);
+        }
         out.worlds.insert(w.id.clone(), world);
     }
     out.blocks = Some(blocks);

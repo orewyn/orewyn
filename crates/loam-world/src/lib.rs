@@ -24,6 +24,7 @@ mod error;
 mod heightmap;
 mod light;
 pub mod palette;
+pub mod physics;
 mod pos;
 pub mod provider;
 mod registry;

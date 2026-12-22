@@ -46,6 +46,7 @@ impl Rig {
                 name: format!("p{n}"),
             },
             connection: request().connection,
+            saved: None,
         });
         self.held.push(fed);
     }

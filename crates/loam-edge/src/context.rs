@@ -27,8 +27,6 @@ pub struct EdgeSettings {
     pub compression: Option<u32>,
     /// Accept clients that arrive by a transfer.
     pub allow_transfers: bool,
-    /// The game mode that players join in.
-    pub game_mode: loam_model::GameMode,
     /// The persistent worlds and the world that players join.
     pub worlds: WorldSet,
     /// The dimension type of each world by world ID. A world that is not listed is an overworld.
@@ -47,6 +45,8 @@ pub struct EdgeSettings {
     pub access: Arc<loam_model::access::Access>,
     /// Spawn points that `setworldspawn` moved.
     pub spawns: loam_model::Spawns,
+    /// The entity type ID of a player, from the vanilla registry report.
+    pub player_type: i32,
 }
 
 /// How players are checked.
@@ -79,6 +79,8 @@ pub struct EdgeContext {
     pub session_id: Uuid,
     /// The registry and tag packets of the configuration state.
     pub(crate) sync: SyncPackets,
+    /// The players in play, for the others that see them.
+    pub(crate) roster: crate::roster::Roster,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -107,6 +109,7 @@ impl EdgeContext {
             link,
             session_id,
             sync: SyncPackets::build(registries)?,
+            roster: crate::roster::Roster::default(),
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             shutdown,

@@ -97,7 +97,7 @@ fn pipeline(
         chunk_worlds: std::collections::BTreeMap::new(),
         generators: Vec::new(),
         commands: loam_kernel::CommandEnv::default(),
-        game_mode: loam_model::GameMode::default(),
+        players: loam_kernel::PlayerSettings::default(),
         items: std::sync::Arc::default(),
     }
 }

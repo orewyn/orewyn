@@ -9,6 +9,7 @@ mod favicon;
 mod first_party;
 mod instance;
 pub mod metrics;
+mod player_store;
 pub mod replay;
 mod seed;
 mod settings;

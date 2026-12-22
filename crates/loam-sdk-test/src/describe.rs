@@ -21,6 +21,10 @@ fn menu_items(shown: &[ShownItem], items: &ItemNames) -> String {
         .join("\n")
 }
 
+fn payload(channel: &str, data: &[u8]) -> String {
+    format!("{channel} {}", String::from_utf8_lossy(data))
+}
+
 pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
         Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
@@ -88,6 +92,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),
+        Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         Seen::Abilities {

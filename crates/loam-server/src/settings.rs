@@ -22,6 +22,23 @@ pub(crate) fn world_set(config: &Config) -> loam_model::WorldSet {
     }
 }
 
+/// The rules of players that the config sets.
+pub(crate) fn player_settings(config: &Config) -> loam_kernel::PlayerSettings {
+    loam_kernel::PlayerSettings {
+        game_modes: config
+            .worlds
+            .worlds
+            .iter()
+            .filter_map(|w| {
+                let mode = loam_model::GameMode::parse(w.game_mode.as_deref()?)?;
+                Some((w.id.clone(), mode))
+            })
+            .collect(),
+        view_distance: config.worlds.view_distance,
+        ..loam_kernel::PlayerSettings::default()
+    }
+}
+
 /// The settings of the edge, mapped from the config.
 pub(crate) fn edge_settings(
     config: &Config,
@@ -30,6 +47,7 @@ pub(crate) fn edge_settings(
     blocks: Option<Arc<loam_world::BlockRegistry>>,
     access: Arc<loam_model::access::Access>,
     spawns: loam_model::Spawns,
+    player_type: i32,
 ) -> EdgeSettings {
     EdgeSettings {
         motd: config.motd.clone(),
@@ -55,7 +73,7 @@ pub(crate) fn edge_settings(
         blocks,
         access,
         spawns,
-        game_mode: config.game_mode,
+        player_type,
     }
 }
 

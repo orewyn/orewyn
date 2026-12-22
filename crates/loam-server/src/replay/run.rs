@@ -144,7 +144,6 @@ pub fn run(
                 )
             },
             max_players: config.max_players,
-            game_mode: config.game_mode,
             events: &config.events,
             regions: config.regions,
             reload: config.reload,
@@ -152,6 +151,7 @@ pub fn run(
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
             generators: Vec::new(),
+            players: crate::settings::player_settings(config),
             items: std::sync::Arc::new(
                 crate::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
             ),

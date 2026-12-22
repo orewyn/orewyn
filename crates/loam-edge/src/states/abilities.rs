@@ -1,14 +1,17 @@
-//! Game mode and abilities changes of a client in play.
+//! The game mode and abilities that a client is told.
 
 use loam_model::{Abilities, GameMode};
 use loam_protocol::generated::play::clientbound::{GameEvent, PlayerAbilities, PlayerInfoUpdate};
 use loam_protocol::generated::types::{PlayerAbilityFlags, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, Uuid, marker};
 
-use super::{CHANGE_GAME_MODE, Control};
 use crate::error::EdgeError;
 use crate::io::Io;
-use crate::states::world;
+use crate::states::control::Control;
+use crate::states::others::game_type;
+
+/// Game event: the client's game mode changes to the parameter.
+const CHANGE_GAME_MODE: u8 = 3;
 
 impl Control {
     pub(super) async fn game_mode(
@@ -25,7 +28,6 @@ impl Control {
             GameMode::Adventure => 2.0,
             GameMode::Spectator => 3.0,
         };
-        let game_type = world::game_type(mode);
         io.send(&GameEvent {
             event: CHANGE_GAME_MODE,
             param,
@@ -35,7 +37,7 @@ impl Control {
             profile_id: player,
             add_player: None,
             chat_session: None,
-            game_mode: Some(game_type),
+            game_mode: Some(game_type(mode)),
             listed: None,
             latency: None,
             display_name: None,

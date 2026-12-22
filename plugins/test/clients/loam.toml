@@ -218,6 +218,20 @@ sets = ["cancel"]
 react = true
 
 [[plugin]]
+id = "test:payloads"
+version = "0.2.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:world/player-entered"]
+
+[[plugin]]
 id = "test:pings"
 version = "0.0.12"
 kind = "extension"

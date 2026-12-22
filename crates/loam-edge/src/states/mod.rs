@@ -3,6 +3,7 @@
 //!
 //! [`Io`]: crate::io::Io
 
+mod abilities;
 pub(crate) mod block_view;
 pub(crate) mod board;
 mod board_commands;
@@ -18,6 +19,7 @@ pub(crate) mod handshake;
 mod interact;
 pub(crate) mod login;
 pub(crate) mod menu;
+pub(crate) mod others;
 pub(crate) mod play;
 pub(crate) mod status;
 mod time;

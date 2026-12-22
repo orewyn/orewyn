@@ -1646,6 +1646,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-physics"
+version = "0.0.1"
+dependencies = [
+ "loam-world",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-plugin"
 version = "0.0.1"
 dependencies = [
@@ -1728,6 +1738,7 @@ dependencies = [
  "loam-light",
  "loam-model",
  "loam-net",
+ "loam-physics",
  "loam-plugin",
  "loam-testclient",
  "loam-vanilla-gen",

@@ -60,4 +60,9 @@ interface manage {
   /// Sends a ping. The client answers when it has read everything sent
   /// before it, and the answer raises `loam:player/pong` with this `number`.
   ping: func(player: player-handle, number: s32) -> result<_, string>;
+
+  /// Sends a custom payload, a plugin message, to the player's client.
+  /// `channel` is `namespace:path`, and `data` is at most 32767 bytes. What
+  /// is longer or has another channel is refused with the reason.
+  send-payload: func(player: player-handle, channel: string, data: list<u8>) -> result<_, string>;
 }

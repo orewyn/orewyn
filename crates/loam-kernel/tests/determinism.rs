@@ -95,6 +95,7 @@ fn scenario(workers: usize) -> (Vec<String>, Vec<u64>, Vec<Vec<String>>) {
                 name: format!("p{n}"),
             },
             connection: request().connection,
+            saved: None,
         }));
     }
     let (mut digests, mut outputs) = (Vec::new(), Vec::new());

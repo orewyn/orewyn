@@ -17,12 +17,8 @@ use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
 use crate::states::commands;
 use crate::states::menu::MenuView;
+use crate::states::others::Others;
 use crate::states::{display, world};
-
-mod mode;
-
-/// Game event: the client's game mode changes to the parameter.
-const CHANGE_GAME_MODE: u8 = 3;
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
@@ -33,8 +29,8 @@ pub(crate) struct Control {
     pub awaiting: Option<i32>,
     /// Teleports that the kernel ordered so far.
     ordered: u32,
-    mode: GameMode,
-    abilities: Abilities,
+    pub(super) mode: GameMode,
+    pub(super) abilities: Abilities,
     chunks: ChunkOut,
     /// The boss bars the client shows.
     bars: std::collections::BTreeSet<Uuid>,
@@ -42,18 +38,11 @@ pub(crate) struct Control {
     board: Board,
     /// The menu that is open.
     pub menu: MenuView,
+    /// The other players the client knows.
+    others: Others,
 }
 
 impl Control {
-    /// The state of a client that joins in `mode`.
-    pub(crate) fn new(mode: GameMode) -> Self {
-        Self {
-            mode,
-            abilities: Abilities::of(mode),
-            ..Self::default()
-        }
-    }
-
     /// Whether a move packet from the client counts.
     pub(crate) const fn takes_moves(&self) -> bool {
         self.awaiting.is_none()
@@ -93,12 +82,13 @@ impl Control {
         match command {
             PlayerCommand::Respawn(w) => {
                 self.chunks.clear();
+                self.others.respawned();
                 if let Some(menu) = self.menu.forget() {
                     closed(ctx, player, menu);
                 }
                 world::respawn(io, ctx, &w, &mut self.teleports).await?;
-                // The respawn packet puts the client back in the mode that it joined in.
-                if self.mode != ctx.settings.game_mode {
+                // The respawn packet makes the client a spectator again.
+                if self.mode != GameMode::Spectator {
                     self.game_mode(io, player, self.mode, self.abilities)
                         .await?;
                 }
@@ -109,6 +99,7 @@ impl Control {
             PlayerCommand::Time { game, day } => super::time::send(io, game, day).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
+            PlayerCommand::Others(changes) => self.others.apply(io, ctx, changes).await,
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }
@@ -122,6 +113,7 @@ impl Control {
                 Err(EdgeError::Refused(format!("kicked: {}", reason.to_plain())))
             }
             PlayerCommand::Ping(id) => world::ping(io, id).await,
+            PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,
             PlayerCommand::Teleport { position, rotation } => {
                 self.ordered += 1;
                 self.teleport(io, position, rotation).await
