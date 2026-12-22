@@ -1,6 +1,7 @@
 //! `WorldGenRegion`: the chunks that features read and write, with their heightmaps and biomes.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::Arc;
 
 mod height;
@@ -11,6 +12,7 @@ use super::heightmap::{HeightPredicates, Heightmap};
 use super::registry::{State, StateRegistry, flag};
 use super::tags::Tags;
 use crate::biome::ChunkBiomes;
+use crate::data::DataError;
 
 /// The lowest block Y of the overworld.
 pub const MIN_Y: i32 = -64;
@@ -27,6 +29,25 @@ pub struct Shared {
     pub fluids: Tags,
     /// The heightmap predicates.
     pub heights: HeightPredicates,
+}
+
+impl Shared {
+    /// Reads the registry and the tags of the extracted data in `vanilla_dir`.
+    ///
+    /// # Errors
+    /// When a report is missing or malformed.
+    pub fn load(vanilla_dir: &Path) -> Result<Self, DataError> {
+        let registry = StateRegistry::load(vanilla_dir)?;
+        let blocks = Tags::load(vanilla_dir, "block");
+        let fluids = Tags::load(vanilla_dir, "fluid");
+        let heights = HeightPredicates::new(&registry, &blocks);
+        Ok(Self {
+            registry,
+            blocks,
+            fluids,
+            heights,
+        })
+    }
 }
 
 /// One chunk's blocks, biomes and heightmaps.

@@ -2,9 +2,18 @@
 
 mod bamboo;
 mod blob;
+mod chorus;
+#[cfg(test)]
+mod chorus_island_tests;
 mod column;
 mod coral;
 mod disk;
+mod end_gateway;
+mod end_island;
+mod end_platform;
+mod end_spike;
+#[cfg(test)]
+mod end_spike_tests;
 mod geode;
 mod ice;
 mod iceberg;
@@ -103,6 +112,16 @@ pub enum Feature {
     CoralClaw(Arc<PlacedFeature>),
     /// `no_op`.
     NoOp,
+    /// `chorus_plant`.
+    ChorusPlant,
+    /// `end_island`.
+    EndIsland,
+    /// `end_gateway`.
+    EndGateway,
+    /// `end_spike`.
+    EndSpike(end_spike::EndSpike),
+    /// `end_platform`.
+    EndPlatform(end_platform::EndPlatform),
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -152,6 +171,11 @@ impl Feature {
             "coral_tree" => Self::CoralTree(lib.placed_from(&v["feature"])?),
             "coral_claw" => Self::CoralClaw(lib.placed_from(&v["feature"])?),
             "no_op" => Self::NoOp,
+            "chorus_plant" => Self::ChorusPlant,
+            "end_island" => Self::EndIsland,
+            "end_gateway" => Self::EndGateway,
+            "end_spike" => Self::EndSpike(end_spike::EndSpike::parse(lib, v)?),
+            "end_platform" => Self::EndPlatform(end_platform::EndPlatform::parse(lib)?),
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -191,6 +215,11 @@ impl Feature {
             Self::CoralTree(part) => coral::tree(ctx, part, origin),
             Self::CoralClaw(part) => coral::claw(ctx, part, origin),
             Self::NoOp => true,
+            Self::ChorusPlant => chorus::place(ctx, origin),
+            Self::EndIsland => end_island::place(ctx, origin),
+            Self::EndGateway => end_gateway::place(ctx, origin),
+            Self::EndSpike(s) => s.place(ctx, origin),
+            Self::EndPlatform(p) => p.place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }

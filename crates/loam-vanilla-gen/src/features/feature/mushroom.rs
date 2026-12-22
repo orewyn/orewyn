@@ -31,7 +31,7 @@ impl Mushroom {
             radius: v["foliage_radius"]
                 .as_i64()
                 .map(|r| r as i32)
-                .or(red.then_some(2))
+                .or_else(|| red.then_some(2))
                 .ok_or_else(|| bad("foliage_radius"))?,
             can_place_on: BlockPredicate::parse(&lib.shared.registry, &v["can_place_on"])?,
         })

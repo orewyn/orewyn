@@ -166,3 +166,70 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 # A query, so that the tick system runs each tick.
 [plugin.queries.players]
 read = ["host:player/profile"]
+
+[[plugin]]
+id = "test:moves"
+version = "0.0.12"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:player/move"]
+sets = ["cancel"]
+react = true
+
+[[plugin]]
+id = "test:pings"
+version = "0.0.12"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:world/player-entered"]
+
+[plugin.events."loam:player/move"]
+react = true
+
+[plugin.events."loam:player/pong"]
+
+[[plugin]]
+id = "test:hands"
+version = "0.0.12"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:player/dig"]
+sets = ["cancel"]
+react = true
+
+[plugin.events."loam:player/use-on-block"]
+sets = ["cancel"]
+react = true
+
+[plugin.events."loam:player/swing"]
+react = true
+
+[plugin.events."loam:player/use-item"]
+react = true
+
+[plugin.events."loam:player/held-slot"]
+react = true
+
+[plugin.events."loam:player/payload"]
+react = true
