@@ -28,6 +28,7 @@ mod host_clients;
 mod host_database;
 mod host_display;
 mod host_menus;
+mod host_worlds;
 mod lifecycle;
 mod linker;
 mod load;

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::events::EventsFile;
 use crate::limits::LimitsFile;
 use crate::plugins::PluginsFile;
+use crate::templates::TemplatesFile;
 use crate::worlds::WorldsFile;
 
 /// The config file. Every key is optional; missing keys take the defaults.
@@ -72,6 +73,8 @@ pub struct ConfigFile {
     pub forwarding: crate::forwarding::ForwardingFile,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
+    /// Named, read-only worlds that temporary worlds copy.
+    pub templates: TemplatesFile,
     /// Plugin folder, toggles and approvals.
     pub plugins: PluginsFile,
     /// Time and memory limits for plugin calls.
@@ -122,6 +125,7 @@ impl Default for ConfigFile {
             commands: crate::commands::CommandsFile::default(),
             forwarding: crate::forwarding::ForwardingFile::default(),
             worlds: WorldsFile::default(),
+            templates: TemplatesFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),
             plugin_reload: crate::reload::ReloadFile::default(),

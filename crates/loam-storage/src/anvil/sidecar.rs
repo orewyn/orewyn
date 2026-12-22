@@ -21,10 +21,21 @@ pub(crate) struct Sidecars {
 }
 
 impl Sidecars {
-    pub(crate) fn open(folder: &WorldFolder, dimension: &str) -> Result<Self, AnvilError> {
+    pub(crate) fn open(
+        folder: &WorldFolder,
+        dimension: &str,
+        read_only: bool,
+    ) -> Result<Self, AnvilError> {
+        let part = |name| {
+            if read_only {
+                folder.part_read_only(dimension, name)
+            } else {
+                folder.part(dimension, name)
+            }
+        };
         Ok(Self {
-            entities: folder.part(dimension, "entities")?,
-            poi: folder.part(dimension, "poi")?,
+            entities: part("entities")?,
+            poi: part("poi")?,
         })
     }
 

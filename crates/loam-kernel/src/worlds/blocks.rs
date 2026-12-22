@@ -152,7 +152,7 @@ impl Worlds {
         blocks: Vec<([i32; 3], u32)>,
         updates: bool,
     ) -> Result<(), String> {
-        let (world, _) = self.row_of(world).ok_or("not a live world handle")?;
+        let world = self.known(world)?;
         for (_, state) in &blocks {
             self.state_name(*state)?;
         }

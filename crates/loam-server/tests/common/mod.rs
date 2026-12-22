@@ -43,5 +43,6 @@ pub mod reload;
 pub mod replays;
 pub mod sets;
 pub mod status;
+pub mod templates;
 pub mod vanilla;
 pub mod worlds;

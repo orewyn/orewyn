@@ -5,7 +5,8 @@
 
 mod common;
 
-use common::lobby::{arrive, start};
+use common::lobby::{arrive, start, start_with};
+use common::templates::make_template;
 use common::worlds::seen;
 use loam_testclient::protocol::generated::types::BlockFace;
 use loam_testclient::{Seen, TestClient};
@@ -137,6 +138,39 @@ async fn a_fall_returns_the_player_and_two_at_the_lamp_get_a_match_world() {
             ),
             "{who}: {got:?}"
         );
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_match_world_is_a_copy_of_the_template_setting() {
+    let tmp = tempfile::tempdir().unwrap();
+    let arena = tmp.path().join("arena");
+    make_template(&arena).await;
+    let tables = format!(
+        "[templates.\"example:arena\"]\nstorage = \"vanilla:anvil\"\npath = '{}'\n",
+        arena.display()
+    );
+    let settings = "settings = { template = \"example:arena\" }";
+    let (_dir, instance) = start_with(settings, &tables).await;
+    let (mut ann, _) = arrive(&instance, "Ann").await;
+    let (mut bob, _) = arrive(&instance, "Bob").await;
+    ann.use_item_on([-28, 102, 3], BlockFace::Up, 2)
+        .await
+        .unwrap();
+    bob.use_item_on([-28, 102, 3], BlockFace::Up, 3)
+        .await
+        .unwrap();
+    let stone = common::flat::registry().state_id("minecraft:stone", &[]);
+    for client in [&mut ann, &mut bob] {
+        let mut got = Vec::new();
+        for _ in 0..40 {
+            got.extend(seen(client, 250).await);
+            if client.block_at(1, 10, 1) == stone {
+                break;
+            }
+        }
+        assert_eq!(client.block_at(1, 10, 1), stone, "{got:?}");
     }
     instance.shutdown().await;
 }

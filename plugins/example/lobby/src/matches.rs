@@ -17,6 +17,7 @@ struct Match {
 }
 
 /// Two players on the boarding list go to a temporary world that unloads when both have left.
+/// The world is a copy of the template that the `template` setting names, or empty without it.
 #[loam::plugin(id = "example:matches")]
 #[derive(Default)]
 pub struct Matches {
@@ -65,7 +66,11 @@ impl Matches {
             let players: Vec<PlayerHandle> = self.waiting.drain(..2).collect();
             self.next += 1;
             let name = format!("example:match-{}", self.next);
-            if let Ok(handle) = ctx.create_world(&name, "") {
+            let options = WorldOptions {
+                template: ctx.setting("template"),
+                ..WorldOptions::default()
+            };
+            if let Ok(handle) = ctx.create_world_from(&name, &options) {
                 self.matches.push(Match {
                     name,
                     handle,

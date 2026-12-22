@@ -118,6 +118,7 @@ pub(crate) fn prepare(
         worlds,
         world_set: world_set.clone(),
         chunk_worlds: BTreeMap::new(),
+        templates: loam_kernel::TemplateWorlds::default(),
         graph,
         registry: Arc::clone(&registry),
         handles,

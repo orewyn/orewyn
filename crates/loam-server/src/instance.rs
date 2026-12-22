@@ -118,6 +118,7 @@ impl Instance {
                 config_path: config.source.clone(),
                 recording,
                 chunk_worlds: chunked.worlds,
+                templates: chunked.templates,
                 generators: chunked.generators.into_values().collect(),
                 commands,
                 players: crate::player_store::settings(config, chunked.physics)?,

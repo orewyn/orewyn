@@ -13,13 +13,11 @@ impl State {
         let (ops, mut bus) = self.worlds.take();
         for op in ops {
             match op {
-                Op::Create { id, spawn } => {
-                    if self.worlds.row(&id).is_some() {
-                        self.worlds.drop_pending(&id);
-                    } else {
-                        self.load_world(&WorldInfo { id, spawn }, false);
-                    }
+                Op::Create { id, spawn, from } => {
+                    self.create_temporary(&WorldInfo { id, spawn }, &from);
                 }
+                Op::Reset { world } => self.reset_world(&world),
+                Op::SaveTemplate { world, id, path } => self.save_template(&world, &id, &path),
                 Op::Unload { id } => {
                     if self.worlds.row(&id).is_some_and(|r| !r.persistent) {
                         self.unload_world(&id);

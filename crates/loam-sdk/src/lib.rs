@@ -75,6 +75,7 @@ pub mod random;
 pub mod rt;
 mod scope;
 pub mod settings;
+pub mod temporary;
 pub mod text;
 #[doc(hidden)]
 // The allow list of `loam-guest`'s bindings: a plugin with its own WIT gets them here.
@@ -139,6 +140,7 @@ pub mod prelude {
     pub use crate::messages::Message;
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;
+    pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
     pub use crate::{Ctx, Error, Query, Scope, text};
 }
