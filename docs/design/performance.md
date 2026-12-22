@@ -156,7 +156,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 
 | Unit cost | Value |
 |---|---|
-| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks | about 40 ms (35 to 50 ms from run to run); about 290 ms before [ADR 0134](../adr/0134-density-functions-are-one-shared-graph.md) |
+| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks | about 40 ms (35 to 50 ms from run to run); about 290 ms before [ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md) |
 | The same on 4 workers | about 15 ms a chunk of wall time (80 ms before) |
 | First chunk of a worker, with its generator built | about 100 ms (600 ms before) |
 | Where the time goes | the density volume and its columns 10 ms, rule fill 9 ms, rule set-up with the preliminary surface 8 ms, the noise biome grids 2 ms, carving mask 2 ms. The vanilla fill alone takes about 6 ms, so the 0.1.0 target is not met yet |

@@ -21,5 +21,5 @@ Status: accepted
 ## Consequences
 
 - Starting an instance with no world tables needs `data/vanilla` (run `cargo xtask extract-data`) and writes `worlds/world` under the working directory.
-- A chunk costs far more than vanilla's (see [performance](../design/performance.md)): the density functions were the main cause, not the provider. [ADR 0134](0134-density-functions-are-one-shared-graph.md) made them faster.
+- A chunk costs far more than vanilla's (see [performance](../design/performance.md)): the density functions were the main cause, not the provider. [ADR 0148](0148-density-functions-are-one-shared-graph.md) made them faster.
 - The first world join generates the spawn area, so a first start takes several seconds.
