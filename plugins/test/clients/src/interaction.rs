@@ -36,6 +36,26 @@ impl Hands {
         }
     }
 
+    // Clicks in a container west of x = 0 are cancelled.
+    #[loam::on("loam:player/container-click")]
+    fn container(
+        &mut self,
+        _: &mut Ctx,
+        ev: &PlayerContainerClick,
+    ) -> Decisions<PlayerContainerClick> {
+        match ev.block {
+            Some([x, ..]) if x < 0 => Decisions::new().cancel(),
+            _ => Decisions::new(),
+        }
+    }
+
+    #[loam::react("loam:player/container-click")]
+    fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerContainerClick>) {
+        let e = &r.event;
+        let text = format!("click {} {:?} {:?}", e.slot, e.mode, e.block);
+        self.say(ctx, e.player, e.seq, &text);
+    }
+
     #[loam::react("loam:player/dig")]
     fn dug(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerDig>) {
         let e = &r.event;

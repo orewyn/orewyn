@@ -5,7 +5,8 @@ use super::Raised;
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
 use super::interaction::{
-    PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
+    PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
+    PlayerUseOnBlock,
 };
 use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
 use crate::handles::PlayerHandle;
@@ -62,21 +63,9 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             channel: p.channel,
             data: p.data,
         }),
-        pe::ClientAction::MenuClick(m) => Raised::PlayerMenuClick(PlayerMenuClick {
-            player,
-            seq: c.seq,
-            plugin: m.plugin,
-            menu: m.menu,
-            slot: m.slot,
-            button: m.button,
-            shift: m.shift,
-        }),
-        pe::ClientAction::MenuClosed(m) => Raised::PlayerMenuClosed(PlayerMenuClosed {
-            player,
-            seq: c.seq,
-            plugin: m.plugin,
-            menu: m.menu,
-        }),
+        a @ (pe::ClientAction::ContainerClick(_)
+        | pe::ClientAction::MenuClick(_)
+        | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::Command(line) => Raised::PlayerCommand(PlayerCommand {
             player,
             seq: c.seq,
@@ -87,5 +76,37 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             seq: c.seq,
             message,
         }),
+    }
+}
+
+/// A click on, or the end of, an inventory screen or a menu.
+fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
+    match action {
+        pe::ClientAction::ContainerClick(k) => Raised::PlayerContainerClick(PlayerContainerClick {
+            player,
+            seq,
+            window: k.window,
+            block: k.block.map(|b| [b.x, b.y, b.z]),
+            slot: k.slot,
+            button: k.button,
+            mode: k.mode,
+        }),
+        pe::ClientAction::MenuClick(m) => Raised::PlayerMenuClick(PlayerMenuClick {
+            player,
+            seq,
+            plugin: m.plugin,
+            menu: m.menu,
+            slot: m.slot,
+            button: m.button,
+            shift: m.shift,
+        }),
+        pe::ClientAction::MenuClosed(m) => Raised::PlayerMenuClosed(PlayerMenuClosed {
+            player,
+            seq,
+            plugin: m.plugin,
+            menu: m.menu,
+        }),
+        // The caller passes only the three above.
+        _ => Raised::PlayerSwing(PlayerSwing { player, seq }),
     }
 }

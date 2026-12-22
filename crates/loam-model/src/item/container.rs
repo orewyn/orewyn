@@ -1,0 +1,34 @@
+//! How a block entity keeps its items: a seam, so that the kernel reads no NBT.
+
+use super::{ItemStack, ItemTable};
+
+/// The timers of a furnace, in ticks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FurnaceTimes {
+    /// How long the fuel still burns.
+    pub lit: u16,
+    /// How long that fuel burns in all.
+    pub lit_total: u16,
+    /// How long the input has cooked.
+    pub cooked: u16,
+    /// How long it has to cook.
+    pub cook_total: u16,
+}
+
+/// What a container block entity holds.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ContainerData {
+    /// The stacks by slot.
+    pub items: Vec<(u8, ItemStack)>,
+    /// The timers of a furnace; zero for other containers.
+    pub furnace: FurnaceTimes,
+}
+
+/// Reads and writes the NBT of a container block entity.
+pub trait ContainerFormat: Send + Sync {
+    /// What a block entity holds. An item that the table does not have is left out.
+    fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData;
+
+    /// The block entity with new contents. Every other key of `old` is kept.
+    fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
+}

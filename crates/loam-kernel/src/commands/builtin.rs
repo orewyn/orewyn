@@ -2,7 +2,7 @@
 
 use loam_model::command::{CommandSpec, parse_syntax};
 
-use super::{Run, info, lists, moderation, players, talk, world};
+use super::{Run, info, items, lists, moderation, players, talk, world};
 
 /// One built-in command.
 pub(super) struct Builtin {
@@ -65,6 +65,16 @@ builtins! {
     "gamemode" [] 2 players::gamemode, "Sets the game mode", [
         "<mode:survival|creative|adventure|spectator>",
         "<mode:survival|creative|adventure|spectator> <targets:players>"
+    ];
+    "give" [] 2 items::give, "Gives items to players", [
+        "<targets:players> <item:word>",
+        "<targets:players> <item:word> <count:int(1..6400)>"
+    ];
+    "clear" [] 2 items::clear, "Takes items from players", [
+        "",
+        "<targets:players>",
+        "<targets:players> <item:word>",
+        "<targets:players> <item:word> <count:int(0..6400)>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [

@@ -6,7 +6,8 @@ use alloc::vec::Vec;
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
 use super::interaction::{
-    PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
+    PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
+    PlayerUseOnBlock,
 };
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
@@ -32,6 +33,8 @@ pub enum Raised {
     PlayerDig(PlayerDig),
     /// The held item used on a block.
     PlayerUseOnBlock(PlayerUseOnBlock),
+    /// `loam:player/container-click`.
+    PlayerContainerClick(PlayerContainerClick),
     /// The held item used in the air.
     PlayerUseItem(PlayerUseItem),
     /// Another hotbar slot.

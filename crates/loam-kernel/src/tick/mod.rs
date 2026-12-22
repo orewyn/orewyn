@@ -81,6 +81,8 @@ pub(crate) struct State {
     pub actions: crate::actions::Actions,
     /// What players hold and dig, and the blocks that changed in this tick.
     pub blocks: crate::blocks::Blocks,
+    /// What players carry, their open screens and the furnaces that burn.
+    pub inventories: crate::inventory::Inventories,
     /// Bus messages by plugin, world and region (0 below region scope).
     pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
     pub trap_totals: BTreeMap<PluginId, u32>,
@@ -156,7 +158,11 @@ impl State {
             .collect();
         self.tick_clocks();
         let changed = self.tick_chunks();
+        for (world, report) in &changed {
+            self.wake_loaded(world, &report.ready);
+        }
         self.stream_chunks(&changed);
+        self.tick_furnaces();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();

@@ -176,6 +176,7 @@ impl State {
         if from == to {
             return;
         }
+        self.close_screen(entity, true);
         let player = self.handles.ensure(entity);
         self.raise(LEFT, player, &from, to);
         self.enter_world(entity, to);

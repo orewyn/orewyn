@@ -131,6 +131,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
             next = now + interval;
         }
     }
+    state.stow_all();
     state.save_players();
     state.flush_chunks();
     state.save_clocks();
@@ -167,6 +168,10 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         pending_joins: Vec::new(),
         actions: crate::actions::Actions::default(),
         blocks: crate::blocks::Blocks::default(),
+        inventories: crate::inventory::Inventories {
+            data: Arc::clone(&parts.players.items),
+            ..Default::default()
+        },
         player_settings: parts.players,
         bodies: BTreeMap::new(),
         moves: BTreeMap::new(),

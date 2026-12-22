@@ -3,21 +3,23 @@
 
 use loam_model::{ClientAction, Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 use loam_protocol::generated::play::Serverbound;
-use loam_protocol::generated::types::{
-    BlockFace, InteractionHand, PlayerActionKind, UntrustedItemStack,
-};
+use loam_protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use loam_protocol::{Position, VarInt};
 
 /// The action that a packet reports, if it is one of these.
 pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
     Some(match packet {
         Serverbound::Punch(_) => ClientAction::Swing,
-        Serverbound::PlayerAction(p) => ClientAction::Dig(Dig {
-            stage: stage(p.action)?,
-            block: block(p.pos),
-            face: face_of(p.face)?,
-            sequence: p.sequence.0,
-        }),
+        Serverbound::PlayerAction(p) => match p.action {
+            PlayerActionKind::SwapItemWithOffhand => ClientAction::SwapHands,
+            PlayerActionKind::DropItem | PlayerActionKind::DropAllItems => ClientAction::Drop,
+            kind => ClientAction::Dig(Dig {
+                stage: stage(kind)?,
+                block: block(p.pos),
+                face: face_of(p.face)?,
+                sequence: p.sequence.0,
+            }),
+        },
         Serverbound::UseItemOn(u) => ClientAction::UseOnBlock(UseOnBlock {
             hand: hand(u.hand)?,
             block: block(u.hit.pos),
@@ -35,11 +37,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
         }
         Serverbound::SetCreativeModeSlot(s) => ClientAction::CreativeSlot {
             slot: s.slot,
-            item: match &s.item {
-                UntrustedItemStack::Empty => None,
-                UntrustedItemStack::Stack { item, .. } => Some(item.0),
-                _ => return None,
-            },
+            item: super::items::creative(&s.item),
         },
         Serverbound::CustomPayload(p) => ClientAction::Payload(Payload {
             channel: p.channel.as_str().to_owned(),

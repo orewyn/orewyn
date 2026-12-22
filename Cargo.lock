@@ -1555,6 +1555,7 @@ version = "0.0.1"
 dependencies = [
  "flate2",
  "loam-light",
+ "loam-model",
  "loam-protocol",
  "loam-rules",
  "loam-vanilla-gen",
@@ -1565,6 +1566,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "tracing",
  "xxhash-rust",
 ]
 

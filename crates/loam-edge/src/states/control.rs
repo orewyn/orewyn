@@ -18,6 +18,7 @@ use crate::states::chunks::ChunkOut;
 use crate::states::commands;
 use crate::states::menu::MenuView;
 use crate::states::others::Others;
+use crate::states::window::{self, Screens};
 use crate::states::{display, world};
 
 /// The state of the client that commands change.
@@ -39,6 +40,8 @@ pub(crate) struct Control {
     board: Board,
     /// The menu that is open.
     pub menu: MenuView,
+    /// The inventory and the container screen.
+    pub screens: Screens,
     /// The other players the client knows.
     others: Others,
 }
@@ -73,7 +76,9 @@ impl Control {
                 if let Some(menu) = self.menu.forget() {
                     closed(ctx, player, menu);
                 }
+                self.screens.forget();
                 world::respawn(io, ctx, &w, &mut self.teleports).await?;
+                self.screens.resend_own(io).await?;
                 // The respawn packet makes the client a spectator again.
                 if self.mode != GameMode::Spectator {
                     self.game_mode(io, player, self.mode, self.abilities)
@@ -133,13 +138,47 @@ impl Control {
             | PlayerCommand::ClearSidebar
             | PlayerCommand::Team { .. }
             | PlayerCommand::RemoveTeam(_)) => self.board.run(io, c).await,
+            c @ (PlayerCommand::Window(_)
+            | PlayerCommand::CloseWindow(_)
+            | PlayerCommand::HeldSlot(_)
+            | PlayerCommand::OpenMenu(_)
+            | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
+        }
+    }
+
+    /// The commands of the inventory screens and menus.
+    async fn screen(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        player: Uuid,
+        command: PlayerCommand,
+    ) -> Result<(), EdgeError> {
+        match command {
+            PlayerCommand::Window(w) => {
+                if w.menu.is_some()
+                    && let Some(menu) = self.menu.forget()
+                {
+                    closed(ctx, player, menu);
+                }
+                self.screens.show(io, *w).await
+            }
+            PlayerCommand::CloseWindow(id) => self.screens.close(io, id).await,
+            PlayerCommand::HeldSlot(slot) => window::held_slot(io, slot).await,
             PlayerCommand::OpenMenu(menu) => {
-                if let Some(old) = self.menu.open(io, *menu).await? {
+                // The menu takes the place of a container screen.
+                if let Some(id) = self.screens.forget()
+                    && let Some(a) = Acted::new(player, ClientAction::ContainerClosed(id))
+                {
+                    ctx.link.acted(a);
+                }
+                if let Some(old) = self.menu.open(io, *menu, &self.screens.lower).await? {
                     closed(ctx, player, old);
                 }
                 Ok(())
             }
             PlayerCommand::CloseMenu(id) => self.menu.close(io, &id).await,
+            _ => Ok(()),
         }
     }
 

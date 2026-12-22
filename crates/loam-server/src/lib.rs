@@ -10,6 +10,7 @@ mod favicon;
 mod first_party;
 mod forwarding;
 mod instance;
+mod item_data;
 pub mod metrics;
 mod player_store;
 pub mod replay;

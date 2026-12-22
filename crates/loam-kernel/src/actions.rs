@@ -90,27 +90,35 @@ impl State {
             {
                 continue;
             }
-            let creative = self.game_mode(player) == loam_model::GameMode::Creative;
-            if self.blocks.hold(player, &a.action, creative) {
+            if self.item_action(player, &a.action) {
                 continue;
             }
-            let Some(event) = a.action.event() else {
+            let mut action = a.action;
+            if let ClientAction::ContainerClick(click) = &mut action {
+                click.block = self.open_block(player, click.window);
+            }
+            let Some(event) = action.event() else {
                 continue;
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
             if seen {
                 self.actions.seq += 1;
-                self.blocks.queued(player, self.actions.seq, &a.action);
+                self.queued_hand(player, self.actions.seq, &action);
                 self.actions
                     .pending
-                    .push((player, self.actions.seq, a.action));
-            } else if matches!(a.action, ClientAction::Dig(_) | ClientAction::UseOnBlock(_)) {
+                    .push((player, self.actions.seq, action));
+            } else if matches!(action, ClientAction::Dig(_) | ClientAction::UseOnBlock(_)) {
                 // The reach check needs the position of the moves before the action.
                 if let Some(m) = last.remove(&player) {
                     self.apply_movement(player, &m);
                 }
-                let _ = self.block_action(player, None, &a.action);
-            } else if let ClientAction::Move(m) = a.action {
+                let _ = self.block_action(player, None, &action);
+            } else if let ClientAction::ContainerClick(click) = action {
+                if let Some(m) = last.remove(&player) {
+                    self.apply_movement(player, &m);
+                }
+                self.container_click(player, click);
+            } else if let ClientAction::Move(m) = action {
                 if self.physics_of(player).is_some() {
                     // Each packet is checked on its own, in order. A refusal
                     // holds the player, so the moves behind it are dropped.
@@ -121,9 +129,9 @@ impl State {
                 }
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
-            } else if let ClientAction::Chat(message) = a.action {
+            } else if let ClientAction::Chat(message) = action {
                 self.chat_now(player, &message);
-            } else if let ClientAction::Command(line) = a.action {
+            } else if let ClientAction::Command(line) = action {
                 // The sender has been told why a command did not run.
                 let _ = self.run_command(Some(player), &line);
             }
@@ -176,6 +184,10 @@ impl State {
         let Some(player) = self.handles.resolve(e.player) else {
             return Ok(());
         };
+        if let ClientAction::ContainerClick(click) = e.action {
+            self.container_click(player, click);
+            return Ok(());
+        }
         let ClientAction::Move(m) = e.action else {
             return self.block_action(player, Some(e.seq), &e.action);
         };
@@ -190,6 +202,11 @@ impl State {
         let Some(player) = self.handles.resolve(e.player) else {
             return;
         };
+        // The client moved the items on its own: it gets the true ones back.
+        if matches!(e.action, ClientAction::ContainerClick(_)) {
+            self.show_window(player);
+            return;
+        }
         if !matches!(e.action, ClientAction::Move(_)) {
             self.refuse_block_action(player, e.seq, &e.action);
             return;

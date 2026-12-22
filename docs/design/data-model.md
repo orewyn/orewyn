@@ -49,6 +49,10 @@ Advancements and statistics are player data outside the store, in [`loam-progres
 - A plugin names the entities in a query by handle ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)), so it cannot forge a reference to an entity that it did not receive.
 - Components defined in a manifest must start with the plugin's namespace, and a manifest that reads a component nobody defines is refused.
 
+## Item stacks (0.2.2)
+
+An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0218](../adr/0218-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0219](../adr/0219-the-instance-owns-every-inventory.md)). A container's items live in its block entity ([ADR 0220](../adr/0220-items-in-the-vanilla-format.md)); only burning furnaces are also held in memory.
+
 ## Player movement (0.2.0)
 
 The Java client simulates its own movement, and the instance checks it ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Each move packet of a world with physics is checked in the apply phase against the chunks as they are then: its length, and the collision shapes on the way ([ADR 0198](../adr/0198-collision-shapes-and-vanilla-physics.md)). A refused move leaves the position as it was and teleports the client back. A move into a chunk that is not loaded does not count.

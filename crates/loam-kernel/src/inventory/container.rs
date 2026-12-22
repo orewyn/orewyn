@@ -1,0 +1,157 @@
+//! The blocks that hold items, and how their block entities are read and written.
+
+use loam_model::item::{ContainerData, CookingKind, ItemStack};
+use loam_world::behaviour::{BlockView, Pos, Side};
+
+use crate::tick::State;
+
+/// What a block with a screen is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// A chest, barrel or shulker box: rows of 9. The text is its block entity type.
+    Rows(&'static str),
+    /// A shulker box.
+    Shulker,
+    Ender,
+    Hopper,
+    /// A dispenser or dropper.
+    Grid(&'static str),
+    Furnace(CookingKind),
+    Crafting,
+}
+
+impl Kind {
+    /// The kind of a block, by its name.
+    pub(crate) fn of(block: &str) -> Option<Self> {
+        let name = block.strip_prefix("minecraft:")?;
+        Some(match name {
+            "ender_chest" => Self::Ender,
+            "trapped_chest" => Self::Rows("minecraft:trapped_chest"),
+            "barrel" => Self::Rows("minecraft:barrel"),
+            "hopper" => Self::Hopper,
+            "dispenser" => Self::Grid("minecraft:dispenser"),
+            "dropper" => Self::Grid("minecraft:dropper"),
+            "furnace" => Self::Furnace(CookingKind::Smelting),
+            "blast_furnace" => Self::Furnace(CookingKind::Blasting),
+            "smoker" => Self::Furnace(CookingKind::Smoking),
+            "crafting_table" => Self::Crafting,
+            _ if name.ends_with("shulker_box") => Self::Shulker,
+            _ if name == "chest" || name.ends_with("_chest") => Self::Rows("minecraft:chest"),
+            _ => return None,
+        })
+    }
+
+    /// The slots of one block of the kind, and its block entity type.
+    pub(crate) const fn entity(self) -> Option<(&'static str, u8)> {
+        match self {
+            Self::Rows(id) => Some((id, 27)),
+            Self::Shulker => Some(("minecraft:shulker_box", 27)),
+            Self::Hopper => Some(("minecraft:hopper", 5)),
+            Self::Grid(id) => Some((id, 9)),
+            Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
+            Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
+            Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),
+            Self::Ender | Self::Crafting => None,
+        }
+    }
+}
+
+/// The other half of a double chest, and whether `pos` is the first half.
+fn partner(pos: Pos, properties: &[(String, String)]) -> Option<(Pos, bool)> {
+    let get = |name: &str| {
+        properties
+            .iter()
+            .find(|p| p.0 == name)
+            .map(|p| p.1.as_str())
+    };
+    let right = match get("type")? {
+        "right" => true,
+        "left" => false,
+        _ => return None,
+    };
+    let (clockwise, counter) = match get("facing")? {
+        "north" => (Side::East, Side::West),
+        "south" => (Side::West, Side::East),
+        "west" => (Side::North, Side::South),
+        "east" => (Side::South, Side::North),
+        _ => return None,
+    };
+    let side = if right { counter } else { clockwise };
+    Some((side.from(pos), right))
+}
+
+impl State {
+    /// The kind of the block at `pos`, with the positions that its screen shows: both halves
+    /// of a double chest, the first half first.
+    pub(crate) fn container_at(&self, world: &str, pos: Pos) -> Option<(Kind, Vec<Pos>)> {
+        let chunks = self.chunks.get(world)?;
+        let registry = chunks.registry()?;
+        let state = chunks.state(pos)?;
+        let name = registry.block_name(state)?;
+        let kind = Kind::of(name)?;
+        let properties = &registry.state(state)?.properties;
+        let other = partner(pos, properties).filter(|(at, _)| {
+            chunks
+                .state(*at)
+                .is_some_and(|s| registry.block_name(s) == Some(name))
+        });
+        let at = match other {
+            Some((other, true)) => vec![pos, other],
+            Some((other, false)) => vec![other, pos],
+            None => vec![pos],
+        };
+        Some((kind, at))
+    }
+
+    /// What the block entity at `pos` holds; empty for a block that never held anything.
+    pub(crate) fn read_container(&self, world: &str, pos: Pos) -> ContainerData {
+        let data = &self.inventories.data;
+        let nbt = self.chunks.get(world).and_then(|c| c.block_entity(pos));
+        if let Some(active) = self.inventories.furnaces.get(world, pos)
+            && nbt.is_some()
+        {
+            return active.data();
+        }
+        match (&data.format, nbt) {
+            (Some(format), Some(nbt)) => format.read(&data.table, nbt),
+            _ => ContainerData::default(),
+        }
+    }
+
+    /// Writes the contents into the block entity, so the next save of the chunk keeps them.
+    pub(crate) fn write_container(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        kind: Kind,
+        data: &ContainerData,
+    ) {
+        let Some((entity, _)) = kind.entity() else {
+            return;
+        };
+        let Some(format) = self.inventories.data.format.clone() else {
+            return;
+        };
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let old = chunks.block_entity(pos).unwrap_or_default().to_vec();
+        chunks.set_block_entity(pos, format.write(&old, entity, data));
+    }
+
+    /// The slots of one block of a container.
+    pub(crate) fn container_slots(
+        &self,
+        world: &str,
+        pos: Pos,
+        size: u8,
+    ) -> Vec<Option<ItemStack>> {
+        let mut slots = vec![None; usize::from(size)];
+        for (at, stack) in self.read_container(world, pos).items {
+            if let Some(slot) = slots.get_mut(usize::from(at)) {
+                *slot = Some(stack);
+            }
+        }
+        slots
+    }
+}

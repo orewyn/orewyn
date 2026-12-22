@@ -97,6 +97,7 @@ impl Instance {
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
         let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
+        let items = Arc::new(vanilla::items(&config.data_dir)?);
         let chunked = world_providers::chunked(config, &registries, providers, TICK)?;
         let worlds = crate::settings::with_spawns(crate::settings::world_set(config), &chunked);
         let mut commands = crate::commands::env(config, Arc::clone(&access));
@@ -119,8 +120,8 @@ impl Instance {
                 chunk_worlds: chunked.worlds,
                 generators: chunked.generators.into_values().collect(),
                 commands,
-                players: crate::player_store::settings(config, chunked.physics)?,
-                items: Arc::new(vanilla::items(&config.data_dir)?),
+                players: crate::player_store::settings(config, chunked.physics, &items)?,
+                items: Arc::clone(&items),
             },
         )?;
         for (plugin, why) in &host.report().disabled {

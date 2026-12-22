@@ -4,9 +4,12 @@
 //! Loam writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.
 
+use loam_model::SavedItems;
+use loam_model::item::{ItemStack, ItemTable};
 use loam_protocol::{Nbt, NbtCompound, NbtList, Uuid};
 
 use crate::error::AnvilError;
+use crate::items::{read_slots, read_stack, write_slots, write_stack};
 use crate::level::write_gzip_nbt;
 use crate::world::{WorldFolder, read_gzip_nbt};
 
@@ -23,6 +26,8 @@ pub struct PlayerData {
     pub game_type: i32,
     /// Whether the player flies.
     pub flying: bool,
+    /// What the player carries.
+    pub items: SavedItems,
 }
 
 fn floats<const N: usize>(
@@ -37,7 +42,7 @@ fn floats<const N: usize>(
     values.iter().all(|v| v.is_finite()).then_some(values)
 }
 
-fn read(root: &NbtCompound) -> Option<PlayerData> {
+fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
     let position = floats::<3>(root.get("Pos"), |n| match n {
         Nbt::Double(v) => Some(*v),
         _ => None,
@@ -62,7 +67,75 @@ fn read(root: &NbtCompound) -> Option<PlayerData> {
         rotation,
         game_type,
         flying,
+        items: read_items(root, table),
     })
+}
+
+/// The equipment that vanilla keeps beside the inventory, with its slot in the player's window.
+const EQUIPMENT: [(&str, u8); 5] = [
+    ("head", 5),
+    ("chest", 6),
+    ("legs", 7),
+    ("feet", 8),
+    ("offhand", 45),
+];
+
+fn read_items(root: &NbtCompound, table: &ItemTable) -> SavedItems {
+    // Vanilla numbers the hotbar 0 to 8, which the window has at 36 to 44.
+    let mut inventory: Vec<(u8, ItemStack)> = read_slots(table, root.get("Inventory"))
+        .into_iter()
+        .filter(|(slot, _)| *slot < 36)
+        .map(|(slot, s)| (if slot < 9 { slot + 36 } else { slot }, s))
+        .collect();
+    if let Some(worn) = root.get("equipment").and_then(Nbt::as_compound) {
+        inventory.extend(EQUIPMENT.iter().filter_map(|&(key, slot)| {
+            let stack = worn.get(key).and_then(Nbt::as_compound)?;
+            Some((slot, read_stack(table, stack)?))
+        }));
+    }
+    inventory.sort_by_key(|s| s.0);
+    let selected = match root.get("SelectedItemSlot") {
+        Some(Nbt::Int(v)) => u8::try_from(*v).unwrap_or(0).min(8),
+        _ => 0,
+    };
+    SavedItems {
+        inventory,
+        ender: read_slots(table, root.get("EnderItems")),
+        selected,
+    }
+}
+
+fn write_items(root: &mut NbtCompound, items: &SavedItems) {
+    let main = items
+        .inventory
+        .iter()
+        .filter_map(|(slot, stack)| match slot {
+            36..45 => Some((slot - 36, stack)),
+            9..36 => Some((*slot, stack)),
+            _ => None,
+        });
+    root.insert("Inventory", write_slots(main));
+    let mut worn = root
+        .get("equipment")
+        .and_then(Nbt::as_compound)
+        .cloned()
+        .unwrap_or_default();
+    let mut equipment = NbtCompound::new();
+    // Keys that Loam does not own, such as `body`, stay.
+    for (key, value) in std::mem::take(&mut worn).iter() {
+        if !EQUIPMENT.iter().any(|e| e.0 == key) {
+            equipment.insert(key, value.clone());
+        }
+    }
+    for (key, slot) in EQUIPMENT {
+        if let Some((_, stack)) = items.inventory.iter().find(|s| s.0 == slot) {
+            equipment.insert(key, Nbt::Compound(write_stack(stack)));
+        }
+    }
+    root.insert("equipment", Nbt::Compound(equipment));
+    let ender = items.ender.iter().map(|(slot, stack)| (*slot, stack));
+    root.insert("EnderItems", write_slots(ender));
+    root.insert("SelectedItemSlot", Nbt::Int(items.selected.into()));
 }
 
 fn list(items: Vec<Nbt>) -> Nbt {
@@ -81,12 +154,16 @@ impl WorldFolder {
     /// # Errors
     ///
     /// The file exists but cannot be read.
-    pub fn read_player(&self, uuid: Uuid) -> Result<Option<PlayerData>, AnvilError> {
+    pub fn read_player(
+        &self,
+        uuid: Uuid,
+        items: &ItemTable,
+    ) -> Result<Option<PlayerData>, AnvilError> {
         let path = self.player_dat(uuid);
         if !path.exists() {
             return Ok(None);
         }
-        Ok(read(&read_gzip_nbt(&path)?))
+        Ok(read(&read_gzip_nbt(&path)?, items))
     }
 
     /// Writes the data of a player into its file.
@@ -119,6 +196,7 @@ impl WorldFolder {
         root.insert("Rotation", list(data.rotation.map(Nbt::Float).to_vec()));
         root.insert("playerGameType", Nbt::Int(data.game_type));
         root.insert("abilities", Nbt::Compound(abilities));
+        write_items(&mut root, &data.items);
         write_gzip_nbt(&path, &root)
     }
 }
@@ -132,13 +210,20 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let world = WorldFolder::new(dir.path());
         let uuid = Uuid::from_u128(7);
-        assert_eq!(world.read_player(uuid).unwrap(), None);
+        let table = ItemTable::new([loam_model::item::ItemKind::plain("minecraft:stick", 1, 64)]);
+        let stick = ItemStack::new(table.get("stick").unwrap(), 3).unwrap();
+        assert_eq!(world.read_player(uuid, &table).unwrap(), None);
         let data = PlayerData {
             dimension: "minecraft:overworld".into(),
             position: [1.5, 64.0, -2.0],
             rotation: [90.0, 10.0],
             game_type: 1,
             flying: true,
+            items: SavedItems {
+                inventory: vec![(5, stick.clone()), (20, stick.clone()), (36, stick.clone())],
+                ender: vec![(1, stick)],
+                selected: 4,
+            },
         };
         world.write_player(uuid, &data, 1).unwrap();
         let path = world.player_dat(uuid);
@@ -146,7 +231,7 @@ mod tests {
         raw.insert("XpLevel", Nbt::Int(30));
         write_gzip_nbt(&path, &raw).unwrap();
         world.write_player(uuid, &data, 1).unwrap();
-        assert_eq!(world.read_player(uuid).unwrap(), Some(data));
+        assert_eq!(world.read_player(uuid, &table).unwrap(), Some(data));
         let raw = read_gzip_nbt(&path).unwrap();
         assert_eq!(raw.get("XpLevel"), Some(&Nbt::Int(30)));
     }

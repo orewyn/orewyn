@@ -13,11 +13,8 @@ use loam_protocol::{Patch, PrefixedVec, VarInt, marker};
 
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::window::PLAYER_SLOTS;
 use crate::states::world::component;
-
-/// The slots of the player's own inventory, which every chest screen shows
-/// below its own.
-const PLAYER_SLOTS: usize = 36;
 
 /// Container IDs that vanilla uses for chest screens.
 const LAST_CONTAINER: i32 = 100;
@@ -39,6 +36,7 @@ impl MenuView {
         &mut self,
         io: &mut Io<marker::Play>,
         menu: Menu,
+        lower: &[ItemStack],
     ) -> Result<Option<MenuId>, EdgeError> {
         let same = self
             .open
@@ -59,7 +57,7 @@ impl MenuView {
             .replace(menu)
             .map(|o| o.id)
             .filter(|old| self.open.as_ref().is_some_and(|o| o.id != *old));
-        self.send_contents(io).await?;
+        self.send_contents(io, lower).await?;
         Ok(replaced)
     }
 
@@ -84,6 +82,11 @@ impl MenuView {
         self.open.take().map(|o| o.id)
     }
 
+    /// Whether a click or a close of this container ID is meant for the menu.
+    pub(crate) fn is_for(&self, container: i32) -> bool {
+        self.open.is_some() && container == self.container
+    }
+
     /// The client closed the screen with this container ID.
     pub(crate) fn closed(&mut self, container: i32) -> Option<MenuId> {
         (container == self.container).then(|| self.forget())?
@@ -96,6 +99,7 @@ impl MenuView {
         &mut self,
         io: &mut Io<marker::Play>,
         click: &ContainerClick,
+        lower: &[ItemStack],
     ) -> Result<Option<MenuClick>, EdgeError> {
         let seen = self.open.as_ref().and_then(|menu| {
             let shift = match click.input {
@@ -111,7 +115,7 @@ impl MenuView {
                 shift,
             })
         });
-        self.send_contents(io).await?;
+        self.send_contents(io, lower).await?;
         Ok(seen)
     }
 
@@ -119,12 +123,17 @@ impl MenuView {
     pub(crate) async fn send_contents(
         &mut self,
         io: &mut Io<marker::Play>,
+        lower: &[ItemStack],
     ) -> Result<(), EdgeError> {
         let Some(menu) = &self.open else {
             return Ok(());
         };
         let slots = usize::from(menu.rows) * 9;
         let mut items = vec![ItemStack::Empty; slots + PLAYER_SLOTS];
+        // The player's own slots show under the menu; no click moves them.
+        for (slot, item) in items.iter_mut().skip(slots).zip(lower) {
+            slot.clone_from(item);
+        }
         for item in &menu.items {
             if let Some(slot) = items.get_mut(usize::from(item.slot)) {
                 *slot = stack(item)?;

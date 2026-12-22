@@ -5,6 +5,7 @@
 mod builtin;
 mod env;
 mod info;
+mod items;
 mod lists;
 mod moderation;
 mod players;

@@ -22,5 +22,7 @@ Depends on `loam-rules` for the state it saves and on `loam-protocol` for NBT on
 
 Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz target `anvil_region` in `fuzz/`.
 
+Since 0.2.2: player inventories and `VanillaContainers` for the items of block entities ([ADR 0220](../../docs/adr/0220-items-in-the-vanilla-format.md)).
+
 Since 0.2.0: `WorldFolder::read_player` and `write_player` for `players/data/<uuid>.dat`; unknown keys are kept ([ADR 0201](../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
 `structures_opaque` turns a generator's structure data (`loam_world::structures`) into the chunk's `structures` NBT key.

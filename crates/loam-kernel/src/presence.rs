@@ -67,6 +67,7 @@ impl State {
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
                     self.reserved.remove(&uuid);
+                    self.stow(uuid);
                     self.save_uuid(uuid);
                     if let Some(entity) = self.players.remove(&uuid) {
                         self.remove_player(entity);
@@ -84,6 +85,7 @@ impl State {
         commands: tokio::sync::mpsc::Sender<PlayerCommand>,
     ) {
         // The old connection of the same player is saved before it is read.
+        self.stow(profile.uuid);
         self.save_uuid(profile.uuid);
         let saved = saved.or_else(|| self.load_player(profile.uuid));
         self.note(|| Input::Joined {
@@ -115,6 +117,7 @@ impl State {
         } else {
             self.enter_game_mode(entity);
         }
+        self.join_inventory(entity, saved.as_ref().map(|s| &s.items));
         self.send_tree(entity);
         let player = self.handles.ensure(entity);
         self.pending_joins
@@ -130,6 +133,7 @@ impl State {
         self.actions.forget(entity);
         self.addresses.remove(&entity);
         self.blocks.forget(entity);
+        self.inventories.players.remove(&entity);
         self.bodies.remove(&entity);
         self.store.despawn(entity);
     }

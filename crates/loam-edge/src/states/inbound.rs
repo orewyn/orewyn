@@ -14,6 +14,7 @@ use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::chat::{ChatGate, Screened};
+use crate::states::clicks::clicked;
 use crate::states::client_info;
 use crate::states::control::Control;
 use crate::states::interact;
@@ -39,10 +40,8 @@ pub(super) async fn answer(
         None => {}
     }
     // A click on a menu needs an answer at once too: it is undone.
-    if let Serverbound::ContainerClick(c) = packet
-        && let Some(click) = control.menu.clicked(io, c).await?
-    {
-        acted(ctx, profile, ClientAction::MenuClick(click));
+    if let Serverbound::ContainerClick(c) = packet {
+        clicked(io, ctx, profile, control, c).await?;
     }
     Ok(None)
 }
@@ -75,6 +74,11 @@ pub(super) fn incoming(
         Serverbound::ContainerClose(c) => {
             if let Some(menu) = control.menu.closed(c.container.0) {
                 acted(ctx, profile, ClientAction::MenuClosed(menu));
+            } else {
+                if control.screens.open() == Some(c.container.0) {
+                    control.screens.forget();
+                }
+                acted(ctx, profile, ClientAction::ContainerClosed(c.container.0));
             }
         }
         Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
@@ -143,7 +147,7 @@ fn moved(
 }
 
 /// Queues what the client did, in packet order.
-fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
+pub(super) fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
     if let Some(a) = Acted::new(profile.id, action) {
         ctx.link.acted(a);
     }

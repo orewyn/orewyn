@@ -20,6 +20,7 @@ mod copies;
 mod event_settings;
 pub mod events;
 mod handles;
+mod inventory;
 mod kernel;
 mod lifecycle;
 mod movement;

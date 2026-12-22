@@ -4,9 +4,7 @@ use super::builtin::ALL;
 
 /// The vanilla commands that milestone 0.2.4 lists and Loam does not have
 /// yet, with the milestone that brings what each acts on.
-const LATER: [(&str, &str); 5] = [
-    ("give", "0.2.2"),
-    ("clear", "0.2.2"),
+const LATER: [(&str, &str); 3] = [
     ("setblock", "0.2.1"),
     ("fill", "0.2.1"),
     ("locate", "0.1.5"),
