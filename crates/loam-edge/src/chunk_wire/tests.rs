@@ -1,5 +1,7 @@
 //! What the chunk packet carries, as the vanilla server 26.4.1 sends it.
 
+#![expect(clippy::indexing_slicing, reason = "a test")]
+
 use loam_world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, Strategy};
 
 use super::level_chunk;

@@ -7,3 +7,9 @@ disallowed-types = [
     { path = "std::collections::HashMap", reason = "iteration order differs between runs; merge results must not depend on it. Use BTreeMap (ADR 0043)" },
     { path = "std::collections::HashSet", reason = "iteration order differs between runs; merge results must not depend on it. Use BTreeSet (ADR 0043)" },
 ]
+disallowed-methods = [
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "a queue without a bound lets a peer fill the memory; use a bounded channel (docs/design/security.md)" },
+    { path = "reqwest::Response::text", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
+    { path = "reqwest::Response::json", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
+    { path = "reqwest::Response::bytes", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
+]

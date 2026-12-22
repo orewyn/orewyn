@@ -45,6 +45,10 @@ spawn = [0.5, 100.0, 0.5]
 - The config is refused if it lists more than `max` worlds. The join packet lists the persistent worlds as dimension names.
 - Worlds from the config are persistent. A plugin with `host:worlds/manage` creates temporary worlds and unloads them; it cannot unload a persistent world or the default world. Unloading a world first moves its players to the default world.
 
+## Entity and point of interest files
+
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Loam leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/loam-anvil/README.md).
+
 ## Move players
 
 A plugin moves a player with `host:worlds/manage`. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `loam:world/player-left` in the old world and `loam:world/player-entered` in the new one.

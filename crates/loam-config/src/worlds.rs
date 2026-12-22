@@ -141,10 +141,9 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         )));
     }
     one_world_per_dimension(&worlds)?;
-    let default = if f.default.is_empty() && worlds.len() == 1 {
-        worlds[0].id.clone()
-    } else {
-        f.default
+    let default = match worlds.as_slice() {
+        [only] if f.default.is_empty() => only.id.clone(),
+        _ => f.default,
     };
     if !worlds.iter().any(|w| w.id == default) {
         return Err(bad(format!(
