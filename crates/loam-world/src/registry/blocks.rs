@@ -1,14 +1,14 @@
 //! The block state registry, read from the vanilla block report (`blocks.json`).
 
 use alloc::collections::BTreeMap;
-#[cfg(feature = "report")]
-use serde_json::Value;
 
 use crate::prelude::*;
 
 #[cfg(feature = "report")]
 use crate::error::WorldError;
 use crate::palette::ceil_log2;
+#[cfg(feature = "report")]
+use crate::registry::report::Report;
 
 /// One block state.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,43 +44,8 @@ impl BlockRegistry {
     #[cfg(feature = "report")]
     pub fn from_report(json: &str) -> Result<Self, WorldError> {
         let bad = |m: &str| WorldError::Registry(m.to_owned());
-        let root: Value =
+        let Report { names, slots } =
             serde_json::from_str(json).map_err(|e| WorldError::Registry(e.to_string()))?;
-        let blocks = root
-            .as_object()
-            .ok_or_else(|| bad("the report is not an object"))?;
-        let mut names = Vec::new();
-        let mut slots: BTreeMap<u32, StateInfo> = BTreeMap::new();
-        for (name, block) in blocks {
-            let block_index = u32::try_from(names.len()).map_err(|_| bad("too many blocks"))?;
-            names.push(name.clone());
-            let states = block["states"]
-                .as_array()
-                .ok_or_else(|| bad("a block has no `states`"))?;
-            for s in states {
-                let id = s["id"]
-                    .as_u64()
-                    .and_then(|n| u32::try_from(n).ok())
-                    .ok_or_else(|| bad("a state has no `id`"))?;
-                let mut properties: Vec<(String, String)> = s["properties"]
-                    .as_object()
-                    .map(|o| {
-                        o.iter()
-                            .map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_owned()))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                properties.sort();
-                let info = StateInfo {
-                    block: block_index,
-                    properties,
-                    default: s["default"].as_bool().unwrap_or(false),
-                };
-                if slots.insert(id, info).is_some() {
-                    return Err(WorldError::Registry(format!("state ID {id} appears twice")));
-                }
-            }
-        }
         let mut states = Vec::with_capacity(slots.len());
         for (want, (id, info)) in slots.into_iter().enumerate() {
             if u64::from(id) != want as u64 {
@@ -165,5 +130,27 @@ impl BlockRegistry {
             self.block_name(id),
             Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air")
         )
+    }
+
+    /// Whether a state holds water or lava (vanilla's `!getFluidState().isEmpty()`): the
+    /// liquids, the blocks that only exist in water, and every waterlogged state.
+    #[must_use]
+    pub fn holds_fluid(&self, id: u32) -> bool {
+        matches!(
+            self.block_name(id),
+            Some(
+                "minecraft:water"
+                    | "minecraft:lava"
+                    | "minecraft:bubble_column"
+                    | "minecraft:kelp"
+                    | "minecraft:kelp_plant"
+                    | "minecraft:seagrass"
+                    | "minecraft:tall_seagrass"
+            )
+        ) || self.state(id).is_some_and(|s| {
+            s.properties
+                .iter()
+                .any(|(k, v)| k == "waterlogged" && v == "true")
+        })
     }
 }

@@ -49,7 +49,10 @@ fn old_configs_keep_their_void_worlds_and_the_new_defaults_apply() {
 
 #[test]
 fn bad_world_keys_are_refused_with_a_reason() {
-    assert!(worlds_error("[worlds.\"a:b\"]\ntype = \"minecraft:the_end\"\n").contains("0.1.2"));
+    assert!(
+        worlds_error("[worlds.\"a:b\"]\ntype = \"minecraft:the_moon\"\n")
+            .contains("minecraft:the_end")
+    );
     assert!(worlds_error("[worlds.\"a:b\"]\ngenerator = \"Not An Id\"\n").contains("generator"));
     assert!(worlds_error("[worlds.\"a:b\"]\nstorage = \"vanilla:anvil\"\n").contains("path"));
     assert!(worlds_error("[worlds]\nview-distance = 1\n").contains("view-distance"));

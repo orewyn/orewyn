@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 use loam_kernel::reload::ReloadRequest;
 use loam_kernel::replay::clock;
@@ -49,7 +49,8 @@ pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
     let mut changed_at = None;
     let mut polled = clock::now();
     while !stop.load(Ordering::Relaxed) {
-        std::thread::sleep(Duration::from_millis(5).min(ctx.settings.poll));
+        // `Reloader` unparks this thread to stop it.
+        std::thread::park_timeout(wait(ctx, polled, changed_at));
         if polled.elapsed() >= ctx.settings.poll {
             polled = clock::now();
             let now = fingerprint(ctx.config_path.as_deref(), &dir);
@@ -64,6 +65,13 @@ pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
             reload(ctx, &mut live);
         }
     }
+}
+
+/// The time to the next poll or, if a change waits, to the end of its debounce.
+fn wait(ctx: &Context, polled: Instant, changed_at: Option<Instant>) -> Duration {
+    let poll = ctx.settings.poll.saturating_sub(polled.elapsed());
+    let settle = changed_at.map(|t| ctx.settings.debounce.saturating_sub(t.elapsed()));
+    settle.map_or(poll, |s| s.min(poll))
 }
 
 /// Checks, builds and sends one reload set, and waits for the kernel's answer.

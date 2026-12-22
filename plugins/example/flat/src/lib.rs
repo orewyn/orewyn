@@ -75,7 +75,7 @@ impl Flat {
     }
 
     fn dimension_types(&mut self, _world: WorldHandle) -> Result<String, String> {
-        Ok("minecraft:overworld\nminecraft:the_nether".to_string())
+        Ok("minecraft:overworld\nminecraft:the_nether\nminecraft:the_end".to_string())
     }
 
     fn spawn(&mut self, _world: WorldHandle, _seed: i64) -> Result<Vec<u8>, String> {

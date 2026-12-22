@@ -186,3 +186,21 @@ fn vanilla_statuses_without_a_step_map_to_the_nearest() {
     assert_eq!(status_from_name("minecraft:full"), Some(Status::Full));
     assert_eq!(status_from_name("minecraft:nope"), None);
 }
+
+#[test]
+fn sky_above_the_highest_light_a_file_holds_is_open_sky() {
+    let codec = codec();
+    let mut c = chunk(&codec);
+    let top = c.light.sky.len();
+    // Vanilla leaves out the layers above the terrain; so does Loam for a layer of zeros.
+    for i in 9..top {
+        c.light.sky[i] = SectionLight::Uniform(0);
+        c.light.block[i] = SectionLight::Uniform(0);
+    }
+    let back = codec.decode(&codec.encode(&c).unwrap()).unwrap();
+    assert_eq!(back.light.sky[..9], c.light.sky[..9]);
+    for i in 9..top {
+        assert_eq!(back.light.sky[i], SectionLight::Uniform(15), "layer {i}");
+        assert_eq!(back.light.block[i], SectionLight::Uniform(0), "layer {i}");
+    }
+}

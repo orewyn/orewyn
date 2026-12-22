@@ -1,7 +1,7 @@
 # A full loam.toml for the bundled example plugins: example:status (with
 # status/frames and status/sample), example:lobby and example:matches.
-# Build the packages with `cargo xtask plugins`, then copy the four files
-# of plugins/target/packages/ into the `plugins` folder next to this file.
+# Build the packages with `cargo xtask plugins`, then copy the loam_example_*.wasm
+# files of plugins/target/packages/ into the `plugins` folder next to this file.
 bind = "127.0.0.1"
 port = 25565
 online-mode = false   # local testing only
