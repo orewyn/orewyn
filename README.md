@@ -51,7 +51,7 @@ online-mode = true
 compression-threshold = 256   # -1 turns compression off
 ```
 
-Every key, its type and its default are listed in [docs/reference/config.md](docs/reference/config.md). The [run guide](docs/guides/run.md) takes a fresh clone to a running instance, and lists what works and what does not.
+Ready-made setups, such as a public instance, a void lobby or local development, are in [examples/](examples/). Every key, its type and its default are listed in [docs/reference/config.md](docs/reference/config.md). The [run guide](docs/guides/run.md) takes a fresh clone to a running instance, and lists what works and what does not.
 
 ## Run
 
@@ -98,7 +98,7 @@ This builds every crate in `plugins/` for `wasm32-wasip2` and writes the package
    permissions = { approved = ["host:players/read"] }
    ```
 
-   Turn a plugin off with `"example:status" = false` under `[plugins]`. A full config for all the example plugins is in [docs/examples/example-plugins.toml](docs/examples/example-plugins.toml).
+   Turn a plugin off with `"example:status" = false` under `[plugins]`. A full config for the example plugins is in [examples/example-plugins](examples/example-plugins/).
 3. Start the server. The log names each plugin that starts, and why one does not.
 
 See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, scope and worlds.
