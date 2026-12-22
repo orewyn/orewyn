@@ -1,0 +1,30 @@
+{
+"ticks": 44,
+"blocks": [
+ {"at": [-1, 100, 511], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 512], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 513], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 514], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 515], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 516], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 517], "state": "minecraft:stone", "count": 14},
+ {"at": [0, 101, 512], "state": "minecraft:stone_button[face=floor,facing=north]"},
+ {"at": [1, 101, 512], "state": "minecraft:redstone_wire"},
+ {"at": [2, 101, 512], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 515], "state": "minecraft:oak_button[face=floor,facing=north]"},
+ {"at": [1, 101, 515], "state": "minecraft:redstone_wire"},
+ {"at": [2, 101, 515], "state": "minecraft:redstone_lamp"}
+],
+"actions": [
+ {"tick": 1, "do": "use", "at": [0, 101, 512]},
+ {"tick": 1, "do": "use", "at": [0, 101, 515]}
+],
+"watch": [
+ {"state": [0, 101, 512]},
+ {"state": [1, 101, 512]},
+ {"state": [2, 101, 512]},
+ {"state": [0, 101, 515]},
+ {"state": [1, 101, 515]},
+ {"state": [2, 101, 515]}
+]
+}

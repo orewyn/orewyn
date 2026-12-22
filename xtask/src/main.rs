@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod behaviour;
 mod bench;
 mod capture;
 mod cargo_loam;
@@ -19,7 +20,7 @@ mod hooks;
 mod layering;
 mod parity;
 mod plugins;
-mod reference;
+pub(crate) mod reference;
 mod replay;
 mod skills;
 mod standards;
@@ -61,6 +62,9 @@ tasks:
   parity [options]        compare generated chunks with the recorded reference chunks (release build)
       --dimension <name>  overworld or nether (default: both)
       --full              every recorded chunk, not a sample
+  behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
+      --accept-eula       accept the Minecraft EULA (required)
+      --version <id>, --java <path>  as for capture
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
       --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
@@ -82,6 +86,7 @@ fn main() -> Result<()> {
         "plugins" => plugins::run(rest),
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
+        "behaviour-record" => behaviour::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "parity" => parity::run(rest),

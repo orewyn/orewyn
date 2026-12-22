@@ -1,0 +1,34 @@
+{
+"ticks": 40,
+"blocks": [
+ {"at": [-1, 100, 223], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 224], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 225], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 226], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 227], "state": "minecraft:stone", "count": 14},
+ {"at": [1, 101, 224], "state": "minecraft:stone"},
+ {"at": [2, 101, 224], "state": "minecraft:redstone_wall_torch[facing=east]"},
+ {"at": [3, 101, 224], "state": "minecraft:redstone_wire"},
+ {"at": [4, 101, 224], "state": "minecraft:redstone_wire"},
+ {"at": [4, 101, 226], "state": "minecraft:stone"},
+ {"at": [3, 101, 226], "state": "minecraft:redstone_wall_torch[facing=west]"},
+ {"at": [2, 101, 226], "state": "minecraft:redstone_wire"},
+ {"at": [1, 101, 226], "state": "minecraft:redstone_wire"},
+ {"at": [4, 101, 225], "state": "minecraft:redstone_wire"},
+ {"at": [1, 101, 225], "state": "minecraft:redstone_wire"},
+ {"at": [0, 101, 224], "state": "minecraft:stone_button[face=wall,facing=west]"},
+ {"at": [5, 101, 226], "state": "minecraft:stone_button[face=wall,facing=east]"}
+],
+"actions": [
+ {"tick": 8, "do": "use", "at": [0, 101, 224]},
+ {"tick": 32, "do": "use", "at": [5, 101, 226]}
+],
+"watch": [
+ {"state": [2, 101, 224]},
+ {"state": [3, 101, 226]},
+ {"state": [4, 101, 225]},
+ {"state": [1, 101, 225]},
+ {"state": [0, 101, 224]},
+ {"state": [5, 101, 226]}
+]
+}
