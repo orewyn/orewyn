@@ -2,7 +2,8 @@
 //! custom payload, fly, and answer the instance's teleports and pings.
 
 use loam_protocol::generated::play::serverbound::{
-    CustomPayload, PlayerAction, Punch, SetCarriedItem, UseItem, UseItemOn,
+    AcceptTeleportation, CustomPayload, PlayerAbilities, PlayerAction, Pong, Punch, SetCarriedItem,
+    UseItem, UseItemOn,
 };
 use loam_protocol::generated::types::{BlockFace, BlockHit, InteractionHand, PlayerActionKind};
 use loam_protocol::{Identifier, Position, RestBytes, VarInt};
@@ -22,7 +23,7 @@ impl TestClient {
         (x, y, z): (f64, f64, f64),
     ) -> Result<(), ClientError> {
         self.send_packet(&AcceptTeleportation {
-            id: loam_protocol::VarInt(id),
+            id: VarInt(id),
             x,
             y,
             z,
@@ -38,8 +39,7 @@ impl TestClient {
     ///
     /// Fails on a closed connection.
     pub async fn pong(&mut self, id: i32) -> Result<(), ClientError> {
-        self.send_packet(&loam_protocol::generated::play::serverbound::Pong { id })
-            .await
+        self.send_packet(&Pong { id }).await
     }
 
     /// Tells the instance that the player starts or stops flying.
@@ -49,8 +49,7 @@ impl TestClient {
     /// Fails on a closed connection.
     pub async fn set_flying(&mut self, flying: bool) -> Result<(), ClientError> {
         let flags = if flying { 2 } else { 0 };
-        self.send_packet(&loam_protocol::generated::play::serverbound::PlayerAbilities { flags })
-            .await
+        self.send_packet(&PlayerAbilities { flags }).await
     }
 
     /// Swings the arm at nothing.
