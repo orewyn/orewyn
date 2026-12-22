@@ -134,11 +134,16 @@ pub async fn player(
                     .await
                     .map_err(|e| e.to_string())?;
             }
+            let kicked = matches!(seen, Seen::Disconnected(_));
             let (kind, value) = describe(seen, &items);
-            // Step 0 is the warm-up: joining and placement are not part of the scenario.
+            // Step 0 is the warm-up: joining and placement are not part of the scenario, but
+            // a player who is kicked in it is gone for the rest of the run.
             let now = step.load(Ordering::Relaxed);
-            if now > 0 {
+            if now > 0 || kicked {
                 push(&log, now, &name, kind, value);
+            }
+            if kicked {
+                break;
             }
         }
     }

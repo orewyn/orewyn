@@ -29,8 +29,9 @@ Scenario::new()
 ## Know the limits
 
 - `Action` moves a player and nothing else: a scenario cannot swing, dig, use, change the held slot or send a custom payload yet. An acknowledged dig or use would show as a `block-ack` observation.
-- A step is three ticks. What a player sees while joining (step 0) is not recorded, so assert on the server list, or on something after step 0.
-- Only the plugin under test changes scope; siblings stay at instance scope.
+- A step is three ticks. What a player sees while joining (step 0) is not recorded, so assert on the server list, or on something after step 0. A kick is recorded in every step: `view.log().of_kind("disconnected")` has the player as `subject` and the reason as `value`, and that player does nothing more.
+- Only the plugin under test changes scope; siblings stay at instance scope. The scope applies to every plugin of the package: plugins that declare different scopes go in separate packages.
+- At region scope the harness places players with client moves thousands of blocks apart; a plugin that checks distances sees them.
 - A step is real time. A heavily loaded machine can shift a message by one step and fail a scope comparison; run again before you change the plugin.
 - A plugin cannot call its own contracts: add a caller crate and load it with `.sibling`.
 
