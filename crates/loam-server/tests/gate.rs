@@ -4,7 +4,12 @@
 //! process, as the gate does, so they need the `metrics` feature for the
 //! counters (`cargo test --all-features`).
 #![cfg(feature = "metrics")]
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "tests fail loudly"
+)]
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -101,8 +106,7 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
         }
     }
     let verdict = verdict.unwrap();
-    let (id, metric, exponent) =
-        curve.unwrap_or_else(|| panic!("no curve failure in {verdict:?}"));
+    let (id, metric, exponent) = curve.unwrap_or_else(|| panic!("no curve failure in {verdict:?}"));
     assert_eq!(id, "core:query-rows");
     assert!(
         ["tick-median-ms", "tick-p99-ms", "cpu-ms-per-tick"].contains(&metric.as_str()),
