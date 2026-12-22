@@ -44,6 +44,8 @@ pub struct Connection {
     decrypt: Option<Decrypt>,
     encrypt: Option<Encrypt>,
     threshold: Option<usize>,
+    /// The longest frame the peer may send in the current state.
+    max_frame: usize,
     peer: SocketAddr,
     config: ConnectionConfig,
 }
@@ -62,6 +64,7 @@ impl Connection {
             decrypt: None,
             encrypt: None,
             threshold: None,
+            max_frame: frame::MAX_FRAME,
             peer,
             config,
         }
@@ -82,7 +85,9 @@ impl Connection {
     /// over a limit.
     pub async fn read_frame(&mut self) -> Result<Vec<u8>, NetError> {
         loop {
-            if let Some(payload) = frame::decode(&mut self.buf, self.threshold)? {
+            if let Some(payload) =
+                frame::decode_within(&mut self.buf, self.threshold, self.max_frame)?
+            {
                 crate::counters::frame_in();
                 return Ok(payload);
             }
@@ -155,6 +160,13 @@ impl Connection {
         written.map_err(|_| NetError::WriteTimeout(timeout))??;
         crate::counters::written(len);
         Ok(())
+    }
+
+    /// Refuses inbound frames over `max` bytes from now on, by their length
+    /// prefix: a state whose packets are short sets a low limit. Never above
+    /// [`frame::MAX_FRAME`].
+    pub fn set_frame_limit(&mut self, max: usize) {
+        self.max_frame = max.min(frame::MAX_FRAME);
     }
 
     /// Compresses payloads of at least `threshold` bytes from now on, in both directions.
