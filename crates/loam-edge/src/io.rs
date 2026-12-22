@@ -71,9 +71,10 @@ impl<S> Io<S> {
         Io::new(self.conn)
     }
 
-    /// Ends the write side; the client sees the end after what was sent.
+    /// Ends the write side and waits a moment for the client to close, so that
+    /// what was sent last, such as a disconnect reason, is not lost to a reset.
     pub(crate) async fn shutdown(&mut self) {
-        self.conn.shutdown().await;
+        self.conn.shutdown_and_drain().await;
     }
 
     /// Closes the connection.

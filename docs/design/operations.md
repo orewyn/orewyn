@@ -15,7 +15,7 @@
 
 ## Security
 
-- Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates, which carry the instance's name and role ([ADR 0162](../adr/0162-cluster-certificates.md)).
+- Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates, which carry the instance's name and role ([ADR 0164](../adr/0164-cluster-certificates.md)).
 - The proxy signs each player identity with the key of its certificate. The token includes a nonce, a timestamp and the receiving instance. Game instances refuse a repeated or old token ([ADR 0163](../adr/0163-signed-identity-tokens.md)).
 - Every length on the link has a limit, its queues are bounded and its waits time out ([ADR 0161](../adr/0161-link-framing-versions-and-backpressure.md)). The link port belongs on a private network.
 - Cluster certificates have no revocation. A leaked key needs a new CA.

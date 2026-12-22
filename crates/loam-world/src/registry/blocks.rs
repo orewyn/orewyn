@@ -166,4 +166,26 @@ impl BlockRegistry {
             Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air")
         )
     }
+
+    /// Whether a state holds water or lava (vanilla's `!getFluidState().isEmpty()`): the
+    /// liquids, the blocks that only exist in water, and every waterlogged state.
+    #[must_use]
+    pub fn holds_fluid(&self, id: u32) -> bool {
+        matches!(
+            self.block_name(id),
+            Some(
+                "minecraft:water"
+                    | "minecraft:lava"
+                    | "minecraft:bubble_column"
+                    | "minecraft:kelp"
+                    | "minecraft:kelp_plant"
+                    | "minecraft:seagrass"
+                    | "minecraft:tall_seagrass"
+            )
+        ) || self.state(id).is_some_and(|s| {
+            s.properties
+                .iter()
+                .any(|(k, v)| k == "waterlogged" && v == "true")
+        })
+    }
 }

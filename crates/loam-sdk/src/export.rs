@@ -51,6 +51,28 @@ macro_rules! __export_hooks {
     };
 }
 
+/// `#[loam::handlers]` calls it when a method is a save, restore, merge or split hook: the
+/// `scoped-plugin` world has them.
+#[cfg(loam_scoped)]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __require_hooks {
+    () => {};
+}
+
+/// See the other definition: without the hooks in the world, the host never calls the method
+/// and the state is lost without a word, so it is an error.
+#[cfg(not(loam_scoped))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __require_hooks {
+    () => {
+        ::core::compile_error!(
+            "save, restore, merge and split hooks need the `scoped-plugin` world: in Cargo.toml set `features = [\"scoped-plugin\"]` on loam (a plugin with its own WIT also needs a scope beyond instance in `[plugin.scaling] safe`)"
+        );
+    };
+}
+
 /// See the other definition: this world has no hooks.
 #[cfg(not(loam_scoped))]
 #[doc(hidden)]
