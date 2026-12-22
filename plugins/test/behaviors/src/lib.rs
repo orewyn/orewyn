@@ -131,8 +131,10 @@ impl State {
             "test:hang" if !ping_requests(input).is_empty() => loop {
                 core::hint::spin_loop();
             },
+            // Lasts many milliseconds: the host counts deadlines in ticks of a clock thread,
+            // which a busy machine can leave unscheduled for a few of them.
             "test:slow" => {
-                spin(4_000_000);
+                spin(40_000_000);
                 out.decided = ping_batch(input, |_| motd("slow but done"));
             }
             "test:memory" if !ping_requests(input).is_empty() => {
