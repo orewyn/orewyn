@@ -1,6 +1,6 @@
 //! The structure templates, which are resources inside the server jar, converted from
 //! gzipped NBT to JSON so the generator needs no NBT reader
-//! ([ADR 0180](../../../docs/adr/0180-structure-templates-are-extracted-as-json.md)).
+//! ([ADR 0185](../../../docs/adr/0185-structure-templates-are-extracted-as-json.md)).
 
 use std::fs;
 use std::io::Read;

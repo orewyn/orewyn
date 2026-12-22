@@ -1,5 +1,5 @@
 //! How many blocks of each reference chunk may still differ, while features are incomplete
-//! ([ADR 0181](../../../../docs/adr/0181-features-parity-is-a-ratchet.md)). `baseline.txt` has
+//! ([ADR 0186](../../../../docs/adr/0186-features-parity-is-a-ratchet.md)). `baseline.txt` has
 //! a line `seed x z blocks` for each chunk that differed when it was last written; write it again
 //! from the `baseline` lines of a run with `LOAM_PARITY_ALL=1 LOAM_PARITY_BASELINE=1`.
 
