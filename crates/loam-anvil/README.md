@@ -12,6 +12,8 @@ What it handles:
 - Writes go to free sectors first, then one header entry swaps to them, then the old sectors are freed. A crash leaves the old chunk or the new one, never a half-written chunk ([ADR 0102](../../docs/adr/0102-the-anvil-crate-and-the-region-write-order.md)). A batch shares two syncs ([ADR 0152](../../docs/adr/0152-region-saves-share-syncs-and-loads-keep-palettes.md)).
 - A header entry that points outside the file is an error for that chunk only.
 
+A lit chunk with sky light reads the layers above its highest `SkyLight` array as 15, because vanilla writes none for the open sky; other missing layers are dark.
+
 World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzip NBT, the spawn is `Data.spawn.pos`), `data/minecraft/world_gen_settings.dat` (the seed), `session.lock` and `dimensions/<namespace>/<path>/region/r.<x>.<z>.mca` for each dimension. Palette entries are a bare block name, `{"": name}` or `{id, properties}`; biomes are stored for each block ([ADR 0119](../../docs/adr/0119-biomes-are-stored-for-each-block.md)).
 
 `session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and Loam exclude each other. A world that already has a seed is never rewritten; Loam writes `level.dat` and the seed only for a world it creates. A chunk or `level.dat` with another `DataVersion` stops the world with a message that names 0.1.4.

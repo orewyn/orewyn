@@ -28,6 +28,8 @@ pub fn read(
         .map(|_| ChunkSection::filled(formats.blocks, air, formats.biomes, plains))
         .collect();
     let mut chunk_light = ChunkLight::unlit(count);
+    // The first layer above every layer that has sky light on disk.
+    let mut open_sky_from = 0;
     for item in list {
         let c = item
             .as_compound()
@@ -49,6 +51,9 @@ pub fn read(
             ));
         }
         chunk_light.sky[slot] = light::read(c.get("SkyLight"), is_lit);
+        if c.get("SkyLight").is_some() {
+            open_sky_from = open_sky_from.max(slot + 1);
+        }
         chunk_light.block[slot] = light::read(c.get("BlockLight"), is_lit);
         if let Some(target) = slot.checked_sub(1).and_then(|i| sections.get_mut(i)) {
             let name = format!("{what}, chunk section {y}");
@@ -67,6 +72,12 @@ pub fn read(
         for layer in [&mut chunk_light.sky, &mut chunk_light.block] {
             for s in layer.iter_mut().filter(|s| **s == SectionLight::Unlit) {
                 *s = SectionLight::Uniform(0);
+            }
+        }
+        // Vanilla writes no sky light for the open sky above the terrain.
+        if codec.dimension.sky_light {
+            for s in chunk_light.sky.iter_mut().skip(open_sky_from) {
+                *s = SectionLight::Uniform(15);
             }
         }
     }
