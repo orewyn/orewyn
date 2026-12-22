@@ -10,6 +10,7 @@ use crate::palette::Strategy;
 use crate::pos::{BlockPos, ChunkPos};
 use crate::section::ChunkSection;
 use crate::status::Status;
+use crate::ticks::ChunkTicks;
 
 /// A block entity as data: a position and an NBT compound. Nothing runs it in 0.1.0.
 ///
@@ -48,7 +49,10 @@ pub struct Chunk {
     pub light: ChunkLight,
     /// Block entities, in position order.
     pub block_entities: BTreeMap<BlockPos, BlockEntity>,
-    /// Data that Loam does not understand (unknown NBT keys, scheduled ticks, upgrade data),
+    /// Scheduled ticks. While a chunk is loaded in a running world, the kernel's queue holds
+    /// them, and writes them here when it saves the chunk.
+    pub ticks: ChunkTicks,
+    /// Data that Loam does not understand (unknown NBT keys, upgrade data),
     /// as an NBT compound that storage writes back unchanged. Empty for none.
     pub opaque: Vec<u8>,
     /// How the containers are stored.
@@ -76,6 +80,7 @@ impl Chunk {
             heightmaps: Heightmaps::default(),
             light: ChunkLight::unlit(n),
             block_entities: BTreeMap::new(),
+            ticks: ChunkTicks::default(),
             opaque: Vec::new(),
             formats,
         }

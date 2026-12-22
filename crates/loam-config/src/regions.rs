@@ -37,6 +37,8 @@ pub struct TickFile {
     pub workers: u32,
     /// Most rounds of queued contract calls in one tick.
     pub max_call_rounds: u32,
+    /// Random ticks in each chunk section in each tick, vanilla's `random_tick_speed`.
+    pub random_tick_speed: u32,
 }
 
 impl Default for TickFile {
@@ -44,6 +46,7 @@ impl Default for TickFile {
         Self {
             workers: 0,
             max_call_rounds: 8,
+            random_tick_speed: 3,
         }
     }
 }
@@ -61,6 +64,8 @@ pub struct RegionSettings {
     pub workers: u32,
     /// See [`TickFile::max_call_rounds`].
     pub max_call_rounds: u32,
+    /// See [`TickFile::random_tick_speed`].
+    pub random_tick_speed: u32,
 }
 
 impl Default for RegionSettings {
@@ -71,6 +76,7 @@ impl Default for RegionSettings {
             simulation_distance_chunks: 2,
             workers: 0,
             max_call_rounds: 8,
+            random_tick_speed: 3,
         }
     }
 }
@@ -101,11 +107,15 @@ pub(crate) fn settings(r: &RegionsFile, t: &TickFile) -> Result<RegionSettings, 
     if t.max_call_rounds == 0 {
         return Err(bad("tick.max-call-rounds", "must be at least 1"));
     }
+    if t.random_tick_speed > 4096 {
+        return Err(bad("tick.random-tick-speed", "must be at most 4096"));
+    }
     Ok(RegionSettings {
         merge_buffer_sections: r.merge_buffer_sections,
         split_delay_ticks: r.split_delay_ticks,
         simulation_distance_chunks: r.simulation_distance_chunks,
         workers: t.workers,
         max_call_rounds: t.max_call_rounds,
+        random_tick_speed: t.random_tick_speed,
     })
 }

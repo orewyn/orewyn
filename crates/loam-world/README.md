@@ -11,6 +11,7 @@ Public API:
 - `db`: the bytes of `host:database`: `Value`, `Statement`, `Migration`, `Request`, `Reply`, `encode` and `decode` ([design](../../docs/design/database.md)).
 - `provider`: the typed traits `WorldGenerator`, `WorldStorage` and `Lighting` that native providers implement.
 - `seed_from_text`: the seed of a config text, as vanilla reads it.
+- `ticks`: the scheduled ticks of a chunk (`ChunkTicks`, `SavedTick`, `TickPriority`), the random source of a tick (`TickRandom`) and what a tick does (`Reaction`).
 
 Must not depend on: `loam-protocol`, Wasmtime, or any other Loam crate.
 

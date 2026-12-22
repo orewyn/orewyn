@@ -6,7 +6,7 @@ The chunk model is the crate `loam-world` ([ADR 0105](../adr/0105-the-chunk-mode
 
 - A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 4096 biomes (one for each block, as vanilla 26.4.1 stores and sends them) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
 - A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR 0106](../adr/0106-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
-- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, and an opaque part that Loam writes back unchanged.
+- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that Loam writes back unchanged.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. Anvil saves them by vanilla's names ([ADR 0138](../adr/0138-vanilla-chunk-status-names-in-anvil.md)). A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
 ## Dimension types (0.1.1, [ADR 0135](../adr/0135-dimension-types-in-the-world-config.md))
@@ -42,6 +42,15 @@ What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-t
 Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and tick ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
 
 Not built: block entities of placed or written blocks, drops, tools, the off hand, splitting a large batch over ticks in the SDK.
+
+## Ticks (0.2.3, [ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
+
+Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks.
+
+- Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in Loam.
+- Fluid ticks are loaded and saved, and run once fluids exist.
+- Random ticks pick `tick.random-tick-speed` positions in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
+- A block behaviour provider says which of its blocks want ticks and what a tick does. `vanilla:blocks` has none yet.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 

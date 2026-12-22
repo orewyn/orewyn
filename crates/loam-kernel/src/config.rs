@@ -21,6 +21,8 @@ pub struct KernelConfig {
     pub split_delay: u64,
     /// Chunks around a player that keep sections active.
     pub simulation_distance: u32,
+    /// Random ticks in each chunk section in each tick, vanilla's `random_tick_speed`.
+    pub random_tick_speed: u32,
     /// Threads of the pool; 0 is the number of cores.
     pub workers: usize,
     /// Most rounds of queued contract calls in one tick.
@@ -42,6 +44,7 @@ impl Default for KernelConfig {
             merge_buffer: 1,
             split_delay: 600,
             simulation_distance: 2,
+            random_tick_speed: 3,
             workers: 1,
             max_call_rounds: 8,
             reload_budget: Some(Duration::from_millis(25)),

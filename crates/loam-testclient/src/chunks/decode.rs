@@ -127,6 +127,8 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
             .map_err(|e| bad(&e.to_string()))?;
     }
     Ok(Chunk {
+        // The protocol does not send scheduled ticks.
+        ticks: loam_world::ticks::ChunkTicks::default(),
         pos: ChunkPos { x: p.x, z: p.z },
         dimension: f.dimension,
         status: Status::Full,

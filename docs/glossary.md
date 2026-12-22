@@ -69,6 +69,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Kernel | The part of the core that owns the store, runs the tick loop and calls plugins. |
 | Tick | One 50 ms step of the kernel loop (20 TPS). |
 | Plugin copy | One instance of a plugin's WebAssembly code with its own memory. A trap replaces it. |
+| Random tick | A tick of a block that the kernel picks at random in a chunk section, such as the one that grows a crop. |
+| Scheduled tick | A tick that a block or fluid asked for, after a number of ticks. Chunk data keeps the ones that wait. |
 | Handle | An opaque token the host issues for an entity. Plugins pass handles, never entity IDs. |
 | Operator level | What a player may run, 0 to 4, as in vanilla: 0 for everyone, 4 for an operator that `op` made. |
 | Named permission | A `vendor:name` that a plugin declares with the operator level it needs; the admin can change the level. |

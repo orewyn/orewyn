@@ -40,6 +40,7 @@ impl Editor<'_> {
             if let Some(q) = queue {
                 q.changed(pos);
             }
+            self.chunks.tick_after_update(pos);
         }
         true
     }
@@ -72,6 +73,9 @@ impl Editor<'_> {
         };
         if let Some(next) = next {
             self.change(pos, next, Some(queue));
+        }
+        if let Update::Neighbour { pos, .. } = update {
+            self.chunks.tick_after_update(pos);
         }
     }
 

@@ -8,6 +8,7 @@ mod chunk;
 mod light;
 mod lists;
 mod reader;
+mod ticks;
 
 pub use chunk::{decode_chunk, encode_chunk};
 pub use light::{decode_light, encode_light};
@@ -18,4 +19,4 @@ pub use lists::{
 };
 
 /// The version byte that starts a chunk in contract bytes.
-pub const CHUNK_FORMAT: u8 = 1;
+pub const CHUNK_FORMAT: u8 = 2;

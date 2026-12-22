@@ -1,6 +1,7 @@
 use crate::anvil::{ENTITIES_KEY, POI_KEY, Registries};
 use crate::upgrade::VanillaUpgrade;
 use loam_protocol::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
+use loam_world::ticks::{SavedTick, TickPriority};
 use loam_world::{
     BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, ChunkPos, Dimension, SectionLight, Status,
 };
@@ -72,12 +73,18 @@ fn full_chunk(x: i32) -> Chunk {
     };
     let nbt = encode_to_vec(&NbtCompound::new().with("id", text("minecraft:chest")));
     c.block_entities.insert(pos, BlockEntity { pos, nbt });
+    let tick = |name: &str| SavedTick {
+        pos,
+        name: name.to_owned(),
+        delay: 3,
+        priority: TickPriority::High,
+    };
+    c.ticks.blocks = vec![tick("minecraft:sand")];
+    c.ticks.fluids = vec![tick("minecraft:water")];
     let named = |v| NbtCompound::new().with("id", text(v));
     let opaque = NbtCompound::new()
         .with(ENTITIES_KEY, one(named("minecraft:pig")))
         .with(POI_KEY, Nbt::Compound(named("poi")))
-        .with("block_ticks", one(named("minecraft:sand")))
-        .with("fluid_ticks", one(named("minecraft:water")))
         .with("InhabitedTime", Nbt::Long(77))
         .with(chunk::CUSTOM, Nbt::Compound(named("plugin data")))
         .with(

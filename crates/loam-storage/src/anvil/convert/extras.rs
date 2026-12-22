@@ -9,7 +9,7 @@ use super::bad;
 use crate::anvil::error::AnvilError;
 
 /// The keys of a chunk that the model holds. Every other key is opaque.
-pub const MODELLED: [&str; 9] = [
+pub const MODELLED: [&str; 11] = [
     "xPos",
     "yPos",
     "zPos",
@@ -19,6 +19,8 @@ pub const MODELLED: [&str; 9] = [
     "Heightmaps",
     "block_entities",
     "isLightOn",
+    "block_ticks",
+    "fluid_ticks",
 ];
 
 pub fn read_heightmaps(

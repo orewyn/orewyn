@@ -33,6 +33,22 @@ impl WorldChunks {
         }
     }
 
+    /// A copy of a chunk with what only the world holds written into it.
+    fn to_save(&self, pos: ChunkPos, chunk: &Chunk) -> Chunk {
+        let mut chunk = chunk.clone();
+        self.save_ticks(pos, &mut chunk);
+        chunk
+    }
+
+    /// Marks the chunks whose ticks wait as changed: their delays count from the save.
+    fn touch_waiting(&mut self, chunks: &[ChunkPos]) {
+        for &pos in chunks {
+            if self.has_waiting_ticks(pos) {
+                self.touch(pos);
+            }
+        }
+    }
+
     /// Writes these chunks (or every changed one) as pool jobs on a snapshot, and records what
     /// was saved. A save that fails is logged; the chunk stays changed and is tried again.
     fn save(&mut self, pool: &Pool, only: Option<&[ChunkPos]>) {
@@ -49,7 +65,7 @@ impl WorldChunks {
         let mut batches: Vec<Batch> = snapshot
             .chunks(size)
             .map(|part| Batch {
-                chunks: part.iter().map(|(_, _, c)| (**c).clone()).collect(),
+                chunks: part.iter().map(|(p, _, c)| self.to_save(*p, c)).collect(),
                 versions: part.iter().map(|(p, v, _)| (*p, *v)).collect(),
                 result: None,
             })
@@ -90,6 +106,7 @@ impl WorldChunks {
         if gone.is_empty() {
             return;
         }
+        self.touch_waiting(&gone);
         self.save(pool, Some(&gone));
         for pos in gone {
             let clean = self
@@ -99,10 +116,11 @@ impl WorldChunks {
             if !clean {
                 // The save failed: it is tried again in the next tick.
                 self.leaving.insert((self.tick, pos));
-            } else if let Some(e) = self.entries.remove(&pos)
-                && e.reported
-            {
-                report.unloaded.push(pos);
+            } else if let Some(e) = self.entries.remove(&pos) {
+                self.close_ticks(pos);
+                if e.reported {
+                    report.unloaded.push(pos);
+                }
             }
         }
     }
@@ -133,6 +151,8 @@ impl WorldChunks {
     /// Saves every changed chunk, at shutdown. Returns how long it took.
     pub fn flush(&mut self, pool: &Pool) -> Duration {
         let started = crate::replay::clock::now();
+        let all: Vec<ChunkPos> = self.entries.keys().copied().collect();
+        self.touch_waiting(&all);
         self.save(pool, None);
         started.elapsed()
     }

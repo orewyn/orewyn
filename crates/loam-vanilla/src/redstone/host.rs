@@ -1,21 +1,9 @@
 //! What the engine needs from the world around it.
 
 use loam_world::BlockPos;
+use loam_world::ticks::TickPriority;
 
 use crate::redstone::{BlockId, Direction, TorchToggles};
-
-/// The order of scheduled ticks that are due in the same tick: the first variant runs first.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum TickPriority {
-    /// Vanilla's `EXTREMELY_HIGH`.
-    ExtremelyHigh,
-    /// Vanilla's `VERY_HIGH`.
-    VeryHigh,
-    /// Vanilla's `HIGH`.
-    High,
-    /// Vanilla's `NORMAL`.
-    Normal,
-}
 
 /// Which updates a block change sends, after the client learns of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

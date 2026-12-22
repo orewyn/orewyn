@@ -1,0 +1,158 @@
+//! Scheduled ticks and random ticks reach a client: a block that a test provider answers for
+//! changes when its tick comes, also after a restart (milestone 0.2.3).
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+mod common;
+
+use std::sync::Arc;
+
+use common::building::{assert_blocks, joined, place, providers, state, world};
+use common::logs;
+use common::worlds::seen;
+use loam_config::Config;
+use loam_server::Instance;
+use loam_testclient::TestClient;
+use loam_world::behaviour::{BlockBehaviour, BlockView, Placed, Placement, Pos, Side, Traits};
+use loam_world::ticks::{Reaction, TickPriority, TickRandom};
+
+/// Ticks between placing a sponge and its change.
+const DELAY: u32 = 60;
+
+/// Sponge turns to gold by a scheduled tick; netherrack to glowstone by a random tick.
+struct Ticking {
+    sponge: u32,
+    gold: u32,
+    netherrack: u32,
+    glowstone: u32,
+}
+
+fn ticking() -> Arc<Ticking> {
+    Arc::new(Ticking {
+        sponge: state("sponge").unwrap(),
+        gold: state("gold_block").unwrap(),
+        netherrack: state("netherrack").unwrap(),
+        glowstone: state("glowstone").unwrap(),
+    })
+}
+
+impl BlockBehaviour for Ticking {
+    fn claims(&self, block: &str) -> bool {
+        matches!(block, "minecraft:sponge" | "minecraft:netherrack")
+    }
+
+    fn place(&self, _: &dyn BlockView, _: &Placement<'_>) -> Placed {
+        Placed::NotMine
+    }
+
+    fn update_shape(&self, _: &dyn BlockView, _: Pos, state: u32, _: Side, _: u32) -> u32 {
+        state
+    }
+
+    fn tick_after_update(
+        &self,
+        _: &dyn BlockView,
+        _: Pos,
+        state: u32,
+    ) -> Option<(u32, TickPriority)> {
+        (state == self.sponge).then_some((DELAY, TickPriority::Normal))
+    }
+
+    fn scheduled_tick(&self, _: &dyn BlockView, pos: Pos, _: u32, _: &mut TickRandom) -> Reaction {
+        Reaction {
+            blocks: vec![(pos, self.gold)],
+            ticks: Vec::new(),
+        }
+    }
+
+    fn ticks_randomly(&self, state: u32) -> bool {
+        state == self.netherrack
+    }
+
+    fn random_tick(&self, _: &dyn BlockView, pos: Pos, _: u32, _: &mut TickRandom) -> Reaction {
+        Reaction {
+            blocks: vec![(pos, self.glowstone)],
+            ticks: Vec::new(),
+        }
+    }
+
+    fn traits(&self, _: u32) -> Traits {
+        Traits {
+            hardness: 0.6,
+            needs_tool: false,
+            full_cube: true,
+            blocks_motion: true,
+            fluid: false,
+            leaves: false,
+        }
+    }
+}
+
+async fn start(extra: &str) -> Instance {
+    logs::capture();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
+    );
+    let config = Config::from_toml(&text).expect("test config");
+    let providers = providers("stone").block_behaviour(ticking());
+    Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .expect("instance starts")
+}
+
+/// Waits until the client sees `want` at `at`, for at most `seconds`.
+async fn becomes(client: &mut TestClient, at: [i32; 3], want: Option<u32>, seconds: u32) {
+    let [x, y, z] = at;
+    for _ in 0..seconds * 10 {
+        if client.block_at(x, y, z) == want {
+            break;
+        }
+        seen(client, 100).await;
+    }
+    assert_blocks(client, &[(at, want)]);
+}
+
+#[tokio::test]
+async fn a_scheduled_tick_changes_the_block_also_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = world("creative", 0.5, Some(&dir.path().join("world")));
+    let instance = start(&config).await;
+    let mut ann = joined(&instance, "Ann").await;
+
+    place(&mut ann, "sponge", [3, 62, 0], 1).await;
+    becomes(&mut ann, [3, 63, 0], state("sponge"), 2).await;
+    becomes(&mut ann, [3, 63, 0], state("gold_block"), 10).await;
+
+    // This one is still waiting when the instance stops.
+    place(&mut ann, "sponge", [-3, 62, 0], 2).await;
+    becomes(&mut ann, [-3, 63, 0], state("sponge"), 2).await;
+    drop(ann);
+    instance.shutdown().await;
+
+    let instance = start(&config).await;
+    let mut ann = joined(&instance, "Ann").await;
+    becomes(&mut ann, [-3, 63, 0], state("gold_block"), 10).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn random_ticks_reach_blocks_at_the_configured_speed() {
+    let still = world("creative", 0.5, None) + "[tick]\nrandom-tick-speed = 0\n";
+    let instance = start(&still).await;
+    let mut ann = joined(&instance, "Ann").await;
+    place(&mut ann, "netherrack", [3, 62, 0], 1).await;
+    becomes(&mut ann, [3, 63, 0], state("netherrack"), 2).await;
+    seen(&mut ann, 500).await;
+    assert_blocks(&ann, &[([3, 63, 0], state("netherrack"))]);
+    drop(ann);
+    instance.shutdown().await;
+
+    // 4096 picks in a chunk section reach a given block in most ticks.
+    let fast = world("creative", 0.5, None) + "[tick]\nrandom-tick-speed = 4096\n";
+    let instance = start(&fast).await;
+    let mut ann = joined(&instance, "Ann").await;
+    place(&mut ann, "netherrack", [3, 62, 0], 1).await;
+    becomes(&mut ann, [3, 63, 0], state("glowstone"), 10).await;
+    instance.shutdown().await;
+}

@@ -167,6 +167,7 @@ impl State {
             self.wake_loaded(world, &report.ready);
         }
         self.stream_chunks(&changed);
+        self.tick_blocks();
         self.tick_furnaces();
         self.run_systems();
         self.settle_traps();

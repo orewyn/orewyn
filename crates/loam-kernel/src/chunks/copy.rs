@@ -81,7 +81,7 @@ impl WorldChunks {
     }
 
     /// The seed that the providers get.
-    pub(super) fn seed(&self) -> i64 {
+    pub(crate) fn seed(&self) -> i64 {
         self.ctx.seed
     }
 }

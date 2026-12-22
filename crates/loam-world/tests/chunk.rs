@@ -5,6 +5,7 @@ use loam_world::codec::{
     decode_positions, decode_spawn, encode_chunk, encode_chunk_list, encode_loaded,
     encode_neighbours, encode_positions, encode_spawn,
 };
+use loam_world::ticks::{SavedTick, TickPriority};
 use loam_world::{
     BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, SectionLight,
     Status, StatusPlan, Strategy,
@@ -85,6 +86,14 @@ fn busy_chunk() -> Chunk {
             nbt: vec![10, 0],
         },
     );
+    let tick = SavedTick {
+        pos: p,
+        name: "minecraft:water".to_owned(),
+        delay: -4,
+        priority: TickPriority::ExtremelyHigh,
+    };
+    c.ticks.blocks = vec![tick.clone()];
+    c.ticks.fluids = vec![tick];
     c.opaque = vec![10, 0, 0];
     c
 }

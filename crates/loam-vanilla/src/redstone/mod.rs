@@ -17,6 +17,7 @@ mod wire;
 
 pub use dir::{Direction, offset};
 pub use engine::Redstone;
-pub use host::{Entities, Flags, Host, Support, TickPriority};
+pub use host::{Entities, Flags, Host, Support};
+pub use loam_world::ticks::TickPriority;
 pub use state::BlockId;
 pub use toggles::TorchToggles;

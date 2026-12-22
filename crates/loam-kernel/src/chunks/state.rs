@@ -63,17 +63,9 @@ impl State {
         if self.chunks.is_empty() {
             return reports;
         }
-        let mut viewers: BTreeMap<&str, Vec<ChunkPos>> = BTreeMap::new();
-        for (entity, world) in &self.members {
-            if let Some(p) = self.parts.positions.get(entity) {
-                viewers
-                    .entry(world.as_str())
-                    .or_default()
-                    .push(chunk_of(p.x, p.z));
-            }
-        }
+        let mut viewers = self.viewer_chunks();
         for (id, chunks) in &mut self.chunks {
-            let at = viewers.remove(id.as_str()).unwrap_or_default();
+            let at = viewers.remove(id).unwrap_or_default();
             let report = chunks.tick(&self.pool, &at);
             if !report.ready.is_empty() || !report.unloaded.is_empty() {
                 let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
@@ -83,6 +75,18 @@ impl State {
             }
         }
         reports
+    }
+
+    /// The chunks that players stand in, by world.
+    pub(crate) fn viewer_chunks(&self) -> BTreeMap<String, Vec<ChunkPos>> {
+        let mut viewers: BTreeMap<String, Vec<ChunkPos>> = BTreeMap::new();
+        for (entity, world) in &self.members {
+            if let Some(p) = self.parts.positions.get(entity) {
+                let at = chunk_of(p.x, p.z);
+                viewers.entry(world.clone()).or_default().push(at);
+            }
+        }
+        viewers
     }
 
     /// Saves every changed chunk, at shutdown.
