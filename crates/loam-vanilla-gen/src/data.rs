@@ -1,7 +1,9 @@
 //! The worldgen data of `data/vanilla/<version>/`: noise parameters, density functions
 //! and noise settings, read as JSON.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use serde_json::Value;
 
@@ -43,6 +45,9 @@ impl DataError {
 #[derive(Clone, Debug)]
 pub struct WorldgenData {
     root: PathBuf,
+    /// The files read so far, shared by the clones: the material rules are read for every
+    /// chunk.
+    read: Arc<Mutex<BTreeMap<PathBuf, Arc<Value>>>>,
 }
 
 impl WorldgenData {
@@ -51,6 +56,7 @@ impl WorldgenData {
     pub fn new(vanilla_dir: &Path) -> Self {
         Self {
             root: vanilla_dir.join("data/minecraft/worldgen"),
+            read: Arc::default(),
         }
     }
 
@@ -61,10 +67,19 @@ impl WorldgenData {
     pub fn read(&self, registry: &str, id: &str) -> Result<Value, DataError> {
         let name = id.strip_prefix("minecraft:").unwrap_or(id);
         let path = self.root.join(registry).join(format!("{name}.json"));
+        let cache = || self.read.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(json) = cache().get(&path) {
+            return Ok(Value::clone(json));
+        }
         let text = std::fs::read_to_string(&path).map_err(|source| DataError::Read {
             path: path.clone(),
             source,
         })?;
-        serde_json::from_str(&text).map_err(|source| DataError::Parse { path, source })
+        let json: Value = serde_json::from_str(&text).map_err(|source| DataError::Parse {
+            path: path.clone(),
+            source,
+        })?;
+        cache().insert(path, Arc::new(json.clone()));
+        Ok(json)
     }
 }

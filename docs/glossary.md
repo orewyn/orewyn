@@ -20,6 +20,9 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |
 | Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the region unit. |
 | Status | How far a chunk has come: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. |
+| Loot table | A vanilla data file that says what a block, entity, chest or action gives: pools of weighted entries with conditions and functions ([loot](design/loot.md)). |
+| Loot seed | The number that fixes what one loot table gives; 0 means the table's random sequence. |
+| Random sequence | A named random source of a world, which continues from roll to roll ([loot](design/loot.md#random-sources)). |
 | Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
 | Reference chunk | A chunk recorded from the vanilla server, to compare Loam's generation with (0.1.0). |
 | Region | A connected set of active sections of one world. One thread owns a region at a time. |

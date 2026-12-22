@@ -16,6 +16,10 @@ The task needs Java 25 or newer and network access. It downloads the official se
 
 `extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `xtask/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine (from `xtask/java/LightOracle.java`). `loam-light` reads the first and its tests compare with the second ([ADR 0112](../../docs/adr/0112-the-vanilla-light-engine-and-its-oracle.md)).
 
+## Loot data
+
+`extract-data` also writes what the loot engine reads: `data/minecraft/loot_table/`, `predicate/` and `recipe/`, and `reports/items/`, the default components of every item. `loam-loot` reads them ([loot](../../docs/design/loot.md)).
+
 ## Captures
 
 The capture tests check that every packet the vanilla server sends decodes and encodes again to the same bytes. Record a capture with:

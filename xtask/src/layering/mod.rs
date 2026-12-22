@@ -62,7 +62,20 @@ pub const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 16] = [
+const FORBIDDEN: [(&str, &[&str]); 17] = [
+    // The loot engine serves the kernel, rewards and commands, so it knows none of
+    // them ([ADR 0170](../../../docs/adr/0170-the-loot-crate-and-its-item-stack.md)).
+    (
+        "loam-loot",
+        &[
+            "loam-protocol",
+            "loam-edge",
+            "loam-kernel",
+            "loam-plugin",
+            "loam-host",
+            "wasmtime",
+        ],
+    ),
     ("loam-sdk", &HOST_CRATES),
     // The kit is pure: it computes and never calls the host ([ADR 0113](../../../docs/adr/0113-the-loam-kit-crate.md)).
     ("loam-kit", &HOST_CRATES),
