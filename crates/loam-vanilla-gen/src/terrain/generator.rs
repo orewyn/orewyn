@@ -8,13 +8,14 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
+use super::load_carvers::load_carvers;
 use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule, SurfaceEnv};
 use super::surface::{MaterialSystem, SurfaceExtensions};
 use super::{Block, Bound, ChunkBuffer, NoiseChunk, fill_chunk};
 use crate::biome::{BiomeSource, ChunkBiomes, SearchMemory, TargetPoint};
 use crate::carver::{Carver, ChunkPos, generate_carving_mask};
 use crate::data::{DataError, WorldgenData};
-use crate::density::{Sampler, compile};
+use crate::density::{Sampler, compile_all};
 use crate::state::{Anchors, RandomState};
 use crate::volume::Volume;
 
@@ -25,7 +26,7 @@ impl Climate {
     /// The biome id at a quart position (`NoiseBiomeResolver.getNoiseBiome`).
     fn biome(&self, source: &BiomeSource, qx: i32, qy: i32, qz: i32) -> Arc<str> {
         let (x, y, z) = (qx << 2, qy << 2, qz << 2);
-        let values = [0, 1, 2, 3, 4, 5].map(|i| self.0[i].sample_value(x, y, z));
+        let values = Sampler::sample_values(&self.0, x, y, z);
         let target = TargetPoint::from_floats(values);
         Arc::from(source.find(target, &mut SearchMemory::default()))
     }
@@ -38,6 +39,7 @@ pub struct TerrainGenerator {
     pub(super) state: Arc<RandomState>,
     pub(super) settings: Value,
     final_density: Sampler,
+    aquifer_config: Config,
     chunk_surface_level: Sampler,
     sea_level: i32,
     extensions: SurfaceExtensions,
@@ -61,14 +63,37 @@ impl TerrainGenerator {
         let router = &settings["noise_router"];
         let sea_level = i32::try_from(settings["sea_level"].as_i64().unwrap_or(63))
             .map_err(|_| DataError::invalid("sea_level"))?;
-        let function = |name: &str| compile(&state, &router[name]);
+        // One graph, so that the router's functions share continents, erosion and the rest.
+        let [
+            temperature,
+            vegetation,
+            continents,
+            erosion,
+            depth,
+            ridges,
+            final_density,
+            chunk_surface_level,
+        ] = compile_all(
+            &state,
+            [
+                "temperature",
+                "vegetation",
+                "continents",
+                "erosion",
+                "depth",
+                "ridges",
+                "final_density",
+                "chunk_surface_level",
+            ]
+            .map(|name| &router[name]),
+        )?;
         let climate = Arc::new(Climate([
-            function("temperature")?,
-            function("vegetation")?,
-            function("continents")?,
-            function("erosion")?,
-            function("depth")?,
-            function("ridges")?,
+            temperature,
+            vegetation,
+            continents,
+            erosion,
+            depth,
+            ridges,
         ]));
         let report = vanilla_dir.join("reports/biome_parameters/overworld.json");
         let text = std::fs::read_to_string(&report).map_err(|source| DataError::Read {
@@ -81,10 +106,11 @@ impl TerrainGenerator {
         })?;
         let biome_source = Arc::new(BiomeSource::from_report(&json)?);
         let (carvers, biome_carvers) = load_carvers(&data, &json)?;
-        let chunk_surface_level = function("chunk_surface_level")?;
+        let aquifer_config = Config::from_json(&state, &settings["aquifers"])?;
         Ok(Self {
+            aquifer_config,
             extensions: SurfaceExtensions::new(&state, sea_level)?,
-            final_density: function("final_density")?,
+            final_density,
             chunk_surface_level,
             seed,
             data,
@@ -130,9 +156,8 @@ impl TerrainGenerator {
             [cx * 16, anchors.min_y, cz * 16],
         );
         let picker = SeaFluidPicker::new(anchors.sea_level, Block::new("minecraft:water"));
-        let config = Config::from_json(&self.state, &self.settings["aquifers"])?;
         let aquifer = Aquifer::Noise(Box::new(NoiseBasedAquifer::new(
-            config,
+            self.aquifer_config.clone(),
             self.state.random_factory("minecraft:aquifer"),
             &volume,
             Box::new(picker),
@@ -202,32 +227,4 @@ impl TerrainGenerator {
             .filter_map(|id| self.carvers.get(id))
             .collect()
     }
-}
-
-type Carvers = (BTreeMap<String, Carver>, BTreeMap<String, Vec<String>>);
-
-/// The carvers of every biome in the parameter report, read once.
-fn load_carvers(data: &WorldgenData, report: &Value) -> Result<Carvers, DataError> {
-    let mut carvers = BTreeMap::new();
-    let mut by_biome = BTreeMap::new();
-    let entries = report["biomes"].as_array().map_or(&[][..], Vec::as_slice);
-    for entry in entries {
-        let biome = entry["biome"].as_str().unwrap_or_default();
-        if by_biome.contains_key(biome) {
-            continue;
-        }
-        let ids: Vec<String> = data.read("biome", biome)?["carvers"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|v| v.as_str().map(str::to_owned))
-            .collect();
-        for id in &ids {
-            if !carvers.contains_key(id) {
-                carvers.insert(id.clone(), Carver::load(data, id)?);
-            }
-        }
-        by_biome.insert(biome.to_owned(), ids);
-    }
-    Ok((carvers, by_biome))
 }
