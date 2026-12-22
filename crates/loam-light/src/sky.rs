@@ -7,21 +7,48 @@
 
 use crate::grid::{Grid, WIDTH};
 use crate::props::StateLight;
+use crate::scratch;
 
 /// Direction indexes in the report.
 const DOWN: usize = 0;
 
-/// The cells that have full sky light, one mask for each row of the grid.
+/// The cells that have full sky light.
+pub struct Open {
+    /// One mask for each row of the grid.
+    pub cells: Vec<u64>,
+    /// The lowest `y` with an open cell, if there is one.
+    pub low: Option<usize>,
+    /// The lowest `y` from which every cell upwards is open: one above the grid if none is.
+    pub full: usize,
+    /// The lowest `y` whose row was written.
+    written: usize,
+}
+
+impl Drop for Open {
+    fn drop(&mut self) {
+        let dirty = self.written * WIDTH..self.cells.len();
+        scratch::give(std::mem::take(&mut self.cells), dirty);
+    }
+}
+
+/// Finds the open cells from the top down, and writes the masks of the layers on the way.
 ///
 /// Like vanilla, a chunk section that holds only air resets the block above to air: a shape
 /// that closes the gap at the bottom of the section above it is forgotten.
-pub fn open_cells(grid: &Grid<'_>) -> Vec<u64> {
-    let mut open = vec![0u64; grid.rows()];
+pub fn open_cells(grid: &mut Grid<'_>) -> Open {
+    let mut open = Open {
+        cells: scratch::take(grid.rows()),
+        low: None,
+        full: grid.top() + 1,
+        written: grid.top() + 1,
+    };
     let mut columns = grid.present;
     let air = grid.props.get(grid.props.air());
-    for y in (1..=grid.layers * 16).rev() {
+    for y in (1..=grid.top()).rev() {
+        grid.ensure(y..=y);
         let layer = (y - 1) / 16;
         let in_world = layer >= 1 && layer <= grid.sections;
+        let mut whole = true;
         for (z, column) in columns.iter_mut().enumerate() {
             let row = y * WIDTH + z;
             if in_world {
@@ -43,11 +70,17 @@ pub fn open_cells(grid: &Grid<'_>) -> Vec<u64> {
                     }
                 }
             }
-            open[row] = *column;
+            open.cells[row] = *column;
+            whole &= *column == grid.present[z];
         }
+        open.written = y;
         // Nothing opens again below a row where every column has closed.
         if columns.iter().all(|c| *c == 0) {
             break;
+        }
+        open.low = Some(y);
+        if whole && open.full == y + 1 {
+            open.full = y;
         }
     }
     open

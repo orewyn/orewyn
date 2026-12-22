@@ -2,16 +2,19 @@
 //!
 //! Each row becomes four masks of 16 bits in one word, one mask for each of the [`flag`] bits.
 //! Nearly every chunk section stores its blocks as 4 bit palette indices, so that one word of
-//! the storage is one row, and the blocks of one index are found in all 16 at once.
+//! the storage is one row. A row of one block, which most rows of stone and of air are, costs
+//! one comparison; any other row is read two blocks at a time from a table.
 //!
 //! [`flag`]: super::flag
 
 use crate::bits::{ONES, gather_bits};
 use crate::props::LightProps;
 
-/// Above this many indices with a mask, looking each block up costs less than finding each
-/// index in turn.
-const FEW: usize = 4;
+/// The index that all 16 blocks of a row have, if they have the same.
+fn uniform(word: u64) -> Option<usize> {
+    let first = word & 15;
+    (word == first * ONES).then_some(first as usize)
+}
 
 /// How the blocks of a chunk section are held, lowest `y` first, then by `z`, then by `x`.
 pub enum Cells<'a> {
@@ -39,24 +42,23 @@ impl Cells<'_> {
     pub fn lane_rows(&self, props: &LightProps, classes: &[u16]) -> [u64; 256] {
         let lanes: Vec<u64> = classes.iter().map(|c| lanes_of(props, *c)).collect();
         match self {
-            Self::Nibbles(words) if lanes.iter().filter(|l| **l != 0).count() <= FEW => {
-                let mut rows = [0u64; 256];
-                for (index, &lane) in lanes.iter().enumerate().filter(|(_, l)| **l != 0) {
-                    for (row, &word) in rows.iter_mut().zip(words.iter()) {
-                        *row |= nibbles_equal(word, index) * lane;
-                    }
-                }
-                rows
-            }
             Self::Nibbles(words) => {
-                let mut table = [0u64; 16];
-                for (slot, lane) in table.iter_mut().zip(&lanes) {
+                let mut one = [0u64; 16];
+                for (slot, lane) in one.iter_mut().zip(&lanes) {
                     *slot = *lane;
                 }
+                // The masks of the two blocks of a byte, made when the first mixed row needs
+                // them. Finding the blocks of each index in turn was measured: it is slower.
+                let mut two: Option<[u64; 256]> = None;
                 std::array::from_fn(|r| {
-                    (0..16).fold(0, |acc, x| {
-                        acc | table[(words[r] >> (4 * x) & 15) as usize] << x
-                    })
+                    if let Some(index) = uniform(words[r]) {
+                        return one[index] * 0xFFFF;
+                    }
+                    let two = two.get_or_insert_with(|| {
+                        std::array::from_fn(|byte| one[byte & 15] | one[byte >> 4] << 1)
+                    });
+                    let bytes = words[r].to_le_bytes().into_iter().enumerate();
+                    bytes.fold(0, |acc, (i, byte)| acc | two[usize::from(byte)] << (2 * i))
                 })
             }
             Self::Indices(indices) => std::array::from_fn(|r| {

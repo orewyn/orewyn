@@ -219,7 +219,7 @@ The tick, the memory and the start meet the target of twice vanilla's efficiency
 
 ### `vanilla:overworld` (0.1.0)
 
-Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test vanilla_world light_cost -- --ignored --nocapture`:
+Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test chunk_cost -- --ignored --nocapture`:
 
 | Unit cost | Value |
 |---|---|
@@ -227,7 +227,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | The same on 4 workers | about 10 ms a chunk of wall time |
 | Memory allocated for one chunk | 17 MB in 3,000 calls (20 MB in 81,500 before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
-| Light for one chunk of generated terrain (3 by 3 chunks read) | about 0.15 ms, see below |
+| Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
 **Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 29 ms and 17 MB on the same chunks). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 13 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
@@ -246,7 +246,7 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 
 | Work for one chunk | Loam | Java | Loam before |
 |---|---|---|---|
-| Initial light | 0.15 ms | 0.33 ms (vanilla light engine, 9 chunks lit together) | 3.7 ms |
+| Initial light | 0.05 to 0.10 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
 | Build and serialise the chunk packet (57 kB) | 0.07 ms | not measured | 0.29 ms |
 | Frame and compress it, once | 0.21 ms (libdeflate) | 0.41 ms (`Deflater`), for each player | 0.33 ms, for each player |
 | Compressed bytes on the wire | 2,111 | not measured | 2,121 |
@@ -257,4 +257,12 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 | Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
 | Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
 
-Open: a second factor for light needs the masks of a chunk section to be shared between the 9 lightings that read it. Loam also sends sky light for the open sky above the terrain, which vanilla leaves out: 16 of the 26 layers of these chunks, 32 kB of each packet before compression.
+Light depends on the terrain, so it is measured on three places of seed 1 ([ADR 0211](../adr/0211-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. `LOAM_CHUNK_DUMP=<directory>` makes `light_cost` write the terrain for `crates/loam-light/reference/LightBench.java`, which is run as `JavaBench` above with `<directory>/<place>.bin 60 [together]`.
+
+| Light for one chunk | Loam | Vanilla, one run | Vanilla, one at a time | Loam before ADR 0211 |
+|---|---|---|---|---|
+| Ocean | 0.052 ms | 0.318 ms | 0.664 ms | 0.185 ms |
+| Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
+| Coast | 0.100 ms | 0.190 ms | 0.317 ms | 0.268 ms |
+
+**Light on land is 1.4 times faster than the vanilla engine's best case, not 2 times.** Each chunk is lit with its eight neighbours, so each chunk section's masks are written by nine lightings and light is spread around the surface of nine chunks to keep one; the vanilla engine lights each chunk once. Open: lighting a strip of chunks in one grid (4 chunk areas for each chunk of a strip of 6, instead of 9), which needs the kernel to hand over the chunks of a tick together.

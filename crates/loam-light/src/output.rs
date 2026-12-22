@@ -4,18 +4,19 @@ use loam_world::{LIGHT_BYTES, SectionLight};
 
 use crate::bits::{ONES, spread_bits};
 use crate::grid::{Grid, WIDTH};
-use crate::spread::Planes;
+use crate::spread::{Lit, Planes};
 
 /// The light of the middle chunk in one layer: one entry per chunk section plus one below and
-/// one above. Sections above the grid are all `above`.
-pub fn layer(grid: &Grid<'_>, planes: &Planes, above: u8) -> Vec<SectionLight> {
+/// one above. A chunk section above the band that the light spread in, or above the grid, is
+/// all `above`; one below the band is dark. Without `lit` there is no band and no light.
+pub fn layer(grid: &Grid<'_>, lit: Option<&Lit>, above: u8) -> Vec<SectionLight> {
     (0..grid.sections + 2)
-        .map(|s| {
-            if s < grid.layers {
-                section(planes, s)
-            } else {
-                SectionLight::Uniform(above)
-            }
+        .map(|s| match lit {
+            _ if s >= grid.layers => SectionLight::Uniform(above),
+            None => SectionLight::Uniform(0),
+            Some(lit) if s * 16 + 1 > *lit.ys.end() => SectionLight::Uniform(above),
+            Some(lit) if s * 16 + 16 < *lit.ys.start() => SectionLight::Uniform(0),
+            Some(lit) => section(&lit.planes, s),
         })
         .collect()
 }

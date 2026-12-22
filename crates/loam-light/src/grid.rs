@@ -4,16 +4,24 @@
 //! free of bounds checks. A row holds the blocks of one `y` and `z` in one `u64`, bit `x`. The grid
 //! reaches from one chunk section below the dimension to one chunk section above the highest block
 //! that is not air: everything higher is open sky without block light.
+//!
+//! The masks of a layer of chunk sections are written when light first needs them
+//! ([`Grid::ensure`]). Most layers are never needed: sky light stops a few blocks below the
+//! lowest column that sees the sky, and block light stays near the blocks that give it.
+
+use std::ops::RangeInclusive;
 
 use loam_world::Chunk;
 use loam_world::provider::NeighbourRef;
 
 use crate::props::{LightProps, StateLight};
+use crate::scratch;
 
+mod air;
 mod fill;
 mod rows;
 
-use fill::only_air;
+use air::only_air;
 
 /// Width of the grid in blocks and rows: three chunks and a wall on each side.
 pub const WIDTH: usize = 50;
@@ -48,7 +56,8 @@ pub struct Grid<'a> {
     pub sections: usize,
     /// Chunk sections in the grid, the one below the dimension included.
     pub layers: usize,
-    /// One mask for each row `y * WIDTH + z` of the cells with [`flag::PLAIN`].
+    /// One mask for each row `y * WIDTH + z` of the cells with [`flag::PLAIN`]. Like the next
+    /// three, it is zero in a layer that [`Grid::ensure`] has not written.
     pub plain: Vec<u64>,
     /// The cells with [`flag::ODD`].
     pub odd: Vec<u64>,
@@ -56,12 +65,13 @@ pub struct Grid<'a> {
     pub shaped: Vec<u64>,
     /// The cells with [`flag::CLEAR`].
     pub clear: Vec<u64>,
-    /// The cells of chunk sections that hold only air, one mask for each `layer * WIDTH + z`.
+    /// The cells of chunk sections that hold only air, one mask for each `layer * WIDTH + z`,
+    /// in the layers that are written.
     pub only_air: Vec<u64>,
     /// The mask of the columns that are part of the grid, one for each `z`.
     pub present: [u64; WIDTH],
-    /// The blocks that give light.
-    pub emitters: Vec<Emitter>,
+    /// The layers whose masks are written.
+    filled: Vec<bool>,
 }
 
 /// The offset in bits and rows of the chunk in slot `(dx + 1) + (dz + 1) * 3`.
@@ -114,18 +124,36 @@ impl<'a> Grid<'a> {
             chunks,
             sections,
             layers,
-            plain: vec![0; rows],
-            odd: vec![0; rows],
-            shaped: vec![0; rows],
-            clear: vec![0; rows],
+            plain: scratch::take(rows),
+            odd: scratch::take(rows),
+            shaped: scratch::take(rows),
+            clear: scratch::take(rows),
             only_air: vec![0; layers * WIDTH],
             present: [0; WIDTH],
-            emitters: Vec::new(),
+            filled: vec![false; layers],
         };
         for slot in 0..9 {
-            grid.fill_chunk(slot);
+            grid.place_chunk(slot);
         }
         Ok(grid)
+    }
+
+    /// Writes the masks of the layers that hold the rows of `ys`, where they are not written.
+    pub fn ensure(&mut self, ys: RangeInclusive<usize>) {
+        let layer = |y: usize| y.saturating_sub(1) / 16;
+        for layer in layer(*ys.start())..=layer(*ys.end()).min(self.layers.saturating_sub(1)) {
+            if !std::mem::replace(&mut self.filled[layer], true) {
+                for slot in 0..9 {
+                    self.fill_layer(slot, layer);
+                }
+            }
+        }
+    }
+
+    /// The highest `y` of the grid that is not wall.
+    #[must_use]
+    pub fn top(&self) -> usize {
+        self.layers * 16
     }
 
     /// The number of rows, the wall below and above included.
@@ -148,5 +176,25 @@ impl<'a> Grid<'a> {
             |s| self.props.class(s.block(x % 16, y % 16, z % 16)),
         );
         self.props.get(class)
+    }
+}
+
+impl Drop for Grid<'_> {
+    fn drop(&mut self) {
+        let layers = self.filled.iter().enumerate().filter(|(_, f)| **f);
+        let rows: Vec<_> = layers
+            .map(|(layer, _)| (layer * 16 + 1) * WIDTH..(layer * 16 + 17) * WIDTH)
+            .collect();
+        for mask in [
+            &mut self.plain,
+            &mut self.odd,
+            &mut self.shaped,
+            &mut self.clear,
+        ] {
+            for rows in &rows {
+                mask[rows.clone()].fill(0);
+            }
+            scratch::give(std::mem::take(mask), 0..0);
+        }
     }
 }

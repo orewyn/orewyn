@@ -8,48 +8,85 @@
 //! Almost every block is either plain (cost 1, no face shapes) or lets no light in. Plain cells
 //! spread 64 at a time: the cells of one level, shifted to their six neighbours and masked,
 //! are the cells of the next. Only the other cells go through a list, one at a time.
+//!
+//! A cell that is too far from the middle chunk for its level to arrive there stays dark
+//! ([`crate::reach`]). Light spreads in a band of `y` that its caller chooses so that no light can leave it. The
+//! arrays are a thread's own ([`crate::scratch`]) and only the rows of the band are used.
+
+use std::ops::{Range, RangeInclusive};
 
 use crate::grid::{Grid, WIDTH};
+use crate::reach::{useful, useful_rows};
+use crate::scratch;
+
+mod cells;
 
 /// The levels of all cells, as four bit planes: bit `b` of the level of cell `x` of row `r` is
 /// bit `x` of `planes[b][r]`.
 pub type Planes = [Vec<u64>; 4];
 
+/// The levels that one layer of light has after spreading.
+pub struct Lit {
+    /// The levels of the rows of `ys`; every other row is zero.
+    pub planes: Planes,
+    /// The band of `y` that the light spread in.
+    pub ys: RangeInclusive<usize>,
+}
+
+fn rows_of(ys: &RangeInclusive<usize>) -> Range<usize> {
+    ys.start() * WIDTH..(ys.end() + 1) * WIDTH
+}
+
+impl Drop for Lit {
+    fn drop(&mut self) {
+        for plane in &mut self.planes {
+            scratch::give(std::mem::take(plane), rows_of(&self.ys));
+        }
+    }
+}
+
 /// The state of one layer of light while it spreads.
 pub struct Spread<'g, 'a> {
     grid: &'g Grid<'a>,
+    /// The band that light spreads in.
+    ys: RangeInclusive<usize>,
     planes: Planes,
     lit: Vec<u64>,
     /// The cells without face shapes that have the current level.
     front: Vec<u64>,
     /// The cells that the bit rule gave the level below the current one.
     next: Vec<u64>,
-    /// The first and last row of `front` that may hold a cell.
-    span: (usize, usize),
+    /// The rows of `front` that hold a cell: bit `z` of the word of `y`.
+    active: Vec<u64>,
+    /// The same for `next`.
+    next_active: Vec<u64>,
     /// Cells that arrive at a level one at a time, `row * 64 + x`.
     arrivals: [Vec<u32>; 16],
     /// The cells with face shapes that have the current level.
     shaped: Vec<usize>,
 }
 
-const NONE: (usize, usize) = (usize::MAX, 0);
-
-fn widen(span: &mut (usize, usize), row: usize) {
-    *span = (span.0.min(row), span.1.max(row));
+/// Notes that the row holds a cell.
+fn activate(active: &mut [u64], row: usize) {
+    active[row / WIDTH] |= 1 << (row % WIDTH);
 }
 
 impl<'g, 'a> Spread<'g, 'a> {
-    /// No light anywhere.
+    /// No light anywhere. Light spreads in the rows of `ys`, which the grid must hold, with
+    /// their masks written.
     #[must_use]
-    pub fn new(grid: &'g Grid<'a>) -> Self {
+    pub fn new(grid: &'g Grid<'a>, ys: RangeInclusive<usize>) -> Self {
         let rows = grid.rows();
+        let ys = (*ys.start()).max(1)..=(*ys.end()).min(grid.top());
         Self {
             grid,
-            planes: std::array::from_fn(|_| vec![0; rows]),
-            lit: vec![0; rows],
-            front: vec![0; rows],
-            next: vec![0; rows],
-            span: NONE,
+            ys,
+            planes: std::array::from_fn(|_| scratch::take(rows)),
+            lit: scratch::take(rows),
+            front: scratch::take(rows),
+            next: scratch::take(rows),
+            active: vec![0; grid.top() + 2],
+            next_active: vec![0; grid.top() + 2],
             arrivals: std::array::from_fn(|_| Vec::new()),
             shaped: Vec::new(),
         }
@@ -60,18 +97,23 @@ impl<'g, 'a> Spread<'g, 'a> {
         self.arrivals[usize::from(level.min(15))].push(cell);
     }
 
-    /// Gives every cell of the masks a level of 15.
-    pub fn flood(&mut self, open: &[u64]) {
-        for (row, &mask) in open.iter().enumerate() {
+    /// Gives every cell of the masks a level of 15. From `full` upwards every cell is one of
+    /// them, so that only the row of `full` has a neighbour to pass light to.
+    pub fn flood(&mut self, open: &[u64], full: usize) {
+        for row in rows_of(&self.ys) {
+            let mask = open[row];
             let shaped = mask & self.grid.shaped[row];
             let plain = mask & !shaped;
             if plain != 0 {
-                self.front[row] = plain;
                 self.lit[row] = plain;
                 for plane in &mut self.planes {
                     plane[row] = plain;
                 }
-                widen(&mut self.span, row);
+                let front = plain & useful(15, row % WIDTH);
+                if row < (full + 1) * WIDTH && front != 0 {
+                    self.front[row] = front;
+                    activate(&mut self.active, row);
+                }
             }
             let mut rest = shaped;
             while rest != 0 {
@@ -85,24 +127,28 @@ impl<'g, 'a> Spread<'g, 'a> {
 
     /// Spreads the light of the sources as far as it reaches.
     #[must_use]
-    pub fn run(mut self) -> Planes {
+    pub fn run(mut self) -> Lit {
         for level in (1..=15u8).rev() {
             self.arrive(level);
-            let mut next_span = NONE;
             if level >= 2 {
-                self.spread_plain(level, &mut next_span);
+                self.spread_plain(level);
                 for cell in std::mem::take(&mut self.shaped) {
                     self.spread_shaped(level, cell);
                 }
             }
             self.shaped.clear();
-            if self.span != NONE {
-                self.front[self.span.0..=self.span.1].fill(0);
-            }
+            self.clear_front();
             std::mem::swap(&mut self.front, &mut self.next);
-            self.span = next_span;
+            std::mem::swap(&mut self.active, &mut self.next_active);
         }
-        self.planes
+        let rows = rows_of(&self.ys);
+        for words in [&mut self.lit, &mut self.front, &mut self.next] {
+            scratch::give(std::mem::take(words), rows.clone());
+        }
+        Lit {
+            planes: std::mem::take(&mut self.planes),
+            ys: self.ys.clone(),
+        }
     }
 
     fn mark(&mut self, row: usize, mask: u64, level: u8) {
@@ -119,109 +165,68 @@ impl<'g, 'a> Spread<'g, 'a> {
         for cell in std::mem::take(&mut self.arrivals[usize::from(level)]) {
             let cell = cell as usize;
             let (row, bit) = (cell / 64, 1u64 << (cell % 64));
-            if self.lit[row] & bit != 0 {
+            let matters = useful(level, row % WIDTH) & bit != 0;
+            if self.lit[row] & bit != 0 || !matters || !self.ys.contains(&(row / WIDTH)) {
                 continue;
             }
             self.mark(row, bit, level);
             if self.grid.shaped[row] & bit == 0 {
                 self.front[row] |= bit;
-                widen(&mut self.span, row);
+                activate(&mut self.active, row);
             } else {
                 self.shaped.push(cell);
             }
         }
     }
 
+    /// Empties `front`, row by row of those that hold a cell.
+    fn clear_front(&mut self) {
+        for y in self.ys.clone() {
+            let mut rows = std::mem::take(&mut self.active[y]);
+            while rows != 0 {
+                self.front[y * WIDTH + rows.trailing_zeros() as usize] = 0;
+                rows &= rows - 1;
+            }
+        }
+    }
+
     /// Passes the level of the cells in `front` on to their neighbours.
-    fn spread_plain(&mut self, level: u8, next_span: &mut (usize, usize)) {
-        if self.span == NONE {
-            return;
-        }
-        // The first and last layer of rows are wall.
-        let first = self.span.0.saturating_sub(WIDTH).max(WIDTH);
-        let last = (self.span.1 + WIDTH).min(self.grid.rows() - WIDTH - 1);
-        for row in first..=last {
-            let near = self.front[row] << 1
-                | self.front[row] >> 1
-                | self.front[row - 1]
-                | self.front[row + 1]
-                | self.front[row - WIDTH]
-                | self.front[row + WIDTH];
-            let reached = near & !self.lit[row];
-            if reached == 0 {
-                continue;
-            }
-            let plain = reached & self.grid.plain[row];
-            if plain != 0 {
-                self.next[row] = plain;
-                self.mark(row, plain, level - 1);
-                widen(next_span, row);
-            }
-            let mut odd = reached & self.grid.odd[row];
-            while odd != 0 {
-                self.enter_odd(level, row, odd.trailing_zeros() as usize);
-                odd &= odd - 1;
+    fn spread_plain(&mut self, level: u8) {
+        for y in self.ys.clone() {
+            // The rows that are next to a row with a cell, or are one.
+            let here = self.active[y];
+            let around = here | here << 1 | here >> 1 | self.active[y - 1] | self.active[y + 1];
+            let mut rows = around & useful_rows(level - 1);
+            while rows != 0 {
+                self.spread_into(level, y, rows.trailing_zeros() as usize);
+                rows &= rows - 1;
             }
         }
     }
 
-    /// Light from plain neighbours into a cell that needs its own rule.
-    fn enter_odd(&mut self, level: u8, row: usize, x: usize) {
-        let to = self.grid.state_at(row * 64 + x);
-        let Some(new) = level.checked_sub(to.cost()).filter(|n| *n > 0) else {
+    /// Passes the level of the cells in `front` on to the cells of one row.
+    fn spread_into(&mut self, level: u8, y: usize, z: usize) {
+        let row = y * WIDTH + z;
+        let near = self.front[row] << 1
+            | self.front[row] >> 1
+            | self.front[row - 1]
+            | self.front[row + 1]
+            | self.front[row - WIDTH]
+            | self.front[row + WIDTH];
+        let reached = near & !self.lit[row] & useful(level - 1, z);
+        if reached == 0 {
             return;
-        };
-        // The neighbour that the light comes from, and its direction towards this cell.
-        let from = [
-            (row + WIDTH, x, 0),
-            (row - WIDTH, x, 1),
-            (row + 1, x, 2),
-            (row - 1, x, 3),
-            (row, x + 1, 4),
-            (row, x - 1, 5),
-        ];
-        let air = self.grid.props.get(self.grid.props.air());
-        let open = from
-            .iter()
-            .any(|&(r, x, dir)| self.front[r] >> x & 1 == 1 && !air.occludes(to, dir));
-        if let Ok(cell) = u32::try_from(row * 64 + x)
-            && open
-        {
-            self.source(cell, new);
         }
-    }
-
-    /// Passes the level of a cell with face shapes on to its neighbours.
-    fn spread_shaped(&mut self, level: u8, cell: usize) {
-        let grid = self.grid;
-        let from = grid.state_at(cell);
-        let (row, x) = (cell / 64, cell % 64);
-        let air = grid.props.get(grid.props.air());
-        let near = [
-            (row - WIDTH, x),
-            (row + WIDTH, x),
-            (row - 1, x),
-            (row + 1, x),
-            (row, x - 1),
-            (row, x + 1),
-        ];
-        for (dir, (row, x)) in near.into_iter().enumerate() {
-            let bit = 1u64 << x;
-            if (grid.plain[row] | grid.odd[row]) & bit == 0 || self.lit[row] & bit != 0 {
-                continue;
-            }
-            let to = if (grid.odd[row] | grid.shaped[row]) & bit == 0 {
-                air
-            } else {
-                grid.state_at(row * 64 + x)
-            };
-            let new = level.checked_sub(to.cost()).filter(|n| *n > 0);
-            if let Some(new) = new
-                && !from.occludes(to, dir)
-                && let Ok(cell) = u32::try_from(row * 64 + x)
-            {
-                self.source(cell, new);
-            }
+        let plain = reached & self.grid.plain[row];
+        if plain != 0 {
+            self.next[row] = plain;
+            self.mark(row, plain, level - 1);
+            activate(&mut self.next_active, row);
+        }
+        let mut odd = reached & self.grid.odd[row];
+        while odd != 0 {
+            self.enter_odd(level, row, odd.trailing_zeros() as usize);
+            odd &= odd - 1;
         }
     }
 }
