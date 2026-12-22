@@ -1,8 +1,0 @@
-//! `minecraft:placed_block`. Facts: `location`, `player`.
-
-use crate::trigger::{Field, Kind, Spec};
-
-pub(crate) const SPEC: Spec = Spec {
-    fields: &[Field::new("location", &["location"], Kind::Condition)],
-    subject: &["location", "block", "id"],
-};

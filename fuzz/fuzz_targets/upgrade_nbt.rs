@@ -1,7 +1,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use loam_upgrade::VanillaUpgrade;
+use loam_storage::upgrade::VanillaUpgrade;
 use loam_world::provider::{UPGRADE_BLOCK_ENTITY, UPGRADE_CHUNK, UPGRADE_LEVEL, WorldUpgrader};
 
 // Any bytes as NBT of any kind and any DataVersion: the upgrade never panics.

@@ -47,7 +47,7 @@ spawn = [0.5, 100.0, 0.5]
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Loam leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/loam-anvil/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Loam leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/loam-storage/README.md).
 ## Open a world of an older version
 
 Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.

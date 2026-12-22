@@ -1,8 +1,10 @@
-//! The crate layering rules, read from `cargo metadata`.
+//! The layering rules: of crates, read from `cargo metadata`, and of the modules
+//! that share a crate, read from their source.
 //!
 //! The rules are in code, not in prose, so a forbidden dependency fails
 //! `cargo xtask check` ([ADR 0024](../../../docs/adr/0024-plugin-host-crate-layout.md)).
 
+mod modules;
 mod plugins;
 mod rules;
 
@@ -55,6 +57,7 @@ pub fn run() -> Result<()> {
     for alone in ALONE {
         errors.extend(graph.alone_errors(alone));
     }
+    errors.extend(modules::errors(&workspace_root())?);
     errors.extend(plugins::errors(&workspace_root())?);
     if !errors.is_empty() {
         bail!("layering rules broken:\n  {}", errors.join("\n  "));
