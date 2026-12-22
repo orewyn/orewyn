@@ -1,0 +1,13 @@
+//! World formats other than Anvil, and what they share
+//! ([ADR 0190](../../../docs/adr/0190-the-storage-crate-and-the-converter.md)).
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+mod convert;
+mod file;
+mod whole;
+pub mod zstd;
+
+pub use convert::{ConvertError, ConvertReport, Progress, convert};
+pub use file::write_atomic;
+pub use whole::{WholeWorld, WorldFile, WorldImage};

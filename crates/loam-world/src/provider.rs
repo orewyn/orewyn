@@ -135,6 +135,30 @@ pub trait WorldStorage: Send + Sync {
         Ok(())
     }
 
+    /// Every stored chunk of the world, for the converter. The contract has no such call, so a
+    /// provider that is a plugin cannot be converted from.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the provider cannot list its chunks. The default cannot.
+    fn chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {
+        Err(format!(
+            "the storage of world `{world}` cannot list its chunks"
+        ))
+    }
+
+    /// What `save` would drop of `chunk` because the format has no place for it, for the report of
+    /// the converter. The default drops nothing.
+    fn losses(&self, _chunk: &Chunk) -> Vec<&'static str> {
+        Vec::new()
+    }
+
+    /// Whether one `save` should carry the whole world, because the format rewrites one file.
+    /// A region format takes the chunks of one region at a time.
+    fn saves_whole(&self) -> bool {
+        false
+    }
+
     /// Closes the world and releases its files.
     ///
     /// # Errors

@@ -109,3 +109,13 @@ permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/m
 ```
 
 A player who joins is greeted with the world and the number of players in it. Two players who join go to a temporary world `example:match-1`, where the lobby copy greets them again. The world unloads when both have left.
+
+## Convert a world
+
+`loam-server convert` copies the chunks of one world from one storage provider to another. Stop the cluster first, or the copy misses what it saves later.
+
+```sh
+loam-server convert --from vanilla:anvil world --to vanilla:anvil world-copy
+```
+
+`--from` and `--to` each take a storage ID and the `path` of the world. `--dimension` picks the dimension type (default `minecraft:overworld`), and `--config` names the config file that says where the extracted data is. The command reports the chunks that it wrote and anything the target format cannot hold. If it stops, run it again: chunks that the target has already are skipped.

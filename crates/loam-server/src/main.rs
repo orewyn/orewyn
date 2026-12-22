@@ -8,6 +8,8 @@ use std::path::PathBuf;
 use anyhow::{Context as _, bail};
 use loam_config::Config;
 
+mod convert_cli;
+
 use loam_server::Instance;
 use tracing_subscriber::EnvFilter;
 
@@ -37,6 +39,9 @@ async fn main() -> anyhow::Result<()> {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
         .init();
+    if std::env::args().nth(1).as_deref() == Some("convert") {
+        return convert_cli::run(std::env::args().skip(2));
+    }
     let args = parse_args()?;
     let mut config = load_config(args.config.clone())?;
     if args.check_plugins {
@@ -113,7 +118,7 @@ fn parse_args() -> anyhow::Result<Args> {
             }
             "--full" => out.full = true,
             _ => bail!(
-                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]"
+                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]\n       loam-server convert --help"
             ),
         }
     }

@@ -1,9 +1,11 @@
 //! The providers that the server links in.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Context as _;
 use loam_config::Config;
+use loam_world::provider::WorldStorage;
 use loam_world::{BiomeRegistry, BlockRegistry, Dimension};
 
 use crate::world_providers::WorldProviders;
@@ -83,29 +85,45 @@ fn anvil(
     if !wants || p.storages.contains_key(ANVIL) {
         return Ok(());
     }
-    let path = config
-        .data_dir
-        .join(loam_edge::VERSION_NAME)
-        .join("version.json");
+    p.storages.insert(
+        ANVIL.to_owned(),
+        storage(ANVIL, &config.data_dir, blocks, biomes)?,
+    );
+    Ok(())
+}
+
+/// The first-party storage provider `id`, for worlds and for the converter.
+pub(crate) fn storage(
+    id: &str,
+    data_dir: &Path,
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+) -> anyhow::Result<Arc<dyn WorldStorage>> {
+    match id {
+        "vanilla:anvil" => {
+            let codec = loam_anvil::ChunkCodec {
+                registries: loam_anvil::Registries {
+                    blocks: blocks.clone(),
+                    biomes: biomes.clone(),
+                },
+                dimension: Dimension::OVERWORLD,
+                data_version: data_version(data_dir)?,
+            };
+            Ok(Arc::new(loam_anvil::AnvilStorage::new(codec)))
+        }
+        _ => anyhow::bail!("no storage provider has the ID `{id}`"),
+    }
+}
+
+/// The `DataVersion` of the extracted data.
+fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
+    let path = data_dir.join(loam_edge::VERSION_NAME).join("version.json");
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
     let info: serde_json::Value =
         serde_json::from_str(&text).with_context(|| path.display().to_string())?;
-    let data_version = info["world_version"]
+    info["world_version"]
         .as_i64()
         .and_then(|v| i32::try_from(v).ok())
-        .with_context(|| format!("{} has no `world_version`", path.display()))?;
-    let codec = loam_anvil::ChunkCodec {
-        registries: loam_anvil::Registries {
-            blocks: blocks.clone(),
-            biomes: biomes.clone(),
-        },
-        dimension: Dimension::OVERWORLD,
-        data_version,
-    };
-    p.storages.insert(
-        ANVIL.to_owned(),
-        Arc::new(loam_anvil::AnvilStorage::new(codec)),
-    );
-    Ok(())
+        .with_context(|| format!("{} has no `world_version`", path.display()))
 }
