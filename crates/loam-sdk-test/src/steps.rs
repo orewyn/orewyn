@@ -104,6 +104,10 @@ mod tests {
 
     #[test]
     fn a_command_carries_the_step_that_scripts_it() {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "a test sends a fixed number of actions"
+        )]
         let (tx, mut rx) = mpsc::unbounded_channel();
         let senders = [("alice".to_owned(), tx)];
         script_step(&senders, 2, "alice", &[Action::ObserveBlock(1, 2, 3)]);

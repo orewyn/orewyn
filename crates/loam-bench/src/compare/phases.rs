@@ -106,6 +106,10 @@ async fn run(
 }
 
 /// More players join the made world; then everyone stands still.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "each of the `options.players` sends once, so the queue has a bound"
+)]
 async fn crowd(
     side: Side,
     server: &mut Server,

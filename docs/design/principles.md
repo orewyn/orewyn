@@ -30,8 +30,10 @@ These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.
 
 ## Reliability
 
-- Every length from the network has a limit; each connection's memory has a limit.
-- Every network wait has a timeout: handshake, login, session check, keep-alive.
+- Secure by default: the [security standards](security.md) hold the threat model, the rules and the defaults. A fresh instance is safe on the open internet, and a weaker setting is the admin's choice.
+- Every length from the network has a limit; each connection's memory has a limit. A count that a peer sends is a claim, not a size to reserve.
+- Every network wait has a timeout: handshake, login, session check, keep-alive. The way from connect to play has one total deadline.
+- Every client has a packet budget; a limit that one client reaches never costs another.
 - No blocking calls in async code. Tasks are safe to cancel.
 - Channels and queues are bounded. Slow clients get backpressure, then a disconnect.
 - Connections are limited in total and per address. Connections over a limit are refused with a reason.

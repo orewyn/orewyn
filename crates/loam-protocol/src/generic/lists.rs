@@ -1,6 +1,6 @@
 //! Lists without a count prefix, and lists that share one presence mask.
 
-use crate::codec::{Decode, Encode, read_len, write_len};
+use crate::codec::{Decode, Encode, read_len, reserve_for, write_len};
 use crate::error::{DecodeError, DecodeResult};
 
 /// Keyed items until an end byte, such as entity data: each item is a key
@@ -174,7 +174,7 @@ impl<T: Masked, const MAX: usize> Decode for MaskedVec<T, MAX> {
     fn decode(input: &mut &[u8]) -> DecodeResult<Self> {
         let mask = u8::decode(input)?;
         let len = read_len(input, MAX, 1, "masked list")?;
-        let mut items = Vec::with_capacity(len);
+        let mut items = Vec::with_capacity(reserve_for(len, input.len()));
         for _ in 0..len {
             items.push(T::decode_body(mask, input)?);
         }

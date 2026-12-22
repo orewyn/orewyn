@@ -23,6 +23,12 @@ pub enum EdgeError {
         /// How long it waited.
         after: Duration,
     },
+    /// The client sent more packets than its budget allows.
+    #[error("sent more than {per_second} packets a second")]
+    Flood {
+        /// The configured rate.
+        per_second: u32,
+    },
     /// The client sent a valid packet at the wrong time.
     #[error("unexpected packet {0}")]
     Unexpected(&'static str),
@@ -35,6 +41,9 @@ pub enum EdgeError {
     /// The instance's data or settings are not usable.
     #[error("setup: {0}")]
     Setup(String),
+    /// The kernel let go of the player, so nothing can reach the client any more.
+    #[error("the kernel dropped the player")]
+    Dropped,
     /// The instance is shutting down.
     #[error("shutting down")]
     Shutdown,
