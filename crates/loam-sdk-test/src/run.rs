@@ -75,7 +75,7 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
     }
     let players = join::join(plan, &instance, &shared).await?;
     for (who, actions) in crate::regions::placement(plan, scope) {
-        steps::script_step(&players.senders, &who, &actions);
+        steps::script_step(&players.senders, 0, &who, &actions);
     }
     let ctx = Steps {
         plan,
