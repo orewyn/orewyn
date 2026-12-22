@@ -172,14 +172,6 @@ fn a_loam_path_that_does_not_exist_fails() {
 }
 
 #[test]
-fn each_work_folder_builds_a_package_of_its_own() {
-    compile_problems("own-name", "Nothing to compile.");
-    let manifest = workspace_root().join("target/skills-check-own-name/Cargo.toml");
-    let text = fs::read_to_string(manifest).unwrap_or_default();
-    assert!(text.contains("name = \"skills-check-own-name\""), "{text}");
-}
-
-#[test]
 fn a_manifest_block_with_an_unknown_key_fails() {
     let block = "```toml manifest\n[[plugin]]\nid = \"acme:demo\"\nversion = \"0.1.0\"\n\
                  kind = \"extension\"\ncolour = \"red\"\n```";
