@@ -41,6 +41,20 @@ async fn a_client_in_a_nether_world_gets_its_dimension_type_and_no_sky_light() {
 }
 
 #[tokio::test]
+async fn vanilla_lighting_gives_a_nether_world_block_light_and_no_sky_light() {
+    let worlds = "[worlds.\"loam:nether\"]\ntype = \"minecraft:the_nether\"\ngenerator = \"test:flat\"\nlighting = \"vanilla:lighting\"\nspawn = [0.5, 128.0, 0.5]\n";
+    let instance = start(worlds).await.expect("instance starts");
+    let (mut client, _) = join(&instance, "Ann").await;
+    chunks(&mut client).await;
+    assert_flat_nether(&client);
+    assert_eq!(client.light_at(false, 8, 127, 8), Some(15), "the lamp");
+    assert_eq!(client.light_at(false, 11, 128, 8), Some(11), "4 steps away");
+    assert_eq!(client.light_at(false, 8, 200, 8), Some(0));
+    assert_eq!(client.light_at(true, 8, 127, 8), None, "no sky light");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_generator_that_cannot_fill_the_dimension_type_stops_the_start() {
     let worlds = "[worlds.\"loam:nether\"]\ntype = \"minecraft:the_nether\"\ngenerator = \"vanilla:overworld\"\n";
     let Err(e) = start(worlds).await else {

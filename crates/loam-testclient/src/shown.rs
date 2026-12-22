@@ -30,6 +30,17 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
                 rotation: (p.change.y_rot, p.change.x_rot),
             }
         }
+        Clientbound::CommandSuggestions(s) => Seen::Suggestions(
+            s.start.0,
+            s.length.0,
+            s.suggestions
+                .iter()
+                .map(|e| e.text.as_str().to_owned())
+                .collect(),
+        ),
+        Clientbound::CustomPayload(p) => {
+            Seen::Payload(p.channel.as_str().to_owned(), p.data.to_vec())
+        }
         Clientbound::BlockChangedAck(a) => Seen::BlockAck(a.sequence.0),
         Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
         Clientbound::BossEvent(b) => boss(&b.operation)?,

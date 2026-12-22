@@ -49,6 +49,8 @@ pub struct Dig {
     pub block: [i32; 3],
     /// The face that the client hits.
     pub face: Face,
+    /// The client's block change sequence number, which the instance acknowledges.
+    pub sequence: i32,
 }
 
 /// The held item used on a block, which is how a client places one.
@@ -66,6 +68,8 @@ pub struct UseOnBlock {
     pub cursor: [f32; 3],
     /// The client says its head is inside the block.
     pub inside: bool,
+    /// The client's block change sequence number, which the instance acknowledges.
+    pub sequence: i32,
 }
 
 /// The held item used in the air.

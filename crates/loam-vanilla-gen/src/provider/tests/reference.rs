@@ -2,11 +2,12 @@
 
 use std::sync::Arc;
 
-use loam_world::{BiomeRegistry, BlockRegistry, Chunk, HeightmapKind};
+use loam_world::{BiomeRegistry, BlockRegistry, Chunk, Dimension, HeightmapKind};
 
 use super::super::{convert, heights};
-use super::{empty, setup};
+use super::{empty_in, setup_stem};
 use crate::biome::ChunkBiomes;
+use crate::stem::Stem;
 use crate::terrain::ChunkBuffer;
 
 fn state_id(blocks: &BlockRegistry, text: &str) -> u32 {
@@ -45,6 +46,15 @@ fn fill_each(
                 if id != air {
                     chunk.set_block(bx, y, bz, id);
                 }
+            }
+        }
+    }
+    // Biomes cover the whole dimension, which can be higher than the noise (the Nether).
+    let extent = chunk.dimension;
+    for y in extent.min_y..extent.min_y + extent.height {
+        for z in 0..16 {
+            for x in 0..16 {
+                let (bx, bz) = (x0 + x, z0 + z);
                 let biome = registry.id(&biomes.biome(bx, y, bz)).unwrap();
                 chunk.set_biome(bx, y, bz, biome);
             }
@@ -85,53 +95,66 @@ fn heights_each(chunk: &Chunk, blocks: &BlockRegistry) -> ([u16; 256], [u16; 256
     (surface, floor)
 }
 
-#[test]
-fn a_section_at_a_time_gives_the_chunk_of_a_block_at_a_time() {
-    let Some((g, blocks, registry)) = setup() else {
+/// Compares the two conversions of some chunks of `stem`; `base` is the state that the
+/// corners of every chunk section hold before, so that a chunk is not always empty.
+fn compare(stem: Stem, dimension: Dimension, chunks: &[(i32, i32, u32)]) {
+    let Some((g, blocks, registry)) = setup_stem(stem) else {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
     };
-    let stone = blocks.state_id("minecraft:stone", &[]).unwrap();
-    // Land, ocean, a biome border, far from the origin; and a chunk that was not empty,
-    // where air keeps what was there.
-    for (cx, cz, base) in [
-        (3, -2, 0),
-        (0, 0, 0),
-        (40, 17, 0),
-        (-700, 900, 0),
-        (5, 5, stone),
-    ] {
+    for &(cx, cz, base) in chunks {
         let (buffer, biomes) = g
             .with_terrain(1, |t| t.generate_with_biomes(cx, cz))
             .unwrap()
             .unwrap();
         let biomes: Arc<ChunkBiomes> = biomes;
-        let mut want = empty(&blocks, &registry, cx, cz);
-        let mut got = empty(&blocks, &registry, cx, cz);
+        let mut want = empty_in(dimension, &blocks, &registry, cx, cz);
+        let mut got = empty_in(dimension, &blocks, &registry, cx, cz);
         for chunk in [&mut want, &mut got] {
             for section in &mut chunk.sections {
                 section.blocks.set(0, base);
                 section.blocks.set(4095, base);
             }
-            chunk.sections[3].blocks.set(77, stone);
+            chunk.sections[3].blocks.set(77, base);
         }
         fill_each(&mut want, &buffer, &biomes, &blocks, &registry);
         convert::fill(&mut got, &buffer, &biomes, &blocks, &registry).unwrap();
         assert_eq!(got.sections, want.sections, "chunk {cx} {cz}");
         heights::heightmaps(&mut got, &blocks);
         let (surface, floor) = heights_each(&want, &blocks);
-        assert_eq!(
-            got.heightmaps.map(HeightmapKind::WorldSurface),
-            Some(&surface)
-        );
-        assert_eq!(
-            got.heightmaps.map(HeightmapKind::MotionBlocking),
-            Some(&surface)
-        );
-        assert_eq!(got.heightmaps.map(HeightmapKind::OceanFloor), Some(&floor));
-        assert_eq!(
-            got.heightmaps.map(HeightmapKind::OceanFloorWg),
-            Some(&floor)
-        );
+        let map = |kind| got.heightmaps.map(kind);
+        assert_eq!(map(HeightmapKind::WorldSurface), Some(&surface));
+        assert_eq!(map(HeightmapKind::MotionBlocking), Some(&surface));
+        assert_eq!(map(HeightmapKind::OceanFloor), Some(&floor));
+        assert_eq!(map(HeightmapKind::OceanFloorWg), Some(&floor));
     }
+}
+
+/// A block state that is not air, to fill a chunk with before the conversion.
+const BASE: u32 = 1;
+
+#[test]
+fn a_section_at_a_time_gives_the_chunk_of_a_block_at_a_time() {
+    // Land, ocean, a biome border, far from the origin; and a chunk that was not empty,
+    // where air keeps what was there.
+    compare(
+        Stem::OVERWORLD,
+        Dimension::OVERWORLD,
+        &[
+            (3, -2, 0),
+            (0, 0, 0),
+            (40, 17, 0),
+            (-700, 900, 0),
+            (5, 5, BASE),
+        ],
+    );
+}
+
+#[test]
+fn the_nether_has_biomes_above_its_noise() {
+    compare(
+        Stem::NETHER,
+        Dimension::NETHER,
+        &[(0, 0, 0), (-9, 31, 0), (12, 4, BASE)],
+    );
 }

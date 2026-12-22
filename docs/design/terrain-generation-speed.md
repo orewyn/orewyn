@@ -207,7 +207,7 @@ The figures above stop at the terrain's own buffer. A world also pays for the co
 |---|---|---|
 | Terrain step | 210 M | 68% |
 | Conversion and heightmaps, one write for each block | 98 M | 32% |
-| Conversion and heightmaps, a chunk section at a time ([ADR 0193](../adr/0193-the-provider-writes-a-chunk-section-at-a-time.md)) | 11 M | 5% |
+| Conversion and heightmaps, a chunk section at a time ([ADR 0215](../adr/0215-the-provider-writes-a-chunk-section-at-a-time.md)) | 11 M | 5% |
 
 - 11 M instructions are about 1.2 ms, so the conversion alone is still above the stretch target. Its rows in the floor table (0.05 ms for block biomes, part of 0.25 ms for the fill) hold only when the fill hands over state IDs in runs and the provider never visits a block by itself.
 - Of the 11 M, about 1.6 M read the buffer one block at a time, 3 M build palettes and pack them, and 2 M find block biomes in chunks with more than one biome.

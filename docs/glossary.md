@@ -12,6 +12,10 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Proxy instance | An instance that accepts client connections and routes them to game instances. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
+| Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`loam-link`). |
+| Cluster CA | The certificate authority of one cluster. A certificate from it makes an instance a member. |
+| Instance name | The name of an instance in its certificate, such as `game-1`. |
+| Identity token | A player identity signed by a proxy for one game instance, good once and for a short time. |
 | Variant | One edition plus one protocol version, for example Java 1.21.4. |
 | Adapter | The edge code for one variant. |
 | World | A map plus its rules. A world is persistent or temporary. |
@@ -20,7 +24,14 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Dimension type | The vanilla description of a kind of world, such as `minecraft:the_nether`: its height, sky light, ceiling and ambient light. A world names one with `type`. |
 | Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |
 | Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the region unit. |
+| Block update | A neighbour changed: vanilla's `neighborChanged`. A block may react, as a redstone component does. |
+| Shape update | A neighbour changed: vanilla's `updateShape`. A block may change its state or break, as a fence joins or a torch falls. |
+| Block behaviour | The rules of a block for placing it and for both updates, from a provider of `loam:block-behaviour/api`. |
 | Status | How far a chunk has come: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. |
+| Game rule | A vanilla setting of a world, such as `minecraft:keep_inventory`, a boolean or a whole number. |
+| Weather level | How strong rain or thunder is, 0 to 1, fading towards the saved weather. |
+| World border | The square, around a centre, outside which players are hurt; it can shrink or grow. |
+| Collision shape | The boxes of a block state that stop a moving box. `cargo xtask extract-data` takes them from vanilla. |
 | Loot table | A vanilla data file that says what a block, entity, chest or action gives: pools of weighted entries with conditions and functions ([loot](design/loot.md)). |
 | Loot seed | The number that fixes what one loot table gives; 0 means the table's random sequence. |
 | Random sequence | A named random source of a world, which continues from roll to roll ([loot](design/loot.md#random-sources)). |
@@ -49,6 +60,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Tick | One 50 ms step of the kernel loop (20 TPS). |
 | Plugin copy | One instance of a plugin's WebAssembly code with its own memory. A trap replaces it. |
 | Handle | An opaque token the host issues for an entity. Plugins pass handles, never entity IDs. |
+| Operator level | What a player may run, 0 to 4, as in vanilla: 0 for everyone, 4 for an operator that `op` made. |
+| Named permission | A `vendor:name` that a plugin declares with the operator level it needs; the admin can change the level. |
 | Manifest | The TOML that describes one plugin: ID, version, contracts, permissions, queries, events. |
 | Cluster identity | The core ID of a player. It maps to a Java UUID or a Bedrock XUID. |
 | Cluster services | Shared state for all instances in a cluster: player data, chat, economy. |
@@ -90,6 +103,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Template | A starting crate for a plugin in `templates/`, copied by `cargo loam new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
 | Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
 | Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The crate is `loam-anvil`. |
+| Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |
 | Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
 | Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR 0090](adr/0090-the-observation-log.md)). |

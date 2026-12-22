@@ -32,7 +32,7 @@ impl Driver for Kernel<'_> {
     }
 
     fn defaults(&mut self, core: &Core) -> Defaults {
-        defaults::of(core)
+        self.st.event_defaults(core)
     }
 
     fn decide(&mut self, def: &EventDef, items: &[&Core]) -> Decide {

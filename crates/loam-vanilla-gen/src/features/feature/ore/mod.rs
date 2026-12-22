@@ -123,7 +123,8 @@ impl Ore {
     fn do_place(&self, ctx: &mut Ctx, line: [f64; 6], grid: (i32, i32, i32)) -> bool {
         let (data, max_radius) = self.blob_spheres(ctx.random, line);
         let data = self.prune(data, line, max_radius);
-        let columns = self.columns(&data, grid);
+        let heights = (ctx.region.min_y(), ctx.region.max_y());
+        let columns = self.columns(&data, grid, heights);
         self.write_columns(ctx, &columns, grid)
     }
 }

@@ -6,20 +6,26 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod access;
 mod action;
 mod client;
 mod client_info;
+pub mod command;
 mod hash;
 mod interaction;
 mod link;
 mod login;
 mod menu;
+mod player_data;
 mod png;
 mod profile;
 mod recorded;
 mod region;
+mod spawns;
 mod status;
 mod text;
+pub mod time;
+mod tracking;
 mod world;
 
 pub use action::{Acted, ClientAction, MenuClick, Movement};
@@ -30,10 +36,13 @@ pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use login::{LoginDecision, LoginRequest};
 pub use menu::{MENU_ROWS, Menu, MenuId, MenuItem};
+pub use player_data::{PlayerStore, SavedPlayer};
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
+pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
-pub use world::{PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};
+pub use tracking::{Stance, Tracked};
+pub use world::{ChunkChange, PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};

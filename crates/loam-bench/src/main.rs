@@ -6,6 +6,9 @@
     reason = "the reports are the output of this command"
 )]
 
+#[path = "compare_cli.rs"]
+mod cli;
+
 use anyhow::{Context as _, bail};
 use loam_bench::baseline::{Baseline, fingerprint};
 use loam_bench::curves_file::Curves;
@@ -22,7 +25,12 @@ const USAGE: &str = "usage: loam-bench <command>
       --gate                     the gate sizes and short runs
       --sizes 8,16,32            these sizes instead of the scenario's
       --repeats <n>              runs of each size
-      --verify-codecs            check that each packet encodes again unchanged";
+      --verify-codecs            check that each packet encodes again unchanged
+  compare --jar <file> --template <dir> [options]
+                                 Loam and the vanilla server side by side (`cargo xtask compare`)
+      --java <cmd> --heap 2G --rounds 3 --view-distance 8 --players 8 --flight-ticks 128
+      --server-cores 0-2 --player-cores 3, or --no-pin
+      --require-target           fail below the target ratio, not only below a floor";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -37,6 +45,7 @@ async fn main() -> anyhow::Result<()> {
             Ok(())
         }
         Some("run") => run(&root, &lib, &args[1..]).await,
+        Some("compare") => cli::run(&root, &args[1..]).await,
         Some("gate") => gate(&root, &lib).await,
         Some("full") => full(&root, &lib, args.iter().any(|a| a == "--accept")).await,
         _ => bail!("{USAGE}"),

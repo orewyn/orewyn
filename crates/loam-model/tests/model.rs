@@ -6,8 +6,8 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::time::Duration;
 
 use loam_model::{
-    ConnectionInfo, PngError, StatusDecision, StatusRequest, StatusView, Text, check_png_64x64,
-    edge_channel,
+    ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile, PngError, StatusDecision,
+    StatusRequest, StatusView, Text, check_png_64x64, edge_channel,
 };
 
 fn view() -> StatusView {
@@ -85,4 +85,25 @@ async fn a_slow_kernel_gets_no_more_than_the_wait() {
     let started = std::time::Instant::now();
     assert_eq!(link.status(request()).await, StatusDecision::default());
     assert!(started.elapsed() < Duration::from_secs(1));
+}
+
+/// A tick that is late by more than the status wait must not refuse a login.
+#[tokio::test]
+async fn a_login_outlasts_the_status_wait() {
+    let (link, events) = edge_channel(4, 4, Duration::from_millis(20));
+    let login = tokio::spawn(async move {
+        link.login(LoginRequest {
+            profile: PlayerProfile {
+                uuid: uuid::Uuid::from_u128(1),
+                name: "Alex".to_owned(),
+            },
+            connection: request().connection,
+        })
+        .await
+    });
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    for event in events.drain_login(1) {
+        let _ = event.reply.send(LoginDecision::Allow);
+    }
+    assert_eq!(login.await.unwrap(), LoginDecision::Allow);
 }

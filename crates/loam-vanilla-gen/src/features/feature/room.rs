@@ -2,7 +2,7 @@
 
 use super::Ctx;
 use crate::features::predicate::Dir;
-use crate::features::region::{MIN_Y, Region};
+use crate::features::region::Region;
 use crate::features::registry::{State, flag};
 use crate::random::RandomSource;
 
@@ -95,7 +95,7 @@ fn walls(ctx: &mut Ctx, origin: [i32; 3], size: Size) {
                     if !keep && !name_is(ctx, pos, "minecraft:spawner") {
                         safe_set(ctx, pos, cave_air);
                     }
-                } else if pos[1] >= MIN_Y && !solid(ctx.region, Dir::Down.from(pos)) {
+                } else if pos[1] >= ctx.region.min_y() && !solid(ctx.region, Dir::Down.from(pos)) {
                     ctx.region.set(pos[0], pos[1], pos[2], cave_air);
                 } else if solid(ctx.region, pos) && !keep {
                     let moss = dy == -1 && ctx.random.next_int_bounded(4) != 0;

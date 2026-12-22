@@ -3,7 +3,7 @@
 use super::cells::Cells;
 use super::{MaterialContext, MaterialRule, RuleEvaluator};
 use crate::density::Sampler;
-use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
+use crate::random::{PositionalFactory, RandomSource, WorldFactory};
 use crate::terrain::Block;
 
 /// `OreVeinRule`.
@@ -23,7 +23,7 @@ pub struct OreVeinRule {
     /// Where the filler leaves gaps.
     pub filler_gap: Sampler,
     /// The factory of `minecraft:ore`.
-    pub random: XoroshiroFactory,
+    pub random: WorldFactory,
 }
 
 struct Evaluator {
@@ -34,7 +34,7 @@ struct Evaluator {
     density: Cells,
     richness: Cells,
     gap: Sampler,
-    random: XoroshiroFactory,
+    random: WorldFactory,
 }
 
 impl MaterialRule for OreVeinRule {

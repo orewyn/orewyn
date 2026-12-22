@@ -54,7 +54,8 @@ impl ChunkBiomes {
         out
     }
 
-    /// Writes, for every block of the chunk section whose lowest block is at `y0`, the value
+    /// Writes, for every block of the chunk section whose lowest block is at `y0` (a section
+    /// that the table [`covers`](Self::covers)), the value
     /// of its biome into `out`, in the block order of a section (`y`, then `z`, then `x`).
     /// `values` holds a value for each noise biome of [`Self::noise_biomes`], in its order;
     /// the block at an index gets the value of the noise biome that [`Self::biome`] picks.
@@ -78,6 +79,13 @@ impl ChunkBiomes {
                 }
             }
         }
+    }
+
+    /// Whether the table holds the whole chunk section whose lowest block is at `y0`, which
+    /// [`Self::fill_section`] needs.
+    #[must_use]
+    pub fn covers(&self, y0: i32) -> bool {
+        y0 >= self.min_y && y0 + 15 <= self.max_y
     }
 
     /// The noise biomes around the chunk, in the order that [`Self::fill_section`] reads.

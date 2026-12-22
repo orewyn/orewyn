@@ -76,7 +76,7 @@ fn biome_ids(biomes: &ChunkBiomes, registry: &BiomeRegistry) -> Vec<u32> {
 }
 
 /// Writes the blocks and the block biomes of `buffer` into `chunk`. Air leaves the block
-/// that the chunk had. A chunk section outside the heights of `buffer` is left as it is.
+/// that the chunk had, and a chunk section outside the heights of `buffer` keeps its blocks.
 pub(super) fn fill(
     chunk: &mut Chunk,
     buffer: &ChunkBuffer,
@@ -101,27 +101,28 @@ pub(super) fn fill(
     for section in &mut chunk.sections {
         let y0 = section_y;
         section_y += 16;
-        if y0 < buffer.min_y() || y0 + 15 > buffer.max_y() {
-            continue;
-        }
-        let single = section.blocks.kind() == PaletteKind::Single;
-        let kept = single.then(|| section.blocks.get(0));
-        let mut last = (Block::air(), air);
-        for (i, slot) in (0_i32..).zip(&mut ids) {
-            let block = buffer.get(x0 + (i & 15), y0 + (i >> 8), z0 + ((i >> 4) & 15));
-            if block != last.0 {
-                last = (block, states.id(block)?);
+        if y0 >= buffer.min_y() && y0 + 15 <= buffer.max_y() {
+            let single = section.blocks.kind() == PaletteKind::Single;
+            let kept = single.then(|| section.blocks.get(0));
+            let mut last = (Block::air(), air);
+            for (i, slot) in (0_i32..).zip(&mut ids) {
+                let block = buffer.get(x0 + (i & 15), y0 + (i >> 8), z0 + ((i >> 4) & 15));
+                if block != last.0 {
+                    last = (block, states.id(block)?);
+                }
+                *slot = match (last.1 == air, kept) {
+                    (false, _) => last.1,
+                    (true, Some(kept)) => kept,
+                    (true, None) => section.blocks.get(i as usize),
+                };
             }
-            *slot = match (last.1 == air, kept) {
-                (false, _) => last.1,
-                (true, Some(kept)) => kept,
-                (true, None) => section.blocks.get(i as usize),
-            };
+            section.blocks.set_all(&ids);
         }
-        section.blocks.set_all(&ids);
+        // Biomes cover the whole dimension, which can be higher than the noise (the Nether).
         match uniform {
             Some(biome) => ids.fill(biome),
-            None => biomes.fill_section(y0, &noise_ids, &mut ids),
+            None if biomes.covers(y0) => biomes.fill_section(y0, &noise_ids, &mut ids),
+            None => each_biome(biomes, registry, (x0, y0, z0), &mut ids),
         }
         if ids.contains(&UNKNOWN) {
             return Err(unknown_biome(biomes, registry));
@@ -129,6 +130,20 @@ pub(super) fn fill(
         section.biomes.set_all(&ids);
     }
     Ok(())
+}
+
+/// The biome of each block of a chunk section that the table of `biomes` does not cover
+/// whole: a block at a time, with the height clamped as `ChunkBiomes::biome` does.
+fn each_biome(
+    biomes: &ChunkBiomes,
+    registry: &BiomeRegistry,
+    low: (i32, i32, i32),
+    ids: &mut [u32],
+) {
+    for (i, slot) in (0_i32..).zip(ids) {
+        let name = biomes.biome(low.0 + (i & 15), low.1 + (i >> 8), low.2 + ((i >> 4) & 15));
+        *slot = registry.id(&name).unwrap_or(UNKNOWN);
+    }
 }
 
 fn unknown_biome(biomes: &ChunkBiomes, registry: &BiomeRegistry) -> String {

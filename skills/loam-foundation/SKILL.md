@@ -62,6 +62,10 @@ loam::contract!("test:engine-motion/api@1.0" as motion);
 
 A handler on `loam:status/ping` has no world, so a plugin that has one cannot run at world or region scope. See `loam-scopes`.
 
+## A storage provider as example
+
+`polar:storage` is a first-party, native provider of `loam:world-storage/api`: `open` reads one file into memory, `load` answers from it, `save` writes the whole file and `close` drops it. A world picks it with `storage = "polar:storage"` and gives the file in `path`, which is what `open` gets as settings. A storage plugin of your own implements the same four functions. `loam-server convert` cannot read a storage that is a plugin, because the contract has no call that lists chunks.
+
 ## Does not cover
 
 Contracts that a plugin defines: `loam-contracts`. Scopes: `loam-scopes`. Logic: `loam-extension`. Design: [plugins design](../../docs/design/plugins.md), [contracts guide](../../docs/guides/sdk/contracts.md).

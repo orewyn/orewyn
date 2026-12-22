@@ -4,20 +4,25 @@
 
 use std::collections::BTreeMap;
 
+use super::bounds_ops::{binary, unary};
 use super::graph::Graph;
 use super::interval::Interval;
-use super::node::{Binary, Id, Node, Unary};
+use super::node::{Id, Node};
 use super::sampler::Sampler;
-use super::upscale::Upscale;
-use super::volume_eval::{Values, VolumeEval};
+use super::volume_eval::Values;
+use crate::noise::Noise;
 use crate::volume::Volume;
 
 /// The bounds of one [`Sampler`] over the boxes of one volume.
 pub struct Bounds {
     sampler: Sampler,
-    volume: Volume,
+    pub(super) volume: Volume,
     /// The corner samples of each `upscale` over the whole volume, computed when first asked.
-    corners: BTreeMap<Id, (Volume, Values)>,
+    pub(super) corners: BTreeMap<Id, (Volume, Values)>,
+    /// Bound noise by its amplitudes instead of sampling it.
+    pub(super) unsampled: bool,
+    /// The exact values of each node that does not depend on Y, over one layer of a grid.
+    pub(super) layers: BTreeMap<(Id, i32), (Volume, Values)>,
 }
 
 impl Bounds {
@@ -28,6 +33,18 @@ impl Bounds {
             sampler,
             volume,
             corners: BTreeMap::new(),
+            unsampled: false,
+            layers: BTreeMap::new(),
+        }
+    }
+
+    /// Bounds that cost far less than the function: only what does not depend on Y is
+    /// sampled, and noise is bounded by its amplitudes. Wider than [`Self::new`]'s.
+    #[must_use]
+    pub fn without_noise_samples(sampler: Sampler, volume: Volume) -> Self {
+        Self {
+            unsampled: true,
+            ..Self::new(sampler, volume)
         }
     }
 
@@ -37,34 +54,48 @@ impl Bounds {
             std::sync::Arc::clone(&self.sampler.graph),
             self.sampler.root,
         );
-        self.of(&graph, root, cell).hi
+        let grid = self.volume;
+        self.of(&graph, root, cell, &grid).hi
     }
 
-    fn of(&mut self, graph: &Graph, id: Id, cell: &Volume) -> Interval {
+    /// The bounds of node `id` over `cell`, where `grid` is the lattice it is sampled on.
+    pub(super) fn of(&mut self, graph: &Graph, id: Id, cell: &Volume, grid: &Volume) -> Interval {
+        if self.unsampled && graph.y_free(id) {
+            return self.layer(graph, id, cell, grid);
+        }
+        let unsampled = self.unsampled;
+        let mut of = |id: &Id| self.of(graph, *id, cell, grid);
         match graph.node(id) {
             Node::Constant(v) => Interval::point(*v),
             Node::Gradient(g) => g.bounds(cell),
+            Node::Upscale(u) if unsampled => self.unsampled_upscale(graph, u, cell),
             Node::Upscale(u) => self.upscale(graph, id, u, cell),
-            Node::ConstAdd(i, c) => self.of(graph, *i, cell).add(Interval::point(*c)),
-            Node::ConstSub(c, i) => Interval::point(*c).sub(self.of(graph, *i, cell)),
-            Node::ConstMul(i, c) => self.of(graph, *i, cell).mul(Interval::point(*c)),
-            Node::ConstMin(i, c) => self.of(graph, *i, cell).min(Interval::point(*c)),
-            Node::ConstMax(i, c) => self.of(graph, *i, cell).max(Interval::point(*c)),
-            Node::Unary(Unary::Abs, i) => self.of(graph, *i, cell).abs(),
-            Node::Unary(Unary::Negate, i) => Interval::point(0.0).sub(self.of(graph, *i, cell)),
-            Node::Clamp(i, lo, hi) => self
-                .of(graph, *i, cell)
-                .max(Interval::point(*lo))
-                .min(Interval::point(*hi)),
-            Node::Binary(op, l, r) => {
-                let (l, r) = (self.of(graph, *l, cell), self.of(graph, *r, cell));
-                match op {
-                    Binary::Add => l.add(r),
-                    Binary::Sub => l.sub(r),
-                    Binary::Mul => l.mul(r),
-                    Binary::Min => l.min(r),
-                    Binary::Max => l.max(r),
-                    Binary::Div => Interval::ALL,
+            Node::Noise { noise, .. } => {
+                let bound = noise.0.bound();
+                Interval {
+                    lo: -bound,
+                    hi: bound,
+                }
+                .widened()
+            }
+            Node::ConstAdd(i, c) => of(i).add(Interval::point(*c)),
+            Node::ConstSub(c, i) => Interval::point(*c).sub(of(i)),
+            Node::ConstMul(i, c) => of(i).mul(Interval::point(*c)),
+            Node::ConstMin(i, c) => of(i).min(Interval::point(*c)),
+            Node::ConstMax(i, c) => of(i).max(Interval::point(*c)),
+            Node::Unary(op, i) => unary(*op, of(i)),
+            Node::Clamp(i, lo, hi) => of(i).max(Interval::point(*lo)).min(Interval::point(*hi)),
+            Node::Binary(op, l, r) => binary(*op, of(l), of(r)),
+            Node::Lerp(alpha, first, second) => {
+                let a = of(alpha);
+                if a.lo >= 0.0 && a.hi <= 0.0 {
+                    of(first)
+                } else if a.lo >= 1.0 && a.hi <= 1.0 {
+                    of(second)
+                } else if a.lo >= 0.0 && a.hi <= 1.0 {
+                    of(first).union(of(second)).widened()
+                } else {
+                    Interval::ALL
                 }
             }
             Node::RangeChoice {
@@ -74,62 +105,16 @@ impl Bounds {
                 inside,
                 outside,
             } => {
-                let chooser = self.of(graph, *input, cell);
+                let chooser = of(input);
                 if chooser.lo >= *min && chooser.hi < *max {
-                    self.of(graph, *inside, cell)
+                    of(inside)
                 } else if chooser.hi < *min || chooser.lo >= *max {
-                    self.of(graph, *outside, cell)
+                    of(outside)
                 } else {
-                    let inside = self.of(graph, *inside, cell);
-                    inside.union(self.of(graph, *outside, cell))
+                    of(inside).union(of(outside))
                 }
             }
             _ => Interval::ALL,
         }
-    }
-
-    /// An interpolation stays between the samples around it.
-    fn upscale(&mut self, graph: &Graph, id: Id, u: &Upscale, cell: &Volume) -> Interval {
-        let volume = self.volume;
-        let (grid, values) = self.corners.entry(id).or_insert_with(|| {
-            let grid = u.corner_grid(&volume);
-            let values = VolumeEval::new(graph).get(u.input, &grid);
-            (grid, values)
-        });
-        let span = |min: i32, step: i32, lo: i32, size: usize, count: usize| {
-            let first = (lo - min).div_euclid(step).max(0) as usize;
-            let last = (lo + size as i32 - 1 - min).div_euclid(step).max(0) as usize + 1;
-            first.min(count - 1)..=last.min(count - 1)
-        };
-        let xs = span(
-            grid.min_x,
-            grid.step_x,
-            cell.min_x,
-            cell.size_x,
-            grid.size_x,
-        );
-        let ys = span(
-            grid.min_y,
-            grid.step_y,
-            cell.min_y,
-            cell.size_y,
-            grid.size_y,
-        );
-        let zs = span(
-            grid.min_z,
-            grid.step_z,
-            cell.min_z,
-            cell.size_z,
-            grid.size_z,
-        );
-        let mut out = Interval::EMPTY;
-        for x in xs {
-            for z in zs.clone() {
-                for y in ys.clone() {
-                    out = out.union(Interval::point(values[grid.index(x, y, z)]));
-                }
-            }
-        }
-        out.widened()
     }
 }

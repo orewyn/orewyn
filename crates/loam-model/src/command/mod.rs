@@ -1,0 +1,125 @@
+//! One command grammar for the built-in commands, plugin commands and the
+//! console: a syntax is words and typed arguments, such as
+//! `ban <player:player> <reason:text>`. The same grammar checks what was typed,
+//! builds the tree that a client gets and completes what a sender types
+//! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
+
+mod matching;
+mod parse;
+mod tree;
+
+pub use matching::{Invocation, Mismatch, matches};
+pub use parse::{SyntaxError, parse_syntax, usage};
+pub use tree::{Node, NodeKind, Suggestions, suggest, tree};
+
+/// The names of the built-in commands and their aliases, which no plugin may
+/// take. `time`, and the commands of later milestones, are reserved too.
+pub const RESERVED: [&str; 28] = [
+    "ban",
+    "ban-ip",
+    "banlist",
+    "clear",
+    "deop",
+    "fill",
+    "gamemode",
+    "give",
+    "help",
+    "kick",
+    "list",
+    "locate",
+    "me",
+    "msg",
+    "op",
+    "pardon",
+    "pardon-ip",
+    "say",
+    "seed",
+    "setblock",
+    "setworldspawn",
+    "stop",
+    "teleport",
+    "tell",
+    "time",
+    "tp",
+    "w",
+    "whitelist",
+];
+
+/// What an argument accepts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ArgKind {
+    /// One word.
+    Word,
+    /// The rest of the line.
+    Text,
+    /// A whole number in a range.
+    Int {
+        /// The least value.
+        min: i32,
+        /// The greatest value.
+        max: i32,
+    },
+    /// `true` or `false`.
+    Bool,
+    /// One player: a name, `@s` or `@p`.
+    Player,
+    /// Players: a name, `@s`, `@p` or `@a`.
+    Players,
+    /// Three coordinates, each a number or `~` with an offset.
+    Position,
+    /// One of these words.
+    Choice(Vec<String>),
+}
+
+/// One step of a syntax.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Part {
+    /// A fixed word.
+    Literal(String),
+    /// A typed argument.
+    Arg {
+        /// The name that the command reads it by.
+        name: String,
+        /// What it accepts.
+        kind: ArgKind,
+    },
+}
+
+/// One way to write a command, after its name.
+pub type Syntax = Vec<Part>;
+
+/// A command and every way to write it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandSpec {
+    /// The name, without `/`.
+    pub name: String,
+    /// Other names for it, such as `tp`.
+    pub aliases: Vec<String>,
+    /// The operator level that the sender needs, 0 for everyone.
+    pub level: u8,
+    /// One line about it, for `help`.
+    pub description: String,
+    /// The ways to write it. An empty syntax is the name alone.
+    pub syntaxes: Vec<Syntax>,
+}
+
+impl CommandSpec {
+    /// Whether `word` is the name or an alias.
+    #[must_use]
+    pub fn is_called(&self, word: &str) -> bool {
+        self.name == word || self.aliases.iter().any(|a| a == word)
+    }
+}
+
+/// The words of a line with the byte at which each starts.
+fn words(line: &str) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    for piece in line.split(' ') {
+        if !piece.is_empty() {
+            out.push((at, piece));
+        }
+        at += piece.len() + 1;
+    }
+    out
+}

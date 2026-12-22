@@ -5,14 +5,15 @@ use loam_world::{ChunkLight, LIGHT_BYTES, SectionLight};
 use crate::grid::Grid;
 
 /// The light of the middle chunk: one entry per chunk section plus one below and one above.
-pub fn chunk_light(grid: &Grid, sky: &[u8], block: &[u8]) -> ChunkLight {
+/// Without `sky` levels, the sky layer is zero everywhere.
+pub fn chunk_light(grid: &Grid, sky: Option<&[u8]>, block: &[u8]) -> ChunkLight {
     let layer = |levels: &[u8]| {
         (0..grid.sections + 2)
             .map(|s| section(levels, s))
             .collect::<Vec<_>>()
     };
     ChunkLight {
-        sky: layer(sky),
+        sky: sky.map_or_else(|| vec![SectionLight::Uniform(0); grid.sections + 2], layer),
         block: layer(block),
     }
 }

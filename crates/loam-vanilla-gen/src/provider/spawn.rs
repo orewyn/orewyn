@@ -1,17 +1,18 @@
-//! The world spawn of the overworld: the climate search, then the walk over the chunks around it.
+//! The world spawn: the climate search and the walk over the chunks around it, or under a
+//! ceiling the first floor that a player can stand on.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use loam_world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
+use loam_world::{Chunk, ChunkPos, Formats, Strategy};
 
-use super::VanillaOverworld;
+use super::VanillaGenerator;
 use crate::spawn::{HeightmapKind, SpawnColumns, spawn_pos_in_chunk, spiral_chunk_offsets};
 use crate::terrain::TerrainGenerator;
 
 /// Chunks that the walk generates when it first needs them.
 struct Columns<'a> {
-    generator: &'a VanillaOverworld,
+    generator: &'a VanillaGenerator,
     seed: i64,
     chunks: RefCell<BTreeMap<(i32, i32), Option<Chunk>>>,
 }
@@ -32,7 +33,7 @@ impl Columns<'_> {
             let air = self.generator.blocks.state_id("minecraft:air", &[])?;
             let mut chunk = Chunk::empty(
                 ChunkPos { x: key.0, z: key.1 },
-                Dimension::OVERWORLD,
+                self.generator.stem.dimension,
                 formats,
                 air,
                 0,
@@ -59,7 +60,7 @@ impl Columns<'_> {
 
 impl SpawnColumns for Columns<'_> {
     fn min_y(&self) -> i32 {
-        Dimension::OVERWORLD.min_y
+        self.generator.stem.dimension.min_y
     }
 
     fn height(&self, kind: HeightmapKind, x: i32, z: i32) -> i32 {
@@ -88,17 +89,40 @@ impl SpawnColumns for Columns<'_> {
     }
 }
 
+/// `PlayerSpawnFinder` needs an open sky, so under a ceiling Loam takes the highest floor below the
+/// bedrock that has two blocks of air above it.
+// ponytail: vanilla never makes a world spawn in a ceiling dimension, so there is nothing to
+// match. Upgrade path: the portal position, when portals exist.
+fn under_ceiling(columns: &Columns<'_>, top: i32) -> Option<(i32, i32, i32)> {
+    let air = |x, y, z| columns.fluid_or_air(x, y, z).0;
+    let floor = |x, y, z| {
+        let (air, fluid) = columns.fluid_or_air(x, y, z);
+        !air && !fluid
+    };
+    spiral_chunk_offsets().into_iter().find_map(|(dx, dz)| {
+        let (x, z) = (dx * 16 + 8, dz * 16 + 8);
+        (columns.min_y()..top - 2)
+            .rev()
+            .find(|&y| floor(x, y, z) && air(x, y + 1, z) && air(x, y + 2, z))
+            .map(|y| (x, y + 1, z))
+    })
+}
+
 /// The spawn of a seed, or `None` when no column of the 11 by 11 chunks around the climate
 /// search result is dry and standable.
-pub(super) fn find(g: &VanillaOverworld, seed: i64) -> Result<Option<(i32, i32, i32)>, String> {
-    let (x, z) = g
-        .with_terrain(seed, TerrainGenerator::spawn_search)?
-        .map_err(|e| e.to_string())?;
+pub(super) fn find(g: &VanillaGenerator, seed: i64) -> Result<Option<(i32, i32, i32)>, String> {
     let columns = Columns {
         generator: g,
         seed,
         chunks: RefCell::new(BTreeMap::new()),
     };
+    if g.stem.ceiling {
+        let anchors = g.with_terrain(seed, TerrainGenerator::anchors)?;
+        return Ok(under_ceiling(&columns, anchors.min_y + anchors.height));
+    }
+    let (x, z) = g
+        .with_terrain(seed, TerrainGenerator::spawn_search)?
+        .map_err(|e| e.to_string())?;
     Ok(spiral_chunk_offsets()
         .into_iter()
         .find_map(|(dx, dz)| spawn_pos_in_chunk(&columns, (x >> 4) + dx, (z >> 4) + dz)))
