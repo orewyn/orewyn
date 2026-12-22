@@ -22,3 +22,5 @@ cache/
 /examples/*/logs/
 /examples/*/replays/
 /examples/*/ops.json
+/examples/*/whitelist.json
+/examples/*/banned-*.json

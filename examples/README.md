@@ -8,7 +8,7 @@ Each directory holds one `loam.toml` for a different way to run Loam, and a READ
 | [local-development](local-development/) | Offline mode on this machine only, with the event inspector and replay recording | none |
 | [public](public/) | An instance that strangers can reach: connection limits and permissions approved one by one | `example:status` |
 | [void](void/) | A void world, the start of a lobby | none |
-| [nether-and-end](nether-and-end/) | The overworld, plus a Nether and an End with a flat generator | `example:flat` |
+| [nether-and-end](nether-and-end/) | The vanilla overworld, Nether and End | none |
 | [example-plugins](example-plugins/) | A lobby with matches and an animated server list | `example:status`, `example:lobby` |
 
 ## Run one

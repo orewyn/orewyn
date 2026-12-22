@@ -48,7 +48,14 @@ fn config(example: &Path, scratch: &Path) -> Config {
     config.data_dir = data;
     config.source = None;
     config.bind.set_port(0);
-    config.ops_file = scratch.join(&config.ops_file);
+    for file in [
+        &mut config.ops_file,
+        &mut config.whitelist_file,
+        &mut config.banned_players_file,
+        &mut config.banned_ips_file,
+    ] {
+        *file = scratch.join(&file);
+    }
     config.plugins.dir = scratch.join(&config.plugins.dir);
     config.plugins.cache_dir = PathBuf::new();
     config.events.inspector_path = scratch.join(&config.events.inspector_path);
