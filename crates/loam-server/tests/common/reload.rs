@@ -18,8 +18,10 @@ use loam_testclient::TestClient;
 
 use super::plugins::{self, Dir};
 
-/// The polling of a test: fast, so a reload shows within a fraction of a second.
-pub const FAST: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n";
+/// The reload table of a test: fast polling, so a reload shows within a fraction of a second,
+/// and the longest budget that the config allows. A reload over its budget is rolled back and
+/// not tried again, so a test that is not about the budget must give a busy machine all of it.
+pub const FAST: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nbudget-ms = 49\n";
 
 /// A running instance, its directory and its config file.
 pub struct Running {
@@ -75,18 +77,18 @@ impl Running {
         client.status().await.unwrap()["description"].to_string()
     }
 
-    /// Pings until the description contains `text`.
+    /// Pings until the description contains `text`, and returns that first description.
     ///
     /// # Panics
     ///
     /// If it does not show within ten seconds, with the last description.
-    pub async fn wait_for(&self, text: &str) {
+    pub async fn wait_for(&self, text: &str) -> String {
         let until = Instant::now() + Duration::from_secs(10);
         let mut last = String::new();
         while Instant::now() < until {
             last = self.motd().await;
             if last.contains(text) {
-                return;
+                return last;
             }
             tokio::time::sleep(Duration::from_millis(30)).await;
         }

@@ -33,16 +33,30 @@ async fn a_joined_player_stays_connected_through_a_reload() {
     )
     .await;
     let mut ann = join(&run).await;
-    run.dir
-        .put(V1, "loam_test_reload_counter_v2", &[manifest(id)]);
-    // Ann answers keep-alives the whole time: a wait that left them unanswered for longer than
-    // the timeout would close the connection on a slow machine, with no fault in the reload.
-    let until = Instant::now() + Duration::from_secs(10);
-    while !run.motd().await.contains("v2 frame") {
-        assert!(Instant::now() < until, "the reload never showed");
-        let seen = ann.seen_for(Duration::from_millis(50)).await;
-        assert!(seen.is_ok(), "the connection is alive: {seen:?}");
+    // A busy machine can push a reload over its budget, and the kernel then rolls it back and
+    // waits for the files to be written again. Ann answers keep-alives the whole time: a wait
+    // that left them unanswered for longer than the timeout would close the connection on a
+    // slow machine, with no fault in the reload.
+    let mut applied = false;
+    for _ in 0..12 {
+        let from = common::logs::lines().len();
+        run.dir
+            .put(V1, "loam_test_reload_counter_v2", &[manifest(id)]);
+        let until = Instant::now() + Duration::from_secs(10);
+        while !common::logs::has_line_since(from, &["rolled back", id]) {
+            applied = run.motd().await.contains("v2 frame");
+            if applied {
+                break;
+            }
+            assert!(Instant::now() < until, "the reload never ended");
+            let seen = ann.seen_for(Duration::from_millis(50)).await;
+            assert!(seen.is_ok(), "the connection is alive: {seen:?}");
+        }
+        if applied {
+            break;
+        }
     }
+    assert!(applied, "every try of the reload was rolled back");
     // Keep-alives still flow, and the list still counts Ann.
     let seen = ann.seen_for(Duration::from_millis(500)).await;
     assert!(seen.is_ok(), "the connection is alive: {seen:?}");
@@ -85,15 +99,12 @@ async fn pings_around_the_swap_are_each_answered_once() {
     run.shutdown().await;
 }
 
-/// The longest reload that the config allows, so a busy machine rolls back as few as possible.
-const WIDE_BUDGET: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nbudget-ms = 49\n";
-
 #[tokio::test]
 async fn no_tick_is_missed_during_a_reload_with_a_megabyte_of_state() {
     common::logs::capture();
     let id = "test:reload/ballast-1048576";
     let dir = stage(&[("loam_test_reload_counter_v1", &[manifest(id)])]);
-    let mut run = reload::start(dir, WIDE_BUDGET).await;
+    let mut run = reload::start(dir, "").await;
     let _ann = join(&run).await;
     run.wait_for("v1 frame").await;
     let stats = run.instance.kernel_stats();
