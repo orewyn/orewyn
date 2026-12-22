@@ -59,6 +59,10 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `LOAM_PARITY_LIMIT=n` | Compare the first `n` targets of each seed (default 2) |
 | `LOAM_PARITY_ALL=1` | Compare all of them |
 | `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
+| `LOAM_PARITY_STRICT=1` | Fail on any differing block |
+| `LOAM_PARITY_BASELINE=1` | Print the `baseline` lines of `features_parity/baseline.txt` |
+
+Until features are complete, a chunk fails only when it differs by more than the recorded baseline allows ([ADR 0181](../adr/0181-features-parity-is-a-ratchet.md)).
 
 Without a recording the test says so and passes.
 

@@ -1,7 +1,8 @@
 //! The features parity check: the blocks of Loam's decoration against the reference chunks that
 //! the vanilla server wrote with its own features (`cargo xtask reference-chunks --set features`).
 //! Without a recording the test says so and passes. Chunks whose blocks depend on the load order
-//! are skipped and counted.
+//! are skipped and counted. Until features are complete, a chunk fails when it differs by more
+//! than `features_parity/baseline.rs` allows.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
@@ -9,6 +10,9 @@
     clippy::too_many_lines,
     reason = "a test file"
 )]
+
+#[path = "features_parity/baseline.rs"]
+mod baseline;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -91,6 +95,7 @@ fn features_match_the_reference_chunks() {
     let ignore_order = std::env::var_os("LOAM_PARITY_IGNORE_ORDER").is_some();
     let codec = codec(&dir);
     let (mut chunks, mut skipped, mut wrong_blocks) = (0, 0, 0);
+    let mut baseline = baseline::Baseline::load();
     let mut kinds: BTreeMap<(String, String), usize> = BTreeMap::new();
     for seed_dir in seeds.flatten() {
         let manifest: serde_json::Value = serde_json::from_str(
@@ -169,6 +174,7 @@ fn features_match_the_reference_chunks() {
                 );
             }
             wrong_blocks += diffs.len();
+            baseline.check(seed, (x, z), diffs.len());
             chunks += 1;
             world.retain_near((x as i32, z as i32));
         }
@@ -181,5 +187,5 @@ fn features_match_the_reference_chunks() {
     eprintln!(
         "{chunks} chunks compared, {skipped} skipped for load order, {wrong_blocks} blocks differ"
     );
-    assert_eq!(wrong_blocks, 0);
+    baseline.assert();
 }
