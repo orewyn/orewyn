@@ -10,7 +10,7 @@ Public API:
 
 How it works: the chunk and its neighbours are copied into a grid of light classes (3 by 3 chunks, one chunk section more on each side, a wall around). Sky light starts at 15 in every column from its lowest source up; block light starts at each emitter. In a dimension without sky light (`Dimension::sky_light` false) the sky layer is zero everywhere, which counts as lit. Each level, from 15 down to 2, passes `level - max(1, dampening)` to the six neighbours, unless the facing face shapes close the gap. The result is the same as vanilla's queue because every step loses at least one level.
 
-Not here: updates after a block change (0.2.1 adds an update queue on the same grid), and the pool job that runs it (the kernel, track A).
+Not here: the pool jobs that run it, and which chunks a block change lights again (the kernel, [ADR 0196](../../docs/adr/0196-light-updates-relight-chunks.md)). `changes_light` says whether two states differ in a light property.
 
 Data: `cargo xtask extract-data` writes `reports/light.json` and `light-oracle/` under `data/vanilla/<version>/`. `cargo test -p loam-light` compares the engine with the vanilla engine on the oracle worlds, and does nothing but say so when the data is missing.
 

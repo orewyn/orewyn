@@ -21,10 +21,26 @@ use crate::state::{Anchors, RandomState};
 use crate::stem::Stem;
 use crate::volume::Volume;
 
+/// Reads the dimension's material rule; `ore_vein` comes through the loader's hook.
+fn load_material_rule(
+    data: &WorldgenData,
+    state: &RandomState,
+    json: &Value,
+) -> Result<Box<dyn MaterialRule>, DataError> {
+    let hook = |ty: &str, json: &Value| -> Result<Option<Box<dyn MaterialRule>>, DataError> {
+        if ty != "ore_vein" {
+            return Ok(None);
+        }
+        Ok(Some(Box::new(OreVeinRule::from_json(state, json)?)))
+    };
+    Loader::new(data, state, &hook).rule(json)
+}
+
 /// The terrain of one dimension and seed.
 pub struct TerrainGenerator {
     pub(super) seed: i64,
-    data: WorldgenData,
+    /// The surface rule tree with its ore veins, read once for every chunk.
+    rule: Box<dyn MaterialRule>,
     pub(super) state: Arc<RandomState>,
     pub(super) stem: Stem,
     pub(super) settings: NoiseSettings,
@@ -74,13 +90,14 @@ impl TerrainGenerator {
             .as_ref()
             .map(|json| Config::from_json(&state, json))
             .transpose()?;
+        let rule = load_material_rule(&data, &state, &settings.material_rule)?;
         Ok(Self {
+            rule,
             aquifer_config,
             extensions: SurfaceExtensions::new(&state, settings.sea_level)?,
             final_density: router.final_density,
             chunk_surface_level: router.chunk_surface_level,
             seed,
-            data,
             state,
             stem,
             settings,
@@ -149,21 +166,13 @@ impl TerrainGenerator {
             7,
             |source| self.carvers_of(source),
         );
-        let hook = |ty: &str, json: &Value| -> Result<Option<Box<dyn MaterialRule>>, DataError> {
-            if ty != "ore_vein" {
-                return Ok(None);
-            }
-            let rule = OreVeinRule::from_json(&self.state, json, volume)?;
-            Ok(Some(Box::new(rule)))
-        };
         let (env, biomes) = self.env(cx, cz)?;
-        let rule =
-            Loader::new(&self.data, &self.state, &hook).rule(&self.settings.material_rule)?;
         let mut ctx = MaterialContext::with_env(Arc::clone(&env));
         let surface = Volume::new([16, 1, 16], [cx * 16, 0, cz * 16]);
         let levels = Bound::sample_volume(&self.chunk_surface_level, &surface);
         ctx.set_preliminary_surface(levels, surface);
-        let mut evaluator = rule.compile(&mut ctx);
+        ctx.set_chunk(volume);
+        let mut evaluator = self.rule.compile(&mut ctx);
         let mut chunk = ChunkBuffer::new(anchors.min_y, anchors.height as usize);
         fill_chunk(
             &mut chunk,
@@ -181,7 +190,7 @@ impl TerrainGenerator {
     fn aquifer(&self, volume: &Volume) -> Aquifer {
         let picker = Box::new(SeaFluidPicker::new(
             self.settings.sea_level,
-            self.settings.default_fluid.clone(),
+            self.settings.default_fluid,
         ));
         let Some(config) = &self.aquifer_config else {
             return Aquifer::Disabled(picker);

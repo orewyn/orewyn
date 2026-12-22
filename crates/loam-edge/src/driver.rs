@@ -11,6 +11,7 @@ use loam_protocol::marker;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::roster::Member;
 use crate::states::{configuration, handshake, login, play, status};
 
 /// Serves one client until it disconnects, fails, or the instance shuts
@@ -27,6 +28,13 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     let result = match before_play {
         Ok(Some((io, profile, connection))) => {
             let info = connection.client.clone();
+            let entity_id = ctx.entity_id();
+            // In the roster before the kernel can name the player to others.
+            ctx.roster.add(Member {
+                entity_id,
+                profile: profile.clone(),
+                skin_parts: info.skin_parts,
+            });
             let commands = ctx.link.joined(
                 PlayerProfile {
                     uuid: profile.id,
@@ -34,8 +42,9 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
                 },
                 connection,
             );
-            let r = play::run(io, &ctx, &profile, commands, info).await;
+            let r = play::run(io, &ctx, &profile, commands, info, entity_id).await;
             ctx.link.left(profile.id);
+            ctx.roster.remove(profile.id, entity_id);
             tracing::info!(name = %profile.name, "left the game");
             r
         }
@@ -72,12 +81,7 @@ async fn until_play(
             let mut connection = connection_info(&hello, remote_ip);
             let player = login::run(io, &hello, connection.clone(), admission, ctx).await?;
             let profile = player.profile;
-            connection.operator = ctx
-                .settings
-                .operators
-                .get(&profile.id)
-                .copied()
-                .unwrap_or(0);
+            connection.operator = ctx.settings.access.level(profile.id);
             tracing::info!(name = %profile.name, id = %profile.id, "logged in");
             let io = match configuration::run(player.io, ctx).await {
                 Ok((io, client)) => {

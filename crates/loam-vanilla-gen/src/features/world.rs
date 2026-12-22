@@ -91,8 +91,10 @@ impl FeatureWorld {
                 self.ensure_terrain((cx + dx, cz + dz))?;
             }
         }
-        for dz in -1..=1 {
-            for dx in -1..=1 {
+        // X outside, z inside: the order in which the vanilla server's chunks match. Blobs that
+        // cross a chunk border depend on which chunk decorates first.
+        for dx in -1..=1 {
+            for dz in -1..=1 {
                 let pos = (cx + dx, cz + dz);
                 if self.decorated.contains(&pos) {
                     continue;

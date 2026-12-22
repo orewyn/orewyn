@@ -3,6 +3,7 @@
 
 mod phases;
 pub mod pool;
+mod raise;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -16,12 +17,10 @@ use uuid::Uuid;
 use crate::config::KernelConfig;
 use crate::events::chain::{Chain, New};
 use crate::events::inspector::Inspector;
-use crate::events::state::Reply;
-use crate::events::wire::{Body, JoinInfo, LoginInfo};
+use crate::events::wire::JoinInfo;
 use crate::events::{Catalog, Origin};
 use crate::handles::SharedHandles;
 use crate::pipeline::Kernel;
-use crate::pipeline::jobs::Job;
 use crate::plugin::{BusMessage, WorldEvent};
 use crate::slot::PluginSlot;
 use crate::stats::KernelStats;
@@ -49,6 +48,8 @@ pub(crate) struct State {
     pub worlds: Arc<Worlds>,
     /// The pool that runs the lanes of a phase.
     pub pool: pool::Pool,
+    /// What a lane costs, which decides whether the pool is worth waking.
+    pub pace: pool::Pace,
     /// The group of each plugin that can reach others through contracts.
     pub components: BTreeMap<PluginId, usize>,
     /// Regions that merged away, by world and key, and the region that took them.
@@ -68,8 +69,18 @@ pub(crate) struct State {
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
     pub pending_joins: Vec<JoinInfo>,
+    /// The rules of players, from the config.
+    pub player_settings: crate::PlayerSettings,
+    /// The moves of each player in this tick.
+    pub moves: crate::movement::Moves,
+    /// The pose of each player.
+    pub bodies: BTreeMap<EntityId, crate::tracking::Body>,
+    /// What each client knows about the other players.
+    pub tracking: crate::tracking::Tracking,
     /// What clients did since the last tick, and who is being set back.
     pub actions: crate::actions::Actions,
+    /// What players hold and dig, and the blocks that changed in this tick.
+    pub blocks: crate::blocks::Blocks,
     /// Bus messages by plugin, world and region (0 below region scope).
     pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
     pub trap_totals: BTreeMap<PluginId, u32>,
@@ -86,6 +97,14 @@ pub(crate) struct State {
     pub rank: BTreeMap<PluginId, u32>,
     pub bands: BTreeMap<PluginId, Band>,
     pub max_child_depth: u32,
+    /// The settings of the commands and what they act on.
+    pub commands: crate::CommandEnv,
+    /// The address each player connected from.
+    pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
+    /// The commands that plugins add, as of the last load.
+    pub plugin_commands: Vec<loam_model::command::CommandSpec>,
+    /// The day cycle of each world.
+    pub clocks: crate::clock::Clocks,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::replay::Tap>,
 }
@@ -132,119 +151,18 @@ impl State {
                 reply: None,
             })
             .collect();
-        self.tick_chunks();
-        self.stream_chunks();
+        self.tick_clocks();
+        let changed = self.tick_chunks();
+        self.stream_chunks(&changed);
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        self.flush_blocks();
+        self.track_players();
+        self.autosave_players();
         self.periodic_saves();
         self.stats.set_players(self.players.len());
         self.close_tap();
         self.mark_tick();
-    }
-
-    /// Everything raised since the last tick, in raise order: what the last
-    /// tick deferred, world events, joins, logins, then server list requests.
-    fn raise_all(&mut self) -> Vec<New> {
-        let mut first = std::mem::take(&mut self.deferred);
-        for mut w in std::mem::take(&mut self.pending_events) {
-            // A player that left has its region from the raise; one that
-            // entered gets the region that this tick's map gave it.
-            if w.region.is_none() {
-                w.region = self.region_of_handle(w.player);
-            }
-            first.push(New {
-                event: w.event.to_owned(),
-                world: w.world.clone(),
-                region: w.region,
-                body: Body::World(w),
-                reply: None,
-            });
-        }
-        for j in std::mem::take(&mut self.pending_joins) {
-            let entity = self.players.get(&j.profile.uuid).copied();
-            let world = entity
-                .and_then(|e| self.members.get(&e))
-                .cloned()
-                .unwrap_or_default();
-            let region = entity
-                .and_then(|e| self.parts.region_of(e))
-                .map(|(_, k)| *k);
-            first.push(New {
-                event: JOIN.to_owned(),
-                world,
-                region,
-                body: Body::Join(j),
-                reply: None,
-            });
-        }
-        first.extend(self.action_events());
-        let online = u32::try_from(self.players.len() + self.reserved.len()).unwrap_or(u32::MAX);
-        for l in self.events.drain_login(self.cfg.status_batch) {
-            self.note(|| loam_model::Input::Login(l.request.clone()));
-            let info = LoginInfo {
-                profile: l.request.profile,
-                connection: l.request.connection,
-                online,
-                max: self.cfg.max_players,
-            };
-            first.push(New {
-                event: LOGIN.to_owned(),
-                world: String::new(),
-                region: None,
-                body: Body::Login(info),
-                reply: Some(Reply::Login(l.reply)),
-            });
-        }
-        for p in self.events.drain_status(self.cfg.status_batch) {
-            self.note(|| loam_model::Input::Status(p.request.clone()));
-            first.push(New {
-                event: PING.to_owned(),
-                world: String::new(),
-                region: None,
-                body: Body::Ping(p.request),
-                reply: Some(Reply::Ping(p.reply)),
-            });
-        }
-        first
-    }
-
-    /// Calls each plugin copy that has queries or bus messages, once.
-    fn run_systems(&mut self) {
-        let mut jobs = Vec::new();
-        for i in 0..self.slots.len() {
-            let Some(slot) = self.slots.get(i) else {
-                continue;
-            };
-            if !slot.on {
-                continue;
-            }
-            let key = (
-                slot.manifest.id.to_string(),
-                slot.world.clone().unwrap_or_default(),
-                slot.region.map_or(0, |r| r.0),
-            );
-            let has_queries = !slot.manifest.queries.is_empty();
-            let messages = if slot.world.is_some() {
-                self.inboxes.remove(&key).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            if !has_queries && messages.is_empty() {
-                continue;
-            }
-            jobs.push(Job {
-                slot: i,
-                fill: Box::new(move |input| input.messages = messages),
-            });
-        }
-        for (i, result) in self.run_jobs(jobs) {
-            if let Ok(out) = result {
-                let raised = self.accept(i, out);
-                if !raised.is_empty() {
-                    self.defer_raised(i, raised);
-                }
-            }
-        }
     }
 }

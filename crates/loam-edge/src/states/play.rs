@@ -4,6 +4,8 @@ use std::time::Instant;
 
 use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
 
+use crate::states::budget;
+use crate::states::chat::{ChatGate, Screened};
 use crate::states::client_info;
 use crate::states::control::Control;
 use crate::states::interact;
@@ -30,32 +32,41 @@ pub(crate) async fn run(
     profile: &Profile,
     mut commands: mpsc::Receiver<PlayerCommand>,
     mut info: ClientInfo,
+    entity_id: i32,
 ) -> Result<(), EdgeError> {
     let _online = ctx.join();
+    let mut gate = ChatGate::new();
     let mut control = Control::default();
     let Some(first) = ctx.settings.worlds.default_world() else {
         return Err(EdgeError::Setup(
             "the default world is not configured".into(),
         ));
     };
-    world::join(&mut io, ctx, profile, first).await?;
+    let first = &ctx.settings.spawns.apply(first);
+    world::join(&mut io, ctx, entity_id, first).await?;
     show_in_tab_list(&mut io, profile).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
     let mut ticker = tokio::time::interval(s.keep_alive_interval);
     let mut pending: Option<(i64, Instant)> = None;
     let mut chunk_tick = tokio::time::interval(std::time::Duration::from_millis(50));
+    // The interval only runs while chunks wait: ticks missed meanwhile are not made up for.
+    chunk_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    // One registration for the whole connection: each new one takes the lock that every
+    // connection shares.
+    let shutdown = ctx.shutdown.cancelled();
+    tokio::pin!(shutdown);
     let start = Instant::now();
     loop {
         tokio::select! {
-            () = ctx.shutdown.cancelled() => {
+            () = &mut shutdown => {
                 disconnect(&mut io, "multiplayer.disconnect.server_shutdown").await;
                 return Err(EdgeError::Shutdown);
             }
             command = commands.recv() => if let Some(c) = command {
                 control.run(&mut io, ctx, profile.id, c).await?;
             },
-            _ = chunk_tick.tick() => control.pump(&mut io, ctx).await?,
+            _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(&mut io, ctx).await?,
             _ = ticker.tick() => {
                 if let Some((_, sent)) = pending {
                     if sent.elapsed() >= s.keep_alive_timeout {
@@ -68,14 +79,21 @@ pub(crate) async fn run(
                     pending = Some((id, Instant::now()));
                 }
             }
-            packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
+            packet = io.recv(s.keep_alive_timeout, "a play packet", budget::decode) => {
                 let packet = packet?;
-                // The answer makes the client drop the block change it predicted:
-                // no client changes a block yet.
+                // Using an item in the air changes no block: acknowledge it here.
                 if let Some(sequence) = interact::sequence(&packet) {
                     io.send(&BlockChangedAck { sequence }).await?;
                 }
                 // A click on a menu needs an answer at once too: it is undone.
+                match gate.screen(&packet, ctx.settings.access.level(profile.id) > 0) {
+                    Some(Screened::Kick(key)) => {
+                        disconnect(&mut io, key).await;
+                        return Err(EdgeError::Refused(key.to_owned()));
+                    }
+                    Some(Screened::Act(action)) => acted(ctx, profile, action),
+                    None => {}
+                }
                 if let Serverbound::ContainerClick(c) = &packet
                     && let Some(click) = control.menu.clicked(&mut io, c).await?
                 {
@@ -117,7 +135,7 @@ fn incoming(
                 acted(ctx, profile, ClientAction::MenuClosed(menu));
             }
         }
-        Serverbound::ChunkBatchReceived(b) => control.batch_received(b.chunks_per_tick),
+        Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
         Serverbound::Pong(p) => acted(ctx, profile, ClientAction::Pong(p.id)),
         Serverbound::MovePlayerPos(_)
         | Serverbound::MovePlayerPosRot(_)
@@ -145,6 +163,14 @@ fn incoming(
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
         }
+        Serverbound::PlayerInput(i) => {
+            ctx.link.client(me, ClientChange::Sneaking(i.input.shift));
+        }
+        Serverbound::PlayerCommand(c) => {
+            if let Some(change) = client_info::command(c.action) {
+                ctx.link.client(me, change);
+            }
+        }
         p => {
             if let Some(action) = interact::action(&p) {
                 acted(ctx, profile, action);
@@ -155,8 +181,8 @@ fn incoming(
     }
 }
 
-/// Tells the kernel where the client says it is. `ponytail:` the position is
-/// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
+/// Tells the kernel where the client says it is. The kernel checks it in worlds
+/// with physics ([ADR 0199](../../../../docs/adr/0199-movement-validation-behind-the-movement-event.md)).
 /// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
 fn moved(
     ctx: &EdgeContext,

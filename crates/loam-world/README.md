@@ -1,6 +1,6 @@
 # loam-world
 
-Purpose: the chunk model. Chunk sections with paletted block states and biomes, heightmaps, light, block entities as data, chunk statuses, the block and biome registries, and the byte formats that the three world engine contracts carry. It has no I/O and no threads, and it knows no Java packet types. It is `no_std` with `alloc`, so a WebAssembly plugin can use it (the SDK re-exports it as `loam::chunks`); the default feature `report` adds `BlockRegistry::from_report`, which reads the vanilla block report with `serde_json` and which a plugin leaves off ([ADR 0131](../../docs/adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
+Purpose: the chunk model. Chunk sections with paletted block states and biomes, heightmaps, light, block entities as data, chunk statuses, the block and biome registries, and the byte formats that the three world engine contracts carry. It has no I/O and no threads, and it knows no Java packet types. It is `no_std` with `alloc`, so a WebAssembly plugin can use it (the SDK re-exports it as `loam::chunks`); the default feature `report` adds `BlockRegistry::from_report`, which reads the vanilla block report as a stream with `serde_json` and which a plugin leaves off ([ADR 0131](../../docs/adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 
 Public API:
 
@@ -12,4 +12,4 @@ Public API:
 
 Must not depend on: `loam-protocol`, Wasmtime, or any other Loam crate.
 
-Decisions: [ADR 0111](../../docs/adr/0105-the-chunk-model-and-its-crate.md) (the model), [ADR 0106](../../docs/adr/0106-the-neutral-block-state-id.md) (block state IDs), [ADR 0107](../../docs/adr/0107-the-world-engine-contracts.md) (the contracts and their bytes).
+Decisions: [ADR 0105](../../docs/adr/0105-the-chunk-model-and-its-crate.md) (the model), [ADR 0106](../../docs/adr/0106-the-neutral-block-state-id.md) (block state IDs), [ADR 0107](../../docs/adr/0107-the-world-engine-contracts.md) (the contracts and their bytes).

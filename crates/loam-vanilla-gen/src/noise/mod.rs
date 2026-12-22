@@ -33,6 +33,11 @@ pub trait Noise: Send + Sync {
     /// The noise value at a point.
     fn get3(&self, x: f64, y: f64, z: f64) -> f32;
 
+    /// A number that no value of this noise exceeds, either side of zero.
+    fn bound(&self) -> f32 {
+        f32::INFINITY
+    }
+
     /// Adds `amplitude * noise` at every point of `volume`, scaled by `xz_scale` and `y_scale`.
     /// The batch path rounds differently from [`get3`](Self::get3) in the last bit, as vanilla's does.
     fn add_to_volume(

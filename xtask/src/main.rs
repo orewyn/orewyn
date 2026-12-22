@@ -2,16 +2,19 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod behaviour;
 mod bench;
 mod capture;
 mod cargo_loam;
 mod check;
 mod codegen;
+mod compare;
 mod contracts;
 mod docs;
 mod engine_examples;
 mod events;
 mod extract_data;
+mod files;
 mod foundation_fixture;
 mod fuzz;
 mod guides;
@@ -19,7 +22,7 @@ mod hooks;
 mod layering;
 mod parity;
 mod plugins;
-mod reference;
+pub(crate) mod reference;
 mod replay;
 mod skills;
 mod standards;
@@ -50,6 +53,7 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
+  compare --accept-eula [options]  Loam against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
       --dimension <name>  overworld (default) or nether
@@ -61,6 +65,9 @@ tasks:
   parity [options]        compare generated chunks with the recorded reference chunks (release build)
       --dimension <name>  overworld or nether (default: both)
       --full              every recorded chunk, not a sample
+  behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
+      --accept-eula       accept the Minecraft EULA (required)
+      --version <id>, --java <path>  as for capture
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
       --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
@@ -82,10 +89,12 @@ fn main() -> Result<()> {
         "plugins" => plugins::run(rest),
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
+        "behaviour-record" => behaviour::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "parity" => parity::run(rest),
         "bench" => bench::run(rest),
+        "compare" => compare::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),
         "skills" => skills::run(rest),

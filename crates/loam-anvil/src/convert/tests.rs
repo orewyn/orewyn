@@ -4,6 +4,8 @@ use loam_world::{
 
 use super::*;
 
+mod statuses;
+
 const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},
   "minecraft:stone": {"states": [{"id": 1, "default": true}]},

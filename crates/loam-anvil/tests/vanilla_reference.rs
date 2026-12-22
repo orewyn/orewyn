@@ -1,9 +1,8 @@
 //! Reads the chunks that the vanilla server wrote (`cargo xtask reference-chunks`)
-//! into the chunk model and back. Without a recording the test says so and passes:
+//! of the overworld and the Nether into the chunk model and back. Without a recording the test says so and passes:
 //! recording needs Java 25 and takes minutes.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use loam_anvil::{ChunkCodec, Registries, WorldFolder};
@@ -59,56 +58,67 @@ fn contents(c: &Chunk) -> Vec<Vec<u32>> {
         .collect()
 }
 
+/// The recordings of a dimension under `reference/`, the dimension and its height, and how many
+/// chunks of each seed to read. The Nether recordings are large, so only a sample of them.
+const DIMENSIONS: [(&str, &str, Dimension, usize); 3] = [
+    ("", "minecraft:overworld", Dimension::OVERWORLD, usize::MAX),
+    ("the_nether", "minecraft:the_nether", Dimension::NETHER, 256),
+    ("the_end", "minecraft:the_end", Dimension::END, 256),
+];
+
+/// The seed folders of the `terrain` and `features` sets under `dir`.
+fn recordings(dir: &Path) -> Vec<PathBuf> {
+    ["terrain", "features"]
+        .iter()
+        .filter_map(|set| std::fs::read_dir(dir.join(set)).ok())
+        .flat_map(|seeds| seeds.flatten().map(|s| s.path()))
+        .collect()
+}
+
+/// Reads up to `limit` chunks of any status of one recording, writes each and reads it again.
+fn survive(codec: &ChunkCodec, seed: &Path, id: &str, limit: usize) -> usize {
+    let mut regions = WorldFolder::new(seed).dimension(id, false).unwrap();
+    let mut checked = 0;
+    for (x, z) in regions.chunks().unwrap() {
+        if checked >= limit {
+            break;
+        }
+        let nbt = regions.read_nbt(x, z).unwrap().unwrap();
+        let chunk = codec.decode(&nbt).unwrap();
+        let again = codec.decode(&codec.encode(&chunk).unwrap()).unwrap();
+        assert_eq!(chunk.status, again.status, "{id} chunk ({x}, {z})");
+        assert_eq!(contents(&chunk), contents(&again), "{id} chunk ({x}, {z})");
+        assert_eq!(chunk.heightmaps, again.heightmaps, "{id} chunk ({x}, {z})");
+        assert_eq!(chunk.light, again.light, "{id} chunk ({x}, {z})");
+        assert_eq!(
+            chunk.block_entities, again.block_entities,
+            "{id} chunk ({x}, {z})"
+        );
+        checked += 1;
+    }
+    checked
+}
+
 #[test]
 fn every_vanilla_reference_chunk_survives_the_model() {
     let Some(dir) = version() else {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
     };
-    let mut codec = codec(&dir);
-    let mut checked = 0;
-    // Where the recorder puts each dimension below `reference/`.
-    for (folder, name, extent) in [
-        ("", "minecraft:overworld", Dimension::OVERWORLD),
-        ("the_nether", "minecraft:the_nether", Dimension::NETHER),
-        ("the_end", "minecraft:the_end", Dimension::END),
-    ] {
-        codec.dimension = extent;
-        let seeds = ["terrain", "features"]
-            .into_iter()
-            .filter_map(|set| std::fs::read_dir(dir.join("reference").join(folder).join(set)).ok())
-            .flat_map(Iterator::flatten);
-        for seed in seeds {
-            let mut regions = WorldFolder::new(seed.path())
-                .dimension(name, false)
-                .unwrap();
-            // A debug build is slow at this, so a normal run takes a few chunks of each status.
-            let mut taken = BTreeMap::new();
-            for (x, z) in regions.chunks().unwrap() {
-                let nbt = regions.read_nbt(x, z).unwrap().unwrap();
-                let status = nbt.get("status").and_then(|s| s.as_str()).unwrap();
-                let seen = taken.entry(status.to_owned()).or_insert(0);
-                *seen += 1;
-                if *seen > 16 && std::env::var_os("LOAM_PARITY_ALL").is_none() {
-                    continue;
-                }
-                let chunk = codec.decode(&nbt).unwrap();
-                let again = codec.decode(&codec.encode(&chunk).unwrap()).unwrap();
-                assert_eq!(contents(&chunk), contents(&again), "{name} ({x}, {z})");
-                assert_eq!(chunk.heightmaps, again.heightmaps, "{name} ({x}, {z})");
-                assert_eq!(chunk.light, again.light, "{name} ({x}, {z})");
-                assert_eq!(
-                    chunk.block_entities, again.block_entities,
-                    "{name} ({x}, {z})"
-                );
-                checked += 1;
-            }
+    for (folder, id, dimension, limit) in DIMENSIONS {
+        let seeds = recordings(&dir.join("reference").join(folder));
+        if seeds.is_empty() {
+            eprintln!(
+                "skipped: no {id} reference chunks (run `cargo xtask reference-chunks --accept-eula --quick`)"
+            );
+            continue;
         }
+        let codec = ChunkCodec {
+            dimension,
+            ..codec(&dir)
+        };
+        let checked: usize = seeds.iter().map(|s| survive(&codec, s, id, limit)).sum();
+        assert!(checked > 0, "no {id} chunk in {seeds:?}");
+        eprintln!("{checked} vanilla {id} chunks read, written and read again");
     }
-    if checked == 0 {
-        eprintln!(
-            "skipped: no reference chunks (run `cargo xtask reference-chunks --accept-eula --quick`)"
-        );
-    }
-    eprintln!("{checked} vanilla chunks read, written and read again");
 }

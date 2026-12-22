@@ -9,11 +9,11 @@
 //! lists them. Nothing it writes is committed (ADR 0012).
 
 mod dimension;
-mod pack;
+pub mod pack;
 mod plan;
 mod record;
 mod run;
-mod server;
+pub(crate) mod server;
 mod verify;
 
 use std::fs;
@@ -46,11 +46,13 @@ pub fn run(args: &[String]) -> Result<()> {
         );
     }
     let vanilla = root.join("data/vanilla").join(&version);
+    let dimension = Dimension::parse(flag_value(args, "--dimension"))?;
     if let Some(world) = flag_value(args, "--verify") {
         let scratch = root
             .join(".cache")
             .join(format!("reference-{version}-verify"));
-        return verify::run(&java, &jar, &scratch, std::path::Path::new(world));
+        let world = std::path::Path::new(world);
+        return verify::run(&java, &jar, &scratch, world, dimension);
     }
     let sets: Vec<Set> = match flag_value(args, "--set") {
         None => Set::ALL.to_vec(),
@@ -73,7 +75,7 @@ pub fn run(args: &[String]) -> Result<()> {
         dir: root.join(".cache"),
         seed: 0,
         set: Set::Terrain,
-        dimension: Dimension::parse(flag_value(args, "--dimension"))?,
+        dimension,
         vanilla_data: vanilla.join("data"),
         data_format,
     };
@@ -154,7 +156,7 @@ fn record_one(
 }
 
 /// The data pack format of the version, from `version.json`.
-fn data_format(vanilla: &std::path::Path) -> Result<u64> {
+pub fn data_format(vanilla: &std::path::Path) -> Result<u64> {
     let text = fs::read_to_string(vanilla.join("version.json")).context(
         "data/vanilla/<version>/version.json is missing: run `cargo xtask extract-data`",
     )?;
@@ -165,7 +167,7 @@ fn data_format(vanilla: &std::path::Path) -> Result<u64> {
 }
 
 /// The release that `schema/java/version.toml` targets.
-fn target_version(root: &std::path::Path) -> Result<String> {
+pub(crate) fn target_version(root: &std::path::Path) -> Result<String> {
     let text = fs::read_to_string(root.join("schema/java/version.toml"))?;
     let value: toml::Value = toml::from_str(&text)?;
     value

@@ -46,7 +46,7 @@ struct Tally {
 
 /// Lights the targets of each recording of `case`.
 fn compare(case: &Case, lighting: &VanillaLighting, limit: usize) -> Option<Tally> {
-    let seeds = std::fs::read_dir(case.reference.join("features")).ok()?;
+    let seeds = std::fs::read_dir(case.recordings.clone()).ok()?;
     let mut tally = Tally::default();
     for seed_dir in seeds.flatten() {
         let manifest = parity::read_json(&seed_dir.path().join("manifest.json"));
@@ -118,7 +118,7 @@ fn light_matches_the_reference_chunks() {
     // ponytail: only the End has been compared. Upgrade path: add the other stems here when
     // their features sets match.
     for stem in [Stem::END] {
-        let case = case(&dir, stem);
+        let case = case(&dir, stem, "features");
         if only.as_deref().is_some_and(|o| o != case.name) {
             continue;
         }

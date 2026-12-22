@@ -10,7 +10,6 @@ use crate::events::chain::New;
 use crate::events::wire::{Body, ClientEvent};
 use crate::store::EntityId;
 use crate::tick::State;
-use crate::worlds::ClientOp;
 
 /// What the kernel keeps about the actions of clients.
 #[derive(Debug, Default)]
@@ -83,8 +82,16 @@ impl State {
                 self.actions.confirmed(player, n);
                 continue;
             }
+            if let ClientAction::Suggest { id, line } = &a.action {
+                self.suggest(player, *id, line);
+                continue;
+            }
             if matches!(a.action, ClientAction::Move(_)) && self.actions.held.contains_key(&player)
             {
+                continue;
+            }
+            let creative = self.game_mode(player) == loam_model::GameMode::Creative;
+            if self.blocks.hold(player, &a.action, creative) {
                 continue;
             }
             let Some(event) = a.action.event() else {
@@ -93,12 +100,32 @@ impl State {
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
             if seen {
                 self.actions.seq += 1;
+                self.blocks.queued(player, self.actions.seq, &a.action);
                 self.actions
                     .pending
                     .push((player, self.actions.seq, a.action));
+            } else if matches!(a.action, ClientAction::Dig(_) | ClientAction::UseOnBlock(_)) {
+                // The reach check needs the position of the moves before the action.
+                if let Some(m) = last.remove(&player) {
+                    self.apply_movement(player, &m);
+                }
+                let _ = self.block_action(player, None, &a.action);
             } else if let ClientAction::Move(m) = a.action {
+                if self.physics_of(player).is_some() {
+                    // Each packet is checked on its own, in order. A refusal
+                    // holds the player, so the moves behind it are dropped.
+                    if let Err(why) = self.checked_move(player, &m) {
+                        tracing::debug!("a move was refused: {why}");
+                    }
+                    continue;
+                }
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
+            } else if let ClientAction::Chat(message) = a.action {
+                self.chat_now(player, &message);
+            } else if let ClientAction::Command(line) = a.action {
+                // The sender has been told why a command did not run.
+                let _ = self.run_command(Some(player), &line);
             }
         }
         for (player, m) in last {
@@ -107,7 +134,11 @@ impl State {
     }
 
     /// Sets the position of a player after one of its moves.
-    fn apply_movement(&mut self, player: EntityId, m: &Movement) {
+    pub(crate) fn apply_movement(&mut self, player: EntityId, m: &Movement) {
+        let body = self.body(player);
+        body.on_ground = m.on_ground;
+        // Landing ends a glide.
+        body.stance.gliding &= !m.on_ground;
         if let Some(old) = self.parts.positions.get(&player).copied() {
             self.set_position(player, old.moved(m.position, m.rotation));
         }
@@ -136,36 +167,36 @@ impl State {
     /// Applies an action whose event nobody cancelled. A move behind a
     /// cancelled one is refused: the client did it from the refused position.
     pub(crate) fn apply_action(&mut self, e: &ClientEvent) -> Result<(), String> {
-        let ClientAction::Move(m) = e.action else {
-            return Ok(());
-        };
+        if let ClientAction::Command(line) = &e.action {
+            return match self.handles.resolve(e.player) {
+                Some(player) => self.run_command(Some(player), line),
+                None => Ok(()),
+            };
+        }
         let Some(player) = self.handles.resolve(e.player) else {
             return Ok(());
+        };
+        let ClientAction::Move(m) = e.action else {
+            return self.block_action(player, Some(e.seq), &e.action);
         };
         if self.actions.held.contains_key(&player) {
             return Err("the player is being set back".to_owned());
         }
-        self.apply_movement(player, &m);
-        Ok(())
+        self.checked_move(player, &m).map_err(str::to_owned)
     }
 
     /// A cancelled move sets the client back to where the kernel has it.
     pub(crate) fn cancel_action(&mut self, e: &ClientEvent) {
-        if !matches!(e.action, ClientAction::Move(_)) {
-            return;
-        }
         let Some(player) = self.handles.resolve(e.player) else {
             return;
         };
+        if !matches!(e.action, ClientAction::Move(_)) {
+            self.refuse_block_action(player, e.seq, &e.action);
+            return;
+        }
         if self.actions.held.contains_key(&player) {
             return;
         }
-        if let Some(p) = self.parts.positions.get(&player).copied() {
-            let back = ClientOp::Teleport {
-                position: p.block(),
-                rotation: [p.yaw, p.pitch],
-            };
-            self.apply_client(player, back);
-        }
+        self.set_back(player);
     }
 }

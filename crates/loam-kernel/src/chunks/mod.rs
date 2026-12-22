@@ -7,16 +7,20 @@
 //! run as jobs on the pool; their results are applied at the end of the tick in chunk position
 //! order, so the chunks are the same on one worker and on sixteen.
 
+mod edit;
 mod jobs;
 mod load;
 mod plan;
+mod relight;
 mod save;
 mod state;
 mod stream;
 #[cfg(test)]
 mod tests;
+mod tickets;
 mod world;
 
+pub(crate) use relight::Relit;
 pub use state::ChunkWorld;
 pub(crate) use state::build;
 pub(crate) use stream::Stream;

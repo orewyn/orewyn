@@ -21,6 +21,10 @@ interface read {
   /// The spawn point as `x y z`.
   spawn: func(target: world-handle) -> result<string, string>;
 
+  /// The time of day of a world in ticks, counted over all days; 0 is
+  /// sunrise and one day is 24000.
+  time: func(target: world-handle) -> result<u64, string>;
+
   /// The players in a world.
   player-count: func(target: world-handle) -> result<u32, string>;
 

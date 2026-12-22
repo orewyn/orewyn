@@ -158,13 +158,7 @@ impl BlockPredicate {
                 let p = at(o);
                 region.has(p[0], p[1], p[2], flag::REPLACEABLE)
             }
-            Self::SturdyFace(o, dir) => {
-                let p = at(o);
-                let bit = 1
-                    << (flag::STURDY_SHIFT
-                        + Dir::ALL.iter().position(|d| d == dir).unwrap_or(0) as u32);
-                region.has(p[0], p[1], p[2], bit)
-            }
+            Self::SturdyFace(o, dir) => region.is_sturdy(at(o), *dir),
             Self::InsideWorld(o) => region.in_height(at(o)[1]),
             Self::BelowHeightmap(map) => pos[1] < region.height(*map, pos[0], pos[2]),
             Self::Not(p) => !p.test(region, pos),

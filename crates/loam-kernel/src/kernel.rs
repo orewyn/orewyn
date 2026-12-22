@@ -1,5 +1,7 @@
 //! The kernel thread: a 20 TPS loop.
 
+mod declared;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,7 +13,6 @@ use loam_plugin::Resolved;
 
 use crate::EventSettings;
 use crate::config::KernelConfig;
-use crate::events::Catalog;
 use crate::events::inspector::Inspector;
 
 use crate::handles::SharedHandles;
@@ -43,12 +44,16 @@ pub struct KernelParts {
     pub world_set: WorldSet,
     /// The worlds that load chunks, by world ID. Other worlds send no chunks.
     pub chunk_worlds: BTreeMap<String, crate::chunks::ChunkWorld>,
+    /// The rules of players.
+    pub players: crate::PlayerSettings,
     /// Settings.
     pub config: KernelConfig,
     /// The event pipeline.
     pub events_settings: EventSettings,
     /// Where to record the ticks, if anywhere.
     pub recording: Option<Recording>,
+    /// The settings of the commands and what they act on.
+    pub commands: crate::CommandEnv,
     /// Where reload sets arrive, if the instance reloads.
     pub reload: Option<crate::reload::ReloadReceiver>,
 }
@@ -126,7 +131,9 @@ fn run(state: &mut State, stop: &AtomicBool) {
             next = now + interval;
         }
     }
+    state.save_players();
     state.flush_chunks();
+    state.save_clocks();
 }
 
 /// The rank of each plugin, by its place in the list of the config.
@@ -144,27 +151,12 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
     let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
     stats.set_inspector(Arc::clone(&inspector));
-    let catalog = Catalog::build(
-        parts
-            .slots
-            .iter()
-            .map(|s| &s.manifest)
-            .chain(parts.world_plugins.iter().map(|w| &w.manifest)),
-    );
     let rank = ranks(&parts.events_settings.rank);
-    let manifests: Vec<&loam_plugin::Manifest> = parts
-        .slots
-        .iter()
-        .map(|s| &s.manifest)
-        .chain(parts.world_plugins.iter().map(|w| &w.manifest))
-        .collect();
-    let components = crate::pipeline::components::components(&manifests);
-    let pool = crate::tick::pool::Pool::new(parts.config.workers).unwrap_or_else(|e| {
-        tracing::error!("the worker pool did not start: {e}; running on one worker");
-        crate::tick::pool::Pool::single()
-    });
+    let (catalog, components) = declared::declared(&parts);
+    let pool = declared::pool(parts.config.workers);
     let mut st = State {
         pool,
+        pace: crate::tick::pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
         catalog,
@@ -174,6 +166,11 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         reserved: std::collections::BTreeSet::new(),
         pending_joins: Vec::new(),
         actions: crate::actions::Actions::default(),
+        blocks: crate::blocks::Blocks::default(),
+        player_settings: parts.players,
+        bodies: BTreeMap::new(),
+        moves: BTreeMap::new(),
+        tracking: crate::tracking::Tracking::default(),
         rank,
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,
@@ -198,6 +195,10 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         chunks: crate::chunks::build(parts.chunk_worlds, &parts.worlds),
         streams: BTreeMap::new(),
         reload: parts.reload,
+        commands: parts.commands,
+        addresses: BTreeMap::new(),
+        plugin_commands: Vec::new(),
+        clocks: crate::clock::Clocks::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
         inboxes: BTreeMap::new(),
@@ -213,6 +214,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     for w in &parts.world_set.worlds {
         st.load_world(w, true);
     }
+    st.publish_commands();
     st
 }
 

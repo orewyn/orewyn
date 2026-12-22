@@ -1,4 +1,5 @@
 mod mock;
+mod tickets;
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -42,6 +43,7 @@ fn world(p: Providers, s: Settings) -> WorldChunks {
 fn providers(generator: &Arc<Test>, mem: &Arc<Memory>) -> Providers {
     Providers {
         generator: Some(Arc::<Test>::clone(generator)),
+        blocks: Vec::new(),
         storage: Some(Arc::<Memory>::clone(mem)),
         lighting: Some(Arc::new(Dark)),
     }

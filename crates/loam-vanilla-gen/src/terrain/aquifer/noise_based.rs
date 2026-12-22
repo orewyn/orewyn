@@ -118,6 +118,10 @@ impl NoiseBasedAquifer {
         ((y * self.grid_size_z + z) * self.grid_size_x + x) as usize
     }
 
+    pub(super) fn skip_sampling_above_y(&self) -> i32 {
+        self.skip_sampling_above_y
+    }
+
     /// Whether the last block needs a fluid update.
     #[must_use]
     pub fn should_schedule_fluid_update(&self) -> bool {
@@ -137,7 +141,7 @@ impl NoiseBasedAquifer {
         }
         if global.at(by).is("minecraft:lava") {
             self.schedule = false;
-            return Cell::Block(Block::new("minecraft:lava"));
+            return Cell::Block(Block::lava());
         }
         let anchor = [grid_x(bx - 5), grid_y(by + 1), grid_x(bz - 5)];
         let mut d = [i32::MAX; 4];

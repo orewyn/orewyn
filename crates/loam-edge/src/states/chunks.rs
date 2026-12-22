@@ -7,6 +7,7 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+use loam_model::ChunkChange;
 use loam_protocol::generated::play::clientbound::{
     ChunkBatchFinished, ChunkBatchStart, ForgetLevelChunk, SetChunkCacheCenter,
 };
@@ -17,6 +18,7 @@ use crate::chunk_wire::level_chunk;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::block_view;
 
 /// Chunks per tick that a client is asked to take until it says otherwise, as in vanilla.
 const START_RATE: f32 = 9.0;
@@ -100,6 +102,30 @@ impl ChunkOut {
             }
         }
         Ok(())
+    }
+
+    /// Blocks of a chunk changed: a chunk that still waits is replaced, else the client is
+    /// told the blocks and the light.
+    pub(crate) async fn changed(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        change: &ChunkChange,
+    ) -> Result<(), EdgeError> {
+        let queued = self.outbox.iter_mut().find(|c| c.pos == change.chunk.pos);
+        match queued {
+            Some(c) => {
+                *c = Arc::clone(&change.chunk);
+                Ok(())
+            }
+            None => block_view::changes(io, change).await,
+        }
+    }
+
+    /// Whether a tick has something to do: chunks wait and the client answered the last batch.
+    /// The quota does not grow meanwhile; it fills in the first tick anyway for a client that
+    /// takes a chunk a tick or more.
+    pub(crate) fn is_due(&self) -> bool {
+        !self.unacked && !self.outbox.is_empty()
     }
 
     /// Once a tick: sends a batch if the client has answered the last and there is room.

@@ -1,4 +1,4 @@
-//! Checks across plugins: fields and components.
+//! Checks across plugins: components and commands.
 
 use std::collections::BTreeMap;
 
@@ -7,7 +7,7 @@ use crate::events::HOST_COMPONENTS;
 use crate::id::PluginId;
 use crate::manifest::Manifest;
 
-/// Fails if two plugins define the same component, or a query names a component that nobody defines. The
+/// Fails if two plugins add the same command or define the same component, or a query names a component that nobody defines. The
 /// result does not depend on the order of `plugins`.
 ///
 /// # Errors
@@ -22,6 +22,18 @@ pub fn field_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
             if let Some(first) = components.insert(c, &m.id) {
                 return Err(GraphError::ComponentConflict {
                     component: c.clone(),
+                    first: first.clone(),
+                    second: m.id.clone(),
+                });
+            }
+        }
+    }
+    let mut commands: BTreeMap<&str, &PluginId> = BTreeMap::new();
+    for m in &sorted {
+        for name in m.commands.keys() {
+            if let Some(first) = commands.insert(name, &m.id) {
+                return Err(GraphError::CommandConflict {
+                    command: name.clone(),
                     first: first.clone(),
                     second: m.id.clone(),
                 });

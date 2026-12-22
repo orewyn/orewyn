@@ -14,6 +14,7 @@ use serde_json::json;
 use super::dimension::Dimension;
 use super::plan::Batch;
 use super::run::Set;
+use crate::files::copy_dir;
 
 /// The chunk keys that generation decides. The others (`LastUpdate`,
 /// `InhabitedTime`) are the clock of the run.
@@ -115,20 +116,6 @@ pub fn record(
         order_dependent: order_dependent.into_iter().collect(),
         order_dependent_blocks: order_dependent_blocks.into_iter().collect(),
     })
-}
-
-fn copy_dir(from: &Path, to: &Path) -> Result<()> {
-    fs::create_dir_all(to)?;
-    for entry in fs::read_dir(from)? {
-        let entry = entry?;
-        let target = to.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_dir(&entry.path(), &target)?;
-        } else {
-            fs::copy(entry.path(), target)?;
-        }
-    }
-    Ok(())
 }
 
 /// What `manifest.json` says about one recorded set.

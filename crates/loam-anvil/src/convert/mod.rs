@@ -69,7 +69,7 @@ impl ChunkCodec {
         let status = nbt
             .get("status")
             .and_then(Nbt::as_str)
-            .and_then(status::from_vanilla_name)
+            .and_then(status::from_name)
             .ok_or_else(|| bad(&what, "the status is missing or unknown"))?;
         let lit = matches!(nbt.get("isLightOn"), Some(Nbt::Byte(1)));
         let entries = match nbt.get("sections") {
@@ -111,7 +111,7 @@ impl ChunkCodec {
             .with("zPos", Nbt::Int(z))
             .with(
                 "status",
-                Nbt::String(format!("minecraft:{}", status::vanilla_name(chunk.status))),
+                Nbt::String(format!("minecraft:{}", status::name(chunk.status))),
             )
             .with("isLightOn", Nbt::Byte(i8::from(light_is_on(&chunk.light))));
         extras::write_opaque(&chunk.opaque, &mut out, &what)?;

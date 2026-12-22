@@ -6,6 +6,25 @@ The events that the host raises, from the sidecar files in `wit/`. A plugin that
 
 Each decision is checked against these tables. The result of an event does not depend on the order of the plugins: decisions sort by kind, band, `events.rank` and plugin ID.
 
+## `loam:player/chat`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `format` | text | value | override, set | open: the field keeps its default |
+| `message` | string | value | override, set | open: the field keeps its default |
+| `recipients` | player | set-ops | add, remove | open: the field keeps its default |
+
+## `loam:player/command`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `loam:player/dig`
 
 Raised with a world: yes.

@@ -1,0 +1,24 @@
+[package]
+name = "loam-storage"
+description = "World formats other than Anvil, and the parts they share: whole-world storage, atomic writes, zstd and the converter."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+loam-anvil = { path = "../loam-anvil" }
+loam-protocol = { path = "../loam-protocol" }
+loam-upgrade = { path = "../loam-upgrade" }
+loam-world = { path = "../loam-world" }
+thiserror = "2.0.21"
+zstd = "0.13"
+
+[dev-dependencies]
+loam-world = { path = "../loam-world", features = ["report"] }
+tempfile = "3"
+
+[lints]
+workspace = true
