@@ -33,6 +33,7 @@ A change to Loam is good when all of this holds:
 | Security | lints, `crates/loam-config/tests/secure_defaults.rs`, `crates/loam-server/tests/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Growth curves | the bench gate | A scenario's cost class does not get worse |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
+| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks before each commit, every check before each push ([ADR 0147](../adr/0147-hooks-install-themselves.md)) |
 
 ## Lint exceptions
 

@@ -119,6 +119,33 @@ impl Running {
         );
     }
 
+    /// Waits for the reload of plugin `id` that began after the first `from` log lines, and
+    /// says whether it was applied. A reload over its budget is rolled back, and then the
+    /// same files are tried again only when they are written again.
+    ///
+    /// # Panics
+    ///
+    /// If the reload neither applies nor rolls back within ten seconds.
+    pub async fn reload_applied(&self, from: usize, id: &str) -> bool {
+        let until = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < until {
+            let lines = super::logs::lines();
+            let new = lines.get(from..).unwrap_or_default();
+            let about = |what: &str| new.iter().any(|l| l.contains(what) && l.contains(id));
+            if about("reload applied") {
+                return true;
+            }
+            if about("rolled back") {
+                return false;
+            }
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+        panic!(
+            "the reload of {id} did not end; the log:\n{}",
+            super::logs::lines().join("\n")
+        );
+    }
+
     /// Stops the instance.
     pub async fn shutdown(self) {
         self.instance.shutdown().await;
