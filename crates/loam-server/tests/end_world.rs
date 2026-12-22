@@ -51,7 +51,7 @@ async fn the_nether_generator_cannot_fill_the_end() {
 }
 
 /// `vanilla:end` makes the main island around the middle: End stone, air above the noise and
-/// below the island.
+/// below the island, and the obsidian spikes around it.
 #[tokio::test]
 async fn a_client_in_a_vanilla_end_sees_the_main_island() {
     let worlds = "[worlds.\"loam:end\"]\ntype = \"minecraft:the_end\"\ngenerator = \"vanilla:end\"\nspawn = [0.5, 100.0, 0.5]\n";
@@ -67,5 +67,8 @@ async fn a_client_in_a_vanilla_end_sees_the_main_island() {
     assert!((0..128).any(|y| client.block_at(0, y, 0) == stone));
     assert_eq!(client.block_at(0, 0, 0), id("minecraft:air"));
     assert_eq!(client.block_at(0, 200, 0), id("minecraft:air"));
+    // The ten spikes stand 42 blocks from the middle, the first of them due east.
+    let obsidian = id("minecraft:obsidian");
+    assert!((0..128).any(|y| client.block_at(42, y, 0) == obsidian));
     instance.shutdown().await;
 }
