@@ -5,36 +5,14 @@ use alloc::vec::Vec;
 
 use super::client::client;
 use super::decisions::{Modifier, Op, Step, Value};
-use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
+use super::player::{PlayerJoin, PlayerLogin};
 use super::status::{SampleEntry, StatusPing, StatusView};
 pub(crate) use super::world_events::world_event;
-use super::{Decision, Event};
+use super::{Decision, Event, Raised};
 use crate::handles::PlayerHandle;
 use crate::text::{Span, Text};
 use crate::world::loam::plugin::types as t;
 use crate::world::loam::status::ping as p;
-
-/// An event of one of the types that the SDK knows.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Raised {
-    /// A server list request.
-    StatusPing(StatusPing),
-    /// A login.
-    PlayerLogin(PlayerLogin),
-    /// A join.
-    PlayerJoin(PlayerJoin),
-    /// A movement packet.
-    PlayerMove(PlayerMove),
-    /// The answer to a ping.
-    PlayerPong(PlayerPong),
-    /// An event that a plugin defines. The payload is that plugin's own bytes.
-    Custom {
-        /// The event ID.
-        event: String,
-        /// The payload.
-        payload: Vec<u8>,
-    },
-}
 
 /// The result of an event that was not cancelled, as a plugin that reacts sees it.
 #[derive(Debug, Clone, PartialEq)]

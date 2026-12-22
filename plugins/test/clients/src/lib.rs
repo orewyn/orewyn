@@ -6,9 +6,11 @@ use loam::prelude::*;
 
 mod board;
 mod events;
+mod interaction;
 
 use board::{Board, Particles};
 use events::{Moves, Pings};
+use interaction::Hands;
 
 fn joined(event: &WorldEvent) -> bool {
     event.other_world.is_empty()
@@ -231,7 +233,7 @@ impl Bossbar {
 
 loam::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Pings
+    Pings, Hands
 );
 
 /// Waits until the chunk around a joined player is loaded, then tells the player what the blocks

@@ -68,10 +68,15 @@ pub fn reference(header: &str) -> String {
     for e in &events {
         let _ = write!(
             out,
-            "\n## `{}`\n\nRaised with a world: {}.\n\n| Field | Type | Merge rule | Kinds | On timeout |\n|---|---|---|---|---|\n",
+            "\n## `{}`\n\nRaised with a world: {}.\n",
             e.id,
             if e.world { "yes" } else { "no" }
         );
+        out.push_str(if e.fields.is_empty() {
+            "\nNo field: handlers react to it.\n"
+        } else {
+            "\n| Field | Type | Merge rule | Kinds | On timeout |\n|---|---|---|---|---|\n"
+        });
         for f in &e.fields {
             let kinds: Vec<&str> = f.kinds.iter().map(|k| k.as_str()).collect();
             let _ = writeln!(

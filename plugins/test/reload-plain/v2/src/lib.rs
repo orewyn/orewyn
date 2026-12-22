@@ -33,19 +33,22 @@ impl Guest for Plain {
     }
 
     fn tick(input: TickInput) -> Result<TickOutput, String> {
-        let decided = STATE.with(|| 0, |count| {
-            ping_batch(&input, |_| {
-                *count += 1;
-                PingDecision {
-                    motd: Some(vec![Span {
-                        text: format!("v2 frame {count}"),
-                        color: None,
-                        style: 0,
-                    }]),
-                    ..PingDecision::default()
-                }
-            })
-        });
+        let decided = STATE.with(
+            || 0,
+            |count| {
+                ping_batch(&input, |_| {
+                    *count += 1;
+                    PingDecision {
+                        motd: Some(vec![Span {
+                            text: format!("v2 frame {count}"),
+                            color: None,
+                            style: 0,
+                        }]),
+                        ..PingDecision::default()
+                    }
+                })
+            },
+        );
         Ok(TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),

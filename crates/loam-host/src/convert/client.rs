@@ -1,0 +1,85 @@
+//! What a client did, from the kernel's types to the bindings. A new client
+//! event adds one arm here.
+
+use loam_kernel::events::wire::ClientEvent;
+use loam_model::{ClientAction, DigStage, Face, Hand};
+
+use super::events::handle_to_wit;
+use crate::bindings::loam::player::events as pe;
+
+fn hand(h: Hand) -> pe::Hand {
+    match h {
+        Hand::Main => pe::Hand::Main,
+        Hand::Off => pe::Hand::Off,
+    }
+}
+
+fn face(f: Face) -> pe::BlockFace {
+    match f {
+        Face::Down => pe::BlockFace::Down,
+        Face::Up => pe::BlockFace::Up,
+        Face::North => pe::BlockFace::North,
+        Face::South => pe::BlockFace::South,
+        Face::West => pe::BlockFace::West,
+        Face::East => pe::BlockFace::East,
+    }
+}
+
+fn block([x, y, z]: [i32; 3]) -> pe::BlockPosition {
+    pe::BlockPosition { x, y, z }
+}
+
+fn rotation([yaw, pitch]: [f32; 2]) -> pe::Rotation {
+    pe::Rotation { yaw, pitch }
+}
+
+fn action(action: &ClientAction) -> pe::ClientAction {
+    match action {
+        ClientAction::Move(m) => pe::ClientAction::Movement(pe::Movement {
+            position: m.position.map(|[x, y, z]| pe::Position { x, y, z }),
+            rotation: m.rotation.map(rotation),
+            on_ground: m.on_ground,
+            horizontal_collision: m.horizontal_collision,
+        }),
+        ClientAction::Pong(id) => pe::ClientAction::Pong(*id),
+        ClientAction::Swing => pe::ClientAction::Swing,
+        ClientAction::Dig(dig) => pe::ClientAction::Dig(pe::Dig {
+            stage: match dig.stage {
+                DigStage::Start => pe::DigStage::Start,
+                DigStage::Abort => pe::DigStage::Abort,
+                DigStage::Finish => pe::DigStage::Finish,
+            },
+            block: block(dig.block),
+            face: face(dig.face),
+        }),
+        ClientAction::UseOnBlock(on) => pe::ClientAction::UseOnBlock(pe::UseOnBlock {
+            hand: hand(on.hand),
+            block: block(on.block),
+            face: face(on.face),
+            cursor: {
+                let [x, y, z] = on.cursor.map(f64::from);
+                pe::Position { x, y, z }
+            },
+            inside: on.inside,
+        }),
+        ClientAction::UseItem(used) => pe::ClientAction::UseItem(pe::UseItem {
+            hand: hand(used.hand),
+            rotation: rotation(used.rotation),
+        }),
+        ClientAction::HeldSlot(slot) => pe::ClientAction::HeldSlot(*slot),
+        ClientAction::Payload(payload) => pe::ClientAction::Payload(pe::Payload {
+            channel: payload.channel.clone(),
+            data: payload.data.clone(),
+        }),
+        // Not an event: the kernel never raises it.
+        ClientAction::Confirmed(_) => pe::ClientAction::Pong(0),
+    }
+}
+
+pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
+    pe::ClientEvent {
+        player: handle_to_wit(c.player),
+        seq: c.seq,
+        action: action(&c.action),
+    }
+}

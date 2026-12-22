@@ -2,18 +2,19 @@
 
 use loam_contracts::Handle;
 use loam_kernel::events::wire::{
-    ApplyRequest, Batch, BatchDecisions, Body, ClientEvent, Datum, Decision, FieldResult, Modifier,
-    Op, Reaction, Step,
+    ApplyRequest, Batch, BatchDecisions, Body, Datum, Decision, FieldResult, Modifier, Op,
+    Reaction, Step,
 };
-use loam_model::{ClientAction, SampleEntry};
+use loam_model::SampleEntry;
 use uuid::Uuid;
 
+use super::client::client_to_wit;
 use super::{request_to_wit, sample_to_wit, text_from_wit, text_to_wit};
 use crate::bindings::host::types::handles::PlayerHandle;
 use crate::bindings::loam::player::events as pe;
 use crate::bindings::loam::plugin::types as wit;
 
-fn handle_to_wit(h: Handle) -> PlayerHandle {
+pub(super) fn handle_to_wit(h: Handle) -> PlayerHandle {
     PlayerHandle {
         slot: h.slot,
         generation: h.generation,
@@ -47,25 +48,6 @@ fn datum_from_wit(v: wit::Value) -> Datum {
             generation: h.generation,
         }),
         wit::Value::Flag => Datum::Flag,
-    }
-}
-
-fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
-    let action = match c.action {
-        ClientAction::Move(m) => pe::ClientAction::Movement(pe::Movement {
-            position: m.position.map(|[x, y, z]| pe::Position { x, y, z }),
-            rotation: m.rotation.map(|[yaw, pitch]| pe::Rotation { yaw, pitch }),
-            on_ground: m.on_ground,
-            horizontal_collision: m.horizontal_collision,
-        }),
-        ClientAction::Pong(id) => pe::ClientAction::Pong(id),
-        // Not an event: the kernel never raises it.
-        ClientAction::Confirmed(_) => pe::ClientAction::Pong(0),
-    };
-    pe::ClientEvent {
-        player: handle_to_wit(c.player),
-        seq: c.seq,
-        action,
     }
 }
 
