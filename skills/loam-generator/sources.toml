@@ -1,7 +1,7 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept loam-generator`.
-sources = ["docs/guides/sdk/generators.md", "wit/deps/loam-world-gen/**", "plugins/example/flat/**", "crates/loam-world/src/codec/**", "crates/loam-world/src/status.rs"]
+sources = ["docs/guides/sdk/generators.md", "wit/deps/loam-world-gen/**", "plugins/example/flat/**", "plugins/example/skyblock/**", "crates/loam-world/src/codec/**", "crates/loam-world/src/status.rs"]
 
 [fingerprint]
 "crates/loam-world/src/codec/chunk.rs" = "150801b5232ec36d"
@@ -10,8 +10,13 @@ sources = ["docs/guides/sdk/generators.md", "wit/deps/loam-world-gen/**", "plugi
 "crates/loam-world/src/codec/mod.rs" = "ddad6b6a32d81143"
 "crates/loam-world/src/codec/reader.rs" = "818d8d5fe6d0f224"
 "crates/loam-world/src/status.rs" = "3704820fbeee7507"
-"docs/guides/sdk/generators.md" = "7f17273831e0a569"
+"docs/guides/sdk/generators.md" = "006d032586c866da"
 "plugins/example/flat/Cargo.toml" = "8621c502294c5828"
 "plugins/example/flat/loam.toml" = "e4c97753c445113e"
 "plugins/example/flat/src/lib.rs" = "0c9f432ec1ea6666"
+"plugins/example/skyblock/Cargo.toml" = "52a0ec1512db774b"
+"plugins/example/skyblock/loam.toml" = "1f3fef7dc98818d7"
+"plugins/example/skyblock/src/chest.rs" = "c6ac10017904b0fc"
+"plugins/example/skyblock/src/islands.rs" = "32b15539880d8b1e"
+"plugins/example/skyblock/src/lib.rs" = "1a8461469a8a86cc"
 "wit/deps/loam-world-gen/api.wit" = "5996eb3f82fe3e57"
