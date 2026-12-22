@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod height;
+mod query;
 mod shared;
 
 pub use shared::Shared;

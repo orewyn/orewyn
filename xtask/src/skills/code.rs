@@ -174,16 +174,23 @@ fn quoted(
     }
 }
 
+/// The manifest of the generated package of one work folder. The package is named after the
+/// folder because the work folders share one target folder: with one name, a build would find the
+/// artifacts of another folder's later build fresh and report no errors.
+pub(super) fn manifest_toml(root: &Path, dir: &Path) -> String {
+    let name = dir
+        .file_name()
+        .map_or_else(|| "skills-check".into(), |n| n.to_string_lossy());
+    format!(
+        "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
+         [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
+        root.join("crates/loam-sdk").display()
+    )
+}
+
 fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     fs::create_dir_all(dir.join("src"))?;
-    fs::write(
-        dir.join("Cargo.toml"),
-        format!(
-            "[package]\nname = \"skills-check\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
-             [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
-            root.join("crates/loam-sdk").display()
-        ),
-    )?;
+    fs::write(dir.join("Cargo.toml"), manifest_toml(root, dir))?;
     let _ = fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"));
     fs::write(dir.join("src/lib.rs"), &src.source)?;
     let out = Command::new(env!("CARGO"))

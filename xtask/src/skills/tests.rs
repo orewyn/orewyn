@@ -159,6 +159,18 @@ fn compile_problems(tag: &str, body: &str) -> Vec<String> {
 }
 
 #[test]
+fn work_folders_that_share_a_target_folder_build_different_packages() {
+    let root = workspace_root();
+    let name = |dir: &str| {
+        let toml = code::manifest_toml(&root, &root.join(dir));
+        toml.lines()
+            .find(|l| l.starts_with("name"))
+            .map(str::to_owned)
+    };
+    assert_ne!(name("target/skills-check-a"), name("target/skills-check-b"));
+}
+
+#[test]
 fn a_loam_path_that_does_not_exist_fails() {
     let problems = compile_problems("path", "Use `loam::no_such_thing`.");
     assert!(

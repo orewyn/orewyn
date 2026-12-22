@@ -75,4 +75,4 @@ With `LOAM_PARITY_ALL=1`, 1,406 Nether chunks of three seeds are compared and 1,
 
 A feature that crosses a chunk border sees what the neighbours have already written, so the result depends on the order in which the chunks were decorated. Two recordings do not catch every chunk that depends on it. Generating each of the 65 chunks on its own with other orders of the 3 by 3 decoration (8 fixed and 21 shuffled ones) gave the recorded blocks for 45 of them. The other 20 are not explained: no order tried matches them, and they may hold a real difference.
 
-The overworld comparison does not run yet: its data uses a block predicate and a state provider that are not ported.
+The overworld comparison fails for now: trees, fallen trees, crevasses and templates are not ported, and `LOAM_PARITY_ALL=1` stops at the `volume_match` block predicate.

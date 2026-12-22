@@ -1,0 +1,15 @@
+# 0161. Contract calls that carry bytes use static types
+
+Status: accepted
+
+## Context
+
+The host calls a plugin's contract functions through Wasmtime's dynamic API, where each value is a `Val`. A `list<u8>` is then one `Val` for each byte, so the bytes of a chunk grow to most of a megabyte and are copied one at a time. This was the largest cost of generation by a WebAssembly plugin outside the generator itself.
+
+## Decision
+
+`loam-host` calls a function through a static signature (`Func::typed`) when its arguments have one of the shapes that carry bytes: the engine contracts for generation, lighting, storage and upgrade, and the region hooks (`byte_calls.rs`). Wasmtime checks the signature against the component at the call. Any other shape, and any function that does not match, goes the dynamic way with the same result.
+
+## Consequences
+
+The bytes move in one copy each way. A new contract with a `list<u8>` works without a change to the host, only slower, until its shape is added. Upgrade path: `loam-witgen` generates the typed calls from the WIT, as it does for the adapters.
