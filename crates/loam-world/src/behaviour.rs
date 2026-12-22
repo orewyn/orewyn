@@ -5,6 +5,7 @@
 //! [`BlockView`] and returns states. The first-party provider is `vanilla:blocks` (`loam_vanilla::blocks`).
 
 use crate::prelude::*;
+use crate::ticks::{Reaction, TickPriority, TickRandom};
 
 /// A block position `[x, y, z]`.
 pub type Pos = [i32; 3];
@@ -153,6 +154,45 @@ pub trait BlockBehaviour: Send + Sync {
         _source: Pos,
     ) -> Option<u32> {
         None
+    }
+
+    /// Vanilla's `onPlace` and the scheduling that follows a neighbour change: called for a
+    /// block that was set, or told that a neighbour changed. A block that wants a scheduled
+    /// tick returns its delay and priority; a tick that already waits is not added twice.
+    fn tick_after_update(
+        &self,
+        _view: &dyn BlockView,
+        _pos: Pos,
+        _state: u32,
+    ) -> Option<(u32, TickPriority)> {
+        None
+    }
+
+    /// The scheduled tick of the block at `pos` is due.
+    fn scheduled_tick(
+        &self,
+        _view: &dyn BlockView,
+        _pos: Pos,
+        _state: u32,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        Reaction::default()
+    }
+
+    /// Whether random ticks can reach this state. The kernel asks once for each state.
+    fn ticks_randomly(&self, _state: u32) -> bool {
+        false
+    }
+
+    /// A random tick picked the block at `pos`, whose state ticks randomly.
+    fn random_tick(
+        &self,
+        _view: &dyn BlockView,
+        _pos: Pos,
+        _state: u32,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        Reaction::default()
     }
 
     /// What the kernel needs to know about a state that this provider claims.

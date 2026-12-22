@@ -4,11 +4,12 @@
 sources = ["docs/guides/sdk/generators.md", "wit/deps/loam-world-gen/**", "plugins/example/flat/**", "plugins/example/skyblock/**", "crates/loam-world/src/codec/**", "crates/loam-world/src/status.rs"]
 
 [fingerprint]
-"crates/loam-world/src/codec/chunk.rs" = "150801b5232ec36d"
+"crates/loam-world/src/codec/chunk.rs" = "6d5b96aaf76c5814"
 "crates/loam-world/src/codec/light.rs" = "c2827f1f7e8f5eff"
 "crates/loam-world/src/codec/lists.rs" = "905e7ff18954601b"
-"crates/loam-world/src/codec/mod.rs" = "ddad6b6a32d81143"
+"crates/loam-world/src/codec/mod.rs" = "e7fa5aa0800a2757"
 "crates/loam-world/src/codec/reader.rs" = "818d8d5fe6d0f224"
+"crates/loam-world/src/codec/ticks.rs" = "ca7d9d0979f5daa8"
 "crates/loam-world/src/status.rs" = "3704820fbeee7507"
 "docs/guides/sdk/generators.md" = "a790be98dcd57ca5"
 "plugins/example/flat/Cargo.toml" = "8621c502294c5828"

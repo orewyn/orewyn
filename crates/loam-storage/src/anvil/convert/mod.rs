@@ -10,8 +10,10 @@ mod noise_biomes;
 mod registries;
 mod sections;
 mod status;
+mod ticks;
 
 use loam_protocol::{Nbt, NbtCompound};
+use loam_world::ticks::ChunkTicks;
 use loam_world::{Chunk, ChunkLight, ChunkPos, Dimension};
 
 pub use registries::Registries;
@@ -92,6 +94,10 @@ impl ChunkCodec {
             heightmaps: extras::read_heightmaps(nbt.get("Heightmaps"), self.dimension, &what)?,
             light,
             block_entities: extras::read_block_entities(nbt.get("block_entities"), &what)?,
+            ticks: ChunkTicks {
+                blocks: ticks::read(nbt.get("block_ticks"), ChunkPos { x, z }, &what)?,
+                fluids: ticks::read(nbt.get("fluid_ticks"), ChunkPos { x, z }, &what)?,
+            },
             opaque: extras::read_opaque(nbt, finished.map(|_| "retrogen")),
             formats: self.registries.formats(),
         })
@@ -124,6 +130,8 @@ impl ChunkCodec {
         extras::write_opaque(&chunk.opaque, &mut out, &what)?;
         defaults(&mut out);
         out.insert("sections", sections::write(self, chunk, &what)?);
+        out.insert("block_ticks", ticks::write(&chunk.ticks.blocks, &what)?);
+        out.insert("fluid_ticks", ticks::write(&chunk.ticks.fluids, &what)?);
         out.insert(
             "Heightmaps",
             Nbt::Compound(extras::write_heightmaps(&chunk.heightmaps, self.dimension)),
@@ -142,7 +150,6 @@ fn light_is_on(light: &ChunkLight) -> bool {
 
 /// The keys of a fresh vanilla chunk that nothing set.
 fn defaults(out: &mut NbtCompound) {
-    let empty = || Nbt::List(loam_protocol::NbtList::default());
     for (key, value) in [
         ("LastUpdate", Nbt::Long(0)),
         ("InhabitedTime", Nbt::Long(0)),
@@ -154,8 +161,6 @@ fn defaults(out: &mut NbtCompound) {
                     .with("References", Nbt::Compound(NbtCompound::new())),
             ),
         ),
-        ("block_ticks", empty()),
-        ("fluid_ticks", empty()),
     ] {
         if out.get(key).is_none() {
             out.insert(key, value);

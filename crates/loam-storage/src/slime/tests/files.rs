@@ -46,6 +46,7 @@ fn the_tick_parts_are_known_by_name_in_either_order() {
         .unwrap();
     let pos = ChunkPos { x: 5, z: 2 };
     assert_eq!(opaque(&after.chunks[&pos]), opaque(&before.chunks[&pos]));
+    assert_eq!(after.chunks[&pos].ticks, before.chunks[&pos].ticks);
 }
 
 #[test]
@@ -54,6 +55,7 @@ fn version_12_is_version_13_without_flags() {
     let mut before = image();
     for c in before.chunks.values_mut() {
         c.opaque.clear();
+        c.ticks = loam_world::ticks::ChunkTicks::default();
     }
     let bytes = format.encode(&before, &overworld()).unwrap();
     assert_eq!(bytes[7], 0);

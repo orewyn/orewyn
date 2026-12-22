@@ -6,6 +6,7 @@ use alloc::collections::BTreeMap;
 use super::CHUNK_FORMAT;
 use super::light::{decode_light, encode_light};
 use super::reader::{Reader, put_blob};
+use super::ticks::{get_ticks, put_ticks};
 use crate::chunk::{BlockEntity, Chunk, Formats};
 use crate::dimension::Dimension;
 use crate::error::WorldError;
@@ -118,6 +119,7 @@ pub fn encode_chunk(c: &Chunk) -> Vec<u8> {
         }
         put_blob(&mut out, &e.nbt);
     }
+    put_ticks(&mut out, &c.ticks);
     put_blob(&mut out, &c.opaque);
     out
 }
@@ -189,6 +191,7 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
             },
         );
     }
+    let ticks = get_ticks(&mut r)?;
     let opaque = r.blob()?.to_vec();
     r.finish()?;
     Ok(Chunk {
@@ -199,6 +202,7 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
         heightmaps,
         light,
         block_entities,
+        ticks,
         opaque,
         formats,
     })

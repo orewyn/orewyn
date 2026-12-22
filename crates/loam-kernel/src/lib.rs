@@ -45,6 +45,7 @@ mod slot;
 mod stats;
 mod store;
 mod tick;
+mod ticks;
 mod tracking;
 mod traps;
 mod world_plugin;

@@ -12,6 +12,7 @@ use super::plan::Pipeline;
 use super::template::Template;
 use super::tickets::{Shape, Wants};
 use crate::tick::pool::Pool;
+use crate::ticks::WorldTicks;
 
 /// The three providers of a world. A missing one has the defaults of the world config: a void
 /// world, chunks kept in memory, full sky light.
@@ -116,11 +117,13 @@ pub struct WorldChunks {
     pub(super) leaving: BTreeSet<(u64, ChunkPos)>,
     /// Entries that reached `full` since the last report.
     pub(super) ready: BTreeSet<ChunkPos>,
-    pub(super) tick: u64,
+    pub(crate) tick: u64,
     /// Chunks whose light a block change may have changed.
     pub(super) relight: BTreeSet<ChunkPos>,
     /// The template that this world is a copy of.
     pub(super) template: Option<Arc<Template>>,
+    /// Scheduled and random ticks.
+    pub(crate) ticks: WorldTicks,
 }
 
 impl WorldChunks {
@@ -132,7 +135,7 @@ impl WorldChunks {
             plan,
             lighting: providers.lighting.is_some(),
         };
-        Self {
+        let mut world = Self {
             shape: Shape::new(&pipeline, settings.view_distance),
             ctx,
             providers,
@@ -147,7 +150,10 @@ impl WorldChunks {
             tick: 0,
             relight: BTreeSet::new(),
             template: None,
-        }
+            ticks: WorldTicks::default(),
+        };
+        world.find_random_states();
+        world
     }
 
     /// The chunk at `pos` if it is at `full`.
@@ -207,6 +213,15 @@ impl WorldChunks {
         if full && !e.reported {
             e.reported = true;
             self.ready.insert(pos);
+            self.open_ticks(pos);
+        }
+    }
+
+    /// Marks a chunk as changed, so that it is saved again.
+    pub(crate) fn touch(&mut self, pos: ChunkPos) {
+        if let Some(e) = self.entries.get_mut(&pos) {
+            e.version += 1;
+            e.written = true;
         }
     }
 

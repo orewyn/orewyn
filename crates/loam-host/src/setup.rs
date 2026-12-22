@@ -93,6 +93,7 @@ pub(crate) fn kernel_config(
         merge_buffer: pipeline.regions.merge_buffer_sections,
         split_delay: pipeline.regions.split_delay_ticks,
         simulation_distance: pipeline.regions.simulation_distance_chunks,
+        random_tick_speed: pipeline.regions.random_tick_speed,
         workers: pipeline.regions.workers as usize,
         max_call_rounds: pipeline.regions.max_call_rounds,
         reload_budget: Some(pipeline.reload.budget),

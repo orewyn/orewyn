@@ -229,4 +229,8 @@ const GENERAL: &[Key] = &[
         name: "tick.max-call-rounds",
         doc: "Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins.",
     },
+    Key {
+        name: "tick.random-tick-speed",
+        doc: "Random ticks in each chunk section in each tick, within the simulation distance (vanilla's `random_tick_speed` game rule). 0 turns random ticks off; at most 4096.",
+    },
 ];

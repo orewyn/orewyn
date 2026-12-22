@@ -131,8 +131,12 @@ fn a_world_comes_back_as_it_was_written() {
 fn what_polar_cannot_hold_is_reported_and_partial_chunks_are_left_out() {
     let (polar, mut image) = (polar(), sample());
     let chunk = image.chunks.values_mut().next().unwrap();
-    let ticks = Nbt::List(loam_protocol::NbtList::new(vec![Nbt::Int(1)]).unwrap());
-    chunk.opaque = encode_to_vec(&NbtCompound::new().with("block_ticks", ticks));
+    chunk.ticks.blocks = vec![loam_world::ticks::SavedTick {
+        pos: BlockPos { x: 0, y: 0, z: 0 },
+        name: "minecraft:sand".to_owned(),
+        delay: 2,
+        priority: loam_world::ticks::TickPriority::Normal,
+    }];
     assert_eq!(polar.losses(chunk), ["scheduled ticks"]);
     chunk.status = Status::Features;
     assert_eq!(polar.losses(chunk), ["partly generated chunks"]);

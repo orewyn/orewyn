@@ -176,6 +176,9 @@ pub(super) fn losses(chunk: &Chunk) -> Vec<&'static str> {
     if light::lost(&chunk.light) {
         lost.push("light below and above the build height");
     }
+    if !chunk.ticks.is_empty() {
+        lost.push("scheduled ticks");
+    }
     let Ok(extra) = opaque(chunk) else {
         return lost;
     };
@@ -184,7 +187,6 @@ pub(super) fn losses(chunk: &Chunk) -> Vec<&'static str> {
             // Bookkeeping that vanilla rebuilds.
             USER_DATA | "LastUpdate" | "InhabitedTime" => continue,
             _ if empty(value) => continue,
-            "block_ticks" | "fluid_ticks" => "scheduled ticks",
             "entities" => "entities",
             "structures" => "structure data",
             _ => "other chunk data",
