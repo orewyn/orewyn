@@ -81,6 +81,7 @@ impl WorldGenerator for Flat {
         Ok(vec![
             DimensionType::OVERWORLD.to_owned(),
             DimensionType::THE_NETHER.to_owned(),
+            DimensionType::THE_END.to_owned(),
         ])
     }
 }
