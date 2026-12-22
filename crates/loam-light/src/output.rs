@@ -2,19 +2,9 @@
 
 use loam_world::{LIGHT_BYTES, SectionLight};
 
+use crate::bits::{ONES, spread_bits};
 use crate::grid::{Grid, WIDTH};
 use crate::spread::Planes;
-
-/// Every nibble of a word set to 1.
-const ONES: u64 = 0x1111_1111_1111_1111;
-
-/// Moves bit `i` of 16 bits to bit `4 * i`.
-fn spread_bits(bits: u64) -> u64 {
-    let v = (bits | bits << 24) & 0x0000_00FF_0000_00FF;
-    let v = (v | v << 12) & 0x000F_000F_000F_000F;
-    let v = (v | v << 6) & 0x0303_0303_0303_0303;
-    (v | v << 3) & ONES
-}
 
 /// The light of the middle chunk in one layer: one entry per chunk section plus one below and
 /// one above. Sections above the grid are all `above`.

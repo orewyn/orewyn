@@ -3,6 +3,7 @@
 use loam_world::{ChunkSection, WireView, unpack};
 
 use super::{Emitter, Grid, WIDTH, flag, origin};
+use crate::grid::rows::Cells;
 use crate::props::LightProps;
 
 impl Grid<'_> {
@@ -53,72 +54,92 @@ impl Grid<'_> {
     fn fill_section(&mut self, section: &ChunkSection, layer: usize, slot: usize) {
         let props = self.props;
         let class = |state: &u32| props.class(*state);
-        let mut indices = [0u32; 4096];
-        let classes: Vec<u16> = match section.blocks.wire() {
+        match section.blocks.wire() {
             WireView::Single(v) => {
-                let c = class(&v);
-                if props.get(c).emission == 0 {
-                    return self.fill_uniform(props.flags(c), layer, slot);
+                let classes = [class(&v)];
+                if !self.fill_alike(&classes, layer, slot) {
+                    self.fill_cells(&classes, &Cells::Indices(&[0; 4096]), layer, slot);
                 }
-                vec![c]
             }
             WireView::Indirect {
                 bits,
                 palette,
                 words,
             } => {
-                unpack(bits, words, &mut indices);
-                palette.iter().map(class).collect()
+                let classes: Vec<u16> = palette.iter().map(class).collect();
+                if self.fill_alike(&classes, layer, slot) {
+                    return;
+                }
+                if let (4, Ok(words)) = (bits, words.try_into()) {
+                    self.fill_cells(&classes, &Cells::Nibbles(words), layer, slot);
+                } else {
+                    let mut indices = [0u32; 4096];
+                    unpack(bits, words, &mut indices);
+                    self.fill_cells(&classes, &Cells::Indices(&indices), layer, slot);
+                }
             }
             WireView::Direct { bits, words } => {
+                let mut indices = [0u32; 4096];
                 unpack(bits, words, &mut indices);
-                let classes = indices.iter().map(class).collect();
-                indices = std::array::from_fn(|i| u32::try_from(i).unwrap_or(0));
-                classes
-            }
-        };
-        self.fill_cells(&classes, &indices, layer, slot);
-    }
-
-    /// Writes the masks of a chunk section whose block `i` has class `classes[indices[i]]`.
-    fn fill_cells(&mut self, classes: &[u16], indices: &[u32; 4096], layer: usize, slot: usize) {
-        let props = self.props;
-        // Four masks of 16 bits in one word, so that a block costs one shift and one or.
-        let lanes: Vec<u64> = classes
-            .iter()
-            .map(|c| {
-                let flags = u64::from(props.flags(*c));
-                (flags & 1) | (flags & 2) << 15 | (flags & 4) << 30 | (flags & 8) << 45
-            })
-            .collect();
-        let (bit, z0) = origin(slot);
-        let lights = classes.iter().any(|c| props.get(*c).emission > 0);
-        for (r, row) in indices.chunks_exact(16).enumerate() {
-            let at = (layer * 16 + 1 + r / 16) * WIDTH + z0 + r % 16;
-            let mut acc = 0u64;
-            for (x, &i) in row.iter().enumerate() {
-                acc |= lanes.get(i as usize).copied().unwrap_or(0) << x;
-            }
-            let lane = |n: u32| ((acc >> (16 * n)) & 0xFFFF) << bit;
-            self.plain[at] |= lane(0);
-            self.odd[at] |= lane(1);
-            self.shaped[at] |= lane(2);
-            self.clear[at] |= lane(3);
-            if !lights {
-                continue;
-            }
-            for (x, &i) in row.iter().enumerate() {
-                let level = classes
-                    .get(i as usize)
-                    .map_or(0, |c| props.get(*c).emission);
-                if let Ok(cell) = u32::try_from(at * 64 + bit + x)
-                    && level > 0
-                {
-                    self.emitters.push(Emitter { cell, level });
-                }
+                let classes: Vec<u16> = indices.iter().map(class).collect();
+                let own: [u32; 4096] = std::array::from_fn(|i| u32::try_from(i).unwrap_or(0));
+                self.fill_cells(&classes, &Cells::Indices(&own), layer, slot);
             }
         }
     }
+
+    /// Fills a chunk section without reading its blocks, when every class that it may hold
+    /// gives the same masks and no light: air, or stone with its ores.
+    fn fill_alike(&mut self, classes: &[u16], layer: usize, slot: usize) -> bool {
+        let props = self.props;
+        let Some(&first) = classes.first() else {
+            return false;
+        };
+        let flags = props.flags(first);
+        let alike = classes
+            .iter()
+            .all(|&c| props.flags(c) == flags && props.get(c).emission == 0);
+        if alike {
+            self.fill_uniform(flags, layer, slot);
+        }
+        alike
+    }
+
+    /// Writes the masks and emitters of a chunk section whose blocks are indices into
+    /// `classes`.
+    fn fill_cells(&mut self, classes: &[u16], cells: &Cells<'_>, layer: usize, slot: usize) {
+        let props = self.props;
+        let (bit, z0) = origin(slot);
+        let at = |r: usize| (layer * 16 + 1 + r / 16) * WIDTH + z0 + r % 16;
+        for (r, lanes) in cells.lane_rows(props, classes).into_iter().enumerate() {
+            let lane = |n: u32| ((lanes >> (16 * n)) & 0xFFFF) << bit;
+            let row = at(r);
+            self.plain[row] |= lane(0);
+            self.odd[row] |= lane(1);
+            self.shaped[row] |= lane(2);
+            self.clear[row] |= lane(3);
+        }
+        for (i, class) in classes.iter().enumerate() {
+            let level = props.get(*class).emission;
+            if level == 0 {
+                continue;
+            }
+            cells.for_each(i, |r, x| {
+                if let Ok(cell) = u32::try_from(at(r) * 64 + bit + x)
+                    && reaches_middle(z0 + r % 16, bit + x, level)
+                {
+                    self.emitters.push(Emitter { cell, level });
+                }
+            });
+        }
+    }
+}
+
+/// Whether light of `level` in the column `(z, x)` of the grid can arrive in the middle chunk:
+/// it loses at least one level for each step there.
+fn reaches_middle(z: usize, x: usize, level: u8) -> bool {
+    let away = |v: usize| 17usize.saturating_sub(v) + v.saturating_sub(32);
+    away(x) + away(z) < usize::from(level)
 }
 
 /// Whether every block of the chunk section is air.

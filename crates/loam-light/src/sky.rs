@@ -45,6 +45,10 @@ pub fn open_cells(grid: &Grid<'_>) -> Vec<u64> {
             }
             open[row] = *column;
         }
+        // Nothing opens again below a row where every column has closed.
+        if columns.iter().all(|c| *c == 0) {
+            break;
+        }
     }
     open
 }

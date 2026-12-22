@@ -11,6 +11,7 @@ use loam_world::provider::NeighbourRef;
 use crate::props::{LightProps, StateLight};
 
 mod fill;
+mod rows;
 
 use fill::only_air;
 
