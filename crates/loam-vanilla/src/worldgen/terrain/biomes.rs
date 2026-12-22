@@ -18,7 +18,7 @@ pub(super) struct GridCache(RefCell<BTreeMap<(i32, i32), Arc<Grid>>>);
 /// The noise biomes of one chunk: its distinct biomes, and for each quart which of them it has.
 /// A chunk has a handful of biomes, so a quart takes 2 bytes and not the 16 of a shared name:
 /// a full cache is 0.8 MB for each worker instead of 12.6 MB
-/// ([ADR 0265](../../../../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)).
+/// ([ADR 0266](../../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
 pub(super) struct Grid {
     biomes: Vec<Arc<str>>,
     quarts: Vec<u16>,

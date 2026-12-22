@@ -18,7 +18,7 @@ use crate::scenario::{Action, Persona};
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
 
 /// An `ObserveBlock` that waits for its chunk: the step it was asked in, and the position.
-type Pending = (u64, (i32, i32, i32));
+pub type Pending = (u64, (i32, i32, i32));
 
 fn observe(
     client: &TestClient,
@@ -123,12 +123,7 @@ pub async fn player(
     let mut over = 0;
     loop {
         while let Ok((step, action)) = commands.try_recv() {
-            if let Action::ObserveBlock(x, y, z) = action {
-                pending.push((step, (x, y, z)));
-            }
-            act(&mut client, step, &action)
-                .await
-                .map_err(|e| e.to_string())?;
+            act(&mut client, step, action, &mut pending).await?;
         }
         observe(&client, &shared.blocks, &shared.log, &name, &mut pending);
         let next = client

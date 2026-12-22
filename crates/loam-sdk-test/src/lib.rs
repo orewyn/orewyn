@@ -53,7 +53,7 @@ mod view;
 mod wait;
 
 pub use config::ScopeKind;
-pub use loam_protocol::generated::types::BlockFace as Face;
+pub use loam_testclient::protocol::generated::types::BlockFace as Face;
 pub use observe::{Difference, Observation, ObservationLog};
 pub use scenario::Action;
 pub use scenario_api::Scenario;

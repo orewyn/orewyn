@@ -15,7 +15,6 @@ loam-kernel = { path = "../loam-kernel" }
 loam-model = { path = "../loam-model" }
 loam-plugin = { path = "../loam-plugin" }
 loam-server = { path = "../loam-server" }
-loam-protocol = { path = "../loam-protocol" }
 loam-testclient = { path = "../loam-testclient" }
 loam-world = { path = "../loam-world" }
 serde_json = "1.0.157"

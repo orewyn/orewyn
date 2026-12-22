@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use loam_model::ClientAction;
 use loam_protocol::generated::play::Serverbound;
+use loam_protocol::generated::types::GameType;
 
 /// What vanilla adds to the spam count for each message.
 const COST: u32 = 20;
@@ -99,6 +100,23 @@ impl ChatGate {
                     c.command.as_str(),
                     ClientAction::Command(line),
                 )
+            }
+            // The client's game mode switcher (F3+F4) asks for the command it
+            // stands for, so the same permission decides.
+            Serverbound::ChangeGameMode(c) => {
+                let mode = match c.mode {
+                    GameType::Survival => "survival",
+                    GameType::Creative => "creative",
+                    GameType::Adventure => "adventure",
+                    GameType::Spectator => "spectator",
+                    _ => return None,
+                };
+                let line = format!("gamemode {mode}");
+                let kick = Self::check(&mut self.commands, &line, operator, Instant::now());
+                return Some(kick.map_or_else(
+                    || Screened::Act(ClientAction::Command(line)),
+                    Screened::Kick,
+                ));
             }
             Serverbound::CommandSuggestion(c) => {
                 let line = c.command.as_str().to_owned();

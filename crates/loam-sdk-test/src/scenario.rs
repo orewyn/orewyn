@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use loam_protocol::generated::types::BlockFace as Face;
+use loam_testclient::protocol::generated::types::BlockFace as Face;
 
 /// What a scripted player does.
 #[derive(Debug, Clone, PartialEq)]
@@ -22,10 +22,15 @@ pub enum Action {
     Look(f32, f32),
     /// The player swings its arm at nothing: what an attack starts with.
     Swing,
-    /// The player breaks a block: the start of the dig and, at once, its end.
-    Dig(i32, i32, i32),
+    /// The player starts to dig a block.
+    StartDig(i32, i32, i32),
+    /// The player finishes the dig. In survival the instance refuses one that came sooner than
+    /// the block takes to break, so leave steps between the two.
+    FinishDig(i32, i32, i32),
     /// The player uses its hand on a face of a block: a right click.
     Use(i32, i32, i32, Face),
+    /// The player runs a command, typed without its `/`.
+    Command(String),
 }
 
 /// A scripted step: an action of one player, or a look at the server list.

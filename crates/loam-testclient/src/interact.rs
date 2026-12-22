@@ -2,11 +2,11 @@
 //! custom payload, fly, and answer the instance's teleports and pings.
 
 use loam_protocol::generated::play::serverbound::{
-    AcceptTeleportation, Chat, ChatCommand, CommandSuggestion, CustomPayload, PlayerAbilities,
-    PlayerAction, Pong, Punch, SetCarriedItem, UseItem, UseItemOn,
+    AcceptTeleportation, ChangeGameMode, Chat, ChatCommand, CommandSuggestion, CustomPayload,
+    PlayerAbilities, PlayerAction, Pong, Punch, SetCarriedItem, UseItem, UseItemOn,
 };
 use loam_protocol::generated::types::{
-    BlockFace, BlockHit, InteractionHand, LastSeenUpdate, PlayerActionKind,
+    BlockFace, BlockHit, GameType, InteractionHand, LastSeenUpdate, PlayerActionKind,
 };
 use loam_protocol::{BoundedString, FixedBitSet, Identifier, Position, RestBytes, VarInt};
 
@@ -65,6 +65,23 @@ impl TestClient {
             command: BoundedString::truncated(line),
         })
         .await
+    }
+
+    /// Asks for a game mode as the vanilla mode switcher (F3+F4) does: 0 is
+    /// survival, 1 creative, 2 adventure and 3 spectator.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection or an unknown number.
+    pub async fn ask_game_mode(&mut self, mode: u8) -> Result<(), ClientError> {
+        let mode = match mode {
+            0 => GameType::Survival,
+            1 => GameType::Creative,
+            2 => GameType::Adventure,
+            3 => GameType::Spectator,
+            other => return Err(ClientError::Unexpected(format!("game mode {other}"))),
+        };
+        self.send_packet(&ChangeGameMode { mode }).await
     }
 
     /// Asks for completions of a line that starts with `/`.

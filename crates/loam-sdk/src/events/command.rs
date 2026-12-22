@@ -1,15 +1,17 @@
 //! `loam:player/command`: a player ran a command.
 
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::{Event, Raised};
+use crate::cmd::Arg;
 use crate::handles::PlayerHandle;
 
 /// `loam:player/command`: a player typed a command that exists and that the
-/// player may run. A cancel stops it. The plugin that adds a command reacts
-/// to this event and compares [`name`](Self::name) with its own.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// player may run. A cancel stops it. To add a command, do not handle this
+/// event: write a `#[loam::command]` method (see [`crate::cmd`]).
+#[derive(Debug, Clone, PartialEq)]
 pub struct PlayerCommand {
     /// Who typed it.
     pub player: PlayerHandle,
@@ -17,6 +19,8 @@ pub struct PlayerCommand {
     pub seq: u64,
     /// The line without its `/`.
     pub line: String,
+    /// The plugin command that the line matched; `None` for a built-in one.
+    pub call: Option<CommandCall>,
 }
 
 impl PlayerCommand {
@@ -35,6 +39,15 @@ impl PlayerCommand {
         let line = self.line.strip_prefix('/').unwrap_or(&self.line);
         line.split_once(' ').unwrap_or((line, ""))
     }
+}
+
+/// A line that matched a `#[loam::command]` of a plugin.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandCall {
+    /// The declaration that matched, such as `warp <place:a|b>`.
+    pub pattern: String,
+    /// One value for each argument of the declaration.
+    pub args: Vec<Arg>,
 }
 
 /// The fields of `loam:player/command`.
