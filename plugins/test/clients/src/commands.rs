@@ -18,13 +18,18 @@ impl Commands {
     /// Says whether you may warp.
     #[loam::command("hello")]
     fn hello(&mut self, ctx: &mut Ctx, cmd: &Command) -> String {
-        let may = ctx.has_permission(cmd.sender, "test:warp").unwrap_or_default();
+        let may = ctx
+            .has_permission(cmd.sender, "test:warp")
+            .unwrap_or_default();
         format!("hello {may}")
     }
 
     /// Says the day of the lobby.
     #[loam::command("clock")]
-    fn clock(&mut self, _ctx: &mut Ctx, _cmd: &Command) {}
+    fn clock(&mut self, ctx: &mut Ctx, _cmd: &Command) -> String {
+        let time = ctx.world("loam:lobby").and_then(|w| ctx.world_time(w));
+        format!("day {}", time.map_or(0, |t| t / 24_000))
+    }
 
     /// Shows what a kit is.
     #[loam::command("kit <name:word>")]
@@ -51,13 +56,7 @@ impl Commands {
     }
 
     #[loam::command("kit at <spot:position> <note:text>")]
-    fn at(
-        &mut self,
-        _ctx: &mut Ctx,
-        _cmd: &Command,
-        spot: [f64; 3],
-        note: String,
-    ) -> Text {
+    fn at(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: [f64; 3], note: String) -> Text {
         text!("at {} {} {}: {note}", spot[0], spot[1], spot[2]).color("gold")
     }
 }

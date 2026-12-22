@@ -25,7 +25,11 @@ pub struct Seen {
 }
 
 fn count(fields: &[FieldResult]) -> i64 {
-    match fields.iter().find(|f| f.field == "count").map(|f| &f.values[..]) {
+    match fields
+        .iter()
+        .find(|f| f.field == "count")
+        .map(|f| &f.values[..])
+    {
         Some([Value::Int(n), ..]) => *n,
         _ => 0,
     }

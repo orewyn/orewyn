@@ -9,7 +9,7 @@ use serde::Deserialize;
 
 use crate::error::ManifestError;
 use crate::id::PluginId;
-use crate::manifest::{EventSub, Manifest};
+use crate::manifest::Manifest;
 
 /// The event that a plugin with commands reacts to.
 const COMMAND_EVENT: &str = "loam:player/command";
@@ -206,7 +206,7 @@ pub(crate) fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<
     manifest
         .events
         .entry(COMMAND_EVENT.to_owned())
-        .or_insert_with(EventSub::default)
+        .or_default()
         .react = true;
     Ok(())
 }

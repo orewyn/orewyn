@@ -3,7 +3,7 @@
 //! game mode, abilities)
 //! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand};
+use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand, WorldInfo};
 use loam_protocol::Uuid;
 use loam_protocol::generated::play::clientbound::{Disconnect, PlayerPosition};
 use loam_protocol::generated::types::{PositionMoveRotation, Vec3d};
@@ -70,6 +70,33 @@ impl Control {
         })
     }
 
+    /// Puts the client in another world.
+    async fn respawn(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        player: Uuid,
+        to: &WorldInfo,
+    ) -> Result<(), EdgeError> {
+        self.chunks.clear();
+        self.others.respawned();
+        if let Some(menu) = self.menu.forget() {
+            closed(ctx, player, menu);
+        }
+        world::respawn(io, ctx, to, &mut self.teleports).await?;
+        // The respawn packet makes the client a spectator again.
+        if self.mode != GameMode::Spectator {
+            self.game_mode(io, player, self.mode, self.abilities)
+                .await?;
+        }
+        // Vanilla sends the level again after each respawn.
+        self.tell_operator_level(io).await
+    }
+
+    async fn tell_operator_level(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        super::operator::tell(io, self.entity_id, self.operator_level).await
+    }
+
     /// Runs one command from the kernel. A kick ends the connection.
     pub(crate) async fn run(
         &mut self,
@@ -79,29 +106,14 @@ impl Control {
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
         match command {
-            PlayerCommand::Respawn(w) => {
-                self.chunks.clear();
-                self.others.respawned();
-                if let Some(menu) = self.menu.forget() {
-                    closed(ctx, player, menu);
-                }
-                world::respawn(io, ctx, &w, &mut self.teleports).await?;
-                // The respawn packet makes the client a spectator again.
-                if self.mode != GameMode::Spectator {
-                    self.game_mode(io, player, self.mode, self.abilities)
-                        .await?;
-                }
-                // Vanilla sends the level again after each respawn.
-                world::operator_level(io, self.entity_id, self.operator_level).await?;
-                Ok(())
-            }
+            PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
             PlayerCommand::TickEnd(tick) => world::ping(io, loam_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::Time { game, day } => super::time::send(io, game, day).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => {
                 self.operator_level = level;
-                world::operator_level(io, self.entity_id, level).await
+                self.tell_operator_level(io).await
             }
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::Others(changes) => self.others.apply(io, ctx, changes).await,
