@@ -89,12 +89,10 @@ fn worldgen(
         let dir = config.data_dir.join(loam_edge::VERSION_NAME);
         p.generators.insert(
             stem.id.to_owned(),
-            Arc::new(VanillaGenerator::for_stem(
-                stem,
-                dir,
-                Arc::clone(blocks),
-                biomes.clone(),
-            )),
+            Arc::new(
+                VanillaGenerator::for_stem(stem, dir, Arc::clone(blocks), biomes.clone())
+                    .saving_structures(loam_anvil::structures_opaque),
+            ),
         );
     }
     Ok(())

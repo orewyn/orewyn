@@ -4348,6 +4348,7 @@ name = "xtask"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "flate2",
  "loam-anvil",
  "loam-config",
  "loam-model",

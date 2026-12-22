@@ -11,12 +11,13 @@ cargo xtask extract-data
 cargo xtask reference-chunks --accept-eula
 ```
 
-`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local, throwaway server that the task starts. The full run starts the server for every set and seed and takes a long time (about two runs of 1,100 chunks for each of three seeds and two sets). Options:
+`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local, throwaway server that the task starts. The full run starts the server for every set and seed and takes a long time (about two runs of 1,100 chunks for each of three seeds and three sets). Options:
 
 | Option | Meaning |
 |---|---|
 | `--dimension nether` or `end` | Record the Nether or the End instead of the overworld, into `reference/the_nether/<set>/<seed>/` or `reference/the_end/<set>/<seed>/` |
 | `--set terrain` or `--set features` | Record one set (default: both) |
+| `--set terrain`, `--set features` or `--set structures` | Record one set (default: all) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--quick` | A small chunk set, to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
@@ -57,6 +58,12 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `--dimension overworld`, `nether` or `end` | One dimension (default: all). With `end`, the check also compares the `features` set. |
 | `--full` | Every recorded chunk, not the first six of each seed |
 
+## The structures parity check
+
+`cargo test -p loam-anvil --test structure_parity --release -- --nocapture` computes the structure starts and references of the stored chunks around each target of the `structures` set and compares them with the chunks that vanilla wrote: the structure IDs, the piece boxes of jigsaw structures and mineshafts, and, for jigsaw starts, the NBT that Loam would save, field by field (without `liquid_settings`). It takes the first 100 chunks of each seed; `LOAM_PARITY_ALL=1` takes all. Without a recording the test says so and passes.
+
+`cargo test -p loam-anvil --test structure_terrain_parity --release -- --nocapture` checks terrain adaptation: in the chunks of the `structures` set that hold blocks, it compares the blocks that the beardifier changes, outside the boxes of the pieces. Vanilla has run its feature step over them, so a few differ: on seed 12345 (361 chunks) vanilla has Loam's block in 421,261 of 444,646, and agrees on solid or not in 97.6%; the terrain without adaptation has the vanilla block in 74. It takes four chunks by default; `LOAM_PARITY_ALL=1` takes all (8 minutes).
+
 ## The features parity check
 
 `cargo test -p loam-anvil --test features_parity --release -- --nocapture` (also part of `cargo xtask parity`) generates each target chunk of the `features` set with `loam_vanilla_gen::features::FeatureWorld` (the terrain of the 5 by 5 chunks around it and the decoration of the 3 by 3 chunks around it, x outside and z inside) and compares every block state id with the recorded chunk. It has one test for each dimension that has a recording (`LOAM_PARITY_DIMENSION=nether` picks one). It skips the `order_dependent_blocks` chunks and counts them, and counts fluid that vanilla let flow into air after promotion apart, as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still missing. Options, all environment variables:
@@ -66,6 +73,10 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `LOAM_PARITY_LIMIT=n` | Compare the first `n` targets of each seed (default 2) |
 | `LOAM_PARITY_ALL=1` | Compare all of them |
 | `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
+| `LOAM_PARITY_STRICT=1` | Fail on any differing block |
+| `LOAM_PARITY_BASELINE=1` | Print the `baseline` lines of `features_parity/baseline.txt` |
+
+Until features are complete, a chunk fails only when it differs by more than the recorded baseline allows ([ADR 0212](../adr/0212-features-parity-is-a-ratchet.md)).
 
 Without a recording the test says so and passes.
 
@@ -80,3 +91,6 @@ The overworld comparison fails for now: trees, fallen trees, crevasses and templ
 ## The light parity check
 
 `cargo test -p loam-anvil --test light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity --dimension end` runs it with the terrain and features checks.
+
+The load order matters more than the `order_dependent_blocks` list shows: a chunk can be the same in both recorded orders and still differ from a third. When Loam decorated the neighbours in the reverse order, the differences on the recorded seed rose from about 10,900 to 28,000 blocks, mostly ores, clay, moss and seagrass. A difference that stays under both of Loam's orders is more likely a real one. For single feature types, compare in a synthetic world instead: `crates/loam-vanilla-gen/reference/CarvedFeatureReference.java` runs the server's classes without any order.
+

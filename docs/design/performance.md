@@ -266,3 +266,15 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 - **Chunk generation misses the target:** Loam uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph ([ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md)) the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld-010).
 - Start time, memory and idle cost are over the target or near it, but they compare a server that does less: Loam has no entities, block ticks or features yet. Expect these ratios to fall as those land.
 - The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.
+### Structures (0.1.5, in progress)
+
+Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
+
+| Unit cost | Off | On |
+|---|---|---|
+| One chunk, one worker | 435 ms | 469 ms |
+| One chunk of one worker, 4 workers | 520 ms | 780 ms |
+| First chunk of a worker | 1.0 s | 8.6 s |
+
+The extra cost is the starts of the chunks up to 8 away and, once in each worker, the stronghold rings and the caches. Each worker computes its own starts, which is why four of them cost more than one (`ponytail:` share rings and starts between workers when the column cost below is fixed). A terrain height under a structure candidate is a `base_column` call of about 38 ms: 25 ms of density, 5 to 9 ms compiling the aquifer's functions, the rest the aquifer. That makes `nearest` slow where many candidates need a height: from 2,400 blocks to the nearest desert village it took 229 s, where the vanilla server answered within the 4 s between two commands. The shared density graph with column caches and compiling the aquifer once are the upgrade path. Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java.
+

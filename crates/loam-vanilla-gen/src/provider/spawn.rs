@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use loam_world::provider::WorldCtx;
 use loam_world::{Chunk, ChunkPos, Formats, Strategy};
 
 use super::VanillaGenerator;
@@ -13,7 +14,7 @@ use crate::terrain::TerrainGenerator;
 /// Chunks that the walk generates when it first needs them.
 struct Columns<'a> {
     generator: &'a VanillaGenerator,
-    seed: i64,
+    world: &'a WorldCtx,
     chunks: RefCell<BTreeMap<(i32, i32), Option<Chunk>>>,
 }
 
@@ -38,7 +39,9 @@ impl Columns<'_> {
                 air,
                 0,
             );
-            self.generator.terrain_into(self.seed, &mut chunk).ok()?;
+            self.generator
+                .terrain_into(self.world.seed, self.world.structures, &mut chunk)
+                .ok()?;
             Some(chunk)
         });
         chunk.as_ref().map(f)
@@ -110,10 +113,14 @@ fn under_ceiling(columns: &Columns<'_>, top: i32) -> Option<(i32, i32, i32)> {
 
 /// The spawn of a seed, or `None` when no column of the 11 by 11 chunks around the climate
 /// search result is dry and standable.
-pub(super) fn find(g: &VanillaGenerator, seed: i64) -> Result<Option<(i32, i32, i32)>, String> {
+pub(super) fn find(
+    g: &VanillaGenerator,
+    world: &WorldCtx,
+) -> Result<Option<(i32, i32, i32)>, String> {
+    let seed = world.seed;
     let columns = Columns {
         generator: g,
-        seed,
+        world,
         chunks: RefCell::new(BTreeMap::new()),
     };
     if g.stem.ceiling {

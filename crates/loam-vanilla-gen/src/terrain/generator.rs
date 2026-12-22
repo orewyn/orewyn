@@ -7,11 +7,13 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
+mod env;
+
+use super::aquifer::Config;
 use super::load_carvers::load_carvers;
-use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule, SurfaceEnv};
+use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule};
 use super::router::Router;
-use super::surface::{MaterialSystem, SurfaceExtensions};
+use super::surface::SurfaceExtensions;
 use super::{Bound, ChunkBuffer, NoiseChunk, NoiseSettings, fill_chunk};
 use crate::biome::{BiomeContext, BiomeProvider, ChunkBiomes};
 use crate::carver::{Carver, ChunkPos, generate_carving_mask};
@@ -19,6 +21,7 @@ use crate::data::{DataError, WorldgenData};
 use crate::density::Sampler;
 use crate::state::{Anchors, RandomState};
 use crate::stem::Stem;
+use crate::structure::Beardifier;
 use crate::volume::Volume;
 
 /// Reads the dimension's material rule; `ore_vein` comes through the loader's hook.
@@ -44,8 +47,8 @@ pub struct TerrainGenerator {
     pub(super) state: Arc<RandomState>,
     pub(super) stem: Stem,
     pub(super) settings: NoiseSettings,
-    final_density: Sampler,
-    aquifer_config: Option<Config>,
+    pub(super) final_density: Sampler,
+    pub(super) aquifer_config: Option<Config>,
     chunk_surface_level: Sampler,
     extensions: SurfaceExtensions,
     carvers: BTreeMap<String, Carver>,
@@ -151,13 +154,26 @@ impl TerrainGenerator {
         cx: i32,
         cz: i32,
     ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
+        self.generate_bearded(cx, cz, None)
+    }
+
+    /// Like [`Self::generate_with_biomes`], with the terrain shaped around structures.
+    ///
+    /// # Errors
+    /// When the data of a rule or a biome is missing or malformed.
+    pub fn generate_bearded(
+        &self,
+        cx: i32,
+        cz: i32,
+        beard: Option<&Beardifier>,
+    ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
         let anchors = self.anchors();
         let volume = Volume::new(
             [16, anchors.height as usize, 16],
             [cx * 16, anchors.min_y, cz * 16],
         );
         let aquifer = self.aquifer(&volume);
-        let mut noise = NoiseChunk::new(volume, &self.final_density, aquifer);
+        let mut noise = NoiseChunk::with_beard(volume, &self.final_density, aquifer, beard);
         let carving = generate_carving_mask(
             self.seed,
             ChunkPos { x: cx, z: cz },
@@ -184,47 +200,5 @@ impl TerrainGenerator {
             &env,
         )?;
         Ok((chunk, biomes))
-    }
-
-    /// The aquifer of the settings, or the disabled one, over the dimension's sea.
-    fn aquifer(&self, volume: &Volume) -> Aquifer {
-        let picker = Box::new(SeaFluidPicker::new(
-            self.settings.sea_level,
-            self.settings.default_fluid,
-        ));
-        let Some(config) = &self.aquifer_config else {
-            return Aquifer::Disabled(picker);
-        };
-        Aquifer::Noise(Box::new(NoiseBasedAquifer::new(
-            config.clone(),
-            self.state.random_factory("minecraft:aquifer"),
-            volume,
-            picker,
-        )))
-    }
-
-    /// The surface environment of one chunk: block biomes from the zoomed noise biomes.
-    fn env(&self, cx: i32, cz: i32) -> Result<(Arc<SurfaceEnv>, Arc<ChunkBiomes>), DataError> {
-        let biomes = Arc::new(self.chunk_biomes(cx, cz));
-        let lookup = Arc::clone(&biomes);
-        let surface = self.chunk_surface_level.clone();
-        let env = Arc::new(SurfaceEnv::new(
-            Arc::clone(&self.state),
-            MaterialSystem::new(&self.state, self.settings.sea_level)?,
-            Box::new(move |x, y, z| lookup.biome(x, y, z)),
-            Box::new(move |x, z| surface.sample_value(x, 0, z)),
-        ));
-        Ok((env, biomes))
-    }
-
-    /// The carvers of the biome at a source chunk (its lowest corner, at Y 0).
-    fn carvers_of(&self, source: ChunkPos) -> Vec<&Carver> {
-        let biome = self.biome_at_quart((source.x * 16) >> 2, 0, (source.z * 16) >> 2);
-        self.biome_carvers
-            .get(&*biome)
-            .into_iter()
-            .flatten()
-            .filter_map(|id| self.carvers.get(id))
-            .collect()
     }
 }
