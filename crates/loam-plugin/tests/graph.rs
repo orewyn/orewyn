@@ -146,13 +146,3 @@ fn a_query_of_a_component_nobody_defines_is_refused() {
         Err(GraphError::UnknownComponent { .. })
     ));
 }
-
-#[test]
-fn two_plugins_with_one_command_name_stop_the_load() {
-    let body = "[events.\"loam:player/command\"]\nreact = true\n[commands.warp]\n";
-    let plugins = [manifest("x:a", body), manifest("x:b", body)];
-    let err = field_conflicts(&plugins.iter().collect::<Vec<_>>()).unwrap_err();
-    let text = err.to_string();
-    assert!(text.contains("x:a") && text.contains("x:b"), "{text}");
-    assert!(matches!(err, GraphError::CommandConflict { .. }), "{err}");
-}

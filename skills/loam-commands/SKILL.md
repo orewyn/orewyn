@@ -1,18 +1,18 @@
 ---
 name: loam-commands
-description: Use when adding a command to a Loam plugin: manifest syntax, named permissions and operator levels, completions, and handling the command event.
+description: Use when adding a command to a Loam plugin: the #[loam::command] attribute, typed arguments, replies, operator levels and named permissions.
 ---
 Preview: this API changes before 0.7.3.
 
 # Add a command
 
-A command is declared in the manifest and handled as the event `loam:player/command`. The host checks the arguments, builds the client's command tree and completes what is typed, so the plugin writes no parser.
+A method with `#[loam::command("...")]` in the handlers block is a command. The instance checks what was typed, completes it, lists it in `/help` for those who may run it and calls the method with typed arguments. Do not write a `[commands]` table (there is none), do not handle `loam:player/command` for your own commands and never split the line yourself.
 
 ## Steps
 
-1. Declare the command and react to `loam:player/command`.
-2. Put a named permission on commands that not everyone may run.
-3. In the handler, compare `name()` with your command; every command raises the event.
+1. In `Cargo.toml` set `features = ["world-plugin"]` (or `scoped-plugin`) on `loam`.
+2. In `loam.toml` request `host:display/write` for replies, and what your command's body calls.
+3. Write the method. Return the message for the sender.
 4. Test with `loam-testing`.
 
 ```toml manifest
@@ -22,34 +22,62 @@ version = "0.1.0"
 kind = "extension"
 
 [plugin.permissions]
-request = ["host:clients/read", "host:players/message"]
-
-[plugin.events."loam:player/command"]
-react = true
+request = ["host:display/write", "host:clients/manage"]
 
 [plugin.named-permissions]
-"acme:warp" = 2
-
-[plugin.commands.warp]
-description = "Goes to a place"
-permission = "acme:warp"
-syntax = ["<place:red|blue>"]
+"acme:warp-admin" = 2
 ```
 
-## The manifest keys
+```rust,ignore
+// skills/loam-commands/examples/warps/src/lib.rs
+#[loam::plugin]
+struct Warps;
 
-- `commands`: a table for each command with `description`, `permission` and `syntax` (a list; none means the name alone). The name is lower case and not one of the built-in commands. Two plugins with one name stop the load.
-- `named-permissions`: `"vendor:name" = level`, 0 to 4, with the plugin's own vendor. The admin changes a level with `[commands.permissions]`.
-- Syntax kinds: `word`, `text` (rest of the line, last), `int`, `int(1..5)`, `bool`, `player`, `players`, `position`, `a|b|c`. Words and `<name:kind>` arguments are split by spaces.
+#[loam::handlers]
+impl Warps {
+    /// Goes to a place.
+    #[loam::command("warp <place:spawn|arena>")]
+    fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
+        let x = if place == "spawn" { 0.5 } else { 40.5 };
+        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        Ok(text!("Welcome to {place}"))
+    }
 
-## The handler
+    #[loam::command(
+        "warp send <who:players> <to:position>",
+        permission = "acme:warp-admin"
+    )]
+    fn send(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[PlayerHandle],
+        to: [f64; 3],
+    ) -> Result<Text, Error> {
+        for player in who {
+            ctx.teleport(*player, to, [0.0, 0.0])?;
+        }
+        Ok(text!("Sent {} players", who.len()))
+    }
+}
+```
 
-React with `#[loam::react("loam:player/command")]` on a `&Reaction<PlayerCommand>`. `name()` is the command, `args()` its words, `player` who typed it. `ctx.has_permission(player, "acme:warp")` checks a named permission; `ctx.operator_level(player)` gives the level. To stop any command, subscribe with `decide = { cancel = ["cancel"] }` and return `Decisions::new().cancel()`.
+Test a command by running it: `.at(step, "alice", Action::Command("warp arena".into()))`, then read `view.messages("alice")` (`examples/warps/tests`).
+
+## Patterns
+
+The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `&str` or `String`; `int`, `int(1..5)` give `i32` or `i64`; `bool` gives `bool`; `player` gives `PlayerHandle`; `players` gives `&[PlayerHandle]` or `Vec<PlayerHandle>`; `position` gives `[f64; 3]`. One parameter for each argument, in order, after `ctx` and `cmd`. Methods with one name are forms of one command; literal words beat arguments.
+
+## Options
+
+- The description is the first doc comment line, or `description = "..."`.
+- `level = 0..4` or `permission = "vendor:name"` from `[plugin.named-permissions]`, not both. Admins change levels with `[commands.permissions]`.
+- The return is `()`, `Text`, `String`, `&str` or a `Result` of one; an `Err` shows in red. `cmd.reply(ctx, ...)` sends more. `cmd.sender` typed it.
 
 ## Limits
 
-The console cannot run a plugin command. Completions are the choices in the syntax and the player names; a plugin cannot compute them.
+A name may not be a built-in command or another plugin's. The console cannot run a plugin command. Completions are choices and player names; a plugin cannot compute them.
 
 ## Does not cover
 
-Other events: `loam-extension`. Guides: [events](../../docs/guides/sdk/events.md), [commands for admins](../../docs/guides/commands.md).
+Watching or cancelling any command (`loam:player/command`) and other events: `loam-extension`. Guides: [events](../../docs/guides/sdk/events.md), [commands for admins](../../docs/guides/commands.md).
