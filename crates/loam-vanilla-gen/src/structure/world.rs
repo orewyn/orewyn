@@ -33,16 +33,24 @@ pub struct Start {
     pub structure: usize,
     /// The chunk it starts in.
     pub chunk: (i32, i32),
-    /// The pieces. Empty for the types whose pieces are not ported (all but jigsaw).
+    /// The jigsaw pieces.
     pub pieces: Vec<Piece>,
+    /// The piece boxes of the other ported types (mineshafts); the rest have none yet.
+    pub boxes: Vec<BBox>,
 }
 
 impl Start {
+    /// The boxes of all pieces.
+    pub fn piece_boxes(&self) -> impl Iterator<Item = BBox> + '_ {
+        let jigsaw = self.pieces.iter().map(|p| p.bbox);
+        jigsaw.chain(self.boxes.iter().copied())
+    }
+
     /// `getBoundingBox`: around all pieces, grown by 12 where the terrain adapts; `None`
     /// without pieces.
     #[must_use]
     pub fn bounding_box(&self, catalog: &Catalog) -> Option<BBox> {
-        let all = self.pieces.iter().map(|p| p.bbox).reduce(BBox::union)?;
+        let all = self.piece_boxes().reduce(BBox::union)?;
         let adapts = catalog.structures.get(self.structure)?.adaptation != Adaptation::None;
         Some(if adapts { all.inflated(12) } else { all })
     }
@@ -159,12 +167,13 @@ impl WorldStructures {
                 library: &self.library,
                 biomes: &def.biomes,
             };
-            if let Some(pieces) = generate(&ctx, def, chunk)? {
+            if let Some(made) = generate(&ctx, def, chunk)? {
                 return Ok(Some(Start {
                     set,
                     structure,
                     chunk,
-                    pieces,
+                    pieces: made.pieces,
+                    boxes: made.boxes,
                 }));
             }
         }

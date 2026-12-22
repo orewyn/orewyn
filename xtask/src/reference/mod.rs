@@ -2,7 +2,7 @@
 //! server into `data/vanilla/<version>/reference/<set>/<seed>/`.
 //!
 //! For each set and seed it runs the vanilla server twice on a fresh world,
-//! with `generate-structures=false`: once loading the chunks in order, once in
+//! with `generate-structures=false` (`true` for the `structures` set): once loading the chunks in order, once in
 //! the reverse order. The first run is kept as a world folder. Chunks that
 //! differ between the runs depend on vanilla's load order, and the manifest
 //! lists them. Nothing it writes is committed (ADR 0012).
@@ -55,7 +55,9 @@ pub fn run(args: &[String]) -> Result<()> {
             Set::ALL
                 .into_iter()
                 .find(|s| s.name() == name)
-                .with_context(|| format!("unknown set {name:?}: terrain or features"))?,
+                .with_context(|| {
+                    format!("unknown set {name:?}: terrain, features or structures")
+                })?,
         ],
     };
     let seeds: Vec<i64> = match flag_value(args, "--seed") {

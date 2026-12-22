@@ -26,7 +26,8 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 /**
  * Prints where the vanilla server puts structures in the overworld, computed with its own classes:
  * `ring` (stronghold ring positions), `place` (placement chunks before the biome check), `start`
- * (structure starts) and `piece` (the pieces of jigsaw starts).
+ * (structure starts), `piece` (the pieces of jigsaw starts), and `beard` with its `sample`
+ * lines (beardifier values).
  */
 public class StructureReference {
     public static void main(String[] a) throws Exception {
@@ -102,7 +103,35 @@ public class StructureReference {
                 }
             }
         }
+        beard(out);
         out.close();
+    }
+
+    /** Beardifier values around made-up pieces, one group per terrain adaptation. */
+    static void beard(java.io.PrintStream out) {
+        var random = new java.util.Random(5);
+        var kinds = new TerrainAdjustment[]{TerrainAdjustment.BURY, TerrainAdjustment.BEARD_THIN,
+            TerrainAdjustment.BEARD_BOX, TerrainAdjustment.ENCAPSULATE};
+        for (var kind : kinds) {
+            int delta = random.nextInt(4);
+            var box = new BoundingBox(random.nextInt(8), 60 + random.nextInt(4), random.nextInt(8),
+                10 + random.nextInt(8), 68 + random.nextInt(4), 10 + random.nextInt(8));
+            var junction = new net.minecraft.world.level.levelgen.structure.pools.JigsawJunction(
+                box.maxX() + 3, box.minY() + 1, box.maxZ() + 2, 0,
+                net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID);
+            var all = BoundingBox.encapsulating(box, new BoundingBox(new BlockPos(junction.getSourceX(),
+                junction.getSourceGroundY(), junction.getSourceZ())));
+            var beard = new Beardifier(List.of(new Beardifier.Rigid(box, kind, delta)), List.of(junction), all.inflatedBy(24));
+            out.println("beard " + kind.getSerializedName() + " " + box(box) + " " + delta + " "
+                + junction.getSourceX() + " " + junction.getSourceGroundY() + " " + junction.getSourceZ());
+            for (int i = 0; i < 40; i++) {
+                int x = box.minX() - 8 + random.nextInt(box.getXSpan() + 16);
+                int y = box.minY() - 8 + random.nextInt(box.getYSpan() + 16);
+                int z = box.minZ() - 8 + random.nextInt(box.getZSpan() + 16);
+                float value = beard.sampleValue(SamplerContext.EMPTY_UNCACHED, x, y, z);
+                out.println("sample " + x + " " + y + " " + z + " " + Float.floatToIntBits(value));
+            }
+        }
     }
 
     static String box(BoundingBox b) {

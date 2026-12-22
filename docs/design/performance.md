@@ -164,3 +164,16 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
 The vanilla server on the same machine, JIT warm, one core, with the 26.4.1 `ChunkTerrainBuilder` filling a chunk with the density, the aquifer, the two ore veins and stone only (no surface rules, biomes, carvers or light): about 6 ms a chunk (42 ms for the first round). That is a lower bound for vanilla's own work, and Loam's number covers more, so the comparison is not exact. It shows the gap that matters: **`vanilla:overworld` is far above the target "no slower than vanilla per chunk on one core"**, about 30 times the vanilla fill. The cost is in the density functions: Loam's `sample_volume` takes 1.3 µs a point and vanilla's batch path about 60 ns. The provider and the server add little. The first thing to do is an evaluator that works on flat arrays with the 2D caches that vanilla's `NoiseChunk` keeps (`ponytail:` the tree is walked for each point today); then the biome grids (climate functions of 4 by 96 by 4 quarts for 9 chunks) can share the same evaluator. Not measured: save time for each chunk, and the vanilla server's time for the whole `noise` to `carvers` status.
+
+### Structures (0.1.5, in progress)
+
+Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
+
+| Unit cost | Off | On |
+|---|---|---|
+| One chunk, one worker | 435 ms | 469 ms |
+| One chunk of one worker, 4 workers | 520 ms | 780 ms |
+| First chunk of a worker | 1.0 s | 8.6 s |
+
+The extra cost is the starts of the chunks up to 8 away and, once in each worker, the stronghold rings and the caches. Each worker computes its own starts, which is why four of them cost more than one (`ponytail:` share rings and starts between workers when the column cost below is fixed). A terrain height under a structure candidate is a `base_column` call of about 38 ms: 25 ms of density, 5 to 9 ms compiling the aquifer's functions, the rest the aquifer. That makes `nearest` slow where many candidates need a height: from 2,400 blocks to the nearest desert village it took 229 s, where the vanilla server answered within the 4 s between two commands. The shared density graph with column caches and compiling the aquifer once are the upgrade path. Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java.
+

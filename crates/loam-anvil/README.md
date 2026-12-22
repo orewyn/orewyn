@@ -19,3 +19,5 @@ World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzi
 Depends on `loam-protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
 
 Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz target `anvil_region` in `fuzz/`.
+
+`structures_opaque` turns a generator's structure data (`loam_world::structures`) into the chunk's `structures` NBT key.

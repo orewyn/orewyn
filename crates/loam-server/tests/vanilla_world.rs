@@ -65,6 +65,7 @@ fn expected(x: i32, z: i32) -> Chunk {
     let world = WorldCtx {
         world: "loam:world".to_owned(),
         seed: SEED,
+        structures: true,
     };
     VanillaOverworld::new(dir, blocks, biomes)
         .generate(&world, empty, Status::Carvers, &[])
@@ -143,6 +144,7 @@ fn light_cost() {
     let world = WorldCtx {
         world: "loam:world".to_owned(),
         seed: SEED,
+        structures: true,
     };
     let started = std::time::Instant::now();
     let mut n = 0;

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use super::{Catalog, ElementKind, Piece, Start, WorldStructures};
 use crate::terrain::TerrainGenerator;
 
-const REFERENCE: &str = include_str!("../../reference/structure.txt");
+pub(super) const REFERENCE: &str = include_str!("../../reference/structure.txt");
 
 /// A debug build generates terrain many times slower, so it checks one seed and a smaller
 /// sample. `LOAM_STRUCTURES_ALL=1` checks every line.
@@ -23,7 +23,7 @@ fn seeds() -> &'static [i64] {
     }
 }
 
-fn data_dir() -> PathBuf {
+pub(super) fn data_dir() -> PathBuf {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     assert!(
         dir.join("data/minecraft/worldgen/structure_set").exists(),
@@ -52,7 +52,7 @@ fn worlds() -> BTreeMap<i64, World> {
         .collect()
 }
 
-fn number(s: &str) -> i32 {
+pub(super) fn number(s: &str) -> i32 {
     s.parse().expect("number")
 }
 
@@ -215,9 +215,7 @@ fn starts_match_vanilla() {
             pieces_checked += start.pieces.len();
             wrong.extend(piece_mismatch(line, start, &listed));
         }
-        // Known difference: the mineshaft biome is tested at y 50 (see `generate`).
-        let known = f[2] == "mineshafts" && theirs == "-";
-        if mine != theirs && !known {
+        if mine != theirs {
             wrong.push(format!("{line}\n    got {mine}"));
         }
     }

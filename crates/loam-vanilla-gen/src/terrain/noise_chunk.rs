@@ -3,6 +3,7 @@
 use super::aquifer::Aquifer;
 use super::column::{Cell, NoiseColumn};
 use crate::density::Sampler;
+use crate::structure::Beardifier;
 use crate::volume::Volume;
 
 /// The noise of one chunk (or one column, for `getBaseColumn`).
@@ -16,9 +17,31 @@ pub struct NoiseChunk {
 impl NoiseChunk {
     /// Samples `final_density` over `volume` and finds the top of every column.
     #[must_use]
-    pub fn new(volume: Volume, final_density: &Sampler, mut aquifer: Aquifer) -> Self {
+    pub fn new(volume: Volume, final_density: &Sampler, aquifer: Aquifer) -> Self {
+        Self::with_beard(volume, final_density, aquifer, None)
+    }
+
+    /// [`Self::new`], with what structures add to the density (the router's `beardifier`,
+    /// which is the last term of `final_density`, so it is added after sampling).
+    #[must_use]
+    pub fn with_beard(
+        volume: Volume,
+        final_density: &Sampler,
+        mut aquifer: Aquifer,
+        beard: Option<&Beardifier>,
+    ) -> Self {
         let mut density = vec![0.0; volume.size()];
         final_density.sample_volume(&mut density, &volume);
+        if let Some(beard) = beard {
+            for x in 0..volume.size_x {
+                for z in 0..volume.size_z {
+                    for y in 0..volume.size_y {
+                        density[volume.index(x, y, z)] +=
+                            beard.sample(volume.block_x(x), volume.block_y(y), volume.block_z(z));
+                    }
+                }
+            }
+        }
         let mut column_max_ys = vec![-1; volume.size_x * volume.size_z];
         for z in 0..volume.size_z {
             for x in 0..volume.size_x {

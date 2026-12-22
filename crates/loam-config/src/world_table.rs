@@ -25,6 +25,8 @@ pub struct WorldTable {
     pub lighting: String,
     /// The storage settings, for example the folder of an Anvil world.
     pub path: String,
+    /// Whether the generator places structures (vanilla's `generate-structures`).
+    pub structures: bool,
 }
 
 /// The default dimension type.
@@ -46,6 +48,7 @@ impl Default for WorldTable {
             storage: String::new(),
             lighting: String::new(),
             path: String::new(),
+            structures: true,
         }
     }
 }
@@ -87,6 +90,8 @@ pub struct WorldDef {
     pub lighting: Option<String>,
     /// The storage settings.
     pub path: String,
+    /// Whether the generator places structures.
+    pub structures: bool,
 }
 
 fn plugin_id(id: &str, key: &str, value: &str) -> Result<Option<String>, ConfigError> {
@@ -136,6 +141,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
         dimension: t.dimension,
         seed: t.seed,
         path: t.path,
+        structures: t.structures,
         storage,
         spawn,
         id,

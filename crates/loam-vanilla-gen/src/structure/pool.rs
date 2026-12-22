@@ -39,6 +39,8 @@ pub struct Element {
     pub kind: ElementKind,
     /// Whether it keeps its shape instead of following the terrain.
     pub rigid: bool,
+    /// The element as its JSON text in the pool, which a saved piece repeats.
+    pub source: Box<str>,
 }
 
 /// `StructureTemplatePool`: the elements, each repeated by its weight.
@@ -68,7 +70,11 @@ fn element(v: &Value, rigid: Option<bool>) -> Result<Element, DataError> {
         "empty_pool_element" => ElementKind::Empty,
         other => return Err(DataError::invalid(format!("pool element type {other}"))),
     };
-    Ok(Element { kind, rigid })
+    Ok(Element {
+        kind,
+        rigid,
+        source: v.to_string().into(),
+    })
 }
 
 /// The pools and templates of one data directory, loaded on first use.

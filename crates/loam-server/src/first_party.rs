@@ -58,11 +58,14 @@ fn overworld(
         let dir = config.data_dir.join(loam_edge::VERSION_NAME);
         p.generators.insert(
             OVERWORLD.to_owned(),
-            Arc::new(loam_vanilla_gen::provider::VanillaOverworld::new(
-                dir,
-                Arc::clone(blocks),
-                biomes.clone(),
-            )),
+            Arc::new(
+                loam_vanilla_gen::provider::VanillaOverworld::new(
+                    dir,
+                    Arc::clone(blocks),
+                    biomes.clone(),
+                )
+                .saving_structures(loam_anvil::structures_opaque),
+            ),
         );
     }
 }

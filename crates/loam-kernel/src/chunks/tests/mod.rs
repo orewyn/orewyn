@@ -35,6 +35,7 @@ fn world(p: Providers, s: Settings) -> WorldChunks {
     let ctx = WorldCtx {
         world: "loam:world".to_owned(),
         seed: 7,
+        structures: true,
     };
     WorldChunks::new(ctx, p, s)
 }

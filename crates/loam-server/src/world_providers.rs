@@ -195,6 +195,7 @@ fn one_world(
     let ctx = WorldCtx {
         world: w.id.clone(),
         seed,
+        structures: w.structures,
     };
     // A plugin generator is checked by the host, once the plugins have loaded.
     if let (Some(id), Some(g)) = (&w.generator, &providers.generator) {
@@ -234,6 +235,7 @@ fn one_world(
         ChunkWorld {
             providers,
             seed,
+            structures: w.structures,
             settings,
         },
         spawn,

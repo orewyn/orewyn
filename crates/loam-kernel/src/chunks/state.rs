@@ -14,6 +14,8 @@ pub struct ChunkWorld {
     pub providers: Providers,
     /// The seed, after storage and config have agreed on it.
     pub seed: i64,
+    /// Whether the world has structures.
+    pub structures: bool,
     /// How chunks load.
     pub settings: Settings,
 }
@@ -33,6 +35,7 @@ pub(crate) fn build(
             let ctx = WorldCtx {
                 world: id.clone(),
                 seed: w.seed,
+                structures: w.structures,
             };
             (id, WorldChunks::new(ctx, w.providers, w.settings))
         })

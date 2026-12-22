@@ -3,10 +3,11 @@
 
 use super::context::Context;
 use super::data::StructureDef;
-use super::geom::{Pos, Rotation};
+use super::geom::{BBox, Pos, Rotation};
 use super::heights::Surface;
 use super::jigsaw;
 use super::json::full_id;
+use super::mineshaft;
 use super::placement::large_feature_random;
 use crate::data::DataError;
 use crate::random::{LegacyRandom, RandomSource};
@@ -15,19 +16,39 @@ use crate::terrain::Cell;
 /// The sea level of the overworld.
 const SEA_LEVEL: i32 = 63;
 
-/// What a successful start is made of. Only jigsaw structures have pieces yet.
-pub(super) type Made = Option<Vec<jigsaw::Piece>>;
+/// What a successful start is made of.
+#[derive(Default)]
+pub(super) struct Made {
+    /// Jigsaw pieces.
+    pub(super) pieces: Vec<jigsaw::Piece>,
+    /// The piece boxes of the other types whose layout is ported (mineshafts).
+    pub(super) boxes: Vec<BBox>,
+}
 
 /// Tries to start `def` in chunk `(cx, cz)`.
 pub(super) fn generate(
     ctx: &Context<'_>,
     def: &StructureDef,
     (cx, cz): (i32, i32),
-) -> Result<Made, DataError> {
+) -> Result<Option<Made>, DataError> {
     let mut random = large_feature_random(ctx.terrain.seed(), cx, cz);
     let corner = [cx * 16, 0, cz * 16];
     let point = match def.kind.as_str() {
-        "jigsaw" => return jigsaw::start(ctx, &def.json, random, (cx, cz)),
+        "jigsaw" => {
+            let pieces = jigsaw::start(ctx, &def.json, random, (cx, cz))?;
+            return Ok(pieces.map(|pieces| Made {
+                pieces,
+                ..Made::default()
+            }));
+        }
+        "mineshaft" => {
+            let mesa = def.json["mineshaft_type"].as_str() == Some("mesa");
+            let (point, boxes) = mineshaft::layout(ctx, mesa, random, (cx, cz))?;
+            return Ok(ctx.biome_allows(point).then(|| Made {
+                boxes,
+                ..Made::default()
+            }));
+        }
         "stronghold" => Some(corner),
         "swamp_hut" | "igloo" => Some(on_top(ctx, (cx, cz), Surface::World)?),
         "buried_treasure" | "ocean_ruin" => Some(on_top(ctx, (cx, cz), Surface::OceanFloor)?),
@@ -44,14 +65,12 @@ pub(super) fn generate(
         "ocean_monument" => monument(ctx, (cx, cz))?,
         "woodland_mansion" => mansion(ctx, (cx, cz), &mut random)?,
         "ruined_portal" => super::portal::point(ctx, def, (cx, cz), &mut random)?,
-        // ponytail: vanilla moves the mineshaft down by an offset that its corridors decide,
-        // and tests the biome there; this tests y 50. They differ only where a cave biome
-        // that excludes mineshafts lies between. Upgrade path: the mineshaft pieces.
-        "mineshaft" => Some([cx * 16 + 8, 50, cz * 16]),
         // Nether and End structures: their terrain is not ported.
         _ => None,
     };
-    Ok(point.filter(|&p| ctx.biome_allows(p)).map(|_| Vec::new()))
+    Ok(point
+        .filter(|&p| ctx.biome_allows(p))
+        .map(|_| Made::default()))
 }
 
 /// `onTopOfChunkCenter`.

@@ -16,6 +16,7 @@ use crate::carver::{Carver, ChunkPos, generate_carving_mask};
 use crate::data::{DataError, WorldgenData};
 use crate::density::{Sampler, compile};
 use crate::state::{Anchors, RandomState};
+use crate::structure::Beardifier;
 use crate::volume::Volume;
 
 /// The six climate functions, in the order of `Climate.Sampler`.
@@ -124,6 +125,19 @@ impl TerrainGenerator {
         cx: i32,
         cz: i32,
     ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
+        self.generate_bearded(cx, cz, None)
+    }
+
+    /// Like [`Self::generate_with_biomes`], with the terrain shaped around structures.
+    ///
+    /// # Errors
+    /// When the data of a rule or a biome is missing or malformed.
+    pub fn generate_bearded(
+        &self,
+        cx: i32,
+        cz: i32,
+        beard: Option<&Beardifier>,
+    ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
         let anchors = Anchors::OVERWORLD;
         let volume = Volume::new(
             [16, anchors.height as usize, 16],
@@ -137,7 +151,7 @@ impl TerrainGenerator {
             &volume,
             Box::new(picker),
         )));
-        let mut noise = NoiseChunk::new(volume, &self.final_density, aquifer);
+        let mut noise = NoiseChunk::with_beard(volume, &self.final_density, aquifer, beard);
         let carving = generate_carving_mask(
             self.seed,
             ChunkPos { x: cx, z: cz },
