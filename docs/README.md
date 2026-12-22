@@ -46,4 +46,5 @@ Guides:
 - [clusters.md](guides/clusters.md): make the certificates of a cluster
 - [commands.md](guides/commands.md): commands, operator levels, bans and the whitelist
 - [plugins.md](guides/plugins.md): install, toggle, approve and limit plugins; build the test plugins
+- [velocity.md](guides/velocity.md): run an instance behind a Velocity proxy
 - [events.md](guides/events.md): bands, ranks, conflict reports and the event inspector

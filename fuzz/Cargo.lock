@@ -116,6 +116,12 @@ dependencies = [
 
 [[package]]
 name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
+name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
@@ -638,7 +644,7 @@ version = "0.1.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94af64f0498600fb68aac31ebe9a148489f3f12b989fc22072be2b82368e268a"
 dependencies = [
- "base64",
+ "base64 0.23.1",
  "bytes",
  "futures-channel",
  "futures-util",
@@ -909,6 +915,7 @@ version = "0.0.1"
 dependencies = [
  "flate2",
  "loam-protocol",
+ "loam-rules",
  "loam-world",
  "lz4_flex",
  "rustix",
@@ -968,6 +975,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-edge"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "hmac",
+ "loam-auth",
+ "loam-model",
+ "loam-net",
+ "loam-protocol",
+ "loam-world",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "loam-fuzz"
 version = "0.0.0"
 dependencies = [
@@ -977,12 +1003,14 @@ dependencies = [
  "loam-bench",
  "loam-config",
  "loam-contracts",
+ "loam-edge",
  "loam-kernel",
  "loam-link",
  "loam-model",
  "loam-plugin",
  "loam-protocol",
  "loam-storage",
+ "loam-upgrade",
  "loam-world",
  "uuid",
 ]
@@ -1068,10 +1096,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-rules"
+version = "0.0.1"
+dependencies = [
+ "loam-vanilla-gen",
+]
+
+[[package]]
 name = "loam-storage"
 version = "0.0.1"
 dependencies = [
+ "loam-anvil",
  "loam-protocol",
+ "loam-upgrade",
  "loam-world",
  "thiserror",
  "zstd",
@@ -1091,9 +1128,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-upgrade"
+version = "0.0.1"
+dependencies = [
+ "loam-protocol",
+ "loam-world",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "loam-vanilla-gen"
+version = "0.0.1"
+dependencies = [
+ "loam-world",
+ "md-5",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-world"
 version = "0.0.1"
 dependencies = [
+ "serde",
  "serde_json",
  "thiserror",
 ]
@@ -1258,7 +1317,7 @@ version = "4.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2562f7914a879222f3cd7641f89ed8f7f0d9784cd17252fb6ca092e7eab03560"
 dependencies = [
- "base64",
+ "base64 0.23.1",
  "serde_core",
 ]
 
@@ -1442,7 +1501,7 @@ version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
 dependencies = [
- "base64",
+ "base64 0.23.1",
  "bytes",
  "futures-core",
  "http",
