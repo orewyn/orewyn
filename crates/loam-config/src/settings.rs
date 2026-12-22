@@ -164,6 +164,12 @@ impl Config {
             }
             usize::try_from(n).map_err(|_| value(key, "too large"))
         };
+        if f.enforce_secure_chat {
+            return Err(value(
+                "enforce-secure-chat",
+                "Loam sends chat as unsigned messages and cannot require signed chat",
+            ));
+        }
         if f.keep_alive_timeout_ms <= f.keep_alive_interval_ms {
             return Err(value(
                 "keep-alive-timeout-ms",

@@ -146,6 +146,8 @@ interface events {
     menu-click(menu-click),
     /// `loam:player/menu-closed`.
     menu-closed(menu-closed),
+    /// `loam:player/chat`: the message as the player typed it.
+    chat(string),
   }
 
   /// The body of every client event.

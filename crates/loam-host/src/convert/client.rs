@@ -82,6 +82,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             plugin: m.plugin.clone(),
             menu: m.number,
         }),
+        ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         // Not an event: the kernel never raises it.
         ClientAction::Confirmed(_) => pe::ClientAction::Pong(0),
     }

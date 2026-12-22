@@ -99,6 +99,8 @@ impl State {
             } else if let ClientAction::Move(m) = a.action {
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
+            } else if let ClientAction::Chat(message) = a.action {
+                self.chat_now(player, &message);
             }
         }
         for (player, m) in last {

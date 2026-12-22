@@ -15,6 +15,8 @@ const MAX_SAMPLE_CHARS: usize = 96;
 const MAX_FAVICON: usize = 12 * 1024;
 /// Longest tab list text, in characters.
 const MAX_TAB_CHARS: usize = 2048;
+/// Longest chat message, in characters: what a client may type.
+const MAX_CHAT_CHARS: usize = 256;
 
 /// Why a decision was dropped.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -81,6 +83,18 @@ fn limits(event: &str, f: &FieldDef, d: &mut Datum) -> Result<(), Reject> {
         ("loam:player/join", _, Datum::Text(t)) if t.to_plain().chars().count() > MAX_TAB_CHARS => {
             Err(Reject::Limit(format!(
                 "the text is over {MAX_TAB_CHARS} characters"
+            )))
+        }
+        ("loam:player/chat", "message", Datum::Str(s)) if s.chars().count() > MAX_CHAT_CHARS => {
+            Err(Reject::Limit(format!(
+                "the message is over {MAX_CHAT_CHARS} characters"
+            )))
+        }
+        ("loam:player/chat", "format", Datum::Text(t))
+            if t.to_plain().chars().count() > MAX_TAB_CHARS =>
+        {
+            Err(Reject::Limit(format!(
+                "the format is over {MAX_TAB_CHARS} characters"
             )))
         }
         _ => Ok(()),

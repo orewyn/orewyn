@@ -3,6 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::chat::PlayerChat;
 use super::interaction::{
     PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
 };
@@ -40,6 +41,8 @@ pub enum Raised {
     PlayerMenuClick(PlayerMenuClick),
     /// `loam:player/menu-closed`.
     PlayerMenuClosed(PlayerMenuClosed),
+    /// A chat message.
+    PlayerChat(PlayerChat),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

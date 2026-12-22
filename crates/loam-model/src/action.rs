@@ -64,6 +64,8 @@ pub enum ClientAction {
     MenuClick(MenuClick),
     /// `loam:player/menu-closed`: the client's menu closed.
     MenuClosed(MenuId),
+    /// `loam:player/chat`: a chat message, as typed. It is never read as markup.
+    Chat(String),
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
@@ -84,6 +86,7 @@ impl ClientAction {
             Self::Payload(_) => Some("loam:player/payload"),
             Self::MenuClick(_) => Some("loam:player/menu-click"),
             Self::MenuClosed(_) => Some("loam:player/menu-closed"),
+            Self::Chat(_) => Some("loam:player/chat"),
             Self::Confirmed(_) => None,
         }
     }

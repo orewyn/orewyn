@@ -79,3 +79,31 @@ world = true
 
 [event."loam:player/menu-closed"]
 world = true
+
+# Chat. `recipients` starts as every player, `format` as `<{name}> {message}`.
+[event."loam:player/chat"]
+world = true
+
+[event."loam:player/chat".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."loam:player/chat".field.message]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."loam:player/chat".field.format]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."loam:player/chat".field.recipients]
+type    = "player"
+merge   = "set-ops"
+kinds   = ["add", "remove"]
+timeout = "open"

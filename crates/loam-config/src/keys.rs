@@ -81,6 +81,10 @@ pub const KEYS: &[Key] = &[
         doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator.",
     },
     Key {
+        name: "enforce-secure-chat",
+        doc: "Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start.",
+    },
+    Key {
         name: "worlds.default",
         doc: "The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`.",
     },

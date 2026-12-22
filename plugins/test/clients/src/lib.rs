@@ -5,11 +5,13 @@
 use loam::prelude::*;
 
 mod board;
+mod chat;
 mod events;
 mod interaction;
 mod menu;
 
 use board::{Board, Particles};
+use chat::Chat;
 use events::{Moves, Pings};
 use interaction::Hands;
 use menu::{Operator, Shop};
@@ -235,7 +237,7 @@ impl Bossbar {
 
 loam::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Pings, Operator, Shop, Hands
+    Pings, Operator, Shop, Hands, Chat
 );
 
 /// Waits until the chunk around a joined player is loaded, then tells the player what the blocks

@@ -267,3 +267,21 @@ react = true
 
 [plugin.events."loam:player/payload"]
 react = true
+
+[[plugin]]
+id = "test:chat"
+version = "0.2.4"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:player/join"]
+react = true
+
+[plugin.events."loam:player/chat"]
+decide = { cancel = ["cancel"], message = ["set"], format = ["set"], recipients = ["remove"] }

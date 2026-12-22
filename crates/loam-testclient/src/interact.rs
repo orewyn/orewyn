@@ -2,11 +2,13 @@
 //! custom payload, fly, and answer the instance's teleports and pings.
 
 use loam_protocol::generated::play::serverbound::{
-    AcceptTeleportation, CustomPayload, PlayerAbilities, PlayerAction, Pong, Punch, SetCarriedItem,
-    UseItem, UseItemOn,
+    AcceptTeleportation, Chat, CustomPayload, PlayerAbilities, PlayerAction, Pong, Punch,
+    SetCarriedItem, UseItem, UseItemOn,
 };
-use loam_protocol::generated::types::{BlockFace, BlockHit, InteractionHand, PlayerActionKind};
-use loam_protocol::{Identifier, Position, RestBytes, VarInt};
+use loam_protocol::generated::types::{
+    BlockFace, BlockHit, InteractionHand, LastSeenUpdate, PlayerActionKind,
+};
+use loam_protocol::{BoundedString, FixedBitSet, Identifier, Position, RestBytes, VarInt};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
@@ -29,6 +31,26 @@ impl TestClient {
             z,
             y_rot: 0.0,
             x_rot: 0.0,
+        })
+        .await
+    }
+
+    /// Sends a chat message, unsigned, as a client with no chat session does.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn say(&mut self, message: &str) -> Result<(), ClientError> {
+        self.send_packet(&Chat {
+            message: BoundedString::truncated(message),
+            timestamp: 0,
+            salt: 0,
+            signature: None,
+            last_seen: LastSeenUpdate {
+                offset: VarInt(0),
+                acknowledged: FixedBitSet::default(),
+                checksum: 0,
+            },
         })
         .await
     }

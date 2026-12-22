@@ -1,0 +1,134 @@
+//! Chat: the defaults of `loam:player/chat` and the delivery of a message
+//! to its recipients ([ADR 0150](../../../docs/adr/0150-unsigned-chat.md)).
+
+use loam_model::{ClientAction, PlayerCommand, Span, Text};
+
+use crate::events::resolve::{Defaults, Resolution};
+use crate::events::wire::{ClientEvent, Datum};
+use crate::players::PROFILE;
+use crate::store::EntityId;
+use crate::tick::State;
+
+/// How a chat line looks when no plugin changes it.
+const FORMAT: &str = "<{name}> {message}";
+
+/// Puts the name and the message into a format. Each span is filled in one
+/// pass, so a placeholder typed by a player stays as typed, and the player's
+/// text takes the style of its span and is never read as markup.
+fn render(format: &Text, name: &str, message: &str) -> Text {
+    let fill = |span: &Span| {
+        let mut out = String::new();
+        let mut rest = span.text.as_str();
+        while let Some(at) = rest.find('{') {
+            let (before, from) = rest.split_at(at);
+            out.push_str(before);
+            let (value, used) = if from.starts_with("{name}") {
+                (name, "{name}".len())
+            } else if from.starts_with("{message}") {
+                (message, "{message}".len())
+            } else {
+                ("{", 1)
+            };
+            out.push_str(value);
+            rest = from.get(used..).unwrap_or_default();
+        }
+        out.push_str(rest);
+        Span {
+            text: out,
+            ..span.clone()
+        }
+    };
+    Text {
+        spans: format.spans.iter().map(fill).collect(),
+    }
+}
+
+impl State {
+    /// The name of a player, empty for an entity that is no player.
+    pub(crate) fn player_name(&self, player: EntityId) -> String {
+        let name = self
+            .store
+            .get(player, PROFILE)
+            .and_then(|row| row.get(16..))
+            .unwrap_or_default();
+        let end = name.iter().position(|b| *b == 0).unwrap_or(name.len());
+        String::from_utf8_lossy(name.get(..end).unwrap_or_default()).into_owned()
+    }
+
+    /// Every player, in the order of their UUIDs, receives the message by default.
+    pub(crate) fn chat_defaults(&self, e: &ClientEvent) -> Defaults {
+        let mut d = Defaults::default();
+        let ClientAction::Chat(message) = &e.action else {
+            return d;
+        };
+        d.one
+            .insert("message".to_owned(), Datum::Str(message.clone()));
+        d.one
+            .insert("format".to_owned(), Datum::Text(Text::plain(FORMAT)));
+        let everyone = self
+            .players
+            .values()
+            .map(|p| Datum::Player(self.handles.ensure(*p)))
+            .collect();
+        d.many.insert("recipients".to_owned(), everyone);
+        d
+    }
+
+    /// Shows a line to the recipients. All chat goes through here, so that a
+    /// cluster can carry it further.
+    pub(crate) fn deliver_chat(&mut self, recipients: &[EntityId], line: &Text) {
+        tracing::info!(target: "loam::chat", "{}", line.to_plain());
+        for p in recipients {
+            self.send_command(*p, PlayerCommand::Message(line.clone()));
+        }
+    }
+
+    /// A message that no plugin watches.
+    pub(crate) fn chat_now(&mut self, player: EntityId, message: &str) {
+        let line = render(&Text::plain(FORMAT), &self.player_name(player), message);
+        let everyone: Vec<EntityId> = self.players.values().copied().collect();
+        self.deliver_chat(&everyone, &line);
+    }
+
+    /// A message with the result of its event.
+    pub(crate) fn finish_chat(&mut self, e: &ClientEvent, res: &Resolution) {
+        let ClientAction::Chat(typed) = &e.action else {
+            return;
+        };
+        let Some(sender) = self.handles.resolve(e.player) else {
+            return;
+        };
+        let (mut message, mut format) = (typed.clone(), Text::plain(FORMAT));
+        let mut recipients = Vec::new();
+        for f in &res.fields {
+            match (f.field.as_str(), f.values.first()) {
+                ("message", Some(Datum::Str(s))) => message.clone_from(s),
+                ("format", Some(Datum::Text(t))) => format = t.clone(),
+                ("recipients", _) => {
+                    recipients = f
+                        .values
+                        .iter()
+                        .filter_map(|v| match v {
+                            Datum::Player(h) => self.handles.resolve(*h),
+                            _ => None,
+                        })
+                        .collect();
+                }
+                _ => {}
+            }
+        }
+        let line = render(&format, &self.player_name(sender), &message);
+        self.deliver_chat(&recipients, &line);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_message_is_put_in_the_format_as_it_is() {
+        let line = render(&Text::plain(FORMAT), "Ann", "a {name} <red> b");
+        assert_eq!(line.to_plain(), "<Ann> a {name} <red> b");
+    }
+}
