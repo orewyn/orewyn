@@ -17,6 +17,7 @@ cache/
 /plugins/anticheat/*/Cargo.lock
 /plugins/anticheat/*/target
 /logs
+/crash-reports
 
 # What an example instance writes (see examples/README.md).
 /examples/*/worlds/

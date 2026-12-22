@@ -1,9 +1,6 @@
 //! `--metrics-out <file>`: one JSON line each second with the tick
 //! durations since the last line, the counters and the tick number
-//! ([ADR 0062](../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
-//!
-//! `ponytail:` a file, not an endpoint. 0.7.0 adds the metrics endpoint,
-//! and this flag then reads from it.
+//! ([ADR 0062](../../../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
 
 use std::io::Write as _;
 use std::path::Path;
@@ -15,9 +12,7 @@ use serde_json::json;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
-/// Allocations and allocated bytes so far; zero without the `metrics`
-/// feature. The binary supplies it, because it owns the global allocator.
-pub type AllocStats = fn() -> (u64, u64);
+use super::AllocStats;
 
 /// Writes a line each second until `stop` is cancelled, then one last line
 /// (marked `"final": true`) and returns.

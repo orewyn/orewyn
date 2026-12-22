@@ -1,10 +1,12 @@
+//! The keys of the config for `cargo xtask docs`.
+
 use crate::Key;
 
 mod database;
 mod plugin;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
-pub const KEYS: &[&[Key]] = &[GENERAL, plugin::KEYS, database::KEYS];
+pub const KEYS: &[&[Key]] = &[GENERAL, plugin::KEYS, database::KEYS, crate::admin::KEYS];
 
 const GENERAL: &[Key] = &[
     Key {
@@ -106,6 +108,10 @@ const GENERAL: &[Key] = &[
     Key {
         name: "enforce-secure-chat",
         doc: "Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start.",
+    },
+    Key {
+        name: "crash-report-dir",
+        doc: "Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay.",
     },
     Key {
         name: "commands.disabled",

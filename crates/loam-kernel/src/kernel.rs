@@ -201,6 +201,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         commands: parts.commands,
         addresses: BTreeMap::new(),
         plugin_commands: Vec::new(),
+        console_answer: None,
         clocks: crate::clock::Clocks::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
@@ -214,6 +215,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
             .map(|r| crate::replay::Tap::new(r.full, Some(r.recorder))),
     };
     st.define_host_components();
+    st.publish_plugins();
     for w in &parts.world_set.worlds {
         st.load_world(w, true);
     }

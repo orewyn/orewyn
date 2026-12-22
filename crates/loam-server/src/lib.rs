@@ -4,14 +4,18 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod admin;
 mod commands;
 pub mod convert;
+mod crash;
 mod favicon;
 mod first_party;
 mod forwarding;
 mod instance;
 pub mod metrics;
 mod player_store;
+mod rcon;
+pub mod redact;
 pub mod replay;
 mod seed;
 mod settings;
@@ -20,6 +24,7 @@ mod upgrade;
 mod vanilla;
 mod world_providers;
 
+pub use crash::CrashReporter;
 pub use instance::Instance;
 pub use loam_plugin::Report;
 pub use upgrade::{Upgraded, upgrade_world};

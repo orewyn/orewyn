@@ -1,6 +1,7 @@
 //! One tick: drain the edge queues, raise the events, run them through the
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
+mod gauges;
 mod phases;
 pub mod pool;
 mod raise;
@@ -105,6 +106,8 @@ pub(crate) struct State {
     pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
     /// The commands that plugins add, as of the last load.
     pub plugin_commands: Vec<loam_model::command::CommandSpec>,
+    /// What the console command that runs now has said.
+    pub console_answer: Option<String>,
     /// The day cycle of each world.
     pub clocks: crate::clock::Clocks,
     /// Collects the record of each tick, when recording or replaying.
@@ -166,8 +169,8 @@ impl State {
         self.track_players();
         self.autosave_players();
         self.periodic_saves();
-        self.stats.set_players(self.players.len());
         self.close_tap();
         self.mark_tick();
+        self.publish_gauges();
     }
 }

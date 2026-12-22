@@ -38,6 +38,7 @@ pub mod logs;
 pub mod manifests;
 pub mod natives;
 pub mod plugins;
+pub mod rcon;
 pub mod regions;
 pub mod reload;
 pub mod replays;

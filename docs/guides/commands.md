@@ -1,6 +1,6 @@
 # Commands, operators and access lists
 
-Players type commands with `/`. Standard input takes the same lines, without or with the `/`, at operator level 4.
+Players type commands with `/`. Standard input takes the same lines, without or with the `/`, at operator level 4. So does [RCON](operations.md#rcon), which shows the answer.
 
 ## Become an operator
 
@@ -61,4 +61,4 @@ In online mode, only players who are online can be named by `op`, `ban` and `whi
 
 ## Commands of plugins
 
-A plugin adds commands in its code with `#[loam::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input cannot run a plugin command.
+A plugin adds commands in its code with `#[loam::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input and RCON cannot run a plugin command.

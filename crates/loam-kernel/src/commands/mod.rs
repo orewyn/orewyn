@@ -145,8 +145,22 @@ impl State {
         if let Some(p) = to.player {
             self.send_command(p, PlayerCommand::Message(Text::plain(message)));
         } else {
+            if let Some(answer) = &mut self.console_answer {
+                if !answer.is_empty() {
+                    answer.push('\n');
+                }
+                answer.push_str(message);
+            }
             tracing::info!(target: "loam::console", "{message}");
         }
+    }
+
+    /// Runs a console line and returns what it said.
+    pub(crate) fn run_console(&mut self, line: &str) -> String {
+        self.console_answer = Some(String::new());
+        // Why it did not run is part of what it said.
+        let _ = self.run_command(None, line);
+        self.console_answer.take().unwrap_or_default()
     }
 
     /// Finds the command and the syntax that a line means.
