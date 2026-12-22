@@ -15,3 +15,10 @@
 .play/
 cache/
 /logs
+
+# What an example instance writes (see examples/README.md).
+/examples/*/worlds/
+/examples/*/plugins/
+/examples/*/logs/
+/examples/*/replays/
+/examples/*/ops.json
