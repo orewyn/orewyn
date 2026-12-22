@@ -21,7 +21,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 
 - 0.1.0: Foundation for vanilla overworld generation and loading, with initial lighting. Built as five parallel tracks: loading and client, terrain, Anvil, lighting, features ([prompt](../milestones/0.1.0.md)).
 - 0.1.1: Nether, without portals ([prompt](../milestones/0.1.1.md)).
-- 0.1.2: The End, without the dragon fight ([prompt](../milestones/0.1.2.md)).
+- 0.1.2: The End, without the dragon fight ([prompt](../milestones/0.1.2.md)). Done.
 - 0.1.3: Temporary worlds and templates (Anvil), with copy-on-write chunks ([prompt](../milestones/0.1.3.md)). Done.
 - 0.1.4: World upgrade foundation for older Anvil data, from 1.18 on ([prompt](../milestones/0.1.4.md)). Done.
 - 0.1.5: Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/0.1.5.md)). In progress: overworld structure starts, references and terrain adaptation; no structure blocks yet.

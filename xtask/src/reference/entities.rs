@@ -10,9 +10,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
-use loam_anvil::WorldFolder;
-use loam_anvil::entity::{Entity, EntityChunk};
-use loam_anvil::poi::{PoiChunk, PoiRecord};
+use loam_storage::anvil::WorldFolder;
+use loam_storage::anvil::entity::{Entity, EntityChunk};
+use loam_storage::anvil::poi::{PoiChunk, PoiRecord};
 
 use super::entity_commands::{CHUNKS, COMMANDS};
 use super::server::Server;

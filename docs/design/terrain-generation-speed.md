@@ -117,7 +117,7 @@ Steps 1 and 2 bring Loam level with Java. Step 4 passes the minimum and step 6 t
 ### 0. Measure in the gate
 
 - A benchmark of the terrain step over a fixed set of chunks, with instructions, allocations and bytes for each chunk. Gate on instructions and allocations, which do not depend on the machine's load. Report the time.
-- Keep the Java program in `crates/loam-vanilla-gen/reference/`, so that the ratio can be measured again.
+- Keep the Java program in `crates/loam-vanilla/reference/`, so that the ratio can be measured again.
 
 ### 1. Ore veins on demand
 
@@ -211,7 +211,7 @@ The figures above stop at the terrain's own buffer. A world also pays for the co
 
 - 11 M instructions are about 1.2 ms, so the conversion alone is still above the stretch target. Its rows in the floor table (0.05 ms for block biomes, part of 0.25 ms for the fill) hold only when the fill hands over state IDs in runs and the provider never visits a block by itself.
 - Of the 11 M, about 1.6 M read the buffer one block at a time, 3 M build palettes and pack them, and 2 M find block biomes in chunks with more than one biome.
-- The gate of the provider is `cargo test -p loam-vanilla-gen --test provider_cost`.
+- The gate of the provider is `cargo test -p loam-vanilla --test provider_cost`.
 
 ## How a step is accepted
 

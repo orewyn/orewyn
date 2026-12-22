@@ -1,0 +1,180 @@
+//! The engine and its hooks, one for each hook that vanilla calls on a block.
+
+use loam_world::{BlockPos, BlockRegistry};
+
+use crate::redstone::state::{Kind, Table};
+use crate::redstone::{BlockId, Direction, Host};
+
+/// The redstone engine of one block registry. It holds only tables, so it is shared and every
+/// hook takes `&self`; a hook may run inside another one, as in vanilla.
+///
+/// Position hooks act on the state that the host has at the position.
+#[derive(Debug, Clone)]
+pub struct Redstone {
+    pub(crate) table: Table,
+    pub(crate) air: u32,
+}
+
+impl Redstone {
+    /// Decodes the states of a registry.
+    #[must_use]
+    pub fn new(registry: &BlockRegistry) -> Self {
+        Self {
+            table: Table::new(registry),
+            air: registry.state_id("minecraft:air", &[]).unwrap_or(0),
+        }
+    }
+
+    /// The block of a state, which is what a scheduled tick and an update name.
+    #[must_use]
+    pub fn block_of(&self, state: u32) -> BlockId {
+        self.table.info(state).block
+    }
+
+    /// Whether this engine gives the block of the state a behaviour.
+    #[must_use]
+    pub fn handles(&self, state: u32) -> bool {
+        !matches!(self.table.info(state).kind, Kind::Other | Kind::Hopper)
+    }
+
+    /// The state that a player places for `state` (`getStateForPlacement`): dust takes its
+    /// connections and a repeater its lock. Facing is the caller's work.
+    #[must_use]
+    pub fn placement_state<H: Host>(&self, h: &H, pos: BlockPos, state: u32) -> u32 {
+        let i = self.table.info(state);
+        match i.kind {
+            Kind::Wire => {
+                let cross = self.cross(state);
+                self.connection_state(h, cross, pos)
+            }
+            Kind::Repeater => {
+                let locked = self.is_locked(h, pos, &i);
+                self.table
+                    .with_bool(state, crate::redstone::state::Prop::Locked, locked)
+            }
+            _ => state,
+        }
+    }
+
+    /// `setPlacedBy`: runs once, after a player or a plugin placed the block.
+    pub fn placed_by<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        let state = h.state(pos);
+        let i = self.table.info(state);
+        if i.is_diode() && self.should_turn_on(h, pos, &i) {
+            h.schedule_tick(pos, i.block, 1, crate::redstone::TickPriority::Normal);
+        }
+    }
+
+    /// `onPlace`: the state at `pos` changed from `old`.
+    pub fn placed<H: Host>(&self, h: &mut H, pos: BlockPos, old: u32) {
+        let state = h.state(pos);
+        let i = self.table.info(state);
+        let same_block = self.table.info(old).block == i.block;
+        match i.kind {
+            Kind::Wire if !same_block => self.wire_placed(h, pos, state),
+            Kind::Torch | Kind::WallTorch => Self::notify_all(h, pos, i.block),
+            Kind::Repeater | Kind::Comparator => Self::update_front(h, pos, &i),
+            Kind::Tnt if !same_block => self.tnt_check(h, pos),
+            _ => {}
+        }
+    }
+
+    /// `affectNeighborsAfterRemoval`: the block of `old` is gone from `pos`. The host calls it
+    /// only when the block changed. `moved` is true for a piston.
+    pub fn removed<H: Host>(&self, h: &mut H, pos: BlockPos, old: u32, moved: bool) {
+        if moved {
+            return;
+        }
+        let i = self.table.info(old);
+        match i.kind {
+            Kind::Wire => self.wire_removed(h, pos, old),
+            Kind::Torch | Kind::WallTorch => Self::notify_all(h, pos, i.block),
+            Kind::Repeater | Kind::Comparator => Self::update_front(h, pos, &i),
+            Kind::Lever | Kind::Button { .. } if i.powered => Self::notify_attached(h, pos, &i),
+            Kind::Plate { .. } | Kind::WeightedPlate { .. } if i.powered || i.power > 0 => {
+                Self::notify_plate(h, pos, i.block);
+            }
+            _ => {}
+        }
+    }
+
+    /// `neighborChanged`: a neighbour of `pos` changed; `source` is the block that changed.
+    pub fn neighbor_changed<H: Host>(&self, h: &mut H, pos: BlockPos, source: BlockId) {
+        let state = h.state(pos);
+        let i = self.table.info(state);
+        match i.kind {
+            Kind::Wire => self.wire_neighbor_changed(h, pos, state),
+            Kind::Torch | Kind::WallTorch => self.torch_neighbor_changed(h, pos, &i),
+            Kind::Repeater | Kind::Comparator => self.diode_neighbor_changed(h, pos, &i),
+            Kind::Lamp => self.lamp_neighbor_changed(h, pos, state),
+            Kind::Door { .. } if source != i.block => self.door_neighbor_changed(h, pos, state),
+            Kind::Trapdoor { .. } | Kind::Gate => self.openable_neighbor_changed(h, pos, state),
+            Kind::Tnt => self.tnt_check(h, pos),
+            _ => {}
+        }
+    }
+
+    /// A scheduled tick for the block at `pos`. The host drops the tick if the block changed.
+    pub fn tick<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        let state = h.state(pos);
+        match self.table.info(state).kind {
+            Kind::Torch | Kind::WallTorch => self.torch_tick(h, pos, state),
+            Kind::Repeater => self.repeater_tick(h, pos, state),
+            Kind::Comparator => self.refresh_comparator(h, pos, state),
+            Kind::Button { .. } => self.button_tick(h, pos, state),
+            Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_tick(h, pos, state),
+            Kind::Lamp => self.lamp_tick(h, pos, state),
+            _ => {}
+        }
+    }
+
+    /// `updateShape`: the new state of `state` at `pos`, whose neighbour in `dir` changed. Air
+    /// means that the block lost its support: the host destroys it.
+    #[must_use]
+    pub fn update_shape<H: Host>(&self, h: &H, pos: BlockPos, state: u32, dir: Direction) -> u32 {
+        let i = self.table.info(state);
+        match i.kind {
+            Kind::Wire => self.wire_shape(h, pos, state, dir),
+            _ if Self::lost_support(h, pos, &i, dir) => self.air,
+            Kind::Repeater => self.repeater_shape(h, pos, state, dir),
+            Kind::Door { .. } => self.door_shape(h, pos, state, dir),
+            _ => state,
+        }
+    }
+
+    /// `updateIndirectNeighbourShapes`: the diagonal shape updates of dust, which the host asks
+    /// for before and after the shape updates of a change.
+    pub fn indirect_shape_updates<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        if self.table.info(state).kind == Kind::Wire {
+            self.wire_indirect(h, pos, state);
+        }
+    }
+
+    /// A player uses the block (`useWithoutItem`). `facing` is where the player looks. False if
+    /// nothing happened.
+    pub fn use_block<H: Host>(&self, h: &mut H, pos: BlockPos, facing: Direction) -> bool {
+        let state = h.state(pos);
+        match self.table.info(state).kind {
+            Kind::Wire => self.toggle_wire(h, pos, state),
+            Kind::Repeater => self.cycle_repeater(h, pos, state),
+            Kind::Comparator => self.toggle_comparator(h, pos, state),
+            Kind::Lever => self.pull_lever(h, pos, state),
+            Kind::Button { .. } => self.press_button(h, pos, state),
+            Kind::Door { by_hand } | Kind::Trapdoor { by_hand } if by_hand => {
+                self.toggle_open(h, pos, state)
+            }
+            Kind::Gate => self.toggle_gate(h, pos, state, facing),
+            _ => false,
+        }
+    }
+
+    /// `entityInside`: an entity touches the plate or button at `pos`.
+    pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        let state = h.state(pos);
+        match self.table.info(state).kind {
+            Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_entered(h, pos, state),
+            Kind::Button { .. } => self.button_entered(h, pos, state),
+            _ => {}
+        }
+    }
+}

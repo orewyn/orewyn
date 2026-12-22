@@ -68,8 +68,8 @@ pub fn write(data: &Path, at: &Path, chunks: u64) -> Result<(), BenchError> {
             .ok_or_else(|| failed(format!("no {n}")))
     };
     let (air, stone) = (id("minecraft:air")?, id("minecraft:stone")?);
-    let storage = loam_anvil::AnvilStorage::new(loam_anvil::ChunkCodec {
-        registries: loam_anvil::Registries {
+    let storage = loam_storage::anvil::AnvilStorage::new(loam_storage::anvil::ChunkCodec {
+        registries: loam_storage::anvil::Registries {
             blocks: blocks.clone(),
             biomes,
         },

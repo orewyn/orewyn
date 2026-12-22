@@ -17,7 +17,7 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1.0.105"
-loam-anvil = { version = "0.0.1", path = "../loam-anvil" }
+loam-storage = { version = "0.0.1", path = "../loam-storage" }
 loam-model = { version = "0.0.1", path = "../loam-model" }
 loam-plugin = { version = "0.0.1", path = "../loam-plugin" }
 loam-testclient = { version = "0.0.1", path = "../loam-testclient" }

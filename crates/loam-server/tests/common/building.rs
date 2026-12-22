@@ -15,7 +15,7 @@ use loam_config::Config;
 use loam_server::{Instance, WorldProviders};
 use loam_testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use loam_testclient::{Seen, TestClient};
-use loam_vanilla_gen::features::StateRegistry;
+use loam_vanilla::worldgen::features::StateRegistry;
 
 use super::flat::{Flat, registry};
 use super::logs;
