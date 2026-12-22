@@ -46,9 +46,10 @@ const DIRECT_FORBIDDEN: [(&str, &[&str]); 2] = [
 ];
 
 /// The crates that a guest-side SDK crate must not reach.
-pub const HOST_CRATES: [&str; 12] = [
+pub const HOST_CRATES: [&str; 13] = [
     "loam-protocol",
     "loam-net",
+    "loam-link",
     "loam-auth",
     "loam-edge",
     "loam-config",
@@ -88,6 +89,10 @@ const FORBIDDEN: [(&str, &[&str]); 15] = [
     ),
 ];
 
+/// Crates that depend on no other Loam crate. `loam-link` knows no message
+/// meaning ([ADR 0160](../../../docs/adr/0160-the-link-crate.md)).
+const ALONE: [&str; 2] = ["loam-guest", "loam-link"];
+
 /// Runs every layering check.
 pub fn run() -> Result<()> {
     eprintln!("check: crate layering");
@@ -121,7 +126,9 @@ pub fn run() -> Result<()> {
             ));
         }
     }
-    errors.extend(graph.guest_errors());
+    for alone in ALONE {
+        errors.extend(graph.alone_errors(alone));
+    }
     errors.extend(plugins::errors(&workspace_root())?);
     if !errors.is_empty() {
         bail!("layering rules broken:\n  {}", errors.join("\n  "));
@@ -192,12 +199,12 @@ impl Graph {
         seen
     }
 
-    /// `loam-guest` depends on no other Loam crate.
-    fn guest_errors(&self) -> Vec<String> {
-        self.reachable("loam-guest")
+    /// `name` depends on no other Loam crate.
+    fn alone_errors(&self, name: &str) -> Vec<String> {
+        self.reachable(name)
             .into_iter()
             .filter(|d| d.starts_with("loam-"))
-            .map(|d| format!("loam-guest must not depend on {d}"))
+            .map(|d| format!("{name} must not depend on {d}"))
             .collect()
     }
 }

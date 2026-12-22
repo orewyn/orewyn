@@ -11,12 +11,14 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+bytes = "1"
 loam-anvil = { path = "../crates/loam-anvil" }
 loam-bench = { path = "../crates/loam-bench" }
 loam-config = { path = "../crates/loam-config" }
 loam-contracts = { path = "../crates/loam-contracts" }
 loam-model = { path = "../crates/loam-model" }
 loam-kernel = { path = "../crates/loam-kernel" }
+loam-link = { path = "../crates/loam-link" }
 loam-plugin = { path = "../crates/loam-plugin" }
 loam-protocol = { path = "../crates/loam-protocol" }
 uuid = "1"
@@ -174,6 +176,13 @@ bench = false
 [[bin]]
 name = "restore_routing"
 path = "fuzz_targets/restore_routing.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "link_reader"
+path = "fuzz_targets/link_reader.rs"
 test = false
 doc = false
 bench = false

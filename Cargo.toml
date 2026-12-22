@@ -4,6 +4,7 @@ exclude = ["plugins", "fuzz"]
 members = [
     "crates/loam-protocol",
     "crates/loam-net",
+    "crates/loam-link",
     "crates/loam-auth",
     "crates/loam-anvil",
     "crates/loam-upgrade",

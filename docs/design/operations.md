@@ -15,8 +15,10 @@
 
 ## Security
 
-- Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates.
-- The proxy signs each player identity. The signature includes a nonce and a timestamp. Game instances refuse a repeated or old signature.
+- Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates, which carry the instance's name and role ([ADR 0162](../adr/0162-cluster-certificates.md)).
+- The proxy signs each player identity with the key of its certificate. The token includes a nonce, a timestamp and the receiving instance. Game instances refuse a repeated or old token ([ADR 0163](../adr/0163-signed-identity-tokens.md)).
+- Every length on the link has a limit, its queues are bounded and its waits time out ([ADR 0161](../adr/0161-link-framing-versions-and-backpressure.md)). The link port belongs on a private network.
+- Cluster certificates have no revocation. A leaked key needs a new CA.
 - Velocity-compatible forwarding to external instances uses a shared secret.
 - Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.
 - A third-party native foundation runs only if the admin approves it. It is not in the sandbox.
@@ -24,7 +26,7 @@
 ## Versioning
 
 - Contracts use semantic versions. The host links a plugin only to a compatible contract version.
-- The internal protocol has a version handshake. Instances support the current version and the previous version. This permits rolling upgrades.
+- The internal protocol has a version handshake. Instances support the current version and the previous version, and a link uses the lower one. This permits rolling upgrades.
 - Component schemas have versions and migrations. A reload migrates the rows of a component on a copy of its column with the new plugin's `loam:lifecycle/migrate` and swaps the result in with the new code, or rolls back ([ADR 0081](../adr/0081-migrations-on-column-copies.md), [ADR 0083](../adr/0083-rollback-and-the-reload-budget.md)).
 - The plugin compilation cache (`plugins.cache-dir`) holds native code. Only the instance user may write to it ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - The host owns all handles, so a reload keeps them valid. A handle to a removed entity returns an error.
