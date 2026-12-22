@@ -100,7 +100,7 @@ fn terrain_matches_the_reference_chunks() {
             continue;
         };
         eprintln!(
-            "{}: {} chunks compared, {} skipped for load order, {} blocks of fluid flow ignored, {} blocks and {} biome cells differ",
+            "{}: {} chunks compared, {} skipped for load order, {} blocks of block ticks ignored, {} blocks and {} biome cells differ",
             case.name, t.chunks, t.skipped, t.spread, t.blocks, t.biomes
         );
         wrong += t.blocks + t.biomes;

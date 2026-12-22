@@ -153,7 +153,7 @@ fn check(stem: Stem) {
     tally.unsupported.sort();
     tally.unsupported.dedup();
     eprintln!(
-        "{}: {} chunks compared, {} skipped for load order, {} blocks of fluid flow ignored, {} blocks differ; unsupported feature types: {:?}",
+        "{}: {} chunks compared, {} skipped for load order, {} blocks of block ticks ignored, {} blocks differ; unsupported feature types: {:?}",
         case.name, tally.chunks, tally.skipped, tally.spread, tally.blocks, tally.unsupported
     );
     // The overworld's features are incomplete, so it is held to a ratchet (ADR 0212).
