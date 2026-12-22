@@ -23,6 +23,9 @@ pub enum Input {
         profile: PlayerProfile,
         /// How they connected.
         connection: ConnectionInfo,
+        /// What the player store had of them, so a replay needs no store.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        saved: Option<crate::player_data::SavedPlayer>,
     },
     /// A player left.
     Left {
@@ -36,6 +39,8 @@ pub enum Input {
         /// What changed.
         change: ClientChange,
     },
+    /// A command line from standard input.
+    Console(String),
     /// Something a client did: a movement, a pong.
     Acted(Acted),
     /// A login waited for decisions.
@@ -68,13 +73,18 @@ impl EdgeLink {
             Input::Joined {
                 profile,
                 connection,
-            } => Fed::Commands(self.joined(profile, connection)),
+                saved,
+            } => Fed::Commands(self.joined_with(profile, connection, saved)),
             Input::Left { uuid } => {
                 self.left(uuid);
                 Fed::Nothing
             }
             Input::Client { uuid, change } => {
                 self.client(uuid, change);
+                Fed::Nothing
+            }
+            Input::Console(line) => {
+                self.console(line);
                 Fed::Nothing
             }
             Input::Acted(acted) => {

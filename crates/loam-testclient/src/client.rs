@@ -33,6 +33,10 @@ pub struct TestClient {
     pub(crate) menu: i32,
     /// Chunks per tick that the client asks for after each chunk batch.
     pub(crate) chunk_rate: f32,
+    /// The lines of the last command tree.
+    pub(crate) tree: Vec<String>,
+    /// The last `(game time, day time)`.
+    pub(crate) time: Option<(i64, i64)>,
     /// Whether every received frame is checked to encode again unchanged.
     verify: bool,
     /// What the client says about itself in configuration.
@@ -58,6 +62,8 @@ impl TestClient {
             hello: crate::configuration::Hello::default(),
             view: crate::chunks::View::default(),
             menu: 0,
+            tree: Vec::new(),
+            time: None,
         })
     }
 

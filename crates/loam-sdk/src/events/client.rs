@@ -2,6 +2,8 @@
 //! event adds one arm here.
 
 use super::Raised;
+use super::chat::PlayerChat;
+use super::command::PlayerCommand;
 use super::interaction::{
     PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
 };
@@ -74,6 +76,16 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             seq: c.seq,
             plugin: m.plugin,
             menu: m.menu,
+        }),
+        pe::ClientAction::Command(line) => Raised::PlayerCommand(PlayerCommand {
+            player,
+            seq: c.seq,
+            line,
+        }),
+        pe::ClientAction::Chat(message) => Raised::PlayerChat(PlayerChat {
+            player,
+            seq: c.seq,
+            message,
         }),
     }
 }

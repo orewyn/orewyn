@@ -1,0 +1,123 @@
+//! Setup of the tests that break and place blocks: a flat world and a creative hotbar.
+
+#![allow(
+    dead_code,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "test setup fails loudly; each test file uses some helpers"
+)]
+
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
+
+use loam_config::Config;
+use loam_server::{Instance, WorldProviders};
+use loam_testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use loam_testclient::{Seen, TestClient};
+use loam_vanilla_gen::features::StateRegistry;
+
+use super::flat::{Flat, registry};
+use super::logs;
+use super::worlds::{join, seen};
+
+/// The first hotbar slot of the inventory.
+pub const HOTBAR: i16 = 36;
+
+/// The ID of an item in the registry of the data generator.
+pub fn item(name: &str) -> i32 {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/vanilla/26.4.1/reports/registries.json"
+    );
+    let report: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let id = &report["minecraft:item"]["entries"][format!("minecraft:{name}")]["protocol_id"];
+    i32::try_from(id.as_i64().unwrap()).unwrap()
+}
+
+/// The default state of a block.
+pub fn state(name: &str) -> Option<u32> {
+    registry().state_id(&format!("minecraft:{name}"), &[])
+}
+
+/// A state with properties, such as `oak_door[half=upper]`; the others have their defaults.
+pub fn state_of(text: &str) -> Option<u32> {
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");
+    let states = StateRegistry::load(Path::new(data)).unwrap();
+    states.parse(&format!("minecraft:{text}"))
+}
+
+/// Stone, or `ground`, up to y = 62.
+pub fn providers(ground: &str) -> WorldProviders {
+    let flat = Arc::new(Flat {
+        bedrock: state("bedrock").unwrap(),
+        stone: state(ground).unwrap(),
+    });
+    WorldProviders::default().generator("test:flat", flat)
+}
+
+pub fn world(mode: &str, spawn: f64, storage: Option<&Path>) -> String {
+    let storage = storage.map_or_else(String::new, |p| {
+        format!("storage = \"vanilla:anvil\"\npath = {:?}\n", p.display())
+    });
+    format!(
+        "[worlds]\nview-distance = 2\n[worlds.\"loam:world\"]\ngame-mode = \"{mode}\"\n\
+         generator = \"test:flat\"\nspawn = [{spawn}, 63.0, 0.5]\n{storage}"
+    )
+}
+
+pub async fn start(extra: &str, ground: &str) -> Instance {
+    logs::capture();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
+    );
+    let config = Config::from_toml(&text).expect("test config");
+    Instance::start_full(&config, Vec::new(), None, &providers(ground))
+        .await
+        .expect("instance starts")
+}
+
+pub async fn joined(instance: &Instance, name: &str) -> TestClient {
+    let (mut client, _) = join(instance, name).await;
+    let got = client
+        .wait_for_chunks(25, Duration::from_secs(30))
+        .await
+        .unwrap();
+    assert!(got, "{:#?}", logs::lines());
+    client
+}
+
+/// The highest sequence number that the instance acknowledged in the next `ms` milliseconds.
+pub async fn acked(client: &mut TestClient, ms: u64) -> Option<i32> {
+    let got = seen(client, ms).await;
+    got.iter()
+        .filter_map(|s| match s {
+            Seen::BlockAck(n) => Some(*n),
+            _ => None,
+        })
+        .max()
+}
+
+pub async fn dig(client: &mut TestClient, stage: PlayerActionKind, at: [i32; 3], sequence: i32) {
+    client
+        .dig(stage, at, BlockFace::Up, sequence)
+        .await
+        .unwrap();
+}
+
+/// Uses one `item` of the creative hotbar on the top face of the block at `at`.
+pub async fn place(client: &mut TestClient, name: &str, at: [i32; 3], sequence: i32) {
+    client.set_creative_slot(HOTBAR, item(name)).await.unwrap();
+    client
+        .use_item_on(at, BlockFace::Up, sequence)
+        .await
+        .unwrap();
+}
+
+pub fn assert_blocks(client: &TestClient, want: &[([i32; 3], Option<u32>)]) {
+    for ([x, y, z], state) in want {
+        assert_eq!(client.block_at(*x, *y, *z), *state, "at {x} {y} {z}");
+    }
+}

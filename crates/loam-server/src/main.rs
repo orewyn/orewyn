@@ -75,7 +75,17 @@ async fn main() -> anyhow::Result<()> {
         })
         .transpose()
         .context("opening the metrics file")?;
-    wait_for_signal().await?;
+    let mut lines = read_stdin();
+    let stats = instance.kernel_stats();
+    let signal = wait_for_signal();
+    tokio::pin!(signal);
+    loop {
+        tokio::select! {
+            r = &mut signal => break r?,
+            () = stats.stop_requested() => break,
+            Some(line) = lines.recv() => instance.command(&line),
+        }
+    }
     // The last line counts the run, not the shutdown.
     metrics_stop.cancel();
     if let Some(m) = metrics {
@@ -129,6 +139,21 @@ fn parse_args() -> anyhow::Result<Args> {
         }
     }
     Ok(out)
+}
+
+/// The lines of standard input, each a command at operator level 4. A
+/// thread reads them, so that shutdown never waits for a line.
+fn read_stdin() -> tokio::sync::mpsc::Receiver<String> {
+    let (tx, rx) = tokio::sync::mpsc::channel(16);
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lines() {
+            let Ok(line) = line else { break };
+            if !line.trim().is_empty() && tx.blocking_send(line.trim().to_owned()).is_err() {
+                break;
+            }
+        }
+    });
+    rx
 }
 
 /// Runs a recording again with no network and says whether every tick matched.
