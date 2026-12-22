@@ -1,0 +1,42 @@
+{
+"ticks": 20,
+"blocks": [
+ {"at": [-1, 100, 479], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 480], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 481], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 482], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 483], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 484], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 485], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 486], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 487], "state": "minecraft:stone", "count": 14},
+ {"at": [0, 101, 480], "state": "minecraft:lever[face=floor,facing=north]"},
+ {"at": [1, 101, 480], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 482], "state": "minecraft:lever[face=floor,facing=north]"},
+ {"at": [1, 101, 482], "state": "minecraft:oak_trapdoor"},
+ {"at": [0, 101, 484], "state": "minecraft:lever[face=floor,facing=north]"},
+ {"at": [1, 101, 484], "state": "minecraft:oak_fence_gate[facing=east]"},
+ {"at": [1, 101, 486], "state": "minecraft:tnt"}
+],
+"actions": [
+ {"tick": 0, "do": "use", "at": [0, 101, 480]},
+ {"tick": 5, "do": "use", "at": [0, 101, 480]},
+ {"tick": 7, "do": "use", "at": [0, 101, 480]},
+ {"tick": 12, "do": "use", "at": [0, 101, 480]},
+ {"tick": 0, "do": "use", "at": [0, 101, 482]},
+ {"tick": 5, "do": "use", "at": [0, 101, 482]},
+ {"tick": 7, "do": "use", "at": [0, 101, 482]},
+ {"tick": 12, "do": "use", "at": [0, 101, 482]},
+ {"tick": 0, "do": "use", "at": [0, 101, 484]},
+ {"tick": 5, "do": "use", "at": [0, 101, 484]},
+ {"tick": 7, "do": "use", "at": [0, 101, 484]},
+ {"tick": 12, "do": "use", "at": [0, 101, 484]},
+ {"tick": 3, "do": "set", "at": [0, 101, 486], "state": "minecraft:redstone_block"}
+],
+"watch": [
+ {"state": [1, 101, 480]},
+ {"state": [1, 101, 482]},
+ {"state": [1, 101, 484]},
+ {"state": [1, 101, 486]}
+]
+}

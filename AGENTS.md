@@ -22,8 +22,11 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-model` | Neutral types shared by the edge and the kernel |
 | `crates/loam-vanilla-gen` | `vanilla:overworld`: Java-exact random sources, noise, density functions, biomes, surface, carvers (0.1.0, in progress) |
 | `crates/loam-light` | `vanilla:lighting`: initial sky and block light with vanilla's rules (0.1.0) |
+| `crates/loam-redstone` | The parity redstone engine of `vanilla:redstone` on its own `Host` trait; circuit cases and vanilla recordings in `tests/` |
+| `crates/loam-loot` | The vanilla loot table engine: contexts, conditions, functions, pools (0.5.0, in progress) |
 | `crates/loam-world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
 | `crates/loam-rules` | World rules: game rules, weather, sleeping, world border (not wired into the server yet) |
+| `crates/loam-progress` | Advancements and statistics: catalogue, player progress, triggers, vanilla player files (0.5.1, core only) |
 | `crates/loam-kernel` | Store, tick loop, queries, plugin scheduler |
 | `crates/loam-plugin` | Manifest, IDs, toggles, dependency graph |
 | `crates/loam-host` | Wasmtime host: load, link, isolate, time-limit |
@@ -57,6 +60,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Codegen | `cargo xtask codegen` (`--check` to verify) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
+| Record vanilla redstone | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/loam-redstone/tests/cases`) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz | `cargo +nightly fuzz run <target>` in `fuzz/` |
 | Licences, advisories (by hand) | `cargo deny check` |

@@ -1,0 +1,103 @@
+# Redstone in parity mode
+
+`loam-redstone` is the engine of the `vanilla:redstone` foundation. It is Tier 1
+([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
+experimental redstone variant off.
+
+The crate is built; the plugin is not. It needs the block behaviour contract of 0.2.1 and the
+scheduled ticks of 0.2.3 ([ADR 0175](../adr/0175-the-redstone-engine-is-a-crate-on-a-host-trait.md)).
+
+## Engine and host
+
+The engine holds only tables decoded from the block registry, so every hook takes `&self` and may
+run inside another hook, as in vanilla. It owns no world. The host does two things.
+
+It calls the hooks:
+
+| Hook of `Redstone` | Vanilla | When |
+|---|---|---|
+| `placement_state`, `placed_by` | `getStateForPlacement`, `setPlacedBy` | a player or a plugin places a block |
+| `placed` | `onPlace` | after each state change |
+| `removed` | `affectNeighborsAfterRemoval` | the block changed, and the change sends neighbour updates or a piston moved it |
+| `neighbor_changed` | `neighborChanged` | a neighbour update reaches the block |
+| `tick` | `tick` | a scheduled tick is due and the block is still the same |
+| `update_shape` | `updateShape` | a shape update reaches the block; air means destroy it |
+| `indirect_shape_updates` | `updateIndirectNeighbourShapes` | before and after the shape updates of a change |
+| `use_block` | `useWithoutItem` | a player uses the block |
+| `entity_inside` | `entityInside` | an entity touches a plate or button |
+
+And it implements `Host`, whose method docs name the vanilla contract of each. The rules that the
+engine relies on:
+
+- `set_state` runs the hooks, then the updates, before it returns.
+- Neighbour updates run depth first, in the order they were made, as vanilla's
+  `CollectingNeighborUpdater` does. A chain stops after `max-chained-neighbor-updates`
+  (1,000,000). The queue and the limit are the host's, shared with every other block
+  behaviour: the engine has no update queue of its own.
+- Scheduled ticks run in order of time, priority and scheduling. A second tick for the same
+  position and block is ignored. The game time advances before the ticks run.
+- `torch_toggles` and the comparator outputs live in the region, not in the engine
+  ([ADR 0178](../adr/0178-redstone-state-belongs-to-the-region.md)).
+
+`crates/loam-redstone/tests/common/` is a complete host in memory and the shortest reference for
+an integration.
+
+## Order
+
+Vanilla notifies the seven positions around a dust whose power changed in the iteration order of
+a Java `HashSet`. The engine computes that order from the positions
+([ADR 0179](../adr/0179-dust-notifications-follow-the-java-set-order.md)). No order comes from a
+Rust hash map.
+
+## Quasi-connectivity
+
+Among the blocks of this engine only doors read a second position: both halves. Pistons,
+droppers and dispensers (0.4.1) use `has_quasi_signal`.
+
+## What is verified
+
+22 circuits match the vanilla server on every tick
+([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
+a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
+compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
+gates, TNT, buttons, plates and lost support.
+
+Not verified against vanilla:
+
+- The `HashSet` order is checked by a unit test against a real Java run; no circuit depends on it.
+- Using a repeater, comparator, door, trapdoor or gate by hand, and toggling a dust dot.
+- Comparators that read item frames; arrows in wooden buttons; weighted plates above three
+  entities.
+- The neighbour update limit, which the test host implements and no case reaches.
+- Regions: a run across regions needs the kernel.
+
+Not built: tripwire, targets (0.3.1), sculk sensor output (0.3.4), and the sound of water that a
+waterlogged trapdoor schedules.
+
+## Performance
+
+`cargo bench -p loam-redstone --bench redstone`, on 4 shared cores, against the same circuits on
+a full vanilla 26.4.1 server (measured once, with a program that is not committed). The Loam
+figures include the test host and no kernel.
+
+Lines of 15 dust with a lever and a lamp, switched on and off:
+
+| Active components | Loam | Vanilla | Ratio |
+|---|---|---|---|
+| 100 | 0.40 ms | 2.97 ms | 7.4x |
+| 1,000 | 5.5 ms | 27.9 ms | 5.1x |
+| 10,000 | 66 ms | 311 ms | 4.7x |
+| 100,000 | 0.5 to 1.0 s | not measured | |
+
+Comparator clocks, two ticks:
+
+| Active components | Loam | Vanilla | Ratio |
+|---|---|---|---|
+| 100 | 0.75 ms | 2.1 ms | 2.8x |
+| 1,000 | 9.3 ms | 24 ms | 2.6x |
+| 10,000 | 110 ms | 246 ms | 2.2x |
+| 100,000 | 0.7 to 1.9 s | not measured | |
+
+The cost per component grows from about 4 to 8 µs (lines) and 8 to 13 µs (clocks) between 100 and
+100,000, which fits caches and the ordered maps of the test host. Most of the time goes into
+block reads, so the store of the host decides the result.

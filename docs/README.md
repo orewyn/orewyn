@@ -21,9 +21,12 @@ Design topics:
 - [sdk-kit.md](design/sdk-kit.md): the SDK helpers (shapes, particles, text to blocks, formatting, cooldowns, schematics): survey, licences, plan
 - [scopes.md](design/scopes.md): scopes, parallelism, regions (built in 0.0.6)
 - [events.md](design/events.md): the event pipeline
+- [redstone.md](design/redstone.md): the parity redstone engine, its host and what is verified
 - [data-model.md](design/data-model.md): data model, data access, determinism
 - [worlds.md](design/worlds.md): world storage and sharding
 - [world-rules.md](design/world-rules.md): game rules, weather, sleeping and the world border
+- [progress.md](design/progress.md): advancements and statistics
+- [loot.md](design/loot.md): the vanilla loot table engine (0.5.0, in progress)
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate

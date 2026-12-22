@@ -1,0 +1,24 @@
+[package]
+name = "loam-redstone"
+description = "The parity redstone engine of vanilla:redstone: power queries, dust, torches, diodes, inputs and receivers over a small host trait."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+loam-world = { path = "../loam-world", default-features = false }
+
+[dev-dependencies]
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+loam-world = { path = "../loam-world", features = ["report"] }
+serde_json = "1.0.157"
+
+[[bench]]
+name = "redstone"
+harness = false
+
+[lints]
+workspace = true

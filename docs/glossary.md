@@ -15,6 +15,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Variant | One edition plus one protocol version, for example Java 1.21.4. |
 | Adapter | The edge code for one variant. |
 | World | A map plus its rules. A world is persistent or temporary. |
+| Quasi-connectivity | A vanilla quirk: a piston, dropper or dispenser also counts the power that the block above it would get. A door reads both of its halves. |
 | Section | 8 × 8 chunks (128 blocks): the unit of a region. Not the same as a chunk section. |
 | Dimension type | The vanilla description of a kind of world, such as `minecraft:the_nether`: its height, sky light, ceiling and ambient light. A world names one with `type`. |
 | Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |
@@ -23,6 +24,9 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Game rule | A vanilla setting of a world, such as `minecraft:keep_inventory`, a boolean or a whole number. |
 | Weather level | How strong rain or thunder is, 0 to 1, fading towards the saved weather. |
 | World border | The square, around a centre, outside which players are hurt; it can shrink or grow. |
+| Loot table | A vanilla data file that says what a block, entity, chest or action gives: pools of weighted entries with conditions and functions ([loot](design/loot.md)). |
+| Loot seed | The number that fixes what one loot table gives; 0 means the table's random sequence. |
+| Random sequence | A named random source of a world, which continues from roll to roll ([loot](design/loot.md#random-sources)). |
 | Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
 | Reference chunk | A chunk recorded from the vanilla server, to compare Loam's generation with (0.1.0). |
 | Region | A connected set of active sections of one world. One thread owns a region at a time. |
@@ -33,6 +37,11 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Region copy | The copy of a region-scope plugin for one region. |
 | Pool | The work-stealing threads that run the lanes of a phase. |
 | Shard | The part of a world that one game instance owns. |
+| Advancement | A goal in a tree, completed when its requirements are met; also how recipes are unlocked. |
+| Criterion | One named condition of an advancement, completed by one trigger. |
+| Trigger | A kind of thing that happens to a player, such as `inventory_changed`, that can complete criteria. |
+| Fact | What a trigger event says, as neutral data. A missing fact leaves a condition undecided. |
+| Statistic | A counter of one player, named by a type and a key. |
 | Plugin | A unit that an admin installs. A plugin is a foundation, an extension, or both. |
 | Foundation | A plugin that implements an engine contract. Native or WebAssembly. A plugin can be a foundation and an extension at once. |
 | Engine contract | A contract that the core defines, marked `loam:contract engine` in WIT, and that a foundation implements. A plugin cannot define one. |

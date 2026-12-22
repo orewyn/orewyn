@@ -1,0 +1,29 @@
+{
+"ticks": 20,
+"blocks": [
+ {"at": [-1, 100, 319], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 320], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 321], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 322], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 323], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 324], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 325], "state": "minecraft:stone", "count": 14},
+ {"at": [0, 101, 320], "state": "minecraft:composter[level=5]"},
+ {"at": [1, 101, 320], "state": "minecraft:comparator[facing=west,mode=compare]"},
+ {"at": [2, 101, 320], "state": "minecraft:redstone_wire"},
+ {"at": [0, 101, 322], "state": "minecraft:composter[level=3]"},
+ {"at": [1, 101, 322], "state": "minecraft:stone"},
+ {"at": [2, 101, 322], "state": "minecraft:comparator[facing=west,mode=compare]"},
+ {"at": [3, 101, 322], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 6, "do": "set", "at": [0, 101, 320], "state": "minecraft:composter[level=8]"},
+ {"tick": 12, "do": "break", "at": [0, 101, 322]}
+],
+"watch": [
+ {"state": [2, 101, 320]},
+ {"state": [3, 101, 322]},
+ {"output": [1, 101, 320]},
+ {"output": [2, 101, 322]}
+]
+}
