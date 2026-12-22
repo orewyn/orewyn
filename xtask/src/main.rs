@@ -59,6 +59,7 @@ tasks:
       --dimension <name>  overworld (default) or nether
       --set <name>        terrain or features (default: both)
       --seed <n>          one seed instead of the three fixed ones
+      --entities          record entity and POI files instead, and reopen Loam's rewrite in vanilla
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture

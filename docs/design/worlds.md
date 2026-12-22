@@ -56,13 +56,17 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 ## Templates and copies (0.1.3)
 
-A template is a named, read-only world, declared by the admin in config and opened read-only through `loam:world-storage/api` ([ADR 0218](../adr/0218-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
+A template is a named, read-only world, declared by the admin in config and opened read-only through `loam:world-storage/api` ([ADR 0222](../adr/0222-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
 
-- A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0219](../adr/0219-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
+- A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0223](../adr/0223-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
-- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0221](../adr/0221-saving-a-copy-as-a-template.md)).
+- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0225](../adr/0225-saving-a-copy-as-a-template.md)).
 - Blocks of a copy change as in every world: by players and by `host:blocks/write` ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)). A plugin write to a copy also loads the template chunks that it needs.
-- The edge encodes each shared chunk once for all its viewers ([ADR 0220](../adr/0220-the-shared-chunk-packet-cache.md)).
+- The edge encodes each shared chunk once for all its viewers ([ADR 0224](../adr/0224-the-shared-chunk-packet-cache.md)).
+
+## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
+
+Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `loam-anvil` reads and writes both. An entity keeps every field that Loam does not type, so saving never drops data. A point of interest has a type, a block and free tickets; `loam_anvil::poi::PoiIndex` answers queries over loaded chunks and claims and releases tickets. The entity framework (0.3.0) and the region ownership of the index (0.3.7) are not built yet.
 
 ## World storage
 

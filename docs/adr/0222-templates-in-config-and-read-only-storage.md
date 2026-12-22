@@ -1,4 +1,4 @@
-# 0218. Templates are declared in config and open read-only
+# 0222. Templates are declared in config and open read-only
 
 Status: accepted
 

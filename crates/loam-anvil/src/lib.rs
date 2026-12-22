@@ -7,11 +7,14 @@
 
 mod compression;
 mod convert;
+pub mod coverage;
+pub mod entity;
 mod error;
 mod level;
 mod lock;
 mod lz4;
 mod players;
+pub mod poi;
 mod read_only;
 mod region;
 mod saved;

@@ -6,9 +6,12 @@
 //! with `generate-structures=false` (`true` for the `structures` set): once loading the chunks in order, once in
 //! the reverse order. The first run is kept as a world folder. Chunks that
 //! differ between the runs depend on vanilla's load order, and the manifest
-//! lists them. Nothing it writes is committed (ADR 0012).
+//! lists them. Nothing it writes is committed (ADR 0012). `--entities` records
+//! entity and POI files instead (`entities.rs`).
 
 mod dimension;
+mod entities;
+mod entity_commands;
 pub mod pack;
 mod plan;
 mod record;
@@ -47,6 +50,12 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     let vanilla = root.join("data/vanilla").join(&version);
     let dimension = Dimension::parse(flag_value(args, "--dimension"))?;
+    if args.iter().any(|a| a == "--entities") {
+        let scratch = root
+            .join(".cache")
+            .join(format!("reference-{version}-entities"));
+        return entities::run(&java, &jar, &scratch, &vanilla.join("reference-entities"));
+    }
     if let Some(world) = flag_value(args, "--verify") {
         let scratch = root
             .join(".cache")
@@ -54,21 +63,7 @@ pub fn run(args: &[String]) -> Result<()> {
         let world = std::path::Path::new(world);
         return verify::run(&java, &jar, &scratch, world, dimension);
     }
-    let sets: Vec<Set> = match flag_value(args, "--set") {
-        None => Set::ALL.to_vec(),
-        Some(name) => vec![
-            Set::ALL
-                .into_iter()
-                .find(|s| s.name() == name)
-                .with_context(|| {
-                    format!("unknown set {name:?}: terrain, features or structures")
-                })?,
-        ],
-    };
-    let seeds: Vec<i64> = match flag_value(args, "--seed") {
-        None => plan::SEEDS.to_vec(),
-        Some(s) => vec![s.parse().with_context(|| format!("{s:?} is not a seed"))?],
-    };
+    let (sets, seeds) = selection(args)?;
     let quick = args.iter().any(|a| a == "--quick");
     let data_format = data_format(&vanilla)?;
     let base = Config {
@@ -101,6 +96,26 @@ pub fn run(args: &[String]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The sets and seeds that the flags pick; all of them without flags.
+fn selection(args: &[String]) -> Result<(Vec<Set>, Vec<i64>)> {
+    let sets: Vec<Set> = match flag_value(args, "--set") {
+        None => Set::ALL.to_vec(),
+        Some(name) => vec![
+            Set::ALL
+                .into_iter()
+                .find(|s| s.name() == name)
+                .with_context(|| {
+                    format!("unknown set {name:?}: terrain, features or structures")
+                })?,
+        ],
+    };
+    let seeds: Vec<i64> = match flag_value(args, "--seed") {
+        None => plan::SEEDS.to_vec(),
+        Some(s) => vec![s.parse().with_context(|| format!("{s:?} is not a seed"))?],
+    };
+    Ok((sets, seeds))
 }
 
 fn record_one(

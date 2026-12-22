@@ -1,4 +1,4 @@
-# 0219. A copy shares its template's chunks until it writes them
+# 0223. A copy shares its template's chunks until it writes them
 
 Status: accepted
 
