@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 mod height;
+mod query;
 
 use self::height::{prime, update_height};
 use super::heightmap::{HeightPredicates, Heightmap};
