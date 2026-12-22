@@ -111,6 +111,11 @@ pub fn can_survive(region: &Region, state: State, pos: [i32; 3]) -> bool {
     if reg.is_class(state, "CarpetBlock") {
         return !reg.has(support, flag::AIR);
     }
+    if reg.is_class(state, "SeaPickleBlock") {
+        // ponytail: a partial collision shape that reaches the top of its block counts only
+        // when its face is sturdy. Upgrade path: a top face flag in `BlockReport.java`.
+        return sturdy(region, support, Dir::Up) || reg.has(support, flag::FULL_COLLISION);
+    }
     if reg.is_class(state, "VegetationBlock") {
         return may_place_on(region, state, support, b);
     }

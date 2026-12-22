@@ -4,9 +4,13 @@ import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,8 +32,11 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.blockscan.BlockMatcher;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.levelgen.DebugLevelSource;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.feature.CrevasseFeature;
@@ -45,10 +52,13 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
  * worlds. The template glue of `TemplateFeature.place` and `FossilFeature.place` is repeated here
  * because those reach the templates through a running server; the placement is vanilla's.
  */
+@SuppressWarnings("unchecked")
 public class CarvedFeatureReference {
     static final Map<BlockPos, BlockState> blocks = new HashMap<>();
     static String scene;
     static RegistryAccess registries;
+    /** The worldgen registries, which configured features refer to by name. */
+    static HolderLookup.Provider worldgen;
 
     /** The untouched world of a scene; `tests` in Rust build the same one. */
     static BlockState base(int x, int y, int z) {
@@ -56,6 +66,10 @@ public class CarvedFeatureReference {
         int other = Math.floorMod(x * 13 + y * 29 + z * 23, 89);
         if (scene.equals("cave") && y >= 58 && y <= 63 && Math.floorMod(x + z, 7) != 0) {
             return mix == 0 ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+        }
+        if (scene.equals("reef")) {
+            return y > 63 ? Blocks.AIR.defaultBlockState()
+                : y > 52 + ((x >> 2) + (z >> 2) & 1) ? Blocks.WATER.defaultBlockState() : Blocks.SAND.defaultBlockState();
         }
         int top = scene.equals("ice") ? 90 + ((x >> 2) + (z >> 3) & 3) : 63;
         if (y > top) return Blocks.AIR.defaultBlockState();
@@ -139,6 +153,8 @@ public class CarvedFeatureReference {
             }
             case "getMinY" -> -64;
             case "getChunk" -> chunk;
+            case "isStateAtPosition" -> ((Predicate<BlockState>) args[1]).test(get((BlockPos) args[0]));
+            case "isFluidAtPosition" -> ((Predicate<FluidState>) args[1]).test(get((BlockPos) args[0]).getFluidState());
             case "registryAccess" -> registries;
             case "findBlocksIn" -> new Matcher((LevelReader) proxy, (BlockPos) args[0], (BlockPos) args[1]);
             case "getHeight" -> args == null ? 384 : height((int) args[1], (int) args[2]);
@@ -250,7 +266,7 @@ public class CarvedFeatureReference {
     static Feature feature(String id) {
         var json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(
             CarvedFeatureReference.class.getResourceAsStream("/data/minecraft/worldgen/feature/" + id + ".json")));
-        return Feature.DIRECT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), json).getOrThrow();
+        return Feature.DIRECT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, worldgen), json).getOrThrow();
     }
 
     /** The `sculk_patch` of the two vanilla sequences, with `growth` extra rounds. */
@@ -267,6 +283,21 @@ public class CarvedFeatureReference {
         print("sculk:" + growth + ":" + in, seed, placed, random);
     }
 
+    /** A configured feature of the data in a scene, placed by a generator that is never asked. */
+    static void named(String id, String in, int y, long seed) throws Exception {
+        scene = in;
+        blocks.clear();
+        var random = new WorldgenRandom(new XoroshiroRandomSource(seed));
+        boolean placed = feature(id).place(level(WorldGenLevel.class), generator(), random, new BlockPos(8, y, 8));
+        print("named:" + id + ":" + in + ":" + y, seed, placed, random);
+    }
+
+    static ChunkGenerator generator() throws ReflectiveOperationException {
+        var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        return (ChunkGenerator) ((sun.misc.Unsafe) field.get(null)).allocateInstance(DebugLevelSource.class);
+    }
+
     public static void main(String[] a) throws Exception {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
@@ -275,6 +306,11 @@ public class CarvedFeatureReference {
             PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource().fullResources()));
         TagLoader.loadTagsForExistingRegistries(manager, layer).forEach(Registry.PendingTags::apply);
         registries = layer;
+        var blocksAndTags = TagLoader.buildUpdatedLookups(layer, List.of());
+        var loaded = RegistryDataLoader.load(manager, blocksAndTags,
+            RegistryDataLoader.WORLD_REGISTRIES, Runnable::run).join();
+        worldgen = HolderLookup.Provider.create(
+            Stream.concat(blocksAndTags.stream(), loaded.listRegistries()));
         var crevasse = feature("ice_crevasse");
         long[] seeds = {1L, 2L, 3L, 42L, 12345L, -7788990011L, 424242424242L, 987654321L};
         for (long seed : seeds) {
@@ -293,5 +329,12 @@ public class CarvedFeatureReference {
         for (int growth : new int[] {0, 2})
             for (String in : new String[] {"stone", "cave"})
                 for (long seed : seeds) sculk(growth, in, seed);
+        for (long seed : seeds) {
+            named("warm_ocean_vegetation", "reef", 54, seed);
+            named("moss_patch", "cave", 60, seed);
+            named("moss_patch_ceiling", "cave", 60, seed);
+            named("lush_caves_clay", "cave", 60, seed);
+            named("cave_vine", "cave", 63, seed);
+        }
     }
 }

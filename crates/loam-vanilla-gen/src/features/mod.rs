@@ -11,6 +11,7 @@ mod column_scan;
 mod decorate;
 pub mod feature;
 mod heightmap;
+mod java_set;
 pub mod library;
 mod modifier;
 mod placed;

@@ -23,6 +23,7 @@ enum Scene {
     Sand,
     Stone,
     Cave,
+    Reef,
 }
 
 impl Scene {
@@ -35,9 +36,18 @@ impl Scene {
                 "minecraft:air"
             };
         }
+        if matches!(self, Self::Reef) {
+            return if y > 63 {
+                "minecraft:air"
+            } else if y > 52 + (((x >> 2) + (z >> 2)) & 1) {
+                "minecraft:water"
+            } else {
+                "minecraft:sand"
+            };
+        }
         let top = match self {
             Self::Ice => 90 + (((x >> 2) + (z >> 3)) & 3),
-            Self::Sand | Self::Stone | Self::Cave => 63,
+            Self::Sand | Self::Stone | Self::Cave | Self::Reef => 63,
         };
         if y > top {
             return "minecraft:air";
@@ -50,7 +60,7 @@ impl Scene {
         }
         match self {
             Self::Ice => "minecraft:packed_ice",
-            Self::Sand => "minecraft:sand",
+            Self::Sand | Self::Reef => "minecraft:sand",
             Self::Stone => "minecraft:stone",
             Self::Cave if y > 60 => "minecraft:stone",
             Self::Cave => "minecraft:deepslate",
@@ -109,6 +119,17 @@ fn case(name: &str) -> (Scene, [i32; 3], Value) {
         } else {
             (Scene::Stone, [8, 58, 8], config)
         };
+    }
+    if let Some(rest) = name.strip_prefix("named:") {
+        let mut parts = rest.split(':');
+        let (id, scene, y) = (parts.next(), parts.next(), parts.next());
+        let scene = if scene == Some("reef") {
+            Scene::Reef
+        } else {
+            Scene::Cave
+        };
+        let config = json!(format!("minecraft:{}", id.unwrap()));
+        return (scene, [8, y.unwrap().parse().unwrap(), 8], config);
     }
     if let Some(rest) = name.strip_prefix("sculk:") {
         let (growth, scene) = rest.split_once(':').unwrap();
@@ -177,4 +198,9 @@ fn fossils_match_the_server() {
 #[test]
 fn sculk_patches_match_the_server() {
     check("sculk:");
+}
+
+#[test]
+fn corals_and_cave_plants_match_the_server() {
+    check("named:");
 }

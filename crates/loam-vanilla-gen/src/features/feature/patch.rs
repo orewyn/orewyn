@@ -4,12 +4,10 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-mod order;
-
-use self::order::java_set_order;
 use super::Ctx;
 use crate::data::DataError;
 use crate::features::blockset::BlockSet;
+use crate::features::java_set::java_set_order;
 use crate::features::library::{Library, PlacedFeature};
 use crate::features::placed::place_placed;
 use crate::features::predicate::Dir;
@@ -98,7 +96,7 @@ impl Patch {
                 surface.extend(self.column(ctx, start));
             }
         }
-        java_set_order(surface)
+        java_set_order(&surface)
     }
 
     /// Finds the surface in one column and covers it with ground.
@@ -178,7 +176,7 @@ fn flood(ctx: &mut Ctx, surface: &[[i32; 3]]) -> Vec<[i32; 3]> {
                 .all(|d| ctx.region.is_sturdy(d.from(p), d.opposite()))
         })
         .collect();
-    let enclosed = java_set_order(enclosed);
+    let enclosed = java_set_order(&enclosed);
     if let Some(water) = ctx.region.shared.registry.default_state("minecraft:water") {
         for &[x, y, z] in &enclosed {
             ctx.region.set(x, y, z, water);
