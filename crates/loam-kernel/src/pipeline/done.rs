@@ -72,7 +72,10 @@ fn refusal(core: &Core, work: &Work) -> Option<Text> {
 impl State {
     pub(crate) fn finish(&mut self, mut core: Core, work: &Work) {
         let Some(reply) = core.reply.take() else {
-            self.finish_join(&core, work);
+            match &core.body {
+                Body::Client(e) if work.resolution.cancelled => self.cancel_action(e),
+                _ => self.finish_join(&core, work),
+            }
             return;
         };
         match reply {

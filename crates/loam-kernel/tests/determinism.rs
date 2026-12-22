@@ -13,7 +13,7 @@ use loam_kernel::{
     CopyFactory, EventSettings, PluginInstance, ScopeContext, Sender, TickOutput, WorldPlugin,
     Worlds,
 };
-use loam_model::{Input, PlayerMoved, PlayerProfile, WorldSet};
+use loam_model::{Acted, ClientAction, Input, Movement, PlayerProfile, WorldSet};
 use loam_plugin::WorldSelect;
 use uuid::Uuid;
 
@@ -110,7 +110,7 @@ fn scenario(workers: usize) -> (Vec<String>, Vec<u64>, Vec<Vec<String>>) {
                 0.0
             };
             let at = [(gx - pull).max(0.0) + 0.5, 64.0, (gz - pull).max(0.0) + 0.5];
-            link.moved(PlayerMoved::new(who(n), Some(at), None).unwrap());
+            link.acted(go(who(n), at));
         }
         let r = stepper.step().unwrap();
         digests.push(r.digest);
@@ -135,4 +135,14 @@ fn copies_see_the_same_and_ticks_hash_the_same_at_1_2_4_and_8_workers() {
         assert_eq!(one.1, many.1, "tick digests, {workers} workers");
         assert_eq!(one.2, many.2, "tick outputs, {workers} workers");
     }
+}
+
+fn go(uuid: Uuid, at: [f64; 3]) -> Acted {
+    let movement = Movement {
+        position: Some(at),
+        rotation: None,
+        on_ground: false,
+        horizontal_collision: false,
+    };
+    Acted::new(uuid, ClientAction::Move(movement)).unwrap()
 }

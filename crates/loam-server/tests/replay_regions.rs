@@ -49,7 +49,7 @@ async fn a_recording_at_8_workers_replays_at_1_and_4_and_other_region_rules_are_
     assert!(
         file.ticks
             .iter()
-            .any(|t| t.inputs.iter().any(|i| matches!(i, Input::Moved { .. })))
+            .any(|t| t.inputs.iter().any(|i| matches!(i, Input::Acted { .. })))
     );
     for workers in [1, 4, 8] {
         let text = extra.replace("workers = 8", &format!("workers = {workers}"));
