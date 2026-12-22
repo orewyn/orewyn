@@ -151,6 +151,10 @@ pub fn light(props: &LightProps, middle: &Chunk, around: &[NeighbourRef<'_>]) ->
         .map(|s| s.map_or(0, |s| s.emission))
         .collect();
     spread(&cells, &mut block);
+    // A dimension without sky light has none, as in vanilla.
+    if !middle.dimension.sky_light {
+        sky.fill(0);
+    }
     ChunkLight {
         sky: layer(&cells, &sky),
         block: layer(&cells, &block),

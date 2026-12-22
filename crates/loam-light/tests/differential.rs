@@ -20,6 +20,7 @@ use proptest::prelude::*;
 const DIM: Dimension = Dimension {
     min_y: -32,
     height: 96,
+    sky_light: true,
 };
 
 /// State 0 is air; the rest cover each rule of the engine.
@@ -76,12 +77,18 @@ fn bands() -> impl Strategy_<Value = Vec<Band>> {
 
 use proptest::strategy::Strategy as Strategy_;
 
-fn chunk(x: i32, z: i32, seed: u64, bands: &[Band]) -> Chunk {
+fn chunk(x: i32, z: i32, seed: u64, bands: &[Band], sky_light: bool) -> Chunk {
     let formats = Formats {
         blocks: Strategy::Blocks { global_bits: 4 },
         biomes: Strategy::Biomes { global_bits: 1 },
     };
-    let mut c = Chunk::empty(ChunkPos { x, z }, DIM, formats, 0, 0);
+    let mut c = Chunk::empty(
+        ChunkPos { x, z },
+        Dimension { sky_light, ..DIM },
+        formats,
+        0,
+        0,
+    );
     let mut random = seed | 1;
     for band in bands {
         for y in band.from..(band.from + band.thickness).min(64) {
@@ -104,12 +111,12 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(48))]
 
     #[test]
-    fn both_engines_give_the_same_light(worlds in bands(), seed in any::<u64>(), missing in 0u16..512) {
+    fn both_engines_give_the_same_light(worlds in bands(), seed in any::<u64>(), missing in 0u16..512, sky_light in any::<bool>()) {
         let props = Arc::new(LightProps::from_states(&states()).unwrap());
         let chunks: Vec<(i8, i8, Chunk)> = (0..9)
             .map(|i| {
                 let (dx, dz) = ((i % 3) as i8 - 1, (i / 3) as i8 - 1);
-                (dx, dz, chunk(dx.into(), dz.into(), seed.wrapping_mul(i + 2), &worlds))
+                (dx, dz, chunk(dx.into(), dz.into(), seed.wrapping_mul(i + 2), &worlds, sky_light))
             })
             .collect();
         let around: Vec<NeighbourRef<'_>> = chunks

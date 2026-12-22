@@ -50,9 +50,14 @@ impl VanillaLighting {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String> {
         let grid = Grid::build(&self.props, chunk, neighbours)?;
-        let mut sky = Spread::new(&grid);
-        sky.flood(&sky::open_cells(&grid));
-        let sky = output::layer(&grid, &sky.run(), 15);
+        // A dimension without sky light has none, as in vanilla.
+        let sky = if chunk.dimension.sky_light {
+            let mut sky = Spread::new(&grid);
+            sky.flood(&sky::open_cells(&grid));
+            output::layer(&grid, &sky.run(), 15)
+        } else {
+            vec![SectionLight::Uniform(0); grid.sections + 2]
+        };
         let block = if grid.emitters.is_empty() {
             vec![SectionLight::Uniform(0); grid.sections + 2]
         } else {
