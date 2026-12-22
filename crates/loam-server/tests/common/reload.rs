@@ -18,8 +18,10 @@ use loam_testclient::TestClient;
 
 use super::plugins::{self, Dir};
 
-/// The polling of a test: fast, so a reload shows within a fraction of a second.
-pub const FAST: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n";
+/// The reload settings of a test: fast polling, so a reload shows within a fraction of a
+/// second, and the longest budget that the config allows. A busy machine can take over the
+/// default 25 ms, and the reload then rolls back, which fails a test about something else.
+pub const FAST: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nbudget-ms = 49\n";
 
 /// A running instance, its directory and its config file.
 pub struct Running {
