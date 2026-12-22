@@ -11,6 +11,7 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::cargo_loam::deny_warnings;
 use crate::workspace_root;
 
 /// Builds every plugin of `plugins/` and writes the packages.
@@ -94,7 +95,7 @@ fn package_name(dir: &Path) -> Result<String> {
 
 fn build(root: &Path, name: &str) -> Result<()> {
     eprintln!("plugin: {name}");
-    let status = Command::new(env!("CARGO"))
+    let status = deny_warnings(&mut Command::new(env!("CARGO")))
         .current_dir(root)
         .args([
             "build",

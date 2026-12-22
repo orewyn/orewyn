@@ -34,5 +34,6 @@ pub mod random;
 pub mod spawn;
 pub mod state;
 pub mod stem;
+pub mod structure;
 pub mod terrain;
 pub mod volume;

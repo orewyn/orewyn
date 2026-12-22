@@ -3,21 +3,25 @@
 //! One step takes a chunk from `empty` to `carvers`: terrain, surface, carvers and the jittered
 //! biomes, from [`TerrainGenerator`]. Features and the fluid step are not here yet; whoever adds
 //! them adds steps to the plan and recomputes the heightmaps.
+//! With structures on, the terrain adapts around the starts that reach the chunk.
 
 mod convert;
 mod heights;
 mod spawn;
+mod structures;
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use loam_world::structures::ChunkStructures;
 use loam_world::{BiomeRegistry, BlockRegistry, Chunk, Status, StatusPlan};
 
 use crate::stem::Stem;
+use crate::structure::{Catalog, WorldStructures};
 use crate::terrain::TerrainGenerator;
 
 type Key = (PathBuf, &'static str, i64);
@@ -25,8 +29,15 @@ type Key = (PathBuf, &'static str, i64);
 thread_local! {
     /// The generators of this worker, by data directory, stem ID and seed. Each worker owns its own, so
     /// jobs of one tick share no lock and no cache ([ADR 0125](../../../../docs/adr/0125-the-vanilla-overworld-provider.md)).
-    static LOCAL: RefCell<BTreeMap<Key, Rc<TerrainGenerator>>> =
+    static LOCAL: RefCell<BTreeMap<Key, Rc<Local>>> =
         const { RefCell::new(BTreeMap::new()) };
+}
+
+/// What one worker keeps for one seed.
+struct Local {
+    terrain: TerrainGenerator,
+    /// Made on first use by a world with structures.
+    structures: OnceCell<WorldStructures>,
 }
 
 /// The generator of one stem, such as `vanilla:overworld`.
@@ -35,7 +46,14 @@ pub struct VanillaGenerator {
     dir: PathBuf,
     blocks: Arc<BlockRegistry>,
     biomes: BiomeRegistry,
+    /// The structure data, read once and shared by the workers.
+    catalog: OnceLock<Result<Arc<Catalog>, String>>,
+    /// Turns a chunk's structure data into its opaque part.
+    encode: Option<EncodeStructures>,
 }
+
+/// Turns a chunk's structure data into the opaque part that storage writes back.
+pub type EncodeStructures = fn(&ChunkStructures) -> Vec<u8>;
 
 /// `vanilla:overworld`, the generator that [`VanillaGenerator::new`] makes.
 pub type VanillaOverworld = VanillaGenerator;
@@ -61,41 +79,66 @@ impl VanillaGenerator {
             dir: vanilla_dir,
             blocks,
             biomes,
+            catalog: OnceLock::new(),
+            encode: None,
         }
     }
 
-    /// Runs `f` with this worker's generator for `seed`, making it on first use.
+    /// Saves the structure starts and references of each chunk, as `encode` writes them.
+    #[must_use]
+    pub fn saving_structures(mut self, encode: EncodeStructures) -> Self {
+        self.encode = Some(encode);
+        self
+    }
+
     fn with_terrain<T>(
         &self,
         seed: i64,
         f: impl FnOnce(&TerrainGenerator) -> T,
     ) -> Result<T, String> {
+        self.with_local(seed, |local| f(&local.terrain))
+    }
+
+    /// Runs `f` with this worker's generator for `seed`, making it on first use.
+    fn with_local<T>(&self, seed: i64, f: impl FnOnce(&Local) -> T) -> Result<T, String> {
         let id = self.stem.id;
         let key = (self.dir.clone(), id, seed);
-        let terrain = LOCAL.with(|local| -> Result<Rc<TerrainGenerator>, String> {
+        let found = LOCAL.with(|local| -> Result<Rc<Local>, String> {
             if let Some(t) = local.borrow().get(&key) {
                 return Ok(Rc::clone(t));
             }
-            let made = Rc::new(
-                TerrainGenerator::for_stem(&self.dir, self.stem, seed)
+            let made = Rc::new(Local {
+                terrain: TerrainGenerator::for_stem(&self.dir, self.stem, seed)
                     .map_err(|e| format!("{id}: {e}"))?,
-            );
+                structures: OnceCell::new(),
+            });
             local.borrow_mut().insert(key, Rc::clone(&made));
             Ok(made)
         })?;
-        Ok(f(&terrain))
+        Ok(f(&found))
     }
 }
 
 impl VanillaGenerator {
     /// Fills `chunk` with the terrain, biomes and heightmaps of its position.
-    fn terrain_into(&self, seed: i64, chunk: &mut Chunk) -> Result<(), String> {
+    fn terrain_into(&self, seed: i64, structures: bool, chunk: &mut Chunk) -> Result<(), String> {
         let (cx, cz) = (chunk.pos.x, chunk.pos.z);
-        let (buffer, biomes) = self
-            .with_terrain(seed, |t| t.generate_with_biomes(cx, cz))?
-            .map_err(|e| format!("{} chunk {cx} {cz}: {e}", self.stem.id))?;
+        let failed = |e| format!("{} chunk {cx} {cz}: {e}", self.stem.id);
+        let (buffer, biomes, saved) = self.with_local(seed, |local| {
+            let around = if structures && self.stem.id == Stem::OVERWORLD.id {
+                self.around(local, (cx, cz))?
+            } else {
+                structures::Around::default()
+            };
+            local
+                .terrain
+                .generate_bearded(cx, cz, around.beard.as_ref())
+                .map(|(buffer, biomes)| (buffer, biomes, around.saved))
+                .map_err(failed)
+        })??;
         convert::fill(chunk, &buffer, &biomes, &self.blocks, &self.biomes)?;
         heights::heightmaps(chunk, &self.blocks);
+        chunk.opaque = saved;
         Ok(())
     }
 }
@@ -119,13 +162,13 @@ impl WorldGenerator for VanillaGenerator {
         status: Status,
         _: &[NeighbourRef<'_>],
     ) -> Result<Chunk, String> {
-        self.terrain_into(world.seed, &mut chunk)?;
+        self.terrain_into(world.seed, world.structures, &mut chunk)?;
         chunk.status = status;
         Ok(chunk)
     }
 
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
-        match spawn::find(self, world.seed) {
+        match spawn::find(self, world) {
             Ok(found) => found,
             Err(e) => {
                 eprintln!("{}: the spawn search failed: {e}", self.stem.id);

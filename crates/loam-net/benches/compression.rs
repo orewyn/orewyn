@@ -40,6 +40,19 @@ fn compression(c: &mut Criterion) {
             });
         });
     }
+    // A batch as a connection queues it: many small frames into one buffer.
+    let small = payload(300);
+    let mut out = Vec::new();
+    group.throughput(Throughput::Elements(64));
+    group.bench_function("queue-64-frames-of-300", |b| {
+        b.iter(|| {
+            out.clear();
+            for _ in 0..64 {
+                frame::encode_into(&mut out, &small, THRESHOLD);
+            }
+            out.len()
+        });
+    });
     group.finish();
 }
 

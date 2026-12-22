@@ -60,6 +60,7 @@ fn the_conversion_of_a_chunk_stays_within_its_allocation_budget() {
     let world = WorldCtx {
         world: "minecraft:overworld".into(),
         seed: 1,
+        structures: false,
     };
     let formats = Formats {
         blocks: Strategy::Blocks {

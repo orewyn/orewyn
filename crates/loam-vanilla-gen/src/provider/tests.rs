@@ -72,6 +72,7 @@ fn a_chunk_has_bedrock_stone_a_surface_and_heightmaps() {
     let world = WorldCtx {
         world: "minecraft:overworld".into(),
         seed: 1,
+        structures: true,
     };
     let chunk = g
         .generate(&world, empty(&blocks, &biomes, 3, -2), Status::Carvers, &[])
@@ -122,6 +123,7 @@ fn the_spawn_stands_on_dry_ground() {
     let world = WorldCtx {
         world: "minecraft:overworld".into(),
         seed: 1,
+        structures: true,
     };
     let (x, y, z) = g.spawn(&world).expect("a spawn");
     let chunk = g
@@ -144,6 +146,7 @@ fn a_nether_chunk_has_bedrock_twice_a_lava_sea_and_a_spawn_under_the_roof() {
         return;
     };
     let world = WorldCtx {
+        structures: true,
         world: "loam:nether".into(),
         seed: 1,
     };
@@ -188,6 +191,7 @@ fn chunk_cost() {
     let world = WorldCtx {
         world: "minecraft:overworld".into(),
         seed: 1,
+        structures: true,
     };
     // A block of neighbouring chunks, as a player's view is.
     let positions: Vec<(i32, i32)> = (0..8)

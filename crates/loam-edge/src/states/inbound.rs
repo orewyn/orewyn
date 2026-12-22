@@ -1,0 +1,150 @@
+//! Packets from the client in the play state: the answers that cannot wait, and what the
+//! kernel is told.
+
+use std::time::Instant;
+
+use loam_auth::session::Profile;
+use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement};
+use loam_protocol::generated::play::Serverbound;
+use loam_protocol::generated::play::clientbound::BlockChangedAck;
+use loam_protocol::generated::types::MoveFlags;
+use loam_protocol::marker;
+
+use crate::context::EdgeContext;
+use crate::error::EdgeError;
+use crate::io::Io;
+use crate::states::chat::{ChatGate, Screened};
+use crate::states::client_info;
+use crate::states::control::Control;
+use crate::states::interact;
+
+/// Answers a packet that needs an answer at once, and screens chat and commands with `gate`
+/// for a player who is an operator or not. Returns the translation key to disconnect the
+/// client with, if it must go.
+pub(super) async fn answer(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    profile: &Profile,
+    (gate, operator): (&mut ChatGate, bool),
+    control: &mut Control,
+    packet: &Serverbound,
+) -> Result<Option<&'static str>, EdgeError> {
+    // Using an item in the air changes no block: acknowledge it here.
+    if let Some(sequence) = interact::sequence(packet) {
+        io.send(&BlockChangedAck { sequence }).await?;
+    }
+    match gate.screen(packet, operator) {
+        Some(Screened::Kick(key)) => return Ok(Some(key)),
+        Some(Screened::Act(action)) => acted(ctx, profile, action),
+        None => {}
+    }
+    // A click on a menu needs an answer at once too: it is undone.
+    if let Serverbound::ContainerClick(c) = packet
+        && let Some(click) = control.menu.clicked(io, c).await?
+    {
+        acted(ctx, profile, ClientAction::MenuClick(click));
+    }
+    Ok(None)
+}
+
+/// Handles one packet from the client.
+pub(super) fn incoming(
+    ctx: &EdgeContext,
+    profile: &Profile,
+    control: &mut Control,
+    info: &mut ClientInfo,
+    pending: &mut Option<(i64, Instant)>,
+    packet: Serverbound,
+) {
+    let me = profile.id;
+    match packet {
+        Serverbound::KeepAlive(k) => {
+            if let Some((id, sent)) = *pending
+                && id == k.id
+            {
+                *pending = None;
+                let ms = u32::try_from(sent.elapsed().as_millis()).unwrap_or(u32::MAX);
+                ctx.link.client(me, ClientChange::Latency(ms));
+            }
+        }
+        Serverbound::AcceptTeleportation(t) => {
+            if let Some(n) = control.confirmed(t.id.0) {
+                acted(ctx, profile, ClientAction::Confirmed(n));
+            }
+        }
+        Serverbound::ContainerClose(c) => {
+            if let Some(menu) = control.menu.closed(c.container.0) {
+                acted(ctx, profile, ClientAction::MenuClosed(menu));
+            }
+        }
+        Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
+        Serverbound::Pong(p) => acted(ctx, profile, ClientAction::Pong(p.id)),
+        Serverbound::MovePlayerPos(_)
+        | Serverbound::MovePlayerPosRot(_)
+        | Serverbound::MovePlayerRot(_)
+        | Serverbound::MovePlayerStatusOnly(_)
+            if !control.takes_moves() => {}
+        Serverbound::MovePlayerPos(p) => {
+            moved(ctx, profile, Some([p.x, p.y, p.z]), None, &p.flags);
+        }
+        Serverbound::MovePlayerPosRot(p) => moved(
+            ctx,
+            profile,
+            Some([p.x, p.y, p.z]),
+            Some([p.y_rot, p.x_rot]),
+            &p.flags,
+        ),
+        Serverbound::MovePlayerRot(p) => {
+            moved(ctx, profile, None, Some([p.y_rot, p.x_rot]), &p.flags);
+        }
+        Serverbound::MovePlayerStatusOnly(p) => moved(ctx, profile, None, None, &p.flags),
+        Serverbound::ClientInformation(c) => {
+            client_info::options(info, &c.information);
+            ctx.link.client(me, ClientChange::Info(info.clone()));
+        }
+        Serverbound::PlayerAbilities(a) => {
+            ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
+        }
+        Serverbound::PlayerInput(i) => {
+            ctx.link.client(me, ClientChange::Sneaking(i.input.shift));
+        }
+        Serverbound::PlayerCommand(c) => {
+            if let Some(change) = client_info::command(c.action) {
+                ctx.link.client(me, change);
+            }
+        }
+        p => {
+            if let Some(action) = interact::action(&p) {
+                acted(ctx, profile, action);
+            } else {
+                tracing::trace!(packet = p.name(), "play packet");
+            }
+        }
+    }
+}
+
+/// Tells the kernel where the client says it is. The kernel checks it in worlds
+/// with physics ([ADR 0199](../../../../docs/adr/0199-movement-validation-behind-the-movement-event.md)).
+/// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
+fn moved(
+    ctx: &EdgeContext,
+    profile: &Profile,
+    position: Option<[f64; 3]>,
+    rotation: Option<[f32; 2]>,
+    flags: &MoveFlags,
+) {
+    let movement = Movement {
+        position,
+        rotation,
+        on_ground: flags.on_ground,
+        horizontal_collision: flags.horizontal_collision,
+    };
+    acted(ctx, profile, ClientAction::Move(movement));
+}
+
+/// Queues what the client did, in packet order.
+fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
+    if let Some(a) = Acted::new(profile.id, action) {
+        ctx.link.acted(a);
+    }
+}

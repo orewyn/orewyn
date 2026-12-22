@@ -41,7 +41,7 @@ CPU rules:
 - Use event-driven redstone: a signal graph, not recursive block updates.
 - Batch light updates.
 - Track entities with a spatial grid.
-- Compress with libdeflate. Reuse cached chunk packets.
+- Compress with libdeflate ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)). Reuse cached chunk packets.
 - Encode each update once for each online variant.
 - Set a time budget for each plugin. Work that can wait stops when the tick budget ends.
 - Keep the core free of global locks on world data. Keep atomics off hot paths. Use the system allocator: mimalloc saved no CPU and took about 60 % more memory ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)).
@@ -156,6 +156,50 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
 - The growth-curve gate (`bench/curves.toml`) does not hold these yet. They are measured by hand with the bench above and recorded here. See the milestone report.
 
+## Framing, compression and encryption (0.1.0)
+
+`cargo bench -p loam-net`, the same 4-core Xeon, level 6. Before is flate2 with a new encoder for each frame; after is libdeflate with one compressor for each thread ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
+
+| What | Before | After |
+|---|---|---|
+| Frame and compress 1 KiB | 28.4 µs | 11.5 µs |
+| Frame and compress 16 KiB | 402 µs (39 MiB/s) | 88.5 µs (177 MiB/s) |
+| Frame and compress 256 KiB | 5.85 ms | 1.23 ms |
+| Decompress 1 KiB / 16 KiB / 256 KiB | 5.5 µs / 18.5 µs / 268 µs | 1.9 µs / 10.6 µs / 96.8 µs |
+| 64 frames of 300 bytes into one buffer | not possible | 455 µs (7.1 µs a frame) |
+| AES/CFB8, either direction | 64 MiB/s | the same: the floor of the cipher with AES-NI |
+
+Open, measured but not fixed here:
+
+- The edge builds and compresses a chunk packet for each player who gets the chunk (`states/chunks.rs`, `chunk_wire::level_chunk`), and writes each packet on its own. Over loopback, a batch of 64 chunk-like packets of 12 kB costs 4.2 ms that way, 3.3 ms queued with one flush, and 0.29 ms when each frame is built once and queued with `Connection::queue_encoded`. The rule "reuse cached chunk packets" above is not implemented yet.
+- `Io::send` allocates a vector for each packet, and `frame::decode` copies each inbound frame into a vector.
+
+### One packet from each player each tick (0.1.0)
+
+`core:walkers`: players who walk in the void world, one position packet each tick, no plugin. Measured from `/proc` over 25 s with 400 players, by thread, on the same 4-core machine with the swarm beside the instance:
+
+| For each player and tick | User | System |
+|---|---|---|
+| Network threads | 4.6 µs | 5.0 µs |
+| Tick thread | 1.8 µs | 0 |
+
+What the 9.6 µs of the network threads are, and what is not there:
+
+- One `read` for each packet and no call that finds nothing: 23,807 `recvfrom` for 24,000 packets in 3 s, with 487 `epoll_wait` and 699 `futex`. A cold read of 30 bytes from one of 400 sockets costs 1.7 µs here on its own; the rest of the system time is the kernel's work for the wake-up and the acknowledgement on loopback.
+- The play loop runs about 5,000 instructions for each packet (callgrind): 1,070 in the read with its timer, 850 in the `select!` itself, 250 for the keep-alive interval, 200 to tell the kernel, 160 to decode. That is about 1 µs of work in 4.6 µs of user time, so the time is cache misses on the state of each connection, touched once every 50 ms beside a swarm on the same cores, and not the amount of code.
+- The play state no longer makes a timer for each read: the config requires `keep-alive-timeout-ms` above `keep-alive-interval-ms`, so the keep-alive tick restarted that timer before it could fire. The tick now checks the silence itself. One wake-up also handles every packet that has arrived, up to 32. Back to back this took the network threads from 9.85 µs to 9.55 µs, which is within a few percent and is all that trimming the loop can give.
+- The floor of this design is one wake-up and one `read` for each packet. Going under it means reading without a system call for each packet (io_uring with multishot receive, which needs a crate with `unsafe` or another runtime) or one sweep over all sockets for each tick in place of a task wake-up for each packet. Both change the edge's design and are not decided.
+
+For scale: 400 walking players cost 4 ms of CPU for each tick, 8 % of one core. In a world, making and compressing chunk packets costs far more ([above](#framing-compression-and-encryption-010)).
+
+The registry and tag packets of the configuration state are the same bytes for every player. They were encoded and compressed again at each login, about 5.4 million instructions in the same profile. They are now framed once when the instance starts and sent in one write (`Io::send_framed` on `Connection::queue_encoded`, [ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)). `core:login-churn`, three repeats, before and after:
+
+| For each player who logs in and out | Before | After |
+|---|---|---|
+| CPU for each tick | 61 µs | 17 µs |
+| Allocated | 970 kB, 972 allocations | 368 kB, 801 allocations |
+| Bytes to the client | 107,050 | 107,050 |
+
 ## Worlds (0.1.0)
 
 Two scenarios run a world whose generator is `example:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player): `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time). `world:save` is not here: a world has no way to change a chunk until block changes come (0.1.x), so nothing is dirty to save; the save path has unit tests with a mock store ([ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md)).
@@ -199,6 +243,25 @@ Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view 
 
 The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet.
 
+### The tick under load
+
+`cargo bench -p loam-host --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0216](../adr/0216-events-under-load.md).
+
+| Load | Players | Tick before | Tick after | For each move, after |
+|---|---|---|---|---|
+| Nobody watches moves | 100 | 21 to 31 µs | 18 to 23 µs | 0.2 µs |
+| Nobody watches moves | 1,000 | 0.36 ms | 0.35 ms | 0.35 µs |
+| A query plugin, called each tick | 1,000 | 0.44 to 0.46 ms | 0.41 to 0.43 ms | 0.4 µs |
+| A WebAssembly plugin reacts to each move | 100 | 158 to 176 µs | 111 to 112 µs | 1.1 µs |
+| A WebAssembly plugin reacts to each move | 1,000 | 2.0 to 2.2 ms | 1.4 to 1.5 ms | 1.5 µs |
+| A WebAssembly plugin decides each move | 100 | 165 to 227 µs | 98 to 129 µs | 1.0 µs |
+| A WebAssembly plugin decides each move | 1,000 | 1.9 to 2.3 ms | 1.3 to 1.4 ms | 1.4 µs |
+
+- A move that no plugin watches is not an event: it costs the position write, 0.2 to 0.4 µs. The cost for each move grows with the players because the store, the positions and the players are ordered maps and sorted arrays; it is not quadratic.
+- A watched move is an event and costs about five times as much. Of that tick, a quarter is the plugin call and a third is the allocator.
+- One call of a WebAssembly plugin that has nothing to do costs 1.2 µs when it is the only plugin and the tick loop is hot, about 7 µs with 64 plugins (each has its own memory), and about 10 µs in an instance that sleeps 50 ms between ticks (`core:plugin-calls`). The time is in the call itself: entering the copy and passing the input and output. The kernel's own share is under 0.2 µs.
+- The whole instance with walking players (`loam-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
+
 ### `vanilla:overworld` (0.1.0)
 
 Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test vanilla_world light_cost -- --ignored --nocapture`:
@@ -207,13 +270,14 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 |---|---|
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | 23 to 27 ms; 33 to 40 ms in the same session with the sky sampled (step 3 of the [speed design](terrain-generation-speed.md)) |
 | The same on 4 workers | about 10 to 13 ms a chunk of wall time |
-| Memory allocated for one chunk | 12 MB in 3,100 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
-| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0215](../adr/0215-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p loam-vanilla-gen --test provider_cost` |
+| Memory allocated for one chunk | 10 MB in 2,900 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
+| Instructions for one chunk, terrain only (the five chunks of `terrain_cost`, callgrind) | about 145 M; 195 M before carver source biomes were cached and neighbours' biomes were sampled only where a chunk reads them |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p loam-vanilla-gen --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 27 ms and 12 MB). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 9 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
+**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 27 ms and 10 MB). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 8 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
 
 ```sh
 CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
@@ -267,3 +331,23 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 - **Chunk generation misses the target:** Loam uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph ([ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md)) the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld-010).
 - Start time, memory and idle cost are over the target or near it, but they compare a server that does less: Loam has no entities, block ticks or features yet. Expect these ratios to fall as those land.
 - The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.
+### Structures (0.1.5, in progress)
+
+Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
+Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla-gen locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
+
+| Unit cost | Before | Now |
+|---|---|---|
+| First chunk of a worker, with its generator built | 2.9 s | 0.14 s |
+| One chunk, one worker | 31 ms | 33 ms |
+| One chunk, wall time on 4 workers | 34 ms | 11 ms |
+| The 51 searches recorded first, in all | 56.3 s | 0.29 s |
+| The slowest of them (a desert village 6,600 blocks away) | 26.4 s | 0.02 s |
+| All 340 searches, in all | not measured | 2.1 s |
+| The slowest search | not measured | 36 ms |
+
+The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times Loam's time. It is not the same on every search: 40 of the 340 are slower in Loam, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and Loam moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
+
+Where the time went and what changed ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)): a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
+
+Still open: a terrain height costs 0.7 ms (0.5 ms density, 0.2 ms the aquifer's surface levels), which is the rest of the cost of a search and of a start. Each worker computes its own starts (`ponytail:` share them between workers). Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java for chunks.
