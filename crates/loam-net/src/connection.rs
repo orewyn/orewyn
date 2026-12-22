@@ -12,6 +12,9 @@ use crate::cipher::{self, Decrypt, Encrypt, StreamKeys};
 use crate::error::NetError;
 use crate::frame;
 
+/// How long [`Connection::shutdown_and_drain`] waits for the peer to close.
+const LINGER: Duration = Duration::from_secs(1);
+
 /// Settings for every connection.
 #[derive(Debug, Clone, Copy)]
 pub struct ConnectionConfig {
@@ -127,6 +130,19 @@ impl Connection {
     /// sent so far and then the end of the stream.
     pub async fn shutdown(&mut self) {
         let _ = tokio::time::timeout(self.config.write_timeout, self.writer.shutdown()).await;
+    }
+
+    /// [`Connection::shutdown`], then reads and drops what the peer still sends
+    /// until it closes, for at most [`LINGER`]. Use it after a disconnect reason:
+    /// a socket that is closed with unread or late bytes resets the connection,
+    /// and the reset can destroy the reason before the peer reads it.
+    pub async fn shutdown_and_drain(&mut self) {
+        self.shutdown().await;
+        let drain = async {
+            let mut sink = [0_u8; 4096];
+            while matches!(self.reader.read(&mut sink).await, Ok(n) if n > 0) {}
+        };
+        let _ = tokio::time::timeout(LINGER, drain).await;
     }
 
     /// Shuts down the write side and drops the connection.

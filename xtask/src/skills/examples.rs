@@ -4,19 +4,14 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::workspace_root;
+use crate::{cargo_loam, workspace_root};
 
 pub fn run() -> Result<()> {
     let root = workspace_root();
-    let status = Command::new(env!("CARGO"))
-        .current_dir(&root)
-        .args(["build", "--quiet", "-p", "cargo-loam"])
-        .status()?;
-    ensure!(status.success(), "building cargo-loam failed");
+    cargo_loam::build(&root)?;
     for skill in sorted(&root.join("skills"))? {
         let examples = skill.join("examples");
         for example in sorted(&examples).unwrap_or_default() {
@@ -24,12 +19,12 @@ pub fn run() -> Result<()> {
                 "check: skill example {}",
                 example.strip_prefix(&root)?.display()
             );
-            let out = loam(&root, &example, &["test"])?;
+            let out = cargo_loam::run(&root, &example, &["test"])?;
             ensure!(
                 out.status.success(),
                 "the example {} does not pass `cargo loam test`:\n{}",
                 example.display(),
-                text(&out)
+                cargo_loam::text(&out)
             );
         }
     }
@@ -41,7 +36,7 @@ fn install(root: &Path) -> Result<()> {
     let work = root.join("target/skills-install");
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work)?;
-    let out = loam(
+    let out = cargo_loam::run(
         root,
         &work,
         &["new", "installed", "--template", "extension"],
@@ -49,7 +44,7 @@ fn install(root: &Path) -> Result<()> {
     ensure!(
         out.status.success(),
         "cargo loam new failed:\n{}",
-        text(&out)
+        cargo_loam::text(&out)
     );
     let krate = work.join("installed");
     let mut problems = Vec::new();
@@ -90,7 +85,7 @@ fn install(root: &Path) -> Result<()> {
                 .to_owned(),
         );
     }
-    let out = loam(root, &work, &["new", "bare", "--no-skills"])?;
+    let out = cargo_loam::run(root, &work, &["new", "bare", "--no-skills"])?;
     ensure!(out.status.success(), "cargo loam new --no-skills failed");
     if work.join("bare/skills").exists() {
         problems.push("--no-skills still installed skills".to_owned());
@@ -113,22 +108,4 @@ fn sorted(dir: &Path) -> Result<Vec<std::path::PathBuf>> {
         .collect();
     out.sort();
     Ok(out)
-}
-
-fn loam(root: &Path, dir: &Path, args: &[&str]) -> Result<Output> {
-    Command::new(root.join("target/debug/cargo-loam"))
-        .current_dir(dir)
-        .env("CARGO_TARGET_DIR", root.join("target/templates-target"))
-        .arg("loam")
-        .args(args)
-        .output()
-        .with_context(|| format!("running cargo loam {}", args.join(" ")))
-}
-
-fn text(out: &Output) -> String {
-    format!(
-        "{}{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    )
 }

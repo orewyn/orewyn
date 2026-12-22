@@ -24,6 +24,16 @@ const PLAIN: [&str; 9] = [
     "split_in",
 ];
 
+/// The plain methods that are hooks of the `scoped-plugin` world.
+const HOOKS: [&str; 6] = [
+    "save",
+    "restore",
+    "merge_out",
+    "merge_in",
+    "split_out",
+    "split_in",
+];
+
 fn role(attr: &Attribute) -> Result<Option<Role>> {
     let Some(ident) = attr.path().segments.last().map(|s| s.ident.to_string()) else {
         return Ok(None);
@@ -145,8 +155,14 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     let errors = errors.map(Error::into_compile_error);
     let marked = if errors.is_some() { Vec::new() } else { marked };
     let (handlers, state, region) = impls(&marked);
+    // Without the scoped world these methods are never called.
+    let needs_hooks = marked
+        .iter()
+        .any(|m| matches!(m.role, Role::Plain(n) if HOOKS.contains(&n)))
+        .then(|| quote!(::loam::__require_hooks!();));
     Ok(quote! {
         #errors
+        #needs_hooks
         #imp
 
         impl ::loam::plugin::Handlers for #self_ty { #handlers }
