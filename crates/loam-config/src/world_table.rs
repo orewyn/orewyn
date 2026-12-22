@@ -30,6 +30,8 @@ pub struct WorldTable {
     /// The game mode of players in this world: `survival`, `creative`, `adventure` or `spectator`. Empty: players keep their game mode and join as spectators.
     #[serde(rename = "game-mode")]
     pub game_mode: String,
+    /// Whether the generator places structures (vanilla's `generate-structures`).
+    pub structures: bool,
 }
 
 /// The default dimension type.
@@ -56,6 +58,7 @@ impl Default for WorldTable {
             physics: String::new(),
             path: String::new(),
             game_mode: String::new(),
+            structures: true,
         }
     }
 }
@@ -103,6 +106,8 @@ pub struct WorldDef {
     pub path: String,
     /// The game mode that the world gives its players, if it sets one.
     pub game_mode: Option<String>,
+    /// Whether the generator places structures.
+    pub structures: bool,
 }
 
 fn plugin_id(id: &str, key: &str, value: &str) -> Result<Option<String>, ConfigError> {
@@ -163,6 +168,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
         dimension: t.dimension,
         seed: t.seed,
         path: t.path,
+        structures: t.structures,
         storage,
         spawn,
         game_mode,

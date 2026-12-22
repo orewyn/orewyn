@@ -16,10 +16,18 @@ pub fn build(root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Makes any compiler warning fail the plugin build that `command` starts, so
+/// that warnings in the SDK or in generated bindings cannot reach a user.
+pub fn deny_warnings(command: &mut Command) -> &mut Command {
+    command
+        .env_remove("CARGO_ENCODED_RUSTFLAGS")
+        .env("RUSTFLAGS", "-D warnings")
+}
+
 /// `cargo loam <args>` in `dir`. Every crate shares one target folder, and so the
 /// Wasmtime build.
 pub fn run(root: &Path, dir: &Path, args: &[&str]) -> Result<Output> {
-    Command::new(root.join("target/debug/cargo-loam"))
+    deny_warnings(&mut Command::new(root.join("target/debug/cargo-loam")))
         .current_dir(dir)
         .env("CARGO_TARGET_DIR", root.join("target/templates-target"))
         .arg("loam")
