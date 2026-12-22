@@ -3,6 +3,7 @@
 use loam_kernel::{Command, QueryInput, ScopeContext, TickInput, TickOutput, WriteColumn};
 use loam_model::{SampleEntry, Span, StatusRequest, StatusView, Style, Text};
 
+mod client;
 mod events;
 
 use crate::bindings::host::types::handles;

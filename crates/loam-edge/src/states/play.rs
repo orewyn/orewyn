@@ -6,8 +6,11 @@ use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, Player
 
 use crate::states::client_info;
 use crate::states::control::Control;
+use crate::states::interact;
 use loam_protocol::generated::play::Serverbound;
-use loam_protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
+use loam_protocol::generated::play::clientbound::{
+    BlockChangedAck, Disconnect, KeepAlive, PlayerInfoUpdate,
+};
 use loam_protocol::generated::types::{GameType, MoveFlags, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
@@ -67,7 +70,12 @@ pub(crate) async fn run(
             }
             packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
                 let packet = packet?;
-                // Only a click needs an answer at once: it must be undone.
+                // The answer makes the client drop the block change it predicted:
+                // no client changes a block yet.
+                if let Some(sequence) = interact::sequence(&packet) {
+                    io.send(&BlockChangedAck { sequence }).await?;
+                }
+                // A click on a menu needs an answer at once too: it is undone.
                 if let Serverbound::ContainerClick(c) = &packet
                     && let Some(click) = control.menu.clicked(&mut io, c).await?
                 {
@@ -137,7 +145,13 @@ fn incoming(
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
         }
-        p => tracing::trace!(packet = p.name(), "play packet"),
+        p => {
+            if let Some(action) = interact::action(&p) {
+                acted(ctx, profile, action);
+            } else {
+                tracing::trace!(packet = p.name(), "play packet");
+            }
+        }
     }
 }
 

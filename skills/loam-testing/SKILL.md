@@ -28,6 +28,7 @@ Scenario::new()
 
 ## Know the limits
 
+- `Action` moves a player and nothing else: a scenario cannot swing, dig, use, change the held slot or send a custom payload yet. An acknowledged dig or use would show as a `block-ack` observation.
 - A step is three ticks. What a player sees while joining (step 0) is not recorded, so assert on the server list, or on something after step 0.
 - Only the plugin under test changes scope; siblings stay at instance scope.
 - A step is real time. A heavily loaded machine can shift a message by one step and fail a scope comparison; run again before you change the plugin.

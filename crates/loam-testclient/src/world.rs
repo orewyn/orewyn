@@ -94,6 +94,8 @@ pub enum Seen {
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
     /// A ping with this number. The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
+    /// The instance answered a dig or a use with this sequence number.
+    BlockAck(i32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
     /// A menu screen opened: its rows of 9 slots and its title as markup.

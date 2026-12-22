@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::interaction::{Dig, Payload, UseItem, UseOnBlock};
 use crate::menu::MenuId;
 
 /// One movement packet. A packet that only turns has no position, one that
@@ -47,6 +48,18 @@ pub enum ClientAction {
     Move(Movement),
     /// `loam:player/pong`: the answer to a ping.
     Pong(i32),
+    /// `loam:player/swing`: the client swung its arm at nothing.
+    Swing,
+    /// `loam:player/dig`.
+    Dig(Dig),
+    /// `loam:player/use-on-block`.
+    UseOnBlock(UseOnBlock),
+    /// `loam:player/use-item`.
+    UseItem(UseItem),
+    /// `loam:player/held-slot`: the hotbar slot, 0 to 8.
+    HeldSlot(u8),
+    /// `loam:player/payload`.
+    Payload(Payload),
     /// `loam:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
     /// `loam:player/menu-closed`: the client's menu closed.
@@ -63,6 +76,12 @@ impl ClientAction {
         match self {
             Self::Move(_) => Some("loam:player/move"),
             Self::Pong(_) => Some("loam:player/pong"),
+            Self::Swing => Some("loam:player/swing"),
+            Self::Dig(_) => Some("loam:player/dig"),
+            Self::UseOnBlock(_) => Some("loam:player/use-on-block"),
+            Self::UseItem(_) => Some("loam:player/use-item"),
+            Self::HeldSlot(_) => Some("loam:player/held-slot"),
+            Self::Payload(_) => Some("loam:player/payload"),
             Self::MenuClick(_) => Some("loam:player/menu-click"),
             Self::MenuClosed(_) => Some("loam:player/menu-closed"),
             Self::Confirmed(_) => None,
@@ -75,7 +94,9 @@ impl ClientAction {
                 m.position.is_none_or(|p| p.iter().all(|v| v.is_finite()))
                     && m.rotation.is_none_or(|r| r.iter().all(|v| v.is_finite()))
             }
-            Self::Pong(_) | Self::MenuClick(_) | Self::MenuClosed(_) | Self::Confirmed(_) => true,
+            Self::UseOnBlock(u) => u.cursor.iter().all(|v| v.is_finite()),
+            Self::UseItem(u) => u.rotation.iter().all(|v| v.is_finite()),
+            _ => true,
         }
     }
 }
@@ -92,6 +113,8 @@ pub struct Acted {
 
 // NaN and infinity never get in (see `new`), so equality is total.
 impl Eq for Movement {}
+impl Eq for UseOnBlock {}
+impl Eq for UseItem {}
 impl Eq for ClientAction {}
 impl Eq for Acted {}
 
