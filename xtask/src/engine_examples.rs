@@ -12,6 +12,7 @@ use crate::cargo_loam::deny_warnings;
 const EXAMPLES: &[(&str, &str)] = &[
     ("plugins/example/flat", "loam-example-flat"),
     ("plugins/example/skyport", "loam-example-skyport"),
+    ("plugins/example/skyblock", "loam-example-skyblock"),
 ];
 
 /// Builds each example and writes its package to `out`.

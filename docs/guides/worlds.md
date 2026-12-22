@@ -160,6 +160,42 @@ On the island:
 - Right-click the **copper bulb** at the airship dock to join the arena list. Two players on the list go to a temporary world `example:match-1`, which unloads when both have left. It is an empty world: players float there as spectators, and the island effects stay off.
 - A player who falls off is put back at the plaza, and nobody can dig the island.
 
+## A SkyBlock world
+
+`example:skyblock` (`plugins/example/skyblock`) builds the starting islands of Noobcrew's SkyBlock 2.1 map in an empty world. It holds the layout and the chest contents as code, after the [blueprints of the Minecraft Wiki](https://minecraft.wiki/w/Skyblock/Blueprints), and uses no file of the original map. Build it with `cargo xtask plugins` and copy `plugins/target/packages/loam_example_skyblock.wasm` into the plugin folder.
+
+```toml
+[worlds."loam:world"]
+generator = "example:skyblock"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+path      = "worlds/skyblock"
+spawn     = [0.5, 64.0, 0.5]
+game-mode = "survival"
+
+[worlds."loam:world_nether"]
+type      = "minecraft:the_nether"
+generator = "example:skyblock"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+path      = "worlds/skyblock"
+spawn     = [0.5, 64.0, 0.5]
+
+[worlds]
+default = "loam:world"
+```
+
+| World | Islands | Chest |
+|---|---|---|
+| Overworld | The L-shaped island with the oak tree, over one bedrock block | Lava bucket, ice |
+| Overworld | The sand island with a cactus, 64 blocks west | 10 obsidian, melon slice, pumpkin seeds |
+| Nether | The glowstone island with a lit portal and two mushrooms | Birch sapling, sugar cane, ice |
+
+- The blueprints give the shapes, not the positions: where the islands stand, including the 64 blocks to the sand island, is this plugin's choice.
+- The chest contents are saved in the world in vanilla's format. Loam does not open chests yet, so players see the chests but cannot take from them; a vanilla server that opens the saved world can.
+- Portals do nothing yet. A plugin moves a player to the Nether world with `host:worlds/manage`.
+- The End is not supported: a world of that type stops the start.
+
 ## Slime worlds
 
 `slime:storage` keeps a whole world in one file, for minigame maps from Paper servers. `path` is the file; a file that does not exist is created at the first save.
