@@ -52,6 +52,10 @@ mod writes;
 
 pub mod players;
 
+/// The sender of the message that carries a database reply to a copy. No
+/// world has this name: the namespace `host` is not a plugin's.
+pub const DATABASE_SENDER: &str = "host:database";
+
 pub use chunks::{ChunkWorld, Providers, Report, Settings, WorldChunks};
 pub use commands::CommandEnv;
 pub use config::KernelConfig;
