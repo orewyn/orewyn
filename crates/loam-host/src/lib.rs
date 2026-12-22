@@ -15,6 +15,7 @@ mod convert;
 mod copy;
 mod copy_state;
 mod ctx;
+pub mod db;
 mod discover;
 mod engine;
 mod error;
