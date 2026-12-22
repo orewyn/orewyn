@@ -20,7 +20,7 @@ pub(super) enum Node {
 }
 
 impl Node {
-    fn space(&self) -> &[Parameter; 7] {
+    pub(super) fn space(&self) -> &[Parameter; 7] {
         match self {
             Self::Leaf { space, .. } | Self::Sub { space, .. } => space,
         }

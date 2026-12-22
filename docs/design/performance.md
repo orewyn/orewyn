@@ -270,12 +270,20 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 ### Structures (0.1.5, in progress)
 
 Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
+Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla-gen locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
 
-| Unit cost | Off | On |
+| Unit cost | Before | Now |
 |---|---|---|
-| One chunk, one worker | 435 ms | 469 ms |
-| One chunk of one worker, 4 workers | 520 ms | 780 ms |
-| First chunk of a worker | 1.0 s | 8.6 s |
+| First chunk of a worker, with its generator built | 2.9 s | 0.14 s |
+| One chunk, one worker | 31 ms | 33 ms |
+| One chunk, wall time on 4 workers | 34 ms | 11 ms |
+| The 51 searches recorded first, in all | 56.3 s | 0.29 s |
+| The slowest of them (a desert village 6,600 blocks away) | 26.4 s | 0.02 s |
+| All 340 searches, in all | not measured | 2.1 s |
+| The slowest search | not measured | 36 ms |
 
-The extra cost is the starts of the chunks up to 8 away and, once in each worker, the stronghold rings and the caches. Each worker computes its own starts, which is why four of them cost more than one (`ponytail:` share rings and starts between workers when the column cost below is fixed). A terrain height under a structure candidate is a `base_column` call of about 38 ms: 25 ms of density, 5 to 9 ms compiling the aquifer's functions, the rest the aquifer. That makes `nearest` slow where many candidates need a height: from 2,400 blocks to the nearest desert village it took 229 s, where the vanilla server answered within the 4 s between two commands. The shared density graph with column caches and compiling the aquifer once are the upgrade path. Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java.
+The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times Loam's time. It is not the same on every search: 40 of the 340 are slower in Loam, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and Loam moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
 
+Where the time went and what changed ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)): a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
+
+Still open: a terrain height costs 0.7 ms (0.5 ms density, 0.2 ms the aquifer's surface levels), which is the rest of the cost of a search and of a start. Each worker computes its own starts (`ponytail:` share them between workers). Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java for chunks.

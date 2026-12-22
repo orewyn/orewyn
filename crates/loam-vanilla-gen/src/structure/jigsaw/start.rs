@@ -11,7 +11,7 @@ use super::child::{Assembly, State};
 use super::space::Free;
 use crate::data::DataError;
 use crate::random::{LegacyRandom, RandomSource};
-use crate::structure::context::Context;
+use crate::structure::context::{Context, Detail};
 use crate::structure::geom::{BBox, Pos, Rotation, add, sub};
 use crate::structure::heights::Surface;
 use crate::structure::json::{full_id, int};
@@ -94,7 +94,11 @@ pub(crate) fn start(
             } else {
                 Surface::World
             };
-            position[1] + ctx.heights.first_free(ctx.terrain, x, z, surface)?
+            // The centre is `local[1]` above the bottom: no biome there, no height needed.
+            if !ctx.may_allow_over_surface(x, z, position[1] + local[1]) {
+                return Ok(None);
+            }
+            position[1] + ctx.heights.first_free(ctx.terrain, x, z, surface)
         }
     };
     let delta = bottom - (bbox.min[1] + 1);
@@ -116,6 +120,9 @@ pub(crate) fn start(
     let center = [x, bottom + local[1], z];
     if !ctx.biome_allows(center) {
         return Ok(None);
+    }
+    if ctx.detail == Detail::Point {
+        return Ok(Some(vec![piece]));
     }
     grow(ctx, def, (piece, center), aliases, random)
 }

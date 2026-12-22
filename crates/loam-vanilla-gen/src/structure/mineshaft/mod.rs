@@ -6,8 +6,7 @@ mod shapes;
 
 use super::context::Context;
 use super::geom::{BBox, Direction, Pos};
-use super::heights::Surface;
-use crate::data::DataError;
+use super::heights::{FIRST_FREE, Surface};
 use crate::random::{LegacyRandom, RandomSource};
 
 /// The sea level of the overworld, and its lowest block.
@@ -29,13 +28,14 @@ struct Builder {
     random: LegacyRandom,
 }
 
-/// The generation point of the mineshaft in chunk `(cx, cz)`, and its piece boxes.
+/// The generation point of the mineshaft in chunk `(cx, cz)`, and its piece boxes; `None`
+/// where a badlands mineshaft, which hangs from the surface, has no biome at any height.
 pub(super) fn layout(
     ctx: &Context<'_>,
     mesa: bool,
     mut random: LegacyRandom,
     (cx, cz): (i32, i32),
-) -> Result<(Pos, Vec<BBox>), DataError> {
+) -> Option<(Pos, Vec<BBox>)> {
     random.next_double();
     let (west, north) = (cx * 16 + 2, cz * 16 + 2);
     let x = west + 7 + random.next_int_bounded(6);
@@ -54,9 +54,15 @@ pub(super) fn layout(
     let all = builder.pieces.iter().copied().fold(room, BBox::union);
     let dy = if mesa {
         let centre = [0, 1, 2].map(|a| all.min[a] + (all.max[a] - all.min[a] + 1) / 2);
+        // The point ends at 50 plus the move, which is from sea level to the top surface.
+        let rise = 50 - centre[1];
+        let reach = (SEA_LEVEL + rise, SEA_LEVEL.max(FIRST_FREE.1) + rise);
+        if !ctx.may_allow(cx * 16 + 8, cz * 16, reach) {
+            return None;
+        }
         let surface = ctx
             .heights
-            .first_free(ctx.terrain, centre[0], centre[2], Surface::World)?;
+            .first_free(ctx.terrain, centre[0], centre[2], Surface::World);
         let target = if surface <= SEA_LEVEL {
             SEA_LEVEL
         } else {
@@ -72,5 +78,5 @@ pub(super) fn layout(
         top - all.max[1]
     };
     let boxes = builder.pieces.iter().map(|b| b.moved([0, dy, 0])).collect();
-    Ok(([cx * 16 + 7, 50 + dy, cz * 16], boxes))
+    Some(([cx * 16 + 8, 50 + dy, cz * 16], boxes))
 }
