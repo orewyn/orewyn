@@ -250,7 +250,7 @@ path     = "maps/arena.slime"
 spawn    = [0.5, 64.0, 0.5]
 ```
 
-- Loam reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Loam's (26.4.1) needs the upgrade provider, which has no fixers yet, so it is refused too. This includes maps from current AdvancedSlimePaper builds for 26.3.
+- Loam reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Loam's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps from AdvancedSlimePaper builds for 26.3.
 - The file does not keep the seed or spawn point, so set `spawn`.
 - The whole world is in memory and every save rewrites the file: use it for small maps.
 - Not yet checked against files of AdvancedSlimePaper, in either direction ([ADR 0192](../adr/0192-the-slime-format.md)). Keep a copy of the original map.
@@ -270,7 +270,7 @@ spawn   = [0.5, 64.0, 0.5]
 - A file that does not exist is an empty world. The first save creates it.
 - A Polar file has no seed and no spawn point. Set `spawn`, or name a generator that finds one.
 - A chunk that the file does not hold comes from the `generator`, as with Anvil.
-- Files of Polar versions 1 to 8 are read. Files written by Minecraft 26.4 and 26.4.1 load; older data needs upgrade fixers that are not in yet, and is refused.
+- Files of Polar versions 1 to 8 are read. Data written by an older Minecraft, back to 1.18, is upgraded as it is read.
 - The dimension type must have the same height as the file.
 - Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
 - A Polar file cannot be a template yet: only `vanilla:anvil` opens read-only.
