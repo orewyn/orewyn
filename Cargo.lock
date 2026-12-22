@@ -1550,43 +1550,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
-name = "loam-anvil"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "loam-light",
- "loam-protocol",
- "loam-rules",
- "loam-vanilla-gen",
- "loam-world",
- "lz4_flex",
- "proptest",
- "rustix",
- "serde_json",
- "tempfile",
- "thiserror",
- "xxhash-rust",
-]
-
-[[package]]
-name = "loam-auth"
-version = "0.0.1"
-dependencies = [
- "getrandom 0.4.4",
- "hkdf",
- "hmac",
- "md-5",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "uuid",
- "x25519-dalek",
-]
-
-[[package]]
 name = "loam-bench"
 version = "0.0.1"
 dependencies = [
@@ -1602,16 +1565,6 @@ dependencies = [
  "thiserror",
  "tokio",
  "toml",
-]
-
-[[package]]
-name = "loam-blocks"
-version = "0.0.1"
-dependencies = [
- "loam-vanilla-gen",
- "loam-world",
- "serde_json",
- "thiserror",
 ]
 
 [[package]]
@@ -1637,7 +1590,6 @@ version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "hmac",
- "loam-auth",
  "loam-model",
  "loam-net",
  "loam-protocol",
@@ -1707,15 +1659,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-light"
-version = "0.0.1"
-dependencies = [
- "loam-world",
- "proptest",
- "serde_json",
-]
-
-[[package]]
 name = "loam-link"
 version = "0.0.1"
 dependencies = [
@@ -1731,17 +1674,6 @@ dependencies = [
  "tokio-rustls",
  "tokio-util",
  "tracing",
-]
-
-[[package]]
-name = "loam-loot"
-version = "0.0.1"
-dependencies = [
- "criterion",
- "loam-vanilla-gen",
- "md-5",
- "serde_json",
- "thiserror",
 ]
 
 [[package]]
@@ -1766,21 +1698,21 @@ dependencies = [
  "cfb8",
  "criterion",
  "flate2",
+ "getrandom 0.4.4",
+ "hkdf",
+ "hmac",
  "libdeflater",
+ "md-5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
  "stats_alloc",
  "thiserror",
  "tokio",
  "tracing",
-]
-
-[[package]]
-name = "loam-physics"
-version = "0.0.1"
-dependencies = [
- "loam-world",
- "serde",
- "serde_json",
- "thiserror",
+ "uuid",
+ "x25519-dalek",
 ]
 
 [[package]]
@@ -1797,15 +1729,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-progress"
-version = "0.0.1"
-dependencies = [
- "criterion",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
 name = "loam-protocol"
 version = "0.0.1"
 dependencies = [
@@ -1815,22 +1738,6 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
-]
-
-[[package]]
-name = "loam-redstone"
-version = "0.0.1"
-dependencies = [
- "criterion",
- "loam-world",
- "serde_json",
-]
-
-[[package]]
-name = "loam-rules"
-version = "0.0.1"
-dependencies = [
- "loam-vanilla-gen",
 ]
 
 [[package]]
@@ -1860,10 +1767,10 @@ dependencies = [
 name = "loam-sdk-test"
 version = "0.0.1"
 dependencies = [
- "loam-auth",
  "loam-config",
  "loam-kernel",
  "loam-model",
+ "loam-net",
  "loam-plugin",
  "loam-server",
  "loam-testclient",
@@ -1879,25 +1786,19 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "getrandom 0.4.4",
- "loam-anvil",
- "loam-auth",
  "loam-bench",
- "loam-blocks",
  "loam-config",
  "loam-contracts",
  "loam-edge",
  "loam-host",
  "loam-kernel",
- "loam-light",
  "loam-link",
  "loam-model",
  "loam-net",
- "loam-physics",
  "loam-plugin",
  "loam-storage",
  "loam-testclient",
- "loam-upgrade",
- "loam-vanilla-gen",
+ "loam-vanilla",
  "loam-world",
  "serde",
  "serde_json",
@@ -1915,12 +1816,17 @@ dependencies = [
 name = "loam-storage"
 version = "0.0.1"
 dependencies = [
- "loam-anvil",
+ "flate2",
  "loam-protocol",
- "loam-upgrade",
+ "loam-vanilla",
  "loam-world",
+ "lz4_flex",
+ "proptest",
+ "rustix",
+ "serde_json",
  "tempfile",
  "thiserror",
+ "xxhash-rust",
  "zstd 0.13.6",
 ]
 
@@ -1928,7 +1834,6 @@ dependencies = [
 name = "loam-testclient"
 version = "0.0.1"
 dependencies = [
- "loam-auth",
  "loam-net",
  "loam-protocol",
  "loam-world",
@@ -1938,23 +1843,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-upgrade"
+name = "loam-vanilla"
 version = "0.0.1"
 dependencies = [
- "loam-protocol",
- "loam-world",
- "proptest",
- "serde_json",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "loam-vanilla-gen"
-version = "0.0.1"
-dependencies = [
+ "criterion",
  "loam-world",
  "md-5",
+ "proptest",
+ "serde",
  "serde_json",
  "sha2 0.11.3",
  "stats_alloc",
@@ -4371,11 +4267,11 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "flate2",
- "loam-anvil",
  "loam-config",
  "loam-model",
  "loam-plugin",
  "loam-protocol",
+ "loam-storage",
  "loam-witgen",
  "serde",
  "serde_json",

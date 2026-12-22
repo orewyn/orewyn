@@ -17,7 +17,7 @@ use std::time::Duration;
 use loam_config::Config;
 use loam_server::Instance;
 use loam_testclient::{LoginOutcome, TestClient};
-use loam_vanilla_gen::provider::VanillaOverworld;
+use loam_vanilla::worldgen::provider::VanillaOverworld;
 use loam_world::provider::{WorldCtx, WorldGenerator};
 use loam_world::{Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
 

@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
-use loam_anvil::WorldFolder;
 use loam_protocol::Nbt;
+use loam_storage::anvil::WorldFolder;
 
 use super::dimension::Dimension;
 use super::pack;

@@ -39,7 +39,7 @@ Only generated data is compared (status, sections, heightmaps, block entities, t
 
 ## How it works
 
-For each seed the recorder first starts the server once to read the world spawn from `level.dat` (`Data.spawn.pos`), because the chunk set is planned around it. It then starts a fresh world, forces one batch of up to 16 by 16 chunks to load with `forceload add`, saves, and reads the region files with `loam-anvil` until every chunk of the batch has status `full`, then the next batch. The second run does the same with the batches in reverse order.
+For each seed the recorder first starts the server once to read the world spawn from `level.dat` (`Data.spawn.pos`), because the chunk set is planned around it. It then starts a fresh world, forces one batch of up to 16 by 16 chunks to load with `forceload add`, saves, and reads the region files with `loam_storage::anvil` until every chunk of the batch has status `full`, then the next batch. The second run does the same with the batches in reverse order.
 
 ## Check that vanilla opens a Loam world
 
@@ -52,7 +52,7 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## The terrain parity check
 
-`cargo xtask parity` runs `loam-anvil`'s `terrain_parity` test in a release build. It generates each target chunk of the recorded `terrain` sets with the generator of the dimension and compares every block state and biome with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to the same fluid is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk. A dimension with no recording says so and passes.
+`cargo xtask parity` runs the `anvil_terrain_parity` test of `loam-storage` in a release build. It generates each target chunk of the recorded `terrain` sets with the generator of the dimension and compares every block state and biome with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to the same fluid is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk. A dimension with no recording says so and passes.
 
 | Option | Meaning |
 |---|---|
@@ -61,13 +61,13 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## The structures parity check
 
-`cargo test -p loam-anvil --test structure_parity --release -- --nocapture` computes the structure starts and references of the stored chunks around each target of the `structures` set and compares them with the chunks that vanilla wrote: the structure IDs, the piece boxes of jigsaw structures and mineshafts, and, for jigsaw starts, the NBT that Loam would save, field by field (without `liquid_settings`). It takes the first 100 chunks of each seed; `LOAM_PARITY_ALL=1` takes all. Without a recording the test says so and passes.
+`cargo test -p loam-storage --test anvil_structure_parity --release -- --nocapture` computes the structure starts and references of the stored chunks around each target of the `structures` set and compares them with the chunks that vanilla wrote: the structure IDs, the piece boxes of jigsaw structures and mineshafts, and, for jigsaw starts, the NBT that Loam would save, field by field (without `liquid_settings`). It takes the first 100 chunks of each seed; `LOAM_PARITY_ALL=1` takes all. Without a recording the test says so and passes.
 
-`cargo test -p loam-anvil --test structure_terrain_parity --release -- --nocapture` checks terrain adaptation: in the chunks of the `structures` set that hold blocks, it compares the blocks that the beardifier changes, outside the boxes of the pieces. Vanilla has run its feature step over them, so a few differ: on seed 12345 (361 chunks) vanilla has Loam's block in 421,261 of 444,646, and agrees on solid or not in 97.6%; the terrain without adaptation has the vanilla block in 74. It takes four chunks by default; `LOAM_PARITY_ALL=1` takes all (8 minutes).
+`cargo test -p loam-storage --test anvil_structure_terrain_parity --release -- --nocapture` checks terrain adaptation: in the chunks of the `structures` set that hold blocks, it compares the blocks that the beardifier changes, outside the boxes of the pieces. Vanilla has run its feature step over them, so a few differ: on seed 12345 (361 chunks) vanilla has Loam's block in 421,261 of 444,646, and agrees on solid or not in 97.6%; the terrain without adaptation has the vanilla block in 74. It takes four chunks by default; `LOAM_PARITY_ALL=1` takes all (8 minutes).
 
 ## The features parity check
 
-`cargo test -p loam-anvil --test features_parity --release -- --nocapture` (also part of `cargo xtask parity`) generates each target chunk of the `features` set with `loam_vanilla_gen::features::FeatureWorld` (the terrain of the 5 by 5 chunks around it and the decoration of the 3 by 3 chunks around it, x outside and z inside) and compares every block state id with the recorded chunk. It has one test for each dimension that has a recording (`LOAM_PARITY_DIMENSION=nether` picks one). It skips the `order_dependent_blocks` chunks and counts them, and counts fluid that vanilla let flow into air after promotion apart, as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still missing. Options, all environment variables:
+`cargo test -p loam-storage --test anvil_features_parity --release -- --nocapture` (also part of `cargo xtask parity`) generates each target chunk of the `features` set with `loam_vanilla::worldgen::features::FeatureWorld` (the terrain of the 5 by 5 chunks around it and the decoration of the 3 by 3 chunks around it, x outside and z inside) and compares every block state id with the recorded chunk. It has one test for each dimension that has a recording (`LOAM_PARITY_DIMENSION=nether` picks one). It skips the `order_dependent_blocks` chunks and counts them, and counts apart what vanilla's block ticks did after promotion (fluid flowing into air, bubble columns rising from magma and soul sand), as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still missing. Options, all environment variables:
 
 | Variable | Meaning |
 |---|---|
@@ -91,7 +91,30 @@ The overworld comparison fails for now: trees, fallen trees, crevasses and templ
 
 ## The light parity check
 
-`cargo test -p loam-anvil --test light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity --dimension end` runs it with the terrain and features checks.
+`cargo test -p loam-storage --test anvil_light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity --dimension end` runs it with the terrain and features checks.
 
-The load order matters more than the `order_dependent_blocks` list shows: a chunk can be the same in both recorded orders and still differ from a third. When Loam decorated the neighbours in the reverse order, the differences on the recorded seed rose from about 10,900 to 28,000 blocks, mostly ores, clay, moss and seagrass. A difference that stays under both of Loam's orders is more likely a real one. For single feature types, compare in a synthetic world instead: `crates/loam-vanilla-gen/reference/CarvedFeatureReference.java` runs the server's classes without any order.
+The load order matters more than the `order_dependent_blocks` list shows: a chunk can be the same in both recorded orders and still differ from a third. When Loam decorated the neighbours in the reverse order, the differences on the three recorded overworld seeds rose from about 4,000 to 89,000 blocks, so Loam's order (x outside, z inside) is the one the recordings follow. A difference that stays under both of Loam's orders is more likely a real one. For single feature types, compare in a synthetic world instead: `crates/loam-vanilla/reference/CarvedFeatureReference.java` runs the server's classes without any order.
 
+## Reference upgrades
+
+Reference upgrades are worlds that old vanilla versions wrote, together with vanilla's own upgrade of them. The upgrade parity check compares Loam's upgrade with them.
+
+```
+cargo xtask extract-data
+cargo xtask reference-upgrades --accept-eula
+```
+
+The task downloads the server jars of 1.18.2, 1.19.4, 1.20.6, 1.21.1 and the release before the current one into `.cache/`, checked by SHA-1. Each needs a Java of at least the version Mojang names for it; the task looks at `--java`, `$JAVA`, `java` on the path, `/usr/lib/jvm/` and `/opt/jdk/`, and names the versions it could not record. `--version <id>` records one old version. All five take about ten minutes.
+
+For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` holds:
+
+| Entry | Content |
+|---|---|
+| `input/` | The old server's world folder: seed 12345, no structures, the chunks -4 to 3 on both axes at status `full`, and a row of blocks at `y = 120`, `z = 0` with the data that upgrades change (containers, signs, a spawner, banner, head, beehive, jukebox, renamed blocks and items) |
+| `forced/` | A copy after the current server's `--forceUpgrade` |
+| `expected/` | `forced/` after the current server loaded the chunks, with ticks frozen, and saved them |
+| `manifest.json` | The versions, the chunk bounds and the `DataVersion`s |
+
+Compare only the chunks within the manifest's bounds: the others in `expected/` were not loaded again.
+
+`--forceUpgrade` alone is not what a player sees. For a chunk from before 26.1 it writes `status: minecraft:noise_biomes`, the old biomes as `noise_biomes`, and `retrogen`, so that the next load makes `biomes` again. Loading fills `biomes`, which differ from the old ones in places, and sets the status back to `full`.

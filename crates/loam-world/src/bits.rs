@@ -101,6 +101,24 @@ impl BitStorage {
             *word = (*word & !(mask << shift)) | ((u64::from(value) & mask) << shift);
         }
     }
+
+    /// A storage of `values`, each cut to `bits` bits: the same as [`Self::set`] for every
+    /// index of a new storage, a word at a time.
+    #[must_use]
+    pub fn packed(bits: u8, values: &[u32]) -> Self {
+        let mut storage = Self::new(bits, values.len());
+        let (width, mask) = (usize::from(storage.bits), storage.mask());
+        for (word, chunk) in storage
+            .words
+            .iter_mut()
+            .zip(values.chunks(storage.per_word))
+        {
+            for (i, value) in chunk.iter().enumerate() {
+                *word |= (u64::from(*value) & mask) << (i * width);
+            }
+        }
+        storage
+    }
 }
 
 /// Unpacks `out.len()` values of `bits` bits each from words packed as [`BitStorage`] packs

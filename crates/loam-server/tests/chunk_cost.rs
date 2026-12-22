@@ -3,7 +3,7 @@
 //!
 //! The terrain is seed 1 in three places, because the cost depends on it: open ocean, land with
 //! hills and caves, and a coast. `LOAM_CHUNK_DUMP=<directory>` writes the block states of each
-//! as `<name>.bin` for `crates/loam-light/reference/LightBench.java`, which lights the same
+//! as `<name>.bin` for `crates/loam-vanilla/reference/LightBench.java`, which lights the same
 //! chunks with the vanilla engine. `LOAM_PACKET_DUMP=<directory>` writes the chunk packets
 //! before compression for `crates/loam-net/reference/DeflateBench.java`, which compresses them
 //! as the vanilla server does.
@@ -20,8 +20,8 @@ use std::io::Write as _;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use loam_light::{LightProps, VanillaLighting};
-use loam_vanilla_gen::provider::VanillaOverworld;
+use loam_vanilla::light::{LightProps, VanillaLighting};
+use loam_vanilla::worldgen::provider::VanillaOverworld;
 use loam_world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator};
 use loam_world::{BiomeRegistry, Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
 

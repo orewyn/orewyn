@@ -754,6 +754,8 @@ version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
 dependencies = [
+ "crc32fast",
+ "miniz_oxide",
  "zlib-rs",
 ]
 
@@ -1342,49 +1344,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
-name = "loam-anvil"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "loam-protocol",
- "loam-rules",
- "loam-world",
- "lz4_flex",
- "rustix",
- "serde_json",
- "thiserror",
- "xxhash-rust",
-]
-
-[[package]]
-name = "loam-auth"
-version = "0.0.1"
-dependencies = [
- "getrandom 0.4.4",
- "hkdf",
- "hmac",
- "md-5",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "uuid",
- "x25519-dalek",
-]
-
-[[package]]
-name = "loam-blocks"
-version = "0.0.1"
-dependencies = [
- "loam-vanilla-gen",
- "loam-world",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
 name = "loam-config"
 version = "0.0.1"
 dependencies = [
@@ -1407,7 +1366,6 @@ version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "hmac",
- "loam-auth",
  "loam-model",
  "loam-net",
  "loam-protocol",
@@ -1472,14 +1430,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-light"
-version = "0.0.1"
-dependencies = [
- "loam-world",
- "serde_json",
-]
-
-[[package]]
 name = "loam-link"
 version = "0.0.1"
 dependencies = [
@@ -1516,20 +1466,20 @@ dependencies = [
  "aes",
  "bytes",
  "cfb8",
+ "getrandom 0.4.4",
+ "hkdf",
+ "hmac",
  "libdeflater",
+ "md-5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
  "thiserror",
  "tokio",
  "tracing",
-]
-
-[[package]]
-name = "loam-physics"
-version = "0.0.1"
-dependencies = [
- "loam-world",
- "serde",
- "serde_json",
- "thiserror",
+ "uuid",
+ "x25519-dalek",
 ]
 
 [[package]]
@@ -1551,13 +1501,6 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
-]
-
-[[package]]
-name = "loam-rules"
-version = "0.0.1"
-dependencies = [
- "loam-vanilla-gen",
 ]
 
 [[package]]
@@ -1585,10 +1528,10 @@ dependencies = [
 name = "loam-sdk-test"
 version = "0.0.1"
 dependencies = [
- "loam-auth",
  "loam-config",
  "loam-kernel",
  "loam-model",
+ "loam-net",
  "loam-plugin",
  "loam-server",
  "loam-testclient",
@@ -1603,22 +1546,16 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "getrandom 0.4.4",
- "loam-anvil",
- "loam-auth",
- "loam-blocks",
  "loam-config",
  "loam-edge",
  "loam-host",
  "loam-kernel",
- "loam-light",
  "loam-link",
  "loam-model",
  "loam-net",
- "loam-physics",
  "loam-plugin",
  "loam-storage",
- "loam-upgrade",
- "loam-vanilla-gen",
+ "loam-vanilla",
  "loam-world",
  "serde",
  "serde_json",
@@ -1634,11 +1571,15 @@ dependencies = [
 name = "loam-storage"
 version = "0.0.1"
 dependencies = [
- "loam-anvil",
+ "flate2",
  "loam-protocol",
- "loam-upgrade",
+ "loam-vanilla",
  "loam-world",
+ "lz4_flex",
+ "rustix",
+ "serde_json",
  "thiserror",
+ "xxhash-rust",
  "zstd 0.13.6",
 ]
 
@@ -1646,7 +1587,6 @@ dependencies = [
 name = "loam-testclient"
 version = "0.0.1"
 dependencies = [
- "loam-auth",
  "loam-net",
  "loam-protocol",
  "loam-world",
@@ -1656,21 +1596,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-upgrade"
-version = "0.0.1"
-dependencies = [
- "loam-protocol",
- "loam-world",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "loam-vanilla-gen"
+name = "loam-vanilla"
 version = "0.0.1"
 dependencies = [
  "loam-world",
  "md-5",
+ "serde",
  "serde_json",
  "sha2 0.11.3",
  "thiserror",
@@ -1756,6 +1687,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
 dependencies = [
  "adler2",
+ "simd-adler32",
 ]
 
 [[package]]
@@ -2477,6 +2409,12 @@ dependencies = [
  "errno",
  "libc",
 ]
+
+[[package]]
+name = "simd-adler32"
+version = "0.3.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "simd_cesu8"

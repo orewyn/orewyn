@@ -5,6 +5,7 @@
 use crate::prelude::*;
 mod bulk;
 mod count;
+mod first_seen;
 mod strategy;
 mod wire;
 

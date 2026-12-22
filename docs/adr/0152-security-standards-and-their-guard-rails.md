@@ -31,10 +31,12 @@ The owner asked on 2026-12-22 that what Loam builds is secure by default. Securi
 
 `ponytail:` the packet budget counts packets, not their cost. Upgrade path: a weight for each packet type when a costly one appears (chat, commands, creative item sets). `ponytail:` the login budget is for each address only; many addresses together are not limited. Upgrade path: a budget for the whole instance on session service requests, with the cluster's proxy in 0.6.0.
 
+Added on 2026-12-22, when `Connection::set_frame_limit` reached `main`: **a frame limit for each state**. A frame's length is the client's claim, and the connection makes room for it. The edge accepts frames of at most 8 KiB in handshake, status and login, 64 KiB in configuration, and the protocol's 2 MiB only in play (`loam_edge::io::frame_limit`). A longer frame is refused by its length prefix, before its body arrives.
+
 ## Consequences
 
 - An admin sees three new keys in the generated config. An instance behind a proxy that hides client addresses raises `max-logins-per-address-per-minute`, as it already raises `max-connections-per-address`. A config with `services-discovery-url = "http://..."` to another machine no longer starts.
 - A modified client that sends more than 500 packets a second for more than 7 seconds is disconnected. The swarm tests and the bench scenarios stay far below that.
 - A player who logs in twice keeps the newer connection.
 - New code in the five crates cannot index a slice without a check, and no crate can add an unbounded Tokio queue without a reasoned exception.
-- Open findings in crates that other work owns at the moment (`loam-net` framing, `loam-kernel`, `loam-host`) are not in this change: a frame limit for each state before login (the edge sets it when `Connection::set_frame_limit` is on `main`), a share of the action queue for each player, a size and rate limit for plugin log lines, and permissions for the plugin cache directory.
+- Open findings in crates that other work owns at the moment (`loam-net` framing, `loam-kernel`, `loam-host`) are not in this change: a share of the action queue for each player, a size and rate limit for plugin log lines, and permissions for the plugin cache directory.

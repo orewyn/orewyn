@@ -2,10 +2,10 @@
 //! data generator and copy what Loam needs into `data/vanilla/<version>/`.
 //! Nothing it writes is committed (ADR 0012).
 
-mod copy;
-mod generator;
+pub(crate) mod copy;
+pub(crate) mod generator;
 pub(crate) mod light;
-mod mojang;
+pub(crate) mod mojang;
 mod network;
 mod structures;
 
@@ -74,7 +74,7 @@ const WORLDGEN_DATA: [&str; 13] = [
     "worldgen/processor_list",
 ];
 
-/// Data that `loam-progress` reads and no client gets from a registry.
+/// Data that `loam_vanilla::progress` reads and no client gets from a registry.
 const PROGRESS_DATA: [&str; 1] = ["advancement"];
 /// Data that only the loot engine reads, relative to `data/minecraft`: the loot
 /// tables, the predicates they name and the smelting recipes.
@@ -119,7 +119,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
             copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
-    // The data that `vanilla:overworld`, the loot engine and `loam-progress` read
+    // The data that `vanilla:overworld`, the loot engine and `loam_vanilla::progress` read
     // at start. The clients do not get it, so it is not in the synchronized
     // registries.
     for path in WORLDGEN_DATA
