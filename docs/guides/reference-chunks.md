@@ -66,6 +66,10 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `LOAM_PARITY_LIMIT=n` | Compare the first `n` targets of each seed (default 2) |
 | `LOAM_PARITY_ALL=1` | Compare all of them |
 | `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
+| `LOAM_PARITY_STRICT=1` | Fail on any differing block |
+| `LOAM_PARITY_BASELINE=1` | Print the `baseline` lines of `features_parity/baseline.txt` |
+
+Until features are complete, a chunk fails only when it differs by more than the recorded baseline allows ([ADR 0212](../adr/0212-features-parity-is-a-ratchet.md)).
 
 Without a recording the test says so and passes.
 
@@ -80,3 +84,6 @@ The overworld comparison fails for now: trees, fallen trees, crevasses and templ
 ## The light parity check
 
 `cargo test -p loam-anvil --test light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity --dimension end` runs it with the terrain and features checks.
+
+The load order matters more than the `order_dependent_blocks` list shows: a chunk can be the same in both recorded orders and still differ from a third. When Loam decorated the neighbours in the reverse order, the differences on the recorded seed rose from about 10,900 to 28,000 blocks, mostly ores, clay, moss and seagrass. A difference that stays under both of Loam's orders is more likely a real one. For single feature types, compare in a synthetic world instead: `crates/loam-vanilla-gen/reference/CarvedFeatureReference.java` runs the server's classes without any order.
+

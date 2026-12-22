@@ -35,6 +35,8 @@ impl SeededNoise {
 pub enum StateProvider {
     /// One state.
     Simple(State),
+    /// `random_block`: the default state of one block of a set, each as likely.
+    RandomBlock(Vec<State>),
     /// A weighted list of states.
     Weighted(Weighted<State>),
     /// `noise`.
@@ -97,6 +99,29 @@ fn states(lib: &Library, v: &Value) -> Result<Vec<State>, DataError> {
         .collect()
 }
 
+/// The default states of a `HolderSet<Block>`: a tag, one name or a list of names.
+fn block_states(lib: &Library, v: &Value) -> Result<Vec<State>, DataError> {
+    let names: Vec<&str> = match v {
+        Value::String(s) => match s.strip_prefix('#') {
+            Some(tag) => lib.shared.blocks.ordered(tag),
+            None => vec![s],
+        },
+        _ => v
+            .as_array()
+            .ok_or_else(|| bad("blocks"))?
+            .iter()
+            .filter_map(Value::as_str)
+            .collect(),
+    };
+    if names.is_empty() {
+        return Err(bad("empty block set"));
+    }
+    names
+        .iter()
+        .map(|n| lib.shared.registry.default_state(n).ok_or_else(|| bad(*n)))
+        .collect()
+}
+
 fn float(v: &Value, key: &str) -> Result<f32, DataError> {
     v[key].as_f64().map(|f| f as f32).ok_or_else(|| bad(key))
 }
@@ -121,6 +146,7 @@ impl StateProvider {
             "simple_state_provider" | "simple" => {
                 Self::Simple(parse_state(&lib.shared.registry, &v["state"])?)
             }
+            "random_block" => Self::RandomBlock(block_states(lib, &v["blocks"])?),
             "weighted_state_provider" | "weighted" => {
                 let mut items = Vec::new();
                 for e in v["entries"].as_array().into_iter().flatten() {
