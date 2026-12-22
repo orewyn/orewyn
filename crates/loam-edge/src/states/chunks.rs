@@ -4,7 +4,7 @@
 //! `chunk_batch_start` and `chunk_batch_finished`, one batch at a time: the client answers each
 //! batch with the rate it can take, as it does for a vanilla server.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use loam_model::ChunkChange;
@@ -14,7 +14,7 @@ use loam_protocol::generated::play::clientbound::{
 use loam_protocol::{VarInt, marker};
 use loam_world::Chunk;
 
-use crate::chunk_wire::level_chunk;
+use crate::chunk_wire::chunk_payload;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
@@ -29,6 +29,8 @@ const MAX_BATCH: f32 = 64.0;
 #[derive(Debug)]
 pub(crate) struct ChunkOut {
     outbox: VecDeque<Arc<Chunk>>,
+    /// The chunks that the client holds.
+    held: BTreeSet<(i32, i32)>,
     /// A batch was sent and the client has not answered.
     unacked: bool,
     rate: f32,
@@ -39,11 +41,27 @@ impl Default for ChunkOut {
     fn default() -> Self {
         Self {
             outbox: VecDeque::new(),
+            held: BTreeSet::new(),
             unacked: false,
             rate: START_RATE,
             quota: 0.0,
         }
     }
+}
+
+/// The framed packet of a chunk, shared with every client that the chunk goes to.
+fn chunk_frame(ctx: &EdgeContext, chunk: &Arc<Chunk>) -> Result<Arc<[u8]>, EdgeError> {
+    ctx.frames
+        .frame(chunk, || {
+            let payload =
+                chunk_payload(chunk, ctx.settings.blocks.as_deref()).map_err(|e| e.to_string())?;
+            let threshold = ctx
+                .settings
+                .compression
+                .map(|t| usize::try_from(t).unwrap_or(usize::MAX));
+            Ok(loam_net::frame::encode(&payload, threshold))
+        })
+        .map_err(EdgeError::Setup)
 }
 
 fn pos(x: i32, z: i32) -> i64 {
@@ -59,9 +77,10 @@ impl ChunkOut {
         }
     }
 
-    /// Drops everything that waits, for a world change.
+    /// Drops everything that waits, for a world change. The client drops what it holds.
     pub(crate) fn clear(&mut self) {
         self.outbox.clear();
+        self.held.clear();
     }
 
     /// The client answered a batch with the chunks per tick it can take.
@@ -72,6 +91,11 @@ impl ChunkOut {
         } else {
             START_RATE
         };
+    }
+
+    /// Notes that the chunk goes to the client, and says whether the client holds it already.
+    fn holds(&mut self, x: i32, z: i32) -> bool {
+        !self.held.insert((x, z))
     }
 
     /// Sets the centre of the view.
@@ -88,20 +112,20 @@ impl ChunkOut {
         .await
     }
 
-    /// Forgets chunks: the ones still queued are dropped, the others are sent as forgotten.
+    /// Forgets chunks: the ones still queued are dropped, the ones that the client holds are
+    /// sent as forgotten.
     pub(crate) async fn forget(
         &mut self,
         io: &mut Io<marker::Play>,
         gone: &[(i32, i32)],
     ) -> Result<(), EdgeError> {
         for (x, z) in gone {
-            let before = self.outbox.len();
             self.outbox.retain(|c| (c.pos.x, c.pos.z) != (*x, *z));
-            if self.outbox.len() == before {
-                io.send(&ForgetLevelChunk { pos: pos(*x, *z) }).await?;
+            if self.held.remove(&(*x, *z)) {
+                io.queue(&ForgetLevelChunk { pos: pos(*x, *z) });
             }
         }
-        Ok(())
+        io.flush().await
     }
 
     /// Blocks of a chunk changed: a chunk that still waits is replaced, else the client is
@@ -144,15 +168,22 @@ impl ChunkOut {
             reason = "the quota is below `MAX_BATCH`, so the cast cannot lose a chunk"
         )]
         let n = (self.quota.floor() as usize).min(self.outbox.len());
-        io.send(&ChunkBatchStart).await?;
-        for chunk in self.outbox.drain(..n) {
-            io.send(&level_chunk(&chunk, ctx.settings.blocks.as_deref())?)
-                .await?;
+        io.queue(&ChunkBatchStart);
+        let batch: Vec<_> = self.outbox.drain(..n).collect();
+        for chunk in batch {
+            // A chunk packet leaves out the open sky, and a client keeps the light it holds
+            // for a layer that is left out: a chunk that is sent again starts from nothing.
+            if self.holds(chunk.pos.x, chunk.pos.z) {
+                io.queue(&ForgetLevelChunk {
+                    pos: pos(chunk.pos.x, chunk.pos.z),
+                });
+            }
+            io.queue_frame(&chunk_frame(ctx, &chunk)?);
         }
-        io.send(&ChunkBatchFinished {
+        io.queue(&ChunkBatchFinished {
             batch_size: VarInt(i32::try_from(n).unwrap_or(0)),
-        })
-        .await?;
+        });
+        io.flush().await?;
         #[allow(
             clippy::cast_precision_loss,
             reason = "a batch is far below 2^24 chunks"
@@ -164,3 +195,6 @@ impl ChunkOut {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;

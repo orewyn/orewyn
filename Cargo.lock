@@ -1989,6 +1989,7 @@ dependencies = [
  "criterion",
  "loam-world",
  "md-5",
+ "proptest",
  "serde",
  "serde_json",
  "sha2 0.11.3",

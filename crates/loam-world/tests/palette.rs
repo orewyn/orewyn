@@ -140,6 +140,22 @@ fn a_block_palette_has_at_least_four_bits() {
 }
 
 proptest! {
+    /// Counting a word at a time agrees with reading each entry, whatever palette the
+    /// container has and whichever values are wanted.
+    #[test]
+    fn counting_agrees_with_reading_each_entry(
+        writes in proptest::collection::vec((0usize..4096, 0u32..600), 0..900),
+        modulus in 1u32..7,
+    ) {
+        let mut c = PalettedContainer::filled(Strategy::Blocks { global_bits: 15 }, 0);
+        for (i, v) in writes {
+            c.set(i, v);
+        }
+        let wanted = |v: u32| v.is_multiple_of(modulus);
+        let read = (0..c.len()).filter(|i| wanted(c.get(*i))).count();
+        prop_assert_eq!(c.count(wanted), read);
+    }
+
     /// `set_all` is `set` for every entry in order: the same palette, kind and storage.
     #[test]
     fn writing_all_entries_at_once_is_writing_each(

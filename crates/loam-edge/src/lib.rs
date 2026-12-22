@@ -14,6 +14,7 @@ mod context;
 mod driver;
 mod error;
 pub mod forwarding;
+mod frame_cache;
 mod io;
 mod rate;
 mod registries;
@@ -23,6 +24,7 @@ mod states;
 mod text;
 mod throttle;
 
+pub use chunk_wire::chunk_payload;
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;
