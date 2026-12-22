@@ -27,7 +27,7 @@ fn scenario(
     .unwrap()
 }
 
-const LIMITS: &str = "keep-alive-interval-ms = 1000\nmax-players = 5000\nmax-connections = 5000\nmax-connections-per-address = 5000\n";
+const LIMITS: &str = "keep-alive-interval-ms = 1000\nmax-players = 5000\nmax-connections = 5000\nmax-connections-per-address = 5000\nmax-logins-per-address-per-minute = 100000\n";
 const RAMP: &str = "{ pattern = \"ramp\", over-ticks = 20 }";
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

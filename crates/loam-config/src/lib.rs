@@ -1,14 +1,17 @@
 //! The Loam config file: TOML, parsed once into typed settings.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+#![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 mod commands;
 mod create;
 mod defaults;
 mod events;
 mod file;
+mod forwarding;
 mod keys;
 mod limits;
+mod network;
 mod plugin_values;
 mod plugins;
 mod regions;
@@ -23,6 +26,7 @@ pub use create::default_file_text;
 pub use defaults::{Key, default_of};
 pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;
+pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
 pub use keys::KEYS;
 pub use limits::{LimitsFile, PluginLimits};
 pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};

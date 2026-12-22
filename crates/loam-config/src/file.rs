@@ -41,6 +41,12 @@ pub struct ConfigFile {
     pub keep_alive_timeout_ms: u64,
     /// Milliseconds a client has for each step before play.
     pub login_timeout_ms: u64,
+    /// Milliseconds a client has in total to reach play after it connects.
+    pub pre_play_timeout_ms: u64,
+    /// Logins a minute that one address may start.
+    pub max_logins_per_address_per_minute: u32,
+    /// Packets a second that a client in play may send on average.
+    pub max_packets_per_second: u32,
     /// URL of the Minecraft services discovery document, which names the
     /// session check endpoint.
     pub services_discovery_url: String,
@@ -62,6 +68,8 @@ pub struct ConfigFile {
     pub white_list: bool,
     /// Built-in commands and permission levels.
     pub commands: crate::commands::CommandsFile,
+    /// Accepting players from a proxy.
+    pub forwarding: crate::forwarding::ForwardingFile,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
     /// Plugin folder, toggles and approvals.
@@ -96,6 +104,9 @@ impl Default for ConfigFile {
             keep_alive_interval_ms: 15_000,
             keep_alive_timeout_ms: 30_000,
             login_timeout_ms: 30_000,
+            pre_play_timeout_ms: 60_000,
+            max_logins_per_address_per_minute: 60,
+            max_packets_per_second: 500,
             services_discovery_url: "https://discovery.minecraftservices.com/minecraft/client"
                 .to_owned(),
             session_timeout_ms: 10_000,
@@ -107,6 +118,7 @@ impl Default for ConfigFile {
             banned_ips_file: "banned-ips.json".to_owned(),
             white_list: false,
             commands: crate::commands::CommandsFile::default(),
+            forwarding: crate::forwarding::ForwardingFile::default(),
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),

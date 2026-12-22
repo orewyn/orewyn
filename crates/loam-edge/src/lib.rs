@@ -7,16 +7,21 @@
 //! ([ADR 0006](../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+#![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 mod chunk_wire;
 mod context;
 mod driver;
 mod error;
+pub mod forwarding;
 mod io;
+mod rate;
 mod registries;
 mod roster;
+mod sessions;
 mod states;
 mod text;
+mod throttle;
 
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;

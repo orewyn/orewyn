@@ -1,6 +1,6 @@
 # Public instance
 
-Online mode on every address, with a cap on connections in total and per address, no hot reload, and no permission that you did not approve. Loam has no gameplay, commands or chat yet ([what works](../../docs/guides/run.md#what-works)).
+Online mode on every address, with a cap on connections in total and per address, no hot reload, and no permission that you did not approve. Gameplay is still small ([what works](../../docs/guides/run.md#what-works)).
 
 It uses the `example:status` package to show how approval works. From the repository root:
 
@@ -14,4 +14,4 @@ cd examples/public
 
 `example:status` and `example:status/frames` ask for no permission, so they start. `example:status/sample` reads player names, so the config approves `host:players/read` for it ([plugin guide](../../docs/guides/plugins.md#approve-permissions)).
 
-Operators go in `ops.json` in this directory, in vanilla's format.
+Operators, bans and the whitelist are files in this directory, in vanilla's formats. Type `op <name>`, `ban <name>` and the other [commands](../../docs/guides/commands.md) on the terminal of the instance.

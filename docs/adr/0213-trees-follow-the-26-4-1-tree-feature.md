@@ -14,7 +14,7 @@ Track E needs the `tree` and `fallen_tree` features with the same blocks as the 
 ## Decision
 
 - `features::feature::tree` holds the feature: `Tree` (parse, `doPlace`, leaf distances), `Placer` (the region and random with the three position sets and the providers), the trunk placers (`trunk/`: straight, giant, mega jungle, dark oak, bending, forking, fancy, cherry, upwards branching, poplar), the foliage placers (`foliage/`), the mangrove root placer, the tree decorators (`decorator/`) and `Fallen` (the `fallen_tree` feature).
-- `PosSet` emulates the iteration order of `HashSet<BlockPos>`: the `BlockPos.hashCode`, the `HashMap` spread, the table size that doubles at a load of 0.75, buckets in index order and insertion order inside a bucket. A unit test checks 60 positions against the order of a real JVM.
+- `PosSet` iterates in the order of Java's `HashSet<BlockPos>` through `features::java_set`, which other features share. A unit test checks 60 positions against the order of a real JVM.
 - `Util.shuffle`, `Direction.allShuffled` and the horizontal direction order are ported with their exact draw order.
 - Helpers that other features need too are shared, not private to trees: `features::pos` (block position arithmetic), `Dir::random_horizontal`, `Dir::axis`, `Dir::clockwise`, `random::shuffle` and the data field readers in `features::provider`.
 - `updateShapeAtEdge` (the vine shape update at the end of the tree) is not ported. `ponytail:` the update only changes the shapes of vines and the facing of attached blocks next to the tree. Upgrade path: port it in the post processing step of the chunk promotion.
@@ -22,5 +22,5 @@ Track E needs the `tree` and `fallen_tree` features with the same blocks as the 
 ## Consequences
 
 - Most tree types of the overworld biomes place. Huge fungi, huge mushrooms and the azalea `root_system` are separate feature types and still place nothing.
-- The `features` parity check lists the remaining tree differences; many of them in the recorded chunks come from features that are not ported yet (forest rocks and disks change the surface that trees grow on).
+- A tree finds its ground through the final heightmaps, so they must follow the blocks of earlier trees ([ADR 0124](0124-features-follow-the-26-4-1-decoration-step.md)). With that, the two chunks of the default parity run match the recorded server block for block.
 - The recorder (`xtask reference-chunks`) treated a region file that the server was still writing as an error. It now waits until the chunk reads.

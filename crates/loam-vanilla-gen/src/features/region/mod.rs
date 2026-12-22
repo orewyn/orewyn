@@ -17,6 +17,7 @@ use crate::state::Anchors;
 use loam_world::Dimension;
 
 /// One chunk's blocks, biomes and heightmaps.
+#[derive(Clone)]
 pub struct ChunkData {
     states: Vec<State>,
     biomes: Arc<ChunkBiomes>,
@@ -26,6 +27,12 @@ pub struct ChunkData {
 }
 
 impl ChunkData {
+    /// The biomes of the chunk.
+    #[must_use]
+    pub fn biomes(&self) -> &ChunkBiomes {
+        &self.biomes
+    }
+
     /// A chunk from its states, indexed `((y - min_y) * 16 + z) * 16 + x`, over the whole height
     /// of the dimension.
     #[must_use]
@@ -79,8 +86,13 @@ impl Region {
         }
     }
 
-    /// Adds a chunk.
-    pub fn insert(&mut self, pos: (i32, i32), chunk: ChunkData) {
+    /// Adds a chunk as the terrain step leaves it. The `_WG` heightmaps are taken now, because
+    /// no later write changes them.
+    pub fn insert(&mut self, pos: (i32, i32), mut chunk: ChunkData) {
+        for map in [Heightmap::WorldSurfaceWg, Heightmap::OceanFloorWg] {
+            chunk.heightmaps[map.index()] =
+                Some(prime(&self.shared, &chunk.states, self.extent, map));
+        }
         self.chunks.insert(pos, chunk);
     }
 
@@ -152,8 +164,14 @@ impl Region {
             return false;
         };
         chunk.states[index(extent.min_y, x, y, z)] = state;
-        // Only the worldgen heightmaps follow block changes while a chunk is being generated.
-        for map in [Heightmap::WorldSurfaceWg, Heightmap::OceanFloorWg] {
+        // Every status from `terrain` on keeps the final heightmaps and not the `_WG` ones
+        // (`ChunkStatus.heightmapsAfter`). A map that is not primed yet needs no update.
+        for map in [
+            Heightmap::WorldSurface,
+            Heightmap::OceanFloor,
+            Heightmap::MotionBlocking,
+            Heightmap::MotionBlockingNoLeaves,
+        ] {
             if let Some(h) = chunk.heightmaps[map.index()].as_mut() {
                 update_height(
                     h,
@@ -186,23 +204,6 @@ impl Region {
             || Arc::from("minecraft:plains"),
             |c| c.biomes.biome(x, y, z),
         )
-    }
-
-    /// `getHeight(type, x, z)`: the Y of the first block above the highest that counts, as
-    /// `WorldGenRegion.getHeight` returns it (one more than the highest taken block).
-    pub fn height(&mut self, map: Heightmap, x: i32, z: i32) -> i32 {
-        let shared = Arc::clone(&self.shared);
-        let extent = self.extent;
-        let Some(chunk) = self.chunks.get_mut(&(x >> 4, z >> 4)) else {
-            return extent.min_y;
-        };
-        if chunk.heightmaps[map.index()].is_none() {
-            chunk.heightmaps[map.index()] = Some(prime(&shared, &chunk.states, extent, map));
-        }
-        let h = chunk.heightmaps[map.index()]
-            .as_ref()
-            .map_or(0, |h| h[((z & 15) * 16 + (x & 15)) as usize]);
-        i32::from(h) + extent.min_y
     }
 }
 
@@ -239,3 +240,6 @@ impl Region {
         self.chunks.retain(|p, _| keep(*p));
     }
 }
+
+#[cfg(test)]
+mod tests;

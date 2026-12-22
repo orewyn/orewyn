@@ -14,6 +14,8 @@
 /plugins/target
 .play/
 cache/
+/plugins/anticheat/*/Cargo.lock
+/plugins/anticheat/*/target
 /logs
 
 # What an example instance writes (see examples/README.md).
@@ -22,3 +24,5 @@ cache/
 /examples/*/logs/
 /examples/*/replays/
 /examples/*/ops.json
+/examples/*/whitelist.json
+/examples/*/banned-*.json

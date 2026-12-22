@@ -4,6 +4,7 @@ use loam_world::{
 
 use super::*;
 
+mod retrogen;
 mod statuses;
 
 const REPORT: &str = r#"{

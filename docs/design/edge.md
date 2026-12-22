@@ -34,7 +34,7 @@ The adapter lives in `loam-edge`. It speaks Java Edition 26.4.1 (protocol 779). 
 |---|---|
 | Handshake | Reads protocol version, address, port and intent. Refuses transfer unless allowed. Refuses another protocol version with a message that names the supported version. |
 | Status | Returns MOTD, version, player counts and favicon. Answers ping with the same payload, then closes. |
-| Login | Online: encryption request, shared secret check, session check, AES/CFB8. Offline: offline UUID. Then set compression, login success, wait for acknowledged. |
+| Login | Online: encryption request, shared secret check, session check, AES/CFB8. Offline: offline UUID. Forwarded: a `velocity:player_info` login plugin request, whose signed answer names the player ([ADR 0165](../adr/0165-one-module-for-velocity-modern-forwarding.md)). Then set compression, login success, wait for acknowledged. |
 | Configuration | Known packs, registry data, tags, finish configuration, wait for acknowledgement. Accepts client information and plugin messages. |
 | Play | Join packet for a void world with the player as a spectator, the player's own tab-list entry (spectator, listed), "start waiting for chunks", spawn position, player position, keep-alives, and in a world that loads chunks the view centre, chunks in batches paced by the client's `chunk_batch_received` rate and `forget_level_chunk` when a chunk leaves the view ([ADR 0117](../adr/0117-chunks-to-the-client.md)). Sends the other players in the tab list and in view, and takes the sneak key, sprint and glide commands ([ADR 0200](../adr/0200-player-visibility-and-game-modes.md)). Disconnects with `multiplayer.disconnect.server_shutdown` on shutdown ([ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)). After a disconnect reason the edge ends its side and reads what the client still sends for up to a second, so a reset does not destroy the reason. A play packet with item data or NBT over 2 MiB ends the connection ([ADR 0203](../adr/0203-size-budget-for-client-data.md)). |
 
@@ -42,7 +42,11 @@ Rules:
 
 - A packet ID that is not valid in the current state disconnects the client with a reason.
 - Every length has a limit. Over a limit, the client is disconnected.
-- Every wait has a timeout.
+- Every wait has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`).
+- An address has a budget of logins a minute (`max-logins-per-address-per-minute`). Over it, a login is refused with a reason before the key exchange.
+- A client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
+- A player has one connection. A second login ends the first with `multiplayer.disconnect.duplicate_login`; the kernel sees the new join and no leave of the old connection after it.
+- The rules for every byte from a client are in [security.md](security.md) ([ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md)).
 - The edge sends a disconnect packet with a reason when the state has one, and logs every disconnect.
 
 Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.

@@ -1,7 +1,11 @@
 use crate::Key;
 
-/// Every key, in file order, for `cargo xtask docs`.
-pub const KEYS: &[Key] = &[
+mod plugin;
+
+/// Every key, in file order and in groups, for `cargo xtask docs`.
+pub const KEYS: &[&[Key]] = &[GENERAL, plugin::KEYS];
+
+const GENERAL: &[Key] = &[
     Key {
         name: "bind",
         doc: "IP address to listen on.",
@@ -55,8 +59,20 @@ pub const KEYS: &[Key] = &[
         doc: "Milliseconds a client has for each step before play.",
     },
     Key {
+        name: "pre-play-timeout-ms",
+        doc: "Milliseconds a client has in total to reach play after it connects. A client that takes longer is disconnected.",
+    },
+    Key {
+        name: "max-logins-per-address-per-minute",
+        doc: "Logins a minute that one address may start; an IPv6 `/64` counts as one address. A minute of logins may come at once. A login over the limit is refused with a reason before the key exchange and the session check. Server list pings do not count.",
+    },
+    Key {
+        name: "max-packets-per-second",
+        doc: "Packets a second that a client in play may send on average. A burst of up to 7 seconds of packets passes; a client that sends more is disconnected with `disconnect.spam`.",
+    },
+    Key {
         name: "services-discovery-url",
-        doc: "URL of the Minecraft services discovery document, which names the session check endpoint.",
+        doc: "URL of the Minecraft services discovery document, which names the session check endpoint. It must be `https`; `http` is accepted only for a loopback address, for tests.",
     },
     Key {
         name: "session-timeout-ms",
@@ -99,6 +115,14 @@ pub const KEYS: &[Key] = &[
         doc: "The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `\"acme:arena/admin\" = 3`.",
     },
     Key {
+        name: "forwarding.mode",
+        doc: "`\"velocity\"` accepts players only from a Velocity proxy with modern forwarding: the proxy checks them and sends their address, UUID, name and skin, and a login without a valid signed answer is refused. `online-mode` then has no effect, and `max-connections-per-address` is not applied, because every player comes from the proxy's address. `\"none\"` lets players connect directly. Read at start.",
+    },
+    Key {
+        name: "forwarding.secret-file",
+        doc: "The file with the secret that the proxy and the instance share (Velocity's `forwarding.secret`); spaces and line ends around it are ignored. The environment variable `LOAM_FORWARDING_SECRET` wins over the file. Used only when `forwarding.mode` is `\"velocity\"`.",
+    },
+    Key {
         name: "worlds.default",
         doc: "The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`.",
     },
@@ -109,6 +133,10 @@ pub const KEYS: &[Key] = &[
     Key {
         name: "worlds.view-distance",
         doc: "Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet.",
+    },
+    Key {
+        name: "worlds.keep-upgrade-backup",
+        doc: "An upgrade of a world from an older version keeps the originals of the files it changes in `<world>/upgrade-backup/<DataVersion>/`. `false` removes that folder when `loam-server upgrade` has upgraded the whole world.",
     },
     Key {
         name: "worlds.save-interval",
@@ -189,57 +217,5 @@ pub const KEYS: &[Key] = &[
     Key {
         name: "tick.max-call-rounds",
         doc: "Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins.",
-    },
-    Key {
-        name: "plugin-reload.enabled",
-        doc: "Look for changed, added and removed plugin files, and for changed toggles, permissions and scopes in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only.",
-    },
-    Key {
-        name: "plugin-reload.poll-ms",
-        doc: "Milliseconds between two looks at the plugin directory and the config file.",
-    },
-    Key {
-        name: "plugin-reload.debounce-ms",
-        doc: "Changes that are seen within this many milliseconds of each other make one reload.",
-    },
-    Key {
-        name: "plugin-reload.budget-ms",
-        doc: "Milliseconds that the save, migrate and restore steps of one reload may take together. A reload over the budget is rolled back. Must be under 50, one tick.",
-    },
-    Key {
-        name: "plugin-reload.save-interval-ticks",
-        doc: "Ticks between two saves of each plugin copy that has a save hook. After a trap the new copy restores the last good save. At least 1.",
-    },
-    Key {
-        name: "plugin-reload.state-max-mib",
-        doc: "Most MiB that the save hook of one plugin copy may return. A copy over the limit keeps its previous save, and a reload that needs it is rolled back.",
-    },
-    Key {
-        name: "plugin-limits.soft-deadline-ms",
-        doc: "A plugin call over this many milliseconds logs an overrun and continues.",
-    },
-    Key {
-        name: "plugin-limits.hard-deadline-ms",
-        doc: "A plugin call over this many milliseconds traps. Must be under 25, half a tick.",
-    },
-    Key {
-        name: "plugin-limits.memory-mib",
-        doc: "Memory for each plugin copy, in MiB. A plugin that grows past it traps.",
-    },
-    Key {
-        name: "plugin-limits.traps-before-disable",
-        doc: "Traps before the host disables the plugin and the plugins that need it.",
-    },
-    Key {
-        name: "plugin-limits.max-copies",
-        doc: "Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit.",
-    },
-    Key {
-        name: "plugin-limits.bus-payload-bytes",
-        doc: "Largest payload of one message on the message bus, in bytes.",
-    },
-    Key {
-        name: "plugin-limits.bus-messages-per-tick",
-        doc: "Most bus messages that one plugin copy sends in one tick.",
     },
 ];

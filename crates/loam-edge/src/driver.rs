@@ -21,8 +21,13 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     let peer = conn.peer();
     // Before play, shutdown just drops the connection. In play, the state
     // itself tells the player why it ends.
+    // The whole way to play has one deadline, so a client cannot hold a
+    // connection and a player's place by sending a packet now and then.
+    let deadline = ctx.settings.pre_play_timeout;
     let before_play = tokio::select! {
-        r = until_play(Io::new(conn), admission, &ctx, peer.ip()) => r,
+        r = tokio::time::timeout(deadline, until_play(Io::new(conn), admission, &ctx, peer.ip())) => {
+            r.unwrap_or(Err(EdgeError::Timeout { waiting_for: "the client to reach play", after: deadline }))
+        }
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
@@ -35,15 +40,20 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
                 profile: profile.clone(),
                 skin_parts: info.skin_parts,
             });
-            let commands = ctx.link.joined(
-                PlayerProfile {
-                    uuid: profile.id,
-                    name: profile.name.clone(),
-                },
-                connection,
-            );
-            let r = play::run(io, &ctx, &profile, commands, info, entity_id).await;
-            ctx.link.left(profile.id);
+            let player = PlayerProfile {
+                uuid: profile.id,
+                name: profile.name.clone(),
+            };
+            // An earlier connection of the same player ends here.
+            let (session, commands) = ctx
+                .sessions
+                .begin(profile.id, || ctx.link.joined(player, connection));
+            let end = play::End {
+                commands,
+                replaced: session.replaced(),
+            };
+            let r = play::run(io, &ctx, &profile, end, info, entity_id).await;
+            session.end(|| ctx.link.left(profile.id));
             ctx.roster.remove(profile.id, entity_id);
             tracing::info!(name = %profile.name, "left the game");
             r
@@ -81,18 +91,15 @@ async fn until_play(
             let mut connection = connection_info(&hello, remote_ip);
             let player = login::run(io, &hello, connection.clone(), admission, ctx).await?;
             let profile = player.profile;
+            if let Some(ip) = player.forwarded_ip {
+                connection.remote_ip = ip;
+            }
             connection.operator = ctx.settings.access.level(profile.id);
-            tracing::info!(name = %profile.name, id = %profile.id, "logged in");
-            let io = match configuration::run(player.io, ctx).await {
-                Ok((io, client)) => {
-                    connection.client = client;
-                    io
-                }
-                Err(e) => {
-                    ctx.link.left(profile.id);
-                    return Err(e);
-                }
-            };
+            tracing::info!(name = %profile.name, id = %profile.id, ip = %connection.remote_ip, "logged in");
+            // The slot ends the login if configuration fails or the deadline passes.
+            let (io, client) = configuration::run(player.io, ctx).await?;
+            connection.client = client;
+            player.slot.reached_play();
             Ok(Some((io, profile, connection)))
         }
     }

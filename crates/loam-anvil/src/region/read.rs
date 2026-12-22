@@ -7,8 +7,29 @@ use std::io::{Read, Seek, SeekFrom};
 use loam_protocol::NbtCompound;
 
 use super::{EXTERNAL, REGION_CHUNKS, RegionFile, SECTOR_BYTES, index};
-use crate::compression::Compression;
+use crate::compression::{Compression, MAX_DECOMPRESSED};
 use crate::error::AnvilError;
+
+/// Reads a chunk's `.mcc` file. A file larger than a chunk may decompress to
+/// is refused before it is read, so a world cannot make the instance read a
+/// file of any size into memory.
+fn read_external(path: &std::path::Path, what: &str) -> Result<Vec<u8>, AnvilError> {
+    let limit = u64::try_from(MAX_DECOMPRESSED).unwrap_or(u64::MAX);
+    let file = std::fs::File::open(path).map_err(|e| AnvilError::io(path, e))?;
+    let len = file.metadata().map_err(|e| AnvilError::io(path, e))?.len();
+    if len > limit {
+        return Err(AnvilError::corrupt(
+            what,
+            format!("the external chunk file has {len} bytes, over the limit of {limit}"),
+        ));
+    }
+    let mut data = Vec::new();
+    // The limit again: the file can grow between the two calls.
+    file.take(limit)
+        .read_to_end(&mut data)
+        .map_err(|e| AnvilError::io(path, e))?;
+    Ok(data)
+}
 
 impl RegionFile {
     /// Reads and decompresses the chunk at `(x, z)`: the NBT bytes.
@@ -51,8 +72,7 @@ impl RegionFile {
             }
         })?;
         let payload = if external {
-            let path = self.external_path(x, z);
-            std::fs::read(&path).map_err(|e| AnvilError::io(path, e))?
+            read_external(&self.external_path(x, z), &what)?
         } else {
             let mut data = vec![0u8; length - 1];
             self.read_at(offset * SECTOR_BYTES + 5, &mut data)?;
