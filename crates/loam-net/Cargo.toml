@@ -12,7 +12,7 @@ publish.workspace = true
 aes = "0.9.4"
 bytes = "1.12.2"
 cfb8 = "0.9.1"
-flate2 = "1.1.11"
+libdeflater = "1.27.1"
 thiserror = "2.0.21"
 tokio = { version = "1.54.2", features = ["net", "io-util", "time", "sync"] }
 tracing = "0.1.45"
@@ -22,6 +22,8 @@ tracing = "0.1.45"
 metrics = []
 
 [dev-dependencies]
+bytes = "1.12.2"
+flate2 = "1.1.11"
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
 

@@ -41,7 +41,7 @@ CPU rules:
 - Use event-driven redstone: a signal graph, not recursive block updates.
 - Batch light updates.
 - Track entities with a spatial grid.
-- Compress with libdeflate. Reuse cached chunk packets.
+- Compress with libdeflate ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)). Reuse cached chunk packets.
 - Encode each update once for each online variant.
 - Set a time budget for each plugin. Work that can wait stops when the tick budget ends.
 - Keep the core free of global locks on world data. Keep atomics off hot paths. Use a per-thread allocator (mimalloc).
@@ -133,6 +133,24 @@ The ping time is mostly the wait for the next tick (0 to 50 ms, [ADR 0030](../ad
 - The cold start compiles one distinct package once; the ten test packages share one component, so the warm figure shows the cost of deserialising only. A real set of ten different plugins costs ten compiles when cold.
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
 - The growth-curve gate (`bench/curves.toml`) does not hold these yet. They are measured by hand with the bench above and recorded here. See the milestone report.
+
+## Framing, compression and encryption (0.1.0)
+
+`cargo bench -p loam-net`, the same 4-core Xeon, level 6. Before is flate2 with a new encoder for each frame; after is libdeflate with one compressor for each thread ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
+
+| What | Before | After |
+|---|---|---|
+| Frame and compress 1 KiB | 28.4 µs | 11.5 µs |
+| Frame and compress 16 KiB | 402 µs (39 MiB/s) | 88.5 µs (177 MiB/s) |
+| Frame and compress 256 KiB | 5.85 ms | 1.23 ms |
+| Decompress 1 KiB / 16 KiB / 256 KiB | 5.5 µs / 18.5 µs / 268 µs | 1.9 µs / 10.6 µs / 96.8 µs |
+| 64 frames of 300 bytes into one buffer | not possible | 455 µs (7.1 µs a frame) |
+| AES/CFB8, either direction | 64 MiB/s | the same: the floor of the cipher with AES-NI |
+
+Open, measured but not fixed here:
+
+- The edge builds and compresses a chunk packet for each player who gets the chunk (`states/chunks.rs`, `chunk_wire::level_chunk`), and writes each packet on its own. Over loopback, a batch of 64 chunk-like packets of 12 kB costs 4.2 ms that way, 3.3 ms queued with one flush, and 0.29 ms when each frame is built once and queued with `Connection::queue_encoded`. The rule "reuse cached chunk packets" above is not implemented yet.
+- `Io::send` allocates a vector for each packet, and `frame::decode` copies each inbound frame into a vector.
 
 ## Worlds (0.1.0)
 
