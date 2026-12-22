@@ -174,12 +174,21 @@ fn quoted(
     }
 }
 
+/// The package name of the scratch crate in `dir`. Work folders share one target folder, and
+/// Cargo takes two root packages of the same name as one: it then reports the other folder's
+/// cached result as this one's.
+pub(super) fn package_name(dir: &Path) -> String {
+    let folder = dir.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    folder.replace(|c: char| !c.is_ascii_alphanumeric(), "-")
+}
+
 fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     fs::create_dir_all(dir.join("src"))?;
+    let name = package_name(dir);
     fs::write(
         dir.join("Cargo.toml"),
         format!(
-            "[package]\nname = \"skills-check\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
+            "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
              [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
             root.join("crates/loam-sdk").display()
         ),
