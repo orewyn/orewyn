@@ -20,7 +20,7 @@ spawn = [0.5, 100.0, 0.5]
 
   | Key | Meaning |
   |---|---|
-  | `type` | The dimension type. Only `minecraft:overworld` works in 0.1.0. |
+  | `type` | The dimension type: `minecraft:overworld` (default) or `minecraft:the_nether`. |
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
@@ -49,6 +49,30 @@ A world change shows in the client after the tick in which the plugin asked for 
 See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...]` in the plugin's table. An extension with no `worlds` list runs in the default world only.
 
 ## Try it
+
+## Add a Nether world
+
+A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `example:flat` does, `vanilla:overworld` does not and stops the start. `vanilla:nether`, the vanilla Nether generator of 0.1.1, is not in yet.
+
+```toml
+[worlds]
+default = "loam:world"
+
+[worlds."loam:world"]
+generator = "vanilla:overworld"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+path      = "worlds/world"
+
+[worlds."loam:world_nether"]
+type      = "minecraft:the_nether"
+generator = "example:flat"
+storage   = "vanilla:anvil"
+path      = "worlds/world"        # the same save: the Nether is in dimensions/minecraft/the_nether
+spawn     = [0.5, 128.0, 0.5]
+```
+
+Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. A plugin moves a player between them with `host:worlds/manage`; portals are not in.
 
 ## A generator that is a plugin
 

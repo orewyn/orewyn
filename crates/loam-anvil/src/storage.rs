@@ -1,13 +1,14 @@
 //! `vanilla:anvil`: the storage provider for the world storage contract.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use loam_protocol::NbtCompound;
 use loam_world::codec::WorldMeta;
 use loam_world::provider::WorldStorage;
-use loam_world::{Chunk, ChunkPos};
+use loam_world::{Chunk, ChunkPos, DimensionType};
 
 use crate::compression::Compression;
 use crate::convert::ChunkCodec;
@@ -15,18 +16,23 @@ use crate::error::AnvilError;
 use crate::lock::SessionLock;
 use crate::world::{Regions, WorldFolder};
 
-const OVERWORLD: &str = "minecraft:overworld";
-
 struct Open {
     folder: WorldFolder,
     regions: Regions,
-    _lock: SessionLock,
+    /// The codec with the height of this world's dimension.
+    codec: ChunkCodec,
+    /// Whether this is the overworld, which owns the spawn point of `level.dat`.
+    overworld: bool,
+    _lock: Arc<SessionLock>,
 }
 
 /// Reads and writes worlds in the vanilla folder layout. The `path` setting of a world is its folder.
 pub struct AnvilStorage {
     codec: ChunkCodec,
     worlds: Mutex<BTreeMap<String, Arc<Mutex<Open>>>>,
+    /// One session lock for each folder: the dimensions of one save share it
+    /// ([ADR 0136](../../../docs/adr/0136-worlds-share-a-vanilla-save-folder.md)).
+    locks: Mutex<BTreeMap<PathBuf, Weak<SessionLock>>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -41,6 +47,7 @@ impl AnvilStorage {
         Self {
             codec,
             worlds: Mutex::new(BTreeMap::new()),
+            locks: Mutex::new(BTreeMap::new()),
         }
     }
 
@@ -51,7 +58,23 @@ impl AnvilStorage {
             .ok_or_else(|| format!("world `{id}` is not open"))
     }
 
-    fn open_world(&self, settings: &str) -> Result<(Open, WorldMeta), AnvilError> {
+    fn session(&self, folder: &WorldFolder) -> Result<Arc<SessionLock>, AnvilError> {
+        let root =
+            std::fs::canonicalize(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
+        let mut locks = lock(&self.locks);
+        if let Some(held) = locks.get(&root).and_then(Weak::upgrade) {
+            return Ok(held);
+        }
+        let new = Arc::new(SessionLock::acquire(&folder.session_lock())?);
+        locks.insert(root, Arc::downgrade(&new));
+        Ok(new)
+    }
+
+    fn open_world(
+        &self,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<(Open, WorldMeta), AnvilError> {
         if settings.is_empty() {
             return Err(AnvilError::Invalid(
                 "the world has no `path` setting".into(),
@@ -59,7 +82,7 @@ impl AnvilStorage {
         }
         let folder = WorldFolder::new(settings);
         std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
-        let session = SessionLock::acquire(&folder.session_lock())?;
+        let session = self.session(&folder)?;
         let info = folder.read_level_info()?;
         if let Some(found) = info.data_version
             && found != self.codec.data_version
@@ -71,15 +94,20 @@ impl AnvilStorage {
                 self.codec.data_version
             )));
         }
-        let regions = folder.dimension(OVERWORLD, true)?;
+        let regions = folder.dimension(&dimension.id, true)?;
+        let overworld = dimension.id == DimensionType::OVERWORLD;
         let meta = WorldMeta {
             seed: info.seed,
-            spawn: info.spawn,
+            spawn: info.spawn.filter(|_| overworld),
         };
+        let mut codec = self.codec.clone();
+        codec.dimension = dimension.extent;
         Ok((
             Open {
                 folder,
                 regions,
+                codec,
+                overworld,
                 _lock: session,
             },
             meta,
@@ -88,8 +116,15 @@ impl AnvilStorage {
 }
 
 impl WorldStorage for AnvilStorage {
-    fn open(&self, world: &str, settings: &str) -> Result<WorldMeta, String> {
-        let (open, meta) = self.open_world(settings).map_err(|e| e.to_string())?;
+    fn open(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        let (open, meta) = self
+            .open_world(settings, dimension)
+            .map_err(|e| e.to_string())?;
         lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
         Ok(meta)
     }
@@ -104,7 +139,7 @@ impl WorldStorage for AnvilStorage {
                 .read_nbt(pos.x, pos.z)
                 .map_err(|e| e.to_string())?;
             out.push(
-                nbt.map(|n| self.codec.decode(&n))
+                nbt.map(|n| open.codec.decode(&n))
                     .transpose()
                     .map_err(|e| e.to_string())?,
             );
@@ -119,7 +154,7 @@ impl WorldStorage for AnvilStorage {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
         for chunk in chunks {
-            let nbt = self.codec.encode(chunk).map_err(|e| e.to_string())?;
+            let nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
             let mut bytes = Vec::new();
             nbt.encode_named("", &mut bytes);
             open.regions
@@ -151,7 +186,9 @@ impl WorldStorage for AnvilStorage {
             .write_level_info(
                 &name,
                 seed,
-                spawn.unwrap_or((0, 64, 0)),
+                // ponytail: a save with no overworld gets the default spawn. Upgrade path:
+                // write the spawn point when an overworld world first opens the save.
+                spawn.filter(|_| open.overworld).unwrap_or((0, 64, 0)),
                 self.codec.data_version,
             )
             .map_err(|e| e.to_string())
