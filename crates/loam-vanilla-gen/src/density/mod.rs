@@ -25,6 +25,7 @@ mod sampler;
 mod spline;
 mod upscale;
 mod upscale_fill;
+mod upscale_grid;
 mod volume_eval;
 
 #[cfg(test)]
