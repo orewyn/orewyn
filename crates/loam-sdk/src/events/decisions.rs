@@ -193,3 +193,26 @@ impl<E> super::Decisions<E> {
         self.push(field, op)
     }
 }
+
+/// An event that a plugin can cancel. One pair of methods serves every such
+/// event, so that `Decisions::new().cancel()` takes its event from the
+/// handler's return type.
+pub trait Cancellable: super::Event {
+    /// The fields of the event, with its `cancel` field.
+    const FIELDS: &'static [FieldDef];
+}
+
+impl<E: Cancellable> super::Decisions<E> {
+    /// Stops the event: the login is refused, or the move is undone and the
+    /// client set back. Any Cancel wins, unless an admin allows it.
+    #[must_use]
+    pub fn cancel(self) -> Self {
+        self.add_op(E::FIELDS, "cancel", Op::Cancel)
+    }
+
+    /// Allows the event against a Cancel. Only the admin band may.
+    #[must_use]
+    pub fn allow(self) -> Self {
+        self.add_op(E::FIELDS, "cancel", Op::Allow)
+    }
+}

@@ -2,10 +2,10 @@
 
 use loam_contracts::Handle;
 use loam_kernel::events::wire::{
-    ApplyRequest, Batch, BatchDecisions, Body, Datum, Decision, FieldResult, Modifier, Op,
-    Reaction, Step,
+    ApplyRequest, Batch, BatchDecisions, Body, ClientEvent, Datum, Decision, FieldResult, Modifier,
+    Op, Reaction, Step,
 };
-use loam_model::SampleEntry;
+use loam_model::{ClientAction, SampleEntry};
 use uuid::Uuid;
 
 use super::{request_to_wit, sample_to_wit, text_from_wit, text_to_wit};
@@ -50,6 +50,25 @@ fn datum_from_wit(v: wit::Value) -> Datum {
     }
 }
 
+fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
+    let action = match c.action {
+        ClientAction::Move(m) => pe::ClientAction::Movement(pe::Movement {
+            position: m.position.map(|[x, y, z]| pe::Position { x, y, z }),
+            rotation: m.rotation.map(|[yaw, pitch]| pe::Rotation { yaw, pitch }),
+            on_ground: m.on_ground,
+            horizontal_collision: m.horizontal_collision,
+        }),
+        ClientAction::Pong(id) => pe::ClientAction::Pong(id),
+        // Not an event: the kernel never raises it.
+        ClientAction::Confirmed(_) => pe::ClientAction::Pong(0),
+    };
+    pe::ClientEvent {
+        player: handle_to_wit(c.player),
+        seq: c.seq,
+        action,
+    }
+}
+
 fn body_to_wit(b: &Body) -> wit::Body {
     match b {
         Body::Ping(r) => wit::Body::Ping(request_to_wit(r)),
@@ -68,6 +87,7 @@ fn body_to_wit(b: &Body) -> wit::Body {
             uuid: j.profile.uuid.to_string(),
             name: j.profile.name.clone(),
         }),
+        Body::Client(c) => wit::Body::Client(client_to_wit(c)),
         Body::Custom(p) => wit::Body::Custom(p.clone()),
         // A world event reaches plugins as a `world-event`, not as a body.
         Body::World(_) => wit::Body::Custom(Vec::new()),

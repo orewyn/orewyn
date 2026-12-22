@@ -41,3 +41,19 @@ pub struct WorldEvent {
     /// join and at disconnect.
     pub other_world: String,
 }
+
+/// The SDK's world event, or `None` for one that it does not know.
+pub(crate) fn world_event(e: crate::world::loam::plugin::types::WorldEvent) -> Option<WorldEvent> {
+    let kind = match e.event.as_str() {
+        "loam:world/player-entered" => WorldEventKind::PlayerEntered,
+        "loam:world/player-left" => WorldEventKind::PlayerLeft,
+        "loam:world/reset" => WorldEventKind::Reset,
+        _ => return None,
+    };
+    Some(WorldEvent {
+        kind,
+        player: PlayerHandle::from_wit(e.player),
+        world: e.world_name,
+        other_world: e.other_world,
+    })
+}

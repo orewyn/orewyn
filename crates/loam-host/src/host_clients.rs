@@ -4,7 +4,7 @@
 
 use loam_contracts::{ContractError, Handle, Value};
 use loam_kernel::{ClientOp, Sender, Worlds};
-use loam_model::{Abilities, GameMode, Text};
+use loam_model::{Abilities, GameMode, PlayerCommand, Text};
 
 fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
@@ -38,6 +38,9 @@ pub(crate) fn call(
         ("host:clients/manage", "set-game-mode", [Value::Str(mode)]) => ClientOp::GameMode(
             GameMode::parse(mode).ok_or_else(|| failed(format!("no game mode `{mode}`")))?,
         ),
+        ("host:clients/manage", "ping", [Value::S32(id)]) => {
+            ClientOp::Show(PlayerCommand::Ping(*id))
+        }
         ("host:clients/manage", "set-abilities", [Value::Str(text)]) => {
             ClientOp::Abilities(Abilities::from_text(text, row.abilities).map_err(failed)?)
         }

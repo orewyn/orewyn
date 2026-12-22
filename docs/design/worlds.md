@@ -37,7 +37,7 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 ## Templates and copies (0.1.3)
 
-A template is a named, read-only world, declared by the admin in config and opened read-only through `loam:world-storage/api` ([ADR 0132](../adr/0132-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
+A template is a named, read-only world, declared by the admin in config and opened read-only through `loam:world-storage/api` ([ADR 0135](../adr/0135-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
 
 - A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0127](../adr/0127-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.

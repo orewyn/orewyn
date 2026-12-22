@@ -108,8 +108,8 @@ pub mod prelude {
     pub use crate::components::{Row, Rows};
     pub use crate::display::{BarColor, Team};
     pub use crate::events::{
-        Decisions, Kind, Modifier, PlayerJoin, PlayerLogin, Reaction, SampleEntry, StatusPing,
-        StatusView, Step, Value, WorldEvent, WorldEventKind,
+        Cancellable, Decisions, Kind, Modifier, PlayerJoin, PlayerLogin, PlayerMove, PlayerPong,
+        Reaction, SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
