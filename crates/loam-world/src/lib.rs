@@ -29,7 +29,7 @@ mod section;
 mod seed;
 mod status;
 
-pub use bits::BitStorage;
+pub use bits::{BitStorage, pack, unpack};
 pub use chunk::{BlockEntity, Chunk, Formats};
 pub use error::WorldError;
 pub use heightmap::{HeightmapKind, Heightmaps};
