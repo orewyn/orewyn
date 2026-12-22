@@ -47,6 +47,7 @@ Every version up to 1.0.0 has a prompt. Those from 0.1.1 on were written before 
 2. Correct the prompt where they differ, in the first push of the milestone.
 3. Take its "Can start" section as the order. Version numbers name areas, and many milestones can run in parallel.
 4. Follow its "Shared and reused code" section ([principles](principles.md#reuse-and-repeatability)).
+5. Apply the [security standards](security.md): the row of the milestone in "What later milestones must keep", and the six questions for every new packet handler, host import, file reader, listener, queue and config key. Limits, tests and fuzz targets arrive with the feature, not in 0.7.1.
 
 Each prompt ends with the choices that the planner made. The owner can change any of them.
 

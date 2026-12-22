@@ -11,5 +11,9 @@ disallowed-types = [
     { path = "std::time::Instant", reason = "a plugin has no clock: use ctx.tick()" },
 ]
 disallowed-methods = [
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "a queue without a bound lets a peer fill the memory; use a bounded channel (docs/design/security.md)" },
+    { path = "reqwest::Response::text", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
+    { path = "reqwest::Response::json", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
+    { path = "reqwest::Response::bytes", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
     { path = "std::thread::spawn", reason = "a plugin cannot start threads" },
 ]
