@@ -52,6 +52,10 @@ mod writes;
 
 pub mod players;
 
+/// The sender of the message that carries a database reply to a copy. No
+/// world has this name: the namespace `host` is not a plugin's.
+pub const DATABASE_SENDER: &str = "host:database";
+
 pub use chunks::{
     ChunkWorld, CopyRequest, Providers, Report, Settings, Template, TemplateWorlds, WorldChunks,
     storage_key,

@@ -35,6 +35,7 @@ pub(crate) fn reload_context(
         world_set: world_set.clone(),
         limits,
         max_rounds: pipeline.regions.max_call_rounds,
+        database: Arc::clone(&pipeline.database),
         settings: pipeline.reload,
         config_path: pipeline.config_path.clone(),
         events: pipeline.events.clone(),

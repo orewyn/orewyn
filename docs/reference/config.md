@@ -73,3 +73,7 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `plugin-limits.max-copies` | `256` | Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit. |
 | `plugin-limits.bus-payload-bytes` | `65536` | Largest payload of one message on the message bus, in bytes. |
 | `plugin-limits.bus-messages-per-tick` | `1024` | Most bus messages that one plugin copy sends in one tick. |
+| `database.url` | `"sqlite:loam.db"` | The database that plugins share: `sqlite:<file>`, `mysql://…`, `mariadb://…` or `postgres://…`. It is opened when a plugin first uses it. Instances of one cluster use one URL; SQLite can be shared on one machine only. |
+| `database.url-env` | `""` | An environment variable that holds the URL, so the config file holds no password. Empty uses `database.url`. |
+| `database.max-connections` | `8` | Most connections for each schema. |
+| `database.timeout-ms` | `10000` | Milliseconds one request may take; migrations may take ten times as long. |

@@ -60,6 +60,7 @@ pub mod commands;
 pub mod components;
 pub mod contracts;
 mod ctx;
+pub mod db;
 pub mod display;
 mod error;
 pub mod events;

@@ -77,6 +77,7 @@ struct Queue {
     bus: Vec<Sent>,
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
+    tickets: BTreeMap<(String, String, u64), u64>,
 }
 
 /// Limits of the bus and of the world count.

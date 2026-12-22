@@ -131,6 +131,7 @@ pub fn run(
         &worlds,
         natives,
         &PipelineSettings {
+            database: std::sync::Arc::default(),
             // A replay writes no list and no time.
             commands: loam_kernel::CommandEnv {
                 time_folders: std::collections::BTreeMap::new(),

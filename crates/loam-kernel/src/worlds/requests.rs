@@ -118,6 +118,24 @@ impl Worlds {
         self.bus_push(by, (world.to_owned(), to_region), payload)
     }
 
+    /// The number of the next database request of a copy, from 1. It is the
+    /// same in a replay.
+    ///
+    /// # Errors
+    ///
+    /// A poisoned lock.
+    pub fn database_ticket(&self, by: &Sender<'_>) -> Result<u64, String> {
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let key = (
+            by.plugin.to_owned(),
+            by.world.unwrap_or_default().to_owned(),
+            by.region,
+        );
+        let ticket = q.tickets.entry(key).or_default();
+        *ticket += 1;
+        Ok(*ticket)
+    }
+
     fn bus_push(&self, by: &Sender<'_>, to: (String, u64), payload: &[u8]) -> Result<(), String> {
         let from = by
             .world
