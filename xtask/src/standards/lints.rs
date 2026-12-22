@@ -2,7 +2,8 @@
 //!
 //! A member inherits `[workspace.lints]`. `loam-guest` and `loam-sdk` cannot,
 //! because their generated bindings contain unsafe code, so the table of each
-//! must equal the workspace's apart from the lints named in [`OWN_TABLES`]. A
+//! must equal the workspace's apart from the lints named in [`OWN_TABLES`]. The
+//! first-party SDK plugins build outside the workspace, so they state it too. A
 //! crate with its own `clippy.toml` replaces the root file, so it must repeat
 //! every line of it.
 
@@ -11,6 +12,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use toml::{Table, Value};
+
+use crate::templates::SDK_PLUGINS;
 
 /// The members that state their lints themselves, each with the `rust` lints
 /// in which it may differ from the workspace.
@@ -27,7 +30,7 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
         .and_then(Value::as_table)
         .context("the root Cargo.toml has no [workspace.lints]")?;
     let root_clippy = fs::read_to_string(root.join("clippy.toml"))?;
-    for member in members(&workspace)? {
+    for member in members(&workspace)?.into_iter().chain(SDK_PLUGINS) {
         let manifest = read(&root.join(member).join("Cargo.toml"))?;
         if let Some(problem) = manifest_problem(member, &manifest, shared) {
             problems.push(problem);
@@ -39,6 +42,15 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The lints in which a crate that states its own table may differ, or `None`
+/// for a member that inherits.
+fn own_table(member: &str) -> Option<&'static [&'static str]> {
+    let listed = OWN_TABLES.iter().find(|(m, _)| *m == member);
+    listed
+        .map(|(_, differ)| *differ)
+        .or_else(|| SDK_PLUGINS.contains(&member).then_some(&[]))
 }
 
 /// The member paths of the workspace whose root manifest is `workspace`.
@@ -60,7 +72,7 @@ pub fn read(path: &Path) -> Result<Table> {
 /// What is wrong with the `[lints]` of one member, if anything.
 fn manifest_problem(member: &str, manifest: &Table, shared: &Table) -> Option<String> {
     let lints = manifest.get("lints").and_then(Value::as_table);
-    if let Some((_, differ)) = OWN_TABLES.iter().find(|(m, _)| *m == member) {
+    if let Some(differ) = own_table(member) {
         let without = |table: Option<&Table>| {
             let mut table = table.cloned().unwrap_or_default();
             if let Some(Value::Table(rust)) = table.get_mut("rust") {
@@ -70,8 +82,7 @@ fn manifest_problem(member: &str, manifest: &Table, shared: &Table) -> Option<St
         };
         return (without(lints) != without(Some(shared))).then(|| {
             format!(
-                "{member}/Cargo.toml: [lints] must equal [workspace.lints] apart from {}",
-                differ.join(", ")
+                "{member}/Cargo.toml: [lints] must equal [workspace.lints], apart from these: {differ:?}"
             )
         });
     }
@@ -118,6 +129,16 @@ mod tests {
         let stale = table("[lints.rust]\nmissing_docs = \"deny\"");
         assert_eq!(manifest_problem("crates/loam-guest", &good, &shared), None);
         assert!(manifest_problem("crates/loam-guest", &stale, &shared).is_some());
+    }
+
+    #[test]
+    fn an_sdk_plugin_states_the_whole_workspace_table() {
+        let shared = table("[rust]\nunsafe_code = \"forbid\"");
+        let good = table("[lints.rust]\nunsafe_code = \"forbid\"");
+        let stale = table("[package]\nname = \"a\"");
+        let plugin = SDK_PLUGINS[0];
+        assert_eq!(manifest_problem(plugin, &good, &shared), None);
+        assert!(manifest_problem(plugin, &stale, &shared).is_some());
     }
 
     #[test]
