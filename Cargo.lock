@@ -1936,6 +1936,7 @@ dependencies = [
  "loam-model",
  "loam-net",
  "loam-plugin",
+ "loam-protocol",
  "loam-storage",
  "loam-testclient",
  "loam-vanilla",

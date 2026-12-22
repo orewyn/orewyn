@@ -14,6 +14,8 @@ spawn = [0.5, 64.0, 0.5]
 
 Put the package of the plugin in the plugin directory. A world that names a generator that no plugin provides stops the start with a message that names both.
 
+`example:skyblock` in `plugins/example/skyblock` is a void world with islands: it draws each island layer by layer, computes the heightmaps from the blocks it places, gives the leaves their `distance`, and puts items into chests as block entities. Its setup is in the [worlds guide](../worlds.md#a-skyblock-world).
+
 ## The four functions
 
 - `statuses(world)` gives the plan: the steps the generator takes and the neighbours each one reads, as the bytes of `StatusPlan`. A flat generator has one step that goes straight to `features`.
