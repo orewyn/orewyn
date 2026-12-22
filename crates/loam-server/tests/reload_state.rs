@@ -37,7 +37,10 @@ async fn state_carries_over_a_reload() {
     pings_of(&run, 3).await;
     run.dir
         .put(V1, "loam_test_reload_counter_v2", &[manifest(id)]);
-    run.wait_for("v2 frame 4").await;
+    // Wait in the log: every ping counts, so asking the list before the swap would move the count.
+    run.wait_for_log(&["reload applied", id]).await;
+    let after = run.motd().await;
+    assert!(after.contains("v2 frame 4"), "{after}");
     run.shutdown().await;
 }
 
