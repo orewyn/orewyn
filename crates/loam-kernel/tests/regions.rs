@@ -7,7 +7,9 @@ mod common;
 use common::{parts_full, request};
 use loam_kernel::EventSettings;
 use loam_kernel::replay::Stepper;
-use loam_model::{EdgeLink, Fed, Input, PlayerMoved, PlayerProfile, RegionKey, WorldSet};
+use loam_model::{
+    Acted, ClientAction, EdgeLink, Fed, Input, Movement, PlayerProfile, RegionKey, WorldSet,
+};
 use uuid::Uuid;
 
 struct Rig {
@@ -49,8 +51,7 @@ impl Rig {
     }
 
     fn go(&mut self, n: u8, x: f64, z: f64) {
-        self.link
-            .moved(PlayerMoved::new(who(n), Some([x, 64.0, z]), None).unwrap());
+        self.link.acted(go(who(n), [x, 64.0, z]));
     }
 
     fn tick(&mut self, times: u32) {
@@ -164,4 +165,14 @@ fn the_same_scenario_gives_the_same_keys() {
     assert_eq!(run(), run());
     let (a, b, c) = run();
     assert!(a != b && b != c && a != c);
+}
+
+fn go(uuid: Uuid, at: [f64; 3]) -> Acted {
+    let movement = Movement {
+        position: Some(at),
+        rotation: None,
+        on_ground: false,
+        horizontal_collision: false,
+    };
+    Acted::new(uuid, ClientAction::Move(movement)).unwrap()
 }

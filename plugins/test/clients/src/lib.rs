@@ -5,8 +5,10 @@
 use loam::prelude::*;
 
 mod board;
+mod events;
 
 use board::{Board, Particles};
+use events::{Moves, Pings};
 
 fn joined(event: &WorldEvent) -> bool {
     event.other_world.is_empty()
@@ -38,7 +40,11 @@ struct Setback {
 impl Setback {
     #[loam::on_world("loam:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
-        if joined(event) && ctx.teleport(event.player, [3.5, 70.0, -2.5], [90.0, 10.0]).is_ok() {
+        if joined(event)
+            && ctx
+                .teleport(event.player, [3.5, 70.0, -2.5], [90.0, 10.0])
+                .is_ok()
+        {
             self.sent.push((event.player, ctx.tick()));
         }
     }
@@ -46,9 +52,13 @@ impl Setback {
     #[loam::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let now = ctx.tick();
-        let Some(here) = ctx.query("here") else { return };
-        let rows: Vec<(PlayerHandle, [u8; 40])> =
-            here.players().zip(here.column::<[u8; 40]>("host:player/position").iter()).collect();
+        let Some(here) = ctx.query("here") else {
+            return;
+        };
+        let rows: Vec<(PlayerHandle, [u8; 40])> = here
+            .players()
+            .zip(here.column::<[u8; 40]>("host:player/position").iter())
+            .collect();
         let (due, keep): (Vec<_>, Vec<_>) = self.sent.drain(..).partition(|(_, at)| now >= at + 20);
         self.sent = keep;
         for (p, _) in due {
@@ -116,7 +126,13 @@ impl Info {
             return;
         }
         if let Ok(c) = ctx.client_info(event.player) {
-            let text = format!("{} {} [{}] {}", c.brand, c.locale, c.channels.join(" "), c.main_hand);
+            let text = format!(
+                "{} {} [{}] {}",
+                c.brand,
+                c.locale,
+                c.channels.join(" "),
+                c.main_hand
+            );
             let _ = ctx.tell(event.player, &text);
         }
         self.waiting.push(event.player);
@@ -144,7 +160,12 @@ impl Settings {
     #[loam::on_world("loam:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         let speed = ctx.setting_as::<f64>("max-speed");
-        let text = format!("{:?} {:?} [{}]", speed, ctx.setting("alerts"), ctx.setting_keys().join(" "));
+        let text = format!(
+            "{:?} {:?} [{}]",
+            speed,
+            ctx.setting("alerts"),
+            ctx.setting_keys().join(" ")
+        );
         let _ = ctx.tell(event.player, &text);
     }
 }
@@ -182,7 +203,11 @@ impl Bossbar {
     #[loam::on_world("loam:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         let name = Text::plain("Round 1");
-        if joined(event) && ctx.boss_bar(event.player, 1, &name, 0.5, BarColor::Red, 10).is_ok() {
+        if joined(event)
+            && ctx
+                .boss_bar(event.player, 1, &name, 0.5, BarColor::Red, 10)
+                .is_ok()
+        {
             self.shown.push((event.player, ctx.tick()));
         }
     }
@@ -204,7 +229,10 @@ impl Bossbar {
     }
 }
 
-loam::export!(Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks);
+loam::export!(
+    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
+    Pings
+);
 
 /// Waits until the chunk around a joined player is loaded, then tells the player what the blocks
 /// of the world are at some positions (milestone 0.1.0).
@@ -226,7 +254,9 @@ impl Blocks {
     #[loam::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         for (player, name) in core::mem::take(&mut self.waiting) {
-            let Ok(world) = ctx.world(&name) else { continue };
+            let Ok(world) = ctx.world(&name) else {
+                continue;
+            };
             if !matches!(ctx.block(world, [5, -64, 5]), Ok(Some(_))) {
                 self.waiting.push((player, name));
                 continue;
@@ -238,13 +268,23 @@ impl Blocks {
     fn report(ctx: &mut Ctx, player: PlayerHandle, world: WorldHandle) {
         let stone = ctx.block_state("minecraft:stone").ok();
         let floor = ctx.block(world, [5, -64, 5]).ok().flatten();
-        let at = |ctx: &mut Ctx, b: Option<BlockState>| b.and_then(|b| ctx.block_state_name(b).ok());
+        let at =
+            |ctx: &mut Ctx, b: Option<BlockState>| b.and_then(|b| ctx.block_state_name(b).ok());
         let lines = [
             format!("floor {:?}", at(ctx, floor)),
-            format!("stone at 0: {}", ctx.block(world, [5, 0, 5]).ok().flatten() == stone),
+            format!(
+                "stone at 0: {}",
+                ctx.block(world, [5, 0, 5]).ok().flatten() == stone
+            ),
             format!("far {:?}", ctx.block(world, [100_000, 0, 5]).ok()),
-            format!("height {:?}", ctx.height(world, HeightKind::WorldSurface, [5, 5]).ok()),
-            format!("biomes {}", ctx.biomes(world, &[[5, 0, 5]]).map_or(0, |b| b.len())),
+            format!(
+                "height {:?}",
+                ctx.height(world, HeightKind::WorldSurface, [5, 5]).ok()
+            ),
+            format!(
+                "biomes {}",
+                ctx.biomes(world, &[[5, 0, 5]]).map_or(0, |b| b.len())
+            ),
             format!("bad {}", ctx.block_state("minecraft:nope").is_err()),
         ];
         for line in lines {

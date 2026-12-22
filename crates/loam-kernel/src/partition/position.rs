@@ -1,7 +1,6 @@
 //! A player's position and look, and its component row.
 
 use loam_contracts::Handle;
-use loam_model::PlayerMoved;
 
 /// Bytes in a `host:player/position` row.
 pub const POSITION_SIZE: usize = 40;
@@ -33,9 +32,9 @@ impl Position {
     }
 
     /// The position after a movement: what the packet did not say stays.
-    pub(crate) fn moved(self, m: &PlayerMoved) -> Self {
-        let [x, y, z] = m.position.unwrap_or([self.x, self.y, self.z]);
-        let [yaw, pitch] = m.rotation.unwrap_or([self.yaw, self.pitch]);
+    pub(crate) fn moved(self, position: Option<[f64; 3]>, rotation: Option<[f32; 2]>) -> Self {
+        let [x, y, z] = position.unwrap_or([self.x, self.y, self.z]);
+        let [yaw, pitch] = rotation.unwrap_or([self.yaw, self.pitch]);
         Self {
             x,
             y,
