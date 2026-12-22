@@ -131,15 +131,18 @@ pub fn run(
         &worlds,
         natives,
         &PipelineSettings {
-            // A replay writes no list.
-            commands: crate::commands::env(
-                config,
-                std::sync::Arc::new(
-                    crate::commands::access(config)
-                        .map_err(ReplayRunError::Lists)?
-                        .detached(),
-                ),
-            ),
+            // A replay writes no list and no time.
+            commands: loam_kernel::CommandEnv {
+                time_folders: std::collections::BTreeMap::new(),
+                ..crate::commands::env(
+                    config,
+                    std::sync::Arc::new(
+                        crate::commands::access(config)
+                            .map_err(ReplayRunError::Lists)?
+                            .detached(),
+                    ),
+                )
+            },
             max_players: config.max_players,
             events: &config.events,
             regions: config.regions,

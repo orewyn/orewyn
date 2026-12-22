@@ -31,6 +31,13 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         permissions: config.commands.permissions.clone(),
         access,
         spawns: Spawns::default(),
+        time_folders: config
+            .worlds
+            .worlds
+            .iter()
+            .filter(|w| w.storage.is_some())
+            .map(|w| (w.id.clone(), w.path.clone().into()))
+            .collect(),
         seeds: std::collections::BTreeMap::new(),
         offline_id: (config.mode == Mode::Offline).then_some(offline),
     }

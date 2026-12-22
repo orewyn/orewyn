@@ -12,6 +12,7 @@ mod actions;
 mod chat;
 mod chunks;
 mod client_ops;
+mod clock;
 mod commands;
 mod config;
 mod copies;

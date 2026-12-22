@@ -4,8 +4,7 @@ use super::builtin::ALL;
 
 /// The vanilla commands that milestone 0.2.4 lists and Loam does not have
 /// yet, with the milestone that brings what each acts on.
-const LATER: [(&str, &str); 6] = [
-    ("time", "0.2.4, with the day cycle"),
+const LATER: [(&str, &str); 5] = [
     ("give", "0.2.2"),
     ("clear", "0.2.2"),
     ("setblock", "0.2.1"),
@@ -13,7 +12,7 @@ const LATER: [(&str, &str); 6] = [
     ("locate", "0.1.5"),
 ];
 
-/// The list of milestone 0.2.4. `time` comes with the day cycle.
+/// The list of milestone 0.2.4.
 const LISTED: [&str; 24] = [
     "help",
     "list",

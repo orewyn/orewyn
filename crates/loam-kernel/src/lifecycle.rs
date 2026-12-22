@@ -187,11 +187,7 @@ impl State {
     /// Queues a command for a player's client and tees it to the replay tap.
     pub(crate) fn send_command(&mut self, entity: EntityId, command: PlayerCommand) {
         self.tee(|| format!("command {entity:?} {command:?}"));
-        if let Some(tx) = self.clients.get(&entity)
-            && tx.try_send(command).is_err()
-        {
-            tracing::warn!("a player's command queue is full; a command was dropped");
-        }
+        self.send_unrecorded(entity, command);
     }
 
     /// Applies what plugins asked for in this tick, then delivers the bus

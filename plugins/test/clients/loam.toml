@@ -311,3 +311,6 @@ syntax = ["<place:red|blue>"]
 
 [plugin.commands.hello]
 description = "Says whether you may warp"
+
+[plugin.commands.clock]
+description = "Says the day of the lobby"

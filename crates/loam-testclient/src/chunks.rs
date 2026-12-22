@@ -101,6 +101,10 @@ impl TestClient {
                 .await?;
             }
             Clientbound::Commands(c) => self.tree = crate::commands::lines(c),
+            Clientbound::SetTime(t) => {
+                let day = t.clocks.first().map_or(0, |c| c.state.total_ticks.0);
+                self.time = Some((t.game_time, day));
+            }
             _ => {}
         }
         Ok(())

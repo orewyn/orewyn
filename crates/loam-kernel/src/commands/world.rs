@@ -1,10 +1,40 @@
-//! `setworldspawn` and `stop`.
+//! `time`, `setworldspawn` and `stop`.
 
 use loam_model::command::Invocation;
 
 use super::Source;
 use super::players::coordinates;
 use crate::tick::State;
+
+/// Ticks in a day.
+const DAY: u64 = 24_000;
+
+/// Acts on the world of the sender: each world has its own time.
+pub(super) fn time(st: &mut State, by: Source, i: &Invocation) {
+    let world = st.world_of_source(by);
+    let now = *st.time_of(&world);
+    let ticks = i.arg("ticks").parse::<u64>().unwrap_or(0);
+    let day = match i.syntax {
+        0 => match i.arg("marker") {
+            "noon" => 6000,
+            "night" => 13_000,
+            "midnight" => 18_000,
+            _ => 1000,
+        },
+        1 => ticks,
+        2 => now.day.saturating_add(ticks),
+        _ => {
+            let value = match i.arg("what") {
+                "gametime" => now.game,
+                "day" => now.day / DAY,
+                _ => now.day % DAY,
+            };
+            return st.reply(by, &format!("The time is {value}"));
+        }
+    };
+    st.set_day_time(&world, day);
+    st.reply(by, &format!("Set the time to {day}"));
+}
 
 pub(super) fn set_spawn(st: &mut State, by: Source, i: &Invocation) {
     let here = st.position_of(by).block();

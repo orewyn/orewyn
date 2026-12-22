@@ -1,4 +1,4 @@
-//! What commands change in the directory: permission levels and spawn points.
+//! What commands and the day cycle keep in the directory.
 
 use std::collections::BTreeMap;
 
@@ -38,5 +38,26 @@ impl Worlds {
         {
             w.spawn = spawn;
         }
+    }
+
+    /// Publishes the time of day of a world.
+    pub(crate) fn set_day_time(&self, id: &str, day: u64) {
+        if let Ok(mut t) = self.day_times.write() {
+            if let Some(old) = t.get_mut(id) {
+                *old = day;
+            } else {
+                t.insert(id.to_owned(), day);
+            }
+        }
+    }
+
+    /// The time of day of a world, counted over all days.
+    #[must_use]
+    pub fn day_time(&self, id: &str) -> u64 {
+        self.day_times
+            .read()
+            .ok()
+            .and_then(|t| t.get(id).copied())
+            .unwrap_or(0)
     }
 }

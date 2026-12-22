@@ -110,6 +110,7 @@ Version 0.3.0; implemented by the host.
 - `id(target: Handle) -> String`
 - `kind(target: Handle) -> String`
 - `spawn(target: Handle) -> String`
+- `time(target: Handle) -> u64`
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 

@@ -1,10 +1,16 @@
-//! The command tree that the instance sent, as lines.
+//! What the instance last sent that a client keeps: the command tree and the time.
 
 use loam_protocol::generated::play::clientbound::Commands;
 
 use crate::client::TestClient;
 
 impl TestClient {
+    /// The last `(game time, day time)` that the instance sent.
+    #[must_use]
+    pub const fn time(&self) -> Option<(i64, i64)> {
+        self.time
+    }
+
     /// The lines that the last command tree allows, such as
     /// `gamemode <mode>`: one for each node that runs a command.
     #[must_use]

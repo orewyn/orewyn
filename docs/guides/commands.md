@@ -14,6 +14,7 @@ Players type commands with `/`. Standard input takes the same lines, without or 
 | `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `seed` | 2 | Shows the seed of the world |
+| `time set <day|noon|night|midnight|ticks>`, `time add <ticks>`, `time query <daytime|gametime|day>` | 2 | The time of your world |
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
 | `ban <players> [<reason>]` | 3 | Bans players |
@@ -26,7 +27,11 @@ Players type commands with `/`. Standard input takes the same lines, without or 
 
 A player is named by name, `@s`, `@p` (both the sender) or, where many fit, `@a`. A coordinate is a number or `~` with an offset.
 
-`give`, `clear`, `setblock`, `fill`, `locate` and `time` are not there yet.
+`give`, `clear`, `setblock`, `fill` and `locate` are not there yet.
+
+## Time
+
+Each world has its own day cycle, 24000 ticks long. A world with storage keeps its time in `loam-time.json` in its folder. This is Loam's own file: vanilla does not read it.
 
 ## Turn commands off and change levels
 

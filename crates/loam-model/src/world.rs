@@ -49,6 +49,13 @@ impl Spawns {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// The world's age and time of day, in ticks.
+    Time {
+        /// Ticks that the world has run.
+        game: u64,
+        /// The time of day, counted over all days.
+        day: u64,
+    },
     /// Sends a ping; the client answers with a pong of the same ID.
     Ping(i32),
     /// Show another world: the respawn sequence

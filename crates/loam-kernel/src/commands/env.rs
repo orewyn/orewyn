@@ -18,6 +18,8 @@ pub struct CommandEnv {
     pub access: Arc<Access>,
     /// Spawn points that `setworldspawn` moved.
     pub spawns: Spawns,
+    /// The folder of each world that is saved, where its time is kept.
+    pub time_folders: BTreeMap<String, std::path::PathBuf>,
     /// The seed of each world that has one.
     pub seeds: BTreeMap<String, i64>,
     /// The ID of a player who has never joined, in offline mode. In online

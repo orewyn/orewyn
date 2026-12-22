@@ -124,6 +124,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
         }
     }
     state.flush_chunks();
+    state.save_clocks();
 }
 
 /// The rank of each plugin, by its place in the list of the config.
@@ -198,6 +199,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         commands: parts.commands,
         addresses: BTreeMap::new(),
         plugin_commands: Vec::new(),
+        clocks: crate::clock::Clocks::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
         inboxes: BTreeMap::new(),

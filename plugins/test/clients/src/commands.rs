@@ -20,6 +20,10 @@ impl Commands {
                 ctx.has_permission(command.player, "test:warp")
                     .unwrap_or_default()
             ),
+            "clock" => {
+                let time = ctx.world("loam:lobby").and_then(|w| ctx.world_time(w));
+                format!("day {}", time.map_or(0, |t| t / 24_000))
+            }
             _ => return,
         };
         let _ = ctx.tell(command.player, &answer);

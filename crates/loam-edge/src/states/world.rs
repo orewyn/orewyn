@@ -4,9 +4,12 @@
 
 use loam_auth::session::Profile;
 use loam_model::{Text, WorldInfo};
+use loam_protocol::VarLong;
+use loam_protocol::generated::play::clientbound::SetTime;
 use loam_protocol::generated::play::clientbound::{
     GameEvent, Login, PlayerPosition, Respawn, SetDefaultSpawnPosition, SystemChat, TabList,
 };
+use loam_protocol::generated::types::{ClockState, ClockUpdate};
 use loam_protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
 };
@@ -222,6 +225,24 @@ pub(crate) async fn message(io: &mut Io<marker::Play>, text: &Text) -> Result<()
     io.send(&SystemChat {
         content: component(text)?,
         overlay: false,
+    })
+    .await
+}
+
+/// The age and time of day. Clock 0 of the registry is the overworld's,
+/// which a Loam world's own time drives.
+pub(crate) async fn time(io: &mut Io<marker::Play>, game: u64, day: u64) -> Result<(), EdgeError> {
+    let clock = ClockUpdate {
+        clock: VarInt(0),
+        state: ClockState {
+            total_ticks: VarLong(i64::try_from(day).unwrap_or(i64::MAX)),
+            partial_tick: 0.0,
+            rate: 1.0,
+        },
+    };
+    io.send(&SetTime {
+        game_time: i64::try_from(game).unwrap_or(i64::MAX),
+        clocks: PrefixedVec::new(vec![clock]).map_err(|e| EdgeError::Setup(e.to_string()))?,
     })
     .await
 }

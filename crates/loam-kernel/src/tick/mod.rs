@@ -92,6 +92,8 @@ pub(crate) struct State {
     pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
     /// The commands that plugins add, as of the last load.
     pub plugin_commands: Vec<loam_model::command::CommandSpec>,
+    /// The day cycle of each world.
+    pub clocks: crate::clock::Clocks,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::replay::Tap>,
 }
@@ -138,6 +140,7 @@ impl State {
                 reply: None,
             })
             .collect();
+        self.tick_clocks();
         self.tick_chunks();
         self.stream_chunks();
         self.run_systems();

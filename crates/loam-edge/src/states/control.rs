@@ -97,6 +97,7 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::Message(t) => world::message(io, &t).await,
+            PlayerCommand::Time { game, day } => world::time(io, game, day).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::TabList { header, footer } => {

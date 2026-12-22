@@ -67,6 +67,12 @@ builtins! {
         "<mode:survival|creative|adventure|spectator> <targets:players>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
+    "time" [] 2 world::time, "Sets or asks the time of day", [
+        "set <marker:day|noon|night|midnight>",
+        "set <ticks:int(0..2147483647)>",
+        "add <ticks:int(0..2147483647)>",
+        "query <what:daytime|gametime|day>"
+    ];
     "setworldspawn" [] 2 world::set_spawn, "Sets where players appear", ["", "<location:position>"];
     "stop" [] 4 world::stop, "Stops the instance", [""];
     "kick" [] 3 moderation::kick, "Disconnects players", ["<targets:players>", "<targets:players> <reason:text>"];

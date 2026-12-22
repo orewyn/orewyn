@@ -1373,6 +1373,7 @@ version = "0.0.1"
 dependencies = [
  "loam-world",
  "serde",
+ "serde_json",
  "thiserror",
  "tokio",
  "tracing",
@@ -1396,6 +1397,7 @@ dependencies = [
 name = "loam-plugin"
 version = "0.0.1"
 dependencies = [
+ "loam-model",
  "semver",
  "serde",
  "thiserror",

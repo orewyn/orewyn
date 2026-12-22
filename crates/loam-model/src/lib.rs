@@ -22,6 +22,7 @@ mod recorded;
 mod region;
 mod status;
 mod text;
+pub mod time;
 mod world;
 
 pub use action::{Acted, ClientAction, MenuClick, Movement};
