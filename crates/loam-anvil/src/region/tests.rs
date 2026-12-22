@@ -97,6 +97,23 @@ fn a_large_chunk_goes_to_an_mcc_file_and_back() {
 }
 
 #[test]
+fn an_external_file_over_the_size_limit_is_refused_unread() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut file = RegionFile::open_or_create(&region_path(&dir)).unwrap();
+    let big = vec![7u8; 2 << 20];
+    file.write_chunk(1, 1, &big, Compression::None, 5).unwrap();
+    // A sparse file: it claims more than a chunk may hold and takes no disk.
+    let mcc = OpenOptions::new()
+        .write(true)
+        .open(dir.path().join("c.-31.65.mcc"))
+        .unwrap();
+    mcc.set_len(crate::compression::MAX_DECOMPRESSED as u64 + 1)
+        .unwrap();
+    let err = file.read_chunk(1, 1).unwrap_err().to_string();
+    assert!(err.contains("over the limit"), "{err}");
+}
+
+#[test]
 fn a_header_entry_outside_the_file_is_an_error_for_that_chunk_only() {
     let dir = tempfile::tempdir().unwrap();
     let path = region_path(&dir);

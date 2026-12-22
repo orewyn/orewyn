@@ -1,4 +1,4 @@
-# 0152. Region saves share their syncs, and loads keep the palette on disk
+# 0243. Region saves share their syncs, and loads keep the palette on disk
 
 Status: accepted
 Date: 2026-12-22

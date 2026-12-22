@@ -78,8 +78,11 @@ default = "linear"
 [scenario."example:status"]
 default = "linear"
 
+# Walking players see each other, so each move goes to every other player in view: the packets
+# out grow with the square of the players who stand together, as on a vanilla server.
 [scenario."core:walkers"]
 default = "linear"
+packets-out = "quadratic"
 
 [scenario."core:regions-w1"]
 default = "linear"

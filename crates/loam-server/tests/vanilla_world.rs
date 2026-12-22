@@ -55,7 +55,7 @@ fn expected(x: i32, z: i32) -> Chunk {
         structures: true,
     };
     VanillaOverworld::new(dir, blocks, biomes)
-        .generate(&world, empty, Status::Carvers, &[])
+        .generate(&world, empty, Status::Features, &[])
         .unwrap()
 }
 

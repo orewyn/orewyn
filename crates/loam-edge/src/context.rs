@@ -25,6 +25,12 @@ pub struct EdgeSettings {
     pub max_players: u32,
     /// How long the edge waits for each packet before play.
     pub handshake_timeout: Duration,
+    /// How long a client has in total to reach play after it connects.
+    pub pre_play_timeout: Duration,
+    /// The logins a minute that one address may start.
+    pub max_logins_per_address_per_minute: u32,
+    /// The packets a second that a client in play may send on average.
+    pub max_packets_per_second: u32,
     /// Compress packets of at least this many bytes; `None` for no compression.
     pub compression: Option<u32>,
     /// Accept clients that arrive by a transfer.
@@ -89,6 +95,10 @@ pub struct EdgeContext {
     pub(crate) frames: FrameCache,
     /// The players in play, for the others that see them.
     pub(crate) roster: crate::roster::Roster,
+    /// The connection of each player in play.
+    pub(crate) sessions: crate::sessions::Sessions,
+    /// The login budget of each address.
+    pub(crate) logins: crate::throttle::LoginThrottle,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -118,12 +128,14 @@ impl EdgeContext {
                     .compression
                     .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
             )?,
+            logins: crate::throttle::LoginThrottle::new(settings.max_logins_per_address_per_minute),
             settings,
             auth,
             link,
             session_id,
             frames: FrameCache::default(),
             roster: crate::roster::Roster::default(),
+            sessions: crate::sessions::Sessions::default(),
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             shutdown,

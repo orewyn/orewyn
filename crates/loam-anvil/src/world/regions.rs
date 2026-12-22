@@ -88,6 +88,19 @@ impl Regions {
         Ok(())
     }
 
+    /// Removes a chunk, if stored.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the region file cannot be read or written.
+    pub fn delete_chunk(&mut self, cx: i32, cz: i32) -> Result<(), AnvilError> {
+        let (key, x, z) = split(cx, cz);
+        match self.file(key, false)? {
+            Some(file) if file.has_chunk(x, z) => file.delete_chunk(x, z),
+            _ => Ok(()),
+        }
+    }
+
     /// Every stored chunk of every region file in the folder, sorted by region then position.
     ///
     /// # Errors

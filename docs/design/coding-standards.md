@@ -23,7 +23,7 @@ A change to Loam is good when all of this holds:
 | Guardrail | Where | What it holds |
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
-| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
+| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; the anti-cheat plugins, outside the workspace, repeat all of it; a crate's own `clippy.toml` repeats the root file |
 | Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-loam` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0214](../adr/0214-plugin-builds-deny-warnings.md)) |
 | Dependency versions | `cargo xtask check`, step "coding standards" | An external dependency has the same version requirement in every workspace manifest |
 | ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
@@ -31,6 +31,7 @@ A change to Loam is good when all of this holds:
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
+| Security | lints, `crates/loam-config/tests/secure_defaults.rs`, `crates/loam-server/tests/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Growth curves | the bench gate | A scenario's cost class does not get worse |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks before each commit, every check before each push ([ADR 0147](../adr/0147-hooks-install-themselves.md)) |
@@ -66,6 +67,8 @@ A change to Loam is good when all of this holds:
 - **lint** (`redundant_clone`, `needless_collect`, pedantic's `needless_pass_by_value`, `large_types_passed_by_value`, `large_futures`, `large_stack_arrays`): no copy, collection or large move that the code does not need.
 - **lint** (`rc_buffer`, `rc_mutex`): `Arc<[T]>` and `Arc<str>` instead of `Arc<Vec<T>>` and `Arc<String>`.
 - **lint** (`large_include_file`): no large file compiled into a binary.
+- **lint** (`disallowed-methods` in `clippy.toml`): no `tokio::sync::mpsc::unbounded_channel`, and no `reqwest` body read without a limit (`Response::text`, `json`, `bytes`).
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `loam-protocol`, `loam-net`, `loam-edge`, `loam-auth` and `loam-config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
 - **review**: every collection that lives longer than one request or tick has a stated bound and a path that removes entries. Every channel is bounded. Every length from the network or a file is checked against a limit before memory is reserved for it.
 - **review**: no reference cycle. A back-pointer is a `Weak` or an ID.
 - **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `loam_kernel::spawn_thread` (**lint** in `loam-kernel` and `loam-host`).
@@ -104,13 +107,13 @@ These rules are measured and wanted, but turning them on today would touch too m
 
 | Rule | Lint | Hits | Way in |
 |---|---|---|---|
-| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate, the network-facing crates first (`loam-edge` has 2, `loam-auth` 1) |
+| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `loam-protocol`, `loam-net`, `loam-edge`, `loam-auth`, `loam-config`. Next: `loam-anvil` and `loam-world`, which read files |
 | No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `loam-sdk` and `xtask/src/skills` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
 | No `eprintln!` in a library | `clippy::print_stderr` | 81 | Use `tracing` in libraries; allow it in the command-line tools |
 | No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `loam-protocol`, `loam-net` and `loam-edge`, through a crate-level attribute |
-| The same lints for `plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
+| The same lints for the other `plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 
 ## Sources
 

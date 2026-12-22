@@ -1,10 +1,20 @@
 //! Block queries and marks that several features share.
 
 use super::Region;
+use super::height::prime;
+use crate::features::heightmap::Heightmap;
 use crate::features::predicate::Dir;
 use crate::features::registry::flag;
 
 impl Region {
+    /// A heightmap of the chunk at `pos`, computed from its blocks as they are now: heights
+    /// above the lowest block, `z * 16 + x`.
+    #[must_use]
+    pub fn fresh_heights(&self, pos: (i32, i32), map: Heightmap) -> Option<Vec<i16>> {
+        let chunk = self.chunk(pos)?;
+        Some(prime(&self.shared, &chunk.states, self.extent, map))
+    }
+
     /// `isFaceSturdy(level, pos, face)`.
     #[must_use]
     pub fn is_sturdy(&self, pos: [i32; 3], face: Dir) -> bool {

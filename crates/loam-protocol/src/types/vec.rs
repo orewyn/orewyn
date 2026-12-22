@@ -2,7 +2,7 @@
 
 use std::ops::Deref;
 
-use crate::codec::{Decode, Encode, read_len, write_len};
+use crate::codec::{Decode, Encode, read_len, reserve_for, write_len};
 use crate::error::DecodeResult;
 
 use super::{BoundsError, DEFAULT_ARRAY_MAX};
@@ -67,8 +67,7 @@ impl<T: Encode, const MAX: usize> Encode for PrefixedVec<T, MAX> {
 impl<T: Decode, const MAX: usize> Decode for PrefixedVec<T, MAX> {
     fn decode(input: &mut &[u8]) -> DecodeResult<Self> {
         let len = read_len(input, MAX, 0, "array")?;
-        // Never reserve more than the input could hold.
-        let mut items = Vec::with_capacity(len.min(input.len()));
+        let mut items = Vec::with_capacity(reserve_for(len, input.len()));
         for _ in 0..len {
             items.push(T::decode(input)?);
         }

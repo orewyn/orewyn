@@ -28,6 +28,10 @@ pub struct Players {
 /// # Errors
 ///
 /// A player that does not log in or join.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the scenario is the only sender and its length is fixed, so the queue has a bound"
+)]
 pub async fn join(plan: &Plan, instance: &Instance, shared: &Shared) -> Result<Players, String> {
     let stats = instance.kernel_stats();
     stats.pace().mark_ticks();

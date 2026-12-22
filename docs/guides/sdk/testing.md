@@ -24,7 +24,7 @@ A scenario holds **inputs only**: `seed`, `worlds`, `player`, `client(player, br
 
 A plugin call may take 250 ms in a test, where an instance stops it after `plugin-limits.hard-deadline-ms` (20 ms by default), so that a busy machine does not fail a test. A call that never returns still traps. The soft deadline is the same as in an instance.
 
-A simulated player confirms each setback, as a vanilla client does, and `Action::ClickMenu(slot)` and `Action::CloseMenu` use its open menu.
+A simulated player confirms each setback, as a vanilla client does, and `Action::ClickMenu(slot)` and `Action::CloseMenu` use its open menu. A player who is kicked leaves a `disconnected` observation with the reason, also during the warm-up (step 0), and does nothing more; the others play on.
 
 ## Scope comparison
 
@@ -33,6 +33,8 @@ A simulated player confirms each setback, as a vanilla client does, and `Action:
 ```sh
 cargo loam test --replay target/replays/<test>-region.loamrpl
 ```
+
+The scope applies to every plugin of the package under test: put plugins that declare different scopes in separate packages. At region scope the harness places the players with client moves, thousands of blocks apart, so a plugin that checks how far a player moves sees those moves too.
 
 ## Reload
 
