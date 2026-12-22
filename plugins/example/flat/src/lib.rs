@@ -16,12 +16,14 @@ use alloc::vec::Vec;
 use loam::world::host::blocks::read;
 use loam::world::host::types::handles::WorldHandle;
 use loam::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
-use loam::chunks::{HeightmapKind, Status, StatusPlan};
+use loam::chunks::{HeightmapKind, PalettedContainer, Status, StatusPlan};
 
 /// The blocks of ground above the bedrock at the bottom of the world.
 const GROUND: i32 = 126;
 /// The heightmap value of that ground: blocks above the world's bottom, plus one.
 const HEIGHT: u16 = 127;
+/// The sections above the bottom one that are stone all through.
+const FULL_SECTIONS: usize = (GROUND as usize + 1) / 16 - 1;
 /// The top of the ground in the overworld, whose lowest block is -64.
 const OVERWORLD_TOP: i32 = 62;
 
@@ -54,7 +56,15 @@ impl Flat {
         let (bedrock, stone) = (state("minecraft:bedrock")?, state("minecraft:stone")?);
         let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
         let bottom = chunk.dimension.min_y;
-        for y in bottom..=bottom + GROUND {
+        // Sections of nothing but stone are filled at once. Setting their blocks one by one
+        // costs a large part of the hard deadline, and a busy machine then traps the call.
+        let strategy = chunk.formats.blocks;
+        for section in chunk.sections.iter_mut().skip(1).take(FULL_SECTIONS) {
+            section.blocks = PalettedContainer::filled(strategy, stone);
+        }
+        // The bottom section holds the bedrock, and the top one ends below its last layer.
+        let top = bottom + GROUND;
+        for y in (bottom..bottom + 16).chain(top - top.rem_euclid(16)..=top) {
             let block = if y == bottom { bedrock } else { stone };
             for z in 0..16 {
                 for x in 0..16 {
@@ -75,7 +85,7 @@ impl Flat {
     }
 
     fn dimension_types(&mut self, _world: WorldHandle) -> Result<String, String> {
-        Ok("minecraft:overworld\nminecraft:the_nether".to_string())
+        Ok("minecraft:overworld\nminecraft:the_nether\nminecraft:the_end".to_string())
     }
 
     fn spawn(&mut self, _world: WorldHandle, _seed: i64) -> Result<Vec<u8>, String> {

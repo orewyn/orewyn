@@ -1792,6 +1792,7 @@ dependencies = [
  "md-5",
  "serde_json",
  "sha2 0.11.3",
+ "stats_alloc",
  "thiserror",
 ]
 
@@ -1810,6 +1811,7 @@ name = "loam-world"
 version = "0.0.1"
 dependencies = [
  "proptest",
+ "serde",
  "serde_json",
  "thiserror",
 ]

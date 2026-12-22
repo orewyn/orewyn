@@ -30,6 +30,23 @@ impl Dimension {
         sky_light: false,
     };
 
+    /// The End: from 0, 256 blocks high.
+    pub const END: Self = Self {
+        min_y: 0,
+        height: 256,
+        sky_light: true,
+    };
+
+    /// The extent of a vanilla dimension type; the overworld's for any other name.
+    #[must_use]
+    pub fn vanilla(dimension_type: &str) -> Self {
+        match dimension_type {
+            DimensionType::THE_NETHER => Self::NETHER,
+            DimensionType::THE_END => Self::END,
+            _ => Self::OVERWORLD,
+        }
+    }
+
     /// The number of chunk sections.
     #[must_use]
     pub fn sections(self) -> usize {
@@ -63,6 +80,8 @@ impl DimensionType {
     pub const OVERWORLD: &'static str = "minecraft:overworld";
     /// `minecraft:the_nether`.
     pub const THE_NETHER: &'static str = "minecraft:the_nether";
+    /// `minecraft:the_end`.
+    pub const THE_END: &'static str = "minecraft:the_end";
 
     /// Reads the data file of the dimension type `id`.
     ///

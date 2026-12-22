@@ -32,10 +32,25 @@ impl Climate {
     }
 }
 
+/// Reads the overworld's material rule; `ore_vein` comes through the loader's hook.
+fn load_material_rule(
+    data: &WorldgenData,
+    state: &RandomState,
+) -> Result<Box<dyn MaterialRule>, DataError> {
+    let hook = |ty: &str, json: &Value| -> Result<Option<Box<dyn MaterialRule>>, DataError> {
+        if ty != "ore_vein" {
+            return Ok(None);
+        }
+        Ok(Some(Box::new(OreVeinRule::from_json(state, json)?)))
+    };
+    Loader::new(data, state, &hook).load_rule("overworld")
+}
+
 /// The overworld terrain of one seed.
 pub struct TerrainGenerator {
     pub(super) seed: i64,
-    data: WorldgenData,
+    /// The surface rule tree with its ore veins, read once for every chunk.
+    rule: Box<dyn MaterialRule>,
     pub(super) state: Arc<RandomState>,
     pub(super) settings: Value,
     final_density: Sampler,
@@ -107,13 +122,14 @@ impl TerrainGenerator {
         let biome_source = Arc::new(BiomeSource::from_report(&json)?);
         let (carvers, biome_carvers) = load_carvers(&data, &json)?;
         let aquifer_config = Config::from_json(&state, &settings["aquifers"])?;
+        let rule = load_material_rule(&data, &state)?;
         Ok(Self {
+            rule,
             aquifer_config,
             extensions: SurfaceExtensions::new(&state, sea_level)?,
             final_density,
             chunk_surface_level,
             seed,
-            data,
             state,
             settings,
             sea_level,
@@ -171,20 +187,13 @@ impl TerrainGenerator {
             7,
             |source| self.carvers_of(source),
         );
-        let hook = |ty: &str, json: &Value| -> Result<Option<Box<dyn MaterialRule>>, DataError> {
-            if ty != "ore_vein" {
-                return Ok(None);
-            }
-            let rule = OreVeinRule::from_json(&self.state, json, volume)?;
-            Ok(Some(Box::new(rule)))
-        };
         let (env, biomes) = self.env(cx, cz, anchors)?;
-        let rule = Loader::new(&self.data, &self.state, &hook).load_rule("overworld")?;
         let mut ctx = MaterialContext::with_env(Arc::clone(&env));
         let surface = Volume::new([16, 1, 16], [cx * 16, 0, cz * 16]);
         let levels = Bound::sample_volume(&self.chunk_surface_level, &surface);
         ctx.set_preliminary_surface(levels, surface);
-        let mut evaluator = rule.compile(&mut ctx);
+        ctx.set_chunk(volume);
+        let mut evaluator = self.rule.compile(&mut ctx);
         let mut chunk = ChunkBuffer::new(anchors.min_y, anchors.height as usize);
         fill_chunk(
             &mut chunk,

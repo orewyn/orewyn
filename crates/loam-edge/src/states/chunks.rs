@@ -102,6 +102,13 @@ impl ChunkOut {
         Ok(())
     }
 
+    /// Whether a tick has something to do: chunks wait and the client answered the last batch.
+    /// The quota does not grow meanwhile; it fills in the first tick anyway for a client that
+    /// takes a chunk a tick or more.
+    pub(crate) fn is_due(&self) -> bool {
+        !self.unacked && !self.outbox.is_empty()
+    }
+
     /// Once a tick: sends a batch if the client has answered the last and there is room.
     pub(crate) async fn pump(
         &mut self,

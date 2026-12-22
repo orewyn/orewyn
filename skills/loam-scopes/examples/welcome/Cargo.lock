@@ -1432,6 +1432,7 @@ dependencies = [
  "loam-auth",
  "loam-config",
  "loam-kernel",
+ "loam-model",
  "loam-plugin",
  "loam-server",
  "loam-testclient",
@@ -1496,6 +1497,7 @@ dependencies = [
 name = "loam-world"
 version = "0.0.1"
 dependencies = [
+ "serde",
  "serde_json",
  "thiserror",
 ]
