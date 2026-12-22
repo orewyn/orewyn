@@ -5,17 +5,16 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::compile::{child, float};
+use super::compile::{Builder, float};
 use super::misc::{FindTop, IntervalSelect};
-use super::sampler::Sampler;
+use super::node::{Node, NoiseRef};
 use super::upscale::{Axis, Upscale};
 use crate::data::DataError;
 use crate::noise::create_fbm_set;
-use crate::state::RandomState;
 
-pub(super) fn interval_select(state: &RandomState, v: &Value) -> Result<Sampler, DataError> {
+pub(super) fn interval_select(b: &mut Builder, v: &Value) -> Result<Node, DataError> {
     let ty = "interval_select";
-    let input = child(state, v, "input", ty)?.sampler;
+    let input = b.child(v, "input", ty)?.id;
     let thresholds = v
         .get("thresholds")
         .and_then(Value::as_array)
@@ -38,16 +37,16 @@ pub(super) fn interval_select(state: &RandomState, v: &Value) -> Result<Sampler,
     }
     let samplers = functions
         .iter()
-        .map(|f| super::compile::node_sampler(state, f))
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(Sampler::IntervalSelect(Box::new(IntervalSelect {
+        .map(|f| Ok(b.node(f)?.id))
+        .collect::<Result<Vec<_>, DataError>>()?;
+    Ok(Node::IntervalSelect(IntervalSelect {
         input,
         thresholds,
         samplers,
-    })))
+    }))
 }
 
-pub(super) fn find_top_surface(state: &RandomState, v: &Value) -> Result<Sampler, DataError> {
+pub(super) fn find_top_surface(b: &mut Builder, v: &Value) -> Result<Node, DataError> {
     let ty = "find_top_surface";
     let int = |key: &str| {
         v.get(key)
@@ -62,20 +61,18 @@ pub(super) fn find_top_surface(state: &RandomState, v: &Value) -> Result<Sampler
         ));
     }
     let top = FindTop {
-        density: child(state, v, "density", ty)?.sampler,
-        upper_bound: child(state, v, "upper_bound", ty)?.sampler,
+        density: b.child(v, "density", ty)?.id,
+        upper_bound: b.child(v, "upper_bound", ty)?.id,
         lower_bound: int("lower_bound")?,
         cell_height,
     };
-    Ok(Sampler::SliceY(
-        Box::new(Sampler::FindTop(Box::new(top))),
-        0,
-    ))
+    let top = b.add(Node::FindTop(top));
+    Ok(Node::SliceY(top.id, 0))
 }
 
-pub(super) fn upscale(state: &RandomState, v: &Value) -> Result<Sampler, DataError> {
+pub(super) fn upscale(b: &mut Builder, v: &Value) -> Result<Node, DataError> {
     let ty = "upscale";
-    let input = child(state, v, "input", ty)?.sampler;
+    let input = b.child(v, "input", ty)?.id;
     let read_axis = |key: &str| -> Result<Axis, DataError> {
         let a = v
             .get(key)
@@ -106,11 +103,11 @@ pub(super) fn upscale(state: &RandomState, v: &Value) -> Result<Sampler, DataErr
             "upscale: all-nearest-neighbour is not ported yet",
         ));
     }
-    Ok(Sampler::Upscale(Box::new(Upscale { input, axes })))
+    Ok(Node::Upscale(Upscale { input, axes }))
 }
 
 /// `BlendedNoise.compileSampler`: two limit noises blended by a third.
-pub(super) fn old_blended_noise(state: &RandomState, v: &Value) -> Result<Sampler, DataError> {
+pub(super) fn old_blended_noise(b: &mut Builder, v: &Value) -> Result<Node, DataError> {
     let ty = "old_blended_noise";
     let xz_scale = float(v, "xz_scale", ty)?;
     let y_scale = float(v, "y_scale", ty)?;
@@ -120,7 +117,7 @@ pub(super) fn old_blended_noise(state: &RandomState, v: &Value) -> Result<Sample
     let (xz_scale, y_scale) = (f64::from(xz_scale), f64::from(y_scale));
     let xz_multiplier = 684.412 * xz_scale;
     let y_multiplier = 684.412 * y_scale;
-    let mut random = state.named_random("minecraft:terrain");
+    let mut random = b.state.named_random("minecraft:terrain");
     let set = create_fbm_set(
         &mut random,
         y_multiplier,
@@ -128,11 +125,14 @@ pub(super) fn old_blended_noise(state: &RandomState, v: &Value) -> Result<Sample
         f64::from(y_factor),
     )
     .ok_or_else(|| DataError::invalid("old_blended_noise: bad octaves"))?;
-    let noise = |stack, xz: f64, y: f64| Sampler::Noise {
-        noise: Arc::new(stack),
-        xz_scale: xz,
-        y_scale: y,
-        shifts: [None, None, None],
+    let mut noise = |stack, xz: f64, y: f64| {
+        b.add(Node::Noise {
+            noise: NoiseRef(Arc::new(stack)),
+            xz_scale: xz,
+            y_scale: y,
+            shifts: [None; 3],
+        })
+        .id
     };
     let low = noise(set.min_limit, xz_multiplier, y_multiplier);
     let high = noise(set.max_limit, xz_multiplier, y_multiplier);
@@ -141,30 +141,7 @@ pub(super) fn old_blended_noise(state: &RandomState, v: &Value) -> Result<Sample
         xz_multiplier / f64::from(xz_factor),
         y_multiplier / f64::from(y_factor),
     );
-    let choice = Sampler::Clamp(Box::new(Sampler::ConstAdd(Box::new(main), 0.5)), 0.0, 1.0);
-    Ok(Sampler::Lerp(
-        Box::new(choice),
-        Box::new(low),
-        Box::new(high),
-    ))
-}
-
-/// `shift`, `shift_a` and `shift_b`.
-pub(super) fn shift(state: &RandomState, v: &Value, ty: &str) -> Result<Sampler, DataError> {
-    let name = v
-        .get("noise")
-        .and_then(Value::as_str)
-        .ok_or_else(|| DataError::invalid("shift function without `noise`"))?;
-    let noise = state.density_noise(name)?;
-    if ty == "shift_b" {
-        return Ok(Sampler::ShiftB(noise));
-    }
-    let y_scale = if ty == "shift" { 0.25 } else { 0.0 };
-    let plain = Sampler::Noise {
-        noise,
-        xz_scale: 0.25,
-        y_scale,
-        shifts: [None, None, None],
-    };
-    Ok(Sampler::ConstMul(Box::new(plain), 4.0))
+    let shifted = b.add(Node::ConstAdd(main, 0.5)).id;
+    let choice = b.add(Node::Clamp(shifted, 0.0, 1.0)).id;
+    Ok(Node::Lerp(choice, low, high))
 }

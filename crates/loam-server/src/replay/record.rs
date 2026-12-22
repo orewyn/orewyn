@@ -20,11 +20,16 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
         workers: 0,
         ..config.regions
     };
+    // The hard deadline is wall-clock time, so it decides no output that a replay can repeat.
+    let limits = loam_config::PluginLimits {
+        hard_deadline: std::time::Duration::ZERO,
+        ..config.plugin_limits
+    };
     let parts = [
         ("max-players", format!("{:?}", config.max_players)),
         ("worlds", format!("{:?}", config.worlds)),
         ("plugins", format!("{plugins:?}")),
-        ("plugin-limits", format!("{:?}", config.plugin_limits)),
+        ("plugin-limits", format!("{limits:?}")),
         ("events", format!("{:?}", config.events)),
         ("regions", format!("{regions:?}")),
     ];

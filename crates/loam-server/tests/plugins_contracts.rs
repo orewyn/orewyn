@@ -5,10 +5,9 @@
 
 mod common;
 
-use std::time::Duration;
-
 use common::natives::NativeGreeter;
 use common::plugins::{self, Dir, manifest, stage};
+use common::status::wait_for;
 use loam_testclient::{LoginOutcome, TestClient};
 
 const CONSUMER: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
@@ -26,26 +25,6 @@ fn provider() -> String {
     "id = \"test:wasm-greeter\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
      [permissions]\nrequest = [\"host:log/write\"]\n[provides]\n\"test:greeter/api\" = \"1.0.0\"\n"
         .to_owned()
-}
-
-async fn motd(instance: &loam_server::Instance) -> String {
-    let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
-    c.status().await.unwrap()["description"]["text"]
-        .as_str()
-        .unwrap()
-        .to_owned()
-}
-
-async fn wait_for(instance: &loam_server::Instance, part: &str) -> String {
-    let mut last = String::new();
-    for _ in 0..50 {
-        last = motd(instance).await;
-        if last.contains(part) {
-            return last;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-    panic!("the MOTD never had `{part}`; last was `{last}`");
 }
 
 async fn join(instance: &loam_server::Instance) -> TestClient {

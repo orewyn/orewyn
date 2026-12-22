@@ -4,8 +4,7 @@
 use std::sync::Arc;
 
 use super::{BiomeContext, BiomeProvider};
-use crate::data::DataError;
-use crate::density::{Sampler, compile};
+use crate::density::Sampler;
 use crate::volume::Volume;
 
 /// The biome of the main island.
@@ -44,15 +43,12 @@ impl EndBiomeSource {
         }
     }
 
-    /// The source of the noise settings of a [`BiomeContext`].
-    ///
-    /// # Errors
-    /// When the `erosion` function is missing or malformed.
-    pub fn load(context: &BiomeContext<'_>) -> Result<Self, DataError> {
-        Ok(Self::new(compile(
-            context.state,
-            &context.router["erosion"],
-        )?))
+    /// The source of the router of a [`BiomeContext`].
+    #[must_use]
+    pub fn load(context: &BiomeContext<'_>) -> Self {
+        // `erosion`, the fourth climate function of `Climate.Sampler`.
+        let [_, _, _, erosion, _, _] = &context.climate;
+        Self::new(erosion.clone())
     }
 
     /// The name of the biome at a quart position.

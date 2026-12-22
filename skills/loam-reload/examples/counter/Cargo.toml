@@ -15,7 +15,7 @@ crate-type = ["cdylib", "rlib"]
 # Preview: git or path dependencies only. `cargo loam new` points the path at
 # your checkout of Loam; to use git, write
 #   loam = { package = "loam-sdk", git = "https://github.com/ImTomEddy/loam", rev = "<commit>", ... }
-loam = { package = "loam-sdk", path = "../../../../crates/loam-sdk", default-features = false, features = ["extension"] }
+loam = { package = "loam-sdk", path = "../../../../crates/loam-sdk", default-features = false, features = ["scoped-plugin"] }
 
 [dev-dependencies]
 loam-sdk-test = { path = "../../../../crates/loam-sdk-test" }

@@ -51,7 +51,7 @@ impl Stem {
         dimension: Dimension::END,
         ceiling: false,
         noise_settings: "end",
-        biomes: |context| Ok(Box::new(EndBiomeSource::load(context)?)),
+        biomes: |context| Ok(Box::new(EndBiomeSource::load(context))),
     };
 
     /// The stems that the crate provides.
