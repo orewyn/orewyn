@@ -20,6 +20,10 @@ use loam_bench::runner::Runner;
 use loam_bench::scenario::Scenario;
 use loam_bench::suite::measure;
 
+/// Each test here measures a child process, so they run one at a time: two
+/// at once make each other's runs invalid, and the gate then finds nothing.
+static ALONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -48,6 +52,7 @@ fn gate_scenario(lib: &Library, id: &str) -> Scenario {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names_it() {
+    let _alone = ALONE.lock().await;
     let lib = Library::load(&root()).unwrap();
     let mut scenario = gate_scenario(&lib, "core:query-rows");
     scenario.instance.plugins[0].id = "test:bench/quadratic-{i}".into();
@@ -82,8 +87,7 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
         }
     }
     let verdict = verdict.unwrap();
-    let (id, metric, exponent) =
-        curve.unwrap_or_else(|| panic!("no curve failure in {:?}", verdict.failures));
+    let (id, metric, exponent) = curve.unwrap_or_else(|| panic!("no curve failure in {verdict:?}"));
     assert_eq!(id, "core:query-rows");
     assert!(
         ["tick-median-ms", "tick-p99-ms", "cpu-ms-per-tick"].contains(&metric.as_str()),
@@ -102,6 +106,7 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
+    let _alone = ALONE.lock().await;
     let lib = Library::load(&root()).unwrap();
     let scenario = gate_scenario(&lib, "core:status");
     let normal = analyse(
@@ -134,6 +139,7 @@ async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
 
 #[test]
 fn a_swarm_on_one_worker_with_a_large_size_is_invalid_not_a_failure() {
+    let _alone = ALONE.blocking_lock();
     let lib = Library::load(&root()).unwrap();
     let mut scenario = lib.scenario("core:inbound-packets").unwrap().for_gate();
     scenario.group[0].count = loam_bench::scenario::Count::Num(500);
@@ -161,6 +167,7 @@ fn a_swarm_on_one_worker_with_a_large_size_is_invalid_not_a_failure() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn without_a_baseline_the_gate_checks_the_curves_and_says_so() {
+    let _alone = ALONE.lock().await;
     let lib = Library::load(&root()).unwrap();
     let only = curves(&["core:status"], "quadratic");
     let run = run_gate(&runner(), &lib, &only, None).await.unwrap();
