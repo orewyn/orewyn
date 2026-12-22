@@ -55,6 +55,9 @@ default = "linear"
 
 [scenario."core:login-events"]
 default = "linear"
+# The players log in at one spot, so each is shown to all the others, as in
+# vanilla (ADR 0200).
+packets-out = "quadratic"
 
 [scenario."core:plugin-calls"]
 default = "linear"
