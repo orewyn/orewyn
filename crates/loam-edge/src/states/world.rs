@@ -14,6 +14,7 @@ use loam_protocol::{
     Identifier, Nbt, NbtCompound, Position, PrefixedVec, TextComponent, VarInt, marker,
 };
 
+use super::dimension::dimension_type;
 use crate::context::{Auth, EdgeContext};
 use crate::error::EdgeError;
 use crate::io::Io;
@@ -39,15 +40,16 @@ fn dimension(id: &str) -> Result<Identifier, EdgeError> {
 }
 
 fn spawn_info(ctx: &EdgeContext, world: &WorldInfo) -> Result<PlayerSpawnInfo, EdgeError> {
+    let (type_id, sea_level) = dimension_type(ctx, world)?;
     Ok(PlayerSpawnInfo {
-        dimension_type: VarInt(ctx.sync.overworld_type),
+        dimension_type: VarInt(type_id),
         dimension: dimension(&world.id)?,
         game_type: GameType::Spectator,
         previous_game_type: VarInt(0),
         is_flat: false,
         last_death_location: None,
         portal_cooldown: VarInt(0),
-        sea_level: VarInt(63),
+        sea_level: VarInt(sea_level),
     })
 }
 

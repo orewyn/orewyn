@@ -18,6 +18,7 @@ mod prelude {
 mod bits;
 mod chunk;
 pub mod codec;
+mod dimension;
 mod error;
 mod heightmap;
 mod light;
@@ -31,11 +32,12 @@ mod status;
 
 pub use bits::BitStorage;
 pub use chunk::{BlockEntity, Chunk, Formats};
+pub use dimension::{Dimension, DimensionType};
 pub use error::WorldError;
 pub use heightmap::{HeightmapKind, Heightmaps};
 pub use light::{ChunkLight, LIGHT_BYTES, SectionLight};
 pub use palette::{PaletteKind, PalettedContainer, Strategy, WireView};
-pub use pos::{BlockPos, ChunkPos, Dimension};
+pub use pos::{BlockPos, ChunkPos};
 pub use registry::{BiomeRegistry, BlockRegistry, StateInfo};
 pub use section::{ChunkSection, biome_index, block_index};
 pub use seed::{java_hash, seed_from_text};

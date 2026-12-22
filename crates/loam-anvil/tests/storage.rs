@@ -41,7 +41,7 @@ fn saved_chunks_come_back_after_a_restart_and_the_seed_is_kept() {
     let path = dir.path().join("world");
     let path = path.to_str().unwrap();
     let storage = AnvilStorage::new(codec(VERSION));
-    let meta = storage.open("loam:world", path).unwrap();
+    let meta = storage.open("loam:world", path, &overworld()).unwrap();
     assert_eq!((meta.seed, meta.spawn), (None, None));
     storage
         .world_ready("loam:world", 424_242, Some((8, 70, -8)))
@@ -54,7 +54,7 @@ fn saved_chunks_come_back_after_a_restart_and_the_seed_is_kept() {
     storage.close("loam:world").unwrap();
 
     let again = AnvilStorage::new(codec(VERSION));
-    let meta = again.open("loam:world", path).unwrap();
+    let meta = again.open("loam:world", path, &overworld()).unwrap();
     assert_eq!((meta.seed, meta.spawn), (Some(424_242), Some((8, 70, -8))));
     let pos = [
         ChunkPos { x: -1, z: 3 },
@@ -84,7 +84,7 @@ fn a_world_of_another_data_version_is_refused_with_0_1_4() {
         .write_level_info("old", 7, (0, 64, 0), 3_000)
         .unwrap();
     let err = AnvilStorage::new(codec(VERSION))
-        .open("loam:world", dir.path().to_str().unwrap())
+        .open("loam:world", dir.path().to_str().unwrap(), &overworld())
         .unwrap_err();
     assert!(err.contains("3000") && err.contains("0.1.4"), "{err}");
 }
@@ -97,7 +97,7 @@ fn a_world_that_has_a_seed_is_not_rewritten() {
         .unwrap();
     let storage = AnvilStorage::new(codec(VERSION));
     let meta = storage
-        .open("loam:world", dir.path().to_str().unwrap())
+        .open("loam:world", dir.path().to_str().unwrap(), &overworld())
         .unwrap();
     assert_eq!(meta.seed, Some(99));
     storage
@@ -113,7 +113,7 @@ fn a_new_world_with_no_region_files_has_no_chunks() {
     let path = dir.path().join("fresh");
     let path = path.to_str().unwrap();
     let storage = AnvilStorage::new(codec(VERSION));
-    storage.open("loam:world", path).unwrap();
+    storage.open("loam:world", path, &overworld()).unwrap();
     let loaded = storage
         .load(
             "loam:world",
@@ -121,4 +121,14 @@ fn a_new_world_with_no_region_files_has_no_chunks() {
         )
         .unwrap();
     assert!(loaded.iter().all(Option::is_none));
+}
+
+fn overworld() -> loam_world::DimensionType {
+    loam_world::DimensionType {
+        id: loam_world::DimensionType::OVERWORLD.to_owned(),
+        extent: Dimension::OVERWORLD,
+        logical_height: 384,
+        has_ceiling: false,
+        ambient_light: 0.0,
+    }
 }

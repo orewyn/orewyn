@@ -15,6 +15,7 @@ fn settings() -> Settings {
         dimension: Dimension {
             min_y: -64,
             height: 32,
+            sky_light: true,
         },
         formats: Formats {
             blocks: Strategy::Blocks { global_bits: 15 },

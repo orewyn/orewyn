@@ -125,6 +125,7 @@ Version 0.1.0; exclusive: one provider.
 - `statuses(target: Handle) -> Vec<u8>`
 - `generate(target: Handle, seed: i64, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
 - `spawn(target: Handle, seed: i64) -> Vec<u8>`
+- `dimension-types(target: Handle) -> String`
 
 ## `loam:world-storage/api`
 
