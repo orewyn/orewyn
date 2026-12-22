@@ -142,7 +142,9 @@ pub trait WorldStorage: Send + Sync {
     ///
     /// Returns a message if the provider cannot list its chunks. The default cannot.
     fn chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {
-        Err(format!("the storage of world `{world}` cannot list its chunks"))
+        Err(format!(
+            "the storage of world `{world}` cannot list its chunks"
+        ))
     }
 
     /// What `save` would drop of `chunk` because the format has no place for it, for the report of

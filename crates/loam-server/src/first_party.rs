@@ -117,9 +117,7 @@ pub(crate) fn storage(
 
 /// The `DataVersion` of the extracted data.
 fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
-    let path = data_dir
-        .join(loam_edge::VERSION_NAME)
-        .join("version.json");
+    let path = data_dir.join(loam_edge::VERSION_NAME).join("version.json");
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
     let info: serde_json::Value =

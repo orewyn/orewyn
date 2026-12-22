@@ -32,7 +32,11 @@ impl WorldFile for Positions {
             .chunks
             .keys()
             .flat_map(|p| [p.x, p.z])
-            .map(|v| i8::try_from(v).map(i8::cast_unsigned).map_err(|e| e.to_string()))
+            .map(|v| {
+                i8::try_from(v)
+                    .map(i8::cast_unsigned)
+                    .map_err(|e| e.to_string())
+            })
             .collect()
     }
 
