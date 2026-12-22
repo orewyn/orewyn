@@ -329,7 +329,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 |---|---|
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, one core | about 13 ms |
 | First chunk of a worker, with its generator built | about 19 ms |
-| Block light for one chunk of generated terrain (3 by 3 chunks read; no sky light) | about 4 ms |
+| Block light for one chunk of generated terrain (3 by 3 chunks read; no sky light) | about 4 ms when this was measured, before [ADR 0241](../adr/0241-light-spreads-only-where-it-can-matter.md); not measured again |
 
 `world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown). `cargo run --profile bench -p loam-bench -- run world:explore-nether`:
 
@@ -340,7 +340,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | Bytes to the client for each player | about 135 KB over the run |
 | Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
 
-The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). At the gate sizes (1 to 4 players, short runs) no metric grows faster than linearly, so `bench/curves.toml` expects `linear`. The cause of the long ticks has not been measured.
+The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). At the gate sizes (1 to 4 players, short runs) the median tick is a step since light costs 0.1 ms for a chunk ([ADR 0241](../adr/0241-light-spreads-only-where-it-can-matter.md)): 0.04 ms with one player, 16 ms with two, 30 ms with four, with 25 ms of CPU for each player and tick where it was 61 ms. A tick with chunks to make lasts one wave of generation, and from two players on more than half of the ticks have one; before, the median was that long at every size and read as constant. `bench/curves.toml` therefore expects `quadratic` for the median tick, as for `world:explore`, and `linear` for the rest. Open: a tick that does not wait for a wave.
 
 ## Against the vanilla server
 
