@@ -15,7 +15,7 @@ A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecra
 
 ## The End (0.1.2)
 
-`vanilla:end` fills `minecraft:the_end` with the noise settings `end`. Its biomes come from the distance to the middle and the island density, not from climate ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)). The terrain and biomes match vanilla. Its features (spikes, chorus plants, small islands, gateways) are ported, but the generator has no feature step yet. The dragon fight is 0.3.6.
+`vanilla:end` fills `minecraft:the_end` with the noise settings `end`. Its biomes come from the distance to the middle and the island density, not from climate ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)). The terrain, biomes, features (spikes, chorus plants, small islands, gateways) and light match vanilla. The dragon fight is 0.3.6.
 
 ## Engine contracts for worlds (0.1.0)
 
