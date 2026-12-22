@@ -27,6 +27,13 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 - Pathfinding, collision and block queries are native host services. They work on batches.
 - Plugin copies use pooled instance allocation and small stacks, to limit memory.
 
+## Spatial grid and tracking
+
+Both are in `loam-kernel` and are not yet wired to the tick loop ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md)).
+
+- `grid::SpatialGrid`: the positions of one region's entities in cells of 16 blocks. Queries: `within_box`, `within_radius`, `nearest`, and `visit_box` for a search that allocates nothing. Results are in entity-ID order.
+- `tracking::Tracker`: for one region, takes its entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
+
 ## Determinism
 
 The same inputs give the same world. Tier 1 parity and deterministic replay need this.
