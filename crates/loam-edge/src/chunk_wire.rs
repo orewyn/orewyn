@@ -53,22 +53,9 @@ pub(crate) fn write_container(out: &mut Vec<u8>, c: &PalettedContainer) {
     }
 }
 
-fn is_fluid(reg: &BlockRegistry, id: u32) -> bool {
-    let Some(info) = reg.state(id) else {
-        return false;
-    };
-    let name = reg.block_name(id).unwrap_or("");
-    name == "minecraft:water"
-        || name == "minecraft:lava"
-        || info
-            .properties
-            .iter()
-            .any(|(k, v)| k == "waterlogged" && v == "true")
-}
-
 fn counts(section: &ChunkSection, reg: Option<&BlockRegistry>) -> (i16, i16) {
     let air = |id: u32| reg.map_or(id == 0, |r| r.is_air(id));
-    let fluid = |id: u32| reg.is_some_and(|r| is_fluid(r, id));
+    let fluid = |id: u32| reg.is_some_and(|r| r.is_fluid(id));
     let (mut solid, mut fluids) = (0i16, 0i16);
     for i in 0..4096 {
         let id = section.blocks.get(i);
@@ -162,3 +149,7 @@ pub fn level_chunk(
         light: light_data(&chunk.light, chunk.dimension.sky_light)?,
     })
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "tests fail loudly")]
+mod tests;
