@@ -56,6 +56,8 @@ pub struct TerrainGenerator {
     pub(super) biomes: Box<dyn BiomeProvider>,
     /// The noise biome grids of the chunks asked for last, shared by neighbours.
     pub(super) grids: super::biomes::GridCache,
+    /// The biomes of carver sources, which neighbours ask again.
+    pub(super) source_biomes: super::biomes::SourceBiomes,
 }
 
 impl TerrainGenerator {
@@ -108,6 +110,7 @@ impl TerrainGenerator {
             biome_carvers,
             biomes,
             grids: super::biomes::GridCache::default(),
+            source_biomes: super::biomes::SourceBiomes::default(),
         })
     }
 

@@ -5,17 +5,15 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use super::context::Context;
 use super::data::{Adaptation, Catalog};
-use super::generate::generate;
 use super::geom::BBox;
 use super::heights::Heights;
 use super::jigsaw::Piece;
-use super::placement::{Grid, PlacementQuery, large_feature_random};
+use super::placement::{Grid, PlacementQuery};
 use super::pool::Library;
-use super::rings::ring_positions;
+use super::rings::Rings;
+use crate::biome::BiomeFilter;
 use crate::data::DataError;
-use crate::random::RandomSource;
 use crate::terrain::TerrainGenerator;
 
 /// How far, in chunks, a start can reach (`createReferences`).
@@ -56,15 +54,15 @@ impl Start {
     }
 }
 
-type Rings = Arc<[(i32, i32)]>;
 type ChunkStarts = Rc<[Rc<Start>]>;
 
 /// The structures of one seed. It is not shared between threads.
 pub struct WorldStructures {
-    catalog: Arc<Catalog>,
-    library: Library,
-    heights: Heights,
-    rings: RefCell<BTreeMap<usize, Rings>>,
+    pub(super) catalog: Arc<Catalog>,
+    pub(super) library: Library,
+    pub(super) heights: Heights,
+    pub(super) filters: RefCell<BTreeMap<usize, Rc<BiomeFilter>>>,
+    rings: RefCell<BTreeMap<usize, Option<Rc<Rings>>>>,
     starts: RefCell<BTreeMap<(i32, i32), ChunkStarts>>,
 }
 
@@ -76,6 +74,7 @@ impl WorldStructures {
             library: Library::new(catalog.root.clone()),
             catalog,
             heights: Heights::default(),
+            filters: RefCell::default(),
             rings: RefCell::default(),
             starts: RefCell::default(),
         }
@@ -87,23 +86,26 @@ impl WorldStructures {
         &self.catalog
     }
 
-    /// The ring positions of set `set`, computed once; empty for other placements.
+    /// The ring positions of set `set`, made once; `None` for other placements.
     #[must_use]
-    pub fn rings(&self, terrain: &TerrainGenerator, set: usize) -> Rings {
+    pub fn rings(&self, terrain: &TerrainGenerator, set: usize) -> Option<Rc<Rings>> {
         if let Some(r) = self.rings.borrow().get(&set) {
-            return Arc::clone(r);
+            return r.clone();
         }
-        let found: Rings = match self.catalog.sets.get(set).map(|s| &s.placement.grid) {
+        let made = match self.catalog.sets.get(set).map(|s| &s.placement.grid) {
             Some(Grid::Rings {
                 distance,
                 spread,
                 count,
                 preferred,
-            }) => ring_positions(terrain, (*distance, *spread, *count), preferred).into(),
-            _ => Arc::from([]),
+            }) => {
+                let shape = (*distance, *spread, *count);
+                Some(Rc::new(Rings::new(terrain.seed(), shape, preferred)))
+            }
+            _ => None,
         };
-        self.rings.borrow_mut().insert(set, Arc::clone(&found));
-        found
+        self.rings.borrow_mut().insert(set, made.clone());
+        made
     }
 
     /// Whether the placement of set `set` proposes `chunk`, before biomes.
@@ -114,70 +116,14 @@ impl WorldStructures {
         set: usize,
         chunk: (i32, i32),
     ) -> bool {
-        let rings = |s: usize| self.rings(terrain, s);
+        let on_ring =
+            |s: usize, at: (i32, i32)| self.rings(terrain, s).is_some_and(|r| r.holds(terrain, at));
         PlacementQuery {
             catalog: &self.catalog,
             seed: terrain.seed(),
-            rings: &rings,
+            on_ring: &on_ring,
         }
         .is_structure_chunk(set, chunk)
-    }
-
-    /// `tryGenerateStartInChunk`: the start of set `set` in `chunk`, drawing among its
-    /// structures by weight until one can start.
-    ///
-    /// # Errors
-    /// When the data is malformed.
-    pub fn start(
-        &self,
-        terrain: &TerrainGenerator,
-        set: usize,
-        chunk: (i32, i32),
-    ) -> Result<Option<Start>, DataError> {
-        let Some(s) = self.catalog.sets.get(set) else {
-            return Ok(None);
-        };
-        if !self.is_structure_chunk(terrain, set, chunk) {
-            return Ok(None);
-        }
-        let mut options = s.structures.clone();
-        let mut random = large_feature_random(terrain.seed(), chunk.0, chunk.1);
-        let mut total: i32 = options.iter().map(|o| o.1).sum();
-        while !options.is_empty() {
-            let index = if s.structures.len() == 1 {
-                0
-            } else {
-                let mut choice = random.next_int_bounded(total);
-                options
-                    .iter()
-                    .position(|o| {
-                        choice -= o.1;
-                        choice < 0
-                    })
-                    .unwrap_or(0)
-            };
-            let (structure, weight) = options.remove(index);
-            total -= weight;
-            let Some(def) = self.catalog.structures.get(structure) else {
-                continue;
-            };
-            let ctx = Context {
-                terrain,
-                heights: &self.heights,
-                library: &self.library,
-                biomes: &def.biomes,
-            };
-            if let Some(made) = generate(&ctx, def, chunk)? {
-                return Ok(Some(Start {
-                    set,
-                    structure,
-                    chunk,
-                    pieces: made.pieces,
-                    boxes: made.boxes,
-                }));
-            }
-        }
-        Ok(None)
     }
 
     /// The starts of every set in `chunk`.

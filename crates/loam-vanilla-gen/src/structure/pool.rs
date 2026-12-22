@@ -1,7 +1,7 @@
 //! Template pools and their elements.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -83,6 +83,7 @@ pub struct Library {
     pools: RefCell<BTreeMap<String, Option<Rc<Pool>>>>,
     templates: RefCell<BTreeMap<String, Rc<Template>>>,
     max_sizes: RefCell<BTreeMap<String, i32>>,
+    pub(super) tags: RefCell<BTreeMap<String, Rc<BTreeSet<String>>>>,
 }
 
 impl Library {
@@ -94,6 +95,7 @@ impl Library {
             pools: RefCell::default(),
             templates: RefCell::default(),
             max_sizes: RefCell::default(),
+            tags: RefCell::default(),
         }
     }
 

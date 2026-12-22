@@ -18,6 +18,12 @@ pub struct Sampler {
 }
 
 impl Sampler {
+    /// Whether the value is the same at every Y of a column.
+    #[must_use]
+    pub fn is_flat(&self) -> bool {
+        self.graph.y_free(self.root)
+    }
+
     /// The value at a block position (vanilla's `DensitySampler.sampleValue`).
     #[must_use]
     pub fn sample_value(&self, x: i32, y: i32, z: i32) -> f32 {
@@ -41,11 +47,7 @@ impl Sampler {
     /// [`compile_all`]: super::compile_all
     #[must_use]
     pub fn sample_values<const N: usize>(samplers: &[Self; N], x: i32, y: i32, z: i32) -> [f32; N] {
-        let mut shared = samplers.first().map(|s| PointEval::new(&s.graph));
-        std::array::from_fn(|i| match &mut shared {
-            Some(eval) if eval.is_of(&samplers[i].graph) => eval.value(samplers[i].root, x, y, z),
-            _ => samplers[i].sample_value(x, y, z),
-        })
+        Session::new(samplers).values(x, y, z)
     }
 
     /// The values of several functions over one volume, sharing as [`Self::sample_values`].
@@ -59,6 +61,32 @@ impl Sampler {
             _ => VolumeEval::new(&samplers[i].graph)
                 .get(samplers[i].root, volume)
                 .to_vec(),
+        })
+    }
+}
+
+/// Several functions sampled at one position after another with one evaluator. The values are
+/// those of [`Sampler::sample_values`]; what a position shares with the one before (for a
+/// function that does not depend on Y, the whole column) is not computed again.
+pub struct Session<'a, const N: usize> {
+    samplers: &'a [Sampler; N],
+    shared: Option<PointEval<'a>>,
+}
+
+impl<'a, const N: usize> Session<'a, N> {
+    /// A session over `samplers`.
+    #[must_use]
+    pub fn new(samplers: &'a [Sampler; N]) -> Self {
+        let shared = samplers.first().map(|s| PointEval::new(&s.graph));
+        Self { samplers, shared }
+    }
+
+    /// The value of each function at a block position.
+    pub fn values(&mut self, x: i32, y: i32, z: i32) -> [f32; N] {
+        let samplers = self.samplers;
+        std::array::from_fn(|i| match &mut self.shared {
+            Some(eval) if eval.is_of(&samplers[i].graph) => eval.value(samplers[i].root, x, y, z),
+            _ => samplers[i].sample_value(x, y, z),
         })
     }
 }
