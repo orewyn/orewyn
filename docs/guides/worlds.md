@@ -97,6 +97,24 @@ permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/m
 
 A player who joins is greeted with the world and the number of players in it. Two players who join go to a temporary world `example:match-1`, where the lobby copy greets them again. The world unloads when both have left.
 
+## Slime worlds
+
+`slime:storage` keeps a whole world in one file, for minigame maps from Paper servers. `path` is the file; a file that does not exist is created at the first save.
+
+```toml
+[worlds."loam:arena"]
+storage  = "slime:storage"
+lighting = "vanilla:lighting"
+path     = "maps/arena.slime"
+spawn    = [0.5, 64.0, 0.5]
+```
+
+- Loam reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Loam's (26.4.1) needs the upgrade provider, which has no fixers yet, so it is refused too. This includes maps from current AdvancedSlimePaper builds for 26.3.
+- The file does not keep the seed or spawn point, so set `spawn`.
+- The whole world is in memory and every save rewrites the file: use it for small maps.
+- Not yet checked against files of AdvancedSlimePaper, in either direction ([ADR 0162](../adr/0162-the-slime-format.md)). Keep a copy of the original map.
+- Convert with `loam-server convert --from vanilla:anvil world --to slime:storage arena.slime`, or the other way round. Entities, block entities, POI and scheduled ticks come along.
+
 ## Convert a world
 
 `loam-server convert` copies the chunks of one world from one storage provider to another. Stop the cluster first, or the copy misses what it saves later.

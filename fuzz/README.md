@@ -14,3 +14,5 @@ cargo +nightly fuzz run play_serverbound -- -max_total_time=60 -malloc_limit_mb=
 The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `loam-plugin`: any text or bytes must parse or fail with an error, never panic.
 
 Since 0.0.5: `replay_file` fuzzes the reader of replay files (any bytes are an error or a file, never a panic) and `scenario_parse` fuzzes the scenario and behaviour parsers of `loam-bench`.
+
+Since 0.8.1: `slime_world` fuzzes the reader of Slime worlds, both as a file and behind the compression.
