@@ -3,10 +3,14 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+mod changes;
 mod height;
+mod packed;
 mod query;
 mod shared;
 
+pub use changes::ChunkChanges;
+pub use packed::PackedChunk;
 pub use shared::Shared;
 
 use self::height::{prime, update_height};

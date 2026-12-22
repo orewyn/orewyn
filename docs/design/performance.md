@@ -336,7 +336,15 @@ java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
-**Features in the served world.** A chunk is now decorated too. In a forest near the spawn of seed 12345 one core takes about 240 ms for each chunk (8 by 8 chunks, release build, a busy 4-core machine), against about 40 ms for the terrain alone: each request decorates the 9 chunks around it to keep one, and keeps up to 192 undecorated chunks (about 80 MB) so that their terrain is computed once. This is far from the 2x target. The next steps are to replay what each chunk's decoration wrote instead of decorating 9 times, and to let the kernel hold the neighbouring `carvers` chunks.
+**Features in the served world.** Each chunk is decorated once, in a fixed order, and what its decoration changed is kept and written into the 9 chunks around it ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). Measured with `cargo test --release -p loam-vanilla features_cost -- --ignored --nocapture` on a 4-core container, 16 by 16 chunks of the forest at seed 12345, terrain and features together:
+
+| Work | 1 worker | 4 workers |
+|---|---|---|
+| Wall time for each chunk of the area | 50 to 65 ms | 22 to 24 ms |
+| Decorations for each chunk of the area | 1.93 (the area's edge; 1 as the area grows) | 1.93 |
+| The first chunk of a world, which needs 84 decorations | 3 to 4 s | the same, unless its neighbours are asked for with it |
+
+Before, a chunk took about 240 ms of one core, because each request decorated 9 chunks to keep one. The server keeps up to 1,024 undecorated chunks (packed by chunk section) and 2,048 decorations (62 KB on average, the largest seen 132 KB). Vanilla's features are not measured, so the ratio to vanilla is still open.
 
 ### Lighting, chunk packets and region files
 

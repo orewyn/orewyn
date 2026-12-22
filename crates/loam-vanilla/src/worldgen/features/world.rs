@@ -147,30 +147,40 @@ impl FeatureWorld {
         // cross a chunk border depend on which chunk decorates first.
         for dx in -1..=1 {
             for dz in -1..=1 {
-                let pos = (cx + dx, cz + dz);
-                if self.decorated.contains(&pos) {
-                    continue;
-                }
-                let mut distinct: Vec<Arc<str>> = Vec::new();
-                for oz in -1..=1 {
-                    for ox in -1..=1 {
-                        for b in &self.biomes[&(pos.0 + ox, pos.1 + oz)] {
-                            if !distinct.iter().any(|d| **d == **b) {
-                                distinct.push(Arc::clone(b));
-                            }
-                        }
-                    }
-                }
-                // The terrain of the 3 by 3 chunks around `pos` must exist.
-                for oz in -1..=1 {
-                    for ox in -1..=1 {
-                        self.ensure_terrain((pos.0 + ox, pos.1 + oz))?;
-                    }
-                }
-                self.decorator.decorate(&mut self.region, pos, &distinct)?;
-                self.decorated.insert(pos);
+                self.decorate_chunk(cx + dx, cz + dz)?;
             }
         }
+        Ok(())
+    }
+
+    /// Decorates chunk `(cx, cz)` alone, if it is not decorated yet: the terrain of the 3 by 3
+    /// chunks around it must exist or is generated, and its features write into those chunks.
+    /// The caller chooses the order of the chunks.
+    ///
+    /// # Errors
+    /// When the data of a feature is missing or malformed.
+    pub fn decorate_chunk(&mut self, cx: i32, cz: i32) -> Result<(), DataError> {
+        let pos = (cx, cz);
+        if self.decorated.contains(&pos) {
+            return Ok(());
+        }
+        for oz in -1..=1 {
+            for ox in -1..=1 {
+                self.ensure_terrain((cx + ox, cz + oz))?;
+            }
+        }
+        let mut distinct: Vec<Arc<str>> = Vec::new();
+        for oz in -1..=1 {
+            for ox in -1..=1 {
+                for b in &self.biomes[&(cx + ox, cz + oz)] {
+                    if !distinct.iter().any(|d| **d == **b) {
+                        distinct.push(Arc::clone(b));
+                    }
+                }
+            }
+        }
+        self.decorator.decorate(&mut self.region, pos, &distinct)?;
+        self.decorated.insert(pos);
         Ok(())
     }
 
