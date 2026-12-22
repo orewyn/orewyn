@@ -161,3 +161,8 @@ fn overworld_features_match_the_reference_chunks() {
 fn nether_features_match_the_reference_chunks() {
     check(Stem::NETHER);
 }
+
+#[test]
+fn end_features_match_the_reference_chunks() {
+    check(Stem::END);
+}

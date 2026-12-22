@@ -16,7 +16,7 @@ pub struct Dimension {
 }
 
 impl Dimension {
-    const ALL: [Self; 2] = [
+    const ALL: [Self; 3] = [
         Self {
             name: "overworld",
             id: "minecraft:overworld",
@@ -27,6 +27,11 @@ impl Dimension {
             id: "minecraft:the_nether",
             folder: "the_nether",
         },
+        Self {
+            name: "end",
+            id: "minecraft:the_end",
+            folder: "the_end",
+        },
     ];
 
     /// The dimension of `--dimension`, the overworld when the flag is absent.
@@ -35,7 +40,7 @@ impl Dimension {
         Self::ALL
             .into_iter()
             .find(|d| d.name == name)
-            .with_context(|| format!("unknown dimension {name:?}: overworld or nether"))
+            .with_context(|| format!("unknown dimension {name:?}: overworld, nether or end"))
     }
 
     /// The console command that keeps the chunks `min` to `max` of this dimension loaded.
@@ -63,7 +68,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_overworld_keeps_its_folder_and_the_nether_has_its_own() {
+    fn the_overworld_keeps_its_folder_and_the_others_have_their_own() {
         let dir = |name| {
             Dimension::parse(name)
                 .unwrap()
@@ -71,7 +76,8 @@ mod tests {
         };
         assert_eq!(dir(None), Path::new("v/reference"));
         assert_eq!(dir(Some("nether")), Path::new("v/reference/the_nether"));
-        assert!(Dimension::parse(Some("end")).is_err());
+        assert_eq!(dir(Some("end")), Path::new("v/reference/the_end"));
+        assert!(Dimension::parse(Some("moon")).is_err());
     }
 
     #[test]

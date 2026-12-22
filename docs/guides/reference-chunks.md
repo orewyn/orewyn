@@ -15,12 +15,12 @@ cargo xtask reference-chunks --accept-eula
 
 | Option | Meaning |
 |---|---|
-| `--dimension nether` | Record the Nether instead of the overworld, into `reference/the_nether/<set>/<seed>/` |
+| `--dimension nether` or `end` | Record the Nether or the End instead of the overworld, into `reference/the_nether/<set>/<seed>/` or `reference/the_end/<set>/<seed>/` |
 | `--set terrain` or `--set features` | Record one set (default: both) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--quick` | A small chunk set, to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
-| `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of one dimension (`--dimension`) to load and fail if the log has a warning or error |
+| `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of the overworld, the Nether and the End to load and fail if the log has a warning or error |
 | `--version <id>` | The release (default: the one `schema/java/version.toml` targets) |
 
 ## What you get
@@ -54,7 +54,7 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 | Option | Meaning |
 |---|---|
-| `--dimension overworld` or `--dimension nether` | One dimension (default: both) |
+| `--dimension overworld`, `nether` or `end` | One dimension (default: all). With `end`, the check also compares the `features` set. |
 | `--full` | Every recorded chunk, not the first six of each seed |
 
 ## The features parity check
@@ -76,3 +76,7 @@ With `LOAM_PARITY_ALL=1`, 1,406 Nether chunks of three seeds are compared and 1,
 A feature that crosses a chunk border sees what the neighbours have already written, so the result depends on the order in which the chunks were decorated. Two recordings do not catch every chunk that depends on it. Generating each of the 65 chunks on its own with other orders of the 3 by 3 decoration (8 fixed and 21 shuffled ones) gave the recorded blocks for 45 of them. The other 20 are not explained: no order tried matches them, and they may hold a real difference.
 
 The overworld comparison fails for now: trees, fallen trees, crevasses and templates are not ported, and `LOAM_PARITY_ALL=1` stops at the `volume_match` block predicate.
+
+## The light parity check
+
+`cargo test -p loam-anvil --test light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity --dimension end` runs it with the terrain and features checks.

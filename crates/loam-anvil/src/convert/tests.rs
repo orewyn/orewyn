@@ -17,7 +17,7 @@ const REPORT: &str = r#"{
 
 const VERSION: i32 = 5141;
 
-fn codec() -> ChunkCodec {
+pub(super) fn codec() -> ChunkCodec {
     ChunkCodec {
         registries: Registries {
             blocks: BlockRegistry::from_report(REPORT).unwrap(),
@@ -61,7 +61,8 @@ fn chunk(codec: &ChunkCodec) -> Chunk {
     }
     c.heightmaps.set_map(HeightmapKind::WorldSurface, map);
     for (i, s) in c.light.sky.iter_mut().enumerate() {
-        *s = SectionLight::Uniform(if i > 5 { 15 } else { 0 });
+        // Dark only below the terrain: no empty section is dark under a lit one.
+        *s = SectionLight::Uniform(if i > 1 { 15 } else { 0 });
     }
     c.light.block = vec![SectionLight::Uniform(0); c.light.sky.len()];
     let mut data = Box::new([0u8; 2048]);

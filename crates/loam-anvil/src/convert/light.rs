@@ -15,15 +15,34 @@ pub fn read(array: Option<&Nbt>, lit: bool) -> SectionLight {
             for (slot, b) in data.iter_mut().zip(bytes) {
                 *slot = b.cast_unsigned();
             }
-            // One level everywhere is the uniform form, so a round trip is exact.
-            let first = data[0];
-            if first & 15 == first >> 4 && data.iter().all(|b| *b == first) {
-                return SectionLight::Uniform(first & 15);
-            }
-            SectionLight::Data(data)
+            compact(data)
         }
         _ => SectionLight::Uniform(0),
     }
+}
+
+/// The light of a section whose every layer is the bottom layer of `above`.
+pub fn repeat_bottom(above: &SectionLight) -> SectionLight {
+    match above {
+        SectionLight::Data(data) => {
+            let mut out = Box::new([0u8; LIGHT_BYTES]);
+            // 16 layers of 256 nibbles, the lowest first.
+            for layer in out.chunks_exact_mut(LIGHT_BYTES / 16) {
+                layer.copy_from_slice(&data[..LIGHT_BYTES / 16]);
+            }
+            compact(out)
+        }
+        other => other.clone(),
+    }
+}
+
+/// One level everywhere is the uniform form, so a round trip is exact.
+fn compact(data: Box<[u8; LIGHT_BYTES]>) -> SectionLight {
+    let first = data[0];
+    if first & 15 == first >> 4 && data.iter().all(|b| *b == first) {
+        return SectionLight::Uniform(first & 15);
+    }
+    SectionLight::Data(data)
 }
 
 /// The array of a section's light, or `None` when vanilla leaves it out.

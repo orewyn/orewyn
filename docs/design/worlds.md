@@ -13,6 +13,10 @@ The chunk model is the crate `loam-world` ([ADR 0105](../adr/0105-the-chunk-mode
 
 A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`loam_world::Dimension`), so light, storage and the edge need no other lookup: in a dimension without sky light the light engine computes only block light (the sky layer is zero, which counts as lit), Anvil saves no sky light, and the edge sends no sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0136](../adr/0136-worlds-share-a-vanilla-save-folder.md)).
 
+## The End (0.1.2)
+
+`vanilla:end` fills `minecraft:the_end` with the noise settings `end`. Its biomes come from the distance to the middle and the island density, not from climate ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)). The terrain and biomes match vanilla. Its features (spikes, chorus plants, small islands, gateways) are ported, but the generator has no feature step yet. The dragon fight is 0.3.6.
+
 ## Engine contracts for worlds (0.1.0)
 
 Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-world-engine-contracts.md)):
@@ -27,7 +31,7 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 ## Lighting (0.1.0)
 
-`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla stores no sky light above the highest layer that the terrain reaches, so in a dimension with sky light `vanilla:anvil` reads those layers as full sky light. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. After a block change the chunks within 15 blocks are lit again, at most 9 a tick for each world, and the clients get the light sections that differ ([ADR 0196](../adr/0196-light-updates-relight-chunks.md)).
+`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla leaves sky light out of a save where it can derive it, so in a dimension with sky light `vanilla:anvil` reads a missing layer above the highest stored one as full sky light, and one below it in an empty chunk section as a copy of the lowest layer of the section above (the void under the islands of the End). A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
 
 ## Block changes (0.2.1)
 

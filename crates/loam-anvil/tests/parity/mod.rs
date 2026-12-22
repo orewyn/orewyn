@@ -29,6 +29,7 @@ pub fn read_json(path: &Path) -> serde_json::Value {
 pub struct Case {
     pub name: &'static str,
     pub stem: Stem,
+    /// `reference/<dimension>`, which holds the `terrain` and `features` sets.
     pub recordings: PathBuf,
     pub codec: ChunkCodec,
     generator: VanillaGenerator,

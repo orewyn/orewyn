@@ -60,9 +60,10 @@ fn contents(c: &Chunk) -> Vec<Vec<u32>> {
 
 /// The recordings of a dimension under `reference/`, the dimension and its height, and how many
 /// chunks of each seed to read. The Nether recordings are large, so only a sample of them.
-const DIMENSIONS: [(&str, &str, Dimension, usize); 2] = [
+const DIMENSIONS: [(&str, &str, Dimension, usize); 3] = [
     ("", "minecraft:overworld", Dimension::OVERWORLD, usize::MAX),
     ("the_nether", "minecraft:the_nether", Dimension::NETHER, 256),
+    ("the_end", "minecraft:the_end", Dimension::END, 256),
 ];
 
 /// The seed folders of the `terrain` and `features` sets under `dir`.

@@ -157,4 +157,6 @@ fn defaults(out: &mut NbtCompound) {
 }
 
 #[cfg(test)]
+mod light_tests;
+#[cfg(test)]
 mod tests;
