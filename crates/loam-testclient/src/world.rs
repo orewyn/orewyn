@@ -187,48 +187,6 @@ impl TestClient {
         }
     }
 
-    /// Confirms a teleport, as a vanilla client does once it moved there.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn confirm_teleport(
-        &mut self,
-        id: i32,
-        (x, y, z): (f64, f64, f64),
-    ) -> Result<(), ClientError> {
-        self.send_packet(&AcceptTeleportation {
-            id: loam_protocol::VarInt(id),
-            x,
-            y,
-            z,
-            y_rot: 0.0,
-            x_rot: 0.0,
-        })
-        .await
-    }
-
-    /// Answers a ping.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn pong(&mut self, id: i32) -> Result<(), ClientError> {
-        self.send_packet(&loam_protocol::generated::play::serverbound::Pong { id })
-            .await
-    }
-
-    /// Tells the instance that the player starts or stops flying.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn set_flying(&mut self, flying: bool) -> Result<(), ClientError> {
-        let flags = if flying { 2 } else { 0 };
-        self.send_packet(&loam_protocol::generated::play::serverbound::PlayerAbilities { flags })
-            .await
-    }
-
     /// Every thing seen within `time`, in order.
     ///
     /// # Errors

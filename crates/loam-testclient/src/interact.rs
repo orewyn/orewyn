@@ -1,5 +1,5 @@
-//! What a player does in play: swing, dig, use, change the held slot and
-//! send a custom payload.
+//! What a player does in play: swing, dig, use, change the held slot, send a
+//! custom payload, fly, and answer the instance's teleports and pings.
 
 use loam_protocol::generated::play::serverbound::{
     CustomPayload, PlayerAction, Punch, SetCarriedItem, UseItem, UseItemOn,
@@ -11,6 +11,48 @@ use crate::client::TestClient;
 use crate::error::ClientError;
 
 impl TestClient {
+    /// Confirms a teleport, as a vanilla client does once it moved there.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn confirm_teleport(
+        &mut self,
+        id: i32,
+        (x, y, z): (f64, f64, f64),
+    ) -> Result<(), ClientError> {
+        self.send_packet(&AcceptTeleportation {
+            id: loam_protocol::VarInt(id),
+            x,
+            y,
+            z,
+            y_rot: 0.0,
+            x_rot: 0.0,
+        })
+        .await
+    }
+
+    /// Answers a ping.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn pong(&mut self, id: i32) -> Result<(), ClientError> {
+        self.send_packet(&loam_protocol::generated::play::serverbound::Pong { id })
+            .await
+    }
+
+    /// Tells the instance that the player starts or stops flying.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn set_flying(&mut self, flying: bool) -> Result<(), ClientError> {
+        let flags = if flying { 2 } else { 0 };
+        self.send_packet(&loam_protocol::generated::play::serverbound::PlayerAbilities { flags })
+            .await
+    }
+
     /// Swings the arm at nothing.
     ///
     /// # Errors
