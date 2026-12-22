@@ -88,3 +88,85 @@ async fn closed_peer_is_reported() {
         Err(NetError::Closed | NetError::Io(_))
     ));
 }
+
+fn keys() -> (StreamKeys, StreamKeys) {
+    let one = StreamKey {
+        key: [7; 16],
+        iv: [1; 16],
+    };
+    let two = StreamKey {
+        key: [9; 16],
+        iv: [2; 16],
+    };
+    (
+        StreamKeys {
+            outbound: one.clone(),
+            inbound: two.clone(),
+        },
+        StreamKeys {
+            outbound: two,
+            inbound: one,
+        },
+    )
+}
+
+#[tokio::test]
+async fn queued_frames_leave_in_order_with_one_flush() {
+    let (mut a, mut b) = pair().await;
+    let (ka, kb) = keys();
+    a.enable_compression(64);
+    b.enable_compression(64);
+    a.enable_encryption(&ka);
+    b.enable_encryption(&kb);
+    // A frame built once, as for a packet that many clients get.
+    let shared = loam_net::frame::encode(&[0x55; 500], Some(64));
+    for p in payloads() {
+        a.queue_frame(&p);
+        a.queue_encoded(&shared);
+    }
+    a.flush().await.unwrap();
+    for p in payloads() {
+        assert_eq!(b.read_frame().await.unwrap(), p);
+        assert_eq!(b.read_frame().await.unwrap(), vec![0x55; 500]);
+    }
+    // Nothing is left over: the next frame is the next one written.
+    a.flush().await.unwrap();
+    a.write_frame(&[1, 2, 3]).await.unwrap();
+    assert_eq!(b.read_frame().await.unwrap(), vec![1, 2, 3]);
+}
+
+#[tokio::test]
+async fn a_connection_refuses_frames_over_its_limit() {
+    let (mut a, mut b) = pair().await;
+    b.set_frame_limit(16);
+    a.write_frame(&[1; 16]).await.unwrap();
+    assert_eq!(b.read_frame().await.unwrap(), vec![1; 16]);
+    a.write_frame(&[1; 17]).await.unwrap();
+    assert!(matches!(
+        b.read_frame().await,
+        Err(NetError::FrameTooLong { len: 17, max: 16 })
+    ));
+}
+
+#[tokio::test]
+async fn shutdown_sends_the_frames_that_wait() {
+    let (mut a, mut b) = pair().await;
+    a.queue_frame(&[4, 5, 6]);
+    a.shutdown().await;
+    assert_eq!(b.read_frame().await.unwrap(), vec![4, 5, 6]);
+    assert!(matches!(b.read_frame().await, Err(NetError::Closed)));
+}
+
+#[tokio::test]
+async fn frames_that_arrived_together_are_taken_without_waiting() {
+    let (mut a, mut b) = pair().await;
+    assert_eq!(b.buffered_frame().unwrap(), None);
+    for n in 1..=3 {
+        a.queue_frame(&[n; 5]);
+    }
+    a.flush().await.unwrap();
+    assert_eq!(b.read_frame().await.unwrap(), vec![1; 5]);
+    assert_eq!(b.buffered_frame().unwrap(), Some(vec![2; 5]));
+    assert_eq!(b.buffered_frame().unwrap(), Some(vec![3; 5]));
+    assert_eq!(b.buffered_frame().unwrap(), None);
+}

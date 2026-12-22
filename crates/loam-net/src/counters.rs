@@ -57,9 +57,14 @@ mod on {
         });
     }
 
-    pub fn written(bytes: usize) {
+    pub fn frame_out() {
         let _ = LOCAL.try_with(|l| {
             l.packets_out.fetch_add(1, Relaxed);
+        });
+    }
+
+    pub fn written(bytes: usize) {
+        let _ = LOCAL.try_with(|l| {
             l.bytes_out.fetch_add(bytes as u64, Relaxed);
         });
     }
@@ -80,7 +85,7 @@ mod on {
 }
 
 #[cfg(feature = "metrics")]
-pub(crate) use on::{frame_in, read, written};
+pub(crate) use on::{frame_in, frame_out, read, written};
 
 #[cfg(feature = "metrics")]
 pub use on::snapshot;
@@ -89,6 +94,8 @@ pub use on::snapshot;
 pub(crate) const fn read(_bytes: usize) {}
 #[cfg(not(feature = "metrics"))]
 pub(crate) const fn frame_in() {}
+#[cfg(not(feature = "metrics"))]
+pub(crate) const fn frame_out() {}
 #[cfg(not(feature = "metrics"))]
 pub(crate) const fn written(_bytes: usize) {}
 
