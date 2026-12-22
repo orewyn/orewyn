@@ -1359,6 +1359,7 @@ dependencies = [
  "loam-world",
  "lz4_flex",
  "rustix",
+ "serde_json",
  "thiserror",
  "xxhash-rust",
 ]

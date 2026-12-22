@@ -39,4 +39,4 @@ mod tests;
 
 pub use bounds::Bounds;
 pub use compile::{compile, compile_all};
-pub use sampler::Sampler;
+pub use sampler::{Sampler, Session};

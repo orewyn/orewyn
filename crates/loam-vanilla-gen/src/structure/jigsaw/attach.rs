@@ -2,7 +2,6 @@
 
 use super::child::{Assembly, Source, State};
 use super::{Junction, Piece};
-use crate::data::DataError;
 use crate::structure::template::Jigsaw;
 
 impl Assembly<'_, '_> {
@@ -12,13 +11,13 @@ impl Assembly<'_, '_> {
         jigsaw: &Jigsaw,
         mut piece: Piece,
         delta: i32,
-    ) -> Result<(), DataError> {
+    ) {
         let junction_y = if source.rigid {
             source.box_y + source.local_y
         } else if piece.element.rigid {
             piece.bbox.min[1] + jigsaw.pos[1]
         } else {
-            self.base_height(source)? + delta / 2
+            self.base_height(source) + delta / 2
         };
         piece.junctions.push(Junction {
             x: source.jigsaw.pos[0],
@@ -50,6 +49,5 @@ impl Assembly<'_, '_> {
             };
             self.enqueue(source.jigsaw.placement_priority, state);
         }
-        Ok(())
     }
 }
