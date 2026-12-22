@@ -45,6 +45,15 @@ pub fn stage(
         // The default world is vanilla; a scenario that names no world measures the void.
         text.push_str("[worlds.\"loam:world\"]\n");
     }
+    if let Some(chunks) = scenario.instance.template_chunks {
+        let at = dir.join("arena");
+        super::template::write(&data, &at, chunks)?;
+        let _ = write!(
+            text,
+            "[templates.\"test:arena\"]\nstorage = \"vanilla:anvil\"\npath = {:?}\npreload = true\n",
+            at.display().to_string()
+        );
+    }
     if scenario.instance.inspector {
         let path = dir.join("inspector.jsonl");
         let _ = write!(

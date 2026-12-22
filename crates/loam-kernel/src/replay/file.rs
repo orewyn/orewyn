@@ -188,12 +188,12 @@ pub fn read(bytes: &[u8]) -> Result<ReplayFile, ReplayError> {
     Ok(ReplayFile { header, ticks })
 }
 
-struct Records<'a> {
-    rest: &'a [u8],
+pub(super) struct Records<'a> {
+    pub(super) rest: &'a [u8],
 }
 
 impl Records<'_> {
-    fn next_record<T: for<'de> Deserialize<'de>>(
+    pub(super) fn next_record<T: for<'de> Deserialize<'de>>(
         &mut self,
         index: usize,
         ticks: usize,

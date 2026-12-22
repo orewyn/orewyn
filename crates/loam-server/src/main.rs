@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod alloc_stats;
 mod cluster_certs;
 
 mod signals;
@@ -14,27 +15,11 @@ use loam_config::Config;
 
 mod convert_cli;
 
-use loam_server::Instance;
+use alloc_stats::alloc_stats;
+use loam_server::{CrashReporter, Instance, redact::Redacted};
 use tracing_subscriber::EnvFilter;
 
 const DEFAULT_CONFIG: &str = "loam.toml";
-
-/// The counting allocator ([ADR 0062](../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
-#[cfg(feature = "metrics")]
-#[global_allocator]
-static ALLOC: &stats_alloc::StatsAlloc<std::alloc::System> = &stats_alloc::INSTRUMENTED_SYSTEM;
-
-/// Allocations and allocated bytes so far.
-#[cfg(feature = "metrics")]
-fn alloc_stats() -> (u64, u64) {
-    let s = ALLOC.stats();
-    (s.allocations as u64, s.bytes_allocated as u64)
-}
-
-#[cfg(not(feature = "metrics"))]
-const fn alloc_stats() -> (u64, u64) {
-    (0, 0)
-}
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -43,6 +28,8 @@ async fn main() -> anyhow::Result<()> {
         return cluster_certs::run(words);
     }
     tracing_subscriber::fmt()
+        // Secrets and player addresses never reach the log.
+        .with_writer(Redacted(std::io::stdout))
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
@@ -66,7 +53,11 @@ async fn main() -> anyhow::Result<()> {
         config.replay.path.clone_from(path);
     }
     let signals = signals::Signals::catch()?;
+    loam_server::metrics::set_alloc_stats(alloc_stats);
+    let crashes = CrashReporter::new(&config);
+    crashes.install();
     let instance = Instance::start(&config).await?;
+    crashes.watch(&instance);
     let metrics_stop = tokio_util::sync::CancellationToken::new();
     let metrics = args
         .metrics_out

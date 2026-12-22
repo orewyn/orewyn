@@ -1,6 +1,7 @@
 //! Starting and stopping an instance.
 
 mod accept;
+mod operators;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -17,7 +18,7 @@ use tokio_util::task::TaskTracker;
 use loam_host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
 use crate::world_providers::{self, WorldProviders};
-use crate::{favicon, vanilla};
+use crate::{admin, favicon, vanilla};
 
 /// The kernel tick: 20 TPS.
 pub(crate) const TICK: Duration = Duration::from_millis(50);
@@ -35,6 +36,7 @@ pub struct Instance {
     tasks: TaskTracker,
     accept: JoinHandle<()>,
     host: Host,
+    admin: admin::Admin,
     console: loam_model::EdgeLink,
 }
 
@@ -92,6 +94,8 @@ impl Instance {
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(crate::commands::access(config)?);
         let shutdown = CancellationToken::new();
+        // Bound before the kernel starts, so that a taken port stops the start.
+        let admin = admin::listen(config).await?;
         let auth = crate::settings::auth(config)?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
@@ -118,6 +122,7 @@ impl Instance {
                 config_path: config.source.clone(),
                 recording,
                 chunk_worlds: chunked.worlds,
+                templates: chunked.templates,
                 generators: chunked.generators.into_values().collect(),
                 commands,
                 players: crate::player_store::settings(config, chunked.physics)?,
@@ -153,19 +158,16 @@ impl Instance {
         let tasks = TaskTracker::new();
         let accept = tokio::spawn(accept::run(listener, ctx, tasks.clone()));
         tracing::info!(%addr, "listening");
+        let admin = admin.serve(console.clone(), host.stats());
         Ok(Self {
             addr,
             shutdown,
             tasks,
             accept,
             host,
+            admin,
             console,
         })
-    }
-
-    /// Runs a command line at operator level 4, as standard input does.
-    pub fn command(&self, line: &str) {
-        self.console.console(line.to_owned());
     }
 
     /// Runs the checks of the start that need no port: the dependency graph
@@ -202,6 +204,7 @@ impl Instance {
     /// Stops accepting, ends every connection, and waits for them to close.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
+        self.admin.shutdown().await;
         self.shutdown.cancel();
         let _ = self.accept.await;
         self.tasks.close();

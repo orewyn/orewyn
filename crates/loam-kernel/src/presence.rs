@@ -52,10 +52,13 @@ impl State {
                 } => {
                     self.join(profile, &connection, saved, commands);
                 }
-                EdgeEvent::Console(line) => {
+                EdgeEvent::Console { line, answer } => {
                     self.note(|| Input::Console(line.clone()));
-                    // The sender of standard input is told in the log.
-                    let _ = self.run_command(None, &line);
+                    let said = self.run_console(&line);
+                    if let Some(answer) = answer {
+                        // The console that asked may have gone.
+                        let _ = answer.send(said);
+                    }
                 }
                 EdgeEvent::Client { uuid, change } => {
                     self.note(|| Input::Client {

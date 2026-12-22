@@ -140,3 +140,6 @@ default = "linear"
 [scenario."world:explore-nether"]
 default = "linear"
 tick-median-ms = "quadratic"
+
+[scenario."world:template-copies"]
+default = "linear"

@@ -4,6 +4,7 @@ mod build;
 mod process;
 mod result;
 mod stage;
+mod template;
 pub mod watch;
 
 use std::path::PathBuf;

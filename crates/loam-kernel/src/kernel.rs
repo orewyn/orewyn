@@ -44,6 +44,8 @@ pub struct KernelParts {
     pub world_set: WorldSet,
     /// The worlds that load chunks, by world ID. Other worlds send no chunks.
     pub chunk_worlds: BTreeMap<String, crate::chunks::ChunkWorld>,
+    /// What temporary worlds are made from.
+    pub templates: crate::chunks::TemplateWorlds,
     /// The rules of players.
     pub players: crate::PlayerSettings,
     /// Settings.
@@ -193,11 +195,13 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         members: BTreeMap::new(),
         world_plugins: parts.world_plugins,
         chunks: crate::chunks::build(parts.chunk_worlds, &parts.worlds),
+        templates: parts.templates,
         streams: BTreeMap::new(),
         reload: parts.reload,
         commands: parts.commands,
         addresses: BTreeMap::new(),
         plugin_commands: Vec::new(),
+        console_answer: None,
         clocks: crate::clock::Clocks::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
@@ -211,10 +215,12 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
             .map(|r| crate::replay::Tap::new(r.full, Some(r.recorder))),
     };
     st.define_host_components();
+    st.publish_plugins();
     for w in &parts.world_set.worlds {
         st.load_world(w, true);
     }
     st.publish_commands();
+    st.publish_templates();
     st
 }
 

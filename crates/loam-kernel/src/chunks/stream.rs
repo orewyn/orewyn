@@ -113,6 +113,14 @@ impl Stream {
 }
 
 impl State {
+    /// Sends every chunk of a world again to the clients that have it.
+    pub(crate) fn resend_world(&mut self, world: &str) {
+        for stream in self.streams.values_mut().filter(|s| s.world == world) {
+            stream.sent.clear();
+            stream.waiting.clear();
+        }
+    }
+
     fn push(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
         self.tee(|| match &command {
             PlayerCommand::Chunks(c) => {

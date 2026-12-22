@@ -31,6 +31,7 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |
 | `white-list` | `false` | Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops. |
 | `enforce-secure-chat` | `false` | Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start. |
+| `crash-report-dir` | `"crash-reports"` | Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay. |
 | `commands.disabled` | `[]` | Built-in commands that are turned off, by name, such as `["seed", "me"]`. |
 | `commands.permissions` | `{}` | The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `"acme:arena/admin" = 3`. |
 | `forwarding.mode` | `"none"` | `"velocity"` accepts players only from a Velocity proxy with modern forwarding: the proxy checks them and sends their address, UUID, name and skin, and a login without a valid signed answer is refused. `online-mode` then has no effect, and `max-connections-per-address` is not applied, because every player comes from the proxy's address. `"none"` lets players connect directly. Read at start. |
@@ -42,6 +43,7 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `worlds.save-interval` | `6000` | Ticks between saves of changed chunks (vanilla: 6000). Chunks also save at shutdown. |
 | `worlds.job-share` | `50` | The share of each tick, in percent, that generation and lighting jobs may use on each worker. |
 | `worlds.unload-delay` | `600` | Ticks that a chunk with no player near it stays loaded before it saves and unloads. |
+| `templates.max-chunks` | `4096` | Most stored chunks of one template; a template over the limit stops the start. Each template is a table `[templates."namespace:name"]`. Its keys: `storage` (a plugin ID that provides `loam:world-storage/api` and can open a world read-only, for example `vanilla:anvil`), `path` (the storage settings, for example the folder of an Anvil world) and `preload` (load every chunk at start; default `false`: a chunk loads when a copy first uses it). A template is never written. |
 | `plugins.dir` | `"plugins"` | Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `"vendor:name" = false` turns a plugin and its children off (`"vanilla:worldgen" = false` turns off the vanilla world generators), and `[plugins."vendor:name"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = "world"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = ["loam:arena", "acme:match-*"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. `[plugins."vendor:name".settings]` holds values that the plugin reads with `host:settings/read`: strings, numbers, booleans and lists of them, read as text; a restart applies a change. |
 | `plugins.cache-dir` | `"cache/plugins"` | Directory for the precompiled plugin cache. The host compiles each package once and keeps the machine code here; a start or a reload of an unchanged package reads it. The directory holds native code: only the instance's user may write to it. Empty turns the cache off. A cache that cannot be written is skipped with a warning. |
 | `plugins.approve-all-permissions` | `true` | Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. On by default to keep local testing easy; the server logs a warning at start. Set it to false on a server with plugins you do not trust: then each plugin stays off until the config approves its permissions one by one. |
@@ -76,3 +78,10 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `database.url-env` | `""` | An environment variable that holds the URL, so the config file holds no password. Empty uses `database.url`. |
 | `database.max-connections` | `8` | Most connections for each schema. |
 | `database.timeout-ms` | `10000` | Milliseconds one request may take; migrations may take ten times as long. |
+| `metrics.enabled` | `false` | Serve the metrics in the Prometheus text format at `http://<bind>:<port>/metrics`. There is no password: keep it on localhost or behind a firewall. See `docs/reference/metrics.md`. |
+| `metrics.bind` | `"127.0.0.1"` | IP address of the metrics endpoint. |
+| `metrics.port` | `9225` | TCP port of the metrics endpoint. |
+| `rcon.enabled` | `false` | Accept RCON clients (the vanilla protocol). RCON is not encrypted: keep it on localhost or use a tunnel. |
+| `rcon.bind` | `"127.0.0.1"` | IP address of RCON. |
+| `rcon.port` | `25575` | TCP port of RCON (vanilla: 25575). |
+| `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, and is redacted from logs and crash reports. |

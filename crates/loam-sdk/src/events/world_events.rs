@@ -1,4 +1,4 @@
-//! The world events: a player enters a world, or leaves it.
+//! The world events: a player enters a world or leaves it, or a copy is reset.
 
 use alloc::string::String;
 
@@ -11,15 +11,18 @@ pub enum WorldEventKind {
     PlayerEntered,
     /// `loam:world/player-left`.
     PlayerLeft,
+    /// `loam:world/reset`: a copy went back to its template. There is no player.
+    Reset,
 }
 
 impl WorldEventKind {
-    /// The event ID: `loam:world/player-entered` or `loam:world/player-left`.
+    /// The event ID: `loam:world/player-entered`, `loam:world/player-left` or `loam:world/reset`.
     #[must_use]
     pub const fn event_name(self) -> &'static str {
         match self {
             Self::PlayerEntered => "loam:world/player-entered",
             Self::PlayerLeft => "loam:world/player-left",
+            Self::Reset => "loam:world/reset",
         }
     }
 }
@@ -44,6 +47,7 @@ pub(crate) fn world_event(e: crate::world::loam::plugin::types::WorldEvent) -> O
     let kind = match e.event.as_str() {
         "loam:world/player-entered" => WorldEventKind::PlayerEntered,
         "loam:world/player-left" => WorldEventKind::PlayerLeft,
+        "loam:world/reset" => WorldEventKind::Reset,
         _ => return None,
     };
     Some(WorldEvent {

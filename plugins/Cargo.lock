@@ -286,6 +286,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-test-templates"
+version = "0.0.2"
+dependencies = [
+ "loam-sdk",
+]
+
+[[package]]
 name = "loam-test-unroutable"
 version = "0.0.2"
 dependencies = [

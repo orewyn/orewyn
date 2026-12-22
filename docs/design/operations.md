@@ -26,6 +26,14 @@ The threat model, the rules and the check behind each rule are in [security.md](
 - Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.
 - A third-party native foundation runs only if the admin approves it. It is not in the sandbox.
 
+## Operator tools
+
+- Metrics, RCON and crash reports are described in the [operations guide](../guides/operations.md). Metrics and RCON are off by default and bind to localhost.
+- One source feeds `--metrics-out` and the Prometheus endpoint ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)).
+- One module redacts logs and reports: no secrets and no player addresses ([ADR 0251](../adr/0251-one-redaction-module.md)).
+- RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR 0252](../adr/0252-rcon-runs-the-command-registry.md)).
+- A panic writes a crash report ([ADR 0253](../adr/0253-crash-reports.md)).
+
 ## Versioning
 
 - Contracts use semantic versions. The host links a plugin only to a compatible contract version.

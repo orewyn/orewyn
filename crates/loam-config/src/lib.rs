@@ -3,6 +3,7 @@
 #![deny(missing_docs)]
 #![deny(clippy::indexing_slicing, clippy::string_slice)]
 
+mod admin;
 mod commands;
 mod create;
 mod database;
@@ -19,9 +20,11 @@ mod regions;
 mod reload;
 mod replay;
 mod settings;
+mod templates;
 mod world_table;
 mod worlds;
 
+pub use admin::{MetricsFile, RconFile, RconSettings};
 pub use commands::CommandsFile;
 pub use create::default_file_text;
 pub use database::{DatabaseFile, DatabaseSettings, NamespaceFile};
@@ -36,5 +39,6 @@ pub use regions::{RegionSettings, RegionsFile, TickFile};
 pub use reload::{ReloadFile, ReloadSettings};
 pub use replay::{ReplayFile, ReplaySettings};
 pub use settings::{Compression, Config, ConfigError, Mode};
+pub use templates::{TemplateDef, TemplateSettings, TemplateTable, TemplatesFile};
 pub use world_table::{DIMENSION_TYPES, FALLBACK_SPAWN, OVERWORLD, WorldDef, WorldTable};
 pub use worlds::{FALLBACK_WORLD, WorldSettings, WorldsFile, valid_world_id};

@@ -25,7 +25,7 @@ struct Job {
 
 /// Full sky light (none where the dimension has no sky) and no block light: what a world with
 /// no lighting provider sends.
-fn default_light(dimension: Dimension) -> ChunkLight {
+pub(super) fn default_light(dimension: Dimension) -> ChunkLight {
     let sections = dimension.sections();
     let sky = if dimension.sky_light { 15 } else { 0 };
     ChunkLight {

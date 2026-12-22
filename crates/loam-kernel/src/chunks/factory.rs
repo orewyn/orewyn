@@ -1,0 +1,139 @@
+//! What temporary worlds are made from: the templates and the generators, and the save of a
+//! copy as a new template.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use loam_world::behaviour::BlockBehaviour;
+use loam_world::provider::{Lighting, WorldCtx, WorldGenerator};
+
+use super::template::Template;
+use super::world::{Providers, Settings, WorldChunks};
+use crate::tick::pool::Pool;
+use crate::worlds::Catalog;
+
+/// What a plugin asked a temporary world to be made of.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CopyRequest {
+    /// The template that it is a copy of.
+    pub template: Option<String>,
+    /// The generator of the chunks outside the template.
+    pub generator: Option<String>,
+    /// The seed for the generator; else the template's, else 0.
+    pub seed: Option<i64>,
+}
+
+/// The templates and generators that temporary worlds are made from.
+#[derive(Default)]
+pub struct TemplateWorlds {
+    /// The templates, by ID.
+    pub templates: BTreeMap<String, Arc<Template>>,
+    /// The generators that a temporary world can name, by plugin ID.
+    pub generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
+    /// The lighting of generated chunks; `None` gives them full sky light.
+    pub lighting: Option<Arc<dyn Lighting>>,
+    /// How the chunks of a temporary world load; `None` when the instance has no block registry.
+    pub settings: Option<Settings>,
+    /// The block behaviour of the worlds that load chunks.
+    pub blocks: Vec<Arc<dyn BlockBehaviour>>,
+    /// The most chunks that a template can have.
+    pub max_chunks: usize,
+}
+
+impl TemplateWorlds {
+    /// The chunks of a new temporary world; `None` for a void world, which has none.
+    #[must_use]
+    pub fn chunks_for(&self, world: &str, req: &CopyRequest) -> Option<WorldChunks> {
+        let template = req.template.as_ref().and_then(|id| self.templates.get(id));
+        let generator = req
+            .generator
+            .as_ref()
+            .and_then(|id| self.generators.get(id));
+        if template.is_none() && generator.is_none() {
+            return None;
+        }
+        let settings = self.settings.clone()?;
+        let ctx = WorldCtx {
+            world: world.to_owned(),
+            seed: req.seed.or_else(|| template?.seed).unwrap_or(0),
+            structures: true,
+        };
+        let providers = Providers {
+            generator: generator.cloned(),
+            storage: None,
+            lighting: self.lighting.clone().filter(|_| generator.is_some()),
+            blocks: self.blocks.clone(),
+        };
+        let chunks = WorldChunks::new(ctx, providers, settings);
+        Some(match template {
+            Some(t) => chunks.copy_of(Arc::clone(t)),
+            None => chunks,
+        })
+    }
+
+    /// Writes the chunks of a copy to `path` as a new world of its template's storage, and adds it
+    /// as the template `id`.
+    // ponytail: the save is one pool job that the tick waits for, like every save of 0.1.0.
+    // Upgrade path: jobs that span ticks.
+    ///
+    /// # Errors
+    ///
+    /// The world is no copy, the ID is taken, or storage fails.
+    pub fn save(
+        &mut self,
+        pool: &Pool,
+        chunks: &WorldChunks,
+        spawn: (i32, i32, i32),
+        id: &str,
+        path: &str,
+    ) -> Result<(), String> {
+        crate::worlds::check_template_path(path)?;
+        let from = chunks
+            .template()
+            .ok_or("the world is not a copy of a template")?;
+        if self.templates.contains_key(id) {
+            return Err(format!("template `{id}` exists"));
+        }
+        let snapshot = chunks.snapshot()?;
+        if snapshot.len() > self.max_chunks {
+            return Err(format!(
+                "{} chunks are over `templates.max-chunks` ({})",
+                snapshot.len(),
+                self.max_chunks
+            ));
+        }
+        let storage = Arc::clone(from.storage());
+        let from_dimension = from.dimension().clone();
+        let seed = chunks.seed();
+        let key = super::template::storage_key(id);
+        let mut job = [None];
+        pool.map(&mut job, |out| {
+            let owned: Vec<_> = snapshot.iter().map(|c| (**c).clone()).collect();
+            let written = storage
+                .open(&key, path, &from_dimension)
+                .and_then(|_| storage.save(&key, &owned))
+                .and_then(|()| storage.world_ready(&key, seed, Some(spawn)));
+            // Close also after a failed write.
+            let closed = storage.close(&key);
+            *out = Some(written.and(closed));
+        });
+        let [done] = job;
+        done.ok_or("the save did not run")??;
+        let template = Template::open(id, storage, path, &from_dimension, self.max_chunks)?;
+        self.templates.insert(id.to_owned(), Arc::new(template));
+        Ok(())
+    }
+
+    /// The templates and generators, for the plugin calls.
+    #[must_use]
+    pub fn catalog(&self) -> Catalog {
+        Catalog {
+            templates: self
+                .templates
+                .iter()
+                .map(|(id, t)| (id.clone(), t.spawn))
+                .collect(),
+            generators: self.generators.keys().cloned().collect(),
+        }
+    }
+}
