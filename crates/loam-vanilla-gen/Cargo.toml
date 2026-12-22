@@ -1,6 +1,6 @@
 [package]
 name = "loam-vanilla-gen"
-description = "The vanilla overworld generator: random sources, noise, density functions, biomes, surface and carvers."
+description = "The vanilla overworld and Nether generators: random sources, noise, density functions, biomes, surface and carvers."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,3 +17,6 @@ thiserror = "2.0.21"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+stats_alloc = "0.1.10"

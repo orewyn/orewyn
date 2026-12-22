@@ -22,7 +22,7 @@ fn a_probe_answers_as_single_lookups() {
     for (qx, qz) in columns(40) {
         for qy in [-16, -3, 0, 15, 16, 40, 79] {
             let single = terrain.biome_at_quart(qx, qy, qz);
-            assert_eq!(**probe.biome(qx, qy, qz), *single, "{qx} {qy} {qz}");
+            assert_eq!(*probe.biome(qx, qy, qz), *single, "{qx} {qy} {qz}");
         }
     }
 }

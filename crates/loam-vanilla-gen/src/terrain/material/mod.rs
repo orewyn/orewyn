@@ -6,6 +6,7 @@
 //! `bandlands`, and `Loader` reads rules and conditions from the JSON of the vanilla data.
 
 mod bandlands;
+mod cells;
 pub mod conditions;
 mod context;
 mod env;
@@ -20,6 +21,7 @@ pub use env::{BiomeLookup, SurfaceEnv, SurfaceLookup};
 mod tests;
 
 pub use bandlands::BandlandsRule;
+pub(crate) use load::block;
 pub use load::{Loader, RuleHook};
 pub use ore_vein::OreVeinRule;
 pub use rules::{BlockRule, ConditionRule, SequenceRule};
@@ -42,13 +44,13 @@ pub trait ConditionEvaluator {
 }
 
 /// A rule that compiles into an evaluator.
-pub trait MaterialRule {
+pub trait MaterialRule: Send + Sync {
     /// Compiles against the chunk's context.
     fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator>;
 }
 
 /// A condition that compiles into an evaluator.
-pub trait MaterialCondition {
+pub trait MaterialCondition: Send + Sync {
     /// Compiles against the chunk's context.
     fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn ConditionEvaluator>;
 }

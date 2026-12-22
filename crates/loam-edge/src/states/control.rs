@@ -5,24 +5,20 @@
 
 use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand};
 use loam_protocol::Uuid;
-use loam_protocol::generated::play::clientbound::{
-    Disconnect, GameEvent, PlayerAbilities, PlayerInfoUpdate, PlayerPosition,
-};
-use loam_protocol::generated::types::{
-    GameType, PlayerAbilityFlags, PlayerInfoEntry, PositionMoveRotation, Vec3d,
-};
-use loam_protocol::{Masked, MaskedVec, VarInt, marker};
+use loam_protocol::generated::play::clientbound::{Disconnect, PlayerPosition};
+use loam_protocol::generated::types::{PositionMoveRotation, Vec3d};
+use loam_protocol::{VarInt, marker};
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::block_view;
 use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
+use crate::states::commands;
 use crate::states::menu::MenuView;
+use crate::states::others::Others;
 use crate::states::{display, world};
-
-/// Game event: the client's game mode changes to the parameter.
-const CHANGE_GAME_MODE: u8 = 3;
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
@@ -33,8 +29,8 @@ pub(crate) struct Control {
     pub awaiting: Option<i32>,
     /// Teleports that the kernel ordered so far.
     ordered: u32,
-    mode: GameMode,
-    abilities: Abilities,
+    pub(super) mode: GameMode,
+    pub(super) abilities: Abilities,
     /// The chunks on their way to the client.
     pub chunks: ChunkOut,
     /// The boss bars the client shows.
@@ -43,6 +39,8 @@ pub(crate) struct Control {
     board: Board,
     /// The menu that is open.
     pub menu: MenuView,
+    /// The other players the client knows.
+    others: Others,
 }
 
 impl Control {
@@ -71,6 +69,7 @@ impl Control {
         match command {
             PlayerCommand::Respawn(w) => {
                 self.chunks.clear();
+                self.others.respawned();
                 if let Some(menu) = self.menu.forget() {
                     closed(ctx, player, menu);
                 }
@@ -84,6 +83,10 @@ impl Control {
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, loam_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
+            PlayerCommand::Time { game, day } => super::time::send(io, game, day).await,
+            PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
+            PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
+            PlayerCommand::Others(changes) => self.others.apply(io, ctx, changes).await,
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }
@@ -97,6 +100,7 @@ impl Control {
                 Err(EdgeError::Refused(format!("kicked: {}", reason.to_plain())))
             }
             PlayerCommand::Ping(id) => world::ping(io, id).await,
+            PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,
             PlayerCommand::Teleport { position, rotation } => {
                 self.ordered += 1;
                 self.teleport(io, position, rotation).await
@@ -111,6 +115,9 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
+            PlayerCommand::ChunkChanged(c) => self.chunks.changed(io, &c).await,
+            PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
+            PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,
             c @ (PlayerCommand::ActionBar(_)
             | PlayerCommand::Title { .. }
             | PlayerCommand::ClearTitle
@@ -122,20 +129,10 @@ impl Control {
                 spread,
                 count,
             } => display::particles(io, &name, position, spread, count).await,
-            PlayerCommand::Sidebar { title, lines } => self.board.sidebar(io, &title, &lines).await,
-            PlayerCommand::ClearSidebar => self.board.clear_sidebar(io).await,
-            PlayerCommand::Team {
-                name,
-                prefix,
-                suffix,
-                color,
-                members,
-            } => {
-                self.board
-                    .team(io, &name, [&prefix, &suffix], &color, &members)
-                    .await
-            }
-            PlayerCommand::RemoveTeam(name) => self.board.remove_team(io, &name).await,
+            c @ (PlayerCommand::Sidebar { .. }
+            | PlayerCommand::ClearSidebar
+            | PlayerCommand::Team { .. }
+            | PlayerCommand::RemoveTeam(_)) => self.board.run(io, c).await,
             PlayerCommand::OpenMenu(menu) => {
                 if let Some(old) = self.menu.open(io, *menu).await? {
                     closed(ctx, player, old);
@@ -167,61 +164,6 @@ impl Control {
                 x_rot,
             },
             relatives: 0,
-        })
-        .await
-    }
-
-    async fn game_mode(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        player: Uuid,
-        mode: GameMode,
-        abilities: Abilities,
-    ) -> Result<(), EdgeError> {
-        self.mode = mode;
-        let (game_type, param) = match mode {
-            GameMode::Survival => (GameType::Survival, 0.0),
-            GameMode::Creative => (GameType::Creative, 1.0),
-            GameMode::Adventure => (GameType::Adventure, 2.0),
-            GameMode::Spectator => (GameType::Spectator, 3.0),
-        };
-        io.send(&GameEvent {
-            event: CHANGE_GAME_MODE,
-            param,
-        })
-        .await?;
-        let entry = PlayerInfoEntry {
-            profile_id: player,
-            add_player: None,
-            chat_session: None,
-            game_mode: Some(game_type),
-            listed: None,
-            latency: None,
-            display_name: None,
-            list_order: None,
-            show_hat: None,
-        };
-        let entries = MaskedVec::new(entry.mask(), vec![entry])
-            .ok_or_else(|| EdgeError::Setup("tab list entry".into()))?;
-        io.send(&PlayerInfoUpdate { entries }).await?;
-        self.set_abilities(io, abilities).await
-    }
-
-    async fn set_abilities(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        a: Abilities,
-    ) -> Result<(), EdgeError> {
-        self.abilities = a;
-        io.send(&PlayerAbilities {
-            flags: PlayerAbilityFlags {
-                invulnerable: a.invulnerable,
-                flying: a.flying,
-                can_fly: a.may_fly,
-                instabuild: a.instabuild,
-            },
-            flying_speed: a.fly_speed,
-            walking_speed: a.walk_speed,
         })
         .await
     }

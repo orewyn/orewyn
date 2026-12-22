@@ -80,6 +80,7 @@ fn join(h: &mut Headless, n: usize) {
                 client: loam_model::ClientInfo::default(),
                 operator: 0,
             },
+            saved: None,
         });
     }
 }

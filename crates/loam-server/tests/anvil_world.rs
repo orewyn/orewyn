@@ -77,6 +77,7 @@ async fn saved_chunks_come_back_after_a_restart_and_the_generator_is_not_asked()
     let other = Arc::new(common::flat::Flat {
         bedrock: flat.stone,
         stone: flat.bedrock,
+        glowstone: flat.glowstone,
     });
     let instance = start(&world, Some(other)).await;
     let mut client = joined(&instance).await;

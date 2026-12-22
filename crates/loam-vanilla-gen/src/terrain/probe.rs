@@ -7,13 +7,19 @@ use std::ops::RangeInclusive;
 use std::sync::Arc;
 
 use super::TerrainGenerator;
-use crate::biome::{BiomeFilter, SearchMemory, TargetPoint};
+use crate::biome::{BiomeFilter, BiomeSource, SearchMemory, TargetPoint};
 use crate::density::Session;
 
 /// Biome lookups of one terrain that share their work.
 pub struct BiomeProbe<'a> {
     terrain: &'a TerrainGenerator,
+    /// `None` for a biome source without a climate search, which is asked point by point.
+    search: Option<Search<'a>>,
+}
+
+struct Search<'a> {
     climate: Session<'a, 6>,
+    source: &'a BiomeSource,
     /// The last leaf found. It only prunes the next search and never changes its answer.
     hint: SearchMemory,
     /// Whether only the depth, of the six climate values, changes with Y.
@@ -23,34 +29,49 @@ pub struct BiomeProbe<'a> {
 /// The index of the depth among the climate functions.
 const DEPTH: usize = 4;
 
+impl Search<'_> {
+    fn target(&mut self, qx: i32, qy: i32, qz: i32) -> TargetPoint {
+        TargetPoint::from_floats(self.climate.values(qx << 2, qy << 2, qz << 2))
+    }
+}
+
 impl TerrainGenerator {
     /// A probe for biome lookups near each other.
     #[must_use]
     pub fn biome_probe(&self) -> BiomeProbe<'_> {
+        let search = self
+            .biomes
+            .climate_search()
+            .map(|(climate, source)| Search {
+                climate: Session::new(climate),
+                source,
+                hint: SearchMemory::default(),
+                flat: (0..6).all(|i| i == DEPTH || climate[i].is_flat()),
+            });
         BiomeProbe {
             terrain: self,
-            climate: Session::new(&self.climate.0),
-            hint: SearchMemory::default(),
-            flat: (0..6).all(|i| i == DEPTH || self.climate.0[i].is_flat()),
+            search,
         }
     }
 
     /// The filter of the biomes in `biomes`, for [`BiomeProbe::column_may_hold`].
     #[must_use]
     pub fn biome_filter(&self, biomes: &BTreeSet<String>) -> BiomeFilter {
-        self.biome_source.filter(|b| biomes.contains(b))
+        self.biomes
+            .climate_search()
+            .map(|(_, source)| source.filter(|b| biomes.contains(b)))
+            .unwrap_or_default()
     }
 }
 
-impl<'a> BiomeProbe<'a> {
-    fn target(&mut self, qx: i32, qy: i32, qz: i32) -> TargetPoint {
-        TargetPoint::from_floats(self.climate.values(qx << 2, qy << 2, qz << 2))
-    }
-
+impl BiomeProbe<'_> {
     /// The biome at a quart position.
-    pub fn biome(&mut self, qx: i32, qy: i32, qz: i32) -> &'a Arc<str> {
-        let target = self.target(qx, qy, qz);
-        self.terrain.biome_source.find_near(target, &mut self.hint)
+    pub fn biome(&mut self, qx: i32, qy: i32, qz: i32) -> Arc<str> {
+        let Some(search) = &mut self.search else {
+            return self.terrain.biome_at_quart(qx, qy, qz);
+        };
+        let target = search.target(qx, qy, qz);
+        Arc::clone(search.source.find_near(target, &mut search.hint))
     }
 
     /// The biome at a quart position, keeping the search memory between calls as one vanilla
@@ -61,9 +82,12 @@ impl<'a> BiomeProbe<'a> {
         qy: i32,
         qz: i32,
         memory: &mut SearchMemory,
-    ) -> &'a str {
-        let target = self.target(qx, qy, qz);
-        self.terrain.biome_source.find(target, memory)
+    ) -> Arc<str> {
+        let Some(search) = &mut self.search else {
+            return self.terrain.biomes.biome_remembering(qx, qy, qz, memory);
+        };
+        let target = search.target(qx, qy, qz);
+        Arc::from(search.source.find(target, memory))
     }
 
     /// Whether a biome of `filter`, which holds the biomes that `accepts` holds for, can be
@@ -77,11 +101,11 @@ impl<'a> BiomeProbe<'a> {
         qys: RangeInclusive<i32>,
         accepts: impl FnMut(&str) -> bool,
     ) -> bool {
-        if !self.flat {
+        let Some(search) = self.search.as_mut().filter(|s| s.flat) else {
             return self.any_in_column((qx, qz), qys, accepts);
-        }
-        let target = self.target(qx, *qys.start(), qz);
-        self.terrain.biome_source.may_find(filter, target)
+        };
+        let target = search.target(qx, *qys.start(), qz);
+        search.source.may_find(filter, target)
     }
 
     /// Whether `accepts` holds for the biome of some quart of the column `(qx, qz)` with a
@@ -92,6 +116,6 @@ impl<'a> BiomeProbe<'a> {
         qys: RangeInclusive<i32>,
         mut accepts: impl FnMut(&str) -> bool,
     ) -> bool {
-        qys.into_iter().any(|qy| accepts(self.biome(qx, qy, qz)))
+        qys.into_iter().any(|qy| accepts(&self.biome(qx, qy, qz)))
     }
 }

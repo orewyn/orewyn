@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use super::{Local, VanillaOverworld};
+use super::{Local, VanillaGenerator};
 use crate::structure::{Beardifier, Catalog, WorldStructures, chunk_structures};
 
 /// What the structures around a chunk mean for it; nothing by default.
@@ -14,7 +14,7 @@ pub(super) struct Around {
     pub(super) saved: Vec<u8>,
 }
 
-impl VanillaOverworld {
+impl VanillaGenerator {
     fn catalog(&self) -> Result<Arc<Catalog>, String> {
         self.catalog
             .get_or_init(|| {

@@ -1,0 +1,85 @@
+//! The dates of vanilla's ban lists: `yyyy-MM-dd HH:mm:ss Z`.
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn seconds() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
+
+/// Days since 1970-01-01 of a date (Howard Hinnant's `days_from_civil`).
+const fn days(year: i64, month: i64, day: i64) -> i64 {
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// The date of a day since 1970-01-01.
+const fn date(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400;
+    (if month <= 2 { year + 1 } else { year }, month, day)
+}
+
+fn format(at: i64) -> String {
+    let (year, month, day) = date(at.div_euclid(86_400));
+    let in_day = at.rem_euclid(86_400);
+    let (hour, minute, second) = (in_day / 3600, in_day / 60 % 60, in_day % 60);
+    format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02} +0000")
+}
+
+fn parse(text: &str) -> Option<i64> {
+    let mut parts = text.split_whitespace();
+    let [year, month, day] = three(parts.next()?, '-')?;
+    let [hour, minute, second] = three(parts.next()?, ':')?;
+    let zone = parts.next()?;
+    let sign = if zone.starts_with('-') { -1 } else { 1 };
+    let hhmm: i64 = zone.get(1..)?.parse().ok()?;
+    let offset = sign * (hhmm / 100 * 3600 + hhmm % 100 * 60);
+    Some(days(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second - offset)
+}
+
+fn three(text: &str, separator: char) -> Option<[i64; 3]> {
+    let mut numbers = text.split(separator).map(str::parse::<i64>);
+    Some([
+        numbers.next()?.ok()?,
+        numbers.next()?.ok()?,
+        numbers.next()?.ok()?,
+    ])
+}
+
+/// The time now.
+pub(super) fn now() -> String {
+    format(seconds())
+}
+
+/// Whether an `expires` value lies in the past. `forever` and a value that
+/// is no date never pass.
+pub(super) fn passed(expires: &str) -> bool {
+    parse(expires).is_some_and(|at| at < seconds())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dates_are_vanillas_and_zones_count() {
+        assert_eq!(format(1_735_689_600), "2025-01-01 00:00:00 +0000");
+        assert_eq!(parse("2025-01-01 01:00:00 +0100"), Some(1_735_689_600));
+        assert!(passed("2000-02-29 12:00:00 +0000"));
+        assert!(!passed("forever"));
+    }
+}

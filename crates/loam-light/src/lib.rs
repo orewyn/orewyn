@@ -3,9 +3,8 @@
 //! The rules are those of the vanilla light engine: a block that emits light is a source; each
 //! step into a cell takes away `max(1, dampening)`; the facing shapes of two states can close
 //! the gap between them; sky light is 15 in every column above its lowest source and spreads
-//! from there. The engine lights a chunk once, with its 3 by 3 neighbours. `ponytail:` no
-//! updates after a block change. Upgrade path: the update queue of 0.2.1 on the same grid and
-//! spreading code.
+//! from there, in a dimension that has sky light. The engine lights a chunk from its 3 by 3 neighbours, and the kernel lights the
+//! chunks around a changed block again.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -51,10 +50,15 @@ impl VanillaLighting {
     ) -> Result<ChunkLight, String> {
         let props = &*self.props;
         let grid = Grid::build(props, chunk, neighbours)?;
-        let mut sky = vec![0u8; grid.classes.len()];
         let mut queue = Queue::new();
-        sky::seed(props, &grid, &mut sky, &mut queue);
-        spread::spread(props, &grid, &mut sky, &mut queue);
+        // A dimension without sky light (the Nether) gets an all-zero sky layer, which counts
+        // as lit, so the chunk is not lit again and nothing is sent or saved for it.
+        let sky = chunk.dimension.sky_light.then(|| {
+            let mut sky = vec![0u8; grid.classes.len()];
+            sky::seed(props, &grid, &mut sky, &mut queue);
+            spread::spread(props, &grid, &mut sky, &mut queue);
+            sky
+        });
 
         let mut block = vec![0u8; grid.classes.len()];
         for (cell, class) in grid.classes.iter().enumerate() {
@@ -65,7 +69,7 @@ impl VanillaLighting {
             }
         }
         spread::spread(props, &grid, &mut block, &mut queue);
-        Ok(output::chunk_light(&grid, &sky, &block))
+        Ok(output::chunk_light(&grid, sky.as_deref(), &block))
     }
 }
 
@@ -77,5 +81,9 @@ impl Lighting for VanillaLighting {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String> {
         self.light_chunk(chunk, neighbours)
+    }
+
+    fn changes_light(&self, old: u32, new: u32) -> bool {
+        self.props.class(old) != self.props.class(new)
     }
 }

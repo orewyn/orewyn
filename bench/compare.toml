@@ -1,0 +1,19 @@
+# Vanilla cost divided by Loam cost, so above 1 Loam is better. See docs/guides/benchmarks.md.
+target = 2.0
+stretch = 5.0
+
+[floors]
+# Each floor is about 70 % of the worst round measured when it was set (3 rounds, 4 cores,
+# docs/design/performance.md). A floor below the target records a gap, not an acceptance.
+cold-start-s = 20.0
+warm-start-s = 17.0
+idle-cpu-ms-per-s = 1.3
+peak-rss-mib = 2.1
+tick-p50-ms = 1.0
+tick-p99-ms = 0.7
+warm-join-s = 0.75
+first-view-s = 0.28
+full-view-s = 0.37
+flight-s = 0.36
+view-cpu-ms-per-chunk = 0.36
+flight-cpu-ms-per-chunk = 0.23

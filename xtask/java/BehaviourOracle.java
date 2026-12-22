@@ -1,0 +1,329 @@
+// ponytail: the server is found by reflection on its main thread, which a new version may
+// rename. Upgrade path: the Fabric or GameTest entry point, when 0.4.2 extends the recorder.
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.DirectionalPlaceContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RepeaterBlock;
+import net.minecraft.world.level.block.SupportType;
+import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Runs Loam's circuit cases in a vanilla server with the tick frozen, steps it one tick at a
+ * time and writes what each watched block shows. Run by {@code cargo xtask behaviour-record}.
+ *
+ * <p>Arguments: the case directory, the output directory and the version.
+ */
+public final class BehaviourOracle {
+    private static final Direction[] DIRS = {
+        Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
+    };
+    private static final SupportType[] SUPPORTS = {SupportType.FULL, SupportType.RIGID, SupportType.CENTER};
+
+    private final MinecraftServer server;
+    private final ServerLevel level;
+    private final Map<String, JsonObject> facts = new TreeMap<>();
+
+    private BehaviourOracle(MinecraftServer server) {
+        this.server = server;
+        this.level = server.overworld();
+    }
+
+    public static void main(String[] args) throws Exception {
+        net.minecraft.server.Main.main(new String[] {"--nogui"});
+        MinecraftServer server = server();
+        try {
+            while (!server.isReady()) {
+                Thread.sleep(100);
+            }
+            BehaviourOracle oracle = new BehaviourOracle(server);
+            oracle.run(() -> {
+                server.tickRateManager().setFrozen(true);
+                return null;
+            });
+            try (Stream<Path> cases = Files.list(Path.of(args[0]))) {
+                for (Path file : cases.sorted().toList()) {
+                    oracle.record(file, Path.of(args[1]).resolve(file.getFileName()), args[2]);
+                }
+            }
+        } finally {
+            server.halt(false);
+        }
+    }
+
+    /** The running server, from the task of its thread. */
+    private static MinecraftServer server() throws Exception {
+        Thread thread = Thread.getAllStackTraces().keySet().stream()
+                .filter(t -> t.getName().equals("Server thread"))
+                .findFirst()
+                .orElseThrow();
+        Field holder = Thread.class.getDeclaredField("holder");
+        holder.setAccessible(true);
+        Object h = holder.get(thread);
+        Field task = h.getClass().getDeclaredField("task");
+        task.setAccessible(true);
+        Object runnable = task.get(h);
+        for (Field f : runnable.getClass().getDeclaredFields()) {
+            f.setAccessible(true);
+            if (f.get(runnable) instanceof AtomicReference<?> ref && ref.get() instanceof MinecraftServer s) {
+                return s;
+            }
+        }
+        throw new IllegalStateException("no server in the server thread");
+    }
+
+    private <T> T run(Supplier<T> task) {
+        return server.submit(task).join();
+    }
+
+    private static BlockPos pos(JsonElement e) {
+        JsonArray a = e.getAsJsonArray();
+        return new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
+    }
+
+    private BlockState parse(String text) {
+        try {
+            return BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK), text, false)
+                    .blockState();
+        } catch (Exception e) {
+            throw new IllegalArgumentException(text, e);
+        }
+    }
+
+    private static <T extends Comparable<T>> String value(BlockState state, Property<T> p) {
+        return p.getName(state.getValue(p));
+    }
+
+    private static String describe(BlockState state) {
+        String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        String props = state.getProperties().stream()
+                .sorted(Comparator.comparing((Property<?> p) -> p.getName()))
+                .map(p -> p.getName() + "=" + value(state, p))
+                .collect(Collectors.joining(","));
+        return props.isEmpty() ? name : name + "[" + props + "]";
+    }
+
+    /** Places a block as a player does: dust and repeaters take their placement state. */
+    private void place(BlockPos at, BlockState state) {
+        if (state.is(Blocks.REDSTONE_WIRE)) {
+            state = Blocks.REDSTONE_WIRE.getStateForPlacement(
+                    new DirectionalPlaceContext(level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
+        } else if (state.getBlock() instanceof RepeaterBlock repeater) {
+            state = state.setValue(RepeaterBlock.LOCKED, repeater.isLocked(level, at, state));
+        }
+        level.setBlock(at, state, 3);
+        state.getBlock().setPlacedBy(level, at, state, null, ItemStack.EMPTY);
+    }
+
+    private void act(JsonObject action) {
+        BlockPos at = pos(action.get("at"));
+        BlockState state = level.getBlockState(at);
+        switch (action.get("do").getAsString()) {
+            case "set" -> level.setBlock(at, parse(action.get("state").getAsString()), 3);
+            case "place" -> place(at, parse(action.get("state").getAsString()));
+            case "break" -> level.removeBlock(at, false);
+            case "use" -> {
+                if (state.getBlock() instanceof LeverBlock lever) {
+                    lever.pull(state, level, at, null);
+                } else if (state.getBlock() instanceof ButtonBlock button) {
+                    button.press(state, level, at, null);
+                } else {
+                    throw new IllegalArgumentException("the oracle cannot use " + describe(state));
+                }
+            }
+            case "enter" -> {
+                int count = action.has("count") ? action.get("count").getAsInt() : 1;
+                for (int i = 0; i < count; i++) {
+                    Entity stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
+                    stand.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                    stand.setNoGravity(true);
+                    level.addFreshEntity(stand);
+                }
+            }
+            case "leave" -> level.getEntitiesOfClass(Entity.class, new AABB(at)).forEach(Entity::discard);
+            default -> throw new IllegalArgumentException(action.toString());
+        }
+    }
+
+    private JsonElement observe(JsonObject watch) {
+        Map.Entry<String, JsonElement> e = watch.entrySet().iterator().next();
+        BlockPos at = pos(e.getValue());
+        Gson gson = new Gson();
+        return switch (e.getKey()) {
+            case "state" -> gson.toJsonTree(describe(level.getBlockState(at)));
+            case "output" -> gson.toJsonTree(
+                    level.getBlockEntity(at) instanceof ComparatorBlockEntity c ? c.getOutputSignal() : 0);
+            case "signal" -> gson.toJsonTree(level.getBestNeighborSignal(at));
+            case "quasi" -> gson.toJsonTree(level.hasNeighborSignal(at) || level.hasNeighborSignal(at.above()));
+            default -> throw new IllegalArgumentException(watch.toString());
+        };
+    }
+
+    private void note(BlockPos at) {
+        BlockState s = level.getBlockState(at);
+        if (s.isAir()) {
+            return;
+        }
+        long sturdy = 0;
+        for (int kind = 0; kind < 3; kind++) {
+            for (int face = 0; face < 6; face++) {
+                if (s.isFaceSturdy(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, DIRS[face], SUPPORTS[kind])) {
+                    sturdy |= 1L << (kind * 6 + face);
+                }
+            }
+        }
+        JsonObject fact = new JsonObject();
+        fact.addProperty("conductor", s.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+        fact.addProperty("sturdy", sturdy);
+        if (s.hasAnalogOutputSignal()) {
+            fact.addProperty("analog", s.getAnalogOutputSignal(level, at, Direction.NORTH));
+        }
+        facts.put(describe(s), fact);
+    }
+
+    /** Every position that the case names, grown by two blocks. */
+    private static BoundingBox area(JsonObject spec) {
+        List<BlockPos> all = new ArrayList<>();
+        for (JsonElement b : spec.getAsJsonArray("blocks")) {
+            JsonObject block = b.getAsJsonObject();
+            BlockPos at = pos(block.get("at"));
+            all.add(at);
+            if (block.has("count")) {
+                Direction step = block.has("toward")
+                        ? Direction.byName(block.get("toward").getAsString())
+                        : Direction.EAST;
+                all.add(at.relative(step, block.get("count").getAsInt()));
+            }
+        }
+        spec.getAsJsonArray("actions").forEach(a -> all.add(pos(a.getAsJsonObject().get("at"))));
+        BoundingBox box = new BoundingBox(all.get(0));
+        for (BlockPos p : all) {
+            box = BoundingBox.encapsulating(box, new BoundingBox(p));
+        }
+        return box.inflatedBy(2);
+    }
+
+    private void step() throws InterruptedException {
+        long before = run(level::getGameTime);
+        run(() -> server.tickRateManager().stepGameIfPaused(1));
+        while (run(level::getGameTime) == before || run(server.tickRateManager()::isSteppingForward)) {
+            Thread.sleep(2);
+        }
+    }
+
+    private void record(Path file, Path out, String version) throws IOException, InterruptedException {
+        JsonObject spec = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        BoundingBox box = area(spec);
+        ChunkPos low = ChunkPos.containing(new BlockPos(box.minX(), 0, box.minZ()));
+        ChunkPos high = ChunkPos.containing(new BlockPos(box.maxX(), 0, box.maxZ()));
+        run(() -> {
+            for (int x = low.x(); x <= high.x(); x++) {
+                for (int z = low.z(); z <= high.z(); z++) {
+                    level.setChunkForced(x, z, true);
+                }
+            }
+            return null;
+        });
+        for (int i = 0; i < 5; i++) {
+            step();
+        }
+        facts.clear();
+        run(() -> {
+            for (JsonElement b : spec.getAsJsonArray("blocks")) {
+                JsonObject block = b.getAsJsonObject();
+                BlockState state = parse(block.get("state").getAsString());
+                int count = block.has("count") ? block.get("count").getAsInt() : 1;
+                Direction step = block.has("toward")
+                        ? Direction.byName(block.get("toward").getAsString())
+                        : Direction.EAST;
+                BlockPos at = pos(block.get("at"));
+                for (int i = 0; i < count; i++) {
+                    place(at, state);
+                    at = at.relative(step);
+                }
+            }
+            return null;
+        });
+        JsonArray ticks = new JsonArray();
+        int total = spec.get("ticks").getAsInt();
+        for (int tick = 0; tick <= total; tick++) {
+            if (tick > 0) {
+                int now = tick - 1;
+                run(() -> {
+                    for (JsonElement a : spec.getAsJsonArray("actions")) {
+                        if (a.getAsJsonObject().get("tick").getAsInt() == now) {
+                            act(a.getAsJsonObject());
+                        }
+                    }
+                    return null;
+                });
+                step();
+            }
+            ticks.add(run(() -> {
+                BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()).forEach(this::note);
+                JsonArray seen = new JsonArray();
+                spec.getAsJsonArray("watch").forEach(w -> seen.add(observe(w.getAsJsonObject())));
+                return seen;
+            }));
+        }
+        write(out, version, ticks);
+        run(() -> {
+            level.getEntitiesOfClass(Entity.class, AABB.of(box)).forEach(Entity::discard);
+            BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
+            level.getBlockTicks().clearArea(box);
+            return null;
+        });
+    }
+
+    /** One line for each tick and each fact, so that a change reads well in a diff. */
+    private void write(Path out, String version, JsonArray ticks) throws IOException {
+        Gson gson = new GsonBuilder().disableHtmlEscaping().create();
+        StringBuilder s = new StringBuilder("{\n");
+        s.append("\"version\": \"").append(version).append("\",\n");
+        s.append("\"command\": \"cargo xtask behaviour-record --accept-eula\",\n");
+        s.append("\"facts\": {\n");
+        s.append(facts.entrySet().stream()
+                .map(e -> " " + gson.toJson(e.getKey()) + ": " + gson.toJson(e.getValue()))
+                .collect(Collectors.joining(",\n")));
+        s.append("\n},\n\"ticks\": [\n");
+        s.append(ticks.asList().stream().map(t -> " " + gson.toJson(t)).collect(Collectors.joining(",\n")));
+        s.append("\n]\n}\n");
+        Files.writeString(out, s);
+        System.out.println("recorded " + out.getFileName());
+    }
+}

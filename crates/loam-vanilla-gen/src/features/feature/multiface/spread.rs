@@ -4,34 +4,48 @@ use super::Multiface;
 use crate::features::feature::Ctx;
 use crate::features::predicate::Dir;
 use crate::features::provider::shuffle;
+use crate::features::region::Region;
 use crate::features::registry::{State, flag};
+use crate::features::survive::water_source;
 
 /// Whether the two directions lie on one axis.
 fn same_axis(a: Dir, b: Dir) -> bool {
     a == b || a == b.opposite()
 }
 
-impl Multiface {
-    fn has_face(ctx: &Ctx, state: State, face: Dir) -> bool {
-        ctx.region.shared.registry.get(state, face.name()) == Some("true")
-    }
+/// `MultifaceBlock.hasFace`.
+pub(in crate::features::feature) fn has_face(region: &Region, state: State, face: Dir) -> bool {
+    region.shared.registry.get(state, face.name()) == Some("true")
+}
 
+/// `MultifaceBlock.getStateForPlacement`: `block` with the face added at `pos`, or nothing
+/// where the face is taken or cannot attach.
+pub(in crate::features::feature) fn placement_state(
+    region: &Region,
+    block: State,
+    pos: [i32; 3],
+    face: Dir,
+) -> Option<State> {
+    let old = region.get(pos[0], pos[1], pos[2]);
+    let registry = &region.shared.registry;
+    let same = registry.block_index(old) == registry.block_index(block);
+    if (same && has_face(region, old, face)) || !region.can_attach(pos, face) {
+        return None;
+    }
+    let base = if same {
+        old
+    } else if water_source(region, old) {
+        registry.with(block, "waterlogged", "true")
+    } else {
+        block
+    };
+    Some(registry.with(base, face.name(), "true"))
+}
+
+impl Multiface {
     /// `getStateForPlacement`: the block with the face added, or nothing where it cannot attach.
     pub(super) fn state_for(&self, ctx: &Ctx, pos: [i32; 3], face: Dir) -> Option<State> {
-        let old = ctx.region.get(pos[0], pos[1], pos[2]);
-        let registry = &ctx.region.shared.registry;
-        let same = registry.block_index(old) == registry.block_index(self.block);
-        if (same && Self::has_face(ctx, old, face)) || !ctx.region.can_attach(pos, face) {
-            return None;
-        }
-        let base = if same {
-            old
-        } else if registry.name(old) == "minecraft:water" && registry.has(old, flag::FLUID_SOURCE) {
-            registry.with(self.block, "waterlogged", "true")
-        } else {
-            self.block
-        };
-        Some(registry.with(base, face.name(), "true"))
+        placement_state(ctx.region, self.block, pos, face)
     }
 
     fn can_spread_into(&self, ctx: &Ctx, pos: [i32; 3], face: Dir) -> bool {
@@ -49,8 +63,8 @@ impl Multiface {
         shuffle(&mut directions, ctx.random);
         for towards in directions {
             if same_axis(towards, face)
-                || !Self::has_face(ctx, state, face)
-                || Self::has_face(ctx, state, towards)
+                || !has_face(ctx.region, state, face)
+                || has_face(ctx.region, state, towards)
             {
                 continue;
             }

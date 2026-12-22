@@ -12,8 +12,13 @@ use crate::biome::ChunkBiomes;
 use crate::data::WorldgenData;
 use crate::end::{EndSpike, spikes};
 use crate::features::library::Library;
-use crate::features::region::{ChunkData, HEIGHT, MIN_Y, Region, Shared};
+use crate::features::region::{ChunkData, Region, Shared};
 use crate::random::{RandomSource, WorldgenRandom};
+use crate::state::Anchors;
+use loam_world::Dimension;
+
+const MIN_Y: i32 = Dimension::OVERWORLD.min_y;
+const HEIGHT: i32 = Dimension::OVERWORLD.height;
 
 const REFERENCE: &str = include_str!("../../../reference/end_spike.txt");
 
@@ -63,7 +68,12 @@ fn stone_region(lib: &Library, seed: i64, center: (i32, i32)) -> Region {
         .registry
         .default_state("minecraft:stone")
         .unwrap();
-    let mut region = Region::new(Arc::clone(&lib.shared), seed);
+    let mut region = Region::new(
+        Arc::clone(&lib.shared),
+        seed,
+        Dimension::OVERWORLD,
+        Anchors::OVERWORLD,
+    );
     region.center = center;
     for dx in -1..=1 {
         for dz in -1..=1 {

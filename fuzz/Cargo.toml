@@ -11,14 +11,19 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+bytes = "1"
 loam-anvil = { path = "../crates/loam-anvil" }
 loam-bench = { path = "../crates/loam-bench" }
 loam-config = { path = "../crates/loam-config" }
 loam-contracts = { path = "../crates/loam-contracts" }
 loam-model = { path = "../crates/loam-model" }
 loam-kernel = { path = "../crates/loam-kernel" }
+loam-link = { path = "../crates/loam-link" }
 loam-plugin = { path = "../crates/loam-plugin" }
 loam-protocol = { path = "../crates/loam-protocol" }
+loam-storage = { path = "../crates/loam-storage" }
+loam-upgrade = { path = "../crates/loam-upgrade" }
+loam-world = { path = "../crates/loam-world", features = ["report"] }
 uuid = "1"
 
 # Not part of the main workspace: it builds on nightly with cargo-fuzz.
@@ -174,6 +179,27 @@ bench = false
 [[bin]]
 name = "restore_routing"
 path = "fuzz_targets/restore_routing.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "slime_world"
+path = "fuzz_targets/slime_world.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "polar_file"
+path = "fuzz_targets/polar_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "link_reader"
+path = "fuzz_targets/link_reader.rs"
 test = false
 doc = false
 bench = false

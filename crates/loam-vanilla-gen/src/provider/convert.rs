@@ -58,6 +58,15 @@ pub(super) fn fill(
                 if id != air {
                     chunk.set_block(bx, y, bz, id);
                 }
+            }
+        }
+    }
+    // Biomes cover the whole dimension, which can be higher than the noise (the Nether).
+    let extent = chunk.dimension;
+    for y in extent.min_y..extent.min_y + extent.height {
+        for z in 0..16 {
+            for x in 0..16 {
+                let (bx, bz) = (x0 + x, z0 + z);
                 let name = biomes.biome(bx, y, bz);
                 let found = if let Some(b) = ids.get(&name) {
                     *b

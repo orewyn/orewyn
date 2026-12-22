@@ -3,7 +3,8 @@
 use crate::error::WorldError;
 use crate::prelude::*;
 
-/// How far a chunk has come. The names follow vanilla, so reference chunks map one to one.
+/// How far a chunk has come. The names are those of the config and the contracts; chunk NBT has
+/// vanilla's names, which `loam-anvil` maps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum Status {
@@ -38,7 +39,7 @@ impl Status {
         Self::Full,
     ];
 
-    /// The name, as in chunk NBT and config.
+    /// The name, as in config.
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {

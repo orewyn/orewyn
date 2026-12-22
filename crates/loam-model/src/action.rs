@@ -60,10 +60,29 @@ pub enum ClientAction {
     HeldSlot(u8),
     /// `loam:player/payload`.
     Payload(Payload),
+    /// The creative client put an item in a slot of its inventory, or emptied it.
+    /// Not an event: the kernel keeps the hotbar from it.
+    CreativeSlot {
+        /// The slot of the player's inventory: 36 to 44 are the hotbar.
+        slot: i16,
+        /// The item's ID in the item registry.
+        item: Option<i32>,
+    },
     /// `loam:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
     /// `loam:player/menu-closed`: the client's menu closed.
     MenuClosed(MenuId),
+    /// `loam:player/chat`: a chat message, as typed. It is never read as markup.
+    Chat(String),
+    /// `loam:player/command`: a command line, without its `/`.
+    Command(String),
+    /// The client asks for completions. Not an event: the kernel answers.
+    Suggest {
+        /// The ID that the answer carries.
+        id: i32,
+        /// The line that is being typed.
+        line: String,
+    },
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
@@ -84,7 +103,9 @@ impl ClientAction {
             Self::Payload(_) => Some("loam:player/payload"),
             Self::MenuClick(_) => Some("loam:player/menu-click"),
             Self::MenuClosed(_) => Some("loam:player/menu-closed"),
-            Self::Confirmed(_) => None,
+            Self::Chat(_) => Some("loam:player/chat"),
+            Self::Command(_) => Some("loam:player/command"),
+            Self::Confirmed(_) | Self::Suggest { .. } | Self::CreativeSlot { .. } => None,
         }
     }
 

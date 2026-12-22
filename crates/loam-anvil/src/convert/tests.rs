@@ -1,8 +1,10 @@
 use loam_world::{
-    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, HeightmapKind, SectionLight,
+    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, HeightmapKind, SectionLight, Status,
 };
 
 use super::*;
+
+mod statuses;
 
 const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},
@@ -15,7 +17,7 @@ const REPORT: &str = r#"{
 
 const VERSION: i32 = 5141;
 
-fn codec() -> ChunkCodec {
+pub(super) fn codec() -> ChunkCodec {
     ChunkCodec {
         registries: Registries {
             blocks: BlockRegistry::from_report(REPORT).unwrap(),
@@ -59,7 +61,8 @@ fn chunk(codec: &ChunkCodec) -> Chunk {
     }
     c.heightmaps.set_map(HeightmapKind::WorldSurface, map);
     for (i, s) in c.light.sky.iter_mut().enumerate() {
-        *s = SectionLight::Uniform(if i > 5 { 15 } else { 0 });
+        // Dark only below the terrain: no empty section is dark under a lit one.
+        *s = SectionLight::Uniform(if i > 1 { 15 } else { 0 });
     }
     c.light.block = vec![SectionLight::Uniform(0); c.light.sky.len()];
     let mut data = Box::new([0u8; 2048]);
@@ -173,18 +176,32 @@ fn an_unlit_chunk_stays_unlit() {
 }
 
 #[test]
-fn vanilla_statuses_without_a_step_map_to_the_nearest() {
-    assert_eq!(
-        status_from_name("minecraft:structure_starts"),
-        Some(Status::Empty)
-    );
-    assert_eq!(
-        status_from_name("minecraft:initialize_light"),
-        Some(Status::Features)
-    );
-    assert_eq!(status_from_name("minecraft:spawn"), Some(Status::Light));
-    assert_eq!(status_from_name("minecraft:full"), Some(Status::Full));
-    assert_eq!(status_from_name("minecraft:nope"), None);
+fn without_sky_light_no_sky_array_is_saved_and_the_chunk_loads_lit() {
+    let mut codec = codec();
+    codec.dimension = Dimension::NETHER;
+    let pos = ChunkPos { x: 0, z: 0 };
+    let formats = codec.registries.formats();
+    let mut c = Chunk::empty(pos, codec.dimension, formats, 0, 0);
+    c.status = Status::Full;
+    let count = c.sections.len() + 2;
+    c.light.block = vec![SectionLight::Uniform(3); count];
+    // A sky layer with light, which such a dimension never saves or loads.
+    c.light.sky = vec![SectionLight::Uniform(15); count];
+    let nbt = codec.encode(&c).unwrap();
+    assert_eq!(nbt.get("isLightOn"), Some(&Nbt::Byte(1)));
+    let sections = nbt.get("sections").and_then(|s| match s {
+        Nbt::List(l) => Some(l.items()),
+        _ => None,
+    });
+    let has = |key| {
+        let found = |s: &Nbt| s.as_compound().is_some_and(|s| s.get(key).is_some());
+        sections.unwrap().iter().any(found)
+    };
+    assert!(has("BlockLight") && !has("SkyLight"));
+    let back = codec.decode(&nbt).unwrap();
+    assert!(back.light.is_lit());
+    assert_eq!(back.light.sky, vec![SectionLight::Uniform(0); count]);
+    assert_eq!(back.light.block, c.light.block);
 }
 
 #[test]

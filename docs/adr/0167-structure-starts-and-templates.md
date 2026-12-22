@@ -9,10 +9,10 @@ Milestone 0.1.5 needs the structures of every chunk before the features step can
 ## Decision
 
 - `loam_vanilla_gen::structure` holds placements, structure sets, generation points, template pools and the jigsaw assembly. It reads terrain through `TerrainGenerator::base_column`, which runs the noise and aquifer of one column, as `getBaseColumn` does.
-- `cargo xtask extract-data` unpacks `data/minecraft/structure` from the jar and converts each template to JSON (`size`, `palettes`, `blocks`, block entity `nbt`). Entities are dropped. The generator reads JSON only, so no second NBT codec and no new dependency is needed.
+- The generator reads the templates as `cargo xtask extract-data` converts them to JSON ([ADR 0211](0211-structure-templates-are-extracted-as-json.md)), the same files that features read. No second NBT codec and no new dependency is needed.
 - Parity is checked against `reference/StructureReference.java`, which runs the server's own `ChunkGeneratorStructureState`, `StructureSet` and `JigsawPlacement` over three seeds, and commits only positions, boxes and template names ([ADR 0133](0133-recorded-vanilla-results-as-test-data.md)).
 - Pieces are built for jigsaw structures, and mineshafts get their piece boxes, because their height and so their biome test depend on them. For the other types a start records where and which, not what it is made of.
 
 ## Consequences
 
-Stronghold, temple, ship and the other coded pieces can be added one module at a time. Until then they have no bounding box, so they make no references and shape no terrain. The Nether and End structures are not generated, because their terrain is not ported.
+Stronghold, temple, ship and the other coded pieces can be added one module at a time. Until then they have no bounding box, so they make no references and shape no terrain. The server places structures in the overworld only; the Nether and End structures are not generated yet.

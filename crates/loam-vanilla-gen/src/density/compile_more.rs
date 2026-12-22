@@ -11,7 +11,6 @@ use super::node::{Node, NoiseRef};
 use super::upscale::{Axis, Upscale};
 use crate::data::DataError;
 use crate::noise::create_fbm_set;
-use crate::random::PositionalFactory;
 
 pub(super) fn interval_select(b: &mut Builder, v: &Value) -> Result<Node, DataError> {
     let ty = "interval_select";
@@ -118,7 +117,7 @@ pub(super) fn old_blended_noise(b: &mut Builder, v: &Value) -> Result<Node, Data
     let (xz_scale, y_scale) = (f64::from(xz_scale), f64::from(y_scale));
     let xz_multiplier = 684.412 * xz_scale;
     let y_multiplier = 684.412 * y_scale;
-    let mut random = b.state.random().with_hash_of("minecraft:terrain");
+    let mut random = b.state.named_random("minecraft:terrain");
     let set = create_fbm_set(
         &mut random,
         y_multiplier,

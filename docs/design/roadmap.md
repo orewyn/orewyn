@@ -52,11 +52,11 @@ Each prompt ends with the choices that the planner made. The owner can change an
 
 ## 0.2.x Blocks and players
 
-- 0.2.0: Player movement, collision, movement validation. The movement event, ping and pong, and custom payloads moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.0.md)).
-- 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [0.0.12](../milestones/0.0.12.md). Setting blocks in bounded batches, for `loam-kit` ([0.0.11](../milestones/0.0.11.md)) ([prompt](../milestones/0.2.1.md)).
+- 0.2.0: Player movement, collision, movement validation. The movement event, ping and pong, and custom payloads moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.0.md)). In progress: players see each other, game modes, player data, collision, validation and payloads are in; recorded vanilla traces, fluids, climbing, block effects, elytra and the benchmark are not.
+- 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [0.0.12](../milestones/0.0.12.md). Setting blocks in bounded batches, for `loam-kit` ([0.0.11](../milestones/0.0.11.md)) ([prompt](../milestones/0.2.1.md)). In progress: breaking, placing, the behaviour contract, light updates and bounded batches are in; the [prompt](../milestones/0.2.1.md) lists what is open.
 - 0.2.2: Inventories, items, crafting, containers. Menus for `loam-kit` moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.2.md)).
 - 0.2.3: Fluids, gravity blocks, fire, random ticks. Nether and End portals ([prompt](../milestones/0.2.3.md)).
-- 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md). The running day cycle, moved from 0.5.2 because mob spawning needs it ([prompt](../milestones/0.2.4.md)).
+- 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md). The running day cycle, moved from 0.5.2 because mob spawning needs it ([prompt](../milestones/0.2.4.md)). Partly built: chat, the commands that need no blocks or items, and the day cycle; the [prompt](../milestones/0.2.4.md) lists what is open.
 
 Result: a playable creative server, ready for minigames.
 
@@ -101,8 +101,8 @@ Result: a playable creative server, ready for minigames.
 
 ## 0.8.x World formats
 
-- 0.8.0: Polar ([prompt](../milestones/0.8.0.md)).
-- 0.8.1: Slime ([prompt](../milestones/0.8.1.md)).
+- 0.8.0: Polar ([prompt](../milestones/0.8.0.md)). The storage and the converter are in; templates from Polar wait for 0.1.3.
+- 0.8.1: Slime ([prompt](../milestones/0.8.1.md)). Built, not done: no file of a current tool has been loaded in either direction, and maps of older Minecraft versions wait for upgrade fixers.
 - 0.8.2: Linear ([prompt](../milestones/0.8.2.md)).
 
 Formats in 0.8.x must fit the world-storage contract that 0.7.3 freezes.

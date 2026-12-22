@@ -75,6 +75,53 @@ react = true
 
 A cancelled event reaches no `#[loam::react]` handler. No client can break or place a block yet, so a cancel changes nothing that the player sees. The values are what the client claims: check the reach and the face yourself.
 
+## Chat
+
+`loam:player/chat` is raised for each chat message before anyone sees it. Subscribe with the kinds you use, in `loam.toml`:
+
+```toml
+[plugin.events."loam:player/chat"]
+decide = { cancel = ["cancel"], message = ["set"], format = ["set"], recipients = ["remove"] }
+```
+
+```rust
+use loam::prelude::*;
+
+fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
+    if ev.message.contains("secret") {
+        return Decisions::new().cancel();
+    }
+    // `{name}` and `{message}` are filled in by the instance.
+    Decisions::new().set_format(Text::plain("[team] {name}: {message}"))
+}
+# let _ = check;
+```
+
+`set_message` changes what was written, `add_recipient` and `remove_recipient` change who sees it (every player by default). The message is plain text: the instance never reads it as markup.
+
+## Commands
+
+A plugin adds commands in `loam.toml` and reacts to `loam:player/command`:
+
+```toml
+[plugin.events."loam:player/command"]
+react = true
+
+[plugin.named-permissions]
+"acme:warp" = 2            # the operator level it needs; the admin can change it
+
+[plugin.commands.warp]
+description = "Goes to a place"
+permission = "acme:warp"   # leave out for everyone
+syntax = ["<place:red|blue>", "<n:int(1..3)> <who:player>"]
+```
+
+A syntax is words and `<name:kind>` arguments. The kinds are `word`, `text` (the rest of the line, last), `int`, `int(min..max)`, `bool`, `player`, `players`, `position` and a list of words such as `red|blue`. The host checks the line against them, completes it for the client and shows the command only to players whose level is high enough.
+
+React with `#[loam::react("loam:player/command")]` on a `&Reaction<PlayerCommand>`.
+
+`name()` is the first word and `args()` the others, as typed. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks a named permission elsewhere. A plugin that sets `cancel` in `decide` can stop any command.
+
 ## Plugin-defined events
 
 A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. See the [events guide for admins](../events.md) for how the host orders decisions.

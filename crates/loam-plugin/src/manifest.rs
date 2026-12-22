@@ -11,10 +11,12 @@ use crate::events::{EventDef, build_event, host_events};
 use crate::id::PluginId;
 
 mod check;
+mod commands;
 mod kinds;
 mod parts;
 mod subscription;
 
+pub use commands::CommandDecl;
 pub use kinds::{ENGINE_CONTRACTS, Kinds};
 
 pub use parts::{ComponentDef, Permissions, Query, Scaling};
@@ -69,6 +71,10 @@ struct Raw {
     dropped: Vec<String>,
     #[serde(default)]
     band: Band,
+    #[serde(default)]
+    commands: BTreeMap<String, commands::RawCommand>,
+    #[serde(default, rename = "named-permissions")]
+    named_permissions: BTreeMap<String, u8>,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -108,6 +114,10 @@ pub struct Manifest {
     pub components: BTreeMap<String, ComponentDef>,
     /// Component types that an earlier version defined and this one does not.
     pub dropped: Vec<String>,
+    /// The commands that the plugin adds, by name.
+    pub commands: BTreeMap<String, CommandDecl>,
+    /// Its named permissions, each with the operator level it needs by default.
+    pub named_permissions: BTreeMap<String, u8>,
 }
 
 /// Parses `1`, `1.4` or `1.4.0` as a version.
@@ -179,7 +189,15 @@ impl Manifest {
             })
             .map(|r| r.map(|e| (e.id.clone(), e)))
             .collect::<Result<BTreeMap<_, _>, _>>()?;
+        let commands = commands::build(
+            &id,
+            raw.commands,
+            &raw.named_permissions,
+            raw.events.subs.contains_key("loam:player/command"),
+        )?;
         Ok(Self {
+            commands,
+            named_permissions: raw.named_permissions,
             id,
             version,
             kind: raw.kind.checked(&plugin)?,

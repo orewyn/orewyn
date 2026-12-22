@@ -20,6 +20,8 @@ mod noise_chunk;
 mod probe;
 #[cfg(test)]
 mod probe_tests;
+mod router;
+mod settings;
 mod spawn_search;
 pub mod surface;
 
@@ -32,3 +34,4 @@ pub use fill_chunk::fill_chunk;
 pub use generator::TerrainGenerator;
 pub use noise_chunk::NoiseChunk;
 pub use probe::BiomeProbe;
+pub use settings::NoiseSettings;

@@ -23,6 +23,7 @@ struct Group {
 }
 
 /// The entries of one [`BiomeSource`] whose biome is in a set, by their depth interval.
+#[derive(Default)]
 pub struct BiomeFilter(Vec<Group>);
 
 fn holds(outer: Parameter, inner: Parameter) -> bool {

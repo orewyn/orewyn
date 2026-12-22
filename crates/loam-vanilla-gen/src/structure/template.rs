@@ -1,6 +1,5 @@
-//! Structure templates, as `extract-data` converts them from the jar's `.nbt` files to JSON:
-//! `size`, `palettes` (block states as text), `blocks` (x, y, z, state index) and `nbt`
-//! (the block entity data of single blocks).
+//! What assembly reads of a structure template, in the JSON that `extract-data` writes
+//! (ADR 0211): `size`, `palette` or `palettes`, and `blocks` with `pos`, `state` and `nbt`.
 
 use std::path::Path;
 
@@ -43,9 +42,17 @@ pub struct Template {
     pub jigsaws: Vec<Jigsaw>,
 }
 
-fn jigsaw(pos: Pos, state: &str, nbt: &Value) -> Option<Jigsaw> {
-    let orientation = state.split_once("orientation=")?.1;
-    let orientation = orientation.split([',', ']']).next()?;
+/// `key` of a palette entry, in either spelling that templates use.
+fn either<'a>(entry: &'a Value, old: &str, new: &str) -> &'a Value {
+    if entry[old].is_null() {
+        &entry[new]
+    } else {
+        &entry[old]
+    }
+}
+
+fn jigsaw(pos: Pos, state: &Value, nbt: &Value) -> Option<Jigsaw> {
+    let orientation = either(state, "Properties", "properties")["orientation"].as_str()?;
     let (front, top) = orientation.split_once('_')?;
     let (front, top) = (Direction::parse(front)?, Direction::parse(top)?);
     let id = |key: &str| full_id(nbt[key].as_str().unwrap_or("empty"));
@@ -82,20 +89,23 @@ impl Template {
         let number = |v: &Value| v.as_i64().and_then(|n| i32::try_from(n).ok());
         let size = |i: usize| number(&json["size"][i]).ok_or_else(bad);
         let size = [size(0)?, size(1)?, size(2)?];
-        let palette = json["palettes"][0].as_array().ok_or_else(bad)?;
-        let blocks = json["blocks"].as_array().ok_or_else(bad)?;
+        let palette = if json["palette"].is_null() {
+            &json["palettes"][0]
+        } else {
+            &json["palette"]
+        };
+        let palette = palette.as_array().ok_or_else(bad)?;
         let mut jigsaws = Vec::new();
-        for entry in json["nbt"].as_array().ok_or_else(bad)? {
-            let at = number(&entry[0]).ok_or_else(bad)? as usize * 4;
-            let value = |i: usize| blocks.get(at + i).and_then(number).ok_or_else(bad);
-            let state = palette
-                .get(value(3)? as usize)
-                .and_then(Value::as_str)
+        for block in json["blocks"].as_array().ok_or_else(bad)? {
+            let state = number(&block["state"])
+                .and_then(|i| palette.get(i as usize))
                 .ok_or_else(bad)?;
-            if state.starts_with("minecraft:jigsaw[") {
-                let pos = [value(0)?, value(1)?, value(2)?];
-                jigsaws.push(jigsaw(pos, state, &entry[1]).ok_or_else(bad)?);
+            if either(state, "Name", "id") != "minecraft:jigsaw" {
+                continue;
             }
+            let at = |i: usize| number(&block["pos"][i]).ok_or_else(bad);
+            let pos = [at(0)?, at(1)?, at(2)?];
+            jigsaws.push(jigsaw(pos, state, &block["nbt"]).ok_or_else(bad)?);
         }
         jigsaws.sort_by_key(|j| (j.pos[1], j.pos[0], j.pos[2]));
         Ok(Self { size, jigsaws })

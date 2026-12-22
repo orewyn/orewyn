@@ -1,20 +1,76 @@
-//! The terrain parity check: the blocks of Loam's `noise` status against the reference
-//! chunks that the vanilla server wrote with empty feature lists
-//! (`cargo xtask reference-chunks --set terrain`). Without a recording the test says so and
-//! passes. Chunks that depend on the load order are skipped and counted.
+//! The terrain parity check: the blocks and biomes that the generator of each dimension gives a
+//! chunk at `carvers` against the reference chunks that the vanilla server wrote with empty
+//! feature lists (`cargo xtask reference-chunks --set terrain [--dimension nether]`). Without a
+//! recording the test says so and passes. Chunks that depend on the load order are skipped and
+//! counted. `cargo xtask parity [--dimension <name>] [--full]` runs it in a release build.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
     clippy::cast_possible_truncation,
-    clippy::too_many_lines,
     reason = "a test file"
 )]
 
-mod common;
+mod parity;
 
-use common::{codec, same, vanilla_dir};
 use loam_anvil::WorldFolder;
-use loam_vanilla_gen::terrain::TerrainGenerator;
+use loam_vanilla_gen::stem::Stem;
+use parity::{Case, case, read_json, vanilla_dir};
+
+#[derive(Default)]
+struct Tally {
+    chunks: usize,
+    skipped: usize,
+    spread: usize,
+    blocks: usize,
+    biomes: usize,
+}
+
+fn compare(case: &Case, limit: usize) -> Option<Tally> {
+    let seeds = std::fs::read_dir(&case.recordings).ok()?;
+    let mut tally = Tally::default();
+    for seed_dir in seeds.flatten() {
+        let manifest = read_json(&seed_dir.path().join("manifest.json"));
+        let seed = manifest["seed"].as_i64().unwrap();
+        let skip = manifest["order_dependent"].as_array().unwrap();
+        let mut regions = WorldFolder::new(seed_dir.path())
+            .dimension(case.stem.dimension_type, false)
+            .unwrap();
+        for target in manifest["targets"].as_array().unwrap().iter().take(limit) {
+            if skip.contains(target) {
+                tally.skipped += 1;
+                continue;
+            }
+            let x = target[0].as_i64().unwrap() as i32;
+            let z = target[1].as_i64().unwrap() as i32;
+            let nbt = regions.read_nbt(x, z).unwrap().unwrap();
+            let want = case.codec.decode(&nbt).unwrap();
+            let got = case.generate(seed, x, z);
+            let (blocks, spread) =
+                case.block_differences(&want, got.pos, |[x, y, z]| got.block(x, y, z));
+            let biomes = case.biome_differences(&want, &got);
+            if let Some(&[bx, y, bz]) = blocks.first() {
+                eprintln!(
+                    "{} seed {seed} chunk ({x}, {z}): {} blocks differ, first at {bx} {y} {bz}: {} (mine) vs {}",
+                    case.name,
+                    blocks.len(),
+                    case.name_of(got.block(bx, y, bz).unwrap()),
+                    case.name_of(want.block(bx, y, bz).unwrap()),
+                );
+            }
+            if biomes > 0 {
+                eprintln!(
+                    "{} seed {seed} chunk ({x}, {z}): {biomes} biome cells differ",
+                    case.name
+                );
+            }
+            tally.chunks += 1;
+            tally.spread += spread;
+            tally.blocks += blocks.len();
+            tally.biomes += biomes;
+        }
+    }
+    Some(tally)
+}
 
 #[test]
 fn terrain_matches_the_reference_chunks() {
@@ -22,116 +78,32 @@ fn terrain_matches_the_reference_chunks() {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
     };
-    let terrain = dir.join("reference/terrain");
-    let Ok(seeds) = std::fs::read_dir(&terrain) else {
-        eprintln!(
-            "skipped: no terrain reference (run `cargo xtask reference-chunks --accept-eula --set terrain`)"
-        );
-        return;
-    };
-    // A debug build takes minutes for every chunk, so `cargo test` compares the first targets
-    // of each seed. `LOAM_PARITY_ALL=1` with `--release` compares them all.
+    // A debug build takes long for every chunk, so `cargo test` compares the first targets of
+    // each seed. `LOAM_PARITY_ALL=1` with `--release` compares them all.
     let limit = if std::env::var_os("LOAM_PARITY_ALL").is_some() {
         usize::MAX
     } else {
         6
     };
-    let codec = codec(&dir);
-    let (mut chunks, mut skipped, mut wrong_blocks, mut fluid_spread) = (0, 0, 0, 0);
-    for seed_dir in seeds.flatten() {
-        let manifest: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(seed_dir.path().join("manifest.json")).unwrap(),
-        )
-        .unwrap();
-        let seed = manifest["seed"].as_i64().unwrap();
-        let skip: Vec<(i64, i64)> = manifest["order_dependent"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|p| (p[0].as_i64().unwrap(), p[1].as_i64().unwrap()))
-            .collect();
-        let generator = TerrainGenerator::new(&dir, seed).unwrap();
-        let mut regions = WorldFolder::new(seed_dir.path())
-            .dimension("minecraft:overworld", false)
-            .unwrap();
-        for target in manifest["targets"].as_array().unwrap().iter().take(limit) {
-            let (x, z) = (target[0].as_i64().unwrap(), target[1].as_i64().unwrap());
-            if skip.contains(&(x, z)) {
-                skipped += 1;
-                continue;
-            }
-            let nbt = regions.read_nbt(x as i32, z as i32).unwrap().unwrap();
-            let want = codec.decode(&nbt).unwrap();
-            let got = generator.generate(x as i32, z as i32).unwrap();
-            let mut diffs = Vec::new();
-            for y in -64..320 {
-                for lz in 0..16 {
-                    for lx in 0..16 {
-                        let (bx, bz) = (x as i32 * 16 + lx, z as i32 * 16 + lz);
-                        let id = want.block(bx, y, bz).unwrap();
-                        let mine = got.get(bx, y, bz);
-                        if !same(&codec, id, mine.as_str()) {
-                            diffs.push((
-                                bx,
-                                y,
-                                bz,
-                                mine.as_str().to_owned(),
-                                codec.registries.blocks.block_name(id).unwrap().to_owned(),
-                            ));
-                        }
-                    }
-                }
-            }
-            // Vanilla ticks fluids when it promotes a chunk and for a while after, so a fluid
-            // flows into air next to it. That is the fluid step, not terrain: an air block
-            // that vanilla filled with the fluid of a neighbour (in the generator's output, or
-            // a block that the same rule accepted) is not counted.
-            let mut real = diffs;
-            let mut spread: Vec<(i32, i32, i32, String, String)> = Vec::new();
-            loop {
-                let before = real.len();
-                let (hit, rest): (Vec<_>, Vec<_>) = real.into_iter().partition(|d| {
-                    (d.4 == "minecraft:water" || d.4 == "minecraft:lava")
-                        && d.3 == "minecraft:air"
-                        && [
-                            (1, 0, 0),
-                            (-1, 0, 0),
-                            (0, 1, 0),
-                            (0, -1, 0),
-                            (0, 0, 1),
-                            (0, 0, -1),
-                        ]
-                        .iter()
-                        .any(|(dx, dy, dz)| {
-                            let at = (d.0 + dx, d.1 + dy, d.2 + dz);
-                            // A neighbour in another chunk cannot be checked: the fluid may
-                            // have flowed in from there.
-                            (at.0 >> 4, at.2 >> 4) != (x as i32, z as i32)
-                                || got.get(at.0, at.1, at.2).as_str() == d.4
-                                || spread.iter().any(|s| (s.0, s.1, s.2) == at && s.4 == d.4)
-                        })
-                });
-                spread.extend(hit);
-                real = rest;
-                if real.len() == before {
-                    break;
-                }
-            }
-            fluid_spread += spread.len();
-            if !real.is_empty() {
-                eprintln!(
-                    "seed {seed} chunk ({x}, {z}): {} blocks differ, first {:?}",
-                    real.len(),
-                    &real[..real.len().min(3)]
-                );
-            }
-            let diffs = real;
-            wrong_blocks += diffs.len();
-            chunks += 1;
+    let only = std::env::var("LOAM_PARITY_DIMENSION").ok();
+    let mut wrong = 0;
+    for stem in Stem::ALL {
+        let case = case(&dir, stem, "terrain");
+        if only.as_deref().is_some_and(|o| o != case.name) {
+            continue;
         }
+        let Some(t) = compare(&case, limit) else {
+            eprintln!(
+                "skipped: no {} terrain reference (run `cargo xtask reference-chunks --accept-eula --set terrain --dimension {}`)",
+                case.name, case.name
+            );
+            continue;
+        };
+        eprintln!(
+            "{}: {} chunks compared, {} skipped for load order, {} blocks of fluid flow ignored, {} blocks and {} biome cells differ",
+            case.name, t.chunks, t.skipped, t.spread, t.blocks, t.biomes
+        );
+        wrong += t.blocks + t.biomes;
     }
-    eprintln!(
-        "{chunks} chunks compared, {skipped} skipped for load order, {fluid_spread} blocks of fluid flow ignored, {wrong_blocks} blocks differ"
-    );
-    assert_eq!(wrong_blocks, 0);
+    assert_eq!(wrong, 0);
 }

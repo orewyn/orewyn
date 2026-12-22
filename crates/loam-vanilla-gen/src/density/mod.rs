@@ -6,12 +6,18 @@
 //! Vanilla's optimisations that depend on value ranges (such as dropping a `clamp` that
 //! cannot clamp) give the same values, so they are left out.
 
+mod bounds;
+mod bounds_boxes;
+mod bounds_ops;
+#[cfg(test)]
+mod bounds_tests;
 mod compile;
 mod compile_more;
 mod compile_ops;
 mod end;
 mod gradient;
 mod graph;
+mod interval;
 mod java_float;
 mod misc;
 mod node;
@@ -21,6 +27,7 @@ mod sampler;
 mod spline;
 mod upscale;
 mod upscale_fill;
+mod upscale_grid;
 mod volume_eval;
 
 #[cfg(test)]
@@ -30,5 +37,6 @@ mod terrain_tests;
 #[cfg(test)]
 mod tests;
 
+pub use bounds::Bounds;
 pub use compile::{compile, compile_all};
 pub use sampler::{Sampler, Session};

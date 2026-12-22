@@ -24,6 +24,14 @@ impl Server {
     /// Starts the server of `jar` in `dir` and waits until it is ready.
     /// `extra` lines go into `server.properties`.
     pub fn start(java: &str, jar: &Path, dir: &Path, seed: i64, extra: &str) -> Result<Self> {
+        let mut command = Command::new(java);
+        command.arg("-jar").arg(jar).arg("nogui");
+        Self::launch(command, dir, seed, extra)
+    }
+
+    /// Starts `command`, a Java command that runs the server, in `dir` and waits until the
+    /// server is ready.
+    pub fn launch(mut command: Command, dir: &Path, seed: i64, extra: &str) -> Result<Self> {
         fs::create_dir_all(dir)?;
         // The caller passed --accept-eula: the person running the task
         // accepts the Minecraft EULA for this local, throwaway server.
@@ -36,15 +44,12 @@ impl Server {
                  max-tick-time=-1\nspawn-protection=0\n{extra}"
             ),
         )?;
-        let mut child = Command::new(java)
+        let mut child = command
             .current_dir(dir)
-            .arg("-jar")
-            .arg(jar)
-            .arg("nogui")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
-            .with_context(|| format!("could not start {java}"))?;
+            .with_context(|| format!("could not start {}", command.get_program().display()))?;
         let stdin = child.stdin.take();
         let stdout = child.stdout.take().context("no server output")?;
         let (ready, wait) = mpsc::channel();
@@ -93,6 +98,15 @@ impl Server {
         stdin.write_all(line.as_bytes())?;
         stdin.write_all(b"\n")?;
         stdin.flush()?;
+        Ok(())
+    }
+
+    /// Waits for a server that halts by itself, and fails if it did not exit cleanly.
+    pub fn wait(mut self) -> Result<()> {
+        let status = self.child.wait()?;
+        if !status.success() {
+            bail!("the server failed with {status}: {:#?}", self.problems());
+        }
         Ok(())
     }
 

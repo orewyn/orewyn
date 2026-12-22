@@ -36,7 +36,7 @@ fn find_biome(
     for dz in -SEARCH..=SEARCH {
         for dx in -SEARCH..=SEARCH {
             let (qx, qz) = (cx + dx, cz + dz);
-            if preferred.contains(probe.biome_with_memory(qx, 0, qz, &mut memory)) {
+            if preferred.contains(&*probe.biome_with_memory(qx, 0, qz, &mut memory)) {
                 if result.is_none() || random.next_int_bounded(found + 1) == 0 {
                     result = Some((qx * 4, qz * 4));
                 }

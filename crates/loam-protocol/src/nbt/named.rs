@@ -24,8 +24,26 @@ impl NbtCompound {
             return Err(DecodeError::malformed("NBT", "root is not a compound"));
         }
         let name = mutf8::read_mutf8(input)?;
-        match read::read_payload(tag::COMPOUND, input)? {
+        match read::trusted(tag::COMPOUND, input)? {
             Nbt::Compound(c) => Ok((name, c)),
+            _ => Err(DecodeError::malformed("NBT", "root is not a compound")),
+        }
+    }
+}
+
+impl NbtCompound {
+    /// Reads network NBT that this instance wrote to disk itself, so the
+    /// memory budget of client data does not apply.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the root is not a compound, or the input is malformed.
+    pub fn decode_stored(input: &mut &[u8]) -> DecodeResult<Self> {
+        if u8::decode(input)? != tag::COMPOUND {
+            return Err(DecodeError::malformed("NBT", "root is not a compound"));
+        }
+        match read::trusted(tag::COMPOUND, input)? {
+            Nbt::Compound(c) => Ok(c),
             _ => Err(DecodeError::malformed("NBT", "root is not a compound")),
         }
     }
