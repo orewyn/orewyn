@@ -217,7 +217,7 @@ impl State {
                 spin(
                     u32::try_from(rows * rows)
                         .unwrap_or(u32::MAX)
-                        .saturating_mul(3000),
+                        .saturating_mul(6000),
                 );
             }
             _ => {}

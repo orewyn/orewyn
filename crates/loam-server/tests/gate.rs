@@ -53,6 +53,9 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
     scenario.instance.plugins[0].id = "test:bench/quadratic-{i}".into();
     // Measure after the players arrived, so that every tick has all the rows.
     (scenario.warmup_ticks, scenario.ticks) = (25, 20);
+    // Small sizes keep the work of the largest one far below the hard deadline of a call: a
+    // plugin that hits it is trapped and then turned off, and its curve turns flat.
+    scenario.sizes = vec![8, 16, 32];
     // The work is real CPU time, so a busy machine can hide the growth in one measurement. A
     // plugin that is quadratic shows it in some measurement; one that is not shows it in none.
     let mut verdict = None;
