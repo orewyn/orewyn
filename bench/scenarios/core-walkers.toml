@@ -1,0 +1,21 @@
+format = 1
+id = "core:walkers"
+stressor = "players who walk"
+unit = "player"
+seed = 1
+sizes = [50, 100, 200, 400]
+gate-sizes = [16, 32, 64]
+warmup-ticks = 40
+ticks = 100
+repeats = 3
+gate-warmup-ticks = 25
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/void.toml"
+plugins = []
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "walker"
