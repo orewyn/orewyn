@@ -3,7 +3,9 @@
 #[non_exhaustive]
 pub enum Error {
     /// The URL names no database this build supports.
-    #[error("the database url must start with `sqlite:`, `mysql:`, `mariadb:`, `postgres:` or `postgresql:`")]
+    #[error(
+        "the database url must start with `sqlite:`, `mysql:`, `mariadb:`, `postgres:` or `postgresql:`"
+    )]
     Url,
     /// A prefix, suffix, schema or table name that is not allowed.
     #[error("{0}")]

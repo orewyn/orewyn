@@ -109,9 +109,10 @@ macro_rules! run_batch {
                                 let names = row.columns().iter().map(|c| c.name().to_owned());
                                 output.columns = names.collect();
                             }
-                            let values = (0..row.len())
-                                .map(|i| $value(&row, i))
-                                .collect::<Result<Vec<_>, _>>()?;
+                            let values =
+                                (0..row.len())
+                                    .map(|i| $value(&row, i))
+                                    .collect::<Result<Vec<_>, _>>()?;
                             budget.add(&values)?;
                             output.rows.push(values);
                         }
