@@ -17,6 +17,7 @@ use crate::state::Anchors;
 use loam_world::Dimension;
 
 /// One chunk's blocks, biomes and heightmaps.
+#[derive(Clone)]
 pub struct ChunkData {
     states: Vec<State>,
     biomes: Arc<ChunkBiomes>,
@@ -26,6 +27,12 @@ pub struct ChunkData {
 }
 
 impl ChunkData {
+    /// The biomes of the chunk.
+    #[must_use]
+    pub fn biomes(&self) -> &ChunkBiomes {
+        &self.biomes
+    }
+
     /// A chunk from its states, indexed `((y - min_y) * 16 + z) * 16 + x`, over the whole height
     /// of the dimension.
     #[must_use]
