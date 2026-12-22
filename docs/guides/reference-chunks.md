@@ -61,3 +61,6 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
 
 Without a recording the test says so and passes.
+
+The load order matters more than the `order_dependent_blocks` list shows: a chunk can be the same in both recorded orders and still differ from a third. When Loam decorated the neighbours in the reverse order, the differences on the recorded seed rose from about 10,900 to 28,000 blocks, mostly ores, clay, moss and seagrass. A difference that stays under both of Loam's orders is more likely a real one. For single feature types, compare in a synthetic world instead: `crates/loam-vanilla-gen/reference/CarvedFeatureReference.java` runs the server's classes without any order.
+
