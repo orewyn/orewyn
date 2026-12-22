@@ -1,0 +1,14 @@
+# A SkyBlock world generator: the starting islands of Noobcrew's SkyBlock 2.1 map, built in code in
+# a void world. It implements `loam:world-gen/api`, so a world picks it with
+# `generator = "example:skyblock"`.
+[[plugin]]
+id = "example:skyblock"
+version = "0.1.0"
+kind = "foundation"
+
+[plugin.provides]
+"loam:world-gen/api" = "0.1"
+
+# The generator asks the host for the IDs of the block states it places.
+[plugin.permissions]
+request = ["host:blocks/read"]

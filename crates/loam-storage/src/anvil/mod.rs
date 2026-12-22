@@ -28,7 +28,7 @@ pub use error::AnvilError;
 pub use level::LevelInfo;
 pub use lock::SessionLock;
 pub use players::PlayerData;
-pub use region::{REGION_CHUNKS, RegionFile, SECTOR_BYTES};
+pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use sidecar::{ENTITIES_KEY, POI_KEY};
 pub use storage::AnvilStorage;
 pub use structures::structures_opaque;

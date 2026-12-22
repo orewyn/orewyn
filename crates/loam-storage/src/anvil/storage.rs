@@ -11,14 +11,18 @@ use loam_world::{Chunk, ChunkPos, DimensionType};
 
 use crate::anvil::compression::Compression;
 use crate::anvil::convert::ChunkCodec;
-use crate::anvil::error::AnvilError;
 use crate::anvil::lock::SessionLock;
-use crate::anvil::read_only::{open_session, writable};
+use crate::anvil::read_only::writable;
+use crate::anvil::region::ChunkData;
 use crate::anvil::sidecar::Sidecars;
 use crate::anvil::upgrade::{Source, Upgrade};
 use crate::anvil::world::{Regions, WorldFolder};
 
+mod opening;
 mod upgrading;
+
+/// The chunks that are encoded before they are written, so a large save does not hold them all.
+const SAVE_BATCH: usize = 64;
 
 struct Open {
     folder: WorldFolder,
@@ -72,61 +76,6 @@ impl AnvilStorage {
             .get(id)
             .cloned()
             .ok_or_else(|| format!("world `{id}` is not open"))
-    }
-
-    fn insert(
-        &self,
-        world: &str,
-        settings: &str,
-        dimension: &DimensionType,
-        read_only: bool,
-    ) -> Result<WorldMeta, String> {
-        let (open, meta) = self
-            .open_world(settings, dimension, read_only)
-            .map_err(|e| e.to_string())?;
-        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
-        Ok(meta)
-    }
-
-    fn open_world(
-        &self,
-        settings: &str,
-        dimension: &DimensionType,
-        read_only: bool,
-    ) -> Result<(Open, WorldMeta), AnvilError> {
-        if settings.is_empty() {
-            return Err(AnvilError::Invalid(
-                "the world has no `path` setting".into(),
-            ));
-        }
-        let folder = WorldFolder::new(settings);
-        let session = open_session(&mut lock(&self.locks), &folder, &dimension.id, read_only)?;
-        let info = self.level(&folder, read_only)?;
-        let regions = if read_only {
-            folder.dimension_read_only(&dimension.id)?
-        } else {
-            folder.dimension(&dimension.id, true)?
-        };
-        let sidecars = Sidecars::open(&folder, &dimension.id, read_only)?;
-        let overworld = dimension.id == DimensionType::OVERWORLD;
-        let meta = WorldMeta {
-            seed: info.seed,
-            spawn: info.spawn.filter(|_| overworld),
-        };
-        let mut codec = self.codec.clone();
-        codec.dimension = dimension.extent;
-        Ok((
-            Open {
-                folder,
-                regions,
-                sidecars,
-                codec,
-                overworld,
-                seed: info.seed,
-                lock: session,
-            },
-            meta,
-        ))
     }
 }
 
@@ -191,16 +140,27 @@ impl WorldStorage for AnvilStorage {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
-        for chunk in chunks {
-            let mut nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
-            let version = open.codec.data_version;
-            open.sidecars
-                .split(chunk.pos, version, &mut nbt, now)
-                .map_err(|e| e.to_string())?;
-            let mut bytes = Vec::new();
-            nbt.encode_named("", &mut bytes);
+        // Sorted by region, so that a batch shares its region file and its syncs.
+        let mut chunks: Vec<&Chunk> = chunks.iter().collect();
+        chunks.sort_by_key(|c| (c.pos.x >> 5, c.pos.z >> 5));
+        for batch in chunks.chunks(SAVE_BATCH) {
+            let mut encoded = Vec::with_capacity(batch.len());
+            for chunk in batch {
+                let mut nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
+                let version = open.codec.data_version;
+                open.sidecars
+                    .split(chunk.pos, version, &mut nbt, now)
+                    .map_err(|e| e.to_string())?;
+                let mut bytes = Vec::new();
+                nbt.encode_named("", &mut bytes);
+                encoded.push((chunk.pos.x, chunk.pos.z, bytes));
+            }
+            let batch: Vec<ChunkData<'_>> = encoded
+                .iter()
+                .map(|(x, z, bytes)| (*x, *z, bytes.as_slice()))
+                .collect();
             open.regions
-                .write_chunk(chunk.pos.x, chunk.pos.z, &bytes, Compression::Zlib, now)
+                .write_chunks(&batch, Compression::Zlib, now)
                 .map_err(|e| e.to_string())?;
         }
         Ok(())

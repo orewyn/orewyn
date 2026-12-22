@@ -19,6 +19,9 @@ const ENTRIES: usize = 1024;
 /// Set in the compression byte when the data is in a `.mcc` file.
 const EXTERNAL: u8 = 0x80;
 
+/// A chunk to write: its `x` and `z` and its uncompressed named-root NBT.
+pub type ChunkData<'a> = (i32, i32, &'a [u8]);
+
 /// An open region file.
 #[derive(Debug)]
 pub struct RegionFile {

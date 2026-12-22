@@ -78,8 +78,11 @@ default = "linear"
 [scenario."example:status"]
 default = "linear"
 
+# Walking players see each other, so each move goes to every other player in view: the packets
+# out grow with the square of the players who stand together, as on a vanilla server.
 [scenario."core:walkers"]
 default = "linear"
+packets-out = "quadratic"
 
 [scenario."core:regions-w1"]
 default = "linear"
@@ -128,8 +131,15 @@ tick-median-ms = "quadratic"
 [scenario."world:join-burst"]
 default = "linear"
 
+# The median tick of `world:explore-nether` is a step at the gate sizes: 0.04 ms with one player,
+# 16 ms with two and 30 ms with four. A tick with chunks to make lasts one wave of generation
+# (about 13 ms for a Nether chunk), and from two players on more than half of the ticks have one.
+# Before light cost 0.1 ms in place of 4 ms for a chunk the median was that long at every size, so
+# it read as constant. The expected class says what is seen; it goes back to linear when a tick no
+# longer waits for a wave.
 [scenario."world:explore-nether"]
 default = "linear"
+tick-median-ms = "quadratic"
 
 [scenario."world:template-copies"]
 default = "linear"

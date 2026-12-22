@@ -3,24 +3,29 @@
 //! The rules are those of the vanilla light engine: a block that emits light is a source; each
 //! step into a cell takes away `max(1, dampening)`; the facing shapes of two states can close
 //! the gap between them; sky light is 15 in every column above its lowest source and spreads
-//! from there, in a dimension that has sky light. The engine lights a chunk from its 3 by 3 neighbours, and the kernel lights the
-//! chunks around a changed block again.
+//! from there, in a dimension that has sky light. The engine lights a chunk once, with its
+//! 3 by 3 neighbours, on bit masks: one bit for each block, so that most of the work is 64
+//! blocks at a time, and only in the band of heights that light can reach. The kernel lights
+//! the chunks around a changed block again.
 
+mod bits;
 mod grid;
 mod output;
 mod props;
+mod reach;
+mod scratch;
 mod sky;
 mod spread;
 
 use std::sync::Arc;
 
 use loam_world::provider::{Lighting, NeighbourRef, WorldCtx};
-use loam_world::{Chunk, ChunkLight};
+use loam_world::{Chunk, ChunkLight, SectionLight};
 
-pub use grid::Grid;
 pub use props::{DIRECTIONS, LightProps, Mask, StateLight};
 
-use spread::Queue;
+use grid::Grid;
+use spread::Spread;
 
 /// The first-party lighting provider.
 #[derive(Debug, Clone)]
@@ -46,29 +51,54 @@ impl VanillaLighting {
         chunk: &Chunk,
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String> {
-        let props = &*self.props;
-        let grid = Grid::build(props, chunk, neighbours)?;
-        let mut queue = Queue::new();
+        let mut grid = Grid::build(&self.props, chunk, neighbours)?;
         // A dimension without sky light (the Nether) gets an all-zero sky layer, which counts
         // as lit, so the chunk is not lit again and nothing is sent or saved for it.
-        let sky = chunk.dimension.sky_light.then(|| {
-            let mut sky = vec![0u8; grid.classes.len()];
-            sky::seed(props, &grid, &mut sky, &mut queue);
-            spread::spread(props, &grid, &mut sky, &mut queue);
-            sky
-        });
-
-        let mut block = vec![0u8; grid.classes.len()];
-        for (cell, class) in grid.classes.iter().enumerate() {
-            let emission = props.get(*class).emission;
-            if emission > 0 {
-                block[cell] = emission;
-                queue.push(emission, cell);
-            }
-        }
-        spread::spread(props, &grid, &mut block, &mut queue);
-        Ok(output::chunk_light(&grid, sky.as_deref(), &block))
+        let sky = if chunk.dimension.sky_light {
+            sky_layer(&mut grid)
+        } else {
+            output::layer(&grid, None, 0)
+        };
+        let block = block_layer(&mut grid);
+        Ok(ChunkLight { sky, block })
     }
+}
+
+/// How far light goes at most: it starts at 15 and loses a level with each step.
+const REACH: usize = 14;
+
+/// Sky light. It spreads from the lowest `y` where the whole grid sees the sky, to as far
+/// below the lowest open cell as light goes: above that band all is 15, below it all is dark.
+fn sky_layer(grid: &mut Grid<'_>) -> Vec<SectionLight> {
+    let open = sky::open_cells(grid);
+    let Some(low) = open.low else {
+        return output::layer(grid, None, 15);
+    };
+    // The band ends with the chunk section of `full`, so that a section is one or the other.
+    let top = (open.full.saturating_sub(1) / 16 + 1) * 16;
+    let ys = low.saturating_sub(REACH).max(1)..=top.min(grid.top());
+    grid.ensure(ys.clone());
+    let mut sky = Spread::new(grid, ys);
+    sky.flood(&open.cells, open.full);
+    output::layer(grid, Some(&sky.run()), 15)
+}
+
+/// Block light, in the band of `y` that the light of the emitters can reach.
+fn block_layer(grid: &mut Grid<'_>) -> Vec<SectionLight> {
+    let emitters = grid.emitters();
+    let reach = |e: &grid::Emitter| (e.cell as usize / 64 / grid::WIDTH, usize::from(e.level));
+    let low = emitters.iter().map(reach).map(|(y, l)| y.saturating_sub(l));
+    let high = emitters.iter().map(reach).map(|(y, l)| y + l);
+    let (Some(low), Some(high)) = (low.min(), high.max()) else {
+        return output::layer(grid, None, 0);
+    };
+    let ys = low.max(1)..=high.min(grid.top());
+    grid.ensure(ys.clone());
+    let mut block = Spread::new(grid, ys);
+    for e in &emitters {
+        block.source(e.cell, e.level);
+    }
+    output::layer(grid, Some(&block.run()), 0)
 }
 
 impl Lighting for VanillaLighting {

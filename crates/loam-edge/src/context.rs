@@ -9,9 +9,9 @@ use loam_net::auth::session::SessionService;
 use loam_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
-use crate::chunk_cache::ChunkCache;
 use crate::error::EdgeError;
 use crate::forwarding::ForwardingSecret;
+use crate::frame_cache::FrameCache;
 use crate::registries::{RegistrySync, SyncPackets};
 
 /// The edge's settings, mapped from the config by the instance.
@@ -91,8 +91,8 @@ pub struct EdgeContext {
     pub session_id: Uuid,
     /// The registry and tag packets of the configuration state.
     pub(crate) sync: SyncPackets,
-    /// The encoded packets of the chunks that clients share.
-    pub(crate) chunk_cache: ChunkCache,
+    /// The framed chunk packets that clients share.
+    pub(crate) frames: FrameCache,
     /// The players in play, for the others that see them.
     pub(crate) roster: crate::roster::Roster,
     /// The connection of each player in play.
@@ -133,7 +133,7 @@ impl EdgeContext {
             auth,
             link,
             session_id,
-            chunk_cache: ChunkCache::default(),
+            frames: FrameCache::default(),
             roster: crate::roster::Roster::default(),
             sessions: crate::sessions::Sessions::default(),
             online: AtomicU32::new(0),
