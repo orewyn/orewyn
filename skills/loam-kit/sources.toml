@@ -6,9 +6,10 @@ sources = ["docs/guides/sdk/kit.md", "docs/design/sdk-kit.md", "crates/loam-kit/
 [fingerprint]
 "crates/loam-kit/src/blocktext.rs" = "85bc5a64ff6b41c2"
 "crates/loam-kit/src/blocktext/tests.rs" = "7cb51a809643f471"
+"crates/loam-kit/src/blueprint.rs" = "9b9dfc2172f60b53"
 "crates/loam-kit/src/cooldowns.rs" = "a7d33aba065bb4f8"
 "crates/loam-kit/src/geom.rs" = "083421f24acecf5a"
-"crates/loam-kit/src/lib.rs" = "c2e1211e0cd98edd"
+"crates/loam-kit/src/lib.rs" = "6554ac4b47ada632"
 "crates/loam-kit/src/patterns.rs" = "eacfb1b1ffcaaae9"
 "crates/loam-kit/src/patterns/tests.rs" = "b8a2ffef84b6bf7e"
 "crates/loam-kit/src/schematic.rs" = "b64f6c48a23140cf"
@@ -24,4 +25,4 @@ sources = ["docs/guides/sdk/kit.md", "docs/design/sdk-kit.md", "crates/loam-kit/
 "crates/loam-sdk/src/text/mini.rs" = "8adbe9e4c4e8fcbe"
 "crates/loam-sdk/src/text/mini/tests.rs" = "c11b6f5f04824774"
 "docs/design/sdk-kit.md" = "ed5db2477305e4ba"
-"docs/guides/sdk/kit.md" = "74ee39ebb9646388"
+"docs/guides/sdk/kit.md" = "2af160b8c1ddcfb9"

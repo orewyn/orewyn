@@ -46,6 +46,10 @@ impl Flat {
 - The spawn point of a plugin generator is not asked before the plugins load: set `spawn` in the config.
 - A world that names a generator no plugin provides stops the start.
 
+## A map baked into the plugin
+
+For a map that the plugin ships, such as a minigame arena, do not write `generate` by hand. Describe the map as a `loam::kit::blueprint::Blueprint` and hand the four functions to `loam::baked` (`statuses`, `generate`, `DIMENSION_TYPES`, `spawn`). The example is `plugins/example/mob-arena`. A block name has either no properties or all of them.
+
 ## Does not cover
 
 Storage and lighting providers (the same pattern, not bridged to plugins yet). Reading blocks in a game plugin: `loam-extension`. Engine contracts in general: `loam-foundation`.

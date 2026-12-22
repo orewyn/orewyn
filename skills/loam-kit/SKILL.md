@@ -65,6 +65,10 @@ use loam::kit::schematic::Schematic;
 assert!(Schematic::read(b"not gzip").is_err());
 ```
 
+## Blueprints
+
+`loam::kit::blueprint::Blueprint` is a build as data (`fill`, `set`, `block_at`). To bake a world into a plugin with it, read `loam-generator`.
+
 ## Formatted text
 
 `loam::text::mini` parses MiniMessage-style tags, `loam::text::legacy` parses `&` codes, and `loam::text::gradient` colours each character along `loam::text::Rgb` stops. All three give a `Text`; unknown tags stay as text. Show it with `ctx.tell_styled`, `ctx.action_bar` or `ctx.title` (`host:display/write`, see `loam-extension`); `ctx.tell` drops the styles.

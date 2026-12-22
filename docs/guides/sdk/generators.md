@@ -64,6 +64,25 @@ request = ["host:blocks/read"]
 
 A plugin that implements an engine contract builds with `cargo loam build`. `cargo xtask plugins` builds `example:flat`, and `crates/loam-server/tests/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
 
+## Bake a world into a plugin
+
+A minigame can ship its own map: the plugin describes it in code as a `loam::kit::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `loam::baked` stamps it into each chunk. Everything outside the blueprint is void. `example:mob-arena` in `plugins/example/mob-arena` bakes an arena this way.
+
+```rust
+use loam::kit::blueprint::Blueprint;
+use loam::kit::geom::BlockPos;
+
+fn platform() -> Blueprint {
+    let mut b = Blueprint::new();
+    b.fill(BlockPos::new(-8, 63, -8), BlockPos::new(8, 63, 8), "minecraft:stone");
+    b.set(BlockPos::new(0, 63, 0), "minecraft:gold_block");
+    b
+}
+# let _ = platform;
+```
+
+The four functions of the contract hand on to the helper: `loam::baked::statuses()`, `loam::baked::generate(&blueprint, &chunk, status)`, `loam::baked::DIMENSION_TYPES` and `loam::baked::spawn([x, y, z])`. A block is a name alone (`minecraft:stone_bricks`, the default state) or a name with every property of the block. A name that does not exist fails every chunk, so a test that observes one block finds it. Test the layout as plain Rust with `Blueprint::block_at`, and the world with a scenario that uses `.generator(...)` and `.observe_block(...)`.
+
 ## What to know
 
 - A WebAssembly generator has one copy, so chunks are made one at a time; a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is not asked before the plugins load, so set `spawn` in the config.

@@ -123,6 +123,10 @@ permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/m
 
 A player who joins is greeted with the world and the number of players in it. Two players who join go to a temporary world `example:match-1`, where the lobby copy greets them again. The world unloads when both have left.
 
+## The arena of the Mob Arena example
+
+`cargo xtask plugins` builds `example:mob-arena` (`plugins/example/mob-arena`), a world that is baked into the plugin: see [its README](../../plugins/example/mob-arena/README.md).
+
 ## Slime worlds
 
 `slime:storage` keeps a whole world in one file, for minigame maps from Paper servers. `path` is the file; a file that does not exist is created at the first save.

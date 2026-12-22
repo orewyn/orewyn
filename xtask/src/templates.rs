@@ -1,7 +1,8 @@
 //! `cargo xtask templates`: every template builds and passes `cargo loam test`
 //! after `cargo loam new`, the broken example fails the way it should
-//! ([ADR 0092](../../docs/adr/0092-templates.md)), and the first-party SDK
-//! plugins pass clippy and `cargo loam test` in place.
+//! ([ADR 0092](../../docs/adr/0092-templates.md)), the first-party SDK
+//! plugins pass clippy and `cargo loam test` in place, and the example plugins
+//! with their own bindings pass `cargo loam test`.
 
 use std::path::Path;
 use std::process::Command;
@@ -46,7 +47,8 @@ pub fn run() -> Result<()> {
         );
     }
     wrong_scope(&root, &work)?;
-    sdk_plugins(&root)
+    sdk_plugins(&root)?;
+    crate::engine_examples::test(&root)
 }
 
 /// Each first-party SDK plugin passes clippy and its tests where it lives.
