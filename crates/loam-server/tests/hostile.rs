@@ -161,3 +161,24 @@ async fn an_address_that_logs_in_too_often_is_refused_before_the_session_check()
     assert_eq!(ping.status().await.unwrap()["players"]["max"], 20);
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_frame_too_long_for_the_handshake_is_refused_by_its_length() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    // The login timeout is long, so only the frame limit can end this soon.
+    let instance = common::start("online-mode = false\nlogin-timeout-ms = 20000").await;
+    let mut socket = tokio::net::TcpStream::connect(instance.local_addr())
+        .await
+        .unwrap();
+    // The length prefix of a frame of 100,000 bytes, and nothing after it.
+    socket.write_all(&[0xa0, 0x8d, 0x06]).await.unwrap();
+    let mut rest = Vec::new();
+    let closed = tokio::time::timeout(Duration::from_secs(5), socket.read_to_end(&mut rest)).await;
+    assert!(
+        closed.is_ok(),
+        "the instance waited for a frame that no packet before login can fill"
+    );
+    // A player still gets through configuration, whose packets are longer.
+    in_play(&instance, "Fine").await;
+    instance.shutdown().await;
+}

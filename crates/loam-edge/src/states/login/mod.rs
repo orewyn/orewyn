@@ -24,7 +24,7 @@ use serde_json::Value;
 
 use crate::context::{Auth, EdgeContext};
 use crate::error::EdgeError;
-use crate::io::Io;
+use crate::io::{Io, frame_limit};
 use crate::text::{component, plain, translate};
 
 /// Flag of `login_finished`: turn on compression.
@@ -206,7 +206,7 @@ async fn finish(
     if let Some(t) = threshold {
         io.enable_compression(usize::try_from(t).unwrap_or(usize::MAX));
     }
-    Ok((io.into_state(), profile))
+    Ok((io.into_state(frame_limit::CONFIGURATION), profile))
 }
 
 /// The profile in packet form. Values over a limit are cut, which only
