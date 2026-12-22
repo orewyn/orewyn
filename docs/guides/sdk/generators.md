@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/skyport` builds a whole island with the [kit](kit.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 A world picks its generator in the config:
 
@@ -13,6 +13,8 @@ spawn = [0.5, 64.0, 0.5]
 ```
 
 Put the package of the plugin in the plugin directory. A world that names a generator that no plugin provides stops the start with a message that names both.
+
+`example:skyblock` in `plugins/example/skyblock` is a void world with islands: it draws each island layer by layer, computes the heightmaps from the blocks it places, gives the leaves their `distance`, and puts items into chests as block entities. Its setup is in the [worlds guide](../worlds.md#a-skyblock-world).
 
 ## The four functions
 
@@ -34,7 +36,7 @@ impl Flat {
 
 ## Block states and heightmaps
 
-A block state is an ID of the vanilla block report. Ask the host for the ID of a name with `host:blocks/read` (`state_id`), and ask once: the plugin needs the permission in its manifest.
+A block state is an ID of the vanilla block report. A name is either bare, which is the default state, or gives every property, as in `minecraft:lantern[hanging=false,waterlogged=false]`; a name with only some properties is refused. Ask the host for the ID of a name with `host:blocks/read` (`state_id`), and ask once: the plugin needs the permission in its manifest.
 
 ```rust,ignore
 // plugins/example/flat/src/lib.rs

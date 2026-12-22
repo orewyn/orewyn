@@ -88,7 +88,9 @@ The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packa
 
 ## Write a plugin
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status` and `plugins/example/lobby` are written on it, and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+`plugins/example/skyblock` is a world generator for the SkyBlock islands ([setup](worlds.md#a-skyblock-world)).
+
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/skyport` are written on it, and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 

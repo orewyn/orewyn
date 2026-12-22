@@ -1,0 +1,18 @@
+//! The database of the plugins ([ADR 0241](../../../../docs/adr/0241-the-database-is-a-host-service.md)).
+//! One [`Database`] serves `SQLite`, `MySQL` or `PostgreSQL`. Each plugin gets a
+//! [`Namespace`] (a table prefix and suffix, or a schema of its own) and a
+//! queue: its requests run one after another, in the order it sent them.
+
+mod backend;
+mod error;
+mod migrate;
+mod namespace;
+mod rewrite;
+mod service;
+mod url;
+
+pub use error::Error;
+pub use loam_world::db::{Migration, Output, Reply, Request, Sql, Statement, Value};
+pub use namespace::Namespace;
+pub use service::{Database, Limits, Queue};
+pub use url::Kind;
