@@ -40,7 +40,7 @@ pub struct TerrainGenerator {
     pub(super) state: Arc<RandomState>,
     pub(super) settings: Value,
     pub(super) final_density: Sampler,
-    aquifer_config: Config,
+    pub(super) aquifer_config: Config,
     chunk_surface_level: Sampler,
     sea_level: i32,
     extensions: SurfaceExtensions,

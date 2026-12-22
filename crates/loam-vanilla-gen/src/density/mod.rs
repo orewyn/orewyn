@@ -31,4 +31,4 @@ mod terrain_tests;
 mod tests;
 
 pub use compile::{compile, compile_all};
-pub use sampler::Sampler;
+pub use sampler::{Sampler, Session};
