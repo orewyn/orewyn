@@ -5,7 +5,7 @@ sources = ["docs/guides/sdk/events.md", "crates/loam-sdk/src/cmd.rs", "crates/lo
 
 [fingerprint]
 "crates/loam-model/src/command/parse.rs" = "2737951164e9d76f"
-"crates/loam-plugin/src/manifest/commands.rs" = "1436cdc40c4ead37"
+"crates/loam-plugin/src/manifest/commands.rs" = "c747e49755f1c094"
 "crates/loam-sdk-macros/src/handlers/command.rs" = "c2af36af7e07d95d"
 "crates/loam-sdk/src/cmd.rs" = "99dc8524389fc5fe"
 "crates/loam-sdk/src/events/command.rs" = "ad9b8bd00c353723"
