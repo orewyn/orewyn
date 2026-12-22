@@ -29,6 +29,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - 0.0.12 raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `loam:player/move` for each movement packet, which a plugin can cancel to set the client back, and `loam:player/pong` for the answer to `ping` of `host:clients/manage`.
 - 0.0.12 adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR 0128](../adr/0128-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR 0129](../adr/0129-operator-levels.md)).
 - 0.1.0 adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR 0130](../adr/0130-host-blocks-read.md)).
+- 0.2.1 adds `host:blocks/write`: bounded batches of blocks, with or without neighbour updates ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
 - 0.0.12 adds the interaction and payload events of a client ([ADR 0127](../adr/0127-interaction-and-payload-events.md), [events](events.md#interaction-and-payload-events)).
 - 0.2.4 adds chat and commands: the events `loam:player/chat` ([ADR 0190](../adr/0190-unsigned-chat.md)) and `loam:player/command`, plugin commands and named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR 0191](../adr/0191-one-command-registry.md)).
 - 0.2.4 adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0193](../adr/0193-world-time.md)).

@@ -22,6 +22,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-model` | Neutral types shared by the edge and the kernel |
 | `crates/loam-vanilla-gen` | `vanilla:overworld`: Java-exact random sources, noise, density functions, biomes, surface, carvers (0.1.0, in progress) |
 | `crates/loam-light` | `vanilla:lighting`: initial sky and block light with vanilla's rules (0.1.0) |
+| `crates/loam-blocks` | `vanilla:blocks`: placement, neighbour and support rules of blocks (0.2.1) |
 | `crates/loam-world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
 | `crates/loam-kernel` | Store, tick loop, queries, plugin scheduler |
 | `crates/loam-plugin` | Manifest, IDs, toggles, dependency graph |

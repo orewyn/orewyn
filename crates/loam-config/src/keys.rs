@@ -1,8 +1,6 @@
-//! The documented list of keys, for `cargo xtask docs`.
-
 use crate::Key;
 
-/// Every key, in file order.
+/// Every key, in file order, for `cargo xtask docs`.
 pub const KEYS: &[Key] = &[
     Key {
         name: "bind",
@@ -99,6 +97,10 @@ pub const KEYS: &[Key] = &[
     Key {
         name: "commands.permissions",
         doc: "The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `\"acme:arena/admin\" = 3`.",
+    },
+    Key {
+        name: "game-mode",
+        doc: "The game mode that players join in: `spectator`, `survival`, `creative` or `adventure`. Players build in survival and creative.",
     },
     Key {
         name: "worlds.default",

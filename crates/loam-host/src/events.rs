@@ -14,6 +14,8 @@ use crate::error::BootError;
 pub struct PipelineSettings<'a> {
     /// The player limit, which a login is checked against at apply.
     pub max_players: u32,
+    /// The game mode that players join in.
+    pub game_mode: loam_model::GameMode,
     /// The `[events]` table.
     pub events: &'a EventSettings,
     /// The `[regions]` and `[tick]` tables.

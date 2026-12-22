@@ -88,6 +88,7 @@ pub struct Config {
     pub banned_ips_file: PathBuf,
     pub white_list: bool,
     pub commands: crate::commands::CommandsFile,
+    pub game_mode: loam_model::GameMode,
     pub worlds: WorldSettings,
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
@@ -222,6 +223,7 @@ impl Config {
             commands: f.commands,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
+            game_mode: game_mode(&f.game_mode)?,
             worlds: worlds::settings(f.worlds)?,
             plugins: plugins::settings(f.plugins)?,
             events: crate::events::settings(f.events)?,
@@ -230,4 +232,13 @@ impl Config {
             source: None,
         })
     }
+}
+
+fn game_mode(name: &str) -> Result<loam_model::GameMode, ConfigError> {
+    loam_model::GameMode::parse(name).ok_or_else(|| {
+        value(
+            "game-mode",
+            format!("{name:?} is not survival, creative, adventure or spectator"),
+        )
+    })
 }

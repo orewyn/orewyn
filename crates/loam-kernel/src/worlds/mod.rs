@@ -58,6 +58,9 @@ pub enum Op {
         /// The world ID.
         world: String,
     },
+    /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
+    /// whether the neighbours react.
+    SetBlocks(String, Vec<([i32; 3], u32)>, bool),
     /// A system message for a player.
     Message {
         /// The player.

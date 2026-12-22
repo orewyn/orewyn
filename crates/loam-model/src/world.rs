@@ -1,7 +1,5 @@
 //! Worlds and what the kernel tells the edge about a player.
 
-use std::collections::BTreeMap;
-
 use crate::client::{Abilities, GameMode};
 use crate::text::Text;
 
@@ -34,36 +32,17 @@ pub struct WorldInfo {
     pub spawn: (f64, f64, f64),
 }
 
-/// Spawn points that a command moved, shared by the kernel, which sets them,
-/// and the edge, which shows them to a joining player.
-#[derive(Debug, Clone, Default)]
-pub struct Spawns(std::sync::Arc<std::sync::RwLock<Points>>);
-
-type Points = BTreeMap<String, (f64, f64, f64)>;
-
-impl Spawns {
-    /// Moves the spawn point of a world.
-    pub fn set(&self, world: &str, spawn: (f64, f64, f64)) {
-        let mut map = self
-            .0
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        map.insert(world.to_owned(), spawn);
-    }
-
-    /// The world with the spawn point it has now.
-    #[must_use]
-    pub fn apply(&self, world: &WorldInfo) -> WorldInfo {
-        let map = self
-            .0
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let spawn = map.get(&world.id).copied().unwrap_or(world.spawn);
-        WorldInfo {
-            id: world.id.clone(),
-            spawn,
-        }
-    }
+/// What changed in a chunk that the client has, to show it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChunkChange {
+    /// The chunk as it is now, for a client that has not been sent it yet.
+    pub chunk: std::sync::Arc<loam_world::Chunk>,
+    /// The new state of each changed block, in position order.
+    pub blocks: Vec<([i32; 3], u32)>,
+    /// The light sections that changed, as bits: 0 is the section below the world.
+    pub sky_light: u64,
+    /// The same for block light.
+    pub block_light: u64,
 }
 
 /// What the kernel asks the edge to do for one player.
@@ -127,6 +106,12 @@ pub enum PlayerCommand {
     Chunks(Vec<std::sync::Arc<loam_world::Chunk>>),
     /// Chunks that left the view, as `(x, z)`.
     Forget(Vec<(i32, i32)>),
+    /// Blocks changed in a chunk that the client has.
+    ChunkChanged(Box<ChunkChange>),
+    /// The states of blocks, to undo what the client predicted.
+    Blocks(Vec<([i32; 3], u32)>),
+    /// The instance handled the client's block changes up to this sequence number.
+    BlockAck(i32),
     /// Text above the hotbar.
     ActionBar(Text),
     /// A title and a subtitle in the middle of the screen.

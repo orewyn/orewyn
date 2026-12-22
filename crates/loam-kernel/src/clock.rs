@@ -87,11 +87,14 @@ impl State {
 
     /// Like [`Self::send_command`], and left out of replay records: the time
     /// starts from a file, which a replay does not have.
-    pub(crate) fn send_unrecorded(&mut self, entity: EntityId, command: PlayerCommand) {
-        if let Some(tx) = self.clients.get(&entity)
-            && tx.try_send(command).is_err()
-        {
+    pub(crate) fn send_unrecorded(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
+        let Some(tx) = self.clients.get(&entity) else {
+            return false;
+        };
+        let sent = tx.try_send(command).is_ok();
+        if !sent {
             tracing::warn!("a player's command queue is full; a command was dropped");
         }
+        sent
     }
 }

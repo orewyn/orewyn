@@ -1276,9 +1276,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-blocks"
+version = "0.0.1"
+dependencies = [
+ "loam-vanilla-gen",
+ "loam-world",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-config"
 version = "0.0.1"
 dependencies = [
+ "loam-model",
  "serde",
  "thiserror",
  "toml",
@@ -1459,6 +1470,7 @@ dependencies = [
  "getrandom 0.4.4",
  "loam-anvil",
  "loam-auth",
+ "loam-blocks",
  "loam-config",
  "loam-edge",
  "loam-host",

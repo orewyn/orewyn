@@ -12,40 +12,11 @@ use loam_config::Config;
 use loam_edge::RegistrySync;
 use loam_host::WasmGenerator;
 use loam_kernel::{ChunkWorld, Providers, Settings};
-use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage, check_dimension};
+use loam_world::provider::{WorldCtx, WorldGenerator, check_dimension};
+
+mod set;
 use loam_world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
-
-/// Providers of the world engine contracts, by plugin ID. The server links the first-party ones;
-/// a test adds its own.
-#[derive(Clone, Default)]
-pub struct WorldProviders {
-    pub(crate) generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
-    pub(crate) storages: BTreeMap<String, Arc<dyn WorldStorage>>,
-    pub(crate) lightings: BTreeMap<String, Arc<dyn Lighting>>,
-}
-
-impl WorldProviders {
-    /// Adds a generator that worlds name in `generator`.
-    #[must_use]
-    pub fn generator(mut self, id: &str, g: Arc<dyn WorldGenerator>) -> Self {
-        self.generators.insert(id.to_owned(), g);
-        self
-    }
-
-    /// Adds a storage that worlds name in `storage`.
-    #[must_use]
-    pub fn storage(mut self, id: &str, s: Arc<dyn WorldStorage>) -> Self {
-        self.storages.insert(id.to_owned(), s);
-        self
-    }
-
-    /// Adds a lighting provider that worlds name in `lighting`.
-    #[must_use]
-    pub fn lighting(mut self, id: &str, l: Arc<dyn Lighting>) -> Self {
-        self.lightings.insert(id.to_owned(), l);
-        self
-    }
-}
+pub use set::WorldProviders;
 
 /// What the config and the providers decided for the worlds.
 pub(crate) struct Chunked {
@@ -186,6 +157,7 @@ fn one_world(
             .as_deref()
             .map(|id| pick(&p.lightings, &w.id, "lighting", id))
             .transpose()?,
+        blocks: p.blocks.clone(),
     };
     let dimension = read_dimension_type(&config.data_dir, &w.dimension)?;
     let meta = match &providers.storage {

@@ -100,6 +100,7 @@ fn main() {
         Duration::from_millis(50),
         PipelineSettings {
             max_players: 20,
+            game_mode: loam_model::GameMode::default(),
             events: &loam_config::EventSettings::default(),
             regions: loam_config::RegionSettings {
                 workers: 1,

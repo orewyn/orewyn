@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use loam_world::behaviour::BlockBehaviour;
 use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
 use loam_world::{Chunk, ChunkPos, Dimension, Formats, Status};
 
@@ -20,6 +21,9 @@ pub struct Providers {
     pub storage: Option<Arc<dyn WorldStorage>>,
     /// `loam:lighting/api`.
     pub lighting: Option<Arc<dyn Lighting>>,
+    /// The providers of `loam:block-behaviour/api`, routed by block: the first that claims a
+    /// block answers for it.
+    pub blocks: Vec<Arc<dyn BlockBehaviour>>,
 }
 
 /// How a world loads its chunks.
@@ -70,11 +74,13 @@ pub(super) struct Entry {
 /// The chunks of one world.
 pub struct WorldChunks {
     pub(super) ctx: WorldCtx,
-    pub(super) providers: Providers,
+    pub(crate) providers: Providers,
     pub(super) pipeline: Pipeline,
     pub(super) settings: Settings,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
     pub(super) tick: u64,
+    /// Chunks whose light a block change may have changed.
+    pub(super) relight: std::collections::BTreeSet<ChunkPos>,
 }
 
 impl WorldChunks {
@@ -93,6 +99,7 @@ impl WorldChunks {
             settings,
             entries: BTreeMap::new(),
             tick: 0,
+            relight: std::collections::BTreeSet::new(),
         }
     }
 

@@ -85,7 +85,9 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => pe::ClientAction::Command(line.clone()),
         // Not events: the kernel never raises them.
-        ClientAction::Confirmed(_) | ClientAction::Suggest { .. } => pe::ClientAction::Pong(0),
+        ClientAction::Confirmed(_)
+        | ClientAction::Suggest { .. }
+        | ClientAction::CreativeSlot { .. } => pe::ClientAction::Pong(0),
     }
 }
 

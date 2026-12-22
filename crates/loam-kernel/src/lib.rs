@@ -9,6 +9,7 @@
 #![deny(missing_docs)]
 
 mod actions;
+pub mod blocks;
 mod chat;
 mod chunks;
 mod client_ops;

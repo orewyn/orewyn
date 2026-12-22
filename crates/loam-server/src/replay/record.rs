@@ -27,6 +27,7 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
     };
     let parts = [
         ("max-players", format!("{:?}", config.max_players)),
+        ("game-mode", format!("{:?}", config.game_mode)),
         ("worlds", format!("{:?}", config.worlds)),
         ("plugins", format!("{plugins:?}")),
         ("plugin-limits", format!("{limits:?}")),

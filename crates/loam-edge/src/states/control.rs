@@ -5,22 +5,21 @@
 
 use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand};
 use loam_protocol::Uuid;
-use loam_protocol::generated::play::clientbound::{
-    Disconnect, GameEvent, PlayerAbilities, PlayerInfoUpdate, PlayerPosition,
-};
-use loam_protocol::generated::types::{
-    GameType, PlayerAbilityFlags, PlayerInfoEntry, PositionMoveRotation, Vec3d,
-};
-use loam_protocol::{Masked, MaskedVec, VarInt, marker};
+use loam_protocol::generated::play::clientbound::{Disconnect, PlayerPosition};
+use loam_protocol::generated::types::{PositionMoveRotation, Vec3d};
+use loam_protocol::{VarInt, marker};
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::block_view;
 use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
 use crate::states::commands;
 use crate::states::menu::MenuView;
 use crate::states::{display, world};
+
+mod mode;
 
 /// Game event: the client's game mode changes to the parameter.
 const CHANGE_GAME_MODE: u8 = 3;
@@ -46,6 +45,15 @@ pub(crate) struct Control {
 }
 
 impl Control {
+    /// The state of a client that joins in `mode`.
+    pub(crate) fn new(mode: GameMode) -> Self {
+        Self {
+            mode,
+            abilities: Abilities::of(mode),
+            ..Self::default()
+        }
+    }
+
     /// Whether a move packet from the client counts.
     pub(crate) const fn takes_moves(&self) -> bool {
         self.awaiting.is_none()
@@ -89,8 +97,8 @@ impl Control {
                     closed(ctx, player, menu);
                 }
                 world::respawn(io, ctx, &w, &mut self.teleports).await?;
-                // The respawn packet makes the client a spectator again.
-                if self.mode != GameMode::Spectator {
+                // The respawn packet puts the client back in the mode that it joined in.
+                if self.mode != ctx.settings.game_mode {
                     self.game_mode(io, player, self.mode, self.abilities)
                         .await?;
                 }
@@ -128,6 +136,9 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
+            PlayerCommand::ChunkChanged(c) => self.chunks.changed(io, &c).await,
+            PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
+            PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,
             c @ (PlayerCommand::ActionBar(_)
             | PlayerCommand::Title { .. }
             | PlayerCommand::ClearTitle
@@ -174,61 +185,6 @@ impl Control {
                 x_rot,
             },
             relatives: 0,
-        })
-        .await
-    }
-
-    async fn game_mode(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        player: Uuid,
-        mode: GameMode,
-        abilities: Abilities,
-    ) -> Result<(), EdgeError> {
-        self.mode = mode;
-        let (game_type, param) = match mode {
-            GameMode::Survival => (GameType::Survival, 0.0),
-            GameMode::Creative => (GameType::Creative, 1.0),
-            GameMode::Adventure => (GameType::Adventure, 2.0),
-            GameMode::Spectator => (GameType::Spectator, 3.0),
-        };
-        io.send(&GameEvent {
-            event: CHANGE_GAME_MODE,
-            param,
-        })
-        .await?;
-        let entry = PlayerInfoEntry {
-            profile_id: player,
-            add_player: None,
-            chat_session: None,
-            game_mode: Some(game_type),
-            listed: None,
-            latency: None,
-            display_name: None,
-            list_order: None,
-            show_hat: None,
-        };
-        let entries = MaskedVec::new(entry.mask(), vec![entry])
-            .ok_or_else(|| EdgeError::Setup("tab list entry".into()))?;
-        io.send(&PlayerInfoUpdate { entries }).await?;
-        self.set_abilities(io, abilities).await
-    }
-
-    async fn set_abilities(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        a: Abilities,
-    ) -> Result<(), EdgeError> {
-        self.abilities = a;
-        io.send(&PlayerAbilities {
-            flags: PlayerAbilityFlags {
-                invulnerable: a.invulnerable,
-                flying: a.flying,
-                can_fly: a.may_fly,
-                instabuild: a.instabuild,
-            },
-            flying_speed: a.fly_speed,
-            walking_speed: a.walk_speed,
         })
         .await
     }

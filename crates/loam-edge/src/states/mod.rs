@@ -3,6 +3,7 @@
 //!
 //! [`Io`]: crate::io::Io
 
+pub(crate) mod block_view;
 pub(crate) mod board;
 mod board_commands;
 pub(crate) mod chat;

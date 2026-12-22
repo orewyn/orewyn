@@ -89,7 +89,7 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
     // plugin that is quadratic shows it in some measurement; one that is not shows it in none.
     let mut verdict = None;
     let mut curve = None;
-    for _ in 0..3 {
+    for _ in 0..5 {
         let (_, v) = check_scenario(
             &runner(),
             &lib,

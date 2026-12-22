@@ -55,6 +55,7 @@ pub(crate) fn edge_settings(
         blocks,
         access,
         spawns,
+        game_mode: config.game_mode,
     }
 }
 

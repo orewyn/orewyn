@@ -62,6 +62,8 @@ pub struct ConfigFile {
     pub white_list: bool,
     /// Built-in commands and permission levels.
     pub commands: crate::commands::CommandsFile,
+    /// The game mode that players join in.
+    pub game_mode: String,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
     /// Plugin folder, toggles and approvals.
@@ -107,6 +109,7 @@ impl Default for ConfigFile {
             banned_ips_file: "banned-ips.json".to_owned(),
             white_list: false,
             commands: crate::commands::CommandsFile::default(),
+            game_mode: "spectator".to_owned(),
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),

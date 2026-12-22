@@ -2,7 +2,9 @@
 
 use std::time::Instant;
 
-use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
+use loam_model::{
+    Acted, ClientAction, ClientChange, ClientInfo, GameMode, Movement, PlayerCommand,
+};
 
 use crate::states::chat::{ChatGate, Screened};
 use crate::states::client_info;
@@ -12,7 +14,7 @@ use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::{
     BlockChangedAck, Disconnect, KeepAlive, PlayerInfoUpdate,
 };
-use loam_protocol::generated::types::{GameType, MoveFlags, PlayerInfoAdd, PlayerInfoEntry};
+use loam_protocol::generated::types::{MoveFlags, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
 
@@ -33,8 +35,9 @@ pub(crate) async fn run(
     mut info: ClientInfo,
 ) -> Result<(), EdgeError> {
     let _online = ctx.join();
-    let mut control = Control::default();
     let mut gate = ChatGate::new();
+    let s_mode = ctx.settings.game_mode;
+    let mut control = Control::new(s_mode);
     let Some(first) = ctx.settings.worlds.default_world() else {
         return Err(EdgeError::Setup(
             "the default world is not configured".into(),
@@ -42,7 +45,7 @@ pub(crate) async fn run(
     };
     let first = &ctx.settings.spawns.apply(first);
     world::join(&mut io, ctx, profile, first).await?;
-    show_in_tab_list(&mut io, profile).await?;
+    show_in_tab_list(&mut io, profile, s_mode).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
     let mut ticker = tokio::time::interval(s.keep_alive_interval);
@@ -73,8 +76,7 @@ pub(crate) async fn run(
             }
             packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
                 let packet = packet?;
-                // The answer makes the client drop the block change it predicted:
-                // no client changes a block yet.
+                // Using an item in the air changes no block: acknowledge it here.
                 if let Some(sequence) = interact::sequence(&packet) {
                     io.send(&BlockChangedAck { sequence }).await?;
                 }
@@ -192,11 +194,15 @@ fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
     }
 }
 
-/// Adds the player to its own tab list as a listed spectator. The client
-/// reads its game mode from this entry; without it, the client is no
-/// spectator and waits up to 30 seconds for the chunk under it. It must
-/// come before `level_chunks_load_start`.
-async fn show_in_tab_list(io: &mut Io<marker::Play>, profile: &Profile) -> Result<(), EdgeError> {
+/// Adds the player to its own tab list as a listed player of its game mode.
+/// The client reads its game mode from this entry; without it, a spectator
+/// waits up to 30 seconds for the chunk under it. It must come before
+/// `level_chunks_load_start`.
+async fn show_in_tab_list(
+    io: &mut Io<marker::Play>,
+    profile: &Profile,
+    mode: GameMode,
+) -> Result<(), EdgeError> {
     let wire = super::login::wire_profile(profile);
     let entry = PlayerInfoEntry {
         profile_id: wire.id,
@@ -205,7 +211,7 @@ async fn show_in_tab_list(io: &mut Io<marker::Play>, profile: &Profile) -> Resul
             properties: wire.properties,
         }),
         chat_session: None,
-        game_mode: Some(GameType::Spectator),
+        game_mode: Some(world::game_type(mode)),
         listed: Some(true),
         latency: None,
         display_name: None,
