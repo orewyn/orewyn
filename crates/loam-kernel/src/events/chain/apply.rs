@@ -75,7 +75,8 @@ impl<D: Driver> Chain<'_, D> {
             return false;
         }
         let before = e.work.resolution.records.len();
-        e.work.resolution = resolve(def, &e.work.decided, &e.work.dropped, &e.work.defaults);
+        let again = resolve(def, &e.work.decided, &e.work.dropped, &e.work.defaults);
+        e.work.resolution = again;
         for r in e
             .work
             .resolution
