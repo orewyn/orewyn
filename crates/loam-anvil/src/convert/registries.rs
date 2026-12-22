@@ -56,7 +56,7 @@ impl Registries {
             list.push((k, v));
         }
         self.blocks
-            .state_id(name, &list)
+            .state_id_or_default(name, &list)
             .ok_or_else(|| bad(what, format!("unknown block state {name} {list:?}")))
     }
 

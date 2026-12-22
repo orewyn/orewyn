@@ -7,7 +7,6 @@
 
 mod convert;
 mod decorated;
-mod heights;
 mod kept;
 mod spawn;
 mod structures;
@@ -151,7 +150,7 @@ impl VanillaGenerator {
                 .map_err(failed)
         })??;
         convert::fill(chunk, &buffer, &biomes, &self.blocks, &self.biomes)?;
-        heights::heightmaps(chunk, &self.blocks);
+        chunk.prime_heightmaps(&self.blocks);
         chunk.opaque = saved;
         Ok(())
     }

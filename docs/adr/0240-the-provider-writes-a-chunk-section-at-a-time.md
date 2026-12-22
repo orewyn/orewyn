@@ -12,7 +12,8 @@ Measured with callgrind on 16 neighbouring chunks of seed 1, a chunk through the
 
 - **A paletted container takes all its entries at once.** `PalettedContainer::set_all` ends exactly as `set` for each entry in order: the same palette order, kind and storage. A property test compares the two. A container of one value is built in one pass; any other takes the path of `set`.
 - **Block biomes are computed for a chunk section, by groups.** `ChunkBiomes::fill_section` gives the answers of `ChunkBiomes::biome`. The 64 blocks that share their eight noise biomes share one table of squared distances, with the same float operations in the same order, and a group whose eight noise biomes are equal needs no search. A chunk inside one biome skips the step.
-- **The heightmaps read the chunk sections from the top**, skip a chunk section of air, and look a state's class up once.
+- **The heightmaps are not part of this decision**: `Chunk::prime_heightmaps` of `loam-world` computes them, and its cost is not measured here.
+- **The features step uses the same writer**: a decorated chunk is written a chunk section at a time, and the terrain that decoration reads parses each block state once for a chunk.
 - **The conversion has its own gate**: `crates/loam-vanilla-gen/tests/provider_cost.rs` limits what the provider allocates for a chunk above the terrain. A return to one write for each block grows palettes step by step and fails it.
 - **The cost of a chunk is reported for the provider**, with the conversion as its own row in [performance](../design/performance.md).
 

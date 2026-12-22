@@ -15,19 +15,8 @@ fn state_id(blocks: &BlockRegistry, text: &str) -> Option<u32> {
     let (name, props) = text
         .split_once('[')
         .map_or((text, ""), |(n, p)| (n, p.trim_end_matches(']')));
-    let default = blocks.state_id(name, &[])?;
-    let mut wanted: Vec<(&str, &str)> =
-        props.split(',').filter_map(|p| p.split_once('=')).collect();
-    if wanted.is_empty() {
-        return Some(default);
-    }
-    let base = blocks.state(default)?;
-    for (k, v) in &base.properties {
-        if !wanted.iter().any(|(wk, _)| wk == k) {
-            wanted.push((k, v));
-        }
-    }
-    blocks.state_id(name, &wanted)
+    let wanted: Vec<(&str, &str)> = props.split(',').filter_map(|p| p.split_once('=')).collect();
+    blocks.state_id_or_default(name, &wanted)
 }
 
 /// The registry IDs of the generator's blocks: a chunk has few different ones, in long runs.

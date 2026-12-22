@@ -104,10 +104,32 @@ impl Case {
         self.codec.registries.blocks.block_name(state).unwrap()
     }
 
+    /// Whether vanilla's block ticks made the difference: a magma block or soul sand turns the
+    /// water above it into a bubble column, cell by cell upwards.
+    fn bubbled(
+        &self,
+        want: &Chunk,
+        [x, y, z]: [i32; 3],
+        got: &impl Fn([i32; 3]) -> Option<u32>,
+        ticked: &[[i32; 3]],
+    ) -> bool {
+        let below = [x, y - 1, z];
+        self.name_of(want.block(x, y, z).unwrap()) == "minecraft:bubble_column"
+            && self.name_of(got([x, y, z]).unwrap()) == "minecraft:water"
+            && (ticked.contains(&below)
+                || got(below).is_some_and(|b| {
+                    matches!(
+                        self.name_of(b),
+                        "minecraft:magma_block" | "minecraft:soul_sand"
+                    )
+                }))
+    }
+
     /// The blocks of the chunk at `pos` that differ, `got` being the generated state at a
     /// position. Vanilla ticks fluids when it promotes a chunk and for a while after, so a fluid
     /// flows into air next to it. That is the fluid step, not generation: an air block that
-    /// vanilla filled with the fluid of a neighbour is counted as spread instead.
+    /// vanilla filled with the fluid of a neighbour is counted as spread instead, and so are the
+    /// bubble columns its block ticks made.
     pub fn block_differences(
         &self,
         want: &Chunk,
@@ -131,6 +153,9 @@ impl Case {
             let (hit, rest): (Vec<_>, Vec<_>) = real.into_iter().partition(|at| {
                 let [x, y, z] = *at;
                 let fluid = self.name_of(want.block(x, y, z).unwrap());
+                if self.bubbled(want, *at, &got, &spread) {
+                    return true;
+                }
                 matches!(fluid, "minecraft:water" | "minecraft:lava")
                     && self.name_of(got(*at).unwrap()) == "minecraft:air"
                     && [

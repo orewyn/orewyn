@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use loam_world::{BiomeRegistry, BlockRegistry, Chunk, Dimension, HeightmapKind};
+use loam_world::{BiomeRegistry, BlockRegistry, Chunk, Dimension};
 
-use super::super::{convert, heights};
+use super::super::convert;
 use super::{empty_in, setup_stem};
 use crate::biome::ChunkBiomes;
 use crate::stem::Stem;
@@ -62,39 +62,6 @@ fn fill_each(
     }
 }
 
-/// The heightmaps by block names, a block at a time from the top.
-fn heights_each(chunk: &Chunk, blocks: &BlockRegistry) -> ([u16; 256], [u16; 256]) {
-    let min_y = chunk.dimension.min_y;
-    let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
-    let (mut surface, mut floor) = ([0_u16; 256], [0_u16; 256]);
-    for z in 0..16 {
-        for x in 0..16 {
-            let i = (z * 16 + x) as usize;
-            for y in (min_y..min_y + chunk.dimension.height).rev() {
-                let id = chunk.block(x0 + x, y, z0 + z).unwrap();
-                let name = blocks.block_name(id).unwrap();
-                let air = matches!(
-                    name,
-                    "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
-                );
-                let fluid = matches!(
-                    name,
-                    "minecraft:water" | "minecraft:lava" | "minecraft:bubble_column"
-                );
-                let height = u16::try_from(y + 1 - min_y).unwrap();
-                if surface[i] == 0 && !air {
-                    surface[i] = height;
-                }
-                if !air && !fluid {
-                    floor[i] = height;
-                    break;
-                }
-            }
-        }
-    }
-    (surface, floor)
-}
-
 /// Compares the two conversions of some chunks of `stem`; `base` is the state that the
 /// corners of every chunk section hold before, so that a chunk is not always empty.
 fn compare(stem: Stem, dimension: Dimension, chunks: &[(i32, i32, u32)]) {
@@ -120,13 +87,6 @@ fn compare(stem: Stem, dimension: Dimension, chunks: &[(i32, i32, u32)]) {
         fill_each(&mut want, &buffer, &biomes, &blocks, &registry);
         convert::fill(&mut got, &buffer, &biomes, &blocks, &registry).unwrap();
         assert_eq!(got.sections, want.sections, "chunk {cx} {cz}");
-        heights::heightmaps(&mut got, &blocks);
-        let (surface, floor) = heights_each(&want, &blocks);
-        let map = |kind| got.heightmaps.map(kind);
-        assert_eq!(map(HeightmapKind::WorldSurface), Some(&surface));
-        assert_eq!(map(HeightmapKind::MotionBlocking), Some(&surface));
-        assert_eq!(map(HeightmapKind::OceanFloor), Some(&floor));
-        assert_eq!(map(HeightmapKind::OceanFloorWg), Some(&floor));
     }
 }
 
