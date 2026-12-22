@@ -16,6 +16,7 @@ mod region;
 mod saved;
 mod sidecar;
 mod storage;
+mod structures;
 mod world;
 
 pub use compression::{Compression, MAX_DECOMPRESSED};
@@ -27,4 +28,5 @@ pub use players::PlayerData;
 pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use sidecar::{ENTITIES_KEY, POI_KEY};
 pub use storage::AnvilStorage;
+pub use structures::structures_opaque;
 pub use world::{Regions, WorldFolder, read_gzip_nbt};

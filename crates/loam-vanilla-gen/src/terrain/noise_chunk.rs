@@ -3,6 +3,7 @@
 use super::aquifer::Aquifer;
 use super::column::{Cell, NoiseColumn};
 use crate::density::{Bounds, Sampler};
+use crate::structure::Beardifier;
 use crate::volume::Volume;
 
 /// The noise of one chunk (or one column, for `getBaseColumn`).
@@ -16,8 +17,25 @@ pub struct NoiseChunk {
 impl NoiseChunk {
     /// Samples `final_density` over `volume` and finds the top of every column.
     #[must_use]
-    pub fn new(volume: Volume, final_density: &Sampler, mut aquifer: Aquifer) -> Self {
-        let density = sample_density(&volume, final_density, aquifer.sign_only_above_y());
+    pub fn new(volume: Volume, final_density: &Sampler, aquifer: Aquifer) -> Self {
+        Self::with_beard(volume, final_density, aquifer, None)
+    }
+
+    /// [`Self::new`], with what structures add to the density (the router's `beardifier`,
+    /// which is the last term of `final_density`, so it is added after sampling).
+    #[must_use]
+    pub fn with_beard(
+        volume: Volume,
+        final_density: &Sampler,
+        mut aquifer: Aquifer,
+        beard: Option<&Beardifier>,
+    ) -> Self {
+        // With a beard the value matters everywhere, not only its sign.
+        let sign_only = beard.map_or_else(|| aquifer.sign_only_above_y(), |_| i32::MAX);
+        let mut density = sample_density(&volume, final_density, sign_only);
+        if let Some(beard) = beard {
+            add_beard(&mut density, &volume, beard);
+        }
         let mut column_max_ys = vec![-1; volume.size_x * volume.size_z];
         for z in 0..volume.size_z {
             for x in 0..volume.size_x {
@@ -103,6 +121,18 @@ fn height_to_sample(volume: &Volume, final_density: &Sampler, sign_only_above_y:
         height -= LAYER;
     }
     height
+}
+
+/// Adds what the structures around the chunk add to the density.
+fn add_beard(density: &mut [f32], volume: &Volume, beard: &Beardifier) {
+    for x in 0..volume.size_x {
+        for z in 0..volume.size_z {
+            for y in 0..volume.size_y {
+                density[volume.index(x, y, z)] +=
+                    beard.sample(volume.block_x(x), volume.block_y(y), volume.block_z(z));
+            }
+        }
+    }
 }
 
 /// `final_density` over `volume`; where only the sign matters and is known, -1.

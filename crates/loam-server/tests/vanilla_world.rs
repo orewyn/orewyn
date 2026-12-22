@@ -52,6 +52,7 @@ fn expected(x: i32, z: i32) -> Chunk {
     let world = WorldCtx {
         world: "loam:world".to_owned(),
         seed: SEED,
+        structures: true,
     };
     VanillaOverworld::new(dir, blocks, biomes)
         .generate(&world, empty, Status::Carvers, &[])

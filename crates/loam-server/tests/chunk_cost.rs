@@ -43,6 +43,7 @@ fn world() -> WorldCtx {
     WorldCtx {
         world: "loam:world".to_owned(),
         seed: SEED,
+        structures: false,
     }
 }
 

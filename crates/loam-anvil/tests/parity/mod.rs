@@ -91,6 +91,7 @@ impl Case {
         let air = registries.blocks.state_id("minecraft:air", &[]).unwrap();
         let chunk = Chunk::empty(ChunkPos { x, z }, self.stem.dimension, formats, air, 0);
         let world = WorldCtx {
+            structures: false,
             world: self.name.to_owned(),
             seed,
         };

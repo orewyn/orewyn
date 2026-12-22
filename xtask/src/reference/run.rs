@@ -22,15 +22,18 @@ pub enum Set {
     Terrain,
     /// The vanilla data, features included.
     Features,
+    /// The vanilla data with `generate-structures=true`.
+    Structures,
 }
 
 impl Set {
-    pub const ALL: [Self; 2] = [Self::Terrain, Self::Features];
+    pub const ALL: [Self; 3] = [Self::Terrain, Self::Features, Self::Structures];
 
     pub const fn name(self) -> &'static str {
         match self {
             Self::Terrain => "terrain",
             Self::Features => "features",
+            Self::Structures => "structures",
         }
     }
 }
@@ -63,6 +66,10 @@ impl Config {
                 self.data_format,
             )?;
             extra = format!("initial-enabled-packs=vanilla,file/{}\n", pack::NAME);
+        }
+        if self.set == Set::Structures {
+            // A later line of a properties file wins over the recorder's `false`.
+            extra.push_str("generate-structures=true\n");
         }
         Server::start(&self.java, &self.jar, &self.dir, self.seed, &extra)
     }

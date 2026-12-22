@@ -31,6 +31,7 @@ mod registry;
 mod section;
 mod seed;
 mod status;
+pub mod structures;
 
 pub use bits::{BitStorage, pack, unpack};
 pub use chunk::{BlockEntity, Chunk, Formats};
