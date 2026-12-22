@@ -7,8 +7,9 @@ mod common;
 
 use common::lobby::{arrive, start};
 use common::worlds::seen;
-use loam_testclient::Seen;
 use loam_testclient::protocol::generated::types::BlockFace;
+use loam_testclient::{Seen, TestClient};
+use loam_world::BlockRegistry;
 
 /// The blocks that the kit built: `(position, block name)`.
 const SIGHTS: [([i32; 3], &str); 6] = [
@@ -20,10 +21,21 @@ const SIGHTS: [([i32; 3], &str); 6] = [
     ([-15, 108, 13], "minecraft:waxed_copper_block"),
 ];
 
+/// The lit blocks of the departure clock at the airship dock.
+fn lit_on_clock(client: &TestClient, registry: &BlockRegistry) -> usize {
+    (105..=112)
+        .flat_map(|y| (-7..=8).map(move |z| [-29, y, z]))
+        .filter(|[x, y, z]| {
+            let state = client.block_at(*x, *y, *z).unwrap_or(0);
+            registry.block_name(state) == Some("minecraft:sea_lantern")
+        })
+        .count()
+}
+
 #[tokio::test]
 async fn the_island_is_built_and_greets_the_player() {
     let (_dir, instance) = start().await;
-    let (ann, got) = arrive(&instance, "Ann").await;
+    let (mut ann, got) = arrive(&instance, "Ann").await;
     let registry = common::flat::registry();
     for (at, name) in SIGHTS {
         let [x, y, z] = at;
@@ -31,15 +43,17 @@ async fn the_island_is_built_and_greets_the_player() {
         let block = registry.block_name(state);
         assert_eq!(block, Some(name), "at {at:?}");
     }
-    // The departure clock: digits that the lobby writes in blocks while it counts down.
-    let lit = (105..=112)
-        .flat_map(|y| (-7..=8).map(move |z| [-29, y, z]))
-        .filter(|[x, y, z]| {
-            let state = ann.block_at(*x, *y, *z).unwrap_or(0);
-            registry.block_name(state) == Some("minecraft:sea_lantern")
-        })
-        .count();
-    assert!(lit > 10, "only {lit} lit blocks on the clock: {got:?}");
+    // The departure clock: digits that the lobby writes in blocks once a second, so wait
+    // for them.
+    let mut lit = 0;
+    for _ in 0..20 {
+        lit = lit_on_clock(&ann, &registry);
+        if lit > 10 {
+            break;
+        }
+        seen(&mut ann, 250).await;
+    }
+    assert!(lit > 10, "only {lit} lit blocks on the clock");
     let air = registry.state_id("minecraft:air", &[]);
 
     assert_eq!(ann.block_at(0, 40, 0), air, "the island floats");
