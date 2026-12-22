@@ -65,6 +65,7 @@ pub trait Handlers {
     fn message(&mut self, _ctx: &mut Ctx, _message: &Message) {}
 
     /// Runs once for each tick that has no decide work: the place for systems
-    /// that read queries and write columns.
+    /// that read queries and write columns. The host ticks a copy only if its
+    /// manifest has a query, or a bus message waits for it.
     fn tick(&mut self, _ctx: &mut Ctx) {}
 }

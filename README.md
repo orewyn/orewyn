@@ -82,7 +82,7 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-This builds every crate in `plugins/` for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`: `loam_example_status.wasm` (server list changes) and `loam_example_lobby.wasm` (lobby and match maker for worlds).
+This builds every crate in `plugins/` for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`: `loam_example_status.wasm` (server list changes) `loam_example_lobby.wasm` (lobby and match maker for worlds) and `loam_example_lucky_block.wasm` (a lucky block game, set up in [examples/lucky-block](examples/lucky-block/)).
 
 ### Install and enable a plugin
 

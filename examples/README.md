@@ -10,6 +10,7 @@ Each directory holds one `loam.toml` for a different way to run Loam, and a READ
 | [void](void/) | A void world, the start of a lobby | none |
 | [nether-and-end](nether-and-end/) | The vanilla overworld, Nether and End | none |
 | [example-plugins](example-plugins/) | A lobby with matches and an animated server list | `example:status`, `example:lobby` |
+| [lucky-block](lucky-block/) | A flat world with lucky blocks to punch | `example:flat`, `example:lucky-block` |
 
 ## Run one
 

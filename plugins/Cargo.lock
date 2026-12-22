@@ -120,6 +120,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-example-lucky-block"
+version = "0.0.2"
+dependencies = [
+ "loam-sdk",
+]
+
+[[package]]
 name = "loam-example-status"
 version = "0.0.2"
 dependencies = [

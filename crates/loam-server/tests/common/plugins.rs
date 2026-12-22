@@ -227,20 +227,23 @@ pub fn example_of(name: &str) -> Dir {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("loam-example-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let from = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join(format!("../../plugins/target/packages/{name}.wasm"));
-    let bytes = std::fs::read(&from)
-        .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", from.display()));
-    let requested = loam_plugin::manifests_from_wasm(&bytes)
-        .expect("the example package has manifests")
-        .iter()
-        .map(|m| {
-            (
-                m.id.to_string(),
-                m.permissions.request.iter().cloned().collect(),
-            )
-        })
-        .collect();
-    std::fs::write(dir.join("example.wasm"), bytes).unwrap();
-    Dir::from_parts(dir, requested)
+    Dir::from_parts(dir, Vec::new()).and_example(name)
+}
+
+impl Dir {
+    /// Adds a built example package to the directory.
+    pub fn and_example(mut self, name: &str) -> Self {
+        let from = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("../../plugins/target/packages/{name}.wasm"));
+        let bytes = std::fs::read(&from)
+            .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", from.display()));
+        let manifests =
+            loam_plugin::manifests_from_wasm(&bytes).expect("the example package has manifests");
+        self.requested.extend(manifests.iter().map(|m| {
+            let permissions = m.permissions.request.iter().cloned().collect();
+            (m.id.to_string(), permissions)
+        }));
+        std::fs::write(self.path.join(format!("{name}.wasm")), bytes).unwrap();
+        self
+    }
 }
