@@ -7,6 +7,7 @@
 //!
 //! | Module | What it gives |
 //! |---|---|
+//! | [`blueprint`] | A build as data, to bake a world into a plugin |
 //! | [`geom`] | `BlockPos`, `Vec3`, `Facing` |
 //! | [`shapes`] | Block positions of cuboids, spheres, cylinders, circles and lines |
 //! | [`patterns`] | Points for particle effects: circles, helices, lines, spheres, polygons |
@@ -29,6 +30,7 @@
 extern crate alloc;
 
 pub mod blocktext;
+pub mod blueprint;
 pub mod cooldowns;
 pub mod geom;
 pub mod patterns;

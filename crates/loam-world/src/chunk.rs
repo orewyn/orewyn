@@ -81,6 +81,14 @@ impl Chunk {
         }
     }
 
+    /// Packs the containers of every chunk section ([`PalettedContainer::pack`]). The kernel
+    /// calls it on what a generator returns; it changes no block and no biome.
+    ///
+    /// [`PalettedContainer::pack`]: crate::PalettedContainer::pack
+    pub fn pack(&mut self) {
+        self.sections.iter_mut().for_each(ChunkSection::pack);
+    }
+
     fn locate(&self, x: i32, y: i32, z: i32) -> Option<(usize, usize, usize, usize)> {
         if x >> 4 != self.pos.x || z >> 4 != self.pos.z {
             return None;

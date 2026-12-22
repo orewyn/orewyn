@@ -198,6 +198,10 @@ On the island:
 - The match world is a copy of the template that the `template` setting of `example:matches` names (`settings = { template = "example:arena" }`, with a `[templates."example:arena"]` table), or an empty world without it.
 - A player who falls off is put back at the plaza, and nobody can dig the island.
 
+## The arena of the Mob Arena example
+
+`cargo xtask plugins` builds `example:mob-arena` (`plugins/example/mob-arena`), a world that is baked into the plugin: see [its README](../../plugins/example/mob-arena/README.md).
+
 ## A SkyBlock world
 
 `example:skyblock` (`plugins/example/skyblock`) builds the starting islands of Noobcrew's SkyBlock 2.1 map in an empty world. It holds the layout and the chest contents as code, after the [blueprints of the Minecraft Wiki](https://minecraft.wiki/w/Skyblock/Blueprints), and uses no file of the original map. Build it with `cargo xtask plugins` and copy `plugins/target/packages/loam_example_skyblock.wasm` into the plugin folder.

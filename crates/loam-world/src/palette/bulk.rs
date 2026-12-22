@@ -64,7 +64,6 @@ impl PalettedContainer {
                 kind,
                 storage: BitStorage::packed(bits, &slots),
                 palette: builder.palette,
-                index: builder.index,
             },
             None => Repr::Direct(BitStorage::packed(
                 self.strategy.global_bits().max(1),

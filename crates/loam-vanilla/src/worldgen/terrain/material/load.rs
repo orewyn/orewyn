@@ -70,7 +70,7 @@ impl<'a> Loader<'a> {
     /// # Errors
     /// When a file is missing or malformed.
     pub fn load_rule(&self, id: &str) -> Result<Box<dyn MaterialRule>, DataError> {
-        self.rule(&self.data.read("material_rule", id)?)
+        self.rule(&*self.data.read("material_rule", id)?)
     }
 
     /// A rule: an object, or the id of a rule file.
@@ -106,7 +106,7 @@ impl<'a> Loader<'a> {
     /// When the JSON is malformed or names an unknown type.
     pub fn condition(&self, json: &Value) -> Result<Box<dyn MaterialCondition>, DataError> {
         if let Some(id) = json.as_str() {
-            return self.condition(&self.data.read("material_condition", id)?);
+            return self.condition(&*self.data.read("material_condition", id)?);
         }
         let anchors = self.state.anchors();
         let anchor = |key: &str| -> Result<i32, DataError> {

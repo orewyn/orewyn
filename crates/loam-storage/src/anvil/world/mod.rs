@@ -148,45 +148,4 @@ pub fn read_gzip_nbt(path: &Path) -> Result<NbtCompound, AnvilError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::anvil::Compression;
-    use loam_protocol::Nbt;
-
-    #[test]
-    fn chunks_in_negative_regions_round_trip() {
-        let dir = tempfile::tempdir().unwrap();
-        let world = WorldFolder::new(dir.path());
-        let mut regions = world.dimension("minecraft:overworld", true).unwrap();
-        let mut nbt = Vec::new();
-        NbtCompound::new()
-            .with("xPos", Nbt::Int(-33))
-            .encode_named("", &mut nbt);
-        regions
-            .write_chunk(-33, 5, &nbt, Compression::Zlib, 1)
-            .unwrap();
-        regions
-            .write_chunk(40, -1, &nbt, Compression::Lz4, 1)
-            .unwrap();
-        assert_eq!(regions.chunks().unwrap(), vec![(-33, 5), (40, -1)]);
-        let mut again = world.dimension("minecraft:overworld", false).unwrap();
-        let c = again.read_nbt(-33, 5).unwrap().unwrap();
-        assert_eq!(c.get("xPos"), Some(&Nbt::Int(-33)));
-        assert_eq!(again.read_nbt(0, 0).unwrap(), None);
-        assert!(
-            dir.path()
-                .join("dimensions/minecraft/overworld/region/r.-2.0.mca")
-                .exists()
-        );
-    }
-
-    #[test]
-    fn dimension_ids_are_checked() {
-        let world = WorldFolder::new("/w");
-        assert!(world.dimension_dir("minecraft:the_nether").is_ok());
-        assert!(world.dimension_dir("pack:deep/sky").is_ok());
-        for bad in ["overworld", "a:../b", "a:", ":b", "A:b", "a:b//c", "a/b:c"] {
-            assert!(world.dimension_dir(bad).is_err(), "{bad}");
-        }
-    }
-}
+mod tests;
