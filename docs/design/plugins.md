@@ -39,7 +39,7 @@ A plugin is a foundation, an extension, or both. All kinds use the same manifest
 | Attribute | Foundation | Extension |
 |---|---|---|
 | Role | Implements an engine contract | Adds game logic |
-| Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, polar:storage | vanilla:mobs/zombie, vanilla:redstone, acme:bedwars |
+| Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, vanilla:redstone, polar:storage | vanilla:mobs/zombie, acme:bedwars |
 | Runtime | Native or WebAssembly | WebAssembly |
 | Native code | First-party, or third-party if the admin approves | Not permitted |
 | Enabled in | All worlds, unless the admin restricts it | Worlds that the admin selects |
