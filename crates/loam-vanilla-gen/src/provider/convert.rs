@@ -90,6 +90,41 @@ pub(super) fn fill(
         blocks,
         known: vec![(Block::air(), air)],
     };
+    let mut ids = vec![0_u32; 4096];
+    let mut section_y = chunk.dimension.min_y;
+    for section in &mut chunk.sections {
+        let y0 = section_y;
+        section_y += 16;
+        if y0 < buffer.min_y() || y0 + 15 > buffer.max_y() {
+            continue;
+        }
+        let single = section.blocks.kind() == PaletteKind::Single;
+        let kept = single.then(|| section.blocks.get(0));
+        let mut last = (Block::air(), air);
+        for (i, slot) in (0_i32..).zip(&mut ids) {
+            let block = buffer.get(x0 + (i & 15), y0 + (i >> 8), z0 + ((i >> 4) & 15));
+            if block != last.0 {
+                last = (block, states.id(block)?);
+            }
+            *slot = match (last.1 == air, kept) {
+                (false, _) => last.1,
+                (true, Some(kept)) => kept,
+                (true, None) => section.blocks.get(i as usize),
+            };
+        }
+        section.blocks.set_all(&ids);
+    }
+    self::biomes(chunk, biomes, registry)
+}
+
+/// Writes the block biomes of a generated chunk into `chunk`. They cover the whole dimension,
+/// which can be higher than the noise (the Nether).
+pub(super) fn biomes(
+    chunk: &mut Chunk,
+    biomes: &ChunkBiomes,
+    registry: &BiomeRegistry,
+) -> Result<(), String> {
+    let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
     let noise_ids = biome_ids(biomes, registry);
     // Most chunks lie inside one biome: then no block needs the search for its nearest.
     let uniform = noise_ids
@@ -101,24 +136,6 @@ pub(super) fn fill(
     for section in &mut chunk.sections {
         let y0 = section_y;
         section_y += 16;
-        if y0 >= buffer.min_y() && y0 + 15 <= buffer.max_y() {
-            let single = section.blocks.kind() == PaletteKind::Single;
-            let kept = single.then(|| section.blocks.get(0));
-            let mut last = (Block::air(), air);
-            for (i, slot) in (0_i32..).zip(&mut ids) {
-                let block = buffer.get(x0 + (i & 15), y0 + (i >> 8), z0 + ((i >> 4) & 15));
-                if block != last.0 {
-                    last = (block, states.id(block)?);
-                }
-                *slot = match (last.1 == air, kept) {
-                    (false, _) => last.1,
-                    (true, Some(kept)) => kept,
-                    (true, None) => section.blocks.get(i as usize),
-                };
-            }
-            section.blocks.set_all(&ids);
-        }
-        // Biomes cover the whole dimension, which can be higher than the noise (the Nether).
         match uniform {
             Some(biome) => ids.fill(biome),
             None if biomes.covers(y0) => biomes.fill_section(y0, &noise_ids, &mut ids),

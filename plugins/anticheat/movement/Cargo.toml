@@ -1,0 +1,96 @@
+[package]
+name = "loam-anticheat-movement"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# A plugin is a WebAssembly component (cdylib); the rlib lets `cargo test` link it.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# This crate is its own workspace, like a crate from `cargo loam new`.
+[workspace]
+
+[dependencies]
+loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["scoped-plugin"] }
+
+[dev-dependencies]
+loam-sdk-test = { path = "../../../crates/loam-sdk-test" }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+strip = true
+
+# The table of the workspace: `cargo xtask check` compares them.
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+ambiguous_negative_literals = "warn"
+explicit_outlives_requirements = "warn"
+meta_variable_misuse = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unit_bindings = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "warn"
+# Every lint exception states its reason.
+allow_attributes_without_reason = "deny"
+# Memory: no leaks, no hidden deep copies, no oversized values.
+clone_on_ref_ptr = "warn"
+large_include_file = "warn"
+mem_forget = "warn"
+rc_buffer = "warn"
+rc_mutex = "warn"
+redundant_clone = "warn"
+# Efficiency: no needless allocation or work.
+format_push_string = "warn"
+iter_with_drain = "warn"
+needless_collect = "warn"
+or_fun_call = "warn"
+set_contains_or_insert = "warn"
+trivially_copy_pass_by_ref = "warn"
+verbose_file_reads = "warn"
+# Correctness: no hidden panics, lost precision or stuck loops.
+float_cmp_const = "warn"
+get_unwrap = "warn"
+infinite_loop = "warn"
+lossy_float_literal = "warn"
+mixed_read_write_in_expression = "warn"
+panic_in_result_fn = "warn"
+unreachable = "warn"
+# Concurrency: locks are held briefly and atomics replace trivial mutexes.
+mutex_atomic = "warn"
+significant_drop_in_scrutinee = "warn"
+# Idiom.
+cfg_not_test = "warn"
+deref_by_slicing = "warn"
+empty_drop = "warn"
+empty_enum_variants_with_brackets = "warn"
+empty_structs_with_brackets = "warn"
+fn_to_numeric_cast_any = "warn"
+if_then_some_else_none = "warn"
+needless_raw_strings = "warn"
+pathbuf_init_then_push = "warn"
+pub_without_shorthand = "warn"
+redundant_type_annotations = "warn"
+rest_pat_in_fully_bound_structs = "warn"
+suspicious_xor_used_as_pow = "warn"
+try_err = "warn"
+unnecessary_self_imports = "warn"
+unneeded_field_pattern = "warn"
+unused_result_ok = "warn"

@@ -111,7 +111,15 @@ impl Decorator {
             for index in wanted {
                 let name = &step.features[index];
                 random.set_feature_seed(decoration_seed, index as i32, step_index as i32);
-                let placed = self.lib.placed(name)?;
+                // Data that is not ported yet (a predicate or provider of a later track) costs
+                // that feature, not the chunk; the parity check lists it.
+                let placed = match self.lib.placed(name) {
+                    Ok(placed) => placed,
+                    Err(e) => {
+                        self.lib.note_unsupported(&e.to_string());
+                        continue;
+                    }
+                };
                 let mut ctx = Ctx {
                     region,
                     random: &mut random,

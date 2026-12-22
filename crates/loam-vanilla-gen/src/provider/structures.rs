@@ -4,7 +4,9 @@
 use std::sync::Arc;
 
 use super::{Local, VanillaGenerator};
+use crate::stem::Stem;
 use crate::structure::{Beardifier, Catalog, WorldStructures, chunk_structures};
+use crate::terrain::TerrainGenerator;
 
 /// What the structures around a chunk mean for it; nothing by default.
 #[derive(Default)]
@@ -25,8 +27,28 @@ impl VanillaGenerator {
             .clone()
     }
 
+    /// What the structures around `chunk` mean for it, in a world with structures; nothing in
+    /// a world or a dimension without them.
+    pub(super) fn shaping(
+        &self,
+        local: &Local,
+        terrain: &TerrainGenerator,
+        chunk: (i32, i32),
+        structures: bool,
+    ) -> Result<Around, String> {
+        if !structures || self.stem.id != Stem::OVERWORLD.id {
+            return Ok(Around::default());
+        }
+        self.around(local, terrain, chunk)
+    }
+
     /// What the structures around `chunk` mean for it.
-    pub(super) fn around(&self, local: &Local, chunk: (i32, i32)) -> Result<Around, String> {
+    fn around(
+        &self,
+        local: &Local,
+        terrain: &TerrainGenerator,
+        chunk: (i32, i32),
+    ) -> Result<Around, String> {
         if local.structures.get().is_none() {
             let made = WorldStructures::new(self.catalog()?);
             // Each worker owns its `Local`, so nothing else sets the cell.
@@ -36,13 +58,11 @@ impl VanillaGenerator {
             return Ok(Around::default());
         };
         let failed = |e| format!("vanilla:overworld chunk {} {}: {e}", chunk.0, chunk.1);
-        let near = structures
-            .references(&local.terrain, chunk)
-            .map_err(failed)?;
+        let near = structures.references(terrain, chunk).map_err(failed)?;
         let catalog = structures.catalog();
         let saved = match self.encode {
             Some(encode) => {
-                let own = structures.starts(&local.terrain, chunk).map_err(failed)?;
+                let own = structures.starts(terrain, chunk).map_err(failed)?;
                 encode(&chunk_structures(catalog, &own, &near))
             }
             None => Vec::new(),

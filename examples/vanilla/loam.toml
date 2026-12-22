@@ -10,5 +10,7 @@ view-distance = 10
 generator = "vanilla:overworld"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+game-mode = "survival"
 path      = "worlds/world"
 # seed = "my seed"   # empty picks a random seed that the world keeps

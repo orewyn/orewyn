@@ -94,8 +94,11 @@ async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() 
         "loam_test_behaviors",
         &[pings("test:slow", &["motd"], &[], "")],
     )]);
-    let limits = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 24\n";
-    let instance = plugins::start(&dir, limits).await;
+    let mut config = plugins::config(&dir, "[plugin-limits]\nsoft-deadline-ms = 1\n");
+    // Longer than a config file allows: the hard deadline is wall-clock time, and no load on
+    // the test machine may turn this slow answer into a trap.
+    config.plugin_limits.hard_deadline = Duration::from_secs(10);
+    let instance = loam_server::Instance::start(&config).await.unwrap();
     let s = status(&instance).await;
     assert_eq!(
         s["description"]["text"], "slow but done",
