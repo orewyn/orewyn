@@ -110,6 +110,26 @@ impl BlockRegistry {
         })
     }
 
+    /// As [`Self::state_id`], but as vanilla reads a stored state: a property that is not
+    /// given keeps the default of the block, and one that the block lacks is ignored.
+    #[must_use]
+    pub fn state_id_or_default(&self, name: &str, properties: &[(&str, &str)]) -> Option<u32> {
+        let default = self.state_id(name, &[])?;
+        let merged: Vec<(&str, &str)> = self
+            .state(default)?
+            .properties
+            .iter()
+            .map(|(key, value)| {
+                let given = properties.iter().find(|(k, _)| k == key);
+                (key.as_str(), given.map_or(value.as_str(), |(_, v)| *v))
+            })
+            .collect();
+        if merged.is_empty() {
+            return Some(default);
+        }
+        self.state_id(name, &merged)
+    }
+
     /// The state with this ID.
     #[must_use]
     pub fn state(&self, id: u32) -> Option<&StateInfo> {

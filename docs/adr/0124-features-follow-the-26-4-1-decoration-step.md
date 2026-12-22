@@ -9,7 +9,7 @@ Track E of milestone 0.1.0 places the vanilla world features (ores, vegetation, 
 - `ChunkGenerator.applyBiomeDecoration` sorts all features of the biomes of the biome source into steps (`FeatureSorter`, a depth first topological order over the biomes in the order of the parameter list). For each chunk it seeds a `WorldgenRandom` with `setDecorationSeed(seed, chunkMinX, chunkMinZ)`, then for each step and each feature that a biome of the 3 by 3 chunks lists, in sorted order, calls `setFeatureSeed(decorationSeed, indexInStep, step)`. A feature missing from the pipeline therefore does not shift the random numbers of any other feature.
 - `WorldgenRandom` extends `LegacyRandomSource` and only replaces `next(bits)` with the top bits of a Xoroshiro long. `nextInt(bound)`, `nextFloat` and `nextDouble` use the legacy algorithms over those bits, not Xoroshiro's own methods.
 - The data differs from the 1.21 format: block states are `"minecraft:x"` or `{"id", "properties"}`, `block_state_provider` is a registry, and the ore feature has height specific targets.
-- Block placement during generation (`WorldGenRegion.setBlock`) updates no neighbours. Only the heightmaps of the worldgen types follow a write; the other heightmaps are primed when first read and then stay as they were. Ores write into the section without touching the heightmaps at all.
+- Block placement during generation (`WorldGenRegion.setBlock`) updates no neighbours. The final heightmaps (`WORLD_SURFACE`, `OCEAN_FLOOR`, `MOTION_BLOCKING`, `MOTION_BLOCKING_NO_LEAVES`) follow a write and the `_WG` ones do not, because `ChunkStatus.heightmapsAfter` of every status from `terrain` on is the final set. Ores write into the section without touching the heightmaps at all.
 - Blocks that a feature marks for post processing are updated when the chunk is promoted to `full`. `LevelChunk.postProcessGeneration` ticks fluids and calls `updateFromNeighbourShapes`, which is not part of the feature step.
 
 ## Decision
@@ -23,5 +23,5 @@ Track E of milestone 0.1.0 places the vanilla world features (ores, vegetation, 
 
 - Feature parity grows one feature type at a time, and the test shows which block pairs still differ.
 - `extract-data` runs one more Java program and writes two more reports. The block flags are Java data, so a new vanilla version needs no hand edits.
-- Heightmaps that vanilla primes lazily are primed lazily here, so features that read `MOTION_BLOCKING` see the same stale values. `ponytail:` every chunk counts as being at the carvers status. Upgrade path: track the status of each chunk when a region holds chunks of several statuses.
+- The `_WG` heightmaps are taken when the terrain chunk enters the region and keep the terrain's heights. A final heightmap is primed when first read and follows later writes. (This ADR first said the opposite, which put trees on the wrong blocks; corrected with the tree fix.)
 - Post processing at promotion (fluid ticks and `updateFromNeighbourShapes` of marked blocks) is a separate step, not done yet.

@@ -1,4 +1,4 @@
-//! `cargo xtask parity`: the terrain and features parity tests of `loam-anvil` in a release
+//! `cargo xtask parity`: the terrain and features parity tests of `loam_storage::anvil` in a release
 //! build, for one dimension or all, over a sample or every recorded chunk.
 
 use std::process::Command;
@@ -13,14 +13,14 @@ pub fn run(args: &[String]) -> Result<()> {
         "test",
         "--release",
         "-p",
-        "loam-anvil",
+        "loam-storage",
         "--test",
-        "terrain_parity",
+        "anvil_terrain_parity",
     ]);
     if flag_value(args, "--dimension") == Some("end") {
-        test.args(["--test", "light_parity"]);
+        test.args(["--test", "anvil_light_parity"]);
     }
-    test.args(["--test", "features_parity", "--", "--nocapture"]);
+    test.args(["--test", "anvil_features_parity", "--", "--nocapture"]);
     if let Some(dimension) = flag_value(args, "--dimension") {
         if !["overworld", "nether", "end"].contains(&dimension) {
             bail!("unknown dimension {dimension:?}: overworld, nether or end");

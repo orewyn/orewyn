@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use loam_model::{ClientInfo, PlayerCommand};
 
+use crate::rate::PacketBudget;
 use crate::states::budget;
 use crate::states::chat::ChatGate;
 use crate::states::control::Control;
@@ -13,7 +14,7 @@ use loam_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
 
-use loam_auth::session::Profile;
+use loam_net::auth::session::Profile;
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
@@ -24,16 +25,28 @@ use crate::states::world;
 /// (commands, chunks, keep-alives) gets its turn.
 const PACKETS_PER_WAKE: u32 = 32;
 
+/// What ends a connection in play from the outside.
+pub(crate) struct End {
+    /// What the kernel wants the client to show. Closed when the kernel drops the player.
+    pub commands: mpsc::Receiver<PlayerCommand>,
+    /// Cancelled when the player logs in again on another connection.
+    pub replaced: tokio_util::sync::CancellationToken,
+}
+
 /// Puts the player in the world and keeps the connection alive until the
 /// client leaves, stops answering, or the instance shuts down.
 pub(crate) async fn run(
     mut io: Io<marker::Play>,
     ctx: &EdgeContext,
     profile: &Profile,
-    mut commands: mpsc::Receiver<PlayerCommand>,
+    end: End,
     mut info: ClientInfo,
     entity_id: i32,
 ) -> Result<(), EdgeError> {
+    let End {
+        mut commands,
+        replaced,
+    } = end;
     let _online = ctx.join();
     let mut gate = ChatGate::new();
     let mut control = Control::default();
@@ -58,14 +71,21 @@ pub(crate) async fn run(
     tokio::pin!(shutdown);
     let start = Instant::now();
     let mut heard = start;
+    let mut rate = PacketBudget::new(s.max_packets_per_second, start);
     loop {
         tokio::select! {
             () = &mut shutdown => {
                 disconnect(&mut io, "multiplayer.disconnect.server_shutdown").await;
                 return Err(EdgeError::Shutdown);
             }
-            command = commands.recv() => if let Some(c) = command {
-                control.run(&mut io, ctx, profile.id, c).await?;
+            () = replaced.cancelled() => {
+                disconnect(&mut io, "multiplayer.disconnect.duplicate_login").await;
+                return Err(EdgeError::Refused("logged in from another connection".into()));
+            }
+            command = commands.recv() => match command {
+                Some(c) => control.run(&mut io, ctx, profile.id, c).await?,
+                // A closed queue never waits: without this the loop would spin.
+                None => return Err(EdgeError::Dropped),
             },
             _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(&mut io, ctx).await?,
             _ = ticker.tick() => {
@@ -92,6 +112,7 @@ pub(crate) async fn run(
                 let mut next = Some(packet?);
                 let mut left = PACKETS_PER_WAKE;
                 while let Some(packet) = next {
+                    within_budget(&mut io, &mut rate).await?;
                     let op = ctx.settings.access.level(profile.id) > 0;
                     let kick = inbound::answer(&mut io, ctx, profile, (&mut gate, op), &mut control, &packet).await?;
                     if let Some(key) = kick {
@@ -105,6 +126,20 @@ pub(crate) async fn run(
             }
         }
     }
+}
+
+/// Disconnects a client that sends packets faster than its budget.
+async fn within_budget(
+    io: &mut Io<marker::Play>,
+    rate: &mut PacketBudget,
+) -> Result<(), EdgeError> {
+    if rate.take(Instant::now()) {
+        return Ok(());
+    }
+    disconnect(io, "disconnect.spam").await;
+    Err(EdgeError::Flood {
+        per_second: rate.per_second(),
+    })
 }
 
 /// Adds the player to its own tab list as a listed spectator. The client

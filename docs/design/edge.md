@@ -41,8 +41,12 @@ The adapter lives in `loam-edge`. It speaks Java Edition 26.4.1 (protocol 779). 
 Rules:
 
 - A packet ID that is not valid in the current state disconnects the client with a reason.
-- Every length has a limit. Over a limit, the client is disconnected.
-- Every wait has a timeout.
+- Every length has a limit. Over a limit, the client is disconnected. A frame has a limit for each state: 8 KiB in handshake, status and login, 64 KiB in configuration, 2 MiB in play.
+- Every wait has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`).
+- An address has a budget of logins a minute (`max-logins-per-address-per-minute`). Over it, a login is refused with a reason before the key exchange.
+- A client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
+- A player has one connection. A second login ends the first with `multiplayer.disconnect.duplicate_login`; the kernel sees the new join and no leave of the old connection after it.
+- The rules for every byte from a client are in [security.md](security.md) ([ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md)).
 - The edge sends a disconnect packet with a reason when the state has one, and logs every disconnect.
 
 Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.

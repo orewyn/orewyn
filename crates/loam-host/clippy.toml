@@ -9,6 +9,10 @@ disallowed-types = [
     { path = "std::collections::HashSet", reason = "iteration order differs between runs; merge results must not depend on it. Use BTreeSet (ADR 0043)" },
 ]
 disallowed-methods = [
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "a queue without a bound lets a peer fill the memory; use a bounded channel (docs/design/security.md)" },
+    { path = "reqwest::Response::text", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
+    { path = "reqwest::Response::json", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
+    { path = "reqwest::Response::bytes", reason = "reads an answer of any size; read it in chunks up to a limit (docs/design/security.md)" },
     { path = "std::time::Instant::now", reason = "a tick's output must not depend on the clock; read it in loam_kernel::replay::clock (ADR 0059)" },
     { path = "std::time::SystemTime::now", reason = "a tick's output must not depend on the wall clock (ADR 0059)" },
     { path = "std::collections::hash_map::RandomState::new", reason = "an unseeded hasher differs between runs (ADR 0059)" },

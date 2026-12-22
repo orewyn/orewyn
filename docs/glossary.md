@@ -10,6 +10,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Instance | One running game server or proxy. |
 | Game instance | An instance that runs worlds and plugins. |
 | Proxy instance | An instance that accepts client connections and routes them to game instances. |
+| Tracking | Deciding which entities each player sees and what to tell them when one changes. |
+| Watcher | A player as tracking sees it: a position and a view distance. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
 | Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`loam-link`). |
@@ -35,8 +37,14 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Loot table | A vanilla data file that says what a block, entity, chest or action gives: pools of weighted entries with conditions and functions ([loot](design/loot.md)). |
 | Loot seed | The number that fixes what one loot table gives; 0 means the table's random sequence. |
 | Random sequence | A named random source of a world, which continues from roll to roll ([loot](design/loot.md#random-sources)). |
+| DataVersion | The number that vanilla writes into saved data for the version that wrote it, for example 2860 for 1.18. |
+| Fixer | One step of the upgrade: what changes at one DataVersion. |
 | Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
+| Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
+| Ticket of a point of interest | A free place at a point of interest: a claim takes one, a release gives it back. Not a chunk ticket. |
 | Reference chunk | A chunk recorded from the vanilla server, to compare Loam's generation with (0.1.0). |
+| Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR 0220](adr/0220-pure-combat-rules.md)). |
+| Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Region | A connected set of active sections of one world. One thread owns a region at a time. |
 | Region key | The stable 64-bit ID of a region in its world. |
 | Footprint | The sections that a player keeps active around its position. |
@@ -104,7 +112,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Baseline | The unit costs of one machine, kept in `target/loam-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
 | Template | A starting crate for a plugin in `templates/`, copied by `cargo loam new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
 | Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
-| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The crate is `loam-anvil`. |
+| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `loam_storage::anvil`. |
 | Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |
 | Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |

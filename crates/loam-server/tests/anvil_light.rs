@@ -7,9 +7,9 @@ mod common;
 use std::path::Path;
 use std::time::Duration;
 
-use loam_anvil::{Compression, WorldFolder};
 use loam_config::Config;
 use loam_server::{Instance, WorldProviders};
+use loam_storage::anvil::{Compression, WorldFolder};
 use loam_testclient::protocol::{Nbt, NbtCompound, NbtList};
 use loam_testclient::{LoginOutcome, TestClient};
 

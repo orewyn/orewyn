@@ -21,9 +21,9 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 
 - 0.1.0: Foundation for vanilla overworld generation and loading, with initial lighting. Built as five parallel tracks: loading and client, terrain, Anvil, lighting, features ([prompt](../milestones/0.1.0.md)).
 - 0.1.1: Nether, without portals ([prompt](../milestones/0.1.1.md)).
-- 0.1.2: The End, without the dragon fight ([prompt](../milestones/0.1.2.md)).
+- 0.1.2: The End, without the dragon fight ([prompt](../milestones/0.1.2.md)). Done.
 - 0.1.3: Temporary worlds and templates (Anvil), with copy-on-write chunks ([prompt](../milestones/0.1.3.md)).
-- 0.1.4: World upgrade foundation for older Anvil data, from 1.18 on ([prompt](../milestones/0.1.4.md)).
+- 0.1.4: World upgrade foundation for older Anvil data, from 1.18 on ([prompt](../milestones/0.1.4.md)). Done.
 - 0.1.5: Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/0.1.5.md)). In progress: overworld structure starts, references and terrain adaptation; no structure blocks yet.
 
 The 0.1.x milestones overlap. Each prompt has a "Can start" section; in short:
@@ -47,6 +47,7 @@ Every version up to 1.0.0 has a prompt. Those from 0.1.1 on were written before 
 2. Correct the prompt where they differ, in the first push of the milestone.
 3. Take its "Can start" section as the order. Version numbers name areas, and many milestones can run in parallel.
 4. Follow its "Shared and reused code" section ([principles](principles.md#reuse-and-repeatability)).
+5. Apply the [security standards](security.md): the row of the milestone in "What later milestones must keep", and the six questions for every new packet handler, host import, file reader, listener, queue and config key. Limits, tests and fuzz targets arrive with the feature, not in 0.7.1.
 
 Each prompt ends with the choices that the planner made. The owner can change any of them.
 

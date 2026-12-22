@@ -17,7 +17,7 @@ use std::time::Duration;
 use loam_config::Config;
 use loam_server::Instance;
 use loam_testclient::{LoginOutcome, TestClient};
-use loam_vanilla_gen::provider::VanillaOverworld;
+use loam_vanilla::worldgen::provider::VanillaOverworld;
 use loam_world::provider::{WorldCtx, WorldGenerator};
 use loam_world::{Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
 
@@ -55,7 +55,7 @@ fn expected(x: i32, z: i32) -> Chunk {
         structures: true,
     };
     VanillaOverworld::new(dir, blocks, biomes)
-        .generate(&world, empty, Status::Carvers, &[])
+        .generate(&world, empty, Status::Features, &[])
         .unwrap()
 }
 
@@ -114,7 +114,7 @@ async fn a_client_sees_the_terrain_biomes_and_light_of_the_seed() {
 #[test]
 #[ignore = "a measurement, not a check"]
 fn light_cost() {
-    use loam_light::{LightProps, VanillaLighting};
+    use loam_vanilla::light::{LightProps, VanillaLighting};
     use loam_world::provider::{Lighting, NeighbourRef};
     let data = std::path::PathBuf::from(concat!(
         env!("CARGO_MANIFEST_DIR"),

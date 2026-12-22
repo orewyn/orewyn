@@ -87,7 +87,7 @@ async fn a_plugin_hears_the_player_close_a_menu() {
 #[tokio::test]
 async fn a_plugin_reads_the_operator_level_from_ops_json() {
     let ops = std::env::temp_dir().join(format!("loam-ops-{}.json", std::process::id()));
-    let ann = loam_auth::offline_uuid("Ann");
+    let ann = loam_net::auth::offline_uuid("Ann");
     std::fs::write(
         &ops,
         format!(r#"[{{"uuid":"{ann}","name":"Ann","level":3}}]"#),

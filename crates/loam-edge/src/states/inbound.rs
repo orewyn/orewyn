@@ -3,8 +3,8 @@
 
 use std::time::Instant;
 
-use loam_auth::session::Profile;
 use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement};
+use loam_net::auth::session::Profile;
 use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::BlockChangedAck;
 use loam_protocol::generated::types::MoveFlags;
@@ -99,8 +99,12 @@ pub(super) fn incoming(
         }
         Serverbound::MovePlayerStatusOnly(p) => moved(ctx, profile, None, None, &p.flags),
         Serverbound::ClientInformation(c) => {
+            // Only a change goes to the kernel: the same settings again cost nothing.
+            let before = info.clone();
             client_info::options(info, &c.information);
-            ctx.link.client(me, ClientChange::Info(info.clone()));
+            if *info != before {
+                ctx.link.client(me, ClientChange::Info(info.clone()));
+            }
         }
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));

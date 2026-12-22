@@ -1,5 +1,5 @@
 //! RCON, the vanilla remote console
-//! ([ADR 0220](../../../../docs/adr/0220-rcon-runs-the-command-registry.md)).
+//! ([ADR 0252](../../../../docs/adr/0252-rcon-runs-the-command-registry.md)).
 //! A wrong password closes the connection, and five of them from one address
 //! refuse it for five minutes.
 

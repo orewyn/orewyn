@@ -3,7 +3,10 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod alloc_stats;
 mod cluster_certs;
+
+mod signals;
 
 use std::path::PathBuf;
 
@@ -12,27 +15,11 @@ use loam_config::Config;
 
 mod convert_cli;
 
+use alloc_stats::alloc_stats;
 use loam_server::{CrashReporter, Instance, redact::Redacted};
 use tracing_subscriber::EnvFilter;
 
 const DEFAULT_CONFIG: &str = "loam.toml";
-
-/// The counting allocator ([ADR 0062](../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
-#[cfg(feature = "metrics")]
-#[global_allocator]
-static ALLOC: &stats_alloc::StatsAlloc<std::alloc::System> = &stats_alloc::INSTRUMENTED_SYSTEM;
-
-/// Allocations and allocated bytes so far.
-#[cfg(feature = "metrics")]
-fn alloc_stats() -> (u64, u64) {
-    let s = ALLOC.stats();
-    (s.allocations as u64, s.bytes_allocated as u64)
-}
-
-#[cfg(not(feature = "metrics"))]
-const fn alloc_stats() -> (u64, u64) {
-    (0, 0)
-}
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -52,6 +39,9 @@ async fn main() -> anyhow::Result<()> {
     }
     let args = parse_args()?;
     let mut config = load_config(args.config.clone())?;
+    if let Some(world) = &args.upgrade {
+        return upgrade(&config, world);
+    }
     if args.check_plugins {
         return check_plugins(&config);
     }
@@ -62,6 +52,7 @@ async fn main() -> anyhow::Result<()> {
         config.replay.record = true;
         config.replay.path.clone_from(path);
     }
+    let signals = signals::Signals::catch()?;
     loam_server::metrics::set_alloc_stats(alloc_stats);
     let crashes = CrashReporter::new(&config);
     crashes.install();
@@ -83,7 +74,7 @@ async fn main() -> anyhow::Result<()> {
         .context("opening the metrics file")?;
     let mut lines = read_stdin();
     let stats = instance.kernel_stats();
-    let signal = wait_for_signal();
+    let signal = signals.wait();
     tokio::pin!(signal);
     loop {
         tokio::select! {
@@ -108,6 +99,7 @@ struct Args {
     record: Option<PathBuf>,
     replay: Option<PathBuf>,
     full: bool,
+    upgrade: Option<String>,
 }
 
 /// `--config <file>`, `--check-plugins` and `--metrics-out <file>`.
@@ -120,7 +112,9 @@ fn parse_args() -> anyhow::Result<Args> {
         record: None,
         replay: None,
         full: false,
+        upgrade: None,
     };
+    let mut upgrade = false;
     while let Some(a) = args.next() {
         match a.as_str() {
             "--config" => {
@@ -139,10 +133,17 @@ fn parse_args() -> anyhow::Result<Args> {
                 out.replay = Some(PathBuf::from(args.next().context("replay needs a file")?));
             }
             "--full" => out.full = true,
+            "upgrade" => upgrade = true,
+            "--world" if upgrade => {
+                out.upgrade = Some(args.next().context("--world needs a world ID")?);
+            }
             _ => bail!(
-                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]\n       loam-server convert --help\n       loam-server certs <dir> [--proxy <name>]... [--game <name>]... [--days <n>]"
+                "usage: loam-server [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       loam-server replay <file> [--config <file>] [--full]\n       loam-server upgrade [--config <file>] --world <id>"
             ),
         }
+    }
+    if upgrade && out.upgrade.is_none() {
+        bail!("upgrade needs --world <id>");
     }
     Ok(out)
 }
@@ -160,6 +161,18 @@ fn read_stdin() -> tokio::sync::mpsc::Receiver<String> {
         }
     });
     rx
+}
+
+/// Upgrades every chunk of a world of an older version, with progress in the log.
+fn upgrade(config: &Config, world: &str) -> anyhow::Result<()> {
+    let done = loam_server::upgrade_world(config, world)?;
+    tracing::info!(
+        world,
+        chunks = done.chunks,
+        upgraded = done.upgraded,
+        "the world is upgraded"
+    );
+    Ok(())
 }
 
 /// Runs a recording again with no network and says whether every tick matched.
@@ -223,21 +236,4 @@ fn load_config(path: Option<PathBuf>) -> anyhow::Result<Config> {
         tracing::info!(path = %path.display(), "created a config file with the defaults");
     }
     Ok(config)
-}
-
-#[cfg(unix)]
-async fn wait_for_signal() -> anyhow::Result<()> {
-    use tokio::signal::unix::{SignalKind, signal};
-    let mut term = signal(SignalKind::terminate())?;
-    tokio::select! {
-        r = tokio::signal::ctrl_c() => r?,
-        _ = term.recv() => {}
-    }
-    Ok(())
-}
-
-#[cfg(not(unix))]
-async fn wait_for_signal() -> anyhow::Result<()> {
-    tokio::signal::ctrl_c().await?;
-    Ok(())
 }

@@ -15,6 +15,8 @@
 
 ## Security
 
+The threat model, the rules and the check behind each rule are in [security.md](security.md). The points below are the cluster's part of it.
+
 - Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates, which carry the instance's name and role ([ADR 0164](../adr/0164-cluster-certificates.md)).
 - The proxy signs each player identity with the key of its certificate. The token includes a nonce, a timestamp and the receiving instance. Game instances refuse a repeated or old token ([ADR 0163](../adr/0163-signed-identity-tokens.md)).
 - Every length on the link has a limit, its queues are bounded and its waits time out ([ADR 0194](../adr/0194-link-framing-versions-and-backpressure.md)). The link port belongs on a private network.
@@ -27,10 +29,10 @@
 ## Operator tools
 
 - Metrics, RCON and crash reports are described in the [operations guide](../guides/operations.md). Metrics and RCON are off by default and bind to localhost.
-- One source feeds `--metrics-out` and the Prometheus endpoint ([ADR 0218](../adr/0218-one-metrics-source-and-a-prometheus-endpoint.md)).
-- One module redacts logs and reports: no secrets and no player addresses ([ADR 0219](../adr/0219-one-redaction-module.md)).
-- RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR 0220](../adr/0220-rcon-runs-the-command-registry.md)).
-- A panic writes a crash report ([ADR 0221](../adr/0221-crash-reports.md)).
+- One source feeds `--metrics-out` and the Prometheus endpoint ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)).
+- One module redacts logs and reports: no secrets and no player addresses ([ADR 0251](../adr/0251-one-redaction-module.md)).
+- RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR 0252](../adr/0252-rcon-runs-the-command-registry.md)).
+- A panic writes a crash report ([ADR 0253](../adr/0253-crash-reports.md)).
 
 ## Versioning
 

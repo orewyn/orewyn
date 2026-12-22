@@ -80,6 +80,9 @@ pub struct Config {
     pub keep_alive_interval: Duration,
     pub keep_alive_timeout: Duration,
     pub login_timeout: Duration,
+    pub pre_play_timeout: Duration,
+    pub max_packets_per_second: u32,
+    pub max_logins_per_address_per_minute: u32,
     pub services_discovery_url: String,
     pub session_timeout: Duration,
     pub data_dir: PathBuf,
@@ -120,7 +123,7 @@ fn unreachable_default() -> Config {
     panic!("the built-in config defaults are invalid")
 }
 
-fn value(key: &'static str, reason: impl Into<String>) -> ConfigError {
+pub(crate) fn value(key: &'static str, reason: impl Into<String>) -> ConfigError {
     ConfigError::Value {
         key,
         reason: reason.into(),
@@ -185,19 +188,7 @@ impl Config {
                 "Loam sends chat as unsigned messages and cannot require signed chat",
             ));
         }
-        if f.keep_alive_timeout_ms <= f.keep_alive_interval_ms {
-            return Err(value(
-                "keep-alive-timeout-ms",
-                "must be longer than keep-alive-interval-ms",
-            ));
-        }
-        let url = &f.services_discovery_url;
-        if !url.starts_with("https://") && !url.starts_with("http://") {
-            return Err(value(
-                "services-discovery-url",
-                "must be an http or https URL",
-            ));
-        }
+        crate::network::check(&f)?;
         Ok(Self {
             bind: SocketAddr::new(ip, f.port),
             motd: f.motd,
@@ -218,6 +209,9 @@ impl Config {
             keep_alive_interval: Duration::from_millis(f.keep_alive_interval_ms),
             keep_alive_timeout: Duration::from_millis(f.keep_alive_timeout_ms),
             login_timeout: Duration::from_millis(f.login_timeout_ms),
+            pre_play_timeout: Duration::from_millis(f.pre_play_timeout_ms),
+            max_packets_per_second: f.max_packets_per_second,
+            max_logins_per_address_per_minute: f.max_logins_per_address_per_minute,
             services_discovery_url: f.services_discovery_url,
             session_timeout: Duration::from_millis(f.session_timeout_ms),
             data_dir: PathBuf::from(f.data_dir),

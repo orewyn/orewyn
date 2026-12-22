@@ -1,6 +1,6 @@
 # Redstone in parity mode
 
-`loam-redstone` is the engine of the `vanilla:redstone` foundation. It is Tier 1
+`loam_vanilla::redstone` is the engine of the `vanilla:redstone` foundation. It is Tier 1
 ([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
 experimental redstone variant off.
 
@@ -39,7 +39,7 @@ engine relies on:
 - `torch_toggles` and the comparator outputs live in the region, not in the engine
   ([ADR 0178](../adr/0178-redstone-state-belongs-to-the-region.md)).
 
-`crates/loam-redstone/tests/common/` is a complete host in memory and the shortest reference for
+`crates/loam-vanilla/tests/redstone/common/` is a complete host in memory and the shortest reference for
 an integration.
 
 ## Order
@@ -76,7 +76,7 @@ waterlogged trapdoor schedules.
 
 ## Performance
 
-`cargo bench -p loam-redstone --bench redstone`, on 4 shared cores, against the same circuits on
+`cargo bench -p loam-vanilla --bench redstone`, on 4 shared cores, against the same circuits on
 a full vanilla 26.4.1 server (measured once, with a program that is not committed). The Loam
 figures include the test host and no kernel.
 

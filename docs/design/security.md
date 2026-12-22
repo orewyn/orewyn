@@ -1,0 +1,133 @@
+# Security standards
+
+Loam is secure by default: a fresh instance with the generated config is safe to put on the open internet, and every weaker setting is a choice that the admin makes and the instance logs. This file holds the threat model, the rules that follow from it, the check behind each rule, and what later milestones must keep. The decisions are in [ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md). How to report a flaw is in [SECURITY.md](../../SECURITY.md).
+
+As in the [coding standards](coding-standards.md), each rule names its guardrail: **lint**, **check** (a step of `cargo xtask check`), **test**, or **review** when a person or an agent applies it by hand until a check exists. Prefer the type system, then a lint, then a check, then a test, and only then prose.
+
+## Threat model
+
+| Who | What they control | What they must not reach |
+|---|---|---|
+| A network client before login | Any bytes on TCP 25565, from many addresses | Memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
+| A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
+| A plugin (WebAssembly) | Its own code and memory | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits |
+| A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder |
+| The session service and its network | Answers to the discovery and verify requests | A login without a verified profile; memory without a bound; a downgrade from TLS |
+| A cluster peer (from 0.6.0) | Bytes on the internal link | A link without the cluster's certificate; a replayed or old identity |
+| An admin interface user (from 0.7.0) | RCON, metrics, the console | Anything without the password; anything from another machine by default |
+| The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum |
+
+Trusted: the admin, the config file, the operating system user of the instance, and a native foundation that the admin compiled in ([operations](operations.md#security)).
+
+## Rules
+
+### Bytes from outside
+
+- **type, check**: a packet is decoded once into valid types by generated code; nobody writes a codec by hand ([ADR 0004](../adr/0004-schema-is-source-of-truth.md)). Every string, byte array and list type of the schema carries its limit (`string(N)`, `bytes(N)`, `rest(N)`, `array(T, N)`), so a field without a limit cannot be written.
+- **test**: a frame's length is a claim too. Before play, a frame may be as long as the longest packet of its state and no longer: 8 KiB in handshake, status and login, 64 KiB in configuration. A longer frame is refused by its length prefix.
+- **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`loam_protocol::codec::reserve_for`) and grows the list as items arrive.
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `loam-protocol`, `loam-net`, `loam-edge`, `loam_net::auth` and `loam-config`): code that reads outside bytes cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
+- **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
+- **test**: every reader of outside bytes has a fuzz target in `fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
+- **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`loam_storage::anvil` reads a `.mcc` file only up to the chunk limit).
+- **review**: a number from outside is finite and in range before it reaches the kernel (`Acted::new` drops a position that is not finite). Use checked arithmetic on outside values.
+
+### Resources and denial of service
+
+- **lint** (`disallowed-methods`: `tokio::sync::mpsc::unbounded_channel`): every queue has a bound. A full queue drops, refuses or disconnects; it never waits without a timeout.
+- **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
+- **test** (`crates/loam-server/tests/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
+- **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place.
+- **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
+- **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
+- **check** (the bench gate): a limit must not move a growth curve.
+
+### Identity and encryption
+
+- **test**: online mode is the default. The login is the 26.4 key exchange ([ADR 0018](../adr/0018-login-key-exchange.md)): a fresh X25519 key pair for each login from the operating system's randomness, a refused weak key, the integrity digest compared in constant time, then the session check, then AES/CFB8 with a key for each direction.
+- **test**: the session service is reached over TLS. `services-discovery-url` must be `https`; `http` is accepted only for a loopback address, and a discovery document read over `https` cannot name an `http` endpoint. An answer is read up to 256 KiB.
+- **test**: a session service failure refuses the login. No path lets a player in without a verified profile while online mode is on.
+- **review**: secrets (keys, shared secrets, passwords, tokens) never reach a log, an error message, a replay, a crash report or a `Debug` output. A type that holds key material writes its own `Debug`. Compare secrets in constant time.
+- **review**: randomness for keys, salts, nonces and IDs comes from `getrandom`. A seeded generator is for game logic only.
+- **review**: operator rights follow the verified UUID, never the name.
+
+### Plugins
+
+- **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
+- **test** (`plugins_limits.rs`, `crates/loam-kernel/tests/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
+- **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
+- **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
+- A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
+
+### Files and paths
+
+- **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
+- **review**: a file that holds native code or secrets (the plugin cache, later the cluster keys) is written for the instance user only ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
+- Mojang data is never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)); a downloaded jar is checked against its SHA-1.
+
+### Dependencies
+
+- **check, by hand** (`cargo deny check`, [`deny.toml`](../../deny.toml)): no yanked crate, no unknown registry or git source, no wildcard version, only the listed licences. Run it when `Cargo.lock` changes.
+- **check** (coding standards, "dependency versions"): one version requirement for each external crate in the whole workspace.
+- **lint** (`unsafe_code = "forbid"`): no unsafe code outside the generated guest bindings.
+- **review**: a new dependency needs a line in [ADR 0009](../adr/0009-dependencies.md) or its own ADR. Prefer crates with few dependencies; turn off default features that open the network or the file system.
+
+## Secure defaults
+
+`crates/loam-config/tests/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
+
+| Key | Default | Why |
+|---|---|---|
+| `online-mode` | `true` | Players are checked with the session service; `false` logs a warning at start |
+| `allow-transfers` | `false` | A transfer carries no proof of where the client came from |
+| `max-connections`, `max-connections-per-address` | 1024, 8 | Sockets and tasks have a bound |
+| `login-timeout-ms`, `pre-play-timeout-ms`, `keep-alive-timeout-ms` | 30000, 60000, 30000 | No wait without an end |
+| `max-logins-per-address-per-minute` | 60 | A reconnect loop cannot spend the session service's patience with the instance |
+| `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
+| `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
+| `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
+| `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
+
+A config value that would remove a limit is refused, not accepted with a warning: a wait or a rate of 0, a hard deadline of a whole tick, an `http` session service on another machine.
+
+### Defaults that are open on purpose
+
+| What | Why | Until |
+|---|---|---|
+| `plugins.approve-all-permissions = true` | The owner asked for it while plugins are local test builds ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Every plugin in the folder gets every permission it requests; the instance logs a warning at start. The sandbox still holds. | [0.7.1](../milestones/0.7.1.md) changes the default to `false`. An admin with plugins from others sets it to `false` today. |
+| Positions from the client are trusted | Movement validation is its own milestone ([ADR 0070](../adr/0070-positions-without-validation.md)) | [0.2.0](../milestones/0.2.0.md) |
+| `bind = "0.0.0.0"` | A game server is public | Later listeners (RCON, metrics, the cluster link) bind to loopback by default |
+
+## What later milestones must keep
+
+Every planned prompt applies this file ([roadmap](roadmap.md#planned-prompts)). A milestone that adds one of these adds its limits, tests and fuzz target with it, not in 0.7.1.
+
+| Milestone | New surface | Must hold |
+|---|---|---|
+| 0.1.x | Region files from other servers, structures, templates | Every reader is fuzzed; sizes, counts and palette indexes are checked; a broken chunk fails alone, not the world |
+| 0.2.0 | Movement validation | Runs after plugins decide, so no plugin can make the instance accept a refused move; reach and speed are checked on the instance |
+| 0.2.1 to 0.2.3 | Block and item actions | The instance checks reach, the held item and the target; an item or NBT from a client is never trusted; network NBT has a size budget as in vanilla |
+| 0.2.4 | Chat, commands, ban and whitelist files | Message and command length and rate limits; a command checks its level on the instance; list files are keyed by UUID; a name never becomes a path |
+| 0.3.x to 0.5.x | Entities, redstone, survival | Every per-tick cost that a player can cause (entities, updates, explosions, drops) has a cap that a growth curve covers |
+| 0.6.0 | The internal link | mTLS with cluster certificates, a version handshake, frame limits and backpressure; identity tokens carry a nonce and a time and are refused when repeated or old; keys are files for the instance user |
+| 0.6.1 | Velocity forwarding | The secret comes from a file or the environment, has a minimum length, is compared in constant time and is never logged; an instance that accepts forwarding refuses every direct login |
+| 0.7.0 | Console, RCON, metrics, backups, crash reports | RCON is off by default, binds to loopback, needs a password of a minimum length, compares it in constant time and limits failed tries; metrics bind to loopback; reports and logs hold no secret and no player address unless asked; a backup is never read from a path a client names; a resource pack URL is `https` with a hash |
+| 0.7.1 | The review | The threat model above is checked against the code, the table of open defaults is emptied or justified, `cargo xtask fuzz` runs every target |
+| 0.8.x | Polar, Slime, Linear | The same rules as Anvil: limits before allocation, a fuzz target for each reader |
+
+## Before you merge a change
+
+A change that adds a packet handler, a host import, a file reader, a listener, a queue or a config key answers these:
+
+1. What is the largest input, and where is that limit checked before memory is reserved?
+2. What does one peer pay for, and can it make another peer pay?
+3. Which wait ends it if the other side goes silent?
+4. Can it panic on any input? Is there a fuzz target or a property test?
+5. Is the default the safe value, and is it in the pinned table if it is about security?
+6. Does anything secret or about a player reach a log?
+
+## Review record
+
+| Date | Scope | Result |
+|---|---|---|
+| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `loam-net`, `loam-kernel` and `loam-host` went to the threads that own those crates. |
