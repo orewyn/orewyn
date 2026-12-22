@@ -31,6 +31,7 @@ mod tags;
 mod template;
 #[cfg(test)]
 mod tests;
+mod turn;
 mod world;
 
 pub use beard::{Beardifier, Rigid};

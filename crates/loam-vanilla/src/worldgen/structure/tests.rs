@@ -9,8 +9,7 @@ use crate::worldgen::terrain::TerrainGenerator;
 
 pub(super) const REFERENCE: &str = include_str!("../../../reference/structure.txt");
 
-/// A debug build generates terrain many times slower, so it checks one seed and a smaller
-/// sample. `LOAM_STRUCTURES_ALL=1` checks every line.
+/// A debug build, many times slower, checks a sample; `LOAM_STRUCTURES_ALL=1` checks every line.
 pub(super) fn thorough() -> bool {
     std::env::var_os("LOAM_STRUCTURES_ALL").is_some()
 }
@@ -124,7 +123,7 @@ fn describe(world: &World, start: Option<&Start>) -> String {
     id.trim_start_matches("minecraft:").to_owned()
 }
 
-/// A piece as `StructureReference` prints it, without the element's nested detail.
+/// A piece as `StructureReference` prints it.
 fn piece_line(p: &Piece) -> String {
     let b = p.bbox;
     let element = match &p.element.kind {
