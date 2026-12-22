@@ -38,7 +38,7 @@ fn spiral_starts_at_the_origin_and_covers_the_square() {
     let offsets = spiral_chunk_offsets();
     assert_eq!(offsets[..4], [(0, 0), (1, 0), (1, 1), (0, 1)]);
     assert_eq!(offsets.len(), 121);
-    let mut sorted = offsets.clone();
+    let mut sorted = offsets;
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), 121);

@@ -1,5 +1,5 @@
 //! What a client did in play, in neutral types: the one path for every
-//! client event ([ADR 0126](../../../docs/adr/0126-client-events.md)).
+//! client event ([ADR 0132](../../../docs/adr/0132-client-events.md)).
 //!
 //! A new client event is a variant here, an arm in [`ClientAction::event`],
 //! an entry in `wit/loam/player/events.toml`, a case of the WIT variant and

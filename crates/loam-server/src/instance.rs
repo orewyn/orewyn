@@ -179,7 +179,7 @@ impl Instance {
 
     /// The kernel's counters, such as plugins disabled at run time.
     #[must_use]
-    pub fn kernel_stats(&self) -> std::sync::Arc<loam_kernel::KernelStats> {
+    pub fn kernel_stats(&self) -> Arc<loam_kernel::KernelStats> {
         self.host.stats()
     }
 

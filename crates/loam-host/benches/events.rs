@@ -70,7 +70,7 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
         preset: loam_config::Preset::None,
-        values: std::collections::BTreeMap::new(),
+        values: BTreeMap::new(),
     }
 }
 
@@ -108,7 +108,7 @@ fn main() {
             reload: loam_config::ReloadSettings::default(),
             config_path: None,
             recording: None,
-            chunk_worlds: std::collections::BTreeMap::new(),
+            chunk_worlds: BTreeMap::new(),
             generators: Vec::new(),
             items: std::sync::Arc::default(),
         },

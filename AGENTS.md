@@ -69,11 +69,12 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 ## Rules
 
-Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](docs/adr/0014-pre-commit-checks-instead-of-ci.md)): formatting, clippy (`pedantic`, no unwrap/expect/panic, at most 80 lines per function), generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
+Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](docs/adr/0014-pre-commit-checks-instead-of-ci.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines per function), the same lints in every crate, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
 
 
 - A change to the SDK, `cargo-loam`, the templates, the manifest, WIT contracts or the SDK guides updates the affected skills in the same commit. `cargo xtask skills` names them.
-- Principles and engineering rules: [docs/design/principles.md](docs/design/principles.md). Read it before you write code.
+- Principles and engineering rules: [docs/design/principles.md](docs/design/principles.md). Coding standards, with the check behind each rule: [docs/design/coding-standards.md](docs/design/coding-standards.md). Read both before you write code.
+- An `#[allow]` needs `reason = "..."`. A new lint goes into `[workspace.lints]` of the root `Cargo.toml` and into the coding standards in the same commit; a crate never states its own lint table ([ADR 0126](docs/adr/0126-coding-standards-and-their-guardrails.md)).
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
 - Never edit `crates/loam-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
 - Only `loam-protocol` and `loam-edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
@@ -96,7 +97,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 | Kind | Place |
 |---|---|
 | Design, one topic per file | `docs/design/` |
-| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/0000-template.md) |
+| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/0000-template.md); take the next free number, `cargo xtask check` refuses a number used twice |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | Generated reference | `docs/reference/` (via `cargo xtask docs`) |

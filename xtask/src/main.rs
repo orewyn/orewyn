@@ -18,6 +18,7 @@ mod plugins;
 mod reference;
 mod replay;
 mod skills;
+mod standards;
 mod templates;
 
 use std::path::PathBuf;
@@ -82,7 +83,9 @@ fn main() -> Result<()> {
 /// The workspace root, two levels above this crate's manifest.
 fn workspace_root() -> PathBuf {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    manifest.parent().map_or(manifest.clone(), PathBuf::from)
+    manifest
+        .parent()
+        .map_or_else(|| manifest.clone(), PathBuf::from)
 }
 
 /// Returns the value after `flag` in `args`, if present.

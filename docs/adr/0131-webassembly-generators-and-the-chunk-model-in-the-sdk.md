@@ -1,6 +1,6 @@
-# 0122. WebAssembly generators, and the chunk model in the SDK
+# 0131. WebAssembly generators, and the chunk model in the SDK
 
-Status: accepted
+Status: accepted (numbered 0122 until ADR 0126 made numbers unique)
 
 ## Context
 
