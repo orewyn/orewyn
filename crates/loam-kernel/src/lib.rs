@@ -11,6 +11,7 @@
 mod actions;
 mod chunks;
 mod client_ops;
+pub mod combat;
 mod config;
 mod copies;
 mod event_settings;
