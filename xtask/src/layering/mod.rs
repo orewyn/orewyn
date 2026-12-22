@@ -4,6 +4,7 @@
 //! `cargo xtask check` ([ADR 0024](../../../docs/adr/0024-plugin-host-crate-layout.md)).
 
 mod plugins;
+mod rules;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
@@ -12,81 +13,11 @@ use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
 use crate::workspace_root;
+use rules::{DIRECT_FORBIDDEN, FORBIDDEN, PROTOCOL_USERS};
 
-/// Crates that may depend on `loam-protocol`, directly or not.
-const PROTOCOL_USERS: [&str; 8] = [
-    "loam-anvil",
-    // NBT only.
-    "loam-upgrade",
-    "loam-protocol",
-    "loam-edge",
-    "loam-server",
-    "loam-testclient",
-    "loam-sdk-test",
-    "xtask",
-];
-
-/// Crates that must not depend directly on each forbidden crate. `loam-bench`
-/// reaches the protocol only through `loam-testclient`
-/// ([ADR 0053](../../../docs/adr/0053-the-loam-bench-crate-layout.md)).
-const DIRECT_FORBIDDEN: [(&str, &[&str]); 2] = [
-    (
-        "loam-bench",
-        &[
-            "loam-protocol",
-            "loam-edge",
-            "loam-kernel",
-            "loam-host",
-            "loam-server",
-        ],
-    ),
-    // The harness observes through the neutral methods of `loam-testclient`
-    // ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-loam-crate-name.md)).
-    ("loam-sdk-test", &["loam-protocol", "loam-edge"]),
-];
-
-/// The crates that a guest-side SDK crate must not reach.
-pub const HOST_CRATES: [&str; 12] = [
-    "loam-protocol",
-    "loam-net",
-    "loam-auth",
-    "loam-edge",
-    "loam-config",
-    "loam-server",
-    "loam-model",
-    "loam-kernel",
-    "loam-plugin",
-    "loam-host",
-    "loam-contracts",
-    "wasmtime",
-];
-
-/// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 15] = [
-    ("loam-sdk", &HOST_CRATES),
-    // The kit is pure: it computes and never calls the host ([ADR 0113](../../../docs/adr/0113-the-loam-kit-crate.md)).
-    ("loam-kit", &HOST_CRATES),
-    ("loam-sdk-macros", &HOST_CRATES),
-    ("cargo-loam", &["loam-protocol", "wasmtime"]),
-    (
-        "loam-bench",
-        &["loam-edge", "loam-kernel", "loam-host", "loam-server"],
-    ),
-    ("loam-model", &["loam-protocol", "wasmtime"]),
-    // The chunk model is neutral and has no I/O ([ADR 0111](../../../docs/adr/0105-the-chunk-model-and-its-crate.md)).
-    ("loam-world", &["loam-protocol", "wasmtime"]),
-    ("loam-kernel", &["loam-protocol", "loam-edge", "wasmtime"]),
-    ("loam-plugin", &["loam-protocol", "wasmtime"]),
-    ("loam-host", &["loam-protocol", "loam-edge"]),
-    ("loam-contracts", &["loam-protocol"]),
-    ("loam-config", &["loam-protocol", "wasmtime"]),
-    ("loam-net", &["loam-edge", "loam-auth"]),
-    ("loam-auth", &["loam-edge"]),
-    (
-        "loam-vanilla-gen",
-        &["loam-protocol", "loam-edge", "loam-kernel", "wasmtime"],
-    ),
-];
+/// Crates that depend on no other Loam crate. `loam-link` knows no message
+/// meaning ([ADR 0193](../../../docs/adr/0193-the-link-crate.md)).
+const ALONE: [&str; 2] = ["loam-guest", "loam-link"];
 
 /// Runs every layering check.
 pub fn run() -> Result<()> {
@@ -121,7 +52,9 @@ pub fn run() -> Result<()> {
             ));
         }
     }
-    errors.extend(graph.guest_errors());
+    for alone in ALONE {
+        errors.extend(graph.alone_errors(alone));
+    }
     errors.extend(plugins::errors(&workspace_root())?);
     if !errors.is_empty() {
         bail!("layering rules broken:\n  {}", errors.join("\n  "));
@@ -192,12 +125,12 @@ impl Graph {
         seen
     }
 
-    /// `loam-guest` depends on no other Loam crate.
-    fn guest_errors(&self) -> Vec<String> {
-        self.reachable("loam-guest")
+    /// `name` depends on no other Loam crate.
+    fn alone_errors(&self, name: &str) -> Vec<String> {
+        self.reachable(name)
             .into_iter()
             .filter(|d| d.starts_with("loam-"))
-            .map(|d| format!("loam-guest must not depend on {d}"))
+            .map(|d| format!("{name} must not depend on {d}"))
             .collect()
     }
 }

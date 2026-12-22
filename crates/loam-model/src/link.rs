@@ -68,6 +68,9 @@ pub struct LoginEvent {
     pub reply: oneshot::Sender<LoginDecision>,
 }
 
+/// The least time a login waits for the kernel.
+const LOGIN_WAIT: Duration = Duration::from_secs(5);
+
 /// The edge's end of the channels.
 #[derive(Debug, Clone)]
 pub struct EdgeLink {
@@ -192,8 +195,9 @@ impl EdgeLink {
             }
             Err(TrySendError::Disconnected(_)) => return busy(),
         }
-        // A login waits longer than a status ping: the check may be slow and fails closed.
-        match tokio::time::timeout(self.status_wait, answer).await {
+        // A login waits longer than a status ping: it fails closed, so a tick that is late must
+        // not refuse the player.
+        match tokio::time::timeout(self.status_wait.max(LOGIN_WAIT), answer).await {
             Ok(Ok(decision)) => decision,
             Ok(Err(_)) | Err(_) => busy(),
         }

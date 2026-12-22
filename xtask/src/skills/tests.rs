@@ -4,7 +4,8 @@ use std::fs;
 use std::path::PathBuf;
 
 use super::skill::{Skill, front_matter};
-use super::{fingerprint, glob, layout, names};
+use super::{code, coverage, fingerprint, glob, layout, names};
+use crate::workspace_root;
 
 fn temp(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("loam-skills-test-{}-{tag}", std::process::id()));
@@ -143,4 +144,80 @@ fn front_matter_and_globs_read_what_they_should() {
     fs::write(root.join("a/d.md"), "").unwrap_or_default();
     assert_eq!(glob::expand(&root, "a/**"), ["a/b/c.rs", "a/d.md"]);
     assert_eq!(glob::expand(&root, "a/*.md"), ["a/d.md"]);
+}
+
+/// Check 3 on one skill against the real SDK, in a work folder of its own.
+fn compile_problems(tag: &str, body: &str) -> Vec<String> {
+    let dir = temp(tag);
+    let skill = skill_in(&dir, "loam-demo", &format!("{GOOD}\n{body}\n"));
+    let root = workspace_root();
+    let work = root.join(format!("target/skills-check-{tag}"));
+    let known = names::Known::read(&root);
+    let mut problems = Vec::new();
+    code::check(&root, &work, &[skill], &known, &mut problems).unwrap_or_else(|e| panic!("{e}"));
+    problems
+}
+
+/// Regression test: checks in different folders shared one package name, so a check could take
+/// the build of another for its own and pass.
+#[test]
+fn checks_in_different_folders_do_not_share_a_build() {
+    let target = workspace_root().join("target");
+    let one = code::package_name(&target.join("skills-check-path"));
+    let two = code::package_name(&target.join("skills-check-key"));
+    assert_ne!(one, two);
+}
+
+#[test]
+fn work_folders_that_share_a_target_build_different_packages() {
+    let name = |folder: &str| code::package_name(&workspace_root().join("target").join(folder));
+    assert_ne!(name("skills-check-path"), name("skills-check-key"));
+}
+
+#[test]
+fn a_loam_path_that_does_not_exist_fails() {
+    let problems = compile_problems("path", "Use `loam::no_such_thing`.");
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.contains("skills/loam-demo/SKILL.md:7")
+                && p.contains("no_such_thing")
+                && p.contains("fix the name")),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn a_manifest_block_with_an_unknown_key_fails() {
+    let block = "```toml manifest\n[[plugin]]\nid = \"acme:demo\"\nversion = \"0.1.0\"\n\
+                 kind = \"extension\"\ncolour = \"red\"\n```";
+    let problems = compile_problems("key", block);
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.contains("does not parse") && p.contains("colour")),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn a_new_public_sdk_module_that_no_skill_names_fails_until_one_does() {
+    let root = temp("cover");
+    let src = root.join("crates/loam-sdk/src");
+    fs::create_dir_all(&src).unwrap_or_default();
+    let lib = fs::read_to_string(workspace_root().join("crates/loam-sdk/src/lib.rs"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    fs::write(src.join("lib.rs"), format!("{lib}\npub mod brand_new;\n")).unwrap_or_default();
+    for (text, reported) in [("", true), ("See `loam::brand_new`.\n", false)] {
+        let skill = skill_in(&root, "loam-demo", &format!("{GOOD}{text}"));
+        let mut problems = Vec::new();
+        coverage::check(&root, &[skill], &[], &mut problems);
+        assert_eq!(
+            problems
+                .iter()
+                .any(|p| p.contains("SDK module `brand_new` is in no skill")),
+            reported,
+            "{problems:?}"
+        );
+    }
 }

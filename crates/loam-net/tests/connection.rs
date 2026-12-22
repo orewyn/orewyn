@@ -147,3 +147,12 @@ async fn a_connection_refuses_frames_over_its_limit() {
         Err(NetError::FrameTooLong { len: 17, max: 16 })
     ));
 }
+
+#[tokio::test]
+async fn shutdown_sends_the_frames_that_wait() {
+    let (mut a, mut b) = pair().await;
+    a.queue_frame(&[4, 5, 6]);
+    a.shutdown().await;
+    assert_eq!(b.read_frame().await.unwrap(), vec![4, 5, 6]);
+    assert!(matches!(b.read_frame().await, Err(NetError::Closed)));
+}

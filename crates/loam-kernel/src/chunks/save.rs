@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use loam_world::{Chunk, ChunkPos};
 
-use super::world::{Report, WorldChunks};
+use super::world::{Entry, Report, WorldChunks};
 use crate::tick::pool::Pool;
 
 /// Chunks that one storage call saves.
@@ -19,12 +19,18 @@ struct Batch {
 
 impl WorldChunks {
     fn dirty(&self, only: Option<&[ChunkPos]>) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
-        self.entries
-            .iter()
-            .filter(|(p, _)| only.is_none_or(|o| o.contains(p)))
-            .filter(|(_, e)| !e.failed && e.version != e.saved)
-            .filter_map(|(p, e)| Some((*p, e.version, Arc::clone(e.chunk.as_ref()?))))
-            .collect()
+        let changed = |(p, e): (&ChunkPos, &Entry)| {
+            let chunk = e.chunk.as_ref()?;
+            (!e.failed && e.version != e.saved).then(|| (*p, e.version, Arc::clone(chunk)))
+        };
+        match only {
+            None => self.entries.iter().filter_map(changed).collect(),
+            Some(only) => only
+                .iter()
+                .filter_map(|p| self.entries.get_key_value(p))
+                .filter_map(changed)
+                .collect(),
+        }
     }
 
     /// Writes these chunks (or every changed one) as pool jobs on a snapshot, and records what
@@ -34,8 +40,14 @@ impl WorldChunks {
             return;
         };
         let snapshot = self.dirty(only);
+        // A format that rewrites one file takes them all at once.
+        let size = if storage.saves_whole() {
+            snapshot.len().max(1)
+        } else {
+            SAVE_BATCH
+        };
         let mut batches: Vec<Batch> = snapshot
-            .chunks(SAVE_BATCH)
+            .chunks(size)
             .map(|part| Batch {
                 chunks: part.iter().map(|(_, _, c)| (**c).clone()).collect(),
                 versions: part.iter().map(|(p, v, _)| (*p, *v)).collect(),
@@ -68,15 +80,14 @@ impl WorldChunks {
         if s.save_interval > 0 && self.tick.is_multiple_of(s.save_interval) {
             self.save(pool, None);
         }
-        let gone: Vec<ChunkPos> = self
-            .entries
-            .iter()
-            .filter(|(_, e)| e.loaded && self.tick > e.wanted_at + self.settings.unload_delay)
-            .map(|(p, _)| *p)
-            .collect();
         // ponytail: with no storage a chunk is never dropped, so nothing that changed is lost.
         // Upgrade path: drop chunks that the generator can make again.
-        if gone.is_empty() || self.providers.storage.is_none() {
+        if self.providers.storage.is_none() {
+            self.leaving.clear();
+            return;
+        }
+        let gone = self.due();
+        if gone.is_empty() {
             return;
         }
         self.save(pool, Some(&gone));
@@ -85,13 +96,37 @@ impl WorldChunks {
                 .entries
                 .get(&pos)
                 .is_some_and(|e| e.failed || e.version == e.saved);
-            if clean
-                && let Some(e) = self.entries.remove(&pos)
+            if !clean {
+                // The save failed: it is tried again in the next tick.
+                self.leaving.insert((self.tick, pos));
+            } else if let Some(e) = self.entries.remove(&pos)
                 && e.reported
             {
                 report.unloaded.push(pos);
             }
         }
+    }
+
+    /// Takes the chunks that nobody has wanted for the unload delay, in position order. A chunk
+    /// that got a viewer meanwhile is no longer leaving.
+    fn due(&mut self) -> Vec<ChunkPos> {
+        let mut gone = Vec::new();
+        while let Some((due, pos)) = self.leaving.pop_first() {
+            if due > self.tick {
+                self.leaving.insert((due, pos));
+                break;
+            }
+            let left = self
+                .entries
+                .get(&pos)
+                .is_some_and(|e| e.wants.status().is_none() && e.leaves_at <= due);
+            if left {
+                gone.push(pos);
+            }
+        }
+        gone.sort_unstable();
+        gone.dedup();
+        gone
     }
 
     /// Saves every changed chunk, at shutdown. Returns how long it took.

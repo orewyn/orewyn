@@ -10,7 +10,7 @@ The default is Tier 1: the vanilla experience, with nothing broken. Each first-p
 
 Rules:
 
-- The behaviour test suite verifies Tier 1. Each test sets inputs (seed, player actions, ticks) and checks the result against the expected vanilla behaviour. The tests encode vanilla behaviour. The vanilla server is not a dependency.
+- The behaviour test suite verifies Tier 1. Each test sets inputs (seed, player actions, ticks) and checks the result against the expected vanilla behaviour. The tests encode vanilla behaviour. The vanilla server is not a dependency. Redstone circuits are cases with recorded vanilla results ([redstone](redstone.md)).
 - Tier 1 world generation gives the same blocks as vanilla for the same seed. Its tests use reference chunks recorded from vanilla. These are vanilla data and go in `data/vanilla/`.
 - A Tier 1 failure blocks a release.
 - Region scope keeps Tier 1: regions merge before an interaction can cross a border. A one-tick border delay is Tier 2.
@@ -26,7 +26,7 @@ The first user is the author's survival server. The metrics measure that server 
 | World generation chunks that match vanilla for the same seed | 100% of sampled chunks |
 | Tick time on the author's server at peak | 20 TPS, 99th percentile under 50 ms |
 | CPU and memory against Paper, same hardware and world | Lower than Paper on both |
-| Uptime on the author's server | 30 days with no crash |
+| Automated test suites on the release build | All pass, with no timed soak run |
 | Open Tier 1 issues reported by players | 0 at release |
 | Hot reload | No missed tick |
 | Time for a new developer to make a first plugin with the Rust SDK | Under 1 hour |

@@ -7,6 +7,8 @@
 
 mod common;
 
+use std::time::Duration;
+
 use common::plugins::{manifest, stage};
 use common::reload::{self, Running};
 use common::sets::join;
@@ -81,8 +83,11 @@ async fn rows_are_migrated_and_carried_over_with_no_plugin_code() {
     let mut run = run;
     run.dir
         .put(FILE, "loam_test_reload_components_v2", &[v2(VERSION_2)]);
-    run.wait_for("v2 score 42 bonus 84").await;
     run.wait_for_log(&["reload applied", ID]).await;
+    // Ticks without a ping pass first: the column is sent to the new copy once, and the plugin
+    // must still know the row when the list asks later.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    run.wait_for("v2 score 42 bonus 84").await;
     run.shutdown().await;
 }
 

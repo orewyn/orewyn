@@ -146,7 +146,7 @@ pub(crate) fn code(
         manifest: manifest.clone(),
         limits: env.limits,
         max_rounds: env.max_rounds,
-        ticks: env.engine.ticks(),
+        clock: env.engine.clock(),
         state_max: env.state_max,
     }))
 }

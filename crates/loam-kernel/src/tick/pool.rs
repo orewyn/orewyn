@@ -8,8 +8,14 @@
 
 use std::io;
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use rayon::prelude::*;
+
+use crate::replay::clock;
+
+/// Below this much work, waking the workers costs more than it saves.
+const WORTH_SHARING: Duration = Duration::from_micros(500);
 
 /// Starts a named thread. Every thread of the kernel and the host starts
 /// here, so clippy's `disallowed-methods` can reject `std::thread::spawn`
@@ -29,6 +35,27 @@ pub fn spawn_thread<T: Send + 'static>(
     std::thread::Builder::new()
         .name(name.to_owned())
         .spawn(work)
+}
+
+/// What one unit of a repeated phase costs, from the phases before. It only
+/// picks the threads that do the work, never the result.
+#[derive(Debug, Default)]
+pub struct Pace {
+    unit: Duration,
+}
+
+impl Pace {
+    fn worth_sharing(&self, units: usize) -> bool {
+        let units = u32::try_from(units).unwrap_or(u32::MAX);
+        self.unit.saturating_mul(units) >= WORTH_SHARING
+    }
+
+    /// Takes a rise at once and a fall slowly, so one cheap phase does not
+    /// put the next expensive one on a single thread.
+    fn learn(&mut self, work: Duration, units: usize) {
+        let units = u32::try_from(units).unwrap_or(u32::MAX).max(1);
+        self.unit = (work / units).max(self.unit * 7 / 8);
+    }
 }
 
 /// The pool of a kernel: none for one worker.
@@ -94,8 +121,66 @@ impl Pool {
         R: Send,
     {
         match &self.pool {
-            None => units.iter_mut().map(f).collect(),
-            Some(pool) => pool.install(|| units.par_iter_mut().map(f).collect()),
+            Some(pool) if units.len() > 1 => pool.install(|| units.par_iter_mut().map(f).collect()),
+            _ => units.iter_mut().map(f).collect(),
+        }
+    }
+
+    /// [`Pool::map`] for a phase that runs many times each second: it stays on
+    /// this thread while `pace` says that the work is too small to share.
+    pub fn map_paced<T, R>(
+        &self,
+        pace: &mut Pace,
+        units: &mut [T],
+        f: impl Fn(&mut T) -> R + Sync + Send,
+    ) -> Vec<R>
+    where
+        T: Send,
+        R: Send,
+    {
+        let timed = |unit: &mut T| {
+            let start = clock::now();
+            let result = f(unit);
+            (start.elapsed(), result)
+        };
+        let done: Vec<(Duration, R)> = if pace.worth_sharing(units.len()) {
+            self.map(units, timed)
+        } else {
+            units.iter_mut().map(timed).collect()
+        };
+        if !done.is_empty() {
+            pace.learn(done.iter().map(|(took, _)| *took).sum(), done.len());
+        }
+        done.into_iter().map(|(_, result)| result).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn small_phases_stay_here_and_large_ones_are_shared() {
+        let mut pace = Pace::default();
+        assert!(!pace.worth_sharing(64));
+        pace.learn(Duration::from_millis(64), 64);
+        assert!(pace.worth_sharing(64));
+        pace.learn(Duration::ZERO, 64);
+        assert!(pace.worth_sharing(64), "one cheap phase changes little");
+        for _ in 0..64 {
+            pace.learn(Duration::ZERO, 64);
+        }
+        assert!(!pace.worth_sharing(64));
+    }
+
+    #[test]
+    fn results_keep_the_order_of_the_units() {
+        let pool = Pool::new(4).unwrap();
+        let mut pace = Pace::default();
+        for unit in [Duration::ZERO, Duration::from_secs(1)] {
+            pace.unit = unit;
+            let got = pool.map_paced(&mut pace, &mut [3, 1, 2], |n| *n * 10);
+            assert_eq!(got, [30, 10, 20]);
         }
     }
 }

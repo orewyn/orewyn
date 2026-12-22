@@ -8,7 +8,7 @@ pub struct BlockRule(pub Block);
 
 impl MaterialRule for BlockRule {
     fn compile(&self, _ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator> {
-        Box::new(Always(self.0.clone()))
+        Box::new(Always(self.0))
     }
 }
 
@@ -16,7 +16,7 @@ struct Always(Block);
 
 impl RuleEvaluator for Always {
     fn try_apply(&mut self, _: &MaterialContext, _: i32, _: i32, _: i32) -> Option<Block> {
-        Some(self.0.clone())
+        Some(self.0)
     }
 }
 

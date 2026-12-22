@@ -44,7 +44,8 @@ CPU rules:
 - Compress with libdeflate ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)). Reuse cached chunk packets.
 - Encode each update once for each online variant.
 - Set a time budget for each plugin. Work that can wait stops when the tick budget ends.
-- Keep the core free of global locks on world data. Keep atomics off hot paths. Use a per-thread allocator (mimalloc).
+- Keep the core free of global locks on world data. Keep atomics off hot paths. Use the system allocator: mimalloc saved no CPU and took about 60 % more memory ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)).
+- Work that repeats each tick looks at what changed, never at everything that is loaded. A thread with nothing to do sleeps ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)).
 
 Benchmarks, on each commit:
 
@@ -85,13 +86,13 @@ Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 1
 | `core:plugin-calls` | one plugin called each tick | 9 µs | 7.5 µs | 308 KiB | none | 3,701 |
 | `core:login-events` | one login through the event pipeline | 10 µs | 119 µs | 268 KiB | 229 packets | 3,946 |
 | `core:query-rows` | one row in a query | 63 ns | 0.3 µs | | | |
-| `core:worlds` | one world | 0.35 µs | below noise | 34 KiB | 46 B | 313 (87 KB allocated) |
+| `core:worlds` | one world | 0.35 µs | below noise | 34 KiB | 46 B | 313 (22.5 KB allocated) |
 | `example:status` | one ping with the example plugin | 113 µs | 206 µs | 258 KiB | 2.2 KB | 385 |
 
 What the first measurements say:
 
 - `core:events` is the most expensive path per unit: about 100 µs of tick time for one status request with one handler, which is 0.2 % of a tick, so the 256 status requests of one tick take about half of it. The inspector costs about 3.3 times as much. The status queue (256) fills at size 256 requests in one tick, which the answers then show as default entries ([ADR 0029](../adr/0029-tick-loop-and-channels.md)).
-- `core:worlds` allocates quadratically: `alloc-bytes` has exponent 1.96 against the number of persistent worlds (87 KB for each world at 32 worlds). The cause is not found yet; it only shows at start-up and in the allocation counter, not in tick time.
+- `core:worlds` reported quadratic `alloc-bytes` (exponent 1.96). It was a step, not a curve: the join packet names every world, so between 16 and 32 worlds it passed the compression threshold, and each compressed packet allocated a new 353 KB zlib compressor. The compressors are now made once ([ADR 0155](../adr/0155-one-compressor-for-each-core.md)). At 8, 16, 32 and 64 worlds with 8 players, `alloc-bytes` is linear (exponent 1.01, 22.5 KB for each world), and a whole run of the idle instance allocates 55.8 MB instead of 91.2 MB. The other allocated-byte figures in this table are from before this change and are now too high.
 - The swarm, not the instance, is the limit above 512 simultaneous players on 4 cores: the runs at 1,024 are invalid (p99 schedule slip 26.7 ms against the limit of 25 ms).
 - The `metrics` feature costs nothing that this tool can see: one `core:connections` run of 256 players, five repeats, twice, with and without the feature: CPU per tick 1.06 ms with against 1.13 ms without, tick median 30.6 µs with against 27.5 µs without, join latency 11.32 ms against 11.26 ms.
 
@@ -111,6 +112,27 @@ Measured on a 4-core cloud container, release (bench) profile. Run them with `ca
 | Server list ping, 10 plugins | median 22.4 ms, p95 41.8 ms |
 
 The ping time is mostly the wait for the next tick (0 to 50 ms, [ADR 0030](../adr/0030-status-event-path.md)); the plugin calls add under a millisecond. Pings that arrive in step with the tick take about 50 ms.
+
+## Measurements for 0.0.3
+
+Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Other builds and tests ran on the machine (load average 2 to 3), so the times are rough: take the order of magnitude and the shape, not the last digit.
+
+| What | Result | How to run it |
+|---|---|---|
+| Start of one world-scope plugin in 1, 10, 64 worlds | 150 to 200 ms in all three, mostly the compile | `cargo bench -p loam-host --bench worlds` |
+| Memory of one more copy of a plugin (64 worlds) | 24 to 28 KiB resident | the same |
+| Tick with one native world-scope plugin, each copy called, 1 / 10 / 64 worlds | 3 to 6 / 10 to 14 / 45 to 50 µs, linear, about 0.7 µs a copy | `cargo bench -p loam-kernel --bench worlds` |
+| Instance tick (median) with a WebAssembly copy in 1 / 10 / 64 worlds that gets no input, 8 players | 0.36 / 0.34 / 0.38 ms (0.32 with no plugin) | `loam-bench run core:worlds --sizes 1,10,64` |
+| One contract call to a WebAssembly provider, instance scope | median 0.87 µs (0.58 to 1.25, 11 runs) | `cargo bench -p loam-host --bench calls` |
+| The same call to a world-scope provider, routed by handle | median 1.14 µs (0.75 to 1.55, 11 runs) | the same |
+| Bus: 1,024 messages (the limit of one copy) of 64 B in one tick | all delivered, 0.4 to 1.0 ms a tick, 0.4 to 0.9 µs a message | `cargo bench -p loam-kernel --bench worlds` |
+| Bus: 1,024 messages of 64 KiB (the largest payload) in one tick | all delivered, 13 to 25 ms a tick | the same |
+| World move, from the plugin's `move-player` to the respawn command in the player's queue, 50 ms tick | median 80 to 160 µs, p95 about 300 µs (one run 800 µs) | the same |
+
+- The kernel calls a copy only when it has a query, an event or a message, so idle copies add nothing to a tick.
+- One copy that sends at both bus limits takes up to half of a tick. The limits are for each copy, so more copies can take more.
+- A move is applied at the end of the tick of the call, so the latency is the rest of that tick. The edge's encoding and the socket are not measured.
+- A routed call costs about 0.3 µs more than a call at instance scope. The spread of the runs is larger than that difference.
 
 ## Measurements in 0.0.7
 
@@ -168,17 +190,76 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 
 Curves: every counter is linear in the players in both scenarios. The median tick of `world:explore` grows faster than linearly (exponent 1.6 at 1 to 64 players, up to 3.7 at the gate sizes 2 to 8). `example:flat` has one copy, so the pool jobs of a wave wait on it one at a time, and the kernel's wave budget does not hide that. Whether the wait is the whole cause has not been measured; the expected class of that one metric is `quadratic` in `bench/curves.toml` so that the gate catches growth beyond what is seen. The fix is one copy of the generator for each pool worker ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 
+### CPU and memory of the tick (0.1.0)
+
+What [ADR 0160](../adr/0160-ticks-cost-what-changed.md) and [ADR 0161](../adr/0161-contract-calls-with-bytes-are-typed.md) changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `example:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
+
+| Load | CPU before | CPU after | Memory before | Memory after |
+|---|---|---|---|---|
+| A world, no players | 1.8 ms | 0.1 ms | 104 MB | 56 MB |
+| A world, 100 players who stand still | 10 ms | 0.25 ms | 135 MB | 77 MB |
+| A world, 100 players who walk together | 24.5 ms | 17.1 ms | 142 MB | 83 MB |
+| 100 players who move, one query plugin, no world | 3.9 ms | 1.1 ms | 34 MB | 34 MB |
+
+The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
+
+Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view distance 8, `vanilla:overworld`, servers pinned to 3 cores, one round, so read the ratios as rough):
+
+| Metric | Vanilla | Loam | Vanilla / Loam |
+|---|---|---|---|
+| CPU with 9 players who stand still | 89 ms/s | 3 ms/s | 30 |
+| Median tick | 1.7 ms | 0.1 ms | 17 |
+| 99th percentile tick | 2.9 ms | 1.0 ms | 2.8 |
+| Peak memory | 803 MiB | 249 MiB | 3.2 |
+| Start on a saved world | 10.6 s | 0.2 s | 49 |
+| CPU for each chunk of the first view | 73 ms | 92 ms | 0.8 |
+| CPU for each chunk while flying | 44 ms | 91 ms | 0.5 |
+
+The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet.
+
 ### `vanilla:overworld` (0.1.0)
 
 Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test vanilla_world light_cost -- --ignored --nocapture`:
 
 | Unit cost | Value |
 |---|---|
-| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks | about 40 ms (35 to 50 ms from run to run); about 290 ms before [ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md) |
-| The same on 4 workers | about 15 ms a chunk of wall time (80 ms before) |
-| First chunk of a worker, with its generator built | about 100 ms (600 ms before) |
-| Where the time goes | the density volume and its columns 10 ms, rule fill 9 ms, rule set-up with the preliminary surface 8 ms, the noise biome grids 2 ms, carving mask 2 ms. The vanilla fill alone takes about 6 ms, so the 0.1.0 target is not met yet |
+| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | 23 to 27 ms; 33 to 40 ms in the same session with the sky sampled (step 3 of the [speed design](terrain-generation-speed.md)) |
+| The same on 4 workers | about 10 to 13 ms a chunk of wall time |
+| Memory allocated for one chunk | 12 MB in 3,100 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
+| First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-The vanilla server on the same machine, JIT warm, one core, with the 26.4.1 `ChunkTerrainBuilder` filling a chunk with the density, the aquifer, the two ore veins and stone only (no surface rules, biomes, carvers or light): about 6 ms a chunk (42 ms for the first round). That is a lower bound for vanilla's own work, and Loam's number covers more, so the comparison is not exact. It shows the gap that matters: **`vanilla:overworld` is far above the target "no slower than vanilla per chunk on one core"**, about 30 times the vanilla fill. The cost is in the density functions: Loam's `sample_volume` takes 1.3 µs a point and vanilla's batch path about 60 ns. The provider and the server add little. The first thing to do is an evaluator that works on flat arrays with the 2D caches that vanilla's `NoiseChunk` keeps (`ponytail:` the tree is walked for each point today); then the biome grids (climate functions of 4 by 96 by 4 quarts for 9 chunks) can share the same evaluator. Not measured: save time for each chunk, and the vanilla server's time for the whole `noise` to `carvers` status.
+**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 27 ms and 12 MB). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 9 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
+
+```sh
+CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
+javac -cp "$CP" -d /tmp/jb crates/loam-vanilla-gen/reference/JavaBench.java
+java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
+```
+
+Not measured: save time for each chunk, the peak memory of either side, and features.
+
+## Against the vanilla server
+
+The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. `cargo xtask compare` measures it ([guide](../guides/benchmarks.md#compare-with-the-vanilla-server), [ADR 0189](../adr/0189-comparing-with-the-vanilla-server.md)).
+
+Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 with a 2 GiB heap limit, view distance 8, before the terrain allocation cut above, the server on 3 cores and the players on 1. Both make `vanilla:overworld` terrain without features. A ratio is vanilla divided by Loam, so above 1 Loam is better.
+
+| What | Vanilla | Loam | Ratio |
+|---|---|---|---|
+| Start, empty world | 8.7 s | 0.27 s | 32x |
+| Start, saved world | 7.5 s | 0.25 s | 30x |
+| Peak memory | 827 MiB | 250 MiB | 3.3x |
+| Idle CPU, 9 players | 89 ms/s | 41 ms/s | 2.2x |
+| 99th percentile tick, 9 idle players | 2.8 ms | 1.3 ms | 2.1x |
+| Median tick, 9 idle players | 1.5 ms | 0.82 ms | 1.8x |
+| Join a made world | 0.91 s | 0.78 s | 1.2x |
+| CPU for each new chunk, at join | 47 ms | 79 ms | 0.60x |
+| Join an empty world, whole view | 5.5 s | 9.3 s | 0.60x |
+| Catch up after flying 512 blocks | 6.8 s | 11.5 s | 0.59x |
+| CPU for each new chunk, in flight | 29 ms | 71 ms | 0.41x |
+
+- **Chunk generation misses the target:** Loam uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph ([ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md)) the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld-010).
+- Start time, memory and idle cost are over the target or near it, but they compare a server that does less: Loam has no entities, block ticks or features yet. Expect these ratios to fall as those land.
+- The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.

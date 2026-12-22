@@ -3,6 +3,7 @@
 
 mod phases;
 pub mod pool;
+mod raise;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -16,8 +17,7 @@ use uuid::Uuid;
 use crate::config::KernelConfig;
 use crate::events::chain::{Chain, New};
 use crate::events::inspector::Inspector;
-use crate::events::state::Reply;
-use crate::events::wire::{Body, JoinInfo, LoginInfo};
+use crate::events::wire::JoinInfo;
 use crate::events::{Catalog, Origin};
 use crate::handles::SharedHandles;
 use crate::pipeline::Kernel;
@@ -49,6 +49,8 @@ pub(crate) struct State {
     pub worlds: Arc<Worlds>,
     /// The pool that runs the lanes of a phase.
     pub pool: pool::Pool,
+    /// What a lane costs, which decides whether the pool is worth waking.
+    pub pace: pool::Pace,
     /// The group of each plugin that can reach others through contracts.
     pub components: BTreeMap<PluginId, usize>,
     /// Regions that merged away, by world and key, and the region that took them.
@@ -132,79 +134,15 @@ impl State {
                 reply: None,
             })
             .collect();
-        self.tick_chunks();
-        self.stream_chunks();
+        let changed = self.tick_chunks();
+        self.stream_chunks(&changed);
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
         self.periodic_saves();
+        self.stats.set_players(self.players.len());
         self.close_tap();
-    }
-
-    /// Everything raised since the last tick, in raise order: what the last
-    /// tick deferred, world events, joins, logins, then server list requests.
-    fn raise_all(&mut self) -> Vec<New> {
-        let mut first = std::mem::take(&mut self.deferred);
-        for mut w in std::mem::take(&mut self.pending_events) {
-            // A player that left has its region from the raise; one that
-            // entered gets the region that this tick's map gave it.
-            if w.region.is_none() {
-                w.region = self.region_of_handle(w.player);
-            }
-            first.push(New {
-                event: w.event.to_owned(),
-                world: w.world.clone(),
-                region: w.region,
-                body: Body::World(w),
-                reply: None,
-            });
-        }
-        for j in std::mem::take(&mut self.pending_joins) {
-            let entity = self.players.get(&j.profile.uuid).copied();
-            let world = entity
-                .and_then(|e| self.members.get(&e))
-                .cloned()
-                .unwrap_or_default();
-            let region = entity
-                .and_then(|e| self.parts.region_of(e))
-                .map(|(_, k)| *k);
-            first.push(New {
-                event: JOIN.to_owned(),
-                world,
-                region,
-                body: Body::Join(j),
-                reply: None,
-            });
-        }
-        first.extend(self.action_events());
-        let online = u32::try_from(self.players.len() + self.reserved.len()).unwrap_or(u32::MAX);
-        for l in self.events.drain_login(self.cfg.status_batch) {
-            self.note(|| loam_model::Input::Login(l.request.clone()));
-            let info = LoginInfo {
-                profile: l.request.profile,
-                connection: l.request.connection,
-                online,
-                max: self.cfg.max_players,
-            };
-            first.push(New {
-                event: LOGIN.to_owned(),
-                world: String::new(),
-                region: None,
-                body: Body::Login(info),
-                reply: Some(Reply::Login(l.reply)),
-            });
-        }
-        for p in self.events.drain_status(self.cfg.status_batch) {
-            self.note(|| loam_model::Input::Status(p.request.clone()));
-            first.push(New {
-                event: PING.to_owned(),
-                world: String::new(),
-                region: None,
-                body: Body::Ping(p.request),
-                reply: Some(Reply::Ping(p.reply)),
-            });
-        }
-        first
+        self.mark_tick();
     }
 
     /// Calls each plugin copy that has queries or bus messages, once.

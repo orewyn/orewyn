@@ -1,0 +1,33 @@
+{
+"ticks": 14,
+"blocks": [
+ {"at": [-1, 100, 127], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 128], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 129], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 130], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 131], "state": "minecraft:stone", "count": 14},
+ {"at": [0, 101, 128], "state": "minecraft:redstone_wire", "toward": "south", "count": 4},
+ {"at": [1, 101, 128], "state": "minecraft:repeater[facing=west,delay=1]"},
+ {"at": [2, 101, 128], "state": "minecraft:redstone_lamp"},
+ {"at": [1, 101, 129], "state": "minecraft:repeater[facing=west,delay=2]"},
+ {"at": [2, 101, 129], "state": "minecraft:redstone_lamp"},
+ {"at": [1, 101, 130], "state": "minecraft:repeater[facing=west,delay=3]"},
+ {"at": [2, 101, 130], "state": "minecraft:redstone_lamp"},
+ {"at": [1, 101, 131], "state": "minecraft:repeater[facing=west,delay=4]"},
+ {"at": [2, 101, 131], "state": "minecraft:redstone_lamp"}
+],
+"actions": [
+ {"tick": 0, "do": "set", "at": [-1, 101, 129], "state": "minecraft:redstone_block"},
+ {"tick": 10, "do": "break", "at": [-1, 101, 129]}
+],
+"watch": [
+ {"state": [1, 101, 128]},
+ {"state": [2, 101, 128]},
+ {"state": [1, 101, 129]},
+ {"state": [2, 101, 129]},
+ {"state": [1, 101, 130]},
+ {"state": [2, 101, 130]},
+ {"state": [1, 101, 131]},
+ {"state": [2, 101, 131]}
+]
+}

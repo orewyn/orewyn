@@ -1,13 +1,14 @@
 //! The chunks of one world, and the tick that moves them forward.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
 use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
 use loam_world::{Chunk, ChunkPos, Dimension, Formats, Status};
 
-use super::plan::{self, Pipeline};
+use super::plan::Pipeline;
+use super::tickets::{Shape, Wants};
 use crate::tick::pool::Pool;
 
 /// The three providers of a world. A missing one has the defaults of the world config: a void
@@ -54,26 +55,59 @@ pub struct Report {
     pub unloaded: Vec<ChunkPos>,
 }
 
+#[derive(Default)]
 pub(super) struct Entry {
-    /// `None` while a job holds it, and before it is loaded.
+    /// `None` before it is loaded, and when storage could not read it.
     pub chunk: Option<Arc<Chunk>>,
     pub loaded: bool,
     /// A chunk that storage could not read: never generated over, never saved.
     pub failed: bool,
-    pub wanted_at: u64,
+    /// Who wants the chunk, and at which status.
+    pub wants: Wants,
+    /// The entry's place in [`WorldChunks::behind`] while it is there: the square of the
+    /// distance to the nearest viewer.
+    pub queued: Option<u64>,
+    /// With no viewer: the tick from which it may leave memory.
+    pub leaves_at: u64,
     /// Rises with each change; a save records the version that it wrote.
     pub version: u64,
     pub saved: u64,
     pub reported: bool,
 }
 
+impl Entry {
+    /// Whether a step can still bring the chunk closer to the status that is wanted.
+    pub fn is_behind(&self) -> bool {
+        !self.failed
+            && self
+                .wants
+                .status()
+                .is_some_and(|w| self.chunk.as_ref().is_none_or(|c| c.status < w))
+    }
+}
+
 /// The chunks of one world.
+///
+/// The sets beside the chunks hold the ones that have work to do, so a tick costs what changed
+/// and not what is loaded.
 pub struct WorldChunks {
     pub(super) ctx: WorldCtx,
     pub(super) providers: Providers,
     pub(super) pipeline: Pipeline,
     pub(super) settings: Settings,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
+    /// The chunks that players stand in, sorted, each once.
+    pub(super) viewers: Vec<ChunkPos>,
+    /// What each viewer needs.
+    pub(super) shape: Shape,
+    /// Entries that storage has not been asked for yet.
+    pub(super) unloaded: Vec<ChunkPos>,
+    /// Entries below the status that is wanted, nearest to a viewer first.
+    pub(super) behind: BTreeSet<(u64, ChunkPos)>,
+    /// Entries that nobody wants, by the tick from which they may leave memory.
+    pub(super) leaving: BTreeSet<(u64, ChunkPos)>,
+    /// Entries that reached `full` since the last report.
+    pub(super) ready: BTreeSet<ChunkPos>,
     pub(super) tick: u64,
 }
 
@@ -87,11 +121,17 @@ impl WorldChunks {
             lighting: providers.lighting.is_some(),
         };
         Self {
+            shape: Shape::new(&pipeline, settings.view_distance),
             ctx,
             providers,
             pipeline,
             settings,
             entries: BTreeMap::new(),
+            viewers: Vec::new(),
+            unloaded: Vec::new(),
+            behind: BTreeSet::new(),
+            leaving: BTreeSet::new(),
+            ready: BTreeSet::new(),
             tick: 0,
         }
     }
@@ -107,16 +147,6 @@ impl WorldChunks {
     #[must_use]
     pub fn get(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {
         self.entries.get(&pos)?.chunk.clone()
-    }
-
-    /// Every chunk at `full`, for the readers of the world.
-    #[must_use]
-    pub fn full_chunks(&self) -> BTreeMap<ChunkPos, Arc<Chunk>> {
-        self.entries
-            .iter()
-            .filter_map(|(p, e)| Some((*p, Arc::clone(e.chunk.as_ref()?))))
-            .filter(|(_, c)| c.status == Status::Full)
-            .collect()
     }
 
     /// The chunks around a player that it holds tickets for.
@@ -141,43 +171,28 @@ impl WorldChunks {
     /// view square. Jobs run on the pool and their results are applied before this returns.
     pub fn tick(&mut self, pool: &Pool, viewers: &[ChunkPos]) -> Report {
         self.tick += 1;
-        let view = i32::try_from(self.settings.view_distance).unwrap_or(i32::MAX / 4);
-        let ticketed = viewers.iter().flat_map(|v| {
-            (-view..=view).flat_map(move |dz| {
-                (-view..=view).map(move |dx| ChunkPos {
-                    x: v.x.saturating_add(dx),
-                    z: v.z.saturating_add(dz),
-                })
-            })
-        });
-        let need = plan::required(&self.pipeline, ticketed);
-        for pos in need.keys() {
-            let e = self.entries.entry(*pos).or_insert_with(|| Entry {
-                chunk: None,
-                loaded: false,
-                failed: false,
-                wanted_at: 0,
-                version: 0,
-                saved: 0,
-                reported: false,
-            });
-            e.wanted_at = self.tick;
-        }
+        self.set_viewers(viewers);
         self.load(pool);
-        self.advance(pool, &need, viewers);
-        let mut report = Report::default();
-        self.report_ready(&mut report);
+        self.advance(pool);
+        let mut report = Report {
+            ready: std::mem::take(&mut self.ready).into_iter().collect(),
+            unloaded: Vec::new(),
+        };
         self.unload_and_save(pool, &mut report);
         report
     }
 
-    fn report_ready(&mut self, report: &mut Report) {
-        for (pos, e) in &mut self.entries {
-            let full = e.chunk.as_ref().is_some_and(|c| c.status == Status::Full);
-            if full && !e.reported {
-                e.reported = true;
-                report.ready.push(*pos);
-            }
+    /// Books a chunk that changed: whether it still has steps to take, and whether it is new at
+    /// `full`.
+    pub(super) fn changed(&mut self, pos: ChunkPos) {
+        self.requeue(pos);
+        let Some(e) = self.entries.get_mut(&pos) else {
+            return;
+        };
+        let full = e.chunk.as_ref().is_some_and(|c| c.status == Status::Full);
+        if full && !e.reported {
+            e.reported = true;
+            self.ready.insert(pos);
         }
     }
 

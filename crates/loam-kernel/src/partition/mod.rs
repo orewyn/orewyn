@@ -14,7 +14,7 @@ use loam_model::{RegionKey, Section};
 
 pub(crate) use position::Position;
 
-use crate::region::{Change, Settings, WorldMap, footprint};
+use crate::region::{Change, Settings, WorldMap, corners, footprint};
 use crate::store::EntityId;
 
 /// The region map of each world, the positions that feed it, and the
@@ -46,6 +46,18 @@ impl Partitions {
     /// Marks that a position, a presence or a world changed.
     pub(crate) fn touch(&mut self) {
         self.dirty = true;
+    }
+
+    /// Sets where an entity is. The region map only depends on the sections around a player, so
+    /// a step inside them leaves it as it is.
+    pub(crate) fn place(&mut self, entity: EntityId, position: Position) {
+        let before = self.positions.insert(entity, position);
+        let distance = self.simulation_distance;
+        let around = |p: Position| {
+            let [x, _, z] = p.block();
+            (Section::of_block(x, z), corners(p.block(), distance))
+        };
+        self.dirty |= before.map(around) != Some(around(position));
     }
 
     /// The region of an entity, when it has a position.

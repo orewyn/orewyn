@@ -35,6 +35,7 @@ impl Out {
 
 pub fn check(
     root: &Path,
+    work: &Path,
     skills: &[Skill],
     known: &Known,
     problems: &mut Vec<String>,
@@ -65,7 +66,7 @@ pub fn check(
         }
         out.line(&format!("use {path} as _;"), skill, file, *line);
     }
-    compile(root, &out, problems)
+    compile(root, work, &out, problems)
 }
 
 fn blocks(skill: &Skill, out: &mut Out, problems: &mut Vec<String>, root: &Path) {
@@ -173,21 +174,40 @@ fn quoted(
     }
 }
 
-fn compile(root: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
-    let dir = root.join("target/skills-check");
+/// The package name of the scratch crate in `dir`. Work folders share one target folder, and
+/// Cargo takes two root packages of the same name as one: it then reports the other folder's
+/// cached result as this one's.
+pub(super) fn package_name(dir: &Path) -> String {
+    let folder = dir.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    folder.replace(|c: char| !c.is_ascii_alphanumeric(), "-")
+}
+
+/// Writes the package that holds the blocks, named after its folder: all work folders share
+/// one target folder, where packages with one name share one freshness record.
+fn write_project(root: &Path, dir: &Path, source: &str) -> Result<()> {
     fs::create_dir_all(dir.join("src"))?;
     fs::write(
         dir.join("Cargo.toml"),
         format!(
-            "[package]\nname = \"skills-check\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
+            "[package]\nname = \"{}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
              [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
+            package_name(dir),
             root.join("crates/loam-sdk").display()
         ),
     )?;
     let _ = fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"));
-    fs::write(dir.join("src/lib.rs"), &src.source)?;
+    fs::write(dir.join("src/lib.rs"), source)?;
+    Ok(())
+}
+
+fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
+    write_project(root, dir, &src.source)?;
+    cargo_check(root, dir, src, problems)
+}
+
+fn cargo_check(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     let out = Command::new(env!("CARGO"))
-        .current_dir(&dir)
+        .current_dir(dir)
         .args(["check", "--quiet", "--message-format", "short"])
         .env("CARGO_TARGET_DIR", root.join("target/skills-check-target"))
         .output()
@@ -219,3 +239,6 @@ fn compile(root: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

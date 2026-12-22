@@ -15,6 +15,7 @@ mod state;
 mod stream;
 #[cfg(test)]
 mod tests;
+mod tickets;
 mod world;
 
 pub use state::ChunkWorld;

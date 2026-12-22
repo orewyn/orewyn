@@ -6,6 +6,7 @@ mod common;
 
 use std::time::Duration;
 
+use loam_testclient::protocol::generated::play::serverbound::KeepAlive;
 use loam_testclient::protocol::generated::types::GameType;
 use loam_testclient::{KeptAlive, LoginOutcome, TestClient};
 
@@ -81,6 +82,28 @@ async fn shutdown_tells_the_player_why() {
     let stopping = tokio::spawn(instance.shutdown());
     let kept = client
         .keep_alive_for(Duration::from_secs(5), true)
+        .await
+        .unwrap();
+    assert_eq!(
+        kept,
+        KeptAlive::Disconnected("multiplayer.disconnect.server_shutdown".into())
+    );
+    stopping.await.unwrap();
+}
+
+/// A client that still writes when the instance closes must get the reason, not a reset.
+#[tokio::test]
+async fn a_client_that_is_still_writing_reads_why_it_was_disconnected() {
+    let instance = common::start("online-mode = false").await;
+    let mut client = in_play(&instance).await;
+    client.join().await.unwrap();
+    let stopping = tokio::spawn(instance.shutdown());
+    for _ in 0..5 {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        client.send_packet(&KeepAlive { id: 0 }).await.unwrap();
+    }
+    let kept = client
+        .keep_alive_for(Duration::from_secs(5), false)
         .await
         .unwrap();
     assert_eq!(

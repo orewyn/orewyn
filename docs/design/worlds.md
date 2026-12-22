@@ -11,7 +11,7 @@ The chunk model is the crate `loam-world` ([ADR 0112](../adr/0105-the-chunk-mode
 
 ## Dimension types (0.1.1, [ADR 0135](../adr/0135-dimension-types-in-the-world-config.md))
 
-A world's `type` names a vanilla dimension type: `minecraft:overworld` or `minecraft:the_nether`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`loam_world::Dimension`), so light, storage and the edge need no other lookup: a chunk without sky light is sent with empty sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0136](../adr/0136-worlds-share-a-vanilla-save-folder.md)).
+A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`loam_world::Dimension`), so light, storage and the edge need no other lookup: a chunk without sky light is sent with empty sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0136](../adr/0136-worlds-share-a-vanilla-save-folder.md)).
 
 ## Engine contracts for worlds (0.1.0)
 
@@ -20,20 +20,21 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 | Contract | What it does | First-party provider |
 |---|---|---|
 | `loam:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
-| `loam:world-storage/api` | `open`, `load`, `save`, `close` | `vanilla:anvil` |
+| `loam:world-storage/api` | `open`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
 | `loam:lighting/api` | `light` | `vanilla:lighting` |
 
 A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `loam_world::codec`; native providers implement the typed traits in `loam_world::provider` and skip the bytes.
 
 ## Lighting (0.1.0)
 
-`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
+`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla stores no sky light above the highest layer that the terrain reaches, so in a dimension with sky light `vanilla:anvil` reads those layers as full sky light. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 
 - Players hold tickets for the square of `worlds.view-distance` chunks around them. The kernel expands tickets into the chunks that generation steps read, from the generator's plan.
 - Loading, generation, lighting and saving are pool jobs. A chunk takes at most one step a tick, nearest to a player first, within `worlds.job-share` of the tick. Results are applied in chunk position order, so the result does not depend on the worker count.
 - A chunk is read from storage first and generated from the status it has. A chunk with no ticket for `worlds.unload-delay` ticks is saved if it changed and unloaded. Saves run every `worlds.save-interval` ticks and at shutdown.
+- The kernel counts the tickets of each chunk and queues the chunks that have work, so a tick costs what changed and not what is loaded. The queries and the client streams get only the chunks that became ready or unloaded ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)).
 
 ### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
 
@@ -56,6 +57,33 @@ World storage is an exclusive slot for each world. The default foundation is van
 - A separate world-upgrade foundation upgrades old Anvil chunk data (by DataVersion) before load. Anvil support does not include upgrades.
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
+
+## Whole-world formats
+
+`loam-storage` holds the formats that keep a world in one file ([ADR 0190](../adr/0190-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.
+
+`slime:storage` is Slime ([ADR 0192](../adr/0192-the-slime-format.md)): versions 12 and 13 are read and 13 is written. Chunks go through `loam-anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. No file of a real Slime tool has been checked yet.
+
+### Polar (0.8.0, [ADR 0191](../adr/0191-the-polar-storage.md))
+
+`polar:storage` is in the crate `loam-storage`. It reads Polar versions 1 to 8 and writes version 8, as the reference implementation of Hollow Cube does at commit `12568e87`. The whole world is one file: it is decoded into memory when the world opens and written whole, to a temporary file that is renamed, when chunks are saved. Chunks that are not finished are not written. Unknown block states and biomes, a newer version, data from before 1.18 and a file with another height than the world's dimension type are refused. Lengths are limited (64 Ki chunks, 512 MiB of world data).
+
+#### Numbers
+
+441 finished chunks of `vanilla:overworld` (seed 1, lit), the same chunks in both formats, release build, on a 4 core virtual machine that was busy with other work, three runs:
+
+| | `vanilla:anvil` | `polar:storage` |
+|---|---|---|
+| Size | 2.35 MB | 1.21 MB |
+| Open and load all chunks | 534 to 565 ms | 225 to 234 ms |
+| Save all chunks | 1.03 s | 84 to 109 ms |
+| Resident memory with all chunks loaded | 9.6 MiB | 9.9 to 10.1 MiB |
+
+The Anvil save compresses each chunk with zlib and syncs the region file after each one; the Polar save is one zstd pass and one file sync. To measure a world of your own, convert it to each format and run `cargo run --release -p loam-server --example storage_bench -- <storage> <path> [copy-to]`.
+
+## World rules
+
+Game rules, weather, sleeping and the world border: [world-rules.md](world-rules.md).
 
 ## Sharding
 

@@ -106,6 +106,11 @@ fn run(state: &mut State, stop: &AtomicBool) {
     let interval = state.cfg.tick;
     let mut next = clock::now() + interval;
     while !stop.load(Ordering::Relaxed) {
+        if state.held() {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+            next = clock::now() + interval;
+            continue;
+        }
         let started = clock::now();
         state.run_tick();
         let took = started.elapsed();
@@ -160,6 +165,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     });
     let mut st = State {
         pool,
+        pace: crate::tick::pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
         catalog,
