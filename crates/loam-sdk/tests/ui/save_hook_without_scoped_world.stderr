@@ -1,0 +1,7 @@
+error: save, restore, merge and split hooks need the `scoped-plugin` world: in Cargo.toml set `features = ["scoped-plugin"]` on loam (a plugin with its own WIT also needs a scope beyond instance in `[plugin.scaling] safe`)
+ --> tests/ui/save_hook_without_scoped_world.rs:8:1
+  |
+8 | #[loam::handlers]
+  | ^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the macro `::loam::__require_hooks` which comes from the expansion of the attribute macro `loam::handlers` (in Nightly builds, run with -Z macro-backtrace for more info)
