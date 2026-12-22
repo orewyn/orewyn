@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use loam_net::NetError;
 use loam_protocol::generated::play::Clientbound;
 use loam_protocol::generated::play::serverbound::{
-    ChunkBatchReceived, ClientTickEnd, KeepAlive, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
+    ClientTickEnd, KeepAlive, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
 };
 use loam_protocol::generated::types::MoveFlags;
 
@@ -80,12 +80,6 @@ impl TestClient {
                 Clientbound::KeepAlive(k) => {
                     seen.keep_alives += 1;
                     self.send_packet(&KeepAlive { id: k.id }).await?;
-                }
-                Clientbound::ChunkBatchFinished(_) => {
-                    self.send_packet(&ChunkBatchReceived {
-                        chunks_per_tick: 9.0,
-                    })
-                    .await?;
                 }
                 Clientbound::Disconnect(d) => {
                     seen.reason = d.reason.plain_text().map(str::to_owned);

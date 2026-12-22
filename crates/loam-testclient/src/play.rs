@@ -4,17 +4,11 @@ use std::time::Duration;
 
 use loam_protocol::Nbt;
 use loam_protocol::generated::play::Clientbound;
-use loam_protocol::generated::play::serverbound::{
-    AcceptTeleportation, ChunkBatchReceived, KeepAlive, PlayerLoaded,
-};
+use loam_protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
 use loam_protocol::generated::types::GameType;
 
 use crate::client::TestClient;
 use crate::error::ClientError;
-
-/// The chunk rate the client asks for after each batch. ponytail: a fixed
-/// rate; measure it as vanilla does when the benchmark tool needs it.
-const CHUNKS_PER_TICK: f32 = 9.0;
 
 /// What the client saw when it joined the world.
 #[derive(Debug, Clone, PartialEq)]
@@ -132,12 +126,6 @@ impl TestClient {
                     if answer {
                         self.send_packet(&KeepAlive { id: k.id }).await?;
                     }
-                }
-                Clientbound::ChunkBatchFinished(_) => {
-                    self.send_packet(&ChunkBatchReceived {
-                        chunks_per_tick: CHUNKS_PER_TICK,
-                    })
-                    .await?;
                 }
                 Clientbound::Disconnect(d) => {
                     let reason = match d.reason.as_nbt() {
