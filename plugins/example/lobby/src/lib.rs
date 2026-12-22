@@ -1,6 +1,5 @@
 //! The example lobby: a steampunk skyport, written on the SDK and shown off with `loam::kit`.
-//! Two plugins in one package, and the
-//! island generator in `plugins/example/skyport`.
+//! Two plugins in one package, and the island generator in `plugins/example/skyport`.
 //!
 //! - `example:lobby` runs at world scope: welcome, particles, menus and abilities (`lobby`).
 //! - `example:matches` runs at instance scope: two players at the dock get a match world

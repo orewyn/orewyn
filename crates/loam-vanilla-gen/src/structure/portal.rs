@@ -6,7 +6,7 @@ use super::context::Context;
 use super::data::StructureDef;
 use super::generate::solid_and_filled;
 use super::geom::{Pos, Rotation};
-use super::heights::Surface;
+use super::heights::{FIRST_FREE, Surface};
 use crate::data::DataError;
 use crate::random::{LegacyRandom, RandomSource};
 
@@ -69,11 +69,17 @@ pub(super) fn point(
     } else {
         Surface::World
     };
+    let span = bbox.y_span();
+    // The portal ends between `span` under the lowest surface and 8 over the highest, or at
+    // a drawn height of 100 at most.
+    let reach = (FIRST_FREE.0 - 1 - span, (FIRST_FREE.1 + 7).max(100));
+    if !ctx.may_allow(cx * 16, cz * 16, reach) {
+        return Ok(None);
+    }
     let surface_y = ctx
         .heights
-        .first_free(ctx.terrain, center[0], center[1], surface)?
+        .first_free(ctx.terrain, center[0], center[1], surface)
         - 1;
-    let span = bbox.y_span();
     let mut between = |min: i32, max: i32| {
         if min < max {
             random.next_int_between_inclusive(min, max)
@@ -91,15 +97,13 @@ pub(super) fn point(
         "in_nether" => random.next_int_between_inclusive(29, 100),
         _ => surface_y,
     };
-    let mut columns = Vec::new();
-    for (x, z) in [
+    let corners = [
         (bbox.min[0], bbox.min[2]),
         (bbox.max[0], bbox.min[2]),
         (bbox.min[0], bbox.max[2]),
         (bbox.max[0], bbox.max[2]),
-    ] {
-        columns.push(ctx.heights.column(ctx.terrain, x, z)?);
-    }
+    ];
+    let columns = corners.map(|(x, z)| ctx.heights.column(ctx.terrain, x, z));
     let floor = placement == "on_ocean_floor";
     while y > MIN_Y {
         let standing = columns.iter().filter(|c| {

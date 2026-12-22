@@ -16,7 +16,7 @@ pub(super) fn spawn(
     settings: &InspectorSettings,
     dropped: Arc<AtomicU64>,
     capacity: usize,
-) -> Option<SyncSender<Line>> {
+) -> Option<SyncSender<Line<Arc<str>>>> {
     let dir = settings.path.parent().filter(|d| !d.as_os_str().is_empty());
     if let Some((dir, e)) = dir.and_then(|d| std::fs::create_dir_all(d).err().map(|e| (d, e))) {
         tracing::error!("the inspector cannot create {}: {e}", dir.display());
@@ -33,7 +33,7 @@ pub(super) fn spawn(
             return None;
         }
     };
-    let (tx, rx) = sync_channel::<Line>(capacity);
+    let (tx, rx) = sync_channel::<Line<Arc<str>>>(capacity);
     let cap = settings.max_mib.saturating_mul(1 << 20);
     let spawned = crate::tick::pool::spawn_thread("loam-inspector", move || {
         let mut out = BufWriter::new(file);

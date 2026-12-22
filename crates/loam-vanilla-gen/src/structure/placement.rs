@@ -184,15 +184,15 @@ fn frequent_enough(p: &Placement, seed: i64, (x, z): (i32, i32)) -> bool {
     }
 }
 
-/// Answers where sets may start, for one seed. `rings` holds the ring positions of each
-/// ring set, by set index.
+/// Answers where sets may start, for one seed. `on_ring` says whether a chunk is a ring
+/// position of a ring set, by set index.
 pub struct PlacementQuery<'a> {
     /// The data.
     pub catalog: &'a Catalog,
     /// The world seed.
     pub seed: i64,
-    /// Ring positions per set.
-    pub rings: &'a dyn Fn(usize) -> std::sync::Arc<[(i32, i32)]>,
+    /// Whether a chunk is a ring position of a set.
+    pub on_ring: &'a dyn Fn(usize, (i32, i32)) -> bool,
 }
 
 impl PlacementQuery<'_> {
@@ -211,7 +211,7 @@ impl PlacementQuery<'_> {
             } => {
                 potential_chunk(self.seed, p.salt, (*spacing, *separation, *spread), chunk) == chunk
             }
-            Grid::Rings { .. } => (self.rings)(set).contains(&chunk),
+            Grid::Rings { .. } => (self.on_ring)(set, chunk),
         };
         proposed && frequent_enough(p, self.seed, chunk) && !self.excluded(p, chunk)
     }

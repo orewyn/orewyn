@@ -49,7 +49,7 @@ impl TerrainGenerator {
 
     /// The carvers of the biome at a source chunk (its lowest corner, at Y 0).
     pub(super) fn carvers_of(&self, source: ChunkPos) -> Vec<&Carver> {
-        let biome = self.biome_at_quart((source.x * 16) >> 2, 0, (source.z * 16) >> 2);
+        let biome = self.source_biome(source);
         self.biome_carvers
             .get(&*biome)
             .into_iter()

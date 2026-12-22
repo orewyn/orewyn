@@ -39,7 +39,7 @@ pub struct InspectorSettings {
 /// The records in memory and the names that they share.
 #[derive(Debug, Default)]
 struct Kept {
-    ring: VecDeque<Line>,
+    ring: VecDeque<Line<u32>>,
     names: Names,
 }
 
@@ -47,7 +47,7 @@ struct Kept {
 #[derive(Debug)]
 pub struct Inspector {
     kept: Mutex<Kept>,
-    outbox: Option<SyncSender<Line>>,
+    outbox: Option<SyncSender<Line<Arc<str>>>>,
     dropped: Arc<AtomicU64>,
 }
 
@@ -69,16 +69,16 @@ impl Inspector {
 
     /// Keeps one record. `what` gets the shared names, so a record copies no
     /// name and builds no JSON on the tick.
-    fn push(&self, tick: u64, what: impl FnOnce(&mut Names) -> What) {
+    fn push(&self, tick: u64, what: impl FnOnce(&mut Names) -> What<u32>) {
         let Ok(mut kept) = self.kept.lock() else {
             return;
         };
         let what = what(&mut kept.names);
         let line = Line { tick, what };
-        let full = self
-            .outbox
-            .as_ref()
-            .is_some_and(|tx| matches!(tx.try_send(line.clone()), Err(TrySendError::Full(_))));
+        let full = self.outbox.as_ref().is_some_and(|tx| {
+            let named = line.named(&kept.names);
+            matches!(tx.try_send(named), Err(TrySendError::Full(_)))
+        });
         if full {
             // The tick never waits for the writer; the file says how many lines it lost.
             self.dropped.fetch_add(1, Ordering::Relaxed);
@@ -94,9 +94,9 @@ impl Inspector {
         self.push(tick, |names| What::State {
             event: core.id,
             parent: core.parent,
-            kind: names.share(&core.event),
+            kind: names.id(&core.event),
             state,
-            world: (!core.world.is_empty()).then(|| names.share(&core.world)),
+            world: (!core.world.is_empty()).then(|| names.id(&core.world)),
         });
     }
 
@@ -104,10 +104,10 @@ impl Inspector {
     pub fn decision(&self, tick: u64, core: &Core, r: &Record) {
         self.push(tick, |names| What::Decision {
             event: core.id,
-            kind: names.share(&core.event),
-            plugin: names.share(r.origin.plugin.as_str()),
+            kind: names.id(&core.event),
+            plugin: names.id(r.origin.plugin.as_str()),
             band: r.origin.band.as_str(),
-            field: names.share(&r.field),
+            field: names.id(&r.field),
             decides: r.kind.as_str(),
             value: r.value.as_str().into(),
             outcome: r.outcome.clone(),
@@ -117,9 +117,9 @@ impl Inspector {
     /// A plugin that timed out, trapped or passed the soft deadline in a call.
     pub fn fault(&self, tick: u64, event: &str, plugin: &str, field: &str, what: &'static str) {
         self.push(tick, |names| What::Fault {
-            kind: names.share(event),
-            plugin: names.share(plugin),
-            field: names.share(field),
+            kind: names.id(event),
+            plugin: names.id(plugin),
+            field: names.id(field),
             what,
         });
     }
@@ -127,7 +127,7 @@ impl Inspector {
     /// A note about an event: a cut chain, a deferral, an empty clamp.
     pub fn note(&self, tick: u64, core: Option<&Core>, note: &str) {
         self.push(tick, |names| What::Note {
-            event: core.map(|c| (c.id, names.share(&c.event))),
+            event: core.map(|c| (c.id, names.id(&c.event))),
             note: note.into(),
         });
     }
@@ -137,7 +137,7 @@ impl Inspector {
     pub fn records(&self) -> Vec<Value> {
         self.kept
             .lock()
-            .map(|k| k.ring.iter().map(Line::json).collect())
+            .map(|k| k.ring.iter().map(|l| l.named(&k.names).json()).collect())
             .unwrap_or_default()
     }
 

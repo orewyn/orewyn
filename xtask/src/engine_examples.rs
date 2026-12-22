@@ -6,6 +6,8 @@ use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 
+use crate::cargo_loam::deny_warnings;
+
 /// The example crates, as `(directory, package file)`.
 const EXAMPLES: &[(&str, &str)] = &[
     ("plugins/example/flat", "loam-example-flat"),
@@ -22,7 +24,7 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     for (dir, name) in EXAMPLES {
         eprintln!("plugin: {name}");
         let target = root.join("plugins/target/engine-examples");
-        let status = Command::new(root.join("target/debug/cargo-loam"))
+        let status = deny_warnings(&mut Command::new(root.join("target/debug/cargo-loam")))
             .current_dir(root.join(dir))
             .env("CARGO_TARGET_DIR", &target)
             .args(["loam", "build", "--release"])

@@ -1,6 +1,7 @@
 //! `findNearestMapStructure`: the lookup behind `/locate` and eyes of ender.
 
 use super::placement::{Grid, potential_chunk};
+use super::rings::NUDGE;
 use super::world::WorldStructures;
 use crate::data::DataError;
 use crate::terrain::TerrainGenerator;
@@ -20,19 +21,6 @@ fn keep(best: &mut Best, from: [i32; 3], at: [i32; 3]) {
 }
 
 impl WorldStructures {
-    /// Whether `structure` really starts in `chunk` of `set`.
-    fn starts_here(
-        &self,
-        terrain: &TerrainGenerator,
-        set: usize,
-        structure: usize,
-        chunk: (i32, i32),
-    ) -> Result<bool, DataError> {
-        Ok(self
-            .start(terrain, set, chunk)?
-            .is_some_and(|s| s.structure == structure))
-    }
-
     /// The position of the nearest start of `structure` (`namespace:name`) from `from`,
     /// searching `radius` placement cells in each direction. Ring placements (strongholds)
     /// ignore the radius, as vanilla does. `None` when there is none or no such structure.
@@ -75,6 +63,9 @@ impl WorldStructures {
         Ok(best.map(|(_, at)| at))
     }
 
+    /// The nearest ring position that starts `wanted`; the first of equally near ones.
+    /// Positions are moved to their biome nearest seat first, until no other seat can hold
+    /// a nearer one.
     fn nearest_ring(
         &self,
         terrain: &TerrainGenerator,
@@ -82,19 +73,42 @@ impl WorldStructures {
         from: [i32; 3],
         best: &mut Best,
     ) -> Result<(), DataError> {
-        let offset = self.catalog().sets[set].placement.locate_offset;
-        let mut closest = None;
-        for &(x, z) in self.rings(terrain, set).iter() {
-            // Vanilla picks the ring chunk by its centre at y 32, and reports its corner.
-            let d = distance([x * 16 + 8, 32, z * 16 + 8], from);
-            if closest.is_none_or(|(old, _)| d < old)
-                && self.starts_here(terrain, set, wanted, (x, z))?
+        let Some(rings) = self.rings(terrain, set) else {
+            return Ok(());
+        };
+        // Vanilla picks the ring chunk by its centre at y 32, and reports its corner.
+        let centre = |(x, z): (i32, i32)| [x * 16 + 8, 32, z * 16 + 8];
+        let reach = NUDGE * 16;
+        let at_least = |seat: (i32, i32)| {
+            let c = centre(seat);
+            let gap = |a: usize| ((c[a] - from[a]).abs() - reach).max(0);
+            distance([gap(0), c[1], gap(2)], [0, from[1], 0])
+        };
+        let seats = (0..rings.len()).filter_map(|i| Some((at_least(rings.seat(i)?), i)));
+        let mut seats: Vec<(i128, usize)> = seats.collect();
+        seats.sort_unstable();
+        let mut closest: Option<(i128, usize, (i32, i32))> = None;
+        for (bound, index) in seats {
+            if closest.is_some_and(|(d, ..)| d < bound) {
+                break;
+            }
+            let Some(chunk) = rings.chunk(terrain, index) else {
+                continue;
+            };
+            let d = distance(centre(chunk), from);
+            if closest.is_none_or(|(old, first, _)| (d, index) < (old, first))
+                && self.starts_with(terrain, set, wanted, chunk)?
             {
-                closest = Some((d, [x * 16 + offset[0], offset[1], z * 16 + offset[2]]));
+                closest = Some((d, index, chunk));
             }
         }
-        if let Some((_, at)) = closest {
-            keep(best, from, at);
+        if let Some((_, _, (x, z))) = closest {
+            let offset = self.catalog().sets[set].placement.locate_offset;
+            keep(
+                best,
+                from,
+                [x * 16 + offset[0], offset[1], z * 16 + offset[2]],
+            );
         }
         Ok(())
     }
@@ -126,7 +140,7 @@ impl WorldStructures {
                 let cell = (origin.0 + spacing * x, origin.1 + spacing * z);
                 let chunk =
                     potential_chunk(terrain.seed(), p.salt, (spacing, separation, spread), cell);
-                if self.starts_here(terrain, set, wanted, chunk)? {
+                if self.starts_with(terrain, set, wanted, chunk)? {
                     let [ox, oy, oz] = p.locate_offset;
                     keep(best, from, [chunk.0 * 16 + ox, oy, chunk.1 * 16 + oz]);
                     return Ok(true);

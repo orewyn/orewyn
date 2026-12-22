@@ -1,4 +1,4 @@
-# 0215. The lobby island is its own generator package
+# 0217. The lobby island is its own generator package
 
 Status: accepted. Date: 2026-12-22.
 
