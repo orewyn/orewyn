@@ -44,10 +44,13 @@ impl Api for Provider {
     }
 
     fn count() -> Result<u32, String> {
-        Ok(CALLS.with(|| 0, |n| {
-            *n += 1;
-            *n
-        }))
+        Ok(CALLS.with(
+            || 0,
+            |n| {
+                *n += 1;
+                *n
+            },
+        ))
     }
 }
 

@@ -78,7 +78,7 @@ impl State {
             let Some(player) = self.players.get(&a.uuid).copied() else {
                 continue;
             };
-            self.note(|| Input::Acted(a));
+            self.note(|| Input::Acted(a.clone()));
             if let ClientAction::Confirmed(n) = a.action {
                 self.actions.confirmed(player, n);
                 continue;

@@ -8,6 +8,8 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::interaction::{Dig, Payload, UseItem, UseOnBlock};
+
 /// One movement packet. A packet that only turns has no position, one that
 /// only moves has no rotation, and one that only reports flags has neither.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -24,13 +26,25 @@ pub struct Movement {
 }
 
 /// Something a client did.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ClientAction {
     /// `loam:player/move`.
     Move(Movement),
     /// `loam:player/pong`: the answer to a ping.
     Pong(i32),
+    /// `loam:player/swing`: the client swung its arm at nothing.
+    Swing,
+    /// `loam:player/dig`.
+    Dig(Dig),
+    /// `loam:player/use-on-block`.
+    UseOnBlock(UseOnBlock),
+    /// `loam:player/use-item`.
+    UseItem(UseItem),
+    /// `loam:player/held-slot`: the hotbar slot, 0 to 8.
+    HeldSlot(u8),
+    /// `loam:player/payload`.
+    Payload(Payload),
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
@@ -43,6 +57,12 @@ impl ClientAction {
         match self {
             Self::Move(_) => Some("loam:player/move"),
             Self::Pong(_) => Some("loam:player/pong"),
+            Self::Swing => Some("loam:player/swing"),
+            Self::Dig(_) => Some("loam:player/dig"),
+            Self::UseOnBlock(_) => Some("loam:player/use-on-block"),
+            Self::UseItem(_) => Some("loam:player/use-item"),
+            Self::HeldSlot(_) => Some("loam:player/held-slot"),
+            Self::Payload(_) => Some("loam:player/payload"),
             Self::Confirmed(_) => None,
         }
     }
@@ -53,13 +73,15 @@ impl ClientAction {
                 m.position.is_none_or(|p| p.iter().all(|v| v.is_finite()))
                     && m.rotation.is_none_or(|r| r.iter().all(|v| v.is_finite()))
             }
-            Self::Pong(_) | Self::Confirmed(_) => true,
+            Self::UseOnBlock(u) => u.cursor.iter().all(|v| v.is_finite()),
+            Self::UseItem(u) => u.rotation.iter().all(|v| v.is_finite()),
+            _ => true,
         }
     }
 }
 
 /// An action of one player.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Acted {
     /// Who.
@@ -70,6 +92,8 @@ pub struct Acted {
 
 // NaN and infinity never get in (see `new`), so equality is total.
 impl Eq for Movement {}
+impl Eq for UseOnBlock {}
+impl Eq for UseItem {}
 impl Eq for ClientAction {}
 impl Eq for Acted {}
 
