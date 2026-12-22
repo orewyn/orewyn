@@ -35,7 +35,7 @@ mod seed;
 mod status;
 pub mod structures;
 
-pub use bits::BitStorage;
+pub use bits::{BitStorage, pack, unpack};
 pub use chunk::{BlockEntity, Chunk, Formats};
 pub use dimension::{Dimension, DimensionType};
 pub use error::WorldError;
