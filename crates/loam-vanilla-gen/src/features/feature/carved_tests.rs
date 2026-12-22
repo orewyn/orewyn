@@ -1,4 +1,4 @@
-//! `crevasse`, `template` and `fossil` against the vanilla server's classes
+//! `crevasse`, `template`, `fossil` and `sculk_patch` against the vanilla server's classes
 //! (`reference/CarvedFeatureReference.java`): a hash of the blocks each leaves in a synthetic
 //! world, and the next number of the random source.
 
@@ -22,18 +22,27 @@ enum Scene {
     Ice,
     Sand,
     Stone,
+    Cave,
 }
 
 impl Scene {
     fn block(self, x: i32, y: i32, z: i32) -> &'static str {
+        let mix = (x * 31 + y * 17 + z * 11).rem_euclid(97);
+        if matches!(self, Self::Cave) && (58..=63).contains(&y) && (x + z).rem_euclid(7) != 0 {
+            return if mix == 0 {
+                "minecraft:water"
+            } else {
+                "minecraft:air"
+            };
+        }
         let top = match self {
             Self::Ice => 90 + (((x >> 2) + (z >> 3)) & 3),
-            Self::Sand | Self::Stone => 63,
+            Self::Sand | Self::Stone | Self::Cave => 63,
         };
         if y > top {
             return "minecraft:air";
         }
-        if (x * 31 + y * 17 + z * 11).rem_euclid(97) == 0 {
+        if mix == 0 {
             return "minecraft:water";
         }
         if (x * 13 + y * 29 + z * 23).rem_euclid(89) == 0 {
@@ -43,6 +52,8 @@ impl Scene {
             Self::Ice => "minecraft:packed_ice",
             Self::Sand => "minecraft:sand",
             Self::Stone => "minecraft:stone",
+            Self::Cave if y > 60 => "minecraft:stone",
+            Self::Cave => "minecraft:deepslate",
         }
     }
 }
@@ -99,6 +110,17 @@ fn case(name: &str) -> (Scene, [i32; 3], Value) {
             (Scene::Stone, [8, 58, 8], config)
         };
     }
+    if let Some(rest) = name.strip_prefix("sculk:") {
+        let (growth, scene) = rest.split_once(':').unwrap();
+        let config = json!({"type": "minecraft:sculk_patch", "amount_per_charge": 32,
+            "charge_count": 10, "growth_rounds": growth.parse::<i32>().unwrap(),
+            "spread_attempts": 64, "spread_rounds": 1});
+        return if scene == "cave" {
+            (Scene::Cave, [8, 58, 8], config)
+        } else {
+            (Scene::Stone, [8, 64, 8], config)
+        };
+    }
     let id = name.strip_prefix("fossil:").unwrap();
     (Scene::Stone, [8, 64, 8], json!(format!("minecraft:{id}")))
 }
@@ -150,4 +172,9 @@ fn templates_match_the_server() {
 #[test]
 fn fossils_match_the_server() {
     check("fossil:");
+}
+
+#[test]
+fn sculk_patches_match_the_server() {
+    check("sculk:");
 }

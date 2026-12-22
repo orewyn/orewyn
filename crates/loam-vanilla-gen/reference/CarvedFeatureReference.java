@@ -18,12 +18,17 @@ import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.blockscan.BlockMatcher;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
@@ -36,7 +41,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 
 /**
- * Prints hashes of what the `crevasse`, `fossil` and `template` features leave in synthetic
+ * Prints hashes of what the `crevasse`, `fossil`, `template` and `sculk_patch` features leave in synthetic
  * worlds. The template glue of `TemplateFeature.place` and `FossilFeature.place` is repeated here
  * because those reach the templates through a running server; the placement is vanilla's.
  */
@@ -49,6 +54,9 @@ public class CarvedFeatureReference {
     static BlockState base(int x, int y, int z) {
         int mix = Math.floorMod(x * 31 + y * 17 + z * 11, 97);
         int other = Math.floorMod(x * 13 + y * 29 + z * 23, 89);
+        if (scene.equals("cave") && y >= 58 && y <= 63 && Math.floorMod(x + z, 7) != 0) {
+            return mix == 0 ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+        }
         int top = scene.equals("ice") ? 90 + ((x >> 2) + (z >> 3) & 3) : 63;
         if (y > top) return Blocks.AIR.defaultBlockState();
         if (mix == 0) return Blocks.WATER.defaultBlockState();
@@ -56,6 +64,7 @@ public class CarvedFeatureReference {
         return switch (scene) {
             case "ice" -> Blocks.PACKED_ICE.defaultBlockState();
             case "sand" -> Blocks.SAND.defaultBlockState();
+            case "cave" -> y > 60 ? Blocks.STONE.defaultBlockState() : Blocks.DEEPSLATE.defaultBlockState();
             default -> Blocks.STONE.defaultBlockState();
         };
     }
@@ -63,6 +72,61 @@ public class CarvedFeatureReference {
     static BlockState get(BlockPos pos) {
         BlockState set = blocks.get(pos);
         return set != null ? set : base(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** `findBlocksIn` without chunk sections: the sculk spreader counts growths with it. */
+    static final class Matcher extends BlockMatcher {
+        private final BlockPos from;
+        private final BlockPos to;
+
+        Matcher(LevelReader level, BlockPos from, BlockPos to) {
+            super(level);
+            this.from = from;
+            this.to = to;
+        }
+
+        @Override
+        public boolean atLeastMatched(int n) {
+            long found = BlockPos.betweenClosedStream(from, to).filter(p -> statePredicate.test(get(p))).count();
+            return found >= n;
+        }
+
+        @Override
+        protected boolean anyMatched(java.util.function.Predicate<BlockState> test) {
+            return BlockPos.betweenClosedStream(from, to).anyMatch(p -> test.test(get(p)));
+        }
+
+        @Override
+        public void forEach(java.util.function.BiConsumer<BlockPos, BlockState> consumer) {
+            throw new UnsupportedOperationException("forEach");
+        }
+
+        @Override
+        public boolean forEachUntil(net.minecraft.world.level.blockscan.BlockStateConsumer consumer) {
+            throw new UnsupportedOperationException("forEachUntil");
+        }
+    }
+
+    /** Takes the post-processing marks of the sculk veins. */
+    static final ProtoChunk chunk = markSink();
+
+    static ProtoChunk markSink() {
+        try {
+            var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+            unsafeField.setAccessible(true);
+            var unsafe = (sun.misc.Unsafe) unsafeField.get(null);
+            var sink = (ProtoChunk) unsafe.allocateInstance(ProtoChunk.class);
+            for (var field : ChunkAccess.class.getDeclaredFields()) {
+                if (field.getName().equals("postProcessing")) {
+                    unsafe.putObject(sink, unsafe.objectFieldOffset(field), new it.unimi.dsi.fastutil.shorts.ShortList[24]);
+                } else if (field.getName().equals("levelHeightAccessor")) {
+                    unsafe.putObject(sink, unsafe.objectFieldOffset(field), LevelHeightAccessor.create(-64, 384));
+                }
+            }
+            return sink;
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     static <T> T level(Class<T> type) {
@@ -74,11 +138,14 @@ public class CarvedFeatureReference {
                 yield true;
             }
             case "getMinY" -> -64;
+            case "getChunk" -> chunk;
+            case "registryAccess" -> registries;
+            case "findBlocksIn" -> new Matcher((LevelReader) proxy, (BlockPos) args[0], (BlockPos) args[1]);
             case "getHeight" -> args == null ? 384 : height((int) args[1], (int) args[2]);
             case "getBlockEntity" -> java.util.Optional.class.isAssignableFrom(method.getReturnType())
                 ? java.util.Optional.empty() : null;
             case "getRandom" -> RandomSource.create(0);
-            case "scheduleTick", "updateNeighborsAt" -> null;
+            case "scheduleTick", "updateNeighborsAt", "playSound", "levelEvent", "gameEvent" -> null;
             default -> {
                 if (method.isDefault()) yield InvocationHandler.invokeDefault(proxy, method, args);
                 throw new UnsupportedOperationException(method.getName());
@@ -180,6 +247,26 @@ public class CarvedFeatureReference {
         print("fossil:" + overlayRules, seed, true, random);
     }
 
+    static Feature feature(String id) {
+        var json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(
+            CarvedFeatureReference.class.getResourceAsStream("/data/minecraft/worldgen/feature/" + id + ".json")));
+        return Feature.DIRECT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), json).getOrThrow();
+    }
+
+    /** The `sculk_patch` of the two vanilla sequences, with `growth` extra rounds. */
+    static void sculk(int growth, String in, long seed) {
+        scene = in;
+        blocks.clear();
+        var json = com.google.gson.JsonParser.parseString(
+            "{\"type\":\"minecraft:sculk_patch\",\"amount_per_charge\":32,\"charge_count\":10,\"growth_rounds\":" + growth
+            + ",\"spread_attempts\":64,\"spread_rounds\":1}");
+        var patch = Feature.DIRECT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), json).getOrThrow();
+        var random = new WorldgenRandom(new XoroshiroRandomSource(seed));
+        BlockPos origin = new BlockPos(8, in.equals("cave") ? 58 : 64, 8);
+        boolean placed = patch.place(level(WorldGenLevel.class), null, random, origin);
+        print("sculk:" + growth + ":" + in, seed, placed, random);
+    }
+
     public static void main(String[] a) throws Exception {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
@@ -188,10 +275,7 @@ public class CarvedFeatureReference {
             PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource().fullResources()));
         TagLoader.loadTagsForExistingRegistries(manager, layer).forEach(Registry.PendingTags::apply);
         registries = layer;
-        var json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(
-            CarvedFeatureReference.class.getResourceAsStream("/data/minecraft/worldgen/feature/ice_crevasse.json")));
-        var crevasse = Feature.DIRECT_CODEC
-            .parse(RegistryOps.create(JsonOps.INSTANCE, registries), json).getOrThrow();
+        var crevasse = feature("ice_crevasse");
         long[] seeds = {1L, 2L, 3L, 42L, 12345L, -7788990011L, 424242424242L, 987654321L};
         for (long seed : seeds) {
             scene = "ice";
@@ -206,5 +290,8 @@ public class CarvedFeatureReference {
             for (long seed : new long[] {1L, 2L, 3L, 12345L}) templated(id, seed);
         for (String rules : new String[] {"fossil_coal", "fossil_diamonds"})
             for (long seed : seeds) fossil(rules, seed);
+        for (int growth : new int[] {0, 2})
+            for (String in : new String[] {"stone", "cave"})
+                for (long seed : seeds) sculk(growth, in, seed);
     }
 }

@@ -29,6 +29,7 @@ mod ore;
 mod patch;
 mod room;
 mod root;
+mod sculk;
 mod select;
 mod simple;
 mod snow;
@@ -121,6 +122,8 @@ pub enum Feature {
     Template(Box<template::TemplateFeature>),
     /// `fossil`.
     Fossil(Box<fossil::Fossil>),
+    /// `sculk_patch`.
+    SculkPatch(sculk::SculkPatch),
     /// `no_op`.
     NoOp,
     /// `chorus_plant`.
@@ -184,6 +187,7 @@ impl Feature {
             "crevasse" => Self::Crevasse(Box::new(crevasse::Crevasse::parse(lib, v)?)),
             "template" => Self::Template(Box::new(template::TemplateFeature::parse(lib, v)?)),
             "fossil" => Self::Fossil(Box::new(fossil::Fossil::parse(lib, v)?)),
+            "sculk_patch" => Self::SculkPatch(sculk::SculkPatch::parse(lib, v)?),
             "no_op" => Self::NoOp,
             "chorus_plant" => Self::ChorusPlant,
             "end_island" => Self::EndIsland,
@@ -231,6 +235,7 @@ impl Feature {
             Self::Crevasse(f) => f.place(ctx, origin),
             Self::Template(f) => f.place(ctx, origin),
             Self::Fossil(f) => f.place(ctx, origin),
+            Self::SculkPatch(f) => f.place(ctx, origin),
             Self::NoOp => true,
             Self::ChorusPlant => chorus::place(ctx, origin),
             Self::EndIsland => end_island::place(ctx, origin),
