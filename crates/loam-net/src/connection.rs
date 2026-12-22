@@ -88,10 +88,7 @@ impl Connection {
     /// over a limit.
     pub async fn read_frame(&mut self) -> Result<Vec<u8>, NetError> {
         loop {
-            if let Some(payload) =
-                frame::decode_within(&mut self.buf, self.threshold, self.max_frame)?
-            {
-                crate::counters::frame_in();
+            if let Some(payload) = self.buffered_frame()? {
                 return Ok(payload);
             }
             let start = self.buf.len();
@@ -104,6 +101,21 @@ impl Connection {
                 d.apply(new);
             }
         }
+    }
+
+    /// The next frame if it has arrived already, without waiting: after
+    /// [`Connection::read_frame`], this takes the frames that came with it,
+    /// so that one wake-up handles all of them.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the frame is malformed or over a limit.
+    pub fn buffered_frame(&mut self) -> Result<Option<Vec<u8>>, NetError> {
+        let frame = frame::decode_within(&mut self.buf, self.threshold, self.max_frame)?;
+        if frame.is_some() {
+            crate::counters::frame_in();
+        }
+        Ok(frame)
     }
 
     /// Writes one frame around `payload` (packet ID and body), with the

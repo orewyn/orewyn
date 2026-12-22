@@ -156,3 +156,17 @@ async fn shutdown_sends_the_frames_that_wait() {
     assert_eq!(b.read_frame().await.unwrap(), vec![4, 5, 6]);
     assert!(matches!(b.read_frame().await, Err(NetError::Closed)));
 }
+
+#[tokio::test]
+async fn frames_that_arrived_together_are_taken_without_waiting() {
+    let (mut a, mut b) = pair().await;
+    assert_eq!(b.buffered_frame().unwrap(), None);
+    for n in 1..=3 {
+        a.queue_frame(&[n; 5]);
+    }
+    a.flush().await.unwrap();
+    assert_eq!(b.read_frame().await.unwrap(), vec![1; 5]);
+    assert_eq!(b.buffered_frame().unwrap(), Some(vec![2; 5]));
+    assert_eq!(b.buffered_frame().unwrap(), Some(vec![3; 5]));
+    assert_eq!(b.buffered_frame().unwrap(), None);
+}

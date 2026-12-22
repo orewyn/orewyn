@@ -51,9 +51,28 @@ impl<S> Io<S> {
                 waiting_for,
                 after: timeout,
             })??;
-        let mut body = frame.as_slice();
-        let id = read_varint(&mut body)?;
-        Ok(decode(id, body)?)
+        parse(&frame, decode)
+    }
+
+    /// Waits for the next packet without a timer of its own, for a state
+    /// that watches the time itself: a timer for each packet costs more than
+    /// the packet.
+    pub(crate) async fn next<T>(
+        &mut self,
+        decode: fn(i32, &[u8]) -> DecodeResult<T>,
+    ) -> Result<T, EdgeError> {
+        parse(&self.conn.read_frame().await?, decode)
+    }
+
+    /// The next packet if it has arrived already.
+    pub(crate) fn buffered<T>(
+        &mut self,
+        decode: fn(i32, &[u8]) -> DecodeResult<T>,
+    ) -> Result<Option<T>, EdgeError> {
+        match self.conn.buffered_frame()? {
+            Some(frame) => parse(&frame, decode).map(Some),
+            None => Ok(None),
+        }
     }
 
     /// Compresses packets of at least `threshold` bytes from now on.
@@ -81,4 +100,11 @@ impl<S> Io<S> {
     pub(crate) async fn close(self) {
         self.conn.close().await;
     }
+}
+
+/// Decodes the packet of one frame.
+fn parse<T>(frame: &[u8], decode: fn(i32, &[u8]) -> DecodeResult<T>) -> Result<T, EdgeError> {
+    let mut body = frame;
+    let id = read_varint(&mut body)?;
+    Ok(decode(id, body)?)
 }

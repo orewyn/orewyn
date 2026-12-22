@@ -2,16 +2,13 @@
 
 use std::time::Instant;
 
-use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
+use loam_model::{ClientInfo, PlayerCommand};
 
-use crate::states::client_info;
 use crate::states::control::Control;
-use crate::states::interact;
+use crate::states::inbound;
 use loam_protocol::generated::play::Serverbound;
-use loam_protocol::generated::play::clientbound::{
-    BlockChangedAck, Disconnect, KeepAlive, PlayerInfoUpdate,
-};
-use loam_protocol::generated::types::{GameType, MoveFlags, PlayerInfoAdd, PlayerInfoEntry};
+use loam_protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
+use loam_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
 
@@ -21,6 +18,10 @@ use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::world;
+
+/// The most packets that one wake-up handles before the other work of the connection
+/// (commands, chunks, keep-alives) gets its turn.
+const PACKETS_PER_WAKE: u32 = 32;
 
 /// Puts the player in the world and keeps the connection alive until the
 /// client leaves, stops answering, or the instance shuts down.
@@ -52,6 +53,7 @@ pub(crate) async fn run(
     let shutdown = ctx.shutdown.cancelled();
     tokio::pin!(shutdown);
     let start = Instant::now();
+    let mut heard = start;
     loop {
         tokio::select! {
             () = &mut shutdown => {
@@ -63,6 +65,11 @@ pub(crate) async fn run(
             },
             _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(&mut io, ctx).await?,
             _ = ticker.tick() => {
+                if heard.elapsed() >= s.keep_alive_timeout {
+                    // The client sends nothing at all: the read has no timer of its own.
+                    disconnect(&mut io, "disconnect.timeout").await;
+                    return Err(EdgeError::Timeout { waiting_for: "a play packet", after: s.keep_alive_timeout });
+                }
                 if let Some((_, sent)) = pending {
                     if sent.elapsed() >= s.keep_alive_timeout {
                         disconnect(&mut io, "disconnect.timeout").await;
@@ -74,116 +81,20 @@ pub(crate) async fn run(
                     pending = Some((id, Instant::now()));
                 }
             }
-            packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
-                let packet = packet?;
-                // The answer makes the client drop the block change it predicted:
-                // no client changes a block yet.
-                if let Some(sequence) = interact::sequence(&packet) {
-                    io.send(&BlockChangedAck { sequence }).await?;
+            packet = io.next(Serverbound::decode) => {
+                heard = Instant::now();
+                // What arrived with it is handled in this wake-up, up to a limit that
+                // lets the other branches run.
+                let mut next = Some(packet?);
+                let mut left = PACKETS_PER_WAKE;
+                while let Some(packet) = next {
+                    inbound::answer(&mut io, ctx, profile, &mut control, &packet).await?;
+                    inbound::incoming(ctx, profile, &mut control, &mut info, &mut pending, packet);
+                    left -= 1;
+                    next = if left == 0 { None } else { io.buffered(Serverbound::decode)? };
                 }
-                // A click on a menu needs an answer at once too: it is undone.
-                if let Serverbound::ContainerClick(c) = &packet
-                    && let Some(click) = control.menu.clicked(&mut io, c).await?
-                {
-                    acted(ctx, profile, ClientAction::MenuClick(click));
-                }
-                incoming(ctx, profile, &mut control, &mut info, &mut pending, packet);
             }
         }
-    }
-}
-
-/// Handles one packet from the client.
-fn incoming(
-    ctx: &EdgeContext,
-    profile: &Profile,
-    control: &mut Control,
-    info: &mut ClientInfo,
-    pending: &mut Option<(i64, Instant)>,
-    packet: Serverbound,
-) {
-    let me = profile.id;
-    match packet {
-        Serverbound::KeepAlive(k) => {
-            if let Some((id, sent)) = *pending
-                && id == k.id
-            {
-                *pending = None;
-                let ms = u32::try_from(sent.elapsed().as_millis()).unwrap_or(u32::MAX);
-                ctx.link.client(me, ClientChange::Latency(ms));
-            }
-        }
-        Serverbound::AcceptTeleportation(t) => {
-            if let Some(n) = control.confirmed(t.id.0) {
-                acted(ctx, profile, ClientAction::Confirmed(n));
-            }
-        }
-        Serverbound::ContainerClose(c) => {
-            if let Some(menu) = control.menu.closed(c.container.0) {
-                acted(ctx, profile, ClientAction::MenuClosed(menu));
-            }
-        }
-        Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
-        Serverbound::Pong(p) => acted(ctx, profile, ClientAction::Pong(p.id)),
-        Serverbound::MovePlayerPos(_)
-        | Serverbound::MovePlayerPosRot(_)
-        | Serverbound::MovePlayerRot(_)
-        | Serverbound::MovePlayerStatusOnly(_)
-            if !control.takes_moves() => {}
-        Serverbound::MovePlayerPos(p) => {
-            moved(ctx, profile, Some([p.x, p.y, p.z]), None, &p.flags);
-        }
-        Serverbound::MovePlayerPosRot(p) => moved(
-            ctx,
-            profile,
-            Some([p.x, p.y, p.z]),
-            Some([p.y_rot, p.x_rot]),
-            &p.flags,
-        ),
-        Serverbound::MovePlayerRot(p) => {
-            moved(ctx, profile, None, Some([p.y_rot, p.x_rot]), &p.flags);
-        }
-        Serverbound::MovePlayerStatusOnly(p) => moved(ctx, profile, None, None, &p.flags),
-        Serverbound::ClientInformation(c) => {
-            client_info::options(info, &c.information);
-            ctx.link.client(me, ClientChange::Info(info.clone()));
-        }
-        Serverbound::PlayerAbilities(a) => {
-            ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
-        }
-        p => {
-            if let Some(action) = interact::action(&p) {
-                acted(ctx, profile, action);
-            } else {
-                tracing::trace!(packet = p.name(), "play packet");
-            }
-        }
-    }
-}
-
-/// Tells the kernel where the client says it is. `ponytail:` the position is
-/// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
-/// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
-fn moved(
-    ctx: &EdgeContext,
-    profile: &Profile,
-    position: Option<[f64; 3]>,
-    rotation: Option<[f32; 2]>,
-    flags: &MoveFlags,
-) {
-    let movement = Movement {
-        position,
-        rotation,
-        on_ground: flags.on_ground,
-        horizontal_collision: flags.horizontal_collision,
-    };
-    acted(ctx, profile, ClientAction::Move(movement));
-}
-
-/// Queues what the client did, in packet order.
-fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
-    if let Some(a) = Acted::new(profile.id, action) {
-        ctx.link.acted(a);
     }
 }
 

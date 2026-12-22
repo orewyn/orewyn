@@ -75,6 +75,9 @@ default = "linear"
 [scenario."example:status"]
 default = "linear"
 
+[scenario."core:walkers"]
+default = "linear"
+
 [scenario."core:regions-w1"]
 default = "linear"
 

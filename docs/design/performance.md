@@ -174,6 +174,26 @@ Open, measured but not fixed here:
 - The edge builds and compresses a chunk packet for each player who gets the chunk (`states/chunks.rs`, `chunk_wire::level_chunk`), and writes each packet on its own. Over loopback, a batch of 64 chunk-like packets of 12 kB costs 4.2 ms that way, 3.3 ms queued with one flush, and 0.29 ms when each frame is built once and queued with `Connection::queue_encoded`. The rule "reuse cached chunk packets" above is not implemented yet.
 - `Io::send` allocates a vector for each packet, and `frame::decode` copies each inbound frame into a vector.
 
+### One packet from each player each tick (0.1.0)
+
+`core:walkers`: players who walk in the void world, one position packet each tick, no plugin. Measured from `/proc` over 25 s with 400 players, by thread, on the same 4-core machine with the swarm beside the instance:
+
+| For each player and tick | User | System |
+|---|---|---|
+| Network threads | 4.6 µs | 5.0 µs |
+| Tick thread | 1.8 µs | 0 |
+
+What the 9.6 µs of the network threads are, and what is not there:
+
+- One `read` for each packet and no call that finds nothing: 23,807 `recvfrom` for 24,000 packets in 3 s, with 487 `epoll_wait` and 699 `futex`. A cold read of 30 bytes from one of 400 sockets costs 1.7 µs here on its own; the rest of the system time is the kernel's work for the wake-up and the acknowledgement on loopback.
+- The play loop runs about 5,000 instructions for each packet (callgrind): 1,070 in the read with its timer, 850 in the `select!` itself, 250 for the keep-alive interval, 200 to tell the kernel, 160 to decode. That is about 1 µs of work in 4.6 µs of user time, so the time is cache misses on the state of each connection, touched once every 50 ms beside a swarm on the same cores, and not the amount of code.
+- The play state no longer makes a timer for each read: the config requires `keep-alive-timeout-ms` above `keep-alive-interval-ms`, so the keep-alive tick restarted that timer before it could fire. The tick now checks the silence itself. One wake-up also handles every packet that has arrived, up to 32. Back to back this took the network threads from 9.85 µs to 9.55 µs, which is within a few percent and is all that trimming the loop can give.
+- The floor of this design is one wake-up and one `read` for each packet. Going under it means reading without a system call for each packet (io_uring with multishot receive, which needs a crate with `unsafe` or another runtime) or one sweep over all sockets for each tick in place of a task wake-up for each packet. Both change the edge's design and are not decided.
+
+For scale: 400 walking players cost 4 ms of CPU for each tick, 8 % of one core. In a world, making and compressing chunk packets costs far more ([above](#framing-compression-and-encryption-010)).
+
+A login costs more than it should: the registry and tag packets of the configuration state are encoded and compressed again for each player, about 5.4 million instructions (some 1.5 ms) a login in the same profile. They are the same bytes for every player, so `frame::encode` once and `Connection::queue_encoded` fits them. Not done here.
+
 ## Worlds (0.1.0)
 
 Two scenarios run a world whose generator is `example:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player): `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time). `world:save` is not here: a world has no way to change a chunk until block changes come (0.1.x), so nothing is dirty to save; the save path has unit tests with a mock store ([ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md)).

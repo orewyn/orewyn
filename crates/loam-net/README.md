@@ -5,7 +5,7 @@ Purpose: move frames of bytes between Loam and a client. TCP listener with conne
 Public API:
 
 - `Listener`: accepts sockets, enforces the total and per-address limits.
-- `Connection`: `read_frame`, `write_frame`, `enable_compression`, `enable_encryption`. `queue_frame` and `queue_encoded` keep frames for one `flush`, so a batch is one write; `queue_encoded` takes a frame built once for many clients. `set_frame_limit` lowers the longest inbound frame for a state with short packets.
+- `Connection`: `read_frame`, `buffered_frame` (the next frame if it has arrived, without waiting), `write_frame`, `enable_compression`, `enable_encryption`. `queue_frame` and `queue_encoded` keep frames for one `flush`, so a batch is one write; `queue_encoded` takes a frame built once for many clients. `set_frame_limit` lowers the longest inbound frame for a state with short packets.
 - `frame::encode`, `frame::encode_into`, `frame::decode`: framing as pure functions.
 - `NetError`.
 

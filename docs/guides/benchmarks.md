@@ -82,6 +82,7 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 
 | Scenario | Stressor |
 |---|---|
+| `core:walkers` | Players who walk, one position packet each tick and no plugin: the cost of a wake-up and a read for each packet. |
 | `core:regions-w1`, `-w2`, `-w4`, `-w8` | Regions of one busy plugin ticked on N workers: the speed-up is the ratio of the unit costs. |
 | `core:region-overhead-instance`, `-region` | One region: the same plugin at instance and at region scope. |
 | `core:region-map-clustered`, `-spread` | The cost of the region map as players grow. |
