@@ -1,6 +1,6 @@
 //! The memory gate: the bytes that stay allocated for the vanilla tables, for the generator of
 //! each worker and for each loaded chunk, against a budget
-//! ([ADR 0222](../../../docs/adr/0222-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
+//! ([ADR 0241](../../../docs/adr/0241-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
 //! by the allocator, so they do not depend on the machine or its load. When a change lowers a
 //! figure, lower its budget.
 //!
@@ -12,8 +12,8 @@ use std::alloc::System;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use loam_light::{LightProps, VanillaLighting};
-use loam_vanilla_gen::provider::VanillaOverworld;
+use loam_vanilla::light::{LightProps, VanillaLighting};
+use loam_vanilla::worldgen::provider::VanillaOverworld;
 use loam_world::provider::{WorldCtx, WorldGenerator};
 use loam_world::{
     BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Status, Strategy,

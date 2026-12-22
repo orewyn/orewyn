@@ -14,7 +14,7 @@ use crate::registry::report::Report;
 /// The properties of a block state as name and value, sorted by name. States with equal
 /// properties share one list, and every name and value is stored once: the report has 37,840
 /// states, 6,496 distinct lists and 238 distinct texts
-/// ([ADR 0222](../../../../docs/adr/0222-tables-are-shared-and-chunks-are-packed.md)).
+/// ([ADR 0241](../../../../docs/adr/0241-tables-are-shared-and-chunks-are-packed.md)).
 pub type Properties = Arc<[(Arc<str>, Arc<str>)]>;
 
 /// One block state.

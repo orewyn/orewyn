@@ -1,0 +1,154 @@
+//! A family of blocks: what placing, a neighbour change and support mean for it. Every family is
+//! one module under `families/`; the Java class of a block picks it.
+
+use crate::worldgen::features::{State, can_survive, flag};
+use loam_world::behaviour::{Placement, Pos, Side};
+
+use crate::blocks::families;
+use crate::blocks::level::World;
+use crate::blocks::look;
+
+/// A placement being worked out.
+pub(crate) struct Place<'a> {
+    pub w: World<'a>,
+    /// The blocks that the item places: the standing block, then its wall form.
+    pub blocks: &'a [String],
+    /// Where the block goes.
+    pub pos: Pos,
+    /// The clicked side of the clicked block.
+    pub face: Side,
+    /// Whether the clicked block is the one that the new block takes the place of.
+    pub replacing_clicked: bool,
+    /// Where the player clicked, from the lowest corner of `pos`.
+    pub at: [f32; 3],
+    pub yaw: f32,
+    pub pitch: f32,
+}
+
+impl Place<'_> {
+    /// The horizontal side the player faces.
+    pub fn look(&self) -> Side {
+        look::horizontal(self.yaw)
+    }
+
+    /// The sides ordered by the look, the clicked block first when it is not replaced.
+    pub fn nearest(&self) -> Vec<Side> {
+        let mut order = look::nearest(self.yaw, self.pitch).to_vec();
+        if !self.replacing_clicked {
+            let toward = self.face.opposite();
+            order.retain(|s| *s != toward);
+            order.insert(0, toward);
+        }
+        order
+    }
+
+    /// Whether the click was on the upper half of the block space.
+    pub fn upper_half(&self) -> bool {
+        self.face == Side::Down || (self.face != Side::Up && self.at[1] > 0.5)
+    }
+
+    /// The state at the place.
+    pub fn there(&self) -> State {
+        self.w.get(self.pos)
+    }
+
+    /// The default state of a block, waterlogged if it can be and goes into a water source.
+    pub fn state_of(&self, block: &str, pos: Pos) -> Option<State> {
+        let state = self.w.data.states.default_state(block)?;
+        let wet = if self.w.water_source(pos) {
+            "true"
+        } else {
+            "false"
+        };
+        Some(self.w.with(state, "waterlogged", wet))
+    }
+
+    /// The standing block of the item, in this place.
+    pub fn block(&self) -> Option<State> {
+        self.state_of(self.blocks.first()?, self.pos)
+    }
+
+    /// Whether a block can take the place of the one at `pos`.
+    pub fn free(&self, pos: Pos) -> bool {
+        let state = self.w.view.state(pos);
+        state.is_some_and(|s| self.w.flag(s, flag::REPLACEABLE))
+    }
+}
+
+/// The rules of a family. The defaults are those of a plain block.
+pub(crate) trait Family: Sync {
+    /// The states to set for `cx`, the clicked block first; `None` to refuse.
+    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
+        Some(vec![(cx.pos, cx.block()?)])
+    }
+
+    /// Whether the item adds to the block `there`, such as a second slab or candle.
+    fn merges(&self, _cx: &Place<'_>, _there: State, _clicked: bool) -> bool {
+        false
+    }
+
+    /// The state after the neighbour on `side` changed to `neighbour`.
+    fn update(
+        &self,
+        _w: &World<'_>,
+        _pos: Pos,
+        state: State,
+        _side: Side,
+        _neighbour: State,
+    ) -> State {
+        state
+    }
+
+    /// Whether the block can stay where it is.
+    fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
+        can_survive(w, state, pos)
+    }
+}
+
+/// The family of the block of a state.
+pub(crate) fn family(w: &World<'_>, state: State) -> &'static dyn Family {
+    families::TABLE
+        .iter()
+        .find(|(class, _)| w.is(state, class))
+        .map_or(&families::Plain, |(_, family)| *family)
+}
+
+/// What an item that places `blocks` does.
+pub(crate) fn place(w: World<'_>, blocks: &[String], p: &Placement<'_>) -> Option<Vec<(Pos, u32)>> {
+    let block = w.data.states.default_state(blocks.first()?)?;
+    let rules = family(&w, block);
+    let mut cx = Place {
+        w,
+        blocks,
+        pos: p.against,
+        face: p.face,
+        replacing_clicked: true,
+        at: p.cursor,
+        yaw: p.yaw,
+        pitch: p.pitch,
+    };
+    let clicked = w.view.state(p.against)?;
+    let merge = rules.merges(&cx, clicked, true);
+    if !merge && (!w.flag(clicked, flag::REPLACEABLE) || w.same_block(clicked, block)) {
+        cx.pos = p.face.from(p.against);
+        cx.replacing_clicked = false;
+        let step = |i: usize| {
+            f32::from(i8::from(cx.pos[i] > p.against[i]))
+                - f32::from(i8::from(cx.pos[i] < p.against[i]))
+        };
+        cx.at = [
+            p.cursor[0] - step(0),
+            p.cursor[1] - step(1),
+            p.cursor[2] - step(2),
+        ];
+    }
+    let there = w.view.state(cx.pos)?;
+    if !cx.free(cx.pos) && !rules.merges(&cx, there, cx.replacing_clicked) {
+        return None;
+    }
+    let states = rules.place(&cx)?;
+    let stands = states
+        .iter()
+        .all(|(pos, s)| family(&w, *s).survives(&w, *pos, *s));
+    stands.then_some(states)
+}

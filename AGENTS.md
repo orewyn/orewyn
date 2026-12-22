@@ -11,27 +11,17 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Path | What it is |
 |---|---|
 | `crates/loam-protocol` | Primitive types, NBT, text, generated packet codecs |
-| `crates/loam-net` | Listener, framing, compression, encryption |
-| `crates/loam-auth` | Mojang session check |
+| `crates/loam-net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check |
 | `crates/loam-link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
 | `crates/loam-edge` | Java connection state machine |
-| `crates/loam-anvil` | Anvil region files (milestone 0.1.0) |
-| `crates/loam-storage` | World formats other than Anvil, and the converter (0.8.x) |
-| `crates/loam-upgrade` | `vanilla:upgrade`: the fixers from 1.18 to the current DataVersion (0.1.4) |
+| `crates/loam-storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar, the converter, and the upgrade of old world data (module `upgrade`) |
 | `crates/loam-config` | Config file and defaults |
 | `crates/loam-server` | The binary; integration tests in `tests/` |
 | `crates/loam-testclient` | Client on the generated codecs |
 | `crates/loam-bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
 | `crates/loam-model` | Neutral types shared by the edge and the kernel |
-| `crates/loam-vanilla-gen` | `vanilla:overworld`: Java-exact random sources, noise, density functions, biomes, surface, carvers (0.1.0, in progress) |
-| `crates/loam-light` | `vanilla:lighting`: initial sky and block light with vanilla's rules (0.1.0) |
-| `crates/loam-blocks` | `vanilla:blocks`: placement, neighbour and support rules of blocks (0.2.1) |
-| `crates/loam-physics` | `vanilla:physics`: collision of a box with vanilla's block shapes (0.2.0) |
-| `crates/loam-redstone` | The parity redstone engine of `vanilla:redstone` on its own `Host` trait; circuit cases and vanilla recordings in `tests/` |
-| `crates/loam-loot` | The vanilla loot table engine: contexts, conditions, functions, pools (0.5.0, in progress) |
+| `crates/loam-vanilla` | The first-party vanilla providers, one module each: `worldgen` (`vanilla:overworld`, Java-exact random sources, noise, density functions, biomes, surface, carvers, features), `light`, `blocks`, `physics`, `redstone` (circuit cases and vanilla recordings in `tests/redstone/`), `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
 | `crates/loam-world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
-| `crates/loam-rules` | World rules: game rules, weather, sleeping, world border (not wired into the server yet) |
-| `crates/loam-progress` | Advancements and statistics: catalogue, player progress, triggers, vanilla player files (0.5.1, core only) |
 | `crates/loam-kernel` | Store, tick loop, queries, plugin scheduler |
 | `crates/loam-plugin` | Manifest, IDs, toggles, dependency graph |
 | `crates/loam-host` | Wasmtime host: load, link, isolate, time-limit |
@@ -68,7 +58,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
-| Record vanilla redstone | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/loam-redstone/tests/cases`) |
+| Record vanilla redstone | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/loam-vanilla/tests/redstone/cases`) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [fuzz/README.md](fuzz/README.md)) |
 | Licences, advisories (by hand) | `cargo deny check` |
@@ -95,6 +85,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Never edit `crates/loam-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
 - Only `loam-protocol` and `loam-edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
+- A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `xtask/src/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
 - Conventional commits, pushed to `main`. Each commit passes `cargo xtask check --fast` and each push passes `cargo xtask check`; the hooks run both. Never use `--no-verify`.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.

@@ -882,6 +882,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
+name = "libdeflate-sys"
+version = "1.27.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1be553e65dd566bc924b53a099b6ada959e724965b3599d4414f8e472ef393a0"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "libdeflater"
+version = "1.27.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5820a4ffd7233da18345b0e2e3566baaf126e05ca6a373036dd21299427ef6c9"
+dependencies = [
+ "libdeflate-sys",
+]
+
+[[package]]
 name = "libfuzzer-sys"
 version = "0.4.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -910,38 +928,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
-name = "loam-anvil"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "loam-protocol",
- "loam-rules",
- "loam-world",
- "lz4_flex",
- "rustix",
- "thiserror",
- "xxhash-rust",
-]
-
-[[package]]
-name = "loam-auth"
-version = "0.0.1"
-dependencies = [
- "getrandom 0.4.4",
- "hkdf",
- "hmac",
- "md-5",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
- "tokio",
- "uuid",
- "x25519-dalek",
-]
-
-[[package]]
 name = "loam-bench"
 version = "0.0.1"
 dependencies = [
@@ -962,6 +948,7 @@ dependencies = [
 name = "loam-config"
 version = "0.0.1"
 dependencies = [
+ "loam-model",
  "serde",
  "thiserror",
  "toml",
@@ -980,7 +967,6 @@ version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "hmac",
- "loam-auth",
  "loam-model",
  "loam-net",
  "loam-protocol",
@@ -999,7 +985,6 @@ version = "0.0.0"
 dependencies = [
  "bytes",
  "libfuzzer-sys",
- "loam-anvil",
  "loam-bench",
  "loam-config",
  "loam-contracts",
@@ -1010,7 +995,6 @@ dependencies = [
  "loam-plugin",
  "loam-protocol",
  "loam-storage",
- "loam-upgrade",
  "loam-world",
  "uuid",
 ]
@@ -1056,6 +1040,7 @@ version = "0.0.1"
 dependencies = [
  "loam-world",
  "serde",
+ "serde_json",
  "thiserror",
  "tokio",
  "tracing",
@@ -1069,16 +1054,27 @@ dependencies = [
  "aes",
  "bytes",
  "cfb8",
- "flate2",
+ "getrandom 0.4.4",
+ "hkdf",
+ "hmac",
+ "libdeflater",
+ "md-5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "tracing",
+ "uuid",
+ "x25519-dalek",
 ]
 
 [[package]]
 name = "loam-plugin"
 version = "0.0.1"
 dependencies = [
+ "loam-model",
  "semver",
  "serde",
  "thiserror",
@@ -1096,21 +1092,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-rules"
-version = "0.0.1"
-dependencies = [
- "loam-vanilla-gen",
-]
-
-[[package]]
 name = "loam-storage"
 version = "0.0.1"
 dependencies = [
- "loam-anvil",
+ "flate2",
  "loam-protocol",
- "loam-upgrade",
+ "loam-vanilla",
  "loam-world",
+ "lz4_flex",
+ "rustix",
+ "serde_json",
  "thiserror",
+ "xxhash-rust",
  "zstd",
 ]
 
@@ -1118,7 +1111,6 @@ dependencies = [
 name = "loam-testclient"
 version = "0.0.1"
 dependencies = [
- "loam-auth",
  "loam-net",
  "loam-protocol",
  "loam-world",
@@ -1128,21 +1120,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-upgrade"
-version = "0.0.1"
-dependencies = [
- "loam-protocol",
- "loam-world",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "loam-vanilla-gen"
+name = "loam-vanilla"
 version = "0.0.1"
 dependencies = [
  "loam-world",
  "md-5",
+ "serde",
  "serde_json",
  "sha2",
  "thiserror",
