@@ -67,6 +67,9 @@ const WORLDGEN_DATA: [&str; 9] = [
     "worldgen/placed_feature",
 ];
 
+/// Data that `loam-progress` reads and no client gets from a registry.
+const PROGRESS_DATA: [&str; 1] = ["advancement"];
+
 /// Copies the reports, the synchronized registries and their tags, and
 /// writes `version.json` and `network.json`.
 fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result<()> {
@@ -103,7 +106,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     }
     // The worldgen data that `vanilla:overworld` reads at start. The clients do not
     // get it, so it is not in the synchronized registries.
-    for path in WORLDGEN_DATA {
+    for path in WORLDGEN_DATA.into_iter().chain(PROGRESS_DATA) {
         if data.join(path).exists() {
             copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
