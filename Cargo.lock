@@ -1462,6 +1462,7 @@ version = "0.0.1"
 dependencies = [
  "flate2",
  "loam-protocol",
+ "loam-rules",
  "loam-vanilla-gen",
  "loam-world",
  "lz4_flex",
