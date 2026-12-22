@@ -1,0 +1,24 @@
+//! 4766: the time of day is the total ticks of the overworld clock.
+
+use loam_protocol::{Nbt, NbtCompound};
+
+use crate::fixer::{FixError, Fixer};
+use crate::nbt_values::{boolean, int};
+use crate::walk;
+
+pub(crate) const FIXER: Fixer = Fixer {
+    level: Some(|root| walk::data(root, level)),
+    ..Fixer::new(4766, "move the day time to the world clocks")
+};
+
+#[expect(clippy::unnecessary_wraps, reason = "a walker callback")]
+fn level(level: &mut NbtCompound) -> Result<(), FixError> {
+    let ticks = int(level, "DayTime").or_else(|| int(level, "Time"));
+    level.remove("DayTime");
+    let clock = NbtCompound::new()
+        .with("total_ticks", Nbt::Long(ticks.unwrap_or(0)))
+        .with("paused", boolean(false));
+    let clocks = NbtCompound::new().with("minecraft:overworld", Nbt::Compound(clock));
+    level.insert("world_clocks", Nbt::Compound(clocks));
+    Ok(())
+}

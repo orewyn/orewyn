@@ -12,6 +12,7 @@ publish.workspace = true
 flate2 = "1.1.11"
 loam-protocol = { path = "../loam-protocol" }
 loam-rules = { path = "../loam-rules" }
+loam-vanilla-gen = { path = "../loam-vanilla-gen" }
 loam-world = { path = "../loam-world" }
 lz4_flex = { version = "0.11", default-features = false, features = ["safe-encode", "safe-decode"] }
 rustix = { version = "1", features = ["fs"] }

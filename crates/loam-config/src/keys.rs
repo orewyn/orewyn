@@ -135,6 +135,10 @@ const GENERAL: &[Key] = &[
         doc: "Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet.",
     },
     Key {
+        name: "worlds.keep-upgrade-backup",
+        doc: "An upgrade of a world from an older version keeps the originals of the files it changes in `<world>/upgrade-backup/<DataVersion>/`. `false` removes that folder when `loam-server upgrade` has upgraded the whole world.",
+    },
+    Key {
         name: "worlds.save-interval",
         doc: "Ticks between saves of changed chunks (vanilla: 6000). Chunks also save at shutdown.",
     },

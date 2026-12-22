@@ -12,7 +12,7 @@ use super::registry::{State, StateRegistry};
 use crate::biome::ChunkBiomes;
 use crate::data::{DataError, WorldgenData};
 use crate::stem::Stem;
-use crate::terrain::{ChunkBuffer, TerrainGenerator};
+use crate::terrain::{Block, ChunkBuffer, TerrainGenerator};
 
 pub mod alone;
 
@@ -97,11 +97,23 @@ impl FeatureWorld {
         let registry = &self.region.shared.registry;
         let mut states: Vec<State> = Vec::new();
         let air = registry.default_state("minecraft:air").unwrap_or(0);
+        // Terrain has few different blocks, in long runs: parse each once for the chunk.
+        let mut known: Vec<(Block, State)> = Vec::new();
+        let mut last = (Block::air(), air);
         for y in self.region.min_y()..=self.region.max_y() {
             for z in 0..16 {
                 for x in 0..16 {
                     let block = buffer.get(pos.0 * 16 + x, y, pos.1 * 16 + z);
-                    states.push(registry.parse(block.as_str()).unwrap_or(air));
+                    if block != last.0 {
+                        let found = known.iter().find(|(b, _)| *b == block).map(|(_, s)| *s);
+                        let state = found.unwrap_or_else(|| {
+                            let state = registry.parse(block.as_str()).unwrap_or(air);
+                            known.push((block, state));
+                            state
+                        });
+                        last = (block, state);
+                    }
+                    states.push(last.1);
                 }
             }
         }
