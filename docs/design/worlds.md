@@ -37,13 +37,13 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 ## Templates and copies (0.1.3)
 
-A template is a named, read-only world, declared by the admin in config and opened read-only through `loam:world-storage/api` ([ADR 0135](../adr/0135-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
+A template is a named, read-only world, declared by the admin in config and opened read-only through `loam:world-storage/api` ([ADR 0137](../adr/0137-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
 
-- A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0127](../adr/0127-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
+- A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0138](../adr/0138-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
-- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0134](../adr/0134-saving-a-copy-as-a-template.md)).
-- Blocks change only through `host:blocks/write`, applied at the end of the tick, with no updates until 0.2.1 ([ADR 0128](../adr/0128-the-minimal-block-write-path.md)).
-- The edge encodes each shared chunk once for all its viewers ([ADR 0129](../adr/0129-the-shared-chunk-packet-cache.md)).
+- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0141](../adr/0141-saving-a-copy-as-a-template.md)).
+- Blocks change only through `host:blocks/write`, applied at the end of the tick, with no updates until 0.2.1 ([ADR 0139](../adr/0139-the-minimal-block-write-path.md)).
+- The edge encodes each shared chunk once for all its viewers ([ADR 0140](../adr/0140-the-shared-chunk-packet-cache.md)).
 
 ## World storage
 

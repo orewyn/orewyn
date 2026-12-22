@@ -1,5 +1,5 @@
 //! The packets of chunks that are shared: each is encoded once and the bytes are reused while the
-//! same chunk object lives ([ADR 0129](../../../docs/adr/0129-the-shared-chunk-packet-cache.md)).
+//! same chunk object lives ([ADR 0140](../../../docs/adr/0140-the-shared-chunk-packet-cache.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, Weak};
