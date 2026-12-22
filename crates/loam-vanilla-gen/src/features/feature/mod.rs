@@ -7,6 +7,7 @@ mod chorus;
 mod chorus_island_tests;
 mod column;
 mod coral;
+mod crevasse;
 mod disk;
 mod end_gateway;
 mod end_island;
@@ -110,6 +111,8 @@ pub enum Feature {
     CoralTree(Arc<PlacedFeature>),
     /// `coral_claw`.
     CoralClaw(Arc<PlacedFeature>),
+    /// `crevasse`.
+    Crevasse(Box<crevasse::Crevasse>),
     /// `no_op`.
     NoOp,
     /// `chorus_plant`.
@@ -170,6 +173,7 @@ impl Feature {
             "large_speleothem" => Self::Large(Box::new(speleothem::Large::parse(lib, v)?)),
             "coral_tree" => Self::CoralTree(lib.placed_from(&v["feature"])?),
             "coral_claw" => Self::CoralClaw(lib.placed_from(&v["feature"])?),
+            "crevasse" => Self::Crevasse(Box::new(crevasse::Crevasse::parse(lib, v)?)),
             "no_op" => Self::NoOp,
             "chorus_plant" => Self::ChorusPlant,
             "end_island" => Self::EndIsland,
@@ -214,6 +218,7 @@ impl Feature {
             Self::Large(f) => f.place(ctx, origin),
             Self::CoralTree(part) => coral::tree(ctx, part, origin),
             Self::CoralClaw(part) => coral::claw(ctx, part, origin),
+            Self::Crevasse(f) => f.place(ctx, origin),
             Self::NoOp => true,
             Self::ChorusPlant => chorus::place(ctx, origin),
             Self::EndIsland => end_island::place(ctx, origin),
