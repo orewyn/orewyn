@@ -26,6 +26,7 @@ pub struct MaterialContext {
     stone_depth_below: i32,
     water_height: i32,
     env: Option<Arc<SurfaceEnv>>,
+    chunk: Option<Volume>,
     surface_depth: i32,
     preliminary: Option<(Vec<f32>, Volume)>,
     secondary_cache: Cell<Option<(u64, f64)>>,
@@ -38,6 +39,18 @@ impl MaterialContext {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Sets the chunk that is filled, for the rules that sample a function over it.
+    /// Set it before the rules compile.
+    pub fn set_chunk(&mut self, volume: Volume) {
+        self.chunk = Some(volume);
+    }
+
+    /// The chunk that is filled; empty before [`Self::set_chunk`].
+    #[must_use]
+    pub fn chunk(&self) -> Volume {
+        self.chunk.unwrap_or_else(|| Volume::new([0; 3], [0; 3]))
     }
 
     /// `updateXZ`: a new column.

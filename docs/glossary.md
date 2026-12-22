@@ -24,6 +24,9 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Block behaviour | The rules of a block for placing it and for both updates, from a provider of `loam:block-behaviour/api`. |
 | Status | How far a chunk has come: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. |
 | Collision shape | The boxes of a block state that stop a moving box. `cargo xtask extract-data` takes them from vanilla. |
+| Loot table | A vanilla data file that says what a block, entity, chest or action gives: pools of weighted entries with conditions and functions ([loot](design/loot.md)). |
+| Loot seed | The number that fixes what one loot table gives; 0 means the table's random sequence. |
+| Random sequence | A named random source of a world, which continues from roll to roll ([loot](design/loot.md#random-sources)). |
 | Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
 | Reference chunk | A chunk recorded from the vanilla server, to compare Loam's generation with (0.1.0). |
 | Region | A connected set of active sections of one world. One thread owns a region at a time. |
