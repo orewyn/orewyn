@@ -36,6 +36,9 @@ impl StateProvider {
     pub fn get(&self, region: &mut Region, random: &mut WorldgenRandom, pos: [i32; 3]) -> State {
         match self {
             Self::Simple(s) => *s,
+            Self::RandomBlock(states) => {
+                states[random.next_int_bounded(states.len() as i32) as usize]
+            }
             Self::Weighted(w) => w.pick(random).copied().unwrap_or(0),
             Self::Noise {
                 noise,

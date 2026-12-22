@@ -1,5 +1,7 @@
 //! Configured features: the type, its parsed config and `place`.
 
+#[cfg(test)]
+mod all_data_tests;
 mod bamboo;
 mod blob;
 #[cfg(test)]

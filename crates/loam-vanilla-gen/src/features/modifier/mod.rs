@@ -12,6 +12,7 @@ use crate::noise::{Noise, SimplexNoise};
 use crate::random::{LegacyRandom, RandomSource, WorldgenRandom};
 use crate::state::Anchors;
 
+mod cuboid;
 mod parse;
 mod scan;
 
@@ -83,6 +84,17 @@ pub enum Modifier {
     },
     /// `surface_relative_threshold_filter`.
     SurfaceRelative(Heightmap, i32, i32),
+    /// `cuboid`: a box of positions, or only its faces and edges.
+    Cuboid {
+        /// The width and the length.
+        xz_size: IntProvider,
+        /// The height.
+        y_size: IntProvider,
+        /// Whether the edges of the box are included.
+        edges: bool,
+        /// Whether the positions inside the box are included.
+        interior: bool,
+    },
     /// `fixed_placement`.
     Fixed(Vec<[i32; 3]>),
     /// `randomly_selected`.
@@ -207,6 +219,16 @@ impl Modifier {
                 {
                     out.push(origin);
                 }
+            }
+            Self::Cuboid {
+                xz_size,
+                y_size,
+                edges,
+                interior,
+            } => {
+                let height = y_size.sample(random);
+                let size = [xz_size.sample(random), height, xz_size.sample(random)];
+                cuboid::emit(origin, size, *edges, *interior, out);
             }
             Self::Fixed(positions) => {
                 for p in positions {
