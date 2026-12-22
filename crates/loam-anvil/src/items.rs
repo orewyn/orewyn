@@ -1,6 +1,6 @@
 //! Item stacks in vanilla's NBT: `id`, `count` and `components`, in the `Items` of a container
 //! block entity and in a player file
-//! ([ADR 0220](../../../docs/adr/0220-items-in-the-vanilla-format.md)).
+//! ([ADR 0243](../../../docs/adr/0243-items-in-the-vanilla-format.md)).
 //!
 //! An item that the data does not have is left out, with a warning.
 

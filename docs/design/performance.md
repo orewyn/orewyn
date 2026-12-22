@@ -272,6 +272,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | The same on 4 workers | about 10 to 13 ms a chunk of wall time |
 | Memory allocated for one chunk | 10 MB in 2,900 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
 | Instructions for one chunk, terrain only (the five chunks of `terrain_cost`, callgrind) | about 145 M; 195 M before carver source biomes were cached and neighbours' biomes were sampled only where a chunk reads them |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p loam-vanilla-gen --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
@@ -284,7 +285,9 @@ javac -cp "$CP" -d /tmp/jb crates/loam-vanilla-gen/reference/JavaBench.java
 java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 ```
 
-Not measured: save time for each chunk, the peak memory of either side, and features.
+Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
+
+**Features in the served world.** A chunk is now decorated too. In a forest near the spawn of seed 12345 one core takes about 240 ms for each chunk (8 by 8 chunks, release build, a busy 4-core machine), against about 40 ms for the terrain alone: each request decorates the 9 chunks around it to keep one, and keeps up to 192 undecorated chunks (about 80 MB) so that their terrain is computed once. This is far from the 2x target. The next steps are to replay what each chunk's decoration wrote instead of decorating 9 times, and to let the kernel hold the neighbouring `carvers` chunks.
 
 ### `vanilla:nether` (0.1.1)
 

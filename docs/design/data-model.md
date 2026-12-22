@@ -27,6 +27,13 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 - Pathfinding, collision and block queries are native host services. They work on batches.
 - Plugin copies use pooled instance allocation and small stacks, to limit memory.
 
+## Spatial grid and tracking
+
+Both are in `loam-kernel` and are not yet wired to the tick loop ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md)).
+
+- `grid::SpatialGrid`: the positions of one region's entities in cells of 16 blocks. Queries: `within_box`, `within_radius`, `nearest`, and `visit_box` for a search that allocates nothing. Results are in entity-ID order.
+- `tracking::Tracker`: for one region, takes its entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
+
 ## Determinism
 
 The same inputs give the same world. Tier 1 parity and deterministic replay need this.
@@ -51,7 +58,7 @@ Advancements and statistics are player data outside the store, in [`loam-progres
 
 ## Item stacks (0.2.2)
 
-An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0218](../adr/0218-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0219](../adr/0219-the-instance-owns-every-inventory.md)). A container's items live in its block entity ([ADR 0220](../adr/0220-items-in-the-vanilla-format.md)); only burning furnaces are also held in memory.
+An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0241](../adr/0241-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0242](../adr/0242-the-instance-owns-every-inventory.md)). A container's items live in its block entity ([ADR 0243](../adr/0243-items-in-the-vanilla-format.md)); only burning furnaces are also held in memory.
 
 ## Player movement (0.2.0)
 

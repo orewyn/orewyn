@@ -9,9 +9,12 @@ use super::decorate::Decorator;
 use super::library::Library;
 use super::region::{ChunkData, Region, Shared};
 use super::registry::{State, StateRegistry};
+use crate::biome::ChunkBiomes;
 use crate::data::{DataError, WorldgenData};
 use crate::stem::Stem;
-use crate::terrain::TerrainGenerator;
+use crate::terrain::{Block, ChunkBuffer, TerrainGenerator};
+
+pub mod alone;
 
 /// Terrain chunks and the decoration written into them.
 pub struct FeatureWorld {
@@ -52,6 +55,12 @@ impl FeatureWorld {
         })
     }
 
+    /// The chunks that the last call worked on.
+    #[must_use]
+    pub fn region(&self) -> &Region {
+        &self.region
+    }
+
     /// The decorator.
     #[must_use]
     pub fn decorator(&self) -> &Decorator {
@@ -62,22 +71,59 @@ impl FeatureWorld {
         if self.region.chunk(pos).is_some() {
             return Ok(());
         }
-        let buffer = self.terrain.generate(pos.0, pos.1)?;
-        let biomes = Arc::new(self.terrain.chunk_biomes(pos.0, pos.1));
+        let (buffer, biomes) = self.terrain.generate_with_biomes(pos.0, pos.1)?;
+        self.insert_terrain(pos, &buffer, biomes);
+        Ok(())
+    }
+
+    fn insert_terrain(&mut self, pos: (i32, i32), buffer: &ChunkBuffer, biomes: Arc<ChunkBiomes>) {
+        let chunk = self.undecorated(pos, buffer, biomes);
+        self.insert_chunk(pos, chunk);
+    }
+
+    fn insert_chunk(&mut self, pos: (i32, i32), chunk: ChunkData) {
+        self.biomes.insert(pos, chunk.biomes().distinct());
+        self.region.insert(pos, chunk);
+    }
+
+    /// The terrain of the chunk at `pos` as decoration reads and writes it.
+    #[must_use]
+    pub fn undecorated(
+        &self,
+        pos: (i32, i32),
+        buffer: &ChunkBuffer,
+        biomes: Arc<ChunkBiomes>,
+    ) -> ChunkData {
         let registry = &self.region.shared.registry;
         let mut states: Vec<State> = Vec::new();
         let air = registry.default_state("minecraft:air").unwrap_or(0);
+        // Terrain has few different blocks, in long runs: parse each once for the chunk.
+        let mut known: Vec<(Block, State)> = Vec::new();
+        let mut last = (Block::air(), air);
         for y in self.region.min_y()..=self.region.max_y() {
             for z in 0..16 {
                 for x in 0..16 {
                     let block = buffer.get(pos.0 * 16 + x, y, pos.1 * 16 + z);
-                    states.push(registry.parse(block.as_str()).unwrap_or(air));
+                    if block != last.0 {
+                        let found = known.iter().find(|(b, _)| *b == block).map(|(_, s)| *s);
+                        let state = found.unwrap_or_else(|| {
+                            let state = registry.parse(block.as_str()).unwrap_or(air);
+                            known.push((block, state));
+                            state
+                        });
+                        last = (block, state);
+                    }
+                    states.push(last.1);
                 }
             }
         }
-        self.biomes.insert(pos, biomes.distinct());
-        self.region.insert(pos, ChunkData::new(states, biomes));
-        Ok(())
+        ChunkData::new(states, biomes)
+    }
+
+    /// The terrain generator under the decoration.
+    #[must_use]
+    pub fn terrain(&self) -> &TerrainGenerator {
+        &self.terrain
     }
 
     /// Generates and decorates chunk `(cx, cz)` and everything it needs: the terrain of the 5 by 5

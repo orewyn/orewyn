@@ -1,0 +1,137 @@
+//! Hunger, saturation, exhaustion, natural healing and starvation.
+
+use super::living::Living;
+use super::source::Difficulty;
+
+/// The starvation damage this tick asks for, as `minecraft:starve`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Starve(pub f32);
+
+/// The hunger state of a player.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FoodData {
+    /// Food points, 0 to 20.
+    pub food: u32,
+    /// Saturation, never above the food points after eating.
+    pub saturation: f32,
+    /// Exhaustion; every 4 cost a point.
+    pub exhaustion: f32,
+    /// Counts to the next heal or starvation.
+    pub timer: u32,
+}
+
+impl Default for FoodData {
+    fn default() -> Self {
+        Self {
+            food: 20,
+            saturation: 5.0,
+            exhaustion: 0.0,
+            timer: 0,
+        }
+    }
+}
+
+impl FoodData {
+    /// Eats `nutrition` points with a saturation modifier.
+    pub fn eat(&mut self, nutrition: u32, saturation_modifier: f32) {
+        #[expect(clippy::cast_precision_loss, reason = "food values are small")]
+        let gained = nutrition as f32 * saturation_modifier * 2.0;
+        self.food = self.food.saturating_add(nutrition).min(20);
+        #[expect(clippy::cast_precision_loss, reason = "at most 20")]
+        let cap = self.food as f32;
+        self.saturation = (self.saturation + gained).clamp(0.0, cap);
+    }
+
+    /// Adds exhaustion, up to 40.
+    pub fn exhaust(&mut self, amount: f32) {
+        self.exhaustion = (self.exhaustion + amount).min(40.0);
+    }
+
+    /// Exhaustion for jumping.
+    pub fn jump(&mut self, sprinting: bool) {
+        self.exhaust(if sprinting { 0.2 } else { 0.05 });
+    }
+
+    /// Exhaustion for `centimetres` of sprinting on the ground (horizontal).
+    pub fn sprint(&mut self, centimetres: u16) {
+        self.exhaust(0.1 * f32::from(centimetres) * 0.01);
+    }
+
+    /// Exhaustion for `centimetres` of swimming or moving in water.
+    pub fn swim(&mut self, centimetres: u16) {
+        self.exhaust(0.01 * f32::from(centimetres) * 0.01);
+    }
+
+    /// Enough food to start or keep sprinting.
+    #[must_use]
+    pub fn can_sprint(&self) -> bool {
+        self.food > 6
+    }
+
+    /// One tick: spends exhaustion, then heals or starves `living`.
+    /// `natural_regeneration` is the game rule.
+    pub fn tick(
+        &mut self,
+        living: &mut Living,
+        difficulty: Difficulty,
+        natural_regeneration: bool,
+    ) -> Option<Starve> {
+        if self.exhaustion > 4.0 {
+            self.exhaustion -= 4.0;
+            if self.saturation > 0.0 {
+                self.saturation = (self.saturation - 1.0).max(0.0);
+            } else if difficulty != Difficulty::Peaceful {
+                self.food = self.food.saturating_sub(1);
+            }
+        }
+        let heals = natural_regeneration && living.can_heal();
+        if heals && self.saturation > 0.0 && self.food >= 20 {
+            if self.count_to(10) {
+                let spent = self.saturation.min(6.0);
+                living.heal(spent / 6.0);
+                self.exhaust(spent);
+            }
+        } else if heals && self.food >= 18 {
+            if self.count_to(80) {
+                living.heal(1.0);
+                self.exhaust(6.0);
+            }
+        } else if self.food == 0 {
+            let lethal = match difficulty {
+                Difficulty::Hard => true,
+                Difficulty::Normal => living.health > 1.0,
+                Difficulty::Peaceful | Difficulty::Easy => false,
+            };
+            if self.count_to(80) && (living.health > 10.0 || lethal) {
+                return Some(Starve(1.0));
+            }
+        } else {
+            self.timer = 0;
+        }
+        None
+    }
+
+    /// Counts a tick; true, and restarts, at `target`.
+    fn count_to(&mut self, target: u32) -> bool {
+        self.timer += 1;
+        let reached = self.timer >= target;
+        if reached {
+            self.timer = 0;
+        }
+        reached
+    }
+}
+
+/// The extra recovery of a player on peaceful. `age` is the player's tick
+/// count.
+pub fn peaceful_regeneration(food: &mut FoodData, living: &mut Living, age: u64) {
+    if age.is_multiple_of(20) {
+        living.heal(1.0);
+        if food.saturation < 20.0 {
+            food.saturation += 1.0;
+        }
+    }
+    if age.is_multiple_of(10) && food.food < 20 {
+        food.food += 1;
+    }
+}

@@ -39,5 +39,13 @@ harness = false
 name = "worlds"
 harness = false
 
+[[bench]]
+name = "path"
+harness = false
+
+[[bench]]
+name = "tracking"
+harness = false
+
 [lints]
 workspace = true

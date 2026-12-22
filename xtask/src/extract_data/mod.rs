@@ -2,10 +2,10 @@
 //! data generator and copy what Loam needs into `data/vanilla/<version>/`.
 //! Nothing it writes is committed (ADR 0012).
 
-mod copy;
-mod generator;
+pub(crate) mod copy;
+pub(crate) mod generator;
 pub(crate) mod light;
-mod mojang;
+pub(crate) mod mojang;
 mod network;
 mod structures;
 

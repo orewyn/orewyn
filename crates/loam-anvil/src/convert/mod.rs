@@ -6,6 +6,7 @@
 mod container;
 mod extras;
 mod light;
+mod noise_biomes;
 mod registries;
 mod sections;
 mod status;
@@ -14,6 +15,11 @@ use loam_protocol::{Nbt, NbtCompound};
 use loam_world::{Chunk, ChunkLight, ChunkPos, Dimension};
 
 pub use registries::Registries;
+
+/// Whether reading this chunk makes its biomes from the 4x4x4 ones.
+pub(crate) fn needs_biomes(nbt: &NbtCompound) -> bool {
+    noise_biomes::finished_status(nbt).is_some()
+}
 
 use crate::error::AnvilError;
 
@@ -66,9 +72,10 @@ impl ChunkCodec {
                 "yPos is not the lowest chunk section of the dimension",
             ));
         }
-        let status = nbt
-            .get("status")
-            .and_then(Nbt::as_str)
+        // An upgraded chunk that only lacks its biomes is finished by reading it.
+        let finished = noise_biomes::finished_status(nbt);
+        let status = finished
+            .or_else(|| nbt.get("status").and_then(Nbt::as_str))
             .and_then(status::from_name)
             .ok_or_else(|| bad(&what, "the status is missing or unknown"))?;
         let lit = matches!(nbt.get("isLightOn"), Some(Nbt::Byte(1)));
@@ -85,7 +92,7 @@ impl ChunkCodec {
             heightmaps: extras::read_heightmaps(nbt.get("Heightmaps"), self.dimension, &what)?,
             light,
             block_entities: extras::read_block_entities(nbt.get("block_entities"), &what)?,
-            opaque: extras::read_opaque(nbt),
+            opaque: extras::read_opaque(nbt, finished.map(|_| "retrogen")),
             formats: self.registries.formats(),
         })
     }

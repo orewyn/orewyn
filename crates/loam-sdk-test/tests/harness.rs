@@ -100,3 +100,24 @@ fn a_scenario_sets_the_client_the_operator_and_settings_and_confirms_setbacks() 
             assert!(messages.contains(&"x 9.5"), "{messages:?}");
         });
 }
+
+#[test]
+fn a_kicked_player_is_an_observation_and_the_others_play_on() {
+    Scenario::new()
+        .plugin(harness_package())
+        .player("alice")
+        .player("bob")
+        .steps(8)
+        .at(2, "alice", Action::ClickMenu(8))
+        .at(4, "alice", Action::ClickMenu(2))
+        .at(4, "bob", Action::ClickMenu(2))
+        .assert(|view| {
+            let log = view.log();
+            let kicks = log.of_kind("disconnected");
+            assert_eq!(kicks.len(), 1, "{log:?}");
+            assert_eq!(kicks[0].subject, "alice");
+            assert_eq!(kicks[0].value, "you asked for it");
+            assert!(!view.messages("alice").contains(&"picked 2"));
+            assert!(view.messages("bob").contains(&"picked 2"));
+        });
+}

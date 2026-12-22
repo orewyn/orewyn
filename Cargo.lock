@@ -1942,6 +1942,7 @@ dependencies = [
 name = "loam-upgrade"
 version = "0.0.1"
 dependencies = [
+ "loam-anvil",
  "loam-protocol",
  "loam-world",
  "proptest",

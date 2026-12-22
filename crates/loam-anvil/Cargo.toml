@@ -13,6 +13,7 @@ flate2 = "1.1.11"
 loam-model = { path = "../loam-model" }
 loam-protocol = { path = "../loam-protocol" }
 loam-rules = { path = "../loam-rules" }
+loam-vanilla-gen = { path = "../loam-vanilla-gen" }
 tracing = "0.1.45"
 loam-world = { path = "../loam-world" }
 lz4_flex = { version = "0.11", default-features = false, features = ["safe-encode", "safe-decode"] }

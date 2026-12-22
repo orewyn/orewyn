@@ -1,5 +1,5 @@
 //! Item stacks, what the instance knows about each item, and the screens that show them
-//! ([ADR 0218](../../../../docs/adr/0218-the-item-stack.md)).
+//! ([ADR 0241](../../../../docs/adr/0241-the-item-stack.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

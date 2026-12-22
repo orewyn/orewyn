@@ -103,8 +103,12 @@ pub(super) fn incoming(
         }
         Serverbound::MovePlayerStatusOnly(p) => moved(ctx, profile, None, None, &p.flags),
         Serverbound::ClientInformation(c) => {
+            // Only a change goes to the kernel: the same settings again cost nothing.
+            let before = info.clone();
             client_info::options(info, &c.information);
-            ctx.link.client(me, ClientChange::Info(info.clone()));
+            if *info != before {
+                ctx.link.client(me, ClientChange::Info(info.clone()));
+            }
         }
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));

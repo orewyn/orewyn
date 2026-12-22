@@ -1,5 +1,5 @@
 //! The items, tags and recipes of `data/vanilla`, as the kernel wants them
-//! ([ADR 0221](../../../docs/adr/0221-item-facts-and-recipes-from-the-data.md)).
+//! ([ADR 0244](../../../docs/adr/0244-item-facts-and-recipes-from-the-data.md)).
 
 mod items;
 mod recipes;

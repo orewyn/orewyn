@@ -16,9 +16,11 @@ mod player_store;
 pub mod replay;
 mod seed;
 mod settings;
+mod upgrade;
 mod vanilla;
 mod world_providers;
 
 pub use instance::Instance;
 pub use loam_plugin::Report;
+pub use upgrade::{Upgraded, upgrade_world};
 pub use world_providers::WorldProviders;
