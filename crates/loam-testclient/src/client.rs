@@ -29,6 +29,8 @@ pub struct TestClient {
     /// The received frames, when recording.
     recording: Option<Vec<Captured>>,
     pub(crate) view: crate::chunks::View,
+    /// The container ID of the last menu opened.
+    pub(crate) menu: i32,
     /// Whether every received frame is checked to encode again unchanged.
     verify: bool,
     /// What the client says about itself in configuration.
@@ -52,6 +54,7 @@ impl TestClient {
             verify: false,
             hello: crate::configuration::Hello::default(),
             view: crate::chunks::View::default(),
+            menu: 0,
         })
     }
 
