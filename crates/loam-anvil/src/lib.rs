@@ -20,6 +20,6 @@ pub use convert::{ChunkCodec, Registries};
 pub use error::AnvilError;
 pub use level::LevelInfo;
 pub use lock::SessionLock;
-pub use region::{REGION_CHUNKS, RegionFile, SECTOR_BYTES};
+pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use storage::AnvilStorage;
 pub use world::{Regions, WorldFolder, read_gzip_nbt};
