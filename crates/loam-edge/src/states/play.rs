@@ -14,7 +14,7 @@ use loam_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use loam_protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
 
-use loam_auth::session::Profile;
+use loam_net::auth::session::Profile;
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;

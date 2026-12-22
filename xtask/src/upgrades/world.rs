@@ -5,8 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use loam_anvil::{REGION_CHUNKS, RegionFile};
 use loam_protocol::{Nbt, NbtCompound};
+use loam_storage::anvil::{REGION_CHUNKS, RegionFile};
 
 pub type Chunks = BTreeMap<(i32, i32), NbtCompound>;
 

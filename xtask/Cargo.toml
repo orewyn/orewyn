@@ -10,7 +10,7 @@ publish = false
 [dependencies]
 anyhow = "1.0.105"
 flate2 = "1.1.11"
-loam-anvil = { path = "../crates/loam-anvil" }
+loam-storage = { path = "../crates/loam-storage" }
 loam-config = { path = "../crates/loam-config" }
 loam-model = { path = "../crates/loam-model" }
 loam-plugin = { path = "../crates/loam-plugin" }

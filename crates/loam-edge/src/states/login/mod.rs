@@ -7,10 +7,10 @@ mod slot;
 
 use std::net::IpAddr;
 
-use loam_auth::session::Profile;
 use loam_model::access::Refusal;
 use loam_model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile};
 use loam_net::Admission;
+use loam_net::auth::session::Profile;
 use loam_protocol::generated::handshake::serverbound::Intention;
 use loam_protocol::generated::login::Serverbound;
 use loam_protocol::generated::login::clientbound::{
@@ -77,7 +77,7 @@ pub(crate) async fn run<'a>(
     let mut forwarded_ip = None;
     let profile = match &ctx.auth {
         Auth::Offline => Profile {
-            id: loam_auth::offline_uuid(&name),
+            id: loam_net::auth::offline_uuid(&name),
             name,
             properties: Vec::new(),
         },

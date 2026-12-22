@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-`crates/loam-anvil/tests/features_parity/baseline.txt` records how many blocks differ in each chunk. A chunk fails when it differs by more than that count plus a tenth of it plus 64 blocks; a chunk that is not listed is allowed 64. `LOAM_PARITY_STRICT=1` allows none, which is the milestone's acceptance check and stays unchanged. The counts are Loam's own output, not Mojang data.
+`crates/loam-storage/tests/features_parity/baseline.txt` records how many blocks differ in each chunk. A chunk fails when it differs by more than that count plus a tenth of it plus 64 blocks; a chunk that is not listed is allowed 64. `LOAM_PARITY_STRICT=1` allows none, which is the milestone's acceptance check and stays unchanged. The counts are Loam's own output, not Mojang data.
 
 ## Consequences
 

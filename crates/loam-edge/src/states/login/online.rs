@@ -1,7 +1,7 @@
 //! Online mode: the X25519 key exchange, the session check, and encryption.
 
-use loam_auth::exchange::{Common, KeyPair, PeerInfo, SERVER_NAME, Side, random_salt};
-use loam_auth::session::{Profile, SessionService};
+use loam_net::auth::exchange::{Common, KeyPair, PeerInfo, SERVER_NAME, Side, random_salt};
+use loam_net::auth::session::{Profile, SessionService};
 use loam_net::{StreamKey, StreamKeys};
 use loam_protocol::generated::login::Serverbound;
 use loam_protocol::generated::login::clientbound::{ApplyOptions, Key};

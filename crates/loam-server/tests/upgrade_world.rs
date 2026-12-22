@@ -79,7 +79,7 @@ fn upgrade_without_the_backup_removes_it_when_the_world_is_done() {
 fn a_world_older_than_1_18_is_refused_and_nothing_moves() {
     let dir = tempfile::tempdir().unwrap();
     let world = dir.path().join("world");
-    loam_anvil::WorldFolder::new(&world)
+    loam_storage::anvil::WorldFolder::new(&world)
         .write_level_info("old", 7, (0, 64, 0), 2730)
         .unwrap();
     std::fs::create_dir(world.join("region")).unwrap();
