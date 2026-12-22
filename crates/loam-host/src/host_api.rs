@@ -8,6 +8,9 @@ use loam_model::Text;
 
 use crate::ctx::Caller;
 
+/// The contract that the linker answers with the queue of the plugin.
+pub(crate) const DATABASE: &str = "host:database/query";
+
 /// Each host contract with the permission that its manifest must ask for.
 pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:log/log", "host:log/write"),
@@ -22,6 +25,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:menus/write", "host:menus/write"),
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
+    (DATABASE, "host:database/use"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.

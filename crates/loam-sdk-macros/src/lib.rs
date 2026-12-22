@@ -5,7 +5,7 @@
 //! - `#[loam::plugin]` on a struct makes it a plugin of `loam.toml`.
 //! - `#[loam::handlers]` on an impl block finds the handler methods
 //!   (`#[loam::on("event")]`, `#[loam::react("event")]`,
-//!   `#[loam::on_world("event")]`, `#[loam::tick]`, `#[loam::message]`,
+//!   `#[loam::on_world("event")]`, `#[loam::tick]`, `#[loam::message]`, `#[loam::database]`,
 //!   `#[loam::start]` and the hooks `#[loam::save]`, `#[loam::restore]`,
 //!   `#[loam::merge_out]`, `#[loam::merge_in]`, `#[loam::split_out]`,
 //!   `#[loam::split_in]`) and the commands (`#[loam::command("name <arg:kind>")]`).

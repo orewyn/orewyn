@@ -25,6 +25,7 @@ mod host;
 mod host_api;
 mod host_blocks;
 mod host_clients;
+mod host_database;
 mod host_display;
 mod host_menus;
 mod lifecycle;

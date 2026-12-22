@@ -2,10 +2,11 @@
 
 use crate::Key;
 
+mod database;
 mod plugin;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
-pub const KEYS: &[&[Key]] = &[GENERAL, plugin::KEYS, crate::admin::KEYS];
+pub const KEYS: &[&[Key]] = &[GENERAL, plugin::KEYS, database::KEYS, crate::admin::KEYS];
 
 const GENERAL: &[Key] = &[
     Key {

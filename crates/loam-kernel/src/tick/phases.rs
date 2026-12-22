@@ -154,11 +154,8 @@ impl State {
                 slot.region.map_or(0, |r| r.0),
             );
             let has_queries = !slot.manifest.queries.is_empty();
-            let messages = if slot.world.is_some() {
-                self.inboxes.remove(&key).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
+            // Bus messages reach world copies; database replies reach any copy.
+            let messages = self.inboxes.remove(&key).unwrap_or_default();
             if !has_queries && messages.is_empty() {
                 continue;
             }

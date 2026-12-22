@@ -83,6 +83,8 @@ pub struct ConfigFile {
     pub plugin_reload: crate::reload::ReloadFile,
     /// The event pipeline and the inspector.
     pub events: EventsFile,
+    /// The database that plugins share.
+    pub database: crate::database::DatabaseFile,
     /// Recording for deterministic replay.
     pub replay: crate::replay::ReplayFile,
     /// How worlds split into regions.
@@ -132,6 +134,7 @@ impl Default for ConfigFile {
             plugin_limits: LimitsFile::default(),
             plugin_reload: crate::reload::ReloadFile::default(),
             events: EventsFile::default(),
+            database: crate::database::DatabaseFile::default(),
             replay: crate::replay::ReplayFile::default(),
             regions: crate::regions::RegionsFile::default(),
             tick: crate::regions::TickFile::default(),

@@ -102,6 +102,7 @@ pub struct Config {
     pub plugin_limits: PluginLimits,
     pub reload: crate::reload::ReloadSettings,
     pub events: crate::events::EventSettings,
+    pub database: crate::database::DatabaseSettings,
     pub replay: crate::replay::ReplaySettings,
     pub regions: crate::regions::RegionSettings,
     /// The file that the config was read from; `None` for text or defaults.
@@ -230,6 +231,7 @@ impl Config {
             worlds: worlds::settings(f.worlds)?,
             plugins: plugins::settings(f.plugins)?,
             events: crate::events::settings(f.events)?,
+            database: crate::database::settings(f.database, |name| std::env::var(name).ok())?,
             replay: crate::replay::settings(f.replay),
             regions: crate::regions::settings(&f.regions, &f.tick)?,
             source: None,

@@ -70,6 +70,10 @@ pub struct PluginTable {
     /// `admin`, `protection`, `gameplay` or `cosmetic`: moves the plugin to another band.
     /// Missing keeps the band of the manifest.
     pub band: Option<String>,
+    /// `[plugins."<id>".database]`: where its tables live, in place of what
+    /// its manifest asks for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub database: Option<crate::database::NamespaceFile>,
     /// `[plugins."<id>".settings]`: values that the plugin reads, as text.
     #[serde(
         deserialize_with = "crate::plugin_values::as_text",
@@ -109,6 +113,8 @@ pub struct PluginSettings {
     pub preset: Preset,
     /// The `settings` table of each plugin ID that has one.
     pub values: BTreeMap<String, BTreeMap<String, String>>,
+    /// The `database` table of each plugin ID that has one.
+    pub namespaces: BTreeMap<String, crate::database::NamespaceFile>,
 }
 
 /// `[plugins] preset`.
@@ -145,6 +151,7 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
     let mut worlds = BTreeMap::new();
     let mut bands = BTreeMap::new();
     let mut values = BTreeMap::new();
+    let mut namespaces = BTreeMap::new();
     for (id, entry) in f.entries {
         match entry {
             PluginEntry::Toggle(on) => {
@@ -162,6 +169,9 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
                 }
                 if let Some(list) = t.worlds {
                     worlds.insert(id.clone(), list);
+                }
+                if let Some(tables) = t.database {
+                    namespaces.insert(id.clone(), tables);
                 }
                 if !t.settings.is_empty() {
                     values.insert(id.clone(), t.settings);
@@ -181,5 +191,6 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
         bands,
         preset,
         values,
+        namespaces,
     })
 }

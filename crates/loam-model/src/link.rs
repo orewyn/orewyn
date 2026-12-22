@@ -66,6 +66,8 @@ pub enum EdgeEvent {
         /// What changed.
         change: ClientChange,
     },
+    /// The database answered a plugin.
+    Database(Box<crate::database::DatabaseReply>),
 }
 
 /// One status request waiting for plugin decisions.
@@ -92,7 +94,7 @@ const LOGIN_WAIT: Duration = Duration::from_secs(5);
 /// The edge's end of the channels.
 #[derive(Debug, Clone)]
 pub struct EdgeLink {
-    presence: SyncSender<EdgeEvent>,
+    pub(crate) presence: SyncSender<EdgeEvent>,
     pub(crate) status: SyncSender<StatusEvent>,
     pub(crate) login: SyncSender<LoginEvent>,
     actions: SyncSender<Acted>,
