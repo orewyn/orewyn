@@ -4,7 +4,7 @@
 sources = ["docs/guides/sdk/reload.md", "crates/loam-sdk/src/hooks.rs", "crates/loam-plugin/src/manifest/parts.rs", "skills/loam-reload/examples/**"]
 
 [fingerprint]
-"crates/loam-plugin/src/manifest/parts.rs" = "21c6d1890fce729a"
+"crates/loam-plugin/src/manifest/parts.rs" = "d221bb6f726b6cbe"
 "crates/loam-sdk/src/hooks.rs" = "69a148ac0505db58"
 "docs/guides/sdk/reload.md" = "04868dfaad9a0a9d"
 "skills/loam-reload/examples/counter/Cargo.toml" = "c1e8e6eca0c82ab2"

@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::action::Acted;
 use crate::client_info::ClientChange;
+use crate::database::DatabaseReply;
 use crate::link::{EdgeLink, LoginEvent, StatusEvent};
 use crate::login::{LoginDecision, LoginRequest};
 use crate::profile::{ConnectionInfo, PlayerProfile};
@@ -47,6 +48,8 @@ pub enum Input {
     Login(LoginRequest),
     /// A status request waited for decisions.
     Status(StatusRequest),
+    /// The database answered a plugin; a replay needs no database.
+    Database(Box<DatabaseReply>),
 }
 
 /// What the edge side keeps after it fed one [`Input`]: the places where the
@@ -93,6 +96,12 @@ impl EdgeLink {
             }
             Input::Login(request) => self.feed_login(request),
             Input::Status(request) => self.feed_status(request),
+            Input::Database(reply) => {
+                if self.database(reply).is_err() {
+                    tracing::warn!("a replayed database reply found the queue full");
+                }
+                Fed::Nothing
+            }
         }
     }
 }

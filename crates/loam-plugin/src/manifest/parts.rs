@@ -28,6 +28,22 @@ pub struct Permissions {
     pub request: BTreeSet<String>,
 }
 
+/// Where a plugin asks for its database tables. Needs the permission
+/// `host:database/use`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DatabaseRequest {
+    /// Put before each table name.
+    #[serde(default)]
+    pub prefix: String,
+    /// Put after each table name.
+    #[serde(default)]
+    pub suffix: String,
+    /// A schema of the plugin's own; empty for the shared one.
+    #[serde(default)]
+    pub schema: String,
+}
+
 /// A static query: the columns a plugin reads and writes.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(deny_unknown_fields)]

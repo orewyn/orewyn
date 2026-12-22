@@ -66,6 +66,7 @@ fn run(dir: &std::path::Path, n: usize) {
         "host:bus/send",
     ];
     let settings = PluginSettings {
+        namespaces: BTreeMap::new(),
         approve_all: false,
         dir: dir.to_path_buf(),
         cache_dir: std::path::PathBuf::new(),
@@ -94,6 +95,7 @@ fn run(dir: &std::path::Path, n: usize) {
         events,
         Duration::from_millis(50),
         loam_host::PipelineSettings {
+            database: std::sync::Arc::default(),
             max_players: 20,
             events: &loam_config::EventSettings::default(),
             regions: loam_config::RegionSettings {

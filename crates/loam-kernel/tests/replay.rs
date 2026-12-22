@@ -71,7 +71,7 @@ fn ops() -> impl Strategy<Value = Vec<Vec<Op>>> {
 /// The order the kernel drains the queues in: presence, then movements, then logins, then status.
 fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
     inputs.sort_by_key(|i| match i {
-        Input::Joined { .. } | Input::Left { .. } | Input::Client { .. } => 0,
+        Input::Joined { .. } | Input::Left { .. } | Input::Client { .. } | Input::Database(_) => 0,
         Input::Acted(_) | Input::Console(_) => 1,
         Input::Login(_) => 2,
         Input::Status(_) => 3,

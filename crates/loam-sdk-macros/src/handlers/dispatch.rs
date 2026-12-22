@@ -122,6 +122,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out, reg
     match role {
         "tick" => handlers.push(quote! { fn tick(&mut self, ctx: &mut ::loam::Ctx) { self.#name(ctx); } }),
         "message" => handlers.push(quote! { fn message(&mut self, ctx: &mut ::loam::Ctx, m: &::loam::messages::Message) { self.#name(ctx, m); } }),
+        "database" => handlers.push(quote! { fn database(&mut self, ctx: &mut ::loam::Ctx, reply: &::loam::db::Reply) { self.#name(ctx, reply); } }),
         "start" => handlers.push(quote! { fn start(&mut self, ctx: &mut ::loam::Ctx) -> #res<(), ::loam::Error> { self.#name(ctx) } }),
         "save" => state.push(quote! { fn save(&mut self, ctx: &mut ::loam::Ctx) -> #res<#entries, ::loam::Error> { self.#name(ctx) } }),
         "restore" => state.push(quote! { fn restore(&mut self, ctx: &mut ::loam::Ctx, from: &str, entries: #entries) -> #res<(), ::loam::Error> { self.#name(ctx, from, entries) } }),
