@@ -13,6 +13,7 @@ const EXAMPLES: &[(&str, &str)] = &[
     ("plugins/example/flat", "loam-example-flat"),
     ("plugins/example/mob-arena", "loam-example-mob-arena"),
     ("plugins/example/skyport", "loam-example-skyport"),
+    ("plugins/example/skyblock", "loam-example-skyblock"),
 ];
 
 /// Runs `cargo loam test` in each example that has a `tests` directory. The `cargo-loam`
