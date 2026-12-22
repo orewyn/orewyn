@@ -49,6 +49,12 @@ Version 0.1.0; implemented by the host.
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
+## `host:database/query`
+
+Version 0.1.0; implemented by the host.
+
+- `submit(request: Vec<u8>) -> u64`
+
 ## `host:display/write`
 
 Version 0.1.0; implemented by the host.

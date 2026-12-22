@@ -32,8 +32,8 @@ pub use events::{
 pub use graph::{ContractCatalog, Disabled, Resolved, resolve};
 pub use id::PluginId;
 pub use manifest::{
-    CommandDecl, ComponentDef, ENGINE_CONTRACTS, EventSub, Kind, Kinds, Manifest, Permissions,
-    Query, Role, Scaling, parse_version_loose,
+    CommandDecl, ComponentDef, DatabaseRequest, ENGINE_CONTRACTS, EventSub, Kind, Kinds, Manifest,
+    Permissions, Query, Role, Scaling, parse_version_loose,
 };
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
 pub use report::{Problem, Report, conflict_report};

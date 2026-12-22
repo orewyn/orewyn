@@ -64,6 +64,9 @@ pub trait Handlers {
     /// A message from another copy arrived.
     fn message(&mut self, _ctx: &mut Ctx, _message: &Message) {}
 
+    /// The database answered a request of this copy.
+    fn database(&mut self, _ctx: &mut Ctx, _reply: &crate::db::Reply) {}
+
     /// Runs once for each tick that has no decide work: the place for systems
     /// that read queries and write columns.
     fn tick(&mut self, _ctx: &mut Ctx) {}

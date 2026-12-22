@@ -5,6 +5,7 @@
 
 mod commands;
 mod create;
+mod database;
 mod defaults;
 mod events;
 mod file;
@@ -23,6 +24,7 @@ mod worlds;
 
 pub use commands::CommandsFile;
 pub use create::default_file_text;
+pub use database::{DatabaseFile, DatabaseSettings, NamespaceFile};
 pub use defaults::{Key, default_of};
 pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;

@@ -5,7 +5,7 @@ const MAX_IDENTIFIER: usize = 63;
 
 /// Where the tables of one plugin live: a prefix and a suffix on each table
 /// name, a schema (a `MySQL` database, a `SQLite` file) of its own, or both.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub struct Namespace {
     prefix: String,
     suffix: String,

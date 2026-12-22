@@ -15,6 +15,14 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
         reason,
     };
     scaling(m, &plugin)?;
+    if m.database != crate::manifest::DatabaseRequest::default()
+        && !m.permissions.request.contains("host:database/use")
+    {
+        return Err(ManifestError::Invalid {
+            plugin: m.id.to_string(),
+            reason: "[database] needs the permission `host:database/use`".to_owned(),
+        });
+    }
     if m.permissions.network {
         return Err(ManifestError::Unsupported {
             plugin,

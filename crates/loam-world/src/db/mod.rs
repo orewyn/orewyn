@@ -90,3 +90,37 @@ pub struct Output {
 /// [`Request::Migrate`], one whose `affected` counts the migrations applied),
 /// or why nothing was done.
 pub type Reply = Result<Vec<Output>, String>;
+
+impl Migration {
+    /// A migration with one SQL text for every database.
+    #[must_use]
+    pub fn new(version: u32, name: &str, sql: &str) -> Self {
+        Self {
+            version,
+            name: name.into(),
+            sql: Sql {
+                any: sql.into(),
+                ..Sql::default()
+            },
+        }
+    }
+}
+
+impl Statement {
+    /// A statement with its parameters.
+    #[must_use]
+    pub fn new(sql: &str, params: &[Value]) -> Self {
+        Self {
+            sql: sql.into(),
+            params: params.to_vec(),
+            expect: None,
+        }
+    }
+
+    /// Rolls the batch back unless the statement changes `rows` rows.
+    #[must_use]
+    pub fn expect(mut self, rows: u64) -> Self {
+        self.expect = Some(rows);
+        self
+    }
+}

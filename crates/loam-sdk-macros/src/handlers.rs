@@ -12,9 +12,10 @@ use crate::manifest::{self, Manifest};
 mod dispatch;
 use dispatch::{Marked, Role, impls};
 
-const PLAIN: [&str; 9] = [
+const PLAIN: [&str; 10] = [
     "tick",
     "message",
+    "database",
     "start",
     "save",
     "restore",

@@ -19,7 +19,7 @@ mod subscription;
 pub use commands::CommandDecl;
 pub use kinds::{ENGINE_CONTRACTS, Kinds};
 
-pub use parts::{ComponentDef, Permissions, Query, Scaling};
+pub use parts::{ComponentDef, DatabaseRequest, Permissions, Query, Scaling};
 pub use subscription::EventSub;
 use subscription::RawEvents;
 
@@ -62,6 +62,8 @@ struct Raw {
     #[serde(default)]
     permissions: Permissions,
     #[serde(default)]
+    database: DatabaseRequest,
+    #[serde(default)]
     queries: BTreeMap<String, Query>,
     #[serde(default)]
     events: RawEvents,
@@ -102,6 +104,8 @@ pub struct Manifest {
     pub scaling: Scaling,
     /// Permissions it asks for.
     pub permissions: Permissions,
+    /// Where it asks for its database tables.
+    pub database: DatabaseRequest,
     /// Static queries by name.
     pub queries: BTreeMap<String, Query>,
     /// Event subscriptions by event ID.
@@ -207,6 +211,7 @@ impl Manifest {
             provides,
             scaling: raw.scaling,
             permissions: raw.permissions,
+            database: raw.database,
             queries: raw.queries,
             events: raw.events.subs,
             defines,
