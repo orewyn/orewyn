@@ -1733,7 +1733,6 @@ dependencies = [
  "loam-model",
  "loam-net",
  "loam-plugin",
- "loam-protocol",
  "loam-testclient",
  "loam-vanilla-gen",
  "loam-world",
