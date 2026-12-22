@@ -35,6 +35,7 @@ impl Out {
 
 pub fn check(
     root: &Path,
+    work: &Path,
     skills: &[Skill],
     known: &Known,
     problems: &mut Vec<String>,
@@ -65,7 +66,7 @@ pub fn check(
         }
         out.line(&format!("use {path} as _;"), skill, file, *line);
     }
-    compile(root, &out, problems)
+    compile(root, work, &out, problems)
 }
 
 fn blocks(skill: &Skill, out: &mut Out, problems: &mut Vec<String>, root: &Path) {
@@ -173,8 +174,7 @@ fn quoted(
     }
 }
 
-fn compile(root: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
-    let dir = root.join("target/skills-check");
+fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     fs::create_dir_all(dir.join("src"))?;
     fs::write(
         dir.join("Cargo.toml"),
@@ -187,7 +187,7 @@ fn compile(root: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     let _ = fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"));
     fs::write(dir.join("src/lib.rs"), &src.source)?;
     let out = Command::new(env!("CARGO"))
-        .current_dir(&dir)
+        .current_dir(dir)
         .args(["check", "--quiet", "--message-format", "short"])
         .env("CARGO_TARGET_DIR", root.join("target/skills-check-target"))
         .output()

@@ -92,7 +92,8 @@ pub enum Seen {
     TeamRemoved(String),
     /// Particles: the particle, such as `Flame`, the centre, the spread and the count.
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
-    /// A ping with this number. The client does not answer it; call [`TestClient::pong`].
+    /// A ping with this number, from a plugin or, after each tick, from a test harness that
+    /// asks (`loam_model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
     /// The instance answered a dig or a use with this sequence number.
     BlockAck(i32),

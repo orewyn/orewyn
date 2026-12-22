@@ -2,14 +2,16 @@
 
 Purpose: fuzz targets for the generated packet codecs, one for each state and direction, and for the plugin manifest. Each target reads a VarInt packet ID and a body. Decoding must never panic, and a body that decodes must re-encode to bytes that decode and encode to the same bytes.
 
-Run one target (needs nightly and `cargo install cargo-fuzz`):
+Run the targets (needs nightly: `rustup toolchain install nightly` and `cargo install cargo-fuzz --locked`):
 
 ```sh
-cd fuzz
-cargo +nightly fuzz run play_serverbound -- -max_total_time=60 -malloc_limit_mb=128
+cargo xtask fuzz                                   # every target, 60 s each
+cargo xtask fuzz --seconds 600 play_serverbound    # the named targets
 ```
 
-`-malloc_limit_mb` fails the run on any single allocation over the limit, which checks that decoders respect their length limits. The crate is not in the main workspace.
+The command takes the target names from `fuzz_targets/`, runs them one at a time with one job, and fails if a target crashes or does not build. It passes `-malloc_limit_mb=128`, which fails the run on any single allocation over the limit, which checks that decoders respect their length limits. The crate is not in the main workspace. A new target needs a file in `fuzz_targets/` and a `[[bin]]` entry in `Cargo.toml`.
+
+For a crash, the input is in `artifacts/<target>/`. Minimise it with `cargo +nightly fuzz tmin <target> <input>`, then add a regression test to the owning crate before the fix.
 
 The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `loam-plugin`: any text or bytes must parse or fail with an error, never panic.
 

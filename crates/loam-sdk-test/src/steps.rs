@@ -1,0 +1,120 @@
+//! The script: what happens at each step, and the reload.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use loam_server::Instance;
+use tokio::sync::mpsc;
+
+use crate::client::{Seen2, Sent, push, status};
+use crate::clock::Grid;
+use crate::config::ScopeKind;
+use crate::package::{self, Staged};
+use crate::scenario::{Action, Plan, Scripted};
+use crate::wait;
+
+/// Sends the `actions` of step `step` to the player `who`.
+pub fn script_step(
+    senders: &[(String, mpsc::UnboundedSender<Sent>)],
+    step: u64,
+    who: &str,
+    actions: &[Action],
+) {
+    for (_, tx) in senders.iter().filter(|(n, _)| n == who) {
+        for a in actions {
+            let _ = tx.send((step, a.clone()));
+        }
+    }
+}
+
+/// Writes the package under test again, changed by one custom section.
+fn rewrite(staged: &Staged, step: u64) -> Result<(), String> {
+    let Some((source, copy)) = &staged.under_test else {
+        return Err("reload_at needs the plugin under test".to_owned());
+    };
+    let bytes = std::fs::read(source).map_err(|e| e.to_string())?;
+    std::fs::write(copy, package::touched(&bytes, step)).map_err(|e| e.to_string())
+}
+
+/// What the step loop needs.
+pub struct Steps<'a> {
+    pub plan: &'a Plan,
+    pub staged: &'a Staged,
+    pub scope: ScopeKind,
+    pub senders: &'a [(String, mpsc::UnboundedSender<Sent>)],
+    pub step: &'a AtomicU64,
+    pub log: &'a Seen2,
+    pub grid: Grid,
+}
+
+impl Steps<'_> {
+    /// Plays every step, then waits for the last tick of the run.
+    pub async fn play(&self, instance: &Instance) -> Result<(), String> {
+        let stats = instance.kernel_stats();
+        if let Some(at) = self.plan.reload_at {
+            stats.pace().await_reload_before(self.grid.before(at) + 1);
+        }
+        for s in 1..=self.plan.steps {
+            wait::until("the next step", || stats.ticks() >= self.grid.before(s)).await?;
+            self.step.store(s, Ordering::Relaxed);
+            for (_, what) in self.plan.script.iter().filter(|(at, _)| *at == s) {
+                match what {
+                    Scripted::Act(who, action) => {
+                        script_step(self.senders, s, who, std::slice::from_ref(action));
+                    }
+                    Scripted::Status => push(
+                        self.log,
+                        s,
+                        "server",
+                        "status",
+                        status(instance.local_addr()).await?,
+                    ),
+                }
+            }
+            for (who, action) in crate::regions::moves(self.plan, self.scope, s) {
+                script_step(self.senders, s, &who, &[action]);
+            }
+            if self.plan.reload_at == Some(s) {
+                self.reload(instance, s).await?;
+            }
+        }
+        wait::until("the last tick", || stats.ticks() >= self.grid.end()).await
+    }
+
+    /// Reloads between the last tick before step `s` and its first, and fails when the
+    /// instance did not take the new code.
+    async fn reload(&self, instance: &Instance, s: u64) -> Result<(), String> {
+        let stats = instance.kernel_stats();
+        let pace = stats.pace();
+        wait::until("the tick loop to hold for the reload", || pace.is_held()).await?;
+        rewrite(self.staged, s)?;
+        wait::until(
+            "the reload (a reload that the host refuses is only logged)",
+            || pace.reload_outcome().is_some(),
+        )
+        .await?;
+        if let Some(Err(why)) = pace.reload_outcome() {
+            return Err(format!(
+                "the reload at step {s} was rolled back: {why}\n\
+                 Check the `#[loam::restore]` method (docs/guides/sdk/reload.md)."
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A player can read an action after the clock has moved on; the step travels with it.
+    #[test]
+    fn an_action_carries_the_step_that_asked_for_it() {
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let senders = [("alice".to_owned(), tx)];
+        script_step(&senders, 2, "alice", &[Action::ObserveBlock(1, 2, 3)]);
+        assert!(matches!(
+            rx.try_recv(),
+            Ok((2, Action::ObserveBlock(1, 2, 3)))
+        ));
+    }
+}
