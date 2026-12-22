@@ -151,6 +151,17 @@ pub struct Parts<'a> {
     pub log: &'a str,
 }
 
+/// A trapped call does no work, and a plugin that traps often is disabled:
+/// the run then looks cheaper than it is. The text is the warning that
+/// `loam-kernel` logs for each trap.
+fn trapped(log: &str) -> Option<String> {
+    log.contains("the plugin trapped").then(|| {
+        "the instance trapped a plugin (the hard deadline or memory limit), so the run \
+         measured less work than the scenario"
+            .to_owned()
+    })
+}
+
 /// Puts the pieces of a run together.
 #[must_use]
 pub fn summarize(p: &Parts<'_>) -> RunResult {
@@ -198,7 +209,7 @@ pub fn summarize(p: &Parts<'_>) -> RunResult {
         size: p.size,
         schedule_hash: o.schedule_hash,
         metrics: m,
-        invalid: o.invalid(),
+        invalid: o.invalid().or_else(|| trapped(p.log)),
         codec_failures: o
             .codec_failures
             .iter()

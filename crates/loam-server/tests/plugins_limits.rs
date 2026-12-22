@@ -13,7 +13,9 @@ use loam_testclient::protocol::generated::types::Intent;
 use loam_testclient::{KeptAlive, LoginOutcome, TestClient};
 use serde_json::Value;
 
-const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 1500\n";
+// The timeout is long because a test does not read while it does other things, and these
+// tests are about plugins, not about keep-alives.
+const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 20000\n";
 
 async fn status(instance: &loam_server::Instance) -> Value {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
@@ -95,7 +97,18 @@ async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() 
     let limits = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 24\n";
     let instance = plugins::start(&dir, limits).await;
     let s = status(&instance).await;
-    assert_eq!(s["description"]["text"], "slow but done");
+    assert_eq!(
+        s["description"]["text"], "slow but done",
+        "the decision counts"
+    );
+    let inspector = instance.kernel_stats().inspector().unwrap();
+    let records = inspector.records();
+    assert!(
+        records.iter().any(
+            |r| r["decision"]["plugin"] == "test:slow" && r["decision"]["outcome"] == "overran"
+        ),
+        "{records:?}"
+    );
     assert!(instance.kernel_stats().disabled_plugins().is_empty());
     instance.shutdown().await;
 }

@@ -37,18 +37,10 @@ async fn state_carries_over_a_reload() {
     pings_of(&run, 3).await;
     run.dir
         .put(V1, "loam_test_reload_counter_v2", &[manifest(id)]);
-    // The pings of the wait also count, so a slow reload shows a higher frame. The first
-    // answer of the new copy goes on from the old count: without the state it would be 1.
-    let first = run.wait_for("v2 frame").await;
-    let digits: String = first
-        .split("frame ")
-        .nth(1)
-        .unwrap()
-        .chars()
-        .take_while(char::is_ascii_digit)
-        .collect();
-    let frame: u32 = digits.parse().unwrap();
-    assert!(frame >= 4, "{first}");
+    // Wait in the log: every ping counts, so asking the list before the swap would move the count.
+    run.wait_for_log(&["reload applied", id]).await;
+    let after = run.motd().await;
+    assert!(after.contains("v2 frame 4"), "{after}");
     run.shutdown().await;
 }
 

@@ -33,9 +33,11 @@
 #![deny(missing_docs)]
 
 mod client;
+mod clock;
 mod compare;
 mod config;
 mod describe;
+mod join;
 mod observe;
 mod package;
 mod regions;
@@ -44,7 +46,10 @@ mod run;
 mod scenario;
 mod scenario_api;
 mod scenario_people;
+mod steps;
+mod verdict;
 mod view;
+mod wait;
 
 pub use config::ScopeKind;
 pub use observe::{Difference, Observation, ObservationLog};

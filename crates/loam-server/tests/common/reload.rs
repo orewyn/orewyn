@@ -77,18 +77,18 @@ impl Running {
         client.status().await.unwrap()["description"].to_string()
     }
 
-    /// Pings until the description contains `text`, and returns that first description.
+    /// Pings until the description contains `text`.
     ///
     /// # Panics
     ///
     /// If it does not show within ten seconds, with the last description.
-    pub async fn wait_for(&self, text: &str) -> String {
+    pub async fn wait_for(&self, text: &str) {
         let until = Instant::now() + Duration::from_secs(10);
         let mut last = String::new();
         while Instant::now() < until {
             last = self.motd().await;
             if last.contains(text) {
-                return last;
+                return;
             }
             tokio::time::sleep(Duration::from_millis(30)).await;
         }
