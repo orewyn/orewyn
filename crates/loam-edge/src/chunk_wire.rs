@@ -52,23 +52,23 @@ pub(crate) fn write_container(out: &mut Vec<u8>, c: &PalettedContainer) {
     }
 }
 
+/// The bytes of a chunk section in the packet, or a few more: its counts and two containers.
+fn wire_len(section: &ChunkSection) -> usize {
+    let container = |c: &PalettedContainer| match c.wire() {
+        WireView::Single(_) => 6,
+        WireView::Indirect { palette, words, .. } => 6 + palette.len() * 3 + words.len() * 8,
+        WireView::Direct { words, .. } => 1 + words.len() * 8,
+    };
+    4 + container(&section.blocks) + container(&section.biomes)
+}
+
 /// The block and fluid counts of a chunk section.
 fn counts(section: &ChunkSection, reg: Option<&BlockRegistry>) -> (i16, i16) {
-    let (mut solid, mut fluids) = (0u16, 0u16);
-    section.blocks.for_each_value(|id, n| {
-        solid += if reg.map_or(id != 0, |r| !r.is_air(id)) {
-            n
-        } else {
-            0
-        };
-        fluids += if reg.is_some_and(|r| r.is_fluid(id)) {
-            n
-        } else {
-            0
-        };
-    });
-    let signed = |n: u16| i16::try_from(n).unwrap_or(i16::MAX);
-    (signed(solid), signed(fluids))
+    let blocks = &section.blocks;
+    let air = blocks.count(|id| reg.map_or(id == 0, |r| r.is_air(id)));
+    let fluids = reg.map_or(0, |r| blocks.count(|id| r.is_fluid(id)));
+    let signed = |n: usize| i16::try_from(n).unwrap_or(i16::MAX);
+    (signed(blocks.len() - air), signed(fluids))
 }
 
 fn light_part(
@@ -97,9 +97,21 @@ fn light_part(
     Ok((mask(set)?, mask(empty)?, data))
 }
 
+/// The sky light that is sent: all but the open sky above the terrain. A client takes every
+/// chunk section above the highest one it was sent as fully lit, and the vanilla server leaves
+/// those out as well. In the overworld they are 16 of 26 layers, 32 kB of a packet.
+fn sent_sky(layer: &[SectionLight]) -> &[SectionLight] {
+    let open = |s: &SectionLight| matches!(s, SectionLight::Uniform(15));
+    let sent = layer
+        .iter()
+        .rposition(|s| !open(s))
+        .map_or(0, |last| last + 1);
+    layer.get(..sent).unwrap_or(layer)
+}
+
 /// A dimension without sky light sends neither sky mask, as the vanilla server does.
 fn light_data(light: &ChunkLight, sky_light: bool) -> Result<LightData, EdgeError> {
-    let sky_layer: &[SectionLight] = if sky_light { &light.sky } else { &[] };
+    let sky_layer: &[SectionLight] = if sky_light { sent_sky(&light.sky) } else { &[] };
     let (sky, sky_empty, sky_data) = light_part(sky_layer)?;
     let (block, block_empty, block_data) = light_part(&light.block)?;
     let list = |v| PrefixedVec::new(v).map_err(|_| bad("light sections"));
@@ -126,7 +138,7 @@ pub fn level_chunk(
     chunk: &Chunk,
     reg: Option<&BlockRegistry>,
 ) -> Result<LevelChunkWithLight, EdgeError> {
-    let mut sections = Vec::new();
+    let mut sections = Vec::with_capacity(chunk.sections.iter().map(wire_len).sum());
     for s in &chunk.sections {
         let (solid, fluids) = counts(s, reg);
         sections.extend(solid.to_be_bytes());
@@ -154,6 +166,21 @@ pub fn level_chunk(
         },
         light: light_data(&chunk.light, chunk.dimension.sky_light)?,
     })
+}
+
+/// The payload of the packet for a chunk: the packet ID and the body, as [`level_chunk`]
+/// builds it. Framing and compression are the connection's.
+///
+/// # Errors
+///
+/// Fails if a part is longer than the packet allows.
+pub fn chunk_payload(chunk: &Chunk, reg: Option<&BlockRegistry>) -> Result<Vec<u8>, EdgeError> {
+    let packet = level_chunk(chunk, reg)?;
+    let light = packet.light.sky_updates.len() + packet.light.block_updates.len();
+    // The chunk sections and the light are all but a few hundred bytes of the packet.
+    let mut payload = Vec::with_capacity(packet.chunk.sections.len() + light * 2051 + 1024);
+    crate::io::payload_into(&mut payload, &packet);
+    Ok(payload)
 }
 
 #[cfg(test)]

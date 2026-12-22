@@ -247,9 +247,9 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 | Work for one chunk | Loam | Java | Loam before |
 |---|---|---|---|
 | Initial light | 0.05 to 0.10 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
-| Build and serialise the chunk packet (57 kB) | 0.07 ms | not measured | 0.29 ms |
-| Frame and compress it, once | 0.21 ms (libdeflate) | 0.41 ms (`Deflater`), for each player | 0.33 ms, for each player |
-| Compressed bytes on the wire | 2,111 | not measured | 2,121 |
+| Build and serialise the chunk packet (36 to 45 kB; 57 kB with the open sky) | 0.009 to 0.011 ms | not measured | 0.29 ms |
+| Frame and compress it, once | 0.17 to 0.29 ms (libdeflate) | 0.39 to 0.98 ms (`Deflater`), for each player | 0.33 ms, for each player |
+| Compressed bytes on the wire | 1,971 to 4,505 | 1,994 to 4,486 | 2,121 |
 | The same chunk for each further player | copy and encrypt | the compression again | everything again |
 | NBT bytes to tree | 0.05 ms | 0.07 ms | 0.05 ms |
 | Tree to chunk model | 0.06 ms | not measured | 0.56 ms |
@@ -264,5 +264,13 @@ Light depends on the terrain, so it is measured on three places of seed 1 ([ADR 
 | Ocean | 0.052 ms | 0.318 ms | 0.664 ms | 0.185 ms |
 | Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
 | Coast | 0.100 ms | 0.190 ms | 0.317 ms | 0.268 ms |
+
+The chunk packet is measured on the same three places with `packet_cost` ([ADR 0212](../adr/0212-the-chunk-packet-leaves-out-the-open-sky.md)); `LOAM_PACKET_DUMP=<directory>` writes the packets for `crates/loam-net/reference/DeflateBench.java` (`java DeflateBench.java <directory>/<place>.packets 200`).
+
+| Chunk packet | Ocean | Land | Coast |
+|---|---|---|---|
+| Build | 0.009 ms | 0.009 ms | 0.011 ms |
+| Frame and compress, once for all players | 0.167 ms | 0.228 ms | 0.292 ms |
+| Vanilla `Deflater`, for each player | 0.385 ms | 0.583 ms | 0.984 ms |
 
 **Light on land is 1.4 times faster than the vanilla engine's best case, not 2 times.** Each chunk is lit with its eight neighbours, so each chunk section's masks are written by nine lightings and light is spread around the surface of nine chunks to keep one; the vanilla engine lights each chunk once. Open: lighting a strip of chunks in one grid (4 chunk areas for each chunk of a strip of 6, instead of 9), which needs the kernel to hand over the chunks of a tick together.

@@ -13,10 +13,10 @@ use loam_protocol::generated::play::clientbound::{
 use loam_protocol::{VarInt, marker};
 use loam_world::Chunk;
 
-use crate::chunk_wire::level_chunk;
+use crate::chunk_wire::chunk_payload;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
-use crate::io::{Io, payload_into};
+use crate::io::Io;
 
 /// Chunks per tick that a client is asked to take until it says otherwise, as in vanilla.
 const START_RATE: f32 = 9.0;
@@ -48,10 +48,8 @@ impl Default for ChunkOut {
 fn chunk_frame(ctx: &EdgeContext, chunk: &Arc<Chunk>) -> Result<Arc<[u8]>, EdgeError> {
     ctx.frames
         .frame(chunk, || {
-            let packet =
-                level_chunk(chunk, ctx.settings.blocks.as_deref()).map_err(|e| e.to_string())?;
-            let mut payload = Vec::new();
-            payload_into(&mut payload, &packet);
+            let payload =
+                chunk_payload(chunk, ctx.settings.blocks.as_deref()).map_err(|e| e.to_string())?;
             let threshold = ctx
                 .settings
                 .compression

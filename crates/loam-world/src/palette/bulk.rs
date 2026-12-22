@@ -1,4 +1,4 @@
-//! Reading a whole container at once, a palette entry at a time where it has a palette.
+//! Reading a whole container at once.
 
 use crate::prelude::*;
 use alloc::collections::BTreeMap;
@@ -7,39 +7,6 @@ use super::{PalettedContainer, WireView};
 use crate::bits::unpack;
 
 impl PalettedContainer {
-    /// Calls `f` with each value that the container holds and the number of entries that hold
-    /// it, a palette at a time. A value may come more than once.
-    pub fn for_each_value(&self, mut f: impl FnMut(u32, u16)) {
-        let size = self.len();
-        let entries = u16::try_from(size).unwrap_or(u16::MAX);
-        match self.wire() {
-            WireView::Single(v) => f(v, entries),
-            WireView::Indirect {
-                bits,
-                palette,
-                words,
-            } => {
-                let mut indices = [0u32; 4096];
-                unpack(bits, words, &mut indices);
-                // An indirect palette has at most 8 bits.
-                let mut counts = [0u16; 256];
-                for &i in indices.iter().take(size) {
-                    counts[(i & 255) as usize] += 1;
-                }
-                for (&v, &n) in palette.iter().zip(&counts) {
-                    if n > 0 {
-                        f(v, n);
-                    }
-                }
-            }
-            WireView::Direct { bits, words } => {
-                let mut values = [0u32; 4096];
-                unpack(bits, words, &mut values);
-                values.iter().take(size).for_each(|&v| f(v, 1));
-            }
-        }
-    }
-
     /// The values in the order of the first entry that holds each, and for each entry the
     /// position of its value in that list: the form that vanilla writes to disk.
     #[must_use]

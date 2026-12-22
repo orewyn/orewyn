@@ -18,6 +18,7 @@ mod registries;
 mod states;
 mod text;
 
+pub use chunk_wire::chunk_payload;
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;

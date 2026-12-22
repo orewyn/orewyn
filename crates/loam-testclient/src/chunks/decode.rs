@@ -46,13 +46,17 @@ fn container(input: &mut &[u8], strategy: Strategy) -> Result<PalettedContainer,
     from_wire(strategy, bits, palette, data).map_err(|e| bad(&e.to_string()))
 }
 
-fn light(data: &LightData, sections: usize) -> ChunkLight {
+/// The light of the packet, as a client reads it: a chunk section above the highest one with
+/// sky light is open sky, fully lit, where the dimension has a sky.
+fn light(data: &LightData, sections: usize, sky_light: bool) -> ChunkLight {
+    let bit = |m: &loam_protocol::BitSet, i: usize| {
+        m.bytes().get(i / 8).is_some_and(|b| b >> (i % 8) & 1 == 1)
+    };
     let layer = |mask: &loam_protocol::BitSet,
                  empty: &loam_protocol::BitSet,
-                 updates: &[loam_protocol::PrefixedBytes<2048>]| {
-        let bit = |m: &loam_protocol::BitSet, i: usize| {
-            m.bytes().get(i / 8).is_some_and(|b| b >> (i % 8) & 1 == 1)
-        };
+                 updates: &[loam_protocol::PrefixedBytes<2048>],
+                 above: SectionLight| {
+        let sent = (0..sections + 2).rposition(|i| bit(mask, i) || bit(empty, i));
         let mut next = updates.iter();
         (0..sections + 2)
             .map(|i| {
@@ -64,18 +68,31 @@ fn light(data: &LightData, sections: usize) -> ChunkLight {
                     })
                 } else if bit(empty, i) {
                     SectionLight::Uniform(0)
+                } else if sent.is_none_or(|last| i > last) {
+                    above.clone()
                 } else {
                     SectionLight::Unlit
                 }
             })
             .collect()
     };
+    let open_sky = if sky_light {
+        SectionLight::Uniform(15)
+    } else {
+        SectionLight::Unlit
+    };
     ChunkLight {
-        sky: layer(&data.sky_y_mask, &data.empty_sky_y_mask, &data.sky_updates),
+        sky: layer(
+            &data.sky_y_mask,
+            &data.empty_sky_y_mask,
+            &data.sky_updates,
+            open_sky,
+        ),
         block: layer(
             &data.block_y_mask,
             &data.empty_block_y_mask,
             &data.block_updates,
+            SectionLight::Unlit,
         ),
     }
 }
@@ -112,7 +129,7 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
         pos: ChunkPos { x: p.x, z: p.z },
         dimension: f.dimension,
         status: Status::Full,
-        light: light(&p.light, sections.len()),
+        light: light(&p.light, sections.len(), f.dimension.sky_light),
         sections,
         heightmaps,
         block_entities: BTreeMap::new(),

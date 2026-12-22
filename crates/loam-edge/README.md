@@ -7,6 +7,7 @@ Public API:
 - `serve(connection, admission, context)`: drives one connection to its end and logs why it ended. One task per connection ([ADR 0008](../../docs/adr/0008-one-task-per-connection.md)).
 - `EdgeContext`: state shared by every connection of an instance (settings, counters, the shutdown token).
 - `EdgeSettings`: what the instance maps from its config.
+- `chunk_payload(chunk, blocks)`: the `level_chunk_with_light` packet of a chunk before framing, for measurements and tools.
 
 Layout: `states/` holds one module per protocol state. Each takes `Io<State>` by value and returns the next state's `Io`, so a packet can only be sent in its own state ([ADR 0007](../../docs/adr/0007-typestate-connection.md)).
 
@@ -20,4 +21,4 @@ Since 0.0.6: the move packets become `PlayerMoved` for the kernel (`EdgeLink::mo
 
 Since 0.1.0: chunks to the client (`chunk_wire`, batches paced by the client rate), the view distance from `EdgeSettings`, and the `ViewCenter`, `Chunks` and `Forget` commands ([ADR 0117](../../docs/adr/0117-chunks-to-the-client.md)).
 
-Chunk packets: the framed, compressed `level_chunk_with_light` of a chunk is built once and shared by every connection that sends it (`frame_cache.rs`), and a batch leaves in one write. A chunk behind an `Arc` never changes, so its address names its content while the cache holds a weak pointer to it.
+Chunk packets: the framed, compressed `level_chunk_with_light` of a chunk is built once and shared by every connection that sends it (`frame_cache.rs`), and a batch leaves in one write. A chunk behind an `Arc` never changes, so its address names its content while the cache holds a weak pointer to it. The packet carries no sky light for the open sky above the terrain, as the vanilla server sends none, and the block counts of a chunk section are counted a word at a time ([ADR 0212](../../docs/adr/0212-the-chunk-packet-leaves-out-the-open-sky.md)).
