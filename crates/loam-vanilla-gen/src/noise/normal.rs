@@ -4,7 +4,7 @@ use super::{NoiseStack, PerlinNoise};
 use crate::math::pow2;
 use crate::random::{PositionalFactory, RandomSource};
 
-const INPUT_FACTOR: f64 = 1.018_126_888_217_522_7;
+pub(super) const INPUT_FACTOR: f64 = 1.018_126_888_217_522_7;
 const TARGET_DEVIATION: f64 = 0.333_333_333_333_333_3;
 const PERLIN_STANDARD_DEVIATION: f64 = 0.270_224_783_124_521_1;
 
@@ -38,7 +38,11 @@ impl Octave {
 #[derive(Clone, Debug)]
 pub struct NormalNoise {
     octaves: Vec<Octave>,
-    normalization_factor: f64,
+    pub(super) normalization_factor: f64,
+    pub(super) base_octave: i32,
+    pub(super) base_amplitude: f64,
+    /// One modifier for each octave, the absent ones included.
+    pub(super) modifiers: Vec<f64>,
 }
 
 fn amplitude_modifier(modifiers: &[f64], index: usize) -> f64 {
@@ -135,6 +139,13 @@ impl NormalNoise {
         Self {
             octaves,
             normalization_factor: factor,
+            base_octave,
+            base_amplitude,
+            modifiers: if amplitude_modifiers.is_empty() {
+                vec![1.0; octave_count]
+            } else {
+                amplitude_modifiers.to_vec()
+            },
         }
     }
 

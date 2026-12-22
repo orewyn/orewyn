@@ -4,7 +4,7 @@
 //! `reports/light.json`: emission, dampening, whether the shape counts and the face
 //! occlusion masks. `loam-light` reads it.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -15,20 +15,14 @@ use crate::workspace_root;
 /// Scenes that the oracle writes, and the seed that makes them.
 const ORACLE_SCENES: &str = "60";
 const ORACLE_SEED: &str = "11";
+/// Extra scenes of a dimension without sky light.
+const ORACLE_DARK_SCENES: &str = "12";
 
 /// Runs `LightReport` with the server's classes and libraries (unpacked by the data
 /// generator into `cache`) and writes `<out>/reports/light.json`; then runs `LightOracle`, which
 /// lights random worlds with the vanilla engine into `<out>/light-oracle/`.
 pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
-    let inner = cache.join(format!("versions/{id}/server-{id}.jar"));
-    ensure!(
-        inner.exists(),
-        "{} is missing: the data generator unpacks it",
-        inner.display()
-    );
-    let mut classpath = vec![inner];
-    jars(&cache.join("libraries"), &mut classpath)?;
-    let classpath = std::env::join_paths(classpath)?;
+    let classpath = classpath(cache, id)?;
     eprintln!("dumping block light properties");
     let report = out.join("reports/light.json");
     run_java(java, &classpath, "LightReport", &[report.as_os_str()])?;
@@ -42,6 +36,16 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
             out.join("reports/block_classes.json").as_os_str(),
         ],
     )?;
+    eprintln!("dumping block hardness and the blocks that items place");
+    let report = out.join("reports/behaviour.json");
+    run_java(java, &classpath, "BehaviourReport", &[report.as_os_str()])?;
+    eprintln!("dumping collision shapes");
+    run_java(
+        java,
+        &classpath,
+        "CollisionReport",
+        &[out.join("reports/collision.json").as_os_str()],
+    )?;
     eprintln!("lighting random worlds with the vanilla engine");
     let scenes = out.join("light-oracle");
     run_java(
@@ -52,8 +56,22 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
             scenes.as_os_str(),
             ORACLE_SCENES.as_ref(),
             ORACLE_SEED.as_ref(),
+            ORACLE_DARK_SCENES.as_ref(),
         ],
     )
+}
+
+/// The server's own classes and libraries, as the data generator unpacked them into `cache`.
+pub fn classpath(cache: &Path, id: &str) -> Result<OsString> {
+    let inner = cache.join(format!("versions/{id}/server-{id}.jar"));
+    ensure!(
+        inner.exists(),
+        "{} is missing: `cargo xtask extract-data` unpacks it",
+        inner.display()
+    );
+    let mut classpath = vec![inner];
+    jars(&cache.join("libraries"), &mut classpath)?;
+    Ok(std::env::join_paths(classpath)?)
 }
 
 fn run_java(java: &str, classpath: &OsStr, class: &str, args: &[&OsStr]) -> Result<()> {

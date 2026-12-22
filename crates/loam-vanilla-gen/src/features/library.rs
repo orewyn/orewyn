@@ -10,7 +10,7 @@ use super::modifier::Modifier;
 use super::provider::bad;
 use super::region::Shared;
 use super::state_provider::StateProvider;
-use crate::data::{DataError, WorldgenData};
+use crate::data::{DataError, WorldgenData, ids};
 
 /// A feature with its placement modifiers.
 pub struct PlacedFeature {
@@ -162,13 +162,7 @@ impl Library {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|step| {
-                step.as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|f| f.as_str().map(str::to_owned))
-                    .collect()
-            })
+            .map(ids)
             .collect())
     }
 

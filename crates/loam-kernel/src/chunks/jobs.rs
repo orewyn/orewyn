@@ -1,10 +1,9 @@
 //! Loading from storage, generation steps and lighting, as pool jobs.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use loam_world::provider::{NeighbourRef, WorldCtx};
-use loam_world::{Chunk, ChunkLight, ChunkPos, SectionLight, Status, Step};
+use loam_world::{Chunk, ChunkLight, ChunkPos, Dimension, SectionLight, Status, Step};
 
 use super::world::{Providers, WorldChunks};
 use crate::tick::pool::Pool;
@@ -24,10 +23,13 @@ struct Job {
     result: Option<Result<Chunk, String>>,
 }
 
-/// Full sky light and no block light: what a world with no lighting provider sends.
-fn default_light(sections: usize) -> ChunkLight {
+/// Full sky light (none where the dimension has no sky) and no block light: what a world with
+/// no lighting provider sends.
+fn default_light(dimension: Dimension) -> ChunkLight {
+    let sections = dimension.sections();
+    let sky = if dimension.sky_light { 15 } else { 0 };
     ChunkLight {
-        sky: vec![SectionLight::Uniform(15); sections + 2],
+        sky: vec![SectionLight::Uniform(sky); sections + 2],
         block: vec![SectionLight::Uniform(0); sections + 2],
     }
 }
@@ -58,7 +60,7 @@ fn run(job: &mut Job, ctx: &WorldCtx, p: &Providers) {
             Ok(chunk)
         }),
         (Action::Finish, ..) => {
-            chunk.light = default_light(sections);
+            chunk.light = default_light(chunk.dimension);
             chunk.status = Status::Full;
             Ok(chunk)
         }
@@ -81,7 +83,7 @@ impl WorldChunks {
     }
 
     /// The chunks around `pos`, if all are there at `needs` or higher.
-    fn neighbours(
+    pub(super) fn neighbours(
         &self,
         pos: ChunkPos,
         radius: u8,
@@ -111,63 +113,47 @@ impl WorldChunks {
         Some(out)
     }
 
+    /// The step that the chunk at `pos` can take now, if its neighbours are there.
+    fn job(&self, pos: ChunkPos) -> Option<Job> {
+        let center = self.entries.get(&pos)?.chunk.as_ref()?;
+        let action = self.action(center.status);
+        let (radius, needs) = match action {
+            Action::Step(s) => (s.radius, s.needs),
+            Action::Light => (1, self.pipeline.generated()),
+            Action::Finish => (0, Status::Empty),
+        };
+        Some(Job {
+            pos,
+            action,
+            nbrs: self.neighbours(pos, radius, needs)?,
+            center: Arc::clone(center),
+            result: None,
+        })
+    }
+
     /// Runs one step for each chunk that is ready, nearest to a player first, within the budget
     /// of the tick, and applies the results in position order.
-    pub(super) fn advance(
-        &mut self,
-        pool: &Pool,
-        need: &BTreeMap<ChunkPos, Status>,
-        viewers: &[ChunkPos],
-    ) {
-        let mut jobs: Vec<(i64, Job)> = Vec::new();
-        for (pos, want) in need {
-            let Some(e) = self.entries.get(pos).filter(|e| e.loaded && !e.failed) else {
-                continue;
-            };
-            let Some(center) = e.chunk.as_ref().filter(|c| c.status < *want) else {
-                continue;
-            };
-            let action = self.action(center.status);
-            let (radius, needs) = match action {
-                Action::Step(s) => (s.radius, s.needs),
-                Action::Light => (1, self.pipeline.generated()),
-                Action::Finish => (0, Status::Empty),
-            };
-            let Some(nbrs) = self.neighbours(*pos, radius, needs) else {
-                continue;
-            };
-            let near = viewers
-                .iter()
-                .map(|v| {
-                    let (dx, dz) = (i64::from(v.x - pos.x), i64::from(v.z - pos.z));
-                    dx * dx + dz * dz
-                })
-                .min()
-                .unwrap_or(0);
-            let center = Arc::clone(center);
-            jobs.push((
-                near,
-                Job {
-                    pos: *pos,
-                    action,
-                    center,
-                    nbrs,
-                    result: None,
-                },
-            ));
+    pub(super) fn advance(&mut self, pool: &Pool) {
+        if self.behind.is_empty() {
+            return;
         }
-        jobs.sort_by_key(|(near, j)| (*near, j.pos));
-        let done = self.run_waves(pool, jobs.into_iter().map(|(_, j)| j).collect());
+        let done = self.run_waves(pool);
         self.apply(done);
     }
 
-    fn run_waves(&self, pool: &Pool, jobs: Vec<Job>) -> Vec<Job> {
+    /// Runs the ready steps in waves until the budget is spent. A wave is only put together when
+    /// it runs, so a long queue costs what the tick gets through. Results wait for the last
+    /// wave: every step reads the chunks as they were before the tick.
+    fn run_waves(&self, pool: &Pool) -> Vec<Job> {
         let started = crate::replay::clock::now();
         let wave = pool.workers().saturating_mul(2).max(1);
-        let mut done = Vec::with_capacity(jobs.len());
-        let mut queue = jobs.into_iter().peekable();
-        while queue.peek().is_some() {
-            let mut batch: Vec<Job> = queue.by_ref().take(wave).collect();
+        let mut done = Vec::new();
+        let mut ready = self.behind.iter().filter_map(|(_, pos)| self.job(*pos));
+        loop {
+            let mut batch: Vec<Job> = ready.by_ref().take(wave).collect();
+            if batch.is_empty() {
+                break;
+            }
             pool.map(&mut batch, |j| run(j, &self.ctx, &self.providers));
             done.append(&mut batch);
             if self
@@ -198,6 +184,7 @@ impl WorldChunks {
                 }
                 None => {}
             }
+            self.changed(job.pos);
         }
     }
 }

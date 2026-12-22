@@ -4,15 +4,15 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-mod accept;
 mod admin;
-mod command;
+mod commands;
+pub mod convert;
 mod crash;
 mod favicon;
 mod first_party;
 mod instance;
 pub mod metrics;
-mod operators;
+mod player_store;
 mod rcon;
 pub mod redact;
 pub mod replay;
@@ -21,7 +21,6 @@ mod settings;
 mod vanilla;
 mod world_providers;
 
-pub use command::{BuiltinCommands, CommandExecutor};
 pub use crash::CrashReporter;
 pub use instance::Instance;
 pub use loam_plugin::Report;

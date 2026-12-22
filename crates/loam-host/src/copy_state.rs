@@ -49,7 +49,7 @@ impl Copy {
             .instance
             .get_typed_func::<(), (Result<Vec<WitEntry>, String>,)>(&mut self.store, idx)
             .map_err(|e| PluginFault::Failed(format!("{e:#}")))?;
-        arm(&mut self.store, self.shared.limits);
+        let _running = arm(&mut self.store, &self.shared);
         let (result,) = func
             .call(&mut self.store, ())
             .map_err(|e| PluginFault::Trap(format!("save trapped: {}", e.root_cause())))?;
@@ -78,7 +78,7 @@ impl Copy {
             .instance
             .get_typed_func::<(String, Vec<WitEntry>), (Result<(), String>,)>(&mut self.store, idx)
             .map_err(|e| format!("{e:#}"))?;
-        arm(&mut self.store, self.shared.limits);
+        let _running = arm(&mut self.store, &self.shared);
         let wit: Vec<WitEntry> = entries.iter().map(WitEntry::from).collect();
         let (result,) = func
             .call(&mut self.store, (from.to_owned(), wit))
@@ -106,7 +106,7 @@ impl Copy {
                 idx,
             )
             .map_err(|e| format!("{e:#}"))?;
-        arm(&mut self.store, self.shared.limits);
+        let _running = arm(&mut self.store, &self.shared);
         let (result,) = func
             .call(
                 &mut self.store,

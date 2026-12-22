@@ -18,8 +18,8 @@ pub struct Staged {
     pub test_ids: Vec<String>,
     /// The scopes that the plugin under test declares in `[scaling] safe`.
     pub declared: Vec<String>,
-    /// The package under test.
-    pub under_test: Option<PathBuf>,
+    /// The package under test, and its copy in `dir`.
+    pub under_test: Option<(PathBuf, PathBuf)>,
 }
 
 impl Drop for Staged {
@@ -49,12 +49,13 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
     let dir = std::env::temp_dir().join(format!("loam-harness-{}-{n}", std::process::id()));
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let mut all = plan.packages.clone();
-    let mut test_path = None;
-    if plan.under_test {
-        let p = under_test()?;
-        all.push(p.clone());
-        test_path = Some(p);
-    }
+    let test_path = match (&plan.tested, plan.under_test) {
+        (Some(p), _) => Some(p.clone()),
+        (None, true) => Some(under_test()?),
+        (None, false) => None,
+    };
+    all.extend(test_path.clone());
+    let mut staged_test = None;
     let (mut ids, mut test_ids, mut declared) = (Vec::new(), Vec::new(), Vec::new());
     for (i, path) in all.iter().enumerate() {
         let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -67,8 +68,11 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
                 declared.extend(m.scaling.safe.iter().filter(|s| *s != "instance").cloned());
             }
         }
-        fs::write(dir.join(format!("{i}-{}", file_name(path))), bytes)
-            .map_err(|e| e.to_string())?;
+        let copy = dir.join(format!("{i}-{}", file_name(path)));
+        if test_path.as_deref() == Some(path.as_path()) {
+            staged_test = Some((path.clone(), copy.clone()));
+        }
+        fs::write(copy, bytes).map_err(|e| e.to_string())?;
     }
     declared.sort();
     declared.dedup();
@@ -77,7 +81,7 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
         ids,
         test_ids,
         declared,
-        under_test: test_path,
+        under_test: staged_test,
     })
 }
 

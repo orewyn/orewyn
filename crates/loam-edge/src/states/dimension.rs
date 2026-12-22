@@ -25,10 +25,10 @@ pub(super) fn dimension_type(
         .ok_or_else(|| EdgeError::Setup(format!("no {name} dimension type")))?;
     // ponytail: the sea level of the vanilla noise settings of the type. Upgrade path: the
     // generator states it when a plugin needs another.
-    let sea_level = if name == "minecraft:the_nether" {
-        32
-    } else {
-        63
+    let sea_level = match name {
+        "minecraft:the_nether" => 32,
+        "minecraft:the_end" => 0,
+        _ => 63,
     };
     Ok((id, sea_level))
 }

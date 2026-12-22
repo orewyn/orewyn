@@ -45,6 +45,7 @@ fn input(op: &Op) -> Input {
         Op::Join(n) => Input::Joined {
             profile: profile(*n),
             connection: request().connection,
+            saved: None,
         },
         Op::Leave(n) => Input::Left {
             uuid: profile(*n).uuid,
@@ -71,7 +72,7 @@ fn ops() -> impl Strategy<Value = Vec<Vec<Op>>> {
 fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
     inputs.sort_by_key(|i| match i {
         Input::Joined { .. } | Input::Left { .. } | Input::Client { .. } => 0,
-        Input::Acted(_) => 1,
+        Input::Acted(_) | Input::Console(_) => 1,
         Input::Login(_) => 2,
         Input::Status(_) => 3,
     });

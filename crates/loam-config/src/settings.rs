@@ -84,6 +84,11 @@ pub struct Config {
     pub session_timeout: Duration,
     pub data_dir: PathBuf,
     pub ops_file: PathBuf,
+    pub whitelist_file: PathBuf,
+    pub banned_players_file: PathBuf,
+    pub banned_ips_file: PathBuf,
+    pub white_list: bool,
+    pub commands: crate::commands::CommandsFile,
     pub crash_report_dir: PathBuf,
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
@@ -169,6 +174,15 @@ impl Config {
             }
             usize::try_from(n).map_err(|_| value(key, "too large"))
         };
+        if f.commands.permissions.values().any(|l| *l > 4) {
+            return Err(value("commands.permissions", "a level is 0 to 4"));
+        }
+        if f.enforce_secure_chat {
+            return Err(value(
+                "enforce-secure-chat",
+                "Loam sends chat as unsigned messages and cannot require signed chat",
+            ));
+        }
         if f.keep_alive_timeout_ms <= f.keep_alive_interval_ms {
             return Err(value(
                 "keep-alive-timeout-ms",
@@ -206,6 +220,11 @@ impl Config {
             session_timeout: Duration::from_millis(f.session_timeout_ms),
             data_dir: PathBuf::from(f.data_dir),
             ops_file: PathBuf::from(f.ops_file),
+            whitelist_file: PathBuf::from(f.whitelist_file),
+            banned_players_file: PathBuf::from(f.banned_players_file),
+            banned_ips_file: PathBuf::from(f.banned_ips_file),
+            white_list: f.white_list,
+            commands: f.commands,
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,

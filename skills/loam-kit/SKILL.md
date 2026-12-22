@@ -78,7 +78,7 @@ assert_eq!(config.plain_text(), "Red alert");
 
 ## What waits for the host
 
-Placing blocks (0.2.1), menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`loam-extension`): draw a particle pattern with `ctx.particle` for each point. Do not work around them with a plugin of your own; the design lists each one.
+Set the blocks of a shape with `ctx.set_blocks` (`loam-extension`): at most 32768 a tick, so spread a large shape over ticks; the kit has no wrapper for it yet. Menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`loam-extension`): draw a particle pattern with `ctx.particle` for each point. Do not work around them with a plugin of your own; the design lists each one.
 
 ## Does not cover
 

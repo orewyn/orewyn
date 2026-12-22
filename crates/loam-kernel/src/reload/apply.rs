@@ -42,16 +42,22 @@ impl Clock {
 
 impl State {
     /// Applies the reload set that waits, if one does. One set for each tick.
-    pub(crate) fn apply_waiting_reload(&mut self) {
+    /// Returns whether there was one.
+    pub(crate) fn apply_waiting_reload(&mut self) -> bool {
         let Some(request) = self.reload.as_ref().and_then(|rx| rx.try_recv().ok()) else {
-            return;
+            return false;
         };
         let ReloadRequest { plan, reply } = request;
         let outcome = self.apply_reload(plan);
         if let Err(why) = &outcome {
             tracing::error!(target: "loam::alert", "the reload was rolled back and nothing changed: {why}");
         }
+        self.stats.pace().reloaded(&outcome);
+        if outcome.is_ok() {
+            self.publish_commands();
+        }
         let _ = reply.send(outcome);
+        true
     }
 
     fn apply_reload(&mut self, plan: ReloadPlan) -> Result<(), String> {

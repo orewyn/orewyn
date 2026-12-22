@@ -1,12 +1,16 @@
-//! The chunks that plugins can read: a snapshot that the kernel publishes when chunks change,
+//! The chunks that plugins can read: a snapshot that the kernel updates when chunks change,
 //! so a plugin reads the state of the phase and never waits for a job.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use loam_contracts::Handle;
 use loam_world::{BlockRegistry, Chunk, ChunkPos, HeightmapKind};
 
-use super::Worlds;
+use super::{Op, Sender, Worlds};
+
+/// The most blocks that one plugin writes in one tick.
+const MAX_WRITE: usize = 32_768;
 
 /// The `full` chunks of each world, by world ID.
 pub(super) type Snapshot = BTreeMap<String, BTreeMap<ChunkPos, Arc<Chunk>>>;
@@ -62,10 +66,26 @@ impl Worlds {
             .collect();
         Ok(format!("{name}[{}]", props.join(",")))
     }
-    /// Replaces the readable chunks of a world.
-    pub fn publish_chunks(&self, world: &str, chunks: BTreeMap<ChunkPos, Arc<Chunk>>) {
-        if let Ok(mut s) = self.chunks.write() {
-            s.insert(world.to_owned(), chunks);
+
+    /// Brings the readable chunks of a world up to date: adds the ones that reached `full` and
+    /// drops the ones that left memory.
+    pub fn publish_chunks(
+        &self,
+        world: &str,
+        ready: impl IntoIterator<Item = Arc<Chunk>>,
+        unloaded: &[ChunkPos],
+    ) {
+        let Ok(mut s) = self.chunks.write() else {
+            return;
+        };
+        if !s.contains_key(world) {
+            s.insert(world.to_owned(), BTreeMap::new());
+        }
+        if let Some(chunks) = s.get_mut(world) {
+            chunks.extend(ready.into_iter().map(|c| (c.pos, c)));
+            for pos in unloaded {
+                chunks.remove(pos);
+            }
         }
     }
 
@@ -117,5 +137,42 @@ impl Worlds {
                 })
             })
             .collect()
+    }
+
+    /// Asks to set blocks of a world at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world, a state that does not exist, or more blocks than a plugin may
+    /// write in one tick.
+    pub fn set_blocks(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        blocks: Vec<([i32; 3], u32)>,
+        updates: bool,
+    ) -> Result<(), String> {
+        let (world, _) = self.row_of(world).ok_or("not a live world handle")?;
+        for (_, state) in &blocks {
+            self.state_name(*state)?;
+        }
+        let mut q = self.queue.lock().map_err(|_| super::lock_err())?;
+        let waiting: usize = q
+            .ops
+            .iter()
+            .filter(|(k, _)| k.0 == by.plugin)
+            .map(|(_, op)| match op {
+                Op::SetBlocks(_, blocks, _) => blocks.len(),
+                _ => 0,
+            })
+            .sum();
+        if waiting + blocks.len() > MAX_WRITE {
+            return Err(format!(
+                "a plugin writes at most {MAX_WRITE} blocks in one tick; {waiting} wait and {} more were asked",
+                blocks.len()
+            ));
+        }
+        Self::push_locked(&mut q, by, Op::SetBlocks(world, blocks, updates));
+        Ok(())
     }
 }

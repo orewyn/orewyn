@@ -1,6 +1,6 @@
 //! The one place where secrets and player addresses are removed from what an
 //! instance writes for people: logs, crash reports and the config and replay
-//! in them ([ADR 0171](../../../docs/adr/0171-one-redaction-module.md)).
+//! in them ([ADR 0212](../../../docs/adr/0212-one-redaction-module.md)).
 //!
 //! `ponytail:` secrets are found by name (`password`, `token`, ...) and every
 //! plugin setting in a report is hidden. A plugin that logs a secret under
@@ -18,7 +18,7 @@ use addresses::{scrub, v4, v6};
 pub use config::config;
 use loam_config::Config;
 use loam_kernel::replay::TickRecord;
-use loam_model::{ConnectionInfo, Input};
+use loam_model::{ClientAction, ConnectionInfo, Input};
 use tracing_subscriber::fmt::MakeWriter;
 
 /// What a secret is replaced with.
@@ -94,6 +94,20 @@ pub fn replay(tick: &mut TickRecord) {
             Input::Joined { connection, .. } => connection,
             Input::Login(request) => &mut request.connection,
             Input::Status(request) => &mut request.connection,
+            // Lines that people typed, such as `ban-ip`.
+            Input::Console(line) => {
+                *line = text(line);
+                continue;
+            }
+            Input::Acted(acted) => {
+                if let ClientAction::Chat(line)
+                | ClientAction::Command(line)
+                | ClientAction::Suggest { line, .. } = &mut acted.action
+                {
+                    *line = text(line);
+                }
+                continue;
+            }
             _ => continue,
         };
         anonymise(connection);

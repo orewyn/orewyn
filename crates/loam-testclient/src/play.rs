@@ -2,19 +2,13 @@
 
 use std::time::Duration;
 
-use loam_protocol::Nbt;
 use loam_protocol::generated::play::Clientbound;
-use loam_protocol::generated::play::serverbound::{
-    AcceptTeleportation, ChunkBatchReceived, KeepAlive, PlayerLoaded,
-};
+use loam_protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
 use loam_protocol::generated::types::GameType;
+use loam_protocol::{Nbt, TextComponent};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
-
-/// The chunk rate the client asks for after each batch. ponytail: a fixed
-/// rate; measure it as vanilla does when the benchmark tool needs it.
-const CHUNKS_PER_TICK: f32 = 9.0;
 
 /// What the client saw when it joined the world.
 #[derive(Debug, Clone, PartialEq)]
@@ -130,26 +124,13 @@ impl TestClient {
                 Clientbound::KeepAlive(k) => {
                     seen += 1;
                     if answer {
-                        self.send_packet(&KeepAlive { id: k.id }).await?;
+                        // A closing instance no longer reads; its reason is still to be read.
+                        let _ = self.send_packet(&KeepAlive { id: k.id }).await;
                     }
                 }
-                Clientbound::ChunkBatchFinished(_) => {
-                    self.send_packet(&ChunkBatchReceived {
-                        chunks_per_tick: CHUNKS_PER_TICK,
-                    })
-                    .await?;
-                }
                 Clientbound::Disconnect(d) => {
-                    let reason = match d.reason.as_nbt() {
-                        Nbt::Compound(c) => {
-                            c.get("translate").and_then(Nbt::as_str).map(str::to_owned)
-                        }
-                        _ => None,
-                    };
                     return Ok(KeptAlive::Disconnected(
-                        reason
-                            .or_else(|| d.reason.plain_text().map(str::to_owned))
-                            .unwrap_or_default(),
+                        reason_of(&d.reason).unwrap_or_default(),
                     ));
                 }
                 _ => {}
@@ -165,4 +146,13 @@ impl TestClient {
         self.observe(&p).await?;
         Ok(p)
     }
+}
+
+/// The translation key of a disconnect reason, or else its plain text.
+pub(crate) fn reason_of(reason: &TextComponent) -> Option<String> {
+    let key = match reason.as_nbt() {
+        Nbt::Compound(c) => c.get("translate").and_then(Nbt::as_str).map(str::to_owned),
+        _ => None,
+    };
+    key.or_else(|| reason.plain_text().map(str::to_owned))
 }

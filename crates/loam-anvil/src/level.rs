@@ -200,7 +200,7 @@ fn new_settings(data_version: i32) -> NbtCompound {
 }
 
 /// Writes gzip-compressed NBT through a temporary file, so a crash keeps the old file.
-fn write_gzip_nbt(path: &Path, nbt: &NbtCompound) -> Result<(), AnvilError> {
+pub(crate) fn write_gzip_nbt(path: &Path, nbt: &NbtCompound) -> Result<(), AnvilError> {
     let mut raw = Vec::new();
     nbt.encode_named("", &mut raw);
     let mut gz = GzEncoder::new(Vec::new(), Level::default());

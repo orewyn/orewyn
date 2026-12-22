@@ -31,6 +31,14 @@ async fn get(addr: SocketAddr, path: &str) -> String {
     out
 }
 
+/// Whether `stop` ran and the owner of the instance has not yet seen it.
+async fn stopping(instance: &loam_server::Instance) -> bool {
+    let stats = instance.kernel_stats();
+    tokio::time::timeout(Duration::from_millis(500), stats.stop_requested())
+        .await
+        .is_ok()
+}
+
 /// The value of the first sample line that starts with `name`.
 fn sample(text: &str, name: &str) -> f64 {
     text.lines()
@@ -98,7 +106,7 @@ async fn rcon_runs_the_commands_after_the_password() {
         "no command without a password"
     );
     assert!(anonymous.closed().await);
-    assert!(!instance.stop_requested().is_cancelled());
+    assert!(!stopping(&instance).await);
 
     let mut huge = Rcon::connect(addr).await;
     huge.send(1, 3, &"x".repeat(5000)).await.unwrap();
@@ -109,12 +117,15 @@ async fn rcon_runs_the_commands_after_the_password() {
 
     let mut admin = Rcon::connect(addr).await;
     assert!(admin.login("hunter2-planted").await.unwrap());
-    assert!(admin.run("help").await.contains("stop"));
+    assert!(admin.run("help").await.contains("/stop"));
     assert_eq!(
         admin.run("list").await,
         "There are 0 of a max of 20 players online: "
     );
-    assert!(admin.run("op someone").await.starts_with("Unknown command"));
+    assert_eq!(
+        admin.run("nonsense").await,
+        "Unknown or incomplete command: nonsense"
+    );
 
     let mut player = TestClient::connect(instance.local_addr()).await.unwrap();
     player.login("Cleo", |_, _| {}).await.unwrap();
@@ -127,7 +138,7 @@ async fn rcon_runs_the_commands_after_the_password() {
     );
 
     assert_eq!(admin.run("stop").await, "Stopping the server");
-    assert!(instance.stop_requested().is_cancelled());
+    assert!(stopping(&instance).await);
     drop(player);
     instance.shutdown().await;
 }

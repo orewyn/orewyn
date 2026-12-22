@@ -1,4 +1,5 @@
 mod mock;
+mod tickets;
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -42,6 +43,7 @@ fn world(p: Providers, s: Settings) -> WorldChunks {
 fn providers(generator: &Arc<Test>, mem: &Arc<Memory>) -> Providers {
     Providers {
         generator: Some(Arc::<Test>::clone(generator)),
+        blocks: Vec::new(),
         storage: Some(Arc::<Memory>::clone(mem)),
         lighting: Some(Arc::new(Dark)),
     }
@@ -187,6 +189,17 @@ fn a_world_with_no_providers_is_void_with_full_sky_light() {
     let c = w.full(ChunkPos { x: 1, z: 1 });
     assert!(c.as_ref().is_some_and(|c| c.block(16, -64, 16) == Some(0)));
     assert_eq!(c.and_then(|c| c.light_at(true, 16, -50, 16)), Some(15));
+}
+
+#[test]
+fn a_world_with_no_providers_and_no_sky_is_dark() {
+    let mut s = settings();
+    s.dimension.sky_light = false;
+    let mut w = world(Providers::default(), s);
+    run(&mut w, &Pool::single(), &origin(), 2);
+    let c = w.full(ChunkPos { x: 1, z: 1 });
+    assert!(c.as_ref().is_some_and(|c| c.light.is_lit()));
+    assert_eq!(c.and_then(|c| c.light_at(true, 16, -50, 16)), Some(0));
 }
 
 #[test]

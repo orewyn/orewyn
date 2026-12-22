@@ -1,13 +1,15 @@
 //! Starting and stopping an instance.
 
+mod accept;
+mod operators;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use loam_auth::session::SessionService;
-use loam_config::{Config, Mode};
-use loam_edge::{Auth, EdgeContext};
+use loam_config::Config;
+use loam_edge::EdgeContext;
 use loam_net::{ConnectionConfig, Limits, Listener};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -15,7 +17,6 @@ use tokio_util::task::TaskTracker;
 
 use loam_host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
-use crate::accept::accept_loop;
 use crate::world_providers::{self, WorldProviders};
 use crate::{admin, favicon, vanilla};
 
@@ -36,6 +37,7 @@ pub struct Instance {
     accept: JoinHandle<()>,
     host: Host,
     admin: admin::Admin,
+    console: loam_model::EdgeLink,
 }
 
 impl Instance {
@@ -90,28 +92,20 @@ impl Instance {
     ) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let registries = vanilla::load(&config.data_dir)?;
-        let operators = crate::operators::load(&config.ops_file)?;
+        let access = Arc::new(crate::commands::access(config)?);
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
-        let auth = match config.mode {
-            Mode::Online => Auth::Online(Arc::new(SessionService::new(
-                &config.services_discovery_url,
-                config.session_timeout,
-            )?)),
-            Mode::Offline => {
-                tracing::warn!(
-                    "offline mode: players are not checked; use it only for development"
-                );
-                Auth::Offline
-            }
-        };
+        let auth = accept::auth(config)?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
         let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
         let chunked = world_providers::chunked(config, &registries, providers, TICK)?;
         let worlds = crate::settings::with_spawns(crate::settings::world_set(config), &chunked);
+        let mut commands = crate::commands::env(config, Arc::clone(&access));
+        commands.seeds = chunked.seeds;
+        let spawns = commands.spawns.clone();
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -128,14 +122,25 @@ impl Instance {
                 recording,
                 chunk_worlds: chunked.worlds,
                 generators: chunked.generators.into_values().collect(),
+                commands,
+                players: crate::player_store::settings(config, chunked.physics)?,
                 items: Arc::new(vanilla::items(&config.data_dir)?),
             },
         )?;
         for (plugin, why) in &host.report().disabled {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
+        let console = link.clone();
         let ctx = Arc::new(EdgeContext::new(
-            crate::settings::edge_settings(config, favicon, worlds, chunked.blocks, operators),
+            crate::settings::edge_settings(
+                config,
+                favicon,
+                worlds,
+                chunked.blocks,
+                access,
+                spawns,
+                vanilla::player_type(&config.data_dir)?,
+            ),
             auth,
             link,
             random_uuid()?,
@@ -151,9 +156,9 @@ impl Instance {
             .with_context(|| format!("binding {}", config.bind))?;
         let addr = listener.local_addr()?;
         let tasks = TaskTracker::new();
-        let accept = tokio::spawn(accept_loop(listener, ctx, tasks.clone()));
+        let accept = tokio::spawn(accept::run(listener, ctx, tasks.clone()));
         tracing::info!(%addr, "listening");
-        let admin = admin.serve(host.stats(), config.max_players);
+        let admin = admin.serve(console.clone(), host.stats());
         Ok(Self {
             addr,
             shutdown,
@@ -161,6 +166,7 @@ impl Instance {
             accept,
             host,
             admin,
+            console,
         })
     }
 
@@ -193,25 +199,6 @@ impl Instance {
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {
         self.addr
-    }
-
-    /// The address of the metrics endpoint, when the config turns it on.
-    #[must_use]
-    pub const fn metrics_addr(&self) -> Option<SocketAddr> {
-        self.admin.metrics_addr()
-    }
-
-    /// The address of RCON, when the config turns it on.
-    #[must_use]
-    pub const fn rcon_addr(&self) -> Option<SocketAddr> {
-        self.admin.rcon_addr()
-    }
-
-    /// Cancelled when an operator asks the instance to stop. The owner of the
-    /// instance then calls [`Instance::shutdown`].
-    #[must_use]
-    pub fn stop_requested(&self) -> CancellationToken {
-        self.admin.stop_requested.clone()
     }
 
     /// Stops accepting, ends every connection, and waits for them to close.

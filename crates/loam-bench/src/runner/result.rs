@@ -5,7 +5,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use super::process::Sample;
+use super::watch::Sample;
 use crate::swarm::{Observed, quantile};
 
 /// One line of the instance's `--metrics-out` file.
@@ -151,6 +151,23 @@ pub struct Parts<'a> {
     pub log: &'a str,
 }
 
+/// A trapped call does no work, a plugin that traps often is disabled, and a copy that
+/// did not start does nothing: the run then looks cheaper than it is. The texts are the
+/// warnings that `loam-kernel` logs.
+fn lost_work(log: &str) -> Option<String> {
+    if log.contains("the plugin trapped") {
+        return Some(
+            "the instance trapped a plugin (the hard deadline or memory limit), so the run \
+             measured less work than the scenario"
+                .to_owned(),
+        );
+    }
+    log.contains("the copy did not start").then(|| {
+        "a copy of a plugin did not start, so the run measured less work than the scenario"
+            .to_owned()
+    })
+}
+
 /// Puts the pieces of a run together.
 #[must_use]
 pub fn summarize(p: &Parts<'_>) -> RunResult {
@@ -198,7 +215,7 @@ pub fn summarize(p: &Parts<'_>) -> RunResult {
         size: p.size,
         schedule_hash: o.schedule_hash,
         metrics: m,
-        invalid: o.invalid(),
+        invalid: o.invalid().or_else(|| lost_work(p.log)),
         codec_failures: o
             .codec_failures
             .iter()
@@ -215,3 +232,6 @@ pub fn summarize(p: &Parts<'_>) -> RunResult {
         p99_slip_ms: millis(o.p99_slip()),
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -7,11 +7,11 @@ use std::sync::Arc;
 use anyhow::Context as _;
 use loam_config::Config;
 use loam_kernel::KernelStats;
+use loam_model::EdgeLink;
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use crate::command::BuiltinCommands;
 use crate::metrics::{alloc_stats, http};
 use crate::rcon;
 
@@ -27,8 +27,6 @@ pub(crate) struct Admin {
     rcon: Option<SocketAddr>,
     stop: CancellationToken,
     tasks: TaskTracker,
-    /// Cancelled when an operator asks the instance to stop.
-    pub(crate) stop_requested: CancellationToken,
 }
 
 async fn bind(addr: SocketAddr, what: &str) -> anyhow::Result<TcpListener> {
@@ -52,9 +50,8 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
 
 impl Listeners {
     /// Starts serving.
-    pub(crate) fn serve(self, stats: Arc<KernelStats>, max_players: u32) -> Admin {
+    pub(crate) fn serve(self, console: EdgeLink, stats: Arc<KernelStats>) -> Admin {
         let stop = CancellationToken::new();
-        let stop_requested = CancellationToken::new();
         let tasks = TaskTracker::new();
         let metrics = self.metrics.as_ref().and_then(|l| l.local_addr().ok());
         let rcon = self.rcon.as_ref().and_then(|(l, _)| l.local_addr().ok());
@@ -64,7 +61,7 @@ impl Listeners {
             }
             tasks.spawn(http::serve(
                 listener,
-                Arc::clone(&stats),
+                stats,
                 alloc_stats(),
                 stop.clone(),
                 tasks.clone(),
@@ -75,11 +72,10 @@ impl Listeners {
                 tracing::info!(%addr, "RCON listening");
             }
             crate::redact::protect(&password);
-            let commands = BuiltinCommands::new(stats, max_players, stop_requested.clone());
             tasks.spawn(rcon::serve(
                 listener,
                 password,
-                Arc::new(commands),
+                console,
                 stop.clone(),
                 tasks.clone(),
             ));
@@ -89,7 +85,6 @@ impl Listeners {
             rcon,
             stop,
             tasks,
-            stop_requested,
         }
     }
 }

@@ -14,6 +14,12 @@ Version 0.1.0; implemented by the host.
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
 
+## `host:blocks/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
+
 ## `host:bus/send`
 
 Version 0.3.0; implemented by the host.
@@ -30,6 +36,7 @@ Version 0.1.0; implemented by the host.
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, abilities: String) -> ()`
 - `ping(player: Handle, number: i32) -> ()`
+- `send-payload(player: Handle, channel: String, data: Vec<u8>) -> ()`
 
 ## `host:clients/read`
 
@@ -40,6 +47,7 @@ Version 0.1.0; implemented by the host.
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
 - `operator-level(player: Handle) -> u32`
+- `has-permission(player: Handle, permission: String) -> bool`
 
 ## `host:display/write`
 
@@ -109,6 +117,7 @@ Version 0.3.0; implemented by the host.
 - `id(target: Handle) -> String`
 - `kind(target: Handle) -> String`
 - `spawn(target: Handle) -> String`
+- `time(target: Handle) -> u64`
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 

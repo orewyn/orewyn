@@ -1,6 +1,6 @@
 //! The names of the metrics that an instance serves, in one list. The server
 //! renders from it and `cargo xtask docs` documents it, so the two cannot drift
-//! ([ADR 0170](../../../docs/adr/0170-one-metrics-source-and-a-prometheus-endpoint.md)).
+//! ([ADR 0211](../../../docs/adr/0211-one-metrics-source-and-a-prometheus-endpoint.md)).
 
 /// What a metric's value means, in Prometheus terms.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

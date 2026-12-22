@@ -8,39 +8,14 @@ mod common;
 use std::path::Path;
 use std::time::Duration;
 
+use common::dimensions::{chunks, providers, start};
 use common::plugins::{self, stage, world};
 use common::worlds::join;
 use loam_config::Config;
-use loam_server::{Instance, WorldProviders};
+use loam_server::Instance;
 use loam_testclient::TestClient;
 
 const NETHER: &str = "minecraft:the_nether";
-
-fn config(worlds: &str) -> Config {
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n[worlds]\nview-distance = 2\n{worlds}"
-    );
-    Config::from_toml(&text).expect("test config")
-}
-
-fn providers() -> WorldProviders {
-    WorldProviders::default().generator("test:flat", common::flat::flat())
-}
-
-async fn start(worlds: &str) -> Result<Instance, String> {
-    Instance::start_full(&config(worlds), Vec::new(), None, &providers())
-        .await
-        .map_err(|e| format!("{e:#}"))
-}
-
-async fn chunks(client: &mut TestClient) {
-    let all = client
-        .wait_for_chunks(25, Duration::from_mins(1))
-        .await
-        .unwrap();
-    assert!(all, "got {:?}", client.chunk_positions());
-}
 
 fn assert_flat_nether(client: &TestClient) {
     let reg = common::flat::registry();
@@ -62,6 +37,20 @@ async fn a_client_in_a_nether_world_gets_its_dimension_type_and_no_sky_light() {
     assert_eq!(joined.dimension, "loam:nether");
     chunks(&mut client).await;
     assert_flat_nether(&client);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn vanilla_lighting_gives_a_nether_world_block_light_and_no_sky_light() {
+    let worlds = "[worlds.\"loam:nether\"]\ntype = \"minecraft:the_nether\"\ngenerator = \"test:flat\"\nlighting = \"vanilla:lighting\"\nspawn = [0.5, 128.0, 0.5]\n";
+    let instance = start(worlds).await.expect("instance starts");
+    let (mut client, _) = join(&instance, "Ann").await;
+    chunks(&mut client).await;
+    assert_flat_nether(&client);
+    assert_eq!(client.light_at(false, 8, 127, 8), Some(15), "the lamp");
+    assert_eq!(client.light_at(false, 11, 128, 8), Some(11), "4 steps away");
+    assert_eq!(client.light_at(false, 8, 200, 8), Some(0));
+    assert_eq!(client.light_at(true, 8, 127, 8), None, "no sky light");
     instance.shutdown().await;
 }
 

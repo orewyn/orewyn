@@ -4,7 +4,9 @@
 
 mod admin;
 mod all_keys;
+mod commands;
 mod create;
+mod defaults;
 mod events;
 mod file;
 mod keys;
@@ -19,11 +21,12 @@ mod world_table;
 mod worlds;
 
 pub use admin::{MetricsFile, RconFile, RconSettings};
-pub use all_keys::{KEYS, default_of};
+pub use all_keys::KEYS;
+pub use commands::CommandsFile;
 pub use create::default_file_text;
+pub use defaults::{Key, default_of};
 pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;
-pub use keys::Key;
 pub use limits::{LimitsFile, PluginLimits};
 pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};
 pub use regions::{RegionSettings, RegionsFile, TickFile};

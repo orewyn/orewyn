@@ -4,13 +4,17 @@
 //! The kernel knows no Java packet and no Wasmtime. The edge reaches it
 //! through the bounded channels of `loam-model`; plugins reach it through
 //! the [`PluginInstance`] trait
-//! ([ADR 0028](../../docs/adr/0029-tick-loop-and-channels.md)).
+//! ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod actions;
+pub mod blocks;
+mod chat;
 mod chunks;
 mod client_ops;
+mod clock;
+mod commands;
 mod config;
 mod copies;
 mod event_settings;
@@ -18,8 +22,11 @@ pub mod events;
 mod handles;
 mod kernel;
 mod lifecycle;
+mod movement;
+mod pace;
 mod partition;
 mod pipeline;
+mod player_settings;
 mod plugin;
 mod plugin_input;
 mod presence;
@@ -27,10 +34,12 @@ mod query;
 pub mod region;
 pub mod reload;
 pub mod replay;
+mod saving;
 mod slot;
 mod stats;
 mod store;
 mod tick;
+mod tracking;
 mod traps;
 mod world_plugin;
 mod worlds;
@@ -39,12 +48,15 @@ mod writes;
 pub mod players;
 
 pub use chunks::{ChunkWorld, Providers, Report, Settings, WorldChunks};
+pub use commands::CommandEnv;
 pub use config::KernelConfig;
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
 pub use kernel::{Kernel, KernelParts, Recording};
 pub use lifecycle::{ENTERED, LEFT};
 pub use loam_contracts::Registry;
+pub use pace::Pace;
+pub use player_settings::PlayerSettings;
 pub use plugin::{
     BusMessage, ColumnInput, Command, CopyFactory, Hook, PluginFault, PluginInstance, QueryInput,
     ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,

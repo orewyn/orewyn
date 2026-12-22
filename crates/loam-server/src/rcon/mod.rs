@@ -1,5 +1,5 @@
 //! RCON, the vanilla remote console
-//! ([ADR 0172](../../../../docs/adr/0172-rcon-and-the-command-executor-seam.md)).
+//! ([ADR 0213](../../../../docs/adr/0213-rcon-runs-the-command-registry.md)).
 //! A wrong password closes the connection, and five of them from one address
 //! refuse it for five minutes.
 
@@ -11,12 +11,12 @@ use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use loam_model::EdgeLink;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use crate::command::CommandExecutor;
 use guard::Guard;
 use protocol::{COMMAND, LOGIN, RESPONSE};
 
@@ -26,10 +26,12 @@ const MAX_CONNECTIONS: usize = 16;
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(10);
 /// Time between two commands before the connection is closed.
 const IDLE_TIMEOUT: Duration = Duration::from_mins(30);
+/// Time for the kernel to run a command.
+const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
 
 struct Rcon {
     password: String,
-    executor: Arc<dyn CommandExecutor>,
+    console: EdgeLink,
     guard: Guard,
     stop: CancellationToken,
 }
@@ -38,13 +40,13 @@ struct Rcon {
 pub(crate) async fn serve(
     listener: TcpListener,
     password: String,
-    executor: Arc<dyn CommandExecutor>,
+    console: EdgeLink,
     stop: CancellationToken,
     tasks: TaskTracker,
 ) {
     let rcon = Arc::new(Rcon {
         password,
-        executor,
+        console,
         guard: Guard::default(),
         stop: stop.clone(),
     });
@@ -88,6 +90,15 @@ impl Rcon {
         }
     }
 
+    /// Runs a line at operator level 4, as standard input does.
+    async fn run(&self, line: String) -> String {
+        let said = self.console.console_asked(line);
+        match tokio::time::timeout(COMMAND_TIMEOUT, said).await {
+            Ok(Ok(said)) => said,
+            Ok(Err(_)) | Err(_) => "The instance did not answer".to_owned(),
+        }
+    }
+
     async fn client(&self, mut stream: TcpStream, address: IpAddr) -> io::Result<()> {
         let Some(login) = self.next(&mut stream, LOGIN_TIMEOUT).await? else {
             return Ok(());
@@ -107,7 +118,7 @@ impl Rcon {
                 let line = String::from_utf8_lossy(&packet.body);
                 let name = line.split_whitespace().next().unwrap_or_default();
                 tracing::info!(command = name, "RCON command");
-                self.executor.execute(&line)
+                self.run(line.into_owned()).await
             } else {
                 format!("Unknown request {:x}", packet.kind)
             };

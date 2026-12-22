@@ -6,6 +6,7 @@
 
 mod code;
 mod coverage;
+pub mod eval;
 pub mod examples;
 mod fingerprint;
 mod glob;
@@ -56,7 +57,8 @@ fn check(root: &std::path::Path, skills: &[skill::Skill]) -> Result<()> {
     }
     // Compile only when the cheap checks found nothing: one error at a time reads better.
     if problems.is_empty() {
-        code::check(root, skills, &known, &mut problems)?;
+        let work = root.join("target/skills-check");
+        code::check(root, &work, skills, &known, &mut problems)?;
     }
     let commands: Vec<String> = known.commands.iter().cloned().collect();
     coverage::check(root, skills, &commands, &mut problems);

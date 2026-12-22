@@ -4,8 +4,10 @@ exclude = ["plugins", "fuzz"]
 members = [
     "crates/loam-protocol",
     "crates/loam-net",
+    "crates/loam-link",
     "crates/loam-auth",
     "crates/loam-anvil",
+    "crates/loam-storage",
     "crates/loam-upgrade",
     "crates/loam-edge",
     "crates/loam-config",
@@ -16,6 +18,11 @@ members = [
     "crates/loam-vanilla-gen",
     "crates/loam-world",
     "crates/loam-light",
+    "crates/loam-rules",
+    "crates/loam-blocks",
+    "crates/loam-physics",
+    "crates/loam-progress",
+    "crates/loam-loot",
     "crates/loam-kernel",
     "crates/loam-plugin",
     "crates/loam-host",
@@ -23,6 +30,7 @@ members = [
     "crates/loam-guest",
     "crates/loam-witgen",
     "crates/loam-kit",
+    "crates/loam-redstone",
     "crates/loam-sdk",
     "crates/loam-sdk-macros",
     "crates/cargo-loam",
@@ -110,6 +118,15 @@ try_err = "warn"
 unnecessary_self_imports = "warn"
 unneeded_field_pattern = "warn"
 unused_result_ok = "warn"
+
+# Full debug info makes the debug build about 50 GB, which fills a small
+# machine during `cargo xtask check`. Line tables keep file and line in
+# backtraces of the workspace crates; dependencies carry no debug info.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 codegen-units = 1

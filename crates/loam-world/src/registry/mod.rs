@@ -2,6 +2,8 @@
 
 mod biomes;
 mod blocks;
+#[cfg(feature = "report")]
+mod report;
 
 pub use biomes::BiomeRegistry;
 pub use blocks::{BlockRegistry, StateInfo};

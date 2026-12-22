@@ -27,7 +27,7 @@ impl FluidStatus {
     #[must_use]
     pub fn at(&self, y: i32) -> Block {
         if y < self.fluid_level {
-            self.fluid_type.clone()
+            self.fluid_type
         } else {
             Block::air()
         }
@@ -54,7 +54,7 @@ impl SeaFluidPicker {
         Self {
             lava: FluidStatus {
                 fluid_level: -54,
-                fluid_type: Block::new("minecraft:lava"),
+                fluid_type: Block::lava(),
             },
             sea: FluidStatus {
                 fluid_level: sea_level,
@@ -94,6 +94,16 @@ impl Aquifer {
                 }
             }
             Self::Noise(a) => a.compute_substance(x, y, z, density),
+        }
+    }
+
+    /// The Y above which the block of a gap does not depend on how far the density is
+    /// below zero.
+    #[must_use]
+    pub fn sign_only_above_y(&self) -> i32 {
+        match self {
+            Self::Disabled(_) => i32::MIN,
+            Self::Noise(a) => a.skip_sampling_above_y(),
         }
     }
 

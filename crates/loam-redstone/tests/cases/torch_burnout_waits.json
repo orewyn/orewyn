@@ -1,0 +1,38 @@
+{
+"ticks": 230,
+"blocks": [
+ {"at": [-1, 100, 671], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 672], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 673], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 674], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 675], "state": "minecraft:stone", "count": 14},
+ {"at": [1, 101, 672], "state": "minecraft:stone"},
+ {"at": [2, 101, 672], "state": "minecraft:redstone_wall_torch[facing=east]"},
+ {"at": [0, 101, 672], "state": "minecraft:lever[face=wall,facing=west]"},
+ {"at": [3, 101, 672], "state": "minecraft:redstone_lamp"}
+],
+"actions": [
+ {"tick": 0, "do": "use", "at": [0, 101, 672]},
+ {"tick": 3, "do": "use", "at": [0, 101, 672]},
+ {"tick": 6, "do": "use", "at": [0, 101, 672]},
+ {"tick": 9, "do": "use", "at": [0, 101, 672]},
+ {"tick": 12, "do": "use", "at": [0, 101, 672]},
+ {"tick": 15, "do": "use", "at": [0, 101, 672]},
+ {"tick": 18, "do": "use", "at": [0, 101, 672]},
+ {"tick": 21, "do": "use", "at": [0, 101, 672]},
+ {"tick": 24, "do": "use", "at": [0, 101, 672]},
+ {"tick": 27, "do": "use", "at": [0, 101, 672]},
+ {"tick": 30, "do": "use", "at": [0, 101, 672]},
+ {"tick": 33, "do": "use", "at": [0, 101, 672]},
+ {"tick": 36, "do": "use", "at": [0, 101, 672]},
+ {"tick": 39, "do": "use", "at": [0, 101, 672]},
+ {"tick": 42, "do": "use", "at": [0, 101, 672]},
+ {"tick": 45, "do": "use", "at": [0, 101, 672]},
+ {"tick": 48, "do": "use", "at": [0, 101, 672]},
+ {"tick": 51, "do": "use", "at": [0, 101, 672]}
+],
+"watch": [
+ {"state": [2, 101, 672]},
+ {"state": [3, 101, 672]}
+]
+}

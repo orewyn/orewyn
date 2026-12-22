@@ -1,17 +1,7 @@
-//! The documented list of keys, for `cargo xtask docs`: all but the admin tools,
-//! which `admin.rs` lists.
+//! The keys of the config for `cargo xtask docs`, without those of `admin.rs`.
 
-/// One config key and what it does. Types and defaults come from
-/// [`crate::ConfigFile::default`].
-#[derive(Debug, Clone, Copy)]
-pub struct Key {
-    /// The TOML key.
-    pub name: &'static str,
-    /// What it does.
-    pub doc: &'static str,
-}
+use crate::Key;
 
-/// Every key but those of the admin tools.
 pub(crate) const INSTANCE_KEYS: &[Key] = &[
     Key {
         name: "bind",
@@ -79,11 +69,39 @@ pub(crate) const INSTANCE_KEYS: &[Key] = &[
     },
     Key {
         name: "ops-file",
-        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator.",
+        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start and written by `op` and `deop`. A missing file means that nobody is an operator.",
+    },
+    Key {
+        name: "whitelist-file",
+        doc: "The players that may join while the whitelist is on, in vanilla's `whitelist.json` format.",
+    },
+    Key {
+        name: "banned-players-file",
+        doc: "The banned players, in vanilla's `banned-players.json` format.",
+    },
+    Key {
+        name: "banned-ips-file",
+        doc: "The banned addresses, in vanilla's `banned-ips.json` format.",
+    },
+    Key {
+        name: "white-list",
+        doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops.",
+    },
+    Key {
+        name: "enforce-secure-chat",
+        doc: "Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start.",
     },
     Key {
         name: "crash-report-dir",
         doc: "Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay.",
+    },
+    Key {
+        name: "commands.disabled",
+        doc: "Built-in commands that are turned off, by name, such as `[\"seed\", \"me\"]`.",
+    },
+    Key {
+        name: "commands.permissions",
+        doc: "The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `\"acme:arena/admin\" = 3`.",
     },
     Key {
         name: "worlds.default",
@@ -91,7 +109,7 @@ pub(crate) const INSTANCE_KEYS: &[Key] = &[
     },
     Key {
         name: "worlds.max",
-        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld` or `minecraft:the_nether`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage` and `lighting` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api`; empty means a void world, chunks in memory only, and full sky light; a config with no world tables gets one world `loam:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world` and `vanilla:lighting`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of an Anvil world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise). The `minecraft` namespace is reserved.",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api`, `loam:lighting/api` and `loam:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `loam:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting`, `vanilla:physics` and `game-mode = \"survival\"`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of an Anvil world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join or enter the world; empty keeps the mode, and players join as spectators). The `minecraft` namespace is reserved.",
     },
     Key {
         name: "worlds.view-distance",
@@ -111,7 +129,7 @@ pub(crate) const INSTANCE_KEYS: &[Key] = &[
     },
     Key {
         name: "plugins.dir",
-        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off, and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. `[plugins.\"vendor:name\".settings]` holds values that the plugin reads with `host:settings/read`: strings, numbers, booleans and lists of them, read as text; a restart applies a change.",
+        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off (`\"vanilla:worldgen\" = false` turns off the vanilla world generators), and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"loam:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. `[plugins.\"vendor:name\".settings]` holds values that the plugin reads with `host:settings/read`: strings, numbers, booleans and lists of them, read as text; a restart applies a change.",
     },
     Key {
         name: "plugins.cache-dir",

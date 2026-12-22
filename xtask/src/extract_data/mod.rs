@@ -4,7 +4,7 @@
 
 mod copy;
 mod generator;
-mod light;
+pub(crate) mod light;
 mod mojang;
 mod network;
 
@@ -15,6 +15,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde_json::Value;
 
+use crate::files::copy_dir;
 use crate::{flag_value, workspace_root};
 
 /// Reports that Loam uses.
@@ -67,6 +68,12 @@ const WORLDGEN_DATA: [&str; 9] = [
     "worldgen/placed_feature",
 ];
 
+/// Data that `loam-progress` reads and no client gets from a registry.
+const PROGRESS_DATA: [&str; 1] = ["advancement"];
+/// Data that only the loot engine reads, relative to `data/minecraft`: the loot
+/// tables, the predicates they name and the smelting recipes.
+const LOOT_DATA: [&str; 3] = ["loot_table", "predicate", "recipe"];
+
 /// Copies the reports, the synchronized registries and their tags, and
 /// writes `version.json` and `network.json`.
 fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result<()> {
@@ -81,7 +88,12 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     // The biome placement lists, which the game builds in code and the generator reports.
     let parameters = generated.join("reports/biome_parameters/minecraft");
     if parameters.exists() {
-        copy::copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
+        copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
+    }
+    // Each item's default components: stack sizes, durability and enchantability.
+    let items = generated.join("reports/minecraft/components/item");
+    if items.exists() {
+        copy_dir(&items, &out.join("reports/items"))?;
     }
     let version_json = generator::read_version_json(jar)?;
     let protocol = version_json["protocol_version"]
@@ -98,14 +110,19 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     for registry in &synced {
         let path = copy::strip_ns(registry);
         if data.join(path).exists() {
-            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+            copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
-    // The worldgen data that `vanilla:overworld` reads at start. The clients do not
-    // get it, so it is not in the synchronized registries.
-    for path in WORLDGEN_DATA {
+    // The data that `vanilla:overworld`, the loot engine and `loam-progress` read
+    // at start. The clients do not get it, so it is not in the synchronized
+    // registries.
+    for path in WORLDGEN_DATA
+        .into_iter()
+        .chain(LOOT_DATA)
+        .chain(PROGRESS_DATA)
+    {
         if data.join(path).exists() {
-            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+            copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
     let report: BTreeMap<String, Value> =
@@ -113,7 +130,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     for registry in copy::tag_registries(&data.join("tags"))? {
         let full = format!("minecraft:{registry}");
         if report.contains_key(&full) || synced.contains(&full) {
-            copy::copy_dir(
+            copy_dir(
                 &data.join("tags").join(&registry),
                 &out.join("data/minecraft/tags").join(&registry),
             )?;

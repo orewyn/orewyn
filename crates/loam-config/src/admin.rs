@@ -1,13 +1,13 @@
 //! The `[metrics]` and `[rcon]` tables: the tools an operator reaches over the
 //! network. Both are off by default and bind to localhost
-//! ([ADR 0172](../../docs/adr/0172-rcon-and-the-command-executor-seam.md)).
+//! ([ADR 0213](../../docs/adr/0213-rcon-runs-the-command-registry.md)).
 
 use std::fmt;
 use std::net::{IpAddr, SocketAddr};
 
 use serde::{Deserialize, Serialize};
 
-use crate::keys::Key;
+use crate::Key;
 use crate::plugins::bad;
 use crate::settings::ConfigError;
 

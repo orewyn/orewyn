@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use crate::data::DataError;
 use crate::noise::{Noise, NoiseStack};
-use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
+use crate::random::{PositionalFactory, RandomSource, WorldFactory};
 use crate::state::RandomState;
 use crate::terrain::Block;
 
@@ -15,7 +15,7 @@ pub struct MaterialSystem {
     sea_level: i32,
     clay_bands: Vec<Block>,
     clay_bands_offset_noise: Arc<NoiseStack>,
-    noise_random: XoroshiroFactory,
+    noise_random: WorldFactory,
     surface_noise: Arc<NoiseStack>,
     surface_secondary_noise: Arc<NoiseStack>,
 }
@@ -72,12 +72,12 @@ impl MaterialSystem {
         let len = BAND_COUNT as i32;
         // Java's `%` keeps the sign of the dividend; the sum below is never negative for
         // vanilla's noise range, and `rem_euclid` matches it there.
-        self.clay_bands[((y + offset + len).rem_euclid(len)) as usize].clone()
+        self.clay_bands[((y + offset + len).rem_euclid(len)) as usize]
     }
 
     /// The positional factory that the surface rules draw from (the root factory of the world).
     #[must_use]
-    pub fn noise_random(&self) -> &XoroshiroFactory {
+    pub fn noise_random(&self) -> &WorldFactory {
         &self.noise_random
     }
 }
@@ -127,7 +127,7 @@ fn make_bands<R: RandomSource>(
         let start = random.next_int_bounded(BAND_COUNT as i32) as usize;
         for p in 0..width {
             if start + p < BAND_COUNT {
-                bands[start + p] = state.clone();
+                bands[start + p] = *state;
             }
         }
     }

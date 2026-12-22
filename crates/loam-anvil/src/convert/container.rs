@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use loam_protocol::{Nbt, NbtCompound, NbtList};
 use loam_world::palette::ceil_log2;
-use loam_world::{BitStorage, PalettedContainer, Strategy};
+use loam_world::{BitStorage, PaletteKind, PalettedContainer, Strategy};
 
 use super::{Registries, bad};
 use crate::error::AnvilError;
@@ -62,10 +62,15 @@ pub fn read(
 /// the order of their first entry, so the same container gives the same bytes.
 pub fn write(container: &PalettedContainer, reg: &Registries) -> Result<NbtCompound, AnvilError> {
     let strategy = container.strategy();
+    // Most chunk sections hold one value: they need no walk over their 4096 entries.
+    let size = match container.kind() {
+        PaletteKind::Single => 1,
+        _ => strategy.size(),
+    };
     let mut slot_of: BTreeMap<u32, usize> = BTreeMap::new();
     let mut palette: Vec<u32> = Vec::new();
-    let mut indices = Vec::with_capacity(strategy.size());
-    for i in 0..strategy.size() {
+    let mut indices = Vec::with_capacity(size);
+    for i in 0..size {
         let value = container.get(i);
         let slot = *slot_of.entry(value).or_insert_with(|| {
             palette.push(value);

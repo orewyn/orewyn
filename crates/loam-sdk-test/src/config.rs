@@ -60,7 +60,7 @@ pub fn text(
         }
     }
     out.push_str("[regions]\nmerge-buffer-sections = 1\nsplit-delay-ticks = 4\n");
-    out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\n");
+    out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\nbudget-ms = 49\n");
     let _ = write!(
         out,
         "[plugins]\ndir = {:?}\ncache-dir = \"\"\n",

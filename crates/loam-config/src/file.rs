@@ -51,6 +51,18 @@ pub struct ConfigFile {
     pub data_dir: String,
     /// The vanilla `ops.json` with the operators; a missing file means none.
     pub ops_file: String,
+    /// Require signed chat. Not supported: `true` is refused.
+    pub enforce_secure_chat: bool,
+    /// The vanilla `whitelist.json`.
+    pub whitelist_file: String,
+    /// The vanilla `banned-players.json`.
+    pub banned_players_file: String,
+    /// The vanilla `banned-ips.json`.
+    pub banned_ips_file: String,
+    /// Only players on the whitelist and operators may join.
+    pub white_list: bool,
+    /// Built-in commands and permission levels.
+    pub commands: crate::commands::CommandsFile,
     /// Directory for crash reports.
     pub crash_report_dir: String,
     /// The persistent worlds and the default world.
@@ -96,6 +108,12 @@ impl Default for ConfigFile {
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
             ops_file: "ops.json".to_owned(),
+            enforce_secure_chat: false,
+            whitelist_file: "whitelist.json".to_owned(),
+            banned_players_file: "banned-players.json".to_owned(),
+            banned_ips_file: "banned-ips.json".to_owned(),
+            white_list: false,
+            commands: crate::commands::CommandsFile::default(),
             crash_report_dir: "crash-reports".to_owned(),
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),

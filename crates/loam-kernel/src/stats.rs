@@ -46,20 +46,21 @@ pub struct PluginTime {
 #[derive(Debug, Default)]
 pub struct KernelStats {
     ticks: AtomicU64,
+    players: AtomicU64,
     busy_ns: AtomicU64,
     tick_ns: Mutex<Vec<u64>>,
     /// Ticks timed so far.
     timed: AtomicU64,
     /// Ticks in each bucket of [`TICK_BUCKETS_NS`], never emptied.
     buckets: [AtomicU64; TICK_BUCKETS_NS.len()],
-    players: AtomicU64,
     chunks: AtomicU64,
     entities: AtomicU64,
     plugin_time: Mutex<BTreeMap<String, PluginTime>>,
     plugins: Mutex<Vec<String>>,
-    online: Mutex<BTreeMap<u128, String>>,
     disabled: Mutex<Vec<(String, String)>>,
     inspector: Mutex<Option<Arc<Inspector>>>,
+    pace: crate::pace::Pace,
+    stop: tokio::sync::Notify,
 }
 
 impl KernelStats {
@@ -163,32 +164,14 @@ impl KernelStats {
             .unwrap_or_default()
     }
 
-    pub(crate) fn joined(&self, uuid: u128, name: &str) {
-        if let Ok(mut online) = self.online.lock() {
-            online.insert(uuid, name.to_owned());
-        }
-    }
-
-    pub(crate) fn left(&self, uuid: u128) {
-        if let Ok(mut online) = self.online.lock() {
-            online.remove(&uuid);
-        }
-    }
-
-    /// The names of the players online, sorted.
-    #[must_use]
-    pub fn player_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self
-            .online
-            .lock()
-            .map(|o| o.values().cloned().collect())
-            .unwrap_or_default();
-        names.sort();
-        names
-    }
-
     pub(crate) fn set_tick(&self, tick: u64) {
         self.ticks.store(tick, Ordering::Relaxed);
+    }
+
+    /// Players in the kernel after the last tick.
+    #[must_use]
+    pub fn players(&self) -> u64 {
+        self.players.load(Ordering::Relaxed)
     }
 
     pub(crate) fn disabled(&self, plugin: String, why: String) {
@@ -203,10 +186,26 @@ impl KernelStats {
         }
     }
 
+    pub(crate) fn request_stop(&self) {
+        // Stores a permit, so a wait that starts later still ends.
+        self.stop.notify_one();
+    }
+
+    /// Waits until the `stop` command ran.
+    pub async fn stop_requested(&self) {
+        self.stop.notified().await;
+    }
+
     /// The event inspector.
     #[must_use]
     pub fn inspector(&self) -> Option<Arc<Inspector>> {
         self.inspector.lock().ok().and_then(|i| i.clone())
+    }
+
+    /// The controls of a test harness over the tick loop.
+    #[must_use]
+    pub const fn pace(&self) -> &crate::pace::Pace {
+        &self.pace
     }
 
     /// Ticks run so far.

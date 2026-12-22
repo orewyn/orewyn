@@ -1,0 +1,10 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept loam-commands`.
+sources = ["docs/guides/sdk/events.md", "crates/loam-sdk/src/events/command.rs", "crates/loam-plugin/src/manifest/commands.rs", "crates/loam-model/src/command/parse.rs"]
+
+[fingerprint]
+"crates/loam-model/src/command/parse.rs" = "2737951164e9d76f"
+"crates/loam-plugin/src/manifest/commands.rs" = "a6ce523f26248323"
+"crates/loam-sdk/src/events/command.rs" = "e7b9e8a6c6e315ae"
+"docs/guides/sdk/events.md" = "efe6567b9e8dfbd4"

@@ -13,8 +13,11 @@ mod fill_chunk;
 #[cfg(test)]
 mod fill_tests;
 mod generator;
+mod load_carvers;
 pub mod material;
 mod noise_chunk;
+mod router;
+mod settings;
 mod spawn_search;
 pub mod surface;
 
@@ -26,3 +29,4 @@ pub use column::{Cell, NoiseColumn};
 pub use fill_chunk::fill_chunk;
 pub use generator::TerrainGenerator;
 pub use noise_chunk::NoiseChunk;
+pub use settings::NoiseSettings;

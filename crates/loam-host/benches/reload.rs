@@ -16,9 +16,9 @@
     reason = "a benchmark prints"
 )]
 
-mod reload_common;
+mod common;
 
-use reload_common::{headless, loam_plugin_manifest, ms, step, temp, wasm};
+use common::{headless, loam_plugin_manifest, ms, step, temp, wasm};
 
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -80,6 +80,7 @@ fn join(h: &mut Headless, n: usize) {
                 client: loam_model::ClientInfo::default(),
                 operator: 0,
             },
+            saved: None,
         });
     }
 }

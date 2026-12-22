@@ -2,7 +2,6 @@
 
 use super::Ore;
 use crate::features::feature::Ctx;
-use crate::features::region::{HEIGHT, MIN_Y};
 use crate::math::{floor, sin};
 use crate::random::{RandomSource, WorldgenRandom};
 
@@ -66,7 +65,12 @@ impl Ore {
     }
 
     /// The lowest and highest Y of every column that a sphere touches, and the touched range.
-    pub(super) fn columns(&self, data: &[f64], grid: (i32, i32, i32)) -> Columns {
+    pub(super) fn columns(
+        &self,
+        data: &[f64],
+        grid: (i32, i32, i32),
+        (min_y, max_y): (i32, i32),
+    ) -> Columns {
         let (x_start, z_start, size_xz) = grid;
         let size = size_xz as usize;
         let mut cols = Columns {
@@ -109,8 +113,8 @@ impl Ore {
                         continue;
                     }
                     let half = remaining.sqrt();
-                    let y_low = (floor(yy - 0.5 - half) + 1).max(MIN_Y);
-                    let y_high = ((yy - 0.5 + half).ceil() as i32 - 1).min(MIN_Y + HEIGHT - 1);
+                    let y_low = (floor(yy - 0.5 - half) + 1).max(min_y);
+                    let y_high = ((yy - 0.5 + half).ceil() as i32 - 1).min(max_y);
                     if y_low <= y_high {
                         let index = (row + i64::from(z)) as usize;
                         cols.min[index] = cols.min[index].min(y_low);

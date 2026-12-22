@@ -1,0 +1,34 @@
+//! Block queries and marks that several features share.
+
+use super::Region;
+use crate::features::predicate::Dir;
+use crate::features::registry::flag;
+
+impl Region {
+    /// `isFaceSturdy(level, pos, face)`.
+    #[must_use]
+    pub fn is_sturdy(&self, pos: [i32; 3], face: Dir) -> bool {
+        let at = Dir::ALL.iter().position(|d| *d == face).unwrap_or(0) as u32;
+        self.has(pos[0], pos[1], pos[2], 1 << (flag::STURDY_SHIFT + at))
+    }
+
+    /// `MultifaceBlock.canAttachTo`: the block at `pos + towards` covers the face it shows us.
+    // ponytail: the collision shape's face counts only for full blocks, so a block with one full
+    // collision face and no sturdy one is refused. Upgrade path: a flag per face in
+    // `BlockReport.java`.
+    #[must_use]
+    pub fn can_attach(&self, pos: [i32; 3], towards: Dir) -> bool {
+        let n = towards.from(pos);
+        self.is_sturdy(n, towards.opposite()) || self.has(n[0], n[1], n[2], flag::FULL_COLLISION)
+    }
+
+    /// `Feature.markAboveForPostProcessing`: up to two blocks above, until air.
+    pub fn mark_above(&mut self, pos: [i32; 3]) {
+        for dy in 1..=2 {
+            if self.is_air(pos[0], pos[1] + dy, pos[2]) {
+                return;
+            }
+            self.mark(pos[0], pos[1] + dy, pos[2]);
+        }
+    }
+}

@@ -12,6 +12,7 @@ publish.workspace = true
 loam-auth = { path = "../loam-auth" }
 loam-config = { path = "../loam-config" }
 loam-kernel = { path = "../loam-kernel" }
+loam-model = { path = "../loam-model" }
 loam-plugin = { path = "../loam-plugin" }
 loam-server = { path = "../loam-server" }
 loam-testclient = { path = "../loam-testclient" }

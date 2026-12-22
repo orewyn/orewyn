@@ -1,7 +1,7 @@
 //! The one source of the instance's metrics: the kernel's counters, the
 //! network counters and the allocator. `--metrics-out` writes it as JSON lines
 //! and the endpoint serves it in the Prometheus text format
-//! ([ADR 0170](../../../../docs/adr/0170-one-metrics-source-and-a-prometheus-endpoint.md)).
+//! ([ADR 0211](../../../../docs/adr/0211-one-metrics-source-and-a-prometheus-endpoint.md)).
 
 mod file;
 pub(crate) mod http;
