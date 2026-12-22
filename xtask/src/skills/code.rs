@@ -176,10 +176,17 @@ fn quoted(
 
 fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     fs::create_dir_all(dir.join("src"))?;
+    // The work folders share one target folder, where Cargo tells two workspaces' packages
+    // apart by name only. With one name for all, a folder can take another's fresh build for
+    // its own and report no problems, so each package is named after its folder.
+    let package = dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .context("the skills work folder has no name")?;
     fs::write(
         dir.join("Cargo.toml"),
         format!(
-            "[package]\nname = \"skills-check\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
+            "[package]\nname = \"{package}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
              [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
             root.join("crates/loam-sdk").display()
         ),
