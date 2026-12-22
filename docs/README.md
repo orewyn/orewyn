@@ -23,6 +23,7 @@ Design topics:
 - [events.md](design/events.md): the event pipeline
 - [data-model.md](design/data-model.md): data model, data access, determinism
 - [worlds.md](design/worlds.md): world storage and sharding
+- [world-rules.md](design/world-rules.md): game rules, weather, sleeping and the world border
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate

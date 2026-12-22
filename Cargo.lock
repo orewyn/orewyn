@@ -1657,6 +1657,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-rules"
+version = "0.0.1"
+dependencies = [
+ "loam-vanilla-gen",
+]
+
+[[package]]
 name = "loam-sdk"
 version = "0.0.1"
 dependencies = [

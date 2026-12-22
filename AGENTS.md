@@ -23,6 +23,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-vanilla-gen` | `vanilla:overworld`: Java-exact random sources, noise, density functions, biomes, surface, carvers (0.1.0, in progress) |
 | `crates/loam-light` | `vanilla:lighting`: initial sky and block light with vanilla's rules (0.1.0) |
 | `crates/loam-world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
+| `crates/loam-rules` | World rules: game rules, weather, sleeping, world border (not wired into the server yet) |
 | `crates/loam-kernel` | Store, tick loop, queries, plugin scheduler |
 | `crates/loam-plugin` | Manifest, IDs, toggles, dependency graph |
 | `crates/loam-host` | Wasmtime host: load, link, isolate, time-limit |

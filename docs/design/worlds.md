@@ -57,6 +57,10 @@ World storage is an exclusive slot for each world. The default foundation is van
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 
+## World rules
+
+Game rules, weather, sleeping and the world border: [world-rules.md](world-rules.md).
+
 ## Sharding
 
 Sharding is an optional foundation. It is not in v1 and it is off by default. The core API includes its rules from v1, so plugins at world or region scope need no change when sharding arrives.
