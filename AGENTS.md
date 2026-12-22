@@ -17,6 +17,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/loam-edge` | Java connection state machine |
 | `crates/loam-anvil` | Anvil region files (milestone 0.1.0) |
 | `crates/loam-storage` | World formats other than Anvil, and the converter (0.8.x) |
+| `crates/loam-upgrade` | `vanilla:upgrade`: the fixers from 1.18 to the current DataVersion (0.1.4) |
 | `crates/loam-config` | Config file and defaults |
 | `crates/loam-server` | The binary; integration tests in `tests/` |
 | `crates/loam-testclient` | Client on the generated codecs |
@@ -65,6 +66,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Codegen | `cargo xtask codegen` (`--check` to verify) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
+| Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/loam-redstone/tests/cases`) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
