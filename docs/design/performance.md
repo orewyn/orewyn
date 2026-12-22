@@ -199,6 +199,25 @@ Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view 
 
 The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet.
 
+### The tick under load
+
+`cargo bench -p loam-host --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0196](../adr/0196-events-under-load.md).
+
+| Load | Players | Tick before | Tick after | For each move, after |
+|---|---|---|---|---|
+| Nobody watches moves | 100 | 21 to 31 µs | 18 to 23 µs | 0.2 µs |
+| Nobody watches moves | 1,000 | 0.36 ms | 0.35 ms | 0.35 µs |
+| A query plugin, called each tick | 1,000 | 0.44 to 0.46 ms | 0.41 to 0.43 ms | 0.4 µs |
+| A WebAssembly plugin reacts to each move | 100 | 158 to 176 µs | 111 to 112 µs | 1.1 µs |
+| A WebAssembly plugin reacts to each move | 1,000 | 2.0 to 2.2 ms | 1.4 to 1.5 ms | 1.5 µs |
+| A WebAssembly plugin decides each move | 100 | 165 to 227 µs | 98 to 129 µs | 1.0 µs |
+| A WebAssembly plugin decides each move | 1,000 | 1.9 to 2.3 ms | 1.3 to 1.4 ms | 1.4 µs |
+
+- A move that no plugin watches is not an event: it costs the position write, 0.2 to 0.4 µs. The cost for each move grows with the players because the store, the positions and the players are ordered maps and sorted arrays; it is not quadratic.
+- A watched move is an event and costs about five times as much. Of that tick, a quarter is the plugin call and a third is the allocator.
+- One call of a WebAssembly plugin that has nothing to do costs 1.2 µs when it is the only plugin and the tick loop is hot, about 7 µs with 64 plugins (each has its own memory), and about 10 µs in an instance that sleeps 50 ms between ticks (`core:plugin-calls`). The time is in the call itself: entering the copy and passing the input and output. The kernel's own share is under 0.2 µs.
+- The whole instance with walking players (`loam-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
+
 ### `vanilla:overworld` (0.1.0)
 
 Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test vanilla_world light_cost -- --ignored --nocapture`:

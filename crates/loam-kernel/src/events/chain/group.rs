@@ -73,14 +73,16 @@ impl<D: Driver> Chain<'_, D> {
         for e in resolved {
             if e.cancelled() {
                 let done = e.cancel(insp, tick);
-                self.driver.done(done.core, &done.work);
+                let (core, work) = done.into_parts();
+                self.driver.done(core, &work);
             } else {
                 let mut a = e.apply(insp, tick);
                 if self.apply_one(def, &mut a, next) {
                     applied.push(a);
                 } else {
                     let done = a.refuse(insp, tick);
-                    self.driver.done(done.core, &done.work);
+                    let (core, work) = done.into_parts();
+                    self.driver.done(core, &work);
                 }
             }
         }
@@ -127,7 +129,8 @@ impl<D: Driver> Chain<'_, D> {
         for a in applied {
             let r = a.react(insp, tick);
             let done = r.done(insp, tick);
-            self.driver.done(done.core, &done.work);
+            let (core, work) = done.into_parts();
+            self.driver.done(core, &work);
         }
     }
 }

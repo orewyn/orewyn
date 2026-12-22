@@ -10,6 +10,7 @@
 
 use std::collections::BTreeMap;
 use std::marker::PhantomData;
+use std::ops::{Deref, DerefMut};
 
 use loam_model::{LoginDecision, StatusDecision};
 use tokio::sync::oneshot;
@@ -67,14 +68,37 @@ pub struct Work {
     pub closed_by: Vec<(String, String)>,
 }
 
-/// An event in state `S`.
+/// What an event is made of.
 #[derive(Debug)]
-pub struct Event<S> {
+pub struct Parts {
     /// The identity and input.
     pub core: Core,
     /// The decisions and the result; empty before Resolved.
     pub work: Work,
+}
+
+/// An event in state `S`. Its parts are behind one pointer: an event moves
+/// about ten times on its way to Done, and each move copies the pointer and
+/// not the several hundred bytes of the parts
+/// ([ADR 0196](../../../../docs/adr/0196-events-under-load.md)).
+#[derive(Debug)]
+pub struct Event<S> {
+    parts: Box<Parts>,
     state: PhantomData<S>,
+}
+
+impl<S> Deref for Event<S> {
+    type Target = Parts;
+
+    fn deref(&self) -> &Parts {
+        &self.parts
+    }
+}
+
+impl<S> DerefMut for Event<S> {
+    fn deref_mut(&mut self) -> &mut Parts {
+        &mut self.parts
+    }
 }
 
 macro_rules! states {
@@ -90,10 +114,21 @@ impl<S> Event<S> {
     fn into<T>(self, insp: &Inspector, tick: u64, name: &'static str) -> Event<T> {
         insp.state(tick, &self.core, name);
         Event {
-            core: self.core,
-            work: self.work,
+            parts: self.parts,
             state: PhantomData,
         }
+    }
+
+    /// The identity and input, when the event is over or put off.
+    #[must_use]
+    pub fn into_core(self) -> Core {
+        self.parts.core
+    }
+
+    /// The identity and input, and the decisions.
+    #[must_use]
+    pub fn into_parts(self) -> (Core, Work) {
+        (self.parts.core, self.parts.work)
     }
 }
 
@@ -102,8 +137,10 @@ impl Event<Raised> {
     pub fn raise(core: Core, insp: &Inspector, tick: u64) -> Self {
         insp.state(tick, &core, "raised");
         Self {
-            core,
-            work: Work::default(),
+            parts: Box::new(Parts {
+                core,
+                work: Work::default(),
+            }),
             state: PhantomData,
         }
     }

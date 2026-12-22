@@ -23,7 +23,7 @@ use crate::tick::State;
 /// The driver of one tick: the kernel state, borrowed.
 pub(crate) struct Kernel<'a> {
     pub st: &'a mut State,
-    pub catalog: Catalog,
+    pub catalog: std::sync::Arc<Catalog>,
 }
 
 impl Driver for Kernel<'_> {

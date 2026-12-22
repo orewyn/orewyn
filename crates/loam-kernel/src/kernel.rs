@@ -168,7 +168,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         pace: crate::tick::pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
-        catalog,
+        catalog: Arc::new(catalog),
         inspector,
         next_event: 0,
         deferred: Vec::new(),
