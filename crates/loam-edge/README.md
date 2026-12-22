@@ -7,6 +7,7 @@ Public API:
 - `serve(connection, admission, context)`: drives one connection to its end and logs why it ended. One task per connection ([ADR 0008](../../docs/adr/0008-one-task-per-connection.md)).
 - `EdgeContext`: state shared by every connection of an instance (settings, counters, the shutdown token).
 - `EdgeSettings`: what the instance maps from its config.
+- `forwarding`: writes and checks Velocity modern forwarding payloads ([ADR 0165](../../docs/adr/0165-one-module-for-velocity-modern-forwarding.md)). `Auth::Forwarded` makes the login ask for one.
 
 Layout: `states/` holds one module per protocol state. Each takes `Io<State>` by value and returns the next state's `Io`, so a packet can only be sent in its own state ([ADR 0007](../../docs/adr/0007-typestate-connection.md)).
 

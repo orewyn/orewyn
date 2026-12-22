@@ -221,3 +221,20 @@ fn a_save_interval_of_zero_is_refused() {
         "{e}"
     );
 }
+
+#[test]
+fn forwarding_is_off_unless_the_mode_says_velocity() {
+    use loam_config::Forwarding;
+
+    let off = Config::from_toml("").unwrap();
+    assert_eq!(off.forwarding, Forwarding::None);
+    let on = Config::from_toml("[forwarding]\nmode = \"velocity\"\n").unwrap();
+    assert_eq!(
+        on.forwarding,
+        Forwarding::Velocity {
+            secret_file: "forwarding.secret".into()
+        }
+    );
+    assert!(Config::from_toml("[forwarding]\nmode = \"velocity\"\nsecret-file = \"\"\n").is_err());
+    assert!(Config::from_toml("[forwarding]\nmode = \"bungeecord\"\n").is_err());
+}

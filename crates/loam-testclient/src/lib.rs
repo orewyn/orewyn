@@ -25,7 +25,7 @@ mod world;
 pub use behave::{Pumped, SEND_NAMES};
 pub use capture::{Captured, read_capture, write_capture};
 pub use chunks::ChunkFormat;
-pub use client::TestClient;
+pub use client::{QueryAnswer, TestClient};
 pub use codec::check_frame;
 pub use configuration::{Configured, Hello};
 pub use error::ClientError;

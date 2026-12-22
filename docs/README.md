@@ -38,4 +38,5 @@ Guides:
 - [replay.md](guides/replay.md): record ticks and run them again
 - [reference-chunks.md](guides/reference-chunks.md): record chunks from the vanilla server for the parity check
 - [plugins.md](guides/plugins.md): install, toggle, approve and limit plugins; build the test plugins
+- [velocity.md](guides/velocity.md): run an instance behind a Velocity proxy
 - [events.md](guides/events.md): bands, ranks, conflict reports and the event inspector

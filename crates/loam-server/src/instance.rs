@@ -5,10 +5,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use loam_auth::session::SessionService;
-use loam_config::{Config, Mode};
-use loam_edge::{Auth, EdgeContext};
-use loam_net::{ConnectionConfig, Limits, Listener};
+use loam_config::Config;
+use loam_edge::EdgeContext;
+use loam_net::{ConnectionConfig, Listener};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -90,18 +89,7 @@ impl Instance {
         let registries = vanilla::load(&config.data_dir)?;
         let operators = crate::operators::load(&config.ops_file)?;
         let shutdown = CancellationToken::new();
-        let auth = match config.mode {
-            Mode::Online => Auth::Online(Arc::new(SessionService::new(
-                &config.services_discovery_url,
-                config.session_timeout,
-            )?)),
-            Mode::Offline => {
-                tracing::warn!(
-                    "offline mode: players are not checked; use it only for development"
-                );
-                Auth::Offline
-            }
-        };
+        let auth = crate::settings::auth(config)?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
@@ -138,10 +126,7 @@ impl Instance {
             &registries,
             shutdown.clone(),
         )?);
-        let limits = Limits {
-            max_connections: config.max_connections,
-            max_per_address: config.max_connections_per_address,
-        };
+        let limits = crate::settings::limits(config);
         let listener = Listener::bind(config.bind, limits, ConnectionConfig::default())
             .await
             .with_context(|| format!("binding {}", config.bind))?;

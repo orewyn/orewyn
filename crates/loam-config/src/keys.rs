@@ -81,6 +81,14 @@ pub const KEYS: &[Key] = &[
         doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator.",
     },
     Key {
+        name: "forwarding.mode",
+        doc: "`\"velocity\"` accepts players only from a Velocity proxy with modern forwarding: the proxy checks them and sends their address, UUID, name and skin, and a login without a valid signed answer is refused. `online-mode` then has no effect, and `max-connections-per-address` is not applied, because every player comes from the proxy's address. `\"none\"` lets players connect directly. Read at start.",
+    },
+    Key {
+        name: "forwarding.secret-file",
+        doc: "The file with the secret that the proxy and the instance share (Velocity's `forwarding.secret`); spaces and line ends around it are ignored. The environment variable `LOAM_FORWARDING_SECRET` wins over the file. Used only when `forwarding.mode` is `\"velocity\"`.",
+    },
+    Key {
         name: "worlds.default",
         doc: "The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`.",
     },

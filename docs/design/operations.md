@@ -17,7 +17,8 @@
 
 - Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates.
 - The proxy signs each player identity. The signature includes a nonce and a timestamp. Game instances refuse a repeated or old signature.
-- Velocity-compatible forwarding to external instances uses a shared secret.
+- Velocity-compatible forwarding uses a shared secret, in both directions: to external instances, and to a standalone instance that accepts players from a proxy ([guide](../guides/velocity.md)). Its payload is signed but has no nonce or timestamp, so it is weaker than Loam's own identity: only the proxy may reach such an instance.
+- An instance that accepts forwarding refuses every login without a valid answer, and never logs the secret ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
 - Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.
 - A third-party native foundation runs only if the admin approves it. It is not in the sandbox.
 

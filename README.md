@@ -64,6 +64,8 @@ Set `RUST_LOG=debug` for more detailed logs.
 
 Offline mode (`online-mode = false`) skips the Mojang session check. Use it only for development: anyone can join with any name.
 
+To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
+
 ## Plugins
 
 Plugins are WebAssembly components (`.wasm` packages). The only plugins in the repository today are the test and example plugins in `plugins/`. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.

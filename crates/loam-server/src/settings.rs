@@ -2,8 +2,10 @@
 
 use std::sync::Arc;
 
-use loam_config::{Compression, Config};
-use loam_edge::EdgeSettings;
+use loam_auth::session::SessionService;
+use loam_config::{Compression, Config, Forwarding, Mode};
+use loam_edge::{Auth, EdgeSettings};
+use loam_net::Limits;
 
 /// The persistent worlds of the config, as the kernel and the edge read them.
 pub(crate) fn world_set(config: &Config) -> loam_model::WorldSet {
@@ -67,4 +69,39 @@ pub(crate) fn with_spawns(
         }
     }
     set
+}
+
+/// How players are checked: by a proxy, by Mojang or not at all.
+pub(crate) fn auth(config: &Config) -> anyhow::Result<Auth> {
+    if let Forwarding::Velocity { secret_file } = &config.forwarding {
+        let variable = std::env::var_os(crate::forwarding::SECRET_VARIABLE);
+        let secret = crate::forwarding::secret(variable, secret_file)?;
+        tracing::info!(
+            "Velocity forwarding is on: only players from the proxy can join, and \
+             online-mode has no effect; let only the proxy reach this port"
+        );
+        return Ok(Auth::Forwarded(secret));
+    }
+    Ok(match config.mode {
+        Mode::Online => Auth::Online(Arc::new(SessionService::new(
+            &config.services_discovery_url,
+            config.session_timeout,
+        )?)),
+        Mode::Offline => {
+            tracing::warn!("offline mode: players are not checked; use it only for development");
+            Auth::Offline
+        }
+    })
+}
+
+/// The connection limits. Behind a proxy every player has the proxy's address,
+/// so the limit per address would be a second, smaller player limit.
+pub(crate) fn limits(config: &Config) -> Limits {
+    Limits {
+        max_connections: config.max_connections,
+        max_per_address: match config.forwarding {
+            Forwarding::None => config.max_connections_per_address,
+            Forwarding::Velocity { .. } => config.max_connections,
+        },
+    }
 }

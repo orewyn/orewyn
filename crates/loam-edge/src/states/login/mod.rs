@@ -1,7 +1,10 @@
 //! The login state: checks after the handshake, the player's name, the
-//! online or offline check, compression, and `login_finished`.
+//! online, forwarded or offline check, compression, and `login_finished`.
 
+mod forwarded;
 mod online;
+
+use std::net::IpAddr;
 
 use loam_auth::session::Profile;
 use loam_model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile};
@@ -31,13 +34,15 @@ pub(crate) struct LoggedIn {
     pub io: Io<marker::Configuration>,
     /// Who the player is.
     pub profile: Profile,
+    /// Where the player is, if a proxy said so.
+    pub forwarded_ip: Option<IpAddr>,
 }
 
 /// Runs the login from the handshake to `login_acknowledged`.
 pub(crate) async fn run(
     mut io: Io<marker::Login>,
     hello: &Intention,
-    connection: ConnectionInfo,
+    mut connection: ConnectionInfo,
     admission: Admission,
     ctx: &EdgeContext,
 ) -> Result<LoggedIn, EdgeError> {
@@ -52,6 +57,7 @@ pub(crate) async fn run(
     if !valid_name(&name) {
         return Err(disconnect(&mut io, plain("Invalid characters in username")).await);
     }
+    let mut forwarded_ip = None;
     let profile = match &ctx.auth {
         Auth::Offline => Profile {
             id: loam_auth::offline_uuid(&name),
@@ -59,6 +65,12 @@ pub(crate) async fn run(
             properties: Vec::new(),
         },
         Auth::Online(service) => online::run(&mut io, name, service, ctx).await?,
+        Auth::Forwarded(secret) => {
+            let player = forwarded::run(&mut io, secret, ctx).await?;
+            forwarded_ip = Some(player.address);
+            connection.remote_ip = player.address;
+            player.profile
+        }
     };
     // The login event: plugins can refuse the player, and the kernel checks
     // the player limit. After the answer the player counts as logging in;
@@ -75,7 +87,7 @@ pub(crate) async fn run(
         return Err(disconnect(&mut io, component(&reason)).await);
     }
     let id = profile.id;
-    let result = finish(io, profile, ctx).await;
+    let result = finish(io, profile, forwarded_ip, ctx).await;
     if result.is_err() {
         ctx.link.left(id);
     }
@@ -102,7 +114,7 @@ fn refusal(hello: &Intention, admission: Admission, ctx: &EdgeContext) -> Option
 }
 
 /// Vanilla's rule: at most 16 characters, none of them space or control.
-fn valid_name(name: &str) -> bool {
+pub(super) fn valid_name(name: &str) -> bool {
     !name.is_empty() && name.chars().count() <= 16 && name.chars().all(|c| ('!'..='~').contains(&c))
 }
 
@@ -119,6 +131,7 @@ pub(super) async fn disconnect(io: &mut Io<marker::Login>, reason: Value) -> Edg
 async fn finish(
     mut io: Io<marker::Login>,
     profile: Profile,
+    forwarded_ip: Option<IpAddr>,
     ctx: &EdgeContext,
 ) -> Result<LoggedIn, EdgeError> {
     let threshold = ctx.settings.compression;
@@ -159,6 +172,7 @@ async fn finish(
     Ok(LoggedIn {
         io: io.into_state(),
         profile,
+        forwarded_ip,
     })
 }
 

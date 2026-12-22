@@ -6,6 +6,7 @@
 
 mod favicon;
 mod first_party;
+mod forwarding;
 mod instance;
 pub mod metrics;
 mod operators;

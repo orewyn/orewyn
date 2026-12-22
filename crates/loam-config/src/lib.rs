@@ -5,6 +5,7 @@
 mod create;
 mod events;
 mod file;
+mod forwarding;
 mod keys;
 mod limits;
 mod plugin_values;
@@ -19,6 +20,7 @@ mod worlds;
 pub use create::default_file_text;
 pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;
+pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
 pub use keys::{KEYS, Key, default_of};
 pub use limits::{LimitsFile, PluginLimits};
 pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};

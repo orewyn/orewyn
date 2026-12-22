@@ -10,6 +10,7 @@ use loam_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
 use crate::error::EdgeError;
+use crate::forwarding::ForwardingSecret;
 use crate::registries::{RegistrySync, SyncPackets};
 
 /// The edge's settings, mapped from the config by the instance.
@@ -49,6 +50,9 @@ pub struct EdgeSettings {
 pub enum Auth {
     /// Key exchange, encryption and the session check.
     Online(Arc<SessionService>),
+    /// A Velocity proxy checks players and forwards who they are; a login
+    /// without its signed answer is refused.
+    Forwarded(ForwardingSecret),
     /// No check: offline IDs and no encryption. For development only.
     Offline,
 }
@@ -57,6 +61,7 @@ impl std::fmt::Debug for Auth {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::Online(_) => "Online",
+            Self::Forwarded(_) => "Forwarded",
             Self::Offline => "Offline",
         })
     }

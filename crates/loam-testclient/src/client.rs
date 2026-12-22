@@ -18,6 +18,10 @@ use crate::error::ClientError;
 /// How long the client waits for each packet.
 const RECV_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// Answers a login plugin request from its channel and data; `None` for "not
+/// understood", as the vanilla client says to every channel.
+pub type QueryAnswer = Box<dyn FnMut(&str, &[u8]) -> Option<Vec<u8>> + Send>;
+
 /// A client connection to an instance.
 pub struct TestClient {
     pub(crate) conn: Connection,
@@ -35,6 +39,8 @@ pub struct TestClient {
     verify: bool,
     /// What the client says about itself in configuration.
     pub hello: crate::configuration::Hello,
+    /// Answers login plugin requests, as a proxy does; without it, none.
+    pub query_answer: Option<QueryAnswer>,
 }
 
 impl TestClient {
@@ -55,6 +61,7 @@ impl TestClient {
             hello: crate::configuration::Hello::default(),
             view: crate::chunks::View::default(),
             menu: 0,
+            query_answer: None,
         })
     }
 
