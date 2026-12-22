@@ -18,7 +18,7 @@ pub(crate) fn add(
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
-    anvil(p, config, blocks, biomes)?;
+    storages(p, config, blocks, biomes)?;
     overworld(p, config, blocks, biomes);
     let wants = config
         .worlds
@@ -69,26 +69,24 @@ fn overworld(
     }
 }
 
-/// `vanilla:anvil`, for worlds that name it in `storage`.
-fn anvil(
+/// The first-party storage providers that worlds name in `storage`.
+fn storages(
     p: &mut WorldProviders,
     config: &Config,
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
-    const ANVIL: &str = "vanilla:anvil";
-    let wants = config
-        .worlds
-        .worlds
-        .iter()
-        .any(|w| w.storage.as_deref() == Some(ANVIL));
-    if !wants || p.storages.contains_key(ANVIL) {
-        return Ok(());
+    for id in ["vanilla:anvil", "polar:storage"] {
+        let wants = config
+            .worlds
+            .worlds
+            .iter()
+            .any(|w| w.storage.as_deref() == Some(id));
+        if wants && !p.storages.contains_key(id) {
+            let storage = storage(id, &config.data_dir, blocks, biomes)?;
+            p.storages.insert(id.to_owned(), storage);
+        }
     }
-    p.storages.insert(
-        ANVIL.to_owned(),
-        storage(ANVIL, &config.data_dir, blocks, biomes)?,
-    );
     Ok(())
 }
 
@@ -110,6 +108,16 @@ pub(crate) fn storage(
                 data_version: data_version(data_dir)?,
             };
             Ok(Arc::new(loam_anvil::AnvilStorage::new(codec)))
+        }
+        "polar:storage" => {
+            let version = data_version(data_dir)?;
+            let polar = loam_storage::Polar::new(
+                blocks.clone(),
+                biomes.clone(),
+                version,
+                Arc::new(loam_upgrade::VanillaUpgrade::new(version)),
+            );
+            Ok(Arc::new(loam_storage::WholeWorld::new(polar)))
         }
         _ => anyhow::bail!("no storage provider has the ID `{id}`"),
     }

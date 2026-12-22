@@ -1754,6 +1754,7 @@ dependencies = [
  "loam-plugin",
  "loam-storage",
  "loam-testclient",
+ "loam-upgrade",
  "loam-vanilla-gen",
  "loam-world",
  "serde",
@@ -1772,6 +1773,7 @@ dependencies = [
 name = "loam-storage"
 version = "0.0.1"
 dependencies = [
+ "loam-protocol",
  "loam-world",
  "tempfile",
  "thiserror",

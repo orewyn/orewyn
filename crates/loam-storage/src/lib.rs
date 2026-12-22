@@ -5,9 +5,11 @@
 
 mod convert;
 mod file;
+mod polar;
 mod whole;
 pub mod zstd;
 
 pub use convert::{ConvertError, ConvertReport, Progress, convert};
 pub use file::write_atomic;
+pub use polar::{Polar, VERSION as POLAR_VERSION};
 pub use whole::{WholeWorld, WorldFile, WorldImage};

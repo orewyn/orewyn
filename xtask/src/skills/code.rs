@@ -174,17 +174,26 @@ fn quoted(
     }
 }
 
+/// The package name of the check crate in `dir`. Every check shares one target folder, and cargo
+/// tells path packages apart there by name, not by folder: two checks with one name can take each
+/// other's build for their own and report nothing.
+pub(super) fn package_name(dir: &Path) -> String {
+    dir.file_name().map_or_else(
+        || "skills-check".to_owned(),
+        |n| n.to_string_lossy().into_owned(),
+    )
+}
+
 /// Writes the package that holds the blocks, named after its folder: all work folders share
 /// one target folder, where packages with one name share one freshness record.
 fn write_project(root: &Path, dir: &Path, source: &str) -> Result<()> {
     fs::create_dir_all(dir.join("src"))?;
-    let name = dir.file_name().context("the work folder has a name")?;
     fs::write(
         dir.join("Cargo.toml"),
         format!(
             "[package]\nname = \"{}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
              [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
-            name.to_string_lossy(),
+            package_name(dir),
             root.join("crates/loam-sdk").display()
         ),
     )?;

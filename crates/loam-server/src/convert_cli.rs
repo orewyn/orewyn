@@ -45,5 +45,8 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> anyhow::Result<()> 
     for (what, chunks) in report.lost {
         println!("lost: {what} in {chunks} chunks, which the target format cannot hold");
     }
+    for what in report.unconverted {
+        println!("lost: {what}, which the converter does not carry over");
+    }
     Ok(())
 }

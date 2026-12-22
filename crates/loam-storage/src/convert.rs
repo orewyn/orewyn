@@ -39,6 +39,8 @@ pub struct ConvertReport {
     pub skipped: usize,
     /// What the target cannot hold, with the number of chunks that had it.
     pub lost: BTreeMap<&'static str, usize>,
+    /// What the source holds outside its chunks, which is not carried over.
+    pub unconverted: Vec<&'static str>,
 }
 
 /// Copies every chunk of `from` in the open `world` of `source` to the open `world` of `target`.
@@ -59,7 +61,10 @@ pub fn convert(
     let mut positions = source.chunks(world).map_err(ConvertError::Source)?;
     positions.sort_unstable_by_key(|p| (region(*p), *p));
     let total = positions.len();
-    let mut report = ConvertReport::default();
+    let mut report = ConvertReport {
+        unconverted: source.unconverted(world),
+        ..ConvertReport::default()
+    };
     let mut pending: Vec<Chunk> = Vec::new();
     std::thread::scope(|scope| {
         let (send, receive) = sync_channel(AHEAD);

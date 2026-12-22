@@ -101,7 +101,7 @@ Result: a playable creative server, ready for minigames.
 
 ## 0.8.x World formats
 
-- 0.8.0: Polar ([prompt](../milestones/0.8.0.md)).
+- 0.8.0: Polar ([prompt](../milestones/0.8.0.md)). The storage and the converter are in; templates from Polar wait for 0.1.3.
 - 0.8.1: Slime ([prompt](../milestones/0.8.1.md)).
 - 0.8.2: Linear ([prompt](../milestones/0.8.2.md)).
 
