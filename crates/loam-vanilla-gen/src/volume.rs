@@ -1,7 +1,7 @@
 //! `DensityVolume`: a box of sample points, and the index of each in a flat buffer.
 
 /// A grid of sample points. Index order is Y fastest, then Z, then X, as vanilla's.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Volume {
     /// Points along X.
     pub size_x: usize,
