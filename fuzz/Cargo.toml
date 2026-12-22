@@ -16,6 +16,7 @@ loam-anvil = { path = "../crates/loam-anvil" }
 loam-bench = { path = "../crates/loam-bench" }
 loam-config = { path = "../crates/loam-config" }
 loam-contracts = { path = "../crates/loam-contracts" }
+loam-edge = { path = "../crates/loam-edge" }
 loam-model = { path = "../crates/loam-model" }
 loam-kernel = { path = "../crates/loam-kernel" }
 loam-link = { path = "../crates/loam-link" }
@@ -200,6 +201,13 @@ bench = false
 [[bin]]
 name = "link_reader"
 path = "fuzz_targets/link_reader.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "forwarding"
+path = "fuzz_targets/forwarding.rs"
 test = false
 doc = false
 bench = false
