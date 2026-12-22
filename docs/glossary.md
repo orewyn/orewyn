@@ -10,6 +10,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Instance | One running game server or proxy. |
 | Game instance | An instance that runs worlds and plugins. |
 | Proxy instance | An instance that accepts client connections and routes them to game instances. |
+| Tracking | Deciding which entities each player sees and what to tell them when one changes. |
+| Watcher | A player as tracking sees it: a position and a view distance. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
 | Variant | One edition plus one protocol version, for example Java 1.21.4. |
