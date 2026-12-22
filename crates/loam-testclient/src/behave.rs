@@ -14,6 +14,7 @@ use loam_protocol::generated::types::MoveFlags;
 use crate::client::TestClient;
 use crate::error::ClientError;
 use crate::login::LoginOutcome;
+use crate::play::reason_of;
 
 /// What a run of [`TestClient::pump_play`] saw.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -24,6 +25,8 @@ pub struct Pumped {
     pub keep_alives: u32,
     /// Whether the connection ended.
     pub closed: bool,
+    /// Times the server moved the player: a correction of its own position.
+    pub teleports: u32,
     /// The reason of a disconnect packet, if one arrived.
     pub reason: Option<String>,
 }
@@ -81,8 +84,9 @@ impl TestClient {
                     seen.keep_alives += 1;
                     self.send_packet(&KeepAlive { id: k.id }).await?;
                 }
+                Clientbound::PlayerPosition(_) => seen.teleports += 1,
                 Clientbound::Disconnect(d) => {
-                    seen.reason = d.reason.plain_text().map(str::to_owned);
+                    seen.reason = reason_of(&d.reason);
                     seen.closed = true;
                     return Ok(seen);
                 }

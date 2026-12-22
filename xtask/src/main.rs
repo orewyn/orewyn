@@ -6,6 +6,7 @@ mod bench;
 mod capture;
 mod check;
 mod codegen;
+mod compare;
 mod contracts;
 mod docs;
 mod engine_examples;
@@ -42,6 +43,7 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
+  compare --accept-eula [options]  Loam against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
       --set <name>        terrain or features (default: both)
@@ -72,6 +74,7 @@ fn main() -> Result<()> {
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "bench" => bench::run(rest),
+        "compare" => compare::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),
         "skills" => skills::run(rest),
