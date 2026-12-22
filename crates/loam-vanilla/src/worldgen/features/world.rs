@@ -18,7 +18,7 @@ pub mod alone;
 
 /// The library of each data directory: the block states, the tags and the features read so
 /// far depend only on the files, so the worlds of every worker and seed share them
-/// ([ADR 0265](../../../../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)).
+/// ([ADR 0266](../../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
 static LIBRARIES: crate::worldgen::shared::Shared<PathBuf, Library> =
     crate::worldgen::shared::Shared::new();
 

@@ -75,7 +75,10 @@ fn bad_files_are_refused_with_a_reason() {
         refused(&bytes)
     };
     assert!(with_version(2730).contains("before 1.18"));
-    assert!(with_version(3955).contains("no fixers"));
+    // Data from 1.18 on is upgraded, not refused.
+    let mut older = good.clone();
+    older[3..7].copy_from_slice(&3955_i32.to_be_bytes());
+    format.decode(&older, &overworld()).unwrap();
     assert!(with_version(VERSION + 1).contains("newer"));
     let mut bytes = good.clone();
     bytes[2] = 10;
