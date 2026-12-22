@@ -211,13 +211,15 @@ impl State {
             "rows" => {
                 core::hint::black_box(self.profile_names(input).len());
             }
-            // Work for each pair of rows: the cost grows with the square of the rows.
+            // Work for each pair of rows: the cost grows with the square of the rows. At the
+            // largest gate size (64 rows) a call must stay well under the hard deadline of
+            // 20 ms, or the host disables the plugin and the growth disappears.
             "quadratic" => {
                 let rows = self.profile_names(input).len();
                 spin(
                     u32::try_from(rows * rows)
                         .unwrap_or(u32::MAX)
-                        .saturating_mul(3000),
+                        .saturating_mul(1000),
                 );
             }
             _ => {}
