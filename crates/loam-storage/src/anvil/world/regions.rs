@@ -9,12 +9,20 @@ use crate::anvil::compression::Compression;
 use crate::anvil::error::AnvilError;
 use crate::anvil::region::{ChunkData, REGION_CHUNKS, RegionFile};
 
-/// The region files of one dimension, opened when first used.
+/// The most region files of one dimension that stay open. A file holds a descriptor and its
+/// 8 KiB header; every write is synced when it is made, so closing one loses nothing. A view
+/// distance of 32 touches at most nine regions for each place where players are.
+pub const OPEN_FILES: usize = 64;
+
+/// The region files of one dimension, opened when first used. At most [`OPEN_FILES`] stay open:
+/// the one that was used longest ago closes for the next.
 #[derive(Debug)]
 pub struct Regions {
     dir: PathBuf,
     create: bool,
-    files: BTreeMap<(i32, i32), RegionFile>,
+    /// Each open file with the count of [`Self::uses`] when it was last used.
+    files: BTreeMap<(i32, i32), (u64, RegionFile)>,
+    uses: u64,
 }
 
 impl Regions {
@@ -23,7 +31,14 @@ impl Regions {
             dir,
             create,
             files: BTreeMap::new(),
+            uses: 0,
         }
+    }
+
+    /// How many region files are open now.
+    #[must_use]
+    pub fn open_files(&self) -> usize {
+        self.files.len()
     }
 
     /// The region file that holds, or would hold, a chunk.
@@ -154,9 +169,19 @@ impl Regions {
             } else {
                 return Ok(None);
             };
-            self.files.insert(key, file);
+            if self.files.len() >= OPEN_FILES {
+                let oldest = self.files.iter().min_by_key(|(_, (used, _))| *used);
+                if let Some(oldest) = oldest.map(|(key, _)| *key) {
+                    self.files.remove(&oldest);
+                }
+            }
+            self.files.insert(key, (0, file));
         }
-        Ok(self.files.get_mut(&key))
+        self.uses += 1;
+        Ok(self.files.get_mut(&key).map(|(used, file)| {
+            *used = self.uses;
+            file
+        }))
     }
 }
 

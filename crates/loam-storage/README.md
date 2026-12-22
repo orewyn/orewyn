@@ -12,7 +12,7 @@ Tests: unit tests of the Polar and Slime readers and writers, the atomic write, 
 
 Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) the chunk NBT inside them, and the entity and point of interest files. It is the storage half of `vanilla:anvil` (milestone 0.1.0, track C).
 
-Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `write_chunks`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `loam-world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` provider of `loam:world-storage/api`).
+Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `write_chunks`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`; a dimension keeps at most 64 region files open and closes the one used longest ago), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `loam-world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` provider of `loam:world-storage/api`).
 
 What it handles:
 

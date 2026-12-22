@@ -88,8 +88,8 @@ impl Registries {
                     return Nbt::Compound(NbtCompound::new().with("", name));
                 }
                 let mut p = NbtCompound::new();
-                for (k, v) in props {
-                    p.insert(k.clone(), Nbt::String(v.clone()));
+                for (k, v) in props.iter() {
+                    p.insert(k.to_string(), Nbt::String(v.to_string()));
                 }
                 Nbt::Compound(
                     NbtCompound::new()

@@ -36,6 +36,16 @@ The default world is a vanilla overworld in `worlds/world`, with a random seed t
 
 Other setups to copy are in [examples/](../../examples/).
 
+## Memory
+
+An instance with the default world uses about 30 MB before a player joins, and about 90 MB with a few players at view distance 8. Most of the difference is not the chunks (30 KB each) but memory that chunk generation frees and the system allocator keeps. On Linux with glibc, start the instance with
+
+```sh
+MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 ./target/release/loam-server
+```
+
+to give that memory back: about half the resident size, for about a tenth more CPU while new terrain generates ([measurements](../design/performance.md#memory-010)).
+
 ## Plugins
 
 `cargo xtask plugins` builds the example plugins into `plugins/target/packages/`. Copy the `loam_example_*.wasm` files into a `plugins` folder next to `loam.toml`, and take the settings from the [example-plugins configuration](../../examples/example-plugins/). See the [plugin guide](plugins.md).

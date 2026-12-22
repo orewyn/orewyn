@@ -53,7 +53,7 @@ pub type BiomeSourceFactory = fn(&BiomeContext<'_>) -> Result<Box<dyn BiomeProvi
 /// `MultiNoiseBiomeSource`: six climate functions and a parameter list.
 pub struct MultiNoise {
     climate: [Sampler; 6],
-    source: BiomeSource,
+    source: Arc<BiomeSource>,
     possible: Vec<String>,
 }
 
@@ -63,17 +63,18 @@ impl MultiNoise {
     /// # Errors
     /// When the report or a climate function is missing or malformed.
     pub fn load(context: &BiomeContext<'_>, preset: &str) -> Result<Self, DataError> {
-        let report = WorldgenData::biome_parameters(context.vanilla_dir, preset)?;
+        // One source for the generators of every worker and seed: it depends only on the report.
+        let report = WorldgenData::biome_parameters(context.vanilla_dir, preset);
+        let source = BiomeSource::shared(&report)?;
         let mut possible: Vec<String> = Vec::new();
-        for entry in report["biomes"].as_array().into_iter().flatten() {
-            let name = entry["biome"].as_str().unwrap_or_default();
-            if !possible.iter().any(|p| p == name) {
-                possible.push(name.to_owned());
+        for name in source.biomes() {
+            if !possible.iter().any(|p| **p == **name) {
+                possible.push(name.to_string());
             }
         }
         Ok(Self {
             climate: context.climate.clone(),
-            source: BiomeSource::from_report(&report)?,
+            source,
             possible,
         })
     }

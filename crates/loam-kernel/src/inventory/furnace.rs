@@ -208,9 +208,9 @@ impl State {
                 .state(s)?
                 .properties
                 .iter()
-                .map(|(k, v)| match k.as_str() {
-                    "lit" => (k.as_str(), if lit { "true" } else { "false" }),
-                    _ => (k.as_str(), v.as_str()),
+                .map(|(k, v)| match &**k {
+                    "lit" => (&**k, if lit { "true" } else { "false" }),
+                    _ => (&**k, &**v),
                 })
                 .collect();
             registry.state_id(name, &properties)

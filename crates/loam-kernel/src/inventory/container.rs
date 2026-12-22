@@ -1,5 +1,7 @@
 //! The blocks that hold items, and how their block entities are read and written.
 
+use std::sync::Arc;
+
 use loam_model::item::{ContainerData, CookingKind, ItemStack};
 use loam_world::behaviour::{BlockView, Pos, Side};
 
@@ -57,13 +59,8 @@ impl Kind {
 }
 
 /// The other half of a double chest, and whether `pos` is the first half.
-fn partner(pos: Pos, properties: &[(String, String)]) -> Option<(Pos, bool)> {
-    let get = |name: &str| {
-        properties
-            .iter()
-            .find(|p| p.0 == name)
-            .map(|p| p.1.as_str())
-    };
+fn partner(pos: Pos, properties: &[(Arc<str>, Arc<str>)]) -> Option<(Pos, bool)> {
+    let get = |name: &str| properties.iter().find(|p| &*p.0 == name).map(|p| &*p.1);
     let right = match get("type")? {
         "right" => true,
         "left" => false,

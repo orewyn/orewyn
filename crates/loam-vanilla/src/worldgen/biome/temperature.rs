@@ -68,7 +68,7 @@ impl BiomeTemperature {
     /// # Errors
     /// When the biome file is missing or has no temperature.
     pub fn load(data: &WorldgenData, id: &str) -> Result<Self, DataError> {
-        Self::from_json(&data.read("biome", id)?)
+        Self::from_json(&*data.read("biome", id)?)
     }
 
     fn modified(self, x: i32, z: i32) -> f32 {

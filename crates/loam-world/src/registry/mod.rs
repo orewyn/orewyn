@@ -6,4 +6,4 @@ mod blocks;
 mod report;
 
 pub use biomes::BiomeRegistry;
-pub use blocks::{BlockRegistry, StateInfo};
+pub use blocks::{BlockRegistry, Properties, StateInfo};

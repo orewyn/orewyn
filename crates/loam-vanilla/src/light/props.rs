@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::Value;
+use serde::Deserialize;
 
 use crate::light::grid::flag;
 
@@ -100,13 +100,19 @@ impl LightProps {
     ///
     /// Fails if there are more than 65,000 distinct classes or no states.
     pub fn from_states(states: &[StateLight]) -> Result<Self, String> {
+        Self::collect(states.iter().map(|s| Ok(*s)))
+    }
+
+    /// Sorts the states into classes as they come, so the table of every state is never held.
+    fn collect(states: impl Iterator<Item = Result<StateLight, String>>) -> Result<Self, String> {
         let mut ids: BTreeMap<StateLight, u16> = BTreeMap::new();
         let mut classes = Vec::new();
-        let mut class_of_state = Vec::with_capacity(states.len());
+        let mut class_of_state = Vec::with_capacity(states.size_hint().0);
         for s in states {
+            let s = s?;
             let next = u16::try_from(classes.len()).map_err(|_| "too many light classes")?;
-            let id = *ids.entry(*s).or_insert_with(|| {
-                classes.push(*s);
+            let id = *ids.entry(s).or_insert_with(|| {
+                classes.push(s);
                 next
             });
             class_of_state.push(id);
@@ -123,36 +129,21 @@ impl LightProps {
 
     /// Reads `reports/light.json`, which `cargo xtask extract-data` writes.
     ///
+    /// The rows go from the text into fixed arrays and from there into classes: as a tree of
+    /// JSON values the report took 48 MB to read
+    /// ([ADR 0265](../../../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)).
+    ///
     /// # Errors
     ///
     /// Fails if the JSON has another shape.
     pub fn from_report(json: &str) -> Result<Self, String> {
-        let root: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        let masks = root["masks"].as_array().ok_or("no `masks`")?;
-        let masks: Vec<Mask> = masks
+        let report: Report = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        let masks: Vec<Mask> = report
+            .masks
             .iter()
-            .map(|m| parse_mask(m.as_str().unwrap_or("")))
+            .map(|m| parse_mask(m))
             .collect::<Result<_, _>>()?;
-        let rows = root["states"].as_array().ok_or("no `states`")?;
-        let mut states = Vec::with_capacity(rows.len());
-        for row in rows {
-            let n = |i: usize| row[i].as_u64().and_then(|v| usize::try_from(v).ok());
-            let (emission, dampening) = (n(0).ok_or("bad row")?, n(1).ok_or("bad row")?);
-            let mut faces = [EMPTY; DIRECTIONS];
-            let flags = n(2).ok_or("bad row")?;
-            if flags & 1 == 1 {
-                for (d, face) in faces.iter_mut().enumerate() {
-                    *face = *masks.get(n(3 + d).ok_or("bad row")?).ok_or("bad mask")?;
-                }
-            }
-            states.push(StateLight {
-                emission: u8::try_from(emission).map_err(|_| "bad emission")?,
-                dampening: u8::try_from(dampening).map_err(|_| "bad dampening")?,
-                air: flags & 2 == 2,
-                faces,
-            });
-        }
-        Self::from_states(&states)
+        Self::collect(report.states.iter().map(|row| state_of(row, &masks)))
     }
 
     /// The class of a block state; unknown states count as air.
@@ -186,6 +177,30 @@ impl LightProps {
     pub fn classes(&self) -> &[StateLight] {
         &self.classes
     }
+}
+
+/// `light.json`: the distinct face shapes, and one row for each state ID: emission, dampening,
+/// flags (1: the faces count, 2: air) and the index of the shape of each of the six faces.
+#[derive(Deserialize)]
+struct Report {
+    masks: Vec<String>,
+    states: Vec<[u16; 3 + DIRECTIONS]>,
+}
+
+fn state_of(row: &[u16; 3 + DIRECTIONS], masks: &[Mask]) -> Result<StateLight, String> {
+    let [emission, dampening, flags, shapes @ ..] = *row;
+    let mut faces = [EMPTY; DIRECTIONS];
+    if flags & 1 == 1 {
+        for (face, shape) in faces.iter_mut().zip(shapes) {
+            *face = *masks.get(usize::from(shape)).ok_or("bad mask")?;
+        }
+    }
+    Ok(StateLight {
+        emission: u8::try_from(emission).map_err(|_| "bad emission")?,
+        dampening: u8::try_from(dampening).map_err(|_| "bad dampening")?,
+        air: flags & 2 == 2,
+        faces,
+    })
 }
 
 fn flags_of(s: &StateLight) -> u8 {

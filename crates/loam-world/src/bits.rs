@@ -75,6 +75,18 @@ impl BitStorage {
         &self.words
     }
 
+    /// Every value in order. This is faster than [`Self::get`] for each index, which divides.
+    pub fn values(&self) -> impl Iterator<Item = u32> + '_ {
+        let (bits, mask) = (u32::from(self.bits), self.mask());
+        let in_word = move |word: u64| {
+            (0..64 / bits).map(move |n| u32::try_from((word >> (n * bits)) & mask).unwrap_or(0))
+        };
+        self.words
+            .iter()
+            .flat_map(move |word| in_word(*word))
+            .take(self.size)
+    }
+
     fn mask(&self) -> u64 {
         (1u64 << self.bits) - 1
     }
