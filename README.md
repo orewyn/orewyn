@@ -107,7 +107,7 @@ This builds every crate in `plugins/` for `wasm32-wasip2` and writes the package
    permissions = { approved = ["host:players/read"] }
    ```
 
-   Turn a plugin off with `"example:status" = false` under `[plugins]`. A full config for the example plugins is in [examples/example-plugins](examples/example-plugins/).
+   Turn a plugin off with `"example:status" = false` under `[plugins]`. [`plugins/example/bedwars`](plugins/example/bedwars/README.md) is a minigame with its own map; build it with `cargo loam build` in its folder. A full config for the example plugins is in [examples/example-plugins](examples/example-plugins/).
 3. Start the server. The log names each plugin that starts, and why one does not.
 
 See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, scope and worlds.

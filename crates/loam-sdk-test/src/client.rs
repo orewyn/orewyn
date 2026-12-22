@@ -9,6 +9,7 @@ use loam_testclient::{Seen, TestClient};
 use loam_world::BlockRegistry;
 use tokio::sync::{mpsc, oneshot};
 
+use crate::act::act;
 use crate::clock::Grid;
 use crate::describe::{ItemNames, block_text, describe};
 use crate::observe::Observation;
@@ -17,7 +18,7 @@ use crate::scenario::{Action, Persona};
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
 
 /// An `ObserveBlock` that waits for its chunk: the step it was asked in, and the position.
-type Pending = (u64, (i32, i32, i32));
+pub type Pending = (u64, (i32, i32, i32));
 
 fn observe(
     client: &TestClient,
@@ -70,26 +71,6 @@ fn introduce(client: &mut TestClient, persona: &Persona) {
         client.hello.brand.clone_from(brand);
         client.hello.channels.clone_from(&persona.channels);
     }
-}
-
-/// Does what one step of the script says. A block to observe waits until the player has it.
-async fn act(
-    client: &mut TestClient,
-    step: u64,
-    action: Action,
-    pending: &mut Vec<Pending>,
-) -> Result<(), String> {
-    let done = match action {
-        Action::MoveTo(x, y, z) => client.move_to(x, y, z).await,
-        Action::Command(line) => client.command(&line).await,
-        Action::ClickMenu(slot) => client.click_menu(slot, 0).await,
-        Action::CloseMenu => client.close_menu().await,
-        Action::ObserveBlock(x, y, z) => {
-            pending.push((step, (x, y, z)));
-            Ok(())
-        }
-    };
-    done.map_err(|e| e.to_string())
 }
 
 /// Records what a player saw in `step`. `true` when the player is gone.

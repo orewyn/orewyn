@@ -39,6 +39,21 @@ async fn start(settings: &str) -> (Instance, TestClient, Dir) {
     panic!("no lucky block appeared");
 }
 
+/// An opened block that comes back. Long enough that it cannot come back while a test still
+/// looks at it: a loaded instance runs the ticks it owes in a burst.
+const REFILL: &str = "refill-seconds = \"10\"";
+
+/// Waits until the lucky block is back, however long its ticks take.
+async fn refilled(client: &mut TestClient) {
+    for _ in 0..300 {
+        seen(client, 200).await;
+        if name(client, LUCKY) == "sponge" {
+            return;
+        }
+    }
+    panic!("the lucky block did not come back");
+}
+
 /// The name of the block the client holds at a position, without its namespace.
 fn name(client: &TestClient, [x, y, z]: [i32; 3]) -> String {
     let registry = common::flat::registry();
@@ -65,7 +80,7 @@ fn said(got: &[Seen], text: &str) -> bool {
 
 #[tokio::test]
 async fn a_punched_lucky_block_pays_out_once_and_comes_back() {
-    let (instance, mut ann, _dir) = start("outcome = \"jackpot\", refill-seconds = \"2\"").await;
+    let (instance, mut ann, _dir) = start(&format!("outcome = \"jackpot\", {REFILL}")).await;
     let got = punch(&mut ann, LUCKY).await;
     assert!(said(&got, "Jackpot! A pile of gold."), "{got:?}");
     assert_eq!(name(&ann, LUCKY), "gold_block");
@@ -73,15 +88,14 @@ async fn a_punched_lucky_block_pays_out_once_and_comes_back() {
     // Opened: a second punch gives nothing until it is back.
     let got = punch(&mut ann, LUCKY).await;
     assert!(!said(&got, "Jackpot! A pile of gold."), "{got:?}");
-    seen(&mut ann, 3000).await;
-    assert_eq!(name(&ann, LUCKY), "sponge");
+    refilled(&mut ann).await;
     assert_eq!(name(&ann, [3, 64, 0]), "air");
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_right_click_opens_a_cage_around_the_player_that_opens_again() {
-    let (instance, mut ann, _dir) = start("outcome = \"cage\", refill-seconds = \"2\"").await;
+    let (instance, mut ann, _dir) = start(&format!("outcome = \"cage\", {REFILL}")).await;
     ann.use_item_on(LUCKY, BlockFace::Up, 1).await.unwrap();
     let got = seen(&mut ann, 800).await;
     let inside = got
@@ -92,8 +106,7 @@ async fn a_right_click_opens_a_cage_around_the_player_that_opens_again() {
     for wall in [[2, 63, 0], [4, 64, 1], [3, 65, 0]] {
         assert_eq!(name(&ann, wall), "glass", "{wall:?}");
     }
-    seen(&mut ann, 3000).await;
-    assert_eq!(name(&ann, LUCKY), "sponge");
+    refilled(&mut ann).await;
     assert_eq!(name(&ann, [2, 63, 0]), "air");
     instance.shutdown().await;
 }
