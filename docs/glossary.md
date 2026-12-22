@@ -108,3 +108,8 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
 | Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR 0090](adr/0090-the-observation-log.md)). |
 | Scope comparison | The harness check that runs a scenario at instance scope and at each declared safe scope and fails when the observation logs differ: the scope declaration is wrong. |
+| Structure | A built thing that the generator places across chunks, such as a village or a stronghold. |
+| Structure set | Vanilla's group of structures that share one placement: the chunks that may hold a start, and how one structure is drawn. |
+| Structure start | One structure at one chunk, with its pieces. A chunk that a start reaches holds a reference to it. |
+| Piece | One part of a structure start, with its bounding box. |
+| Jigsaw | The vanilla system that builds a structure from template pieces joined at jigsaw blocks. |

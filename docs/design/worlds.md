@@ -98,6 +98,16 @@ The Anvil save compresses each chunk with zlib and syncs the region file after e
 ## World rules
 
 Game rules, weather, sleeping and the world border: [world-rules.md](world-rules.md).
+## Structures (0.1.5, in progress)
+
+`vanilla:overworld` places vanilla's structures for the seed. Nothing is built from blocks yet, because that needs the feature step. What a world with structures does today:
+
+1. **Starts.** `loam_vanilla_gen::structure::WorldStructures` answers which structures start in a chunk: the placements of all structure sets (random spread, concentric rings, exclusion zones, frequency reducers), the weighted choice within a set, the generation point of each overworld type and the biome test there. Jigsaw structures are assembled into pieces; mineshafts have piece boxes ([ADR 0167](../adr/0167-structure-starts-and-templates.md)).
+2. **Terrain adaptation.** The starts up to 8 chunks away that reach a chunk shape its noise step (`beard_thin`, `beard_box`, `bury`, `encapsulate`).
+3. **Chunk data.** `structures.starts` and `structures.References` are written for jigsaw structures ([ADR 0168](../adr/0168-structure-data-in-chunks-and-the-lookup.md)).
+4. **Lookup.** `WorldStructures::nearest` is vanilla's `/locate` search. Plugins cannot call it yet.
+
+The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Not done: block placement and processors, pieces of the other structure types (strongholds, temples, ships, fortresses and so on), so those neither save data nor shape the terrain, and the Nether and End structures.
 
 ## Sharding
 
