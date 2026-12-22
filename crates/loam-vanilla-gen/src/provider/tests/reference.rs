@@ -168,3 +168,41 @@ fn the_end_converts_as_a_block_at_a_time_does() {
         &[(0, 0, 0), (30, 0, 0), (80, -75, BASE)],
     );
 }
+
+#[test]
+fn states_written_a_section_at_a_time_are_those_written_a_block_at_a_time() {
+    use loam_world::{ChunkPos, Formats, Strategy};
+    let formats = Formats {
+        blocks: Strategy::Blocks { global_bits: 15 },
+        biomes: Strategy::Biomes { global_bits: 7 },
+    };
+    // A state for each block from a hash of its position: runs of air, a few states low
+    // down and many different ones in one chunk section, which moves it to global IDs.
+    let state = |x: i32, y: i32, z: i32| {
+        let h = (x.wrapping_mul(31) ^ y.wrapping_mul(17) ^ z.wrapping_mul(7)).rem_euclid(1000);
+        match y {
+            100.. => 0,
+            64..100 => u32::try_from(h).unwrap(),
+            _ => u32::try_from(h % 5).unwrap(),
+        }
+    };
+    let pos = ChunkPos { x: -4, z: 9 };
+    let mut want = Chunk::empty(pos, Dimension::OVERWORLD, formats, 0, 0);
+    let mut got = want.clone();
+    for chunk in [&mut want, &mut got] {
+        // Blocks that were there before: air keeps them.
+        chunk.set_block(-64, 200, 144, 77);
+        chunk.set_block(-60, -10, 150, 78);
+    }
+    for y in -64..320 {
+        for z in 144..160 {
+            for x in -64..-48 {
+                if state(x, y, z) != 0 {
+                    want.set_block(x, y, z, state(x, y, z));
+                }
+            }
+        }
+    }
+    convert::states_into(&mut got, -64..=319, 0, |x, y, z| Ok(state(x, y, z))).unwrap();
+    assert_eq!(got.sections, want.sections);
+}

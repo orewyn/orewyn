@@ -84,37 +84,53 @@ pub(super) fn fill(
     blocks: &BlockRegistry,
     registry: &BiomeRegistry,
 ) -> Result<(), String> {
-    let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
     let air = blocks.state_id("minecraft:air", &[]).ok_or("no air")?;
     let mut states = States {
         blocks,
         known: vec![(Block::air(), air)],
     };
+    let mut last = (Block::air(), air);
+    let heights = buffer.min_y()..=buffer.max_y();
+    states_into(chunk, heights, air, |x, y, z| {
+        let block = buffer.get(x, y, z);
+        if block != last.0 {
+            last = (block, states.id(block)?);
+        }
+        Ok(last.1)
+    })?;
+    self::biomes(chunk, biomes, registry)
+}
+
+/// Writes the state that `state` gives for each block of the chunk sections that lie whole
+/// inside `heights`, a chunk section at a time. `air` leaves the block that the chunk had.
+pub(super) fn states_into(
+    chunk: &mut Chunk,
+    heights: std::ops::RangeInclusive<i32>,
+    air: u32,
+    mut state: impl FnMut(i32, i32, i32) -> Result<u32, String>,
+) -> Result<(), String> {
+    let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
     let mut ids = vec![0_u32; 4096];
     let mut section_y = chunk.dimension.min_y;
     for section in &mut chunk.sections {
         let y0 = section_y;
         section_y += 16;
-        if y0 < buffer.min_y() || y0 + 15 > buffer.max_y() {
+        if y0 < *heights.start() || y0 + 15 > *heights.end() {
             continue;
         }
         let single = section.blocks.kind() == PaletteKind::Single;
         let kept = single.then(|| section.blocks.get(0));
-        let mut last = (Block::air(), air);
         for (i, slot) in (0_i32..).zip(&mut ids) {
-            let block = buffer.get(x0 + (i & 15), y0 + (i >> 8), z0 + ((i >> 4) & 15));
-            if block != last.0 {
-                last = (block, states.id(block)?);
-            }
-            *slot = match (last.1 == air, kept) {
-                (false, _) => last.1,
+            let id = state(x0 + (i & 15), y0 + (i >> 8), z0 + ((i >> 4) & 15))?;
+            *slot = match (id == air, kept) {
+                (false, _) => id,
                 (true, Some(kept)) => kept,
                 (true, None) => section.blocks.get(i as usize),
             };
         }
         section.blocks.set_all(&ids);
     }
-    self::biomes(chunk, biomes, registry)
+    Ok(())
 }
 
 /// Writes the block biomes of a generated chunk into `chunk`. They cover the whole dimension,
