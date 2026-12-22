@@ -2,28 +2,46 @@
 
 use super::noise_based::Config;
 use crate::data::DataError;
-use crate::density::compile;
+use crate::density::compile_all;
 use crate::state::RandomState;
 
 impl Config {
-    /// Compiles the six density functions of `aquifers` (the noise settings key).
+    /// Compiles the six density functions of `aquifers` (the noise settings key) into one
+    /// graph.
     ///
     /// # Errors
     /// When a function is missing or cannot be compiled.
     pub fn from_json(state: &RandomState, aquifers: &serde_json::Value) -> Result<Self, DataError> {
         let get = |key: &str| {
-            let v = aquifers
+            aquifers
                 .get(key)
-                .ok_or_else(|| DataError::invalid(format!("aquifers: missing `{key}`")))?;
-            compile(state, v)
+                .ok_or_else(|| DataError::invalid(format!("aquifers: missing `{key}`")))
         };
+        let [
+            barrier,
+            fluid_level_floodedness,
+            fluid_level_spread,
+            lava,
+            exclusion,
+            surface_level,
+        ] = compile_all(
+            state,
+            [
+                get("barrier")?,
+                get("fluid_level_floodedness")?,
+                get("fluid_level_spread")?,
+                get("lava")?,
+                get("exclusion")?,
+                get("surface_level")?,
+            ],
+        )?;
         Ok(Self {
-            barrier: get("barrier")?,
-            fluid_level_floodedness: get("fluid_level_floodedness")?,
-            fluid_level_spread: get("fluid_level_spread")?,
-            lava: get("lava")?,
-            exclusion: get("exclusion")?,
-            surface_level: get("surface_level")?,
+            barrier,
+            fluid_level_floodedness,
+            fluid_level_spread,
+            lava,
+            exclusion,
+            surface_level,
         })
     }
 }

@@ -1,20 +1,20 @@
 //! The density functions that the End uses: `end_outer_islands`, `distance_to_point` and `slice`.
 
+use std::fmt;
 use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::compile::child;
-use super::sampler::Sampler;
+use super::compile::Builder;
+use super::node::Node;
 use crate::data::DataError;
 use crate::noise::{Noise, SimplexNoise};
 use crate::random::{LegacyRandom, RandomSource};
 use crate::state::RandomState;
-use crate::volume::Volume;
 
 /// `EndIslandFunction.Sampler`: the outer islands, a simplex noise on a grid of 16 blocks.
 #[derive(Clone)]
-pub struct EndIslands(Arc<SimplexNoise>);
+pub(super) struct EndIslands(Arc<SimplexNoise>);
 
 impl EndIslands {
     fn new(seed: i64) -> Self {
@@ -27,16 +27,12 @@ impl EndIslands {
     pub(super) fn sample_value(&self, x: i32, z: i32) -> f32 {
         (height_value(&self.0, x / 8, z / 8) - 8.0) / 128.0
     }
+}
 
-    /// The volume path: one value for each column.
-    pub(super) fn sample_volume(&self, out: &mut [f32], volume: &Volume) {
-        for x in 0..volume.size_x {
-            for z in 0..volume.size_z {
-                let value = self.sample_value(volume.block_x(x), volume.block_z(z));
-                let start = volume.index(x, 0, z);
-                out[start..start + volume.size_y].fill(value);
-            }
-        }
+impl fmt::Debug for EndIslands {
+    /// The noise by its address, which is what makes two nodes equal.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:p}", Arc::as_ptr(&self.0))
     }
 }
 
@@ -68,7 +64,7 @@ fn height_value(noise: &SimplexNoise, x: i32, z: i32) -> f32 {
 
 /// The distance metrics of `distance_to_point`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Metric {
+pub(super) enum Metric {
     /// `euclidean`.
     Euclidean,
     /// `euclidean_squared`.
@@ -93,12 +89,12 @@ impl Metric {
 }
 
 /// Compiles `end_outer_islands`.
-pub(super) fn end_outer_islands(state: &RandomState) -> Sampler {
-    Sampler::EndIslands(EndIslands::new(state.seed()))
+pub(super) fn end_outer_islands(state: &RandomState) -> Node {
+    Node::EndIslands(EndIslands::new(state.seed()))
 }
 
 /// Compiles `distance_to_point`.
-pub(super) fn distance_to_point(v: &Value) -> Result<Sampler, DataError> {
+pub(super) fn distance_to_point(v: &Value) -> Result<Node, DataError> {
     let bad = |what: &str| DataError::invalid(format!("distance_to_point: {what}"));
     let mut point = [0_i32; 3];
     let list = v.get("point").and_then(Value::as_array);
@@ -116,11 +112,11 @@ pub(super) fn distance_to_point(v: &Value) -> Result<Sampler, DataError> {
         Some("chebyshev") => Metric::Chebyshev,
         _ => return Err(bad("unknown metric")),
     };
-    Ok(Sampler::DistanceToPoint(point, metric))
+    Ok(Node::DistanceToPoint(point, metric))
 }
 
 /// Compiles `slice`: the input at a fixed coordinate.
-pub(super) fn slice(state: &RandomState, v: &Value) -> Result<Sampler, DataError> {
+pub(super) fn slice(b: &mut Builder, v: &Value) -> Result<Node, DataError> {
     // ponytail: the Y axis only, the one the data uses. Upgrade path: the X, Z and XZ samplers
     // of `SliceFunction`.
     if v.get("axis").and_then(Value::as_str) != Some("y") {
@@ -131,6 +127,5 @@ pub(super) fn slice(state: &RandomState, v: &Value) -> Result<Sampler, DataError
         .and_then(Value::as_i64)
         .and_then(|n| i32::try_from(n).ok())
         .ok_or_else(|| DataError::invalid("slice: missing `coordinate`"))?;
-    let input = child(state, v, "input", "slice")?.sampler;
-    Ok(Sampler::SliceY(Box::new(input), at))
+    Ok(Node::SliceY(b.child(v, "input", "slice")?.id, at))
 }

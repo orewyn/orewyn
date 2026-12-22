@@ -3,12 +3,12 @@
 
 use libfuzzer_sys::fuzz_target;
 use loam_contracts::Handle;
-use loam_kernel::{SharedHandles, WorldLimits, Worlds};
+use loam_kernel::{Sender, SharedHandles, WorldLimits, Worlds};
 
 const PAYLOAD_LIMIT: usize = 1024;
 
-fuzz_target!(|input: (Vec<u8>, u32, u32, Option<String>)| {
-    let (payload, slot, generation, from) = input;
+fuzz_target!(|input: (Vec<u8>, u32, u32, Option<String>, u64)| {
+    let (payload, slot, generation, from, region) = input;
     let handles = SharedHandles::new();
     let worlds = Worlds::new(
         handles,
@@ -20,7 +20,12 @@ fuzz_target!(|input: (Vec<u8>, u32, u32, Option<String>)| {
         },
     );
     let to = Handle { slot, generation };
-    let sent = worlds.bus_send("fuzz:p", from.as_deref(), to, &payload);
+    let by = Sender {
+        plugin: "fuzz:p",
+        world: from.as_deref(),
+        region,
+    };
+    let sent = worlds.bus_send(&by, to, &payload);
     if payload.len() > PAYLOAD_LIMIT {
         assert!(sent.is_err(), "a payload over the limit was accepted");
     }

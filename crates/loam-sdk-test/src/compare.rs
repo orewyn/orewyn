@@ -36,14 +36,6 @@ pub fn save(test: &str, label: &str, run: &RunResult, staged: &Staged) -> PathBu
     replay
 }
 
-/// Saves a run only when `keep` is set; returns the path it would have.
-pub fn save_if(test: &str, label: &str, run: &RunResult, staged: &Staged, keep: bool) -> PathBuf {
-    if keep {
-        return save(test, label, run, staged);
-    }
-    replay_dir().join(format!("{test}-{label}.loamrpl"))
-}
-
 /// The failure of a scope comparison.
 #[must_use]
 pub fn scope_failure(

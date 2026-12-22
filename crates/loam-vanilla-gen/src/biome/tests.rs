@@ -140,3 +140,20 @@ fn biome_temperature_matches_vanilla() {
     }
     assert_eq!(rows, 600);
 }
+
+#[test]
+fn a_hint_never_changes_the_biome() {
+    let Some(source) = source() else { return };
+    // The previous answer as the hint, over climates that are unrelated to each other.
+    let mut hint = SearchMemory::default();
+    for line in REFERENCE.lines() {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let from = if fields[0] == "target" { 1 } else { 5 };
+        let values = numbers(&fields[from..from + 6]);
+        let target = TargetPoint {
+            values: std::array::from_fn(|i| values[i]),
+        };
+        let fresh = source.find(target, &mut SearchMemory::default());
+        assert_eq!(&**source.find_near(target, &mut hint), fresh, "{line}");
+    }
+}

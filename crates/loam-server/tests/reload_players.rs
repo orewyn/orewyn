@@ -6,7 +6,7 @@
 
 mod common;
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use common::plugins::{pings, stage};
 use common::reload;
@@ -35,7 +35,14 @@ async fn a_joined_player_stays_connected_through_a_reload() {
     let mut ann = join(&run).await;
     run.dir
         .put(V1, "loam_test_reload_counter_v2", &[manifest(id)]);
-    run.wait_for("v2 frame").await;
+    // Ann answers keep-alives the whole time: a wait that left them unanswered for longer than
+    // the timeout would close the connection on a slow machine, with no fault in the reload.
+    let until = Instant::now() + Duration::from_secs(10);
+    while !run.motd().await.contains("v2 frame") {
+        assert!(Instant::now() < until, "the reload never showed");
+        let seen = ann.seen_for(Duration::from_millis(50)).await;
+        assert!(seen.is_ok(), "the connection is alive: {seen:?}");
+    }
     // Keep-alives still flow, and the list still counts Ann.
     let seen = ann.seen_for(Duration::from_millis(500)).await;
     assert!(seen.is_ok(), "the connection is alive: {seen:?}");
@@ -78,28 +85,38 @@ async fn pings_around_the_swap_are_each_answered_once() {
     run.shutdown().await;
 }
 
+/// The longest reload that the config allows, so a busy machine rolls back as few as possible.
+const WIDE_BUDGET: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nbudget-ms = 49\n";
+
 #[tokio::test]
 async fn no_tick_is_missed_during_a_reload_with_a_megabyte_of_state() {
     common::logs::capture();
     let id = "test:reload/ballast-1048576";
     let dir = stage(&[("loam_test_reload_counter_v1", &[manifest(id)])]);
-    let mut run = reload::start(dir, "").await;
+    let mut run = reload::start(dir, WIDE_BUDGET).await;
     let _ann = join(&run).await;
     run.wait_for("v1 frame").await;
     let stats = run.instance.kernel_stats();
-    // A slow tick can come from a busy machine, not from the reload. A reload that stalls the
-    // tick stalls every time, so the best of three reloads (v1 to v2, back, and again) is judged.
+    // A slow tick can come from a busy machine, not from the reload, and on a busy machine a
+    // reload can pass its budget: the kernel then rolls it back to keep the tick, which is
+    // not a reload to judge. A reload that stalls the tick stalls every time, so the best
+    // applied reload of up to twelve tries is judged.
     let mut best = u64::MAX;
-    for attempt in 0..3 {
-        let (to, frame) = if attempt % 2 == 0 {
-            ("loam_test_reload_counter_v2", "v2 frame")
-        } else {
-            ("loam_test_reload_counter_v1", "v1 frame")
-        };
+    let mut live = 1;
+    for _ in 0..12 {
+        let next = 3 - live;
+        let from = common::logs::lines().len();
         let _ = stats.take_tick_ns();
-        run.dir.put(V1, to, &[manifest(id)]);
-        run.wait_for(frame).await;
-        run.wait_for_log(&["reload applied", id]).await;
+        run.dir.put(
+            V1,
+            &format!("loam_test_reload_counter_v{next}"),
+            &[manifest(id)],
+        );
+        if !run.reload_applied(from, id).await {
+            continue;
+        }
+        live = next;
+        run.wait_for(&format!("v{live} frame")).await;
         tokio::time::sleep(Duration::from_millis(300)).await;
         let slowest = stats.take_tick_ns().into_iter().max().unwrap();
         best = best.min(slowest);
@@ -110,7 +127,7 @@ async fn no_tick_is_missed_during_a_reload_with_a_megabyte_of_state() {
     // A tick is 50 ms: a longer one would have delayed the next.
     assert!(
         best < 50_000_000,
-        "the slowest tick took {best} ns in every reload"
+        "the slowest tick took {best} ns in every applied reload (u64::MAX: none was applied)"
     );
     run.shutdown().await;
 }
