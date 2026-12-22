@@ -1,4 +1,4 @@
-# 0219. Migrations of plugin tables
+# 0223. Migrations of plugin tables
 
 Status: accepted
 

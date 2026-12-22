@@ -1,6 +1,6 @@
 # Database
 
-Plugins keep shared data in one database of the cluster: SQLite, MySQL or MariaDB, or PostgreSQL ([ADR 0218](../adr/0218-the-database-is-a-host-service.md)).
+Plugins keep shared data in one database of the cluster: SQLite, MySQL or MariaDB, or PostgreSQL ([ADR 0222](../adr/0222-the-database-is-a-host-service.md)).
 
 ## State
 
@@ -19,7 +19,7 @@ A prefix and a suffix name the tables in the shared schema. A schema of its own 
 
 ## Migrations
 
-See [ADR 0219](../adr/0219-plugin-migrations.md). Give a database its own SQL where the common text does not work on it.
+See [ADR 0223](../adr/0223-plugin-migrations.md). Give a database its own SQL where the common text does not work on it.
 
 ## Tests
 

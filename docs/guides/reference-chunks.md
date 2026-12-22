@@ -19,6 +19,7 @@ cargo xtask reference-chunks --accept-eula
 | `--set terrain` or `--set features` | Record one set (default: both) |
 | `--set terrain`, `--set features` or `--set structures` | Record one set (default: all) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
+| `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after Loam rewrote them |
 | `--quick` | A small chunk set, to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
 | `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of the overworld, the Nether and the End to load and fail if the log has a warning or error |
@@ -94,3 +95,26 @@ The overworld comparison fails for now: trees, fallen trees, crevasses and templ
 
 The load order matters more than the `order_dependent_blocks` list shows: a chunk can be the same in both recorded orders and still differ from a third. When Loam decorated the neighbours in the reverse order, the differences on the recorded seed rose from about 10,900 to 28,000 blocks, mostly ores, clay, moss and seagrass. A difference that stays under both of Loam's orders is more likely a real one. For single feature types, compare in a synthetic world instead: `crates/loam-vanilla-gen/reference/CarvedFeatureReference.java` runs the server's classes without any order.
 
+## Reference upgrades
+
+Reference upgrades are worlds that old vanilla versions wrote, together with vanilla's own upgrade of them. The upgrade parity check compares Loam's upgrade with them.
+
+```
+cargo xtask extract-data
+cargo xtask reference-upgrades --accept-eula
+```
+
+The task downloads the server jars of 1.18.2, 1.19.4, 1.20.6, 1.21.1 and the release before the current one into `.cache/`, checked by SHA-1. Each needs a Java of at least the version Mojang names for it; the task looks at `--java`, `$JAVA`, `java` on the path, `/usr/lib/jvm/` and `/opt/jdk/`, and names the versions it could not record. `--version <id>` records one old version. All five take about ten minutes.
+
+For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` holds:
+
+| Entry | Content |
+|---|---|
+| `input/` | The old server's world folder: seed 12345, no structures, the chunks -4 to 3 on both axes at status `full`, and a row of blocks at `y = 120`, `z = 0` with the data that upgrades change (containers, signs, a spawner, banner, head, beehive, jukebox, renamed blocks and items) |
+| `forced/` | A copy after the current server's `--forceUpgrade` |
+| `expected/` | `forced/` after the current server loaded the chunks, with ticks frozen, and saved them |
+| `manifest.json` | The versions, the chunk bounds and the `DataVersion`s |
+
+Compare only the chunks within the manifest's bounds: the others in `expected/` were not loaded again.
+
+`--forceUpgrade` alone is not what a player sees. For a chunk from before 26.1 it writes `status: minecraft:noise_biomes`, the old biomes as `noise_biomes`, and `retrogen`, so that the next load makes `biomes` again. Loading fills `biomes`, which differ from the old ones in places, and sets the status back to `full`.

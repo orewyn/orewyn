@@ -1,11 +1,13 @@
 //! The vanilla generators as native providers of `loam:world-gen/api`, one for each [`Stem`].
 //!
-//! One step takes a chunk from `empty` to `carvers`: terrain, surface, carvers and the jittered
-//! biomes, from [`TerrainGenerator`]. Features and the fluid step are not here yet; whoever adds
-//! them adds steps to the plan and recomputes the heightmaps.
+//! One step takes a chunk from `empty` to `features`: terrain, surface, carvers and the jittered
+//! biomes from [`TerrainGenerator`], then the decoration of the chunk and its neighbours from
+//! [`FeatureWorld`]. The fluid step is not here yet.
 //! With structures on, the terrain adapts around the starts that reach the chunk.
 
 mod convert;
+mod decorated;
+mod kept;
 mod spawn;
 mod structures;
 
@@ -19,14 +21,16 @@ use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use loam_world::structures::ChunkStructures;
 use loam_world::{BiomeRegistry, BlockRegistry, Chunk, Status, StatusPlan};
 
+use crate::features::FeatureWorld;
 use crate::stem::Stem;
 use crate::structure::{Catalog, WorldStructures};
 use crate::terrain::TerrainGenerator;
 
-type Key = (PathBuf, &'static str, i64);
+/// Data directory, stem ID, seed and whether structures shape the terrain.
+type Key = (PathBuf, &'static str, i64, bool);
 
 thread_local! {
-    /// The generators of this worker, by data directory, stem ID and seed. Each worker owns its own, so
+    /// The generators of this worker, by [`Key`]. Each worker owns its own, so
     /// jobs of one tick share no lock and no cache ([ADR 0125](../../../../docs/adr/0125-the-vanilla-overworld-provider.md)).
     static LOCAL: RefCell<BTreeMap<Key, Rc<Local>>> =
         const { RefCell::new(BTreeMap::new()) };
@@ -34,7 +38,9 @@ thread_local! {
 
 /// What one worker keeps for one seed.
 struct Local {
-    terrain: TerrainGenerator,
+    seed: i64,
+    /// The terrain and its decoration.
+    world: RefCell<FeatureWorld>,
     /// Made on first use by a world with structures.
     structures: OnceCell<WorldStructures>,
 }
@@ -49,6 +55,8 @@ pub struct VanillaGenerator {
     catalog: OnceLock<Result<Arc<Catalog>, String>>,
     /// Turns a chunk's structure data into its opaque part.
     encode: Option<EncodeStructures>,
+    /// Undecorated chunks, shared by the workers.
+    kept: kept::Kept,
 }
 
 /// Turns a chunk's structure data into the opaque part that storage writes back.
@@ -80,6 +88,7 @@ impl VanillaGenerator {
             biomes,
             catalog: OnceLock::new(),
             encode: None,
+            kept: kept::Kept::default(),
         }
     }
 
@@ -95,20 +104,28 @@ impl VanillaGenerator {
         seed: i64,
         f: impl FnOnce(&TerrainGenerator) -> T,
     ) -> Result<T, String> {
-        self.with_local(seed, |local| f(&local.terrain))
+        self.with_local(seed, false, |local| Ok(f(local.world.borrow().terrain())))?
     }
 
-    /// Runs `f` with this worker's generator for `seed`, making it on first use.
-    fn with_local<T>(&self, seed: i64, f: impl FnOnce(&Local) -> T) -> Result<T, String> {
+    /// Runs `f` with this worker's state for `seed`, making it on first use.
+    fn with_local<T>(
+        &self,
+        seed: i64,
+        structures: bool,
+        f: impl FnOnce(&Local) -> T,
+    ) -> Result<T, String> {
         let id = self.stem.id;
-        let key = (self.dir.clone(), id, seed);
+        let key = (self.dir.clone(), id, seed, structures);
         let found = LOCAL.with(|local| -> Result<Rc<Local>, String> {
             if let Some(t) = local.borrow().get(&key) {
                 return Ok(Rc::clone(t));
             }
             let made = Rc::new(Local {
-                terrain: TerrainGenerator::for_stem(&self.dir, self.stem, seed)
-                    .map_err(|e| format!("{id}: {e}"))?,
+                seed,
+                world: RefCell::new(
+                    FeatureWorld::for_stem(&self.dir, self.stem, seed)
+                        .map_err(|e| format!("{id}: {e}"))?,
+                ),
                 structures: OnceCell::new(),
             });
             local.borrow_mut().insert(key, Rc::clone(&made));
@@ -123,20 +140,17 @@ impl VanillaGenerator {
     fn terrain_into(&self, seed: i64, structures: bool, chunk: &mut Chunk) -> Result<(), String> {
         let (cx, cz) = (chunk.pos.x, chunk.pos.z);
         let failed = |e| format!("{} chunk {cx} {cz}: {e}", self.stem.id);
-        let (buffer, biomes, saved) = self.with_local(seed, |local| {
-            let around = if structures && self.stem.id == Stem::OVERWORLD.id {
-                self.around(local, (cx, cz))?
-            } else {
-                structures::Around::default()
-            };
-            local
-                .terrain
+        let (buffer, biomes, saved) = self.with_local(seed, structures, |local| {
+            let world = local.world.borrow();
+            let around = self.shaping(local, world.terrain(), (cx, cz), structures)?;
+            world
+                .terrain()
                 .generate_bearded(cx, cz, around.beard.as_ref())
                 .map(|(buffer, biomes)| (buffer, biomes, around.saved))
                 .map_err(failed)
         })??;
         convert::fill(chunk, &buffer, &biomes, &self.blocks, &self.biomes)?;
-        convert::heightmaps(chunk, &self.blocks);
+        chunk.prime_heightmaps(&self.blocks);
         chunk.opaque = saved;
         Ok(())
     }
@@ -148,10 +162,10 @@ impl WorldGenerator for VanillaGenerator {
     }
 
     fn plan(&self, _: &WorldCtx) -> StatusPlan {
-        // ponytail: one step to `carvers`, with no neighbours: the terrain of a chunk needs only
-        // its own column, and the carving mask reads the data of the chunks around it by
-        // recomputing it. Upgrade path: a `features` step with radius 1 when features land.
-        StatusPlan::single(Status::Carvers)
+        // ponytail: one step with no neighbours: the generator recomputes what it reads of the
+        // chunks around. Upgrade path: a `carvers` step, then a `features` step with radius 2,
+        // when recomputing terrain across workers costs too much.
+        StatusPlan::single(Status::Features)
     }
 
     fn generate(
@@ -161,7 +175,11 @@ impl WorldGenerator for VanillaGenerator {
         status: Status,
         _: &[NeighbourRef<'_>],
     ) -> Result<Chunk, String> {
-        self.terrain_into(world.seed, world.structures, &mut chunk)?;
+        if status >= Status::Features {
+            self.decorated_into(world.seed, world.structures, &mut chunk)?;
+        } else {
+            self.terrain_into(world.seed, world.structures, &mut chunk)?;
+        }
         chunk.status = status;
         Ok(chunk)
     }

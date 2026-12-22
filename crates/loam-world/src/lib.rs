@@ -26,6 +26,7 @@ mod light;
 pub mod palette;
 pub mod physics;
 mod pos;
+mod prime;
 pub mod provider;
 mod registry;
 mod section;

@@ -1,0 +1,25 @@
+# Security policy
+
+Loam is a Minecraft server platform. It is before its first release: use the latest commit of `main`, and expect no security fixes for older commits.
+
+## Report a flaw
+
+Do not open a public issue for a flaw that an attacker could use. Report it in private:
+
+1. On GitHub, open the repository's **Security** tab and choose **Report a vulnerability**.
+2. Say what an attacker can do, how to reproduce it (a config, a packet capture, a plugin or a world file helps), and which commit you tested.
+
+You get an answer within 7 days. A confirmed flaw gets a regression test and a fix ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)), and the report is credited unless you ask otherwise. Public text does not describe a flaw before its fix is on `main`.
+
+## What counts
+
+- A network client that crashes the instance, makes it use memory or CPU without a bound, reads or changes another player's state, or logs in as another player while `online-mode` is on.
+- A plugin that leaves its sandbox, uses a host import that was not approved, or goes past its time and memory limits.
+- A world file, plugin package, replay or config that makes the instance panic, read outside its folders or use memory without a bound.
+- A dependency with a known advisory that Loam's use of it reaches.
+
+Not a flaw in Loam: what an admin can do with the config or the files of the instance, what a native foundation does (it is not sandboxed), and `online-mode = false` (players are not checked).
+
+## How Loam is built to be safe
+
+The threat model, the rules, the check behind each rule and the secure defaults are in [docs/design/security.md](docs/design/security.md).

@@ -29,11 +29,13 @@ Design topics:
 - [world-rules.md](design/world-rules.md): game rules, weather, sleeping and the world border
 - [progress.md](design/progress.md): advancements and statistics
 - [loot.md](design/loot.md): the vanilla loot table engine (0.5.0, in progress)
+- [security.md](design/security.md): the threat model, the security rules and their checks, the secure defaults, what later milestones must keep
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate
 - [terrain-generation-speed.md](design/terrain-generation-speed.md): the floor of vanilla terrain generation and the ranked plan to 1 ms a chunk
 - [anticheat.md](design/anticheat.md): the anti-cheat plugins, cheat patterns and the host features they need
+- [ai.md](design/ai.md): mob AI; pathfinding so far
 
 - [testing.md](design/testing.md): the testing diamond
 - [technology.md](design/technology.md): technology choices and licence
