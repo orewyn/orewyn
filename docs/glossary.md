@@ -82,6 +82,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | VarInt, VarLong | Variable-length integers, 7 bits per byte, low bits first. |
 | Network NBT | NBT whose root tag has no name. |
 | Known packs | Data packs that both sides already have. Registry entries from a known pack are sent without data. |
+| Forwarding | A proxy tells an instance who a player is (Velocity's "modern" forwarding), signed with a shared secret. |
 | Offline mode | Login without a Mojang session check. For development only. |
 | Online mode | Login with encryption and a Mojang session check. |
 | Status ping | The event the edge raises when a client asks for the server list. Plugins decide the text, counts, sample and icon. |

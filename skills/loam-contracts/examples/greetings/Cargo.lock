@@ -1414,12 +1414,14 @@ name = "loam-edge"
 version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
+ "hmac",
  "loam-auth",
  "loam-model",
  "loam-net",
  "loam-protocol",
  "loam-world",
  "serde_json",
+ "sha2 0.11.3",
  "thiserror",
  "tokio",
  "tokio-util",
