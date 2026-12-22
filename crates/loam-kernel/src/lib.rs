@@ -24,6 +24,7 @@ mod event_settings;
 pub mod events;
 pub mod grid;
 mod handles;
+mod inventory;
 mod kernel;
 mod lifecycle;
 mod movement;

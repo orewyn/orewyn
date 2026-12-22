@@ -124,6 +124,35 @@ interface events {
     menu: u32,
   }
 
+  /// How a client clicked on an inventory screen.
+  enum click-mode {
+    pickup,
+    quick-move,
+    /// A number key, or the off hand key.
+    swap,
+    /// The middle button, in creative mode.
+    clone,
+    /// The drop key.
+    throw,
+    /// One step of a drag.
+    quick-craft,
+    /// A double click.
+    pickup-all,
+  }
+
+  /// A click on a slot of the player's inventory or of a container.
+  record container-click {
+    /// The window, 0 for the player's own inventory.
+    window: s32,
+    /// The block of the open container; none for the player's own inventory.
+    block: option<block-position>,
+    /// The slot of the window; -999 is outside of it.
+    slot: s16,
+    /// The button, or what the mode makes of it.
+    button: s8,
+    mode: click-mode,
+  }
+
   /// The value of an argument of a command.
   variant command-value {
     /// A word, a choice or the rest of the line.
@@ -178,6 +207,8 @@ interface events {
     chat(string),
     /// `loam:player/command`.
     command(command-event),
+    /// `loam:player/container-click`.
+    container-click(container-click),
   }
 
   /// The body of every client event.

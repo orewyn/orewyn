@@ -3,6 +3,7 @@
 mod attached;
 mod axis;
 mod bed;
+mod chest;
 mod connect;
 mod door;
 mod double;
@@ -67,6 +68,11 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("HangingRootsBlock", &plant::Hanging),
     ("LeavesBlock", &plant::Leaves),
     ("RotatedPillarBlock", &axis::Pillar),
+    ("ChestBlock", &chest::Chest),
+    ("EnderChestBlock", &chest::FacingPlayer),
+    ("AbstractFurnaceBlock", &chest::FacingPlayer),
+    ("BarrelBlock", &chest::TowardPlayer),
+    ("DispenserBlock", &chest::TowardPlayer),
     ("HopperBlock", &facing::Hopper),
     ("ObserverBlock", &facing::Observer),
     ("AnvilBlock", &facing::Anvil),

@@ -1962,6 +1962,7 @@ name = "loam-storage"
 version = "0.0.1"
 dependencies = [
  "flate2",
+ "loam-model",
  "loam-protocol",
  "loam-vanilla",
  "loam-world",
@@ -1971,6 +1972,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror",
+ "tracing",
  "xxhash-rust",
  "zstd 0.13.6",
 ]

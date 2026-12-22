@@ -178,6 +178,12 @@ pub enum PlayerCommand {
     OpenMenu(Box<crate::menu::Menu>),
     /// Close this menu, if it is open.
     CloseMenu(crate::menu::MenuId),
+    /// Show the player's inventory or an open container as it is now.
+    Window(Box<crate::item::Window>),
+    /// Close the container screen with this ID, if it is open.
+    CloseWindow(i32),
+    /// Select this hotbar slot, 0 to 8.
+    HeldSlot(u8),
     /// Changes what the client knows about the other players.
     Others(Vec<crate::tracking::Tracked>),
     /// Shows particles.

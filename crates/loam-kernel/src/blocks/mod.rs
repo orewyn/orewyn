@@ -20,29 +20,19 @@ pub mod neighbors;
 mod place;
 pub(crate) mod write;
 
-/// The first slot of the hotbar in the player's inventory.
-const HOTBAR: i16 = 36;
 /// The farthest a player reaches from the eyes to a block: vanilla's 4.5 or 5 and its allowance
 /// of 1.
 const REACH: f64 = 6.0;
 /// The height of the eyes of a standing player.
 const EYES: f64 = 1.62;
 
-/// What a player holds.
-#[derive(Debug, Default)]
-struct Hands {
-    slot: usize,
-    hotbar: [Option<i32>; 9],
-}
-
 /// What the kernel keeps about digging and placing.
 #[derive(Debug, Default)]
 pub(crate) struct Blocks {
-    hands: BTreeMap<EntityId, Hands>,
     /// The block that a player in survival digs, and the tick it started.
     digging: BTreeMap<EntityId, (Pos, u64)>,
-    /// The item held by each queued use-on-block action, by action number.
-    held: BTreeMap<u64, Option<i32>>,
+    /// The hotbar slot selected when each use-on-block action was queued, by action number.
+    held: BTreeMap<u64, u8>,
     /// The highest sequence number to acknowledge for each player.
     acks: BTreeMap<EntityId, i32>,
     /// Changed blocks by world, to send at the end of the tick.
@@ -51,53 +41,8 @@ pub(crate) struct Blocks {
 
 impl Blocks {
     pub(crate) fn forget(&mut self, player: EntityId) {
-        self.hands.remove(&player);
         self.digging.remove(&player);
         self.acks.remove(&player);
-    }
-
-    /// Keeps the held slot and the creative hotbar. Returns whether the action was one of
-    /// those.
-    pub(crate) fn hold(&mut self, player: EntityId, action: &ClientAction, creative: bool) -> bool {
-        match action {
-            ClientAction::HeldSlot(slot) => {
-                self.hands.entry(player).or_default().slot = usize::from(*slot);
-                false
-            }
-            ClientAction::CreativeSlot { slot, item } => {
-                let at = slot
-                    .checked_sub(HOTBAR)
-                    .and_then(|s| usize::try_from(s).ok());
-                let hands = self.hands.entry(player).or_default();
-                if creative && let Some(s) = at.and_then(|i| hands.hotbar.get_mut(i)) {
-                    *s = *item;
-                }
-                true
-            }
-            _ => false,
-        }
-    }
-
-    /// The item in the selected slot.
-    fn item(&self, player: EntityId) -> Option<i32> {
-        let h = self.hands.get(&player)?;
-        h.hotbar.get(h.slot).copied().flatten()
-    }
-
-    /// Remembers what was held when a use-on-block action was queued.
-    pub(crate) fn queued(&mut self, player: EntityId, seq: u64, action: &ClientAction) {
-        if matches!(action, ClientAction::UseOnBlock(_)) {
-            let item = self.item(player);
-            self.held.insert(seq, item);
-        }
-    }
-
-    /// The item of a queued action, or what the player holds now.
-    pub(crate) fn taken(&mut self, player: EntityId, seq: Option<u64>) -> Option<i32> {
-        match seq.and_then(|s| self.held.remove(&s)) {
-            Some(item) => item,
-            None => self.item(player),
-        }
     }
 }
 
@@ -123,15 +68,28 @@ impl State {
             }
             ClientAction::UseOnBlock(u) => {
                 self.acknowledge(player, u.sequence);
-                let item = self.blocks.taken(player, seq);
-                self.place(player, u, item)
+                let selected = self.inventory(player).selected;
+                let hotbar = seq.and_then(|s| self.blocks.held.remove(&s));
+                self.use_on_block(player, u, hotbar.unwrap_or(selected))
             }
             _ => return Ok(()),
         };
         if result.is_err() {
             self.show_true_blocks(player, action);
+            // The client may have used up an item on its own.
+            if matches!(action, ClientAction::UseOnBlock(_)) {
+                self.resend_if_holding(player);
+            }
         }
         if builds { result } else { Ok(()) }
+    }
+
+    /// Remembers the selected slot when a use-on-block action was queued.
+    pub(crate) fn queued_hand(&mut self, player: EntityId, seq: u64, action: &ClientAction) {
+        if matches!(action, ClientAction::UseOnBlock(_)) {
+            let selected = self.inventory(player).selected;
+            self.blocks.held.insert(seq, selected);
+        }
     }
 
     /// Whether the player is in a game mode that builds, in a world that has blocks.
@@ -161,6 +119,9 @@ impl State {
         self.blocks.held.remove(&seq);
         self.acknowledge(player, sequence);
         self.show_true_blocks(player, action);
+        if matches!(action, ClientAction::UseOnBlock(_)) {
+            self.resend_if_holding(player);
+        }
     }
 
     fn acknowledge(&mut self, player: EntityId, sequence: i32) {
@@ -209,20 +170,22 @@ impl State {
             GameMode::Survival => false,
             other => return Err(format!("no building in {} mode", other.name())),
         };
-        let p = self
-            .parts
-            .positions
-            .get(&player)
-            .ok_or("the player is nowhere")?;
+        if !self.reaches(player, [x, y, z]) {
+            return Err("out of reach".to_owned());
+        }
+        Ok(creative)
+    }
+
+    fn reaches(&mut self, player: EntityId, [x, y, z]: Pos) -> bool {
+        let Some(p) = self.parts.positions.get(&player) else {
+            return false;
+        };
         let off = |eye: f64, low: i32| {
             let low = f64::from(low);
             (low - eye).max(eye - low - 1.0).max(0.0)
         };
         let (dx, dy, dz) = (off(p.x, x), off(p.y + EYES, y), off(p.z, z));
-        if dx * dx + dy * dy + dz * dz > REACH * REACH {
-            return Err("out of reach".to_owned());
-        }
-        Ok(creative)
+        dx * dx + dy * dy + dz * dz <= REACH * REACH
     }
 
     pub(crate) fn game_mode(&mut self, player: EntityId) -> loam_model::GameMode {

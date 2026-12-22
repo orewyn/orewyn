@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use loam_config::Config;
 use loam_kernel::PlayerSettings;
+use loam_model::item::ItemData;
 use loam_model::{GameMode, PlayerStore, SavedPlayer};
 use loam_storage::anvil::{PlayerData, WorldFolder};
 use loam_world::physics::Physics;
@@ -14,6 +15,7 @@ use uuid::Uuid;
 struct AnvilPlayers {
     folder: WorldFolder,
     data_version: i32,
+    items: Arc<ItemData>,
 }
 
 const MODES: [GameMode; 4] = [
@@ -25,7 +27,8 @@ const MODES: [GameMode; 4] = [
 
 impl PlayerStore for AnvilPlayers {
     fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String> {
-        let data = self.folder.read_player(uuid).map_err(|e| e.to_string())?;
+        let data = self.folder.read_player(uuid, &self.items.table);
+        let data = data.map_err(|e| e.to_string())?;
         Ok(data.and_then(|d| {
             let mode = *MODES.get(usize::try_from(d.game_type).ok()?)?;
             Some(SavedPlayer {
@@ -34,6 +37,7 @@ impl PlayerStore for AnvilPlayers {
                 rotation: d.rotation,
                 mode,
                 flying: d.flying,
+                items: d.items,
             })
         }))
     }
@@ -46,6 +50,7 @@ impl PlayerStore for AnvilPlayers {
             rotation: p.rotation,
             game_type: i32::try_from(game_type).unwrap_or(0),
             flying: p.flying,
+            items: p.items.clone(),
         };
         self.folder
             .write_player(uuid, &data, self.data_version)
@@ -55,7 +60,7 @@ impl PlayerStore for AnvilPlayers {
 
 /// The store of an instance: the folder of the default world, if
 /// `vanilla:anvil` keeps it. Without one, players are not kept.
-fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
+fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
     let folder = config
         .worlds
         .worlds
@@ -68,6 +73,7 @@ fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
     Ok(Some(Arc::new(AnvilPlayers {
         folder: WorldFolder::new(&world.path),
         data_version: crate::first_party::data_version(&config.data_dir)?,
+        items: Arc::clone(items),
     })))
 }
 
@@ -76,10 +82,13 @@ fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
 pub(crate) fn settings(
     config: &Config,
     physics: BTreeMap<String, Arc<dyn Physics>>,
+    ids: &BTreeMap<String, i32>,
 ) -> anyhow::Result<PlayerSettings> {
+    let items = crate::item_data::load(&config.data_dir, ids)?;
     Ok(PlayerSettings {
         physics,
-        store: of(config)?,
+        store: of(config, &items)?,
+        items,
         ..crate::settings::player_settings(config)
     })
 }

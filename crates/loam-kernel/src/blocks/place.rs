@@ -23,28 +23,44 @@ pub(super) const fn side(face: Face) -> Side {
 }
 
 impl State {
-    pub(super) fn place(
+    /// A use of the held item on a block: opens the block's screen, or else places.
+    pub(super) fn use_on_block(
         &mut self,
         player: EntityId,
         used: &UseOnBlock,
-        item: Option<i32>,
+        hotbar: u8,
     ) -> Result<(), String> {
-        // ponytail: only the main hand places. Upgrade path: the off hand with the inventory.
+        // ponytail: only the main hand places. Upgrade path: the off hand.
         if used.hand != Hand::Main {
             return Ok(());
         }
-        let Some(item) = item else {
+        let held = self
+            .inventory(player)
+            .own
+            .get(36 + usize::from(hotbar))
+            .and_then(Clone::clone);
+        let sneaking = self.body(player).stance.sneaking;
+        let opens = self.game_mode(player) != loam_model::GameMode::Spectator
+            && !(sneaking && held.is_some());
+        if opens && self.reaches(player, used.block) && self.open_container(player, used.block) {
+            return Ok(());
+        }
+        let Some(held) = held else {
             return Ok(());
         };
-        self.may_build(player, used.block)?;
-        let item = self.worlds.item_name(item).ok_or("no such item")?;
+        let creative = self.may_build(player, used.block)?;
+        // ponytail: a box keeps its items in the item's component, which placing does not
+        // read. Upgrade path: the `container` component of 0.5.0.
+        if held.kind.name.ends_with("shulker_box") && !held.components.is_empty() {
+            return Err("a filled shulker box cannot be placed yet".to_owned());
+        }
         let at = self
             .parts
             .positions
             .get(&player)
             .ok_or("the player is nowhere")?;
         let placement = Placement {
-            item: &item,
+            item: &held.kind.name,
             against: used.block,
             face: side(used.face),
             cursor: used.cursor,
@@ -52,7 +68,15 @@ impl State {
             pitch: at.pitch,
         };
         let states = self.placed_states(player, &placement)?;
-        self.put(player, &states)
+        if states.is_empty() {
+            return Ok(());
+        }
+        self.put(player, &states)?;
+        if !creative {
+            self.inventory(player).use_one(hotbar);
+            self.show_window(player);
+        }
+        Ok(())
     }
 
     /// Asks the providers in turn what the item places.

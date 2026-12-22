@@ -1,0 +1,164 @@
+//! The mouse buttons, the number keys and the double click.
+
+use loam_model::item::ItemStack;
+
+use super::{Board, Rule, split};
+
+/// The swap button of the off hand key.
+const OFF_HAND_KEY: i8 = 40;
+
+impl Board<'_> {
+    /// A click outside the screen with items on the cursor. They go back to the inventory, as
+    /// there are no items on the ground yet.
+    pub(super) fn drop_cursor(&mut self, button: i8) {
+        let count = if button == 0 { u8::MAX } else { 1 };
+        if let Some(stack) = split(&mut self.cursor, count) {
+            self.spill.push(stack);
+        }
+    }
+
+    pub(super) fn pickup(&mut self, at: usize, button: i8) {
+        let Some(slot) = self.slots.get(at) else {
+            return;
+        };
+        if slot.rule == Rule::Result {
+            return self.take_result();
+        }
+        let left = button == 0;
+        match (slot.stack.clone(), self.cursor.take()) {
+            (Some(there), None) => {
+                let count = if left {
+                    there.count
+                } else {
+                    there.count.div_ceil(2)
+                };
+                if let Some(slot) = self.slots.get_mut(at) {
+                    self.cursor = split(&mut slot.stack, count);
+                }
+            }
+            (there, Some(held)) => {
+                let mut held = Some(held);
+                let fits = there
+                    .as_ref()
+                    .is_none_or(|t| held.as_ref().is_some_and(|h| h.same_as(t)));
+                if slot.rule == Rule::Output {
+                    self.cursor = held;
+                    self.take_output(at);
+                } else if fits {
+                    self.put(&mut held, at, if left { u8::MAX } else { 1 });
+                    self.cursor = held;
+                } else {
+                    self.exchange(at, held);
+                }
+            }
+            (None, None) => {}
+        }
+    }
+
+    /// Puts the cursor in the slot and takes what was there.
+    fn exchange(&mut self, at: usize, held: Option<ItemStack>) {
+        let Some(slot) = self.slots.get_mut(at) else {
+            self.cursor = held;
+            return;
+        };
+        match &held {
+            Some(h) if slot.limit(h) >= h.count => {
+                self.cursor = slot.stack.take();
+                slot.stack = held;
+            }
+            _ => self.cursor = held,
+        }
+    }
+
+    /// Adds a furnace output to a cursor that holds the same item.
+    fn take_output(&mut self, at: usize) {
+        let (Some(slot), Some(held)) = (self.slots.get_mut(at), &self.cursor) else {
+            return;
+        };
+        let Some(there) = &slot.stack else { return };
+        let room = held.kind.max_stack - held.count.min(held.kind.max_stack);
+        if there.same_as(held) && there.count <= room {
+            self.cursor = held.with_count(held.count + there.count);
+            slot.stack = None;
+        }
+    }
+
+    pub(super) fn swap(&mut self, at: usize, button: i8) {
+        let other = if button == OFF_HAND_KEY {
+            self.off_hand
+        } else {
+            let Some(slot) = usize::try_from(button)
+                .ok()
+                .and_then(|b| self.hotbar.get(b))
+            else {
+                return;
+            };
+            *slot
+        };
+        if other == at || other >= self.slots.len() || at >= self.slots.len() {
+            return;
+        }
+        let there = self.slots.get(at).and_then(|s| s.stack.clone());
+        let held = self.slots.get(other).and_then(|s| s.stack.clone());
+        let rule = self.slots.get(at).map(|s| s.rule);
+        if rule == Some(Rule::Result) {
+            if held.is_none() && there.is_some() {
+                self.consume();
+                self.set(other, there);
+            }
+            return;
+        }
+        let fits = |i: usize, s: &Option<ItemStack>| {
+            s.as_ref()
+                .is_none_or(|s| self.slots.get(i).is_some_and(|t| t.limit(s) >= s.count))
+        };
+        // Taking from an output is always allowed, putting into it never.
+        if fits(other, &there) && fits(at, &held) {
+            self.set(at, held);
+            self.set(other, there);
+        }
+    }
+
+    fn set(&mut self, at: usize, stack: Option<ItemStack>) {
+        if let Some(slot) = self.slots.get_mut(at) {
+            slot.stack = stack;
+        }
+    }
+
+    pub(super) fn clone_stack(&mut self, at: usize) {
+        if !self.creative || self.cursor.is_some() {
+            return;
+        }
+        let there = self.slots.get(at).and_then(|s| s.stack.as_ref());
+        self.cursor = there.and_then(|s| s.with_count(s.kind.max_stack));
+    }
+
+    /// A double click: the cursor collects the same items, part stacks first.
+    pub(super) fn gather(&mut self, clicked: usize) {
+        let Some(mut held) = self.cursor.take() else {
+            return;
+        };
+        let max = held.kind.max_stack;
+        let occupied = self.slots.get(clicked).is_some_and(|s| s.stack.is_some());
+        for full in [false, true] {
+            for i in 0..self.slots.len() {
+                let Some(slot) = self.slots.get_mut(i) else {
+                    continue;
+                };
+                let takes = !occupied
+                    && slot.rule != Rule::Result
+                    && slot
+                        .stack
+                        .as_ref()
+                        .is_some_and(|s| s.same_as(&held) && (full || s.count < max));
+                if takes
+                    && held.count < max
+                    && let Some(got) = split(&mut slot.stack, max - held.count)
+                {
+                    held.count += got.count;
+                }
+            }
+        }
+        self.cursor = Some(held);
+    }
+}

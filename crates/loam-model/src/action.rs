@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::interaction::{Dig, Payload, UseItem, UseOnBlock};
+use crate::item::SlotClick;
 use crate::menu::MenuId;
 
 /// One movement packet. A packet that only turns has no position, one that
@@ -40,6 +41,20 @@ pub struct MenuClick {
     pub shift: bool,
 }
 
+/// An item that a creative client sends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct CreativeItem {
+    /// The ID in the item registry.
+    pub item: i32,
+    /// How many.
+    pub count: i32,
+    /// The `damage` component.
+    pub damage: u32,
+    /// The other components that the edge understands, as a network NBT compound.
+    pub components: Vec<u8>,
+}
+
 /// Something a client did.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -61,13 +76,22 @@ pub enum ClientAction {
     /// `loam:player/payload`.
     Payload(Payload),
     /// The creative client put an item in a slot of its inventory, or emptied it.
-    /// Not an event: the kernel keeps the hotbar from it.
+    /// Not an event: in creative mode the kernel keeps it, in any other it is refused.
     CreativeSlot {
         /// The slot of the player's inventory: 36 to 44 are the hotbar.
         slot: i16,
-        /// The item's ID in the item registry.
-        item: Option<i32>,
+        /// The item.
+        item: Option<CreativeItem>,
     },
+    /// `loam:player/container-click`: a click on a slot of the inventory or of a container.
+    ContainerClick(SlotClick),
+    /// The client closed an inventory screen. Not an event.
+    ContainerClosed(i32),
+    /// The off hand key with no screen open. Not an event.
+    SwapHands,
+    /// The drop key with no screen open. The client took the item out on its own, so the
+    /// kernel sends the inventory again. Not an event.
+    Drop,
     /// `loam:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
     /// `loam:player/menu-closed`: the client's menu closed.
@@ -103,9 +127,15 @@ impl ClientAction {
             Self::Payload(_) => Some("loam:player/payload"),
             Self::MenuClick(_) => Some("loam:player/menu-click"),
             Self::MenuClosed(_) => Some("loam:player/menu-closed"),
+            Self::ContainerClick(_) => Some("loam:player/container-click"),
             Self::Chat(_) => Some("loam:player/chat"),
             Self::Command(_) => Some("loam:player/command"),
-            Self::Confirmed(_) | Self::Suggest { .. } | Self::CreativeSlot { .. } => None,
+            Self::Confirmed(_)
+            | Self::Suggest { .. }
+            | Self::CreativeSlot { .. }
+            | Self::ContainerClosed(_)
+            | Self::SwapHands
+            | Self::Drop => None,
         }
     }
 

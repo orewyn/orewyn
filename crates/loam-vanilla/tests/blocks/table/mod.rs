@@ -183,4 +183,27 @@ pub const CASES: &[Case] = &[
         placed: &[(AT, "snow[layers=3]")],
         ..FLOOR
     },
+    // A chest faces the player and joins the chest beside it.
+    Case {
+        item: "chest",
+        placed: &[(AT, "chest[facing=north,type=single]")],
+        ..FLOOR
+    },
+    Case {
+        world: &[([1, 64, 0], "chest[facing=north,type=single]")],
+        item: "chest",
+        placed: &[(AT, "chest[facing=north,type=left]")],
+        ..FLOOR
+    },
+    Case {
+        world: &[([-1, 64, 0], "chest[facing=north,type=single]")],
+        item: "chest",
+        placed: &[(AT, "chest[facing=north,type=right]")],
+        ..FLOOR
+    },
+    Case {
+        item: "furnace",
+        placed: &[(AT, "furnace[facing=north]")],
+        ..FLOOR
+    },
 ];

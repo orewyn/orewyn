@@ -125,3 +125,6 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Structure start | One structure at one chunk, with its pieces. A chunk that a start reaches holds a reference to it. |
 | Piece | One part of a structure start, with its bounding box. |
 | Jigsaw | The vanilla system that builds a structure from template pieces joined at jigsaw blocks. |
+| Item stack | Some items of one kind in one slot: the item, a count and its data components. |
+| Data component | One named property of an item stack, such as `damage` or `custom_name`; a stack holds only those that differ from the item's defaults. |
+| Container | A block with slots, such as a chest or a furnace. A plugin menu is not a container. |

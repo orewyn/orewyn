@@ -112,6 +112,19 @@ pub enum Seen {
     MenuItems(Vec<crate::menu::ShownItem>),
     /// The instance closed the menu.
     MenuClosed,
+    /// A container screen opened: its window and its ID in the menu registry.
+    ScreenOpened {
+        /// The window.
+        window: i32,
+        /// The ID in the menu registry.
+        menu: i32,
+    },
+    /// The contents of the inventory or of a container.
+    Screen(crate::inventory::Screen),
+    /// A number of a screen, such as the progress of a furnace.
+    ScreenData(i16, i16),
+    /// The instance selected a hotbar slot.
+    HeldSlot(i32),
     /// Completions: where they start, how much they replace, and the words.
     Suggestions(i32, i32, Vec<String>),
     /// The abilities packet.
@@ -183,7 +196,8 @@ impl TestClient {
                     }
                 }
                 other => {
-                    let menu = crate::menu::seen(&mut self.menu, &other);
+                    let screen = crate::inventory::seen(&other);
+                    let menu = screen.or_else(|| crate::menu::seen(&mut self.menu, &other));
                     if let Some(seen) = menu.or_else(|| simple(&other)) {
                         return Ok(Some(seen));
                     }

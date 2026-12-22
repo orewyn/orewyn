@@ -111,6 +111,38 @@ impl WorldChunks {
         Some(old)
     }
 
+    /// The block states of the world.
+    pub(crate) fn registry(&self) -> Option<&loam_world::BlockRegistry> {
+        self.settings.blocks.as_deref()
+    }
+
+    /// The NBT of the block entity at a position of a full chunk.
+    pub(crate) fn block_entity(&self, [x, y, z]: Pos) -> Option<&[u8]> {
+        let chunk = self
+            .entries
+            .get(&ChunkPos::of_block(x, z))?
+            .chunk
+            .as_ref()?;
+        let entity = chunk.block_entities.get(&BlockPos { x, y, z })?;
+        Some(&entity.nbt)
+    }
+
+    /// Sets the NBT of a block entity, so the chunk is saved again.
+    pub(crate) fn set_block_entity(&mut self, [x, y, z]: Pos, nbt: Vec<u8>) {
+        let Some(entry) = self.entries.get_mut(&ChunkPos::of_block(x, z)) else {
+            return;
+        };
+        let Some(chunk) = entry.chunk.as_mut() else {
+            return;
+        };
+        let pos = BlockPos { x, y, z };
+        let chunk: &mut Chunk = Arc::make_mut(chunk);
+        chunk
+            .block_entities
+            .insert(pos, loam_world::BlockEntity { pos, nbt });
+        entry.version += 1;
+    }
+
     /// The y of the first block below `pos` in its column that counts for `kind`.
     fn top_below(&self, kind: HeightmapKind, [x, y, z]: Pos) -> Option<i32> {
         let registry = self.settings.blocks.as_ref()?;

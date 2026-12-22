@@ -10,7 +10,7 @@ use super::decisions::{Cancellable, FieldDef};
 use super::player::MOVE_FIELDS;
 use super::{Event, Raised};
 use crate::handles::PlayerHandle;
-pub use crate::world::loam::player::events::{BlockFace, DigStage, Hand};
+pub use crate::world::loam::player::events::{BlockFace, ClickMode, DigStage, Hand};
 
 /// `loam:player/swing`: the client swung its arm at nothing. A dig or a use
 /// has its own event and no swing.
@@ -94,6 +94,26 @@ pub struct PlayerPayload {
     pub data: Vec<u8>,
 }
 
+/// `loam:player/container-click`: a click on a slot of the player's inventory or of a
+/// container. Cancel it and no item moves.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerContainerClick {
+    /// The player.
+    pub player: PlayerHandle,
+    /// Orders this against other client events.
+    pub seq: u64,
+    /// The window, 0 for the player's own inventory.
+    pub window: i32,
+    /// The block `[x, y, z]` of the open container; `None` for the player's own inventory.
+    pub block: Option<[i32; 3]>,
+    /// The slot of the window; -999 is outside of it.
+    pub slot: i16,
+    /// The button, or what the mode makes of it.
+    pub button: i8,
+    /// How.
+    pub mode: ClickMode,
+}
+
 macro_rules! events {
     ($($event:ident => $name:literal),* $(,)?) => {$(
         impl Event for $event {
@@ -113,6 +133,7 @@ events!(
     PlayerSwing => "loam:player/swing",
     PlayerDig => "loam:player/dig",
     PlayerUseOnBlock => "loam:player/use-on-block",
+    PlayerContainerClick => "loam:player/container-click",
     PlayerUseItem => "loam:player/use-item",
     PlayerHeldSlot => "loam:player/held-slot",
     PlayerPayload => "loam:player/payload",
@@ -124,5 +145,9 @@ impl Cancellable for PlayerDig {
 }
 
 impl Cancellable for PlayerUseOnBlock {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
+impl Cancellable for PlayerContainerClick {
     const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
 }

@@ -4,7 +4,7 @@ Purpose: the world formats on disk. Anvil is the module `anvil`; Polar, Slime, t
 
 Public API: `Polar` (`polar:storage`, [ADR 0191](../../docs/adr/0191-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR 0192](../../docs/adr/0192-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (a `loam:world-storage/api` provider for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
 
-Depends on `loam-world`, `loam-protocol` (NBT only) and `loam-vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The modules `anvil` and `upgrade` use nothing else of this crate; `cargo xtask check` enforces it.
+Depends on `loam-world`, `loam-model` (item stacks and saved items), `loam-protocol` (NBT only) and `loam-vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The modules `anvil` and `upgrade` use nothing else of this crate; `cargo xtask check` enforces it.
 
 Tests: unit tests of the Polar and Slime readers and writers, the atomic write, the zstd limit and the converter; `crates/loam-server/tests/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`. Slime sizes and times of 1024 chunks: `cargo test --release -p loam-storage measure -- --ignored --nocapture`.
 
@@ -34,6 +34,8 @@ Entity and POI files ([ADR 0221](../../docs/adr/0221-entity-and-poi-files-and-th
 Depends on `loam_vanilla::rules` for the state it saves and on `loam-protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
 
 Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz target `anvil_region` in `fuzz/`.
+
+Since 0.2.2: player inventories and `VanillaContainers` for the items of block entities ([ADR 0247](../../docs/adr/0247-items-in-the-vanilla-format.md)).
 
 Since 0.2.0: `WorldFolder::read_player` and `write_player` for `players/data/<uuid>.dat`; unknown keys are kept ([ADR 0201](../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
 `structures_opaque` turns a generator's structure data (`loam_world::structures`) into the chunk's `structures` NBT key.
