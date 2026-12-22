@@ -62,7 +62,7 @@ pub const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 15] = [
+const FORBIDDEN: [(&str, &[&str]); 16] = [
     ("loam-sdk", &HOST_CRATES),
     // The kit is pure: it computes and never calls the host ([ADR 0113](../../../docs/adr/0113-the-loam-kit-crate.md)).
     ("loam-kit", &HOST_CRATES),
@@ -76,6 +76,17 @@ const FORBIDDEN: [(&str, &[&str]); 15] = [
     // The chunk model is neutral and has no I/O ([ADR 0111](../../../docs/adr/0105-the-chunk-model-and-its-crate.md)).
     ("loam-world", &["loam-protocol", "wasmtime"]),
     ("loam-kernel", &["loam-protocol", "loam-edge", "wasmtime"]),
+    // Advancements and statistics are neutral data ([ADR 0180](../../../docs/adr/0180-the-loam-progress-crate.md)).
+    (
+        "loam-progress",
+        &[
+            "loam-protocol",
+            "loam-edge",
+            "loam-kernel",
+            "loam-host",
+            "wasmtime",
+        ],
+    ),
     ("loam-plugin", &["loam-protocol", "wasmtime"]),
     ("loam-host", &["loam-protocol", "loam-edge"]),
     ("loam-contracts", &["loam-protocol"]),
