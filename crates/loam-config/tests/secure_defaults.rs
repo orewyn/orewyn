@@ -1,0 +1,39 @@
+//! The security defaults of the config, pinned.
+
+/// The defaults that keep a fresh instance safe on the open internet
+/// ([security standards](../../../docs/design/security.md#secure-defaults)).
+/// A change to one of them needs an ADR and a change to this table.
+#[test]
+fn the_security_defaults_are_pinned() {
+    let pinned = [
+        ("online-mode", "true"),
+        ("allow-transfers", "false"),
+        ("max-connections", "1024"),
+        ("max-connections-per-address", "8"),
+        ("keep-alive-timeout-ms", "30000"),
+        ("login-timeout-ms", "30000"),
+        ("pre-play-timeout-ms", "60000"),
+        ("max-packets-per-second", "500"),
+        ("max-logins-per-address-per-minute", "60"),
+        (
+            "services-discovery-url",
+            "\"https://discovery.minecraftservices.com/minecraft/client\"",
+        ),
+        ("session-timeout-ms", "10000"),
+        ("plugin-limits.hard-deadline-ms", "20"),
+        ("plugin-limits.memory-mib", "64"),
+        ("plugin-limits.traps-before-disable", "3"),
+        ("events.inspector.enabled", "false"),
+        ("replay.record", "false"),
+        // The one default that is open on purpose, until 0.7.1 closes it
+        // ([ADR 0063](../../../docs/adr/0063-approve-all-permissions-by-default.md)).
+        ("plugins.approve-all-permissions", "true"),
+    ];
+    for (key, value) in pinned {
+        assert_eq!(
+            loam_config::default_of(key).as_deref(),
+            Some(value),
+            "the default of `{key}` changed"
+        );
+    }
+}

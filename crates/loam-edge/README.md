@@ -20,3 +20,5 @@ Since 0.0.4: login asks the kernel (`EdgeLink::login`) after the session check a
 Since 0.0.6: the move packets become `PlayerMoved` for the kernel (`EdgeLink::moved`); the kernel checks them in worlds with physics ([ADR 0199](../../docs/adr/0199-movement-validation-behind-the-movement-event.md)).
 
 Since 0.1.0: chunks to the client (`chunk_wire`, batches paced by the client rate), the view distance from `EdgeSettings`, and the `ViewCenter`, `Chunks` and `Forget` commands ([ADR 0117](../../docs/adr/0117-chunks-to-the-client.md)).
+
+Security ([standards](../../docs/design/security.md), [ADR 0152](../../docs/adr/0152-security-standards-and-their-guard-rails.md)): `throttle` holds the login budget of each address, `rate` the packet budget of a connection in play, `sessions` keeps one connection for each player and ends the earlier one on a second login, `states/login/slot.rs` frees a player's place when a login does not reach play, and `driver` gives the way to play one deadline.

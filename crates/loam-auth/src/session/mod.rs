@@ -4,6 +4,7 @@
 //! so the client first reads `discovery.session.endpoints.verify.uri` from
 //! the discovery URL, then asks that endpoint.
 
+mod body;
 mod profile;
 
 use std::time::Duration;
@@ -83,7 +84,7 @@ impl SessionService {
         if !status.is_success() {
             return Ok(None);
         }
-        let body = response.text().await.map_err(unavailable)?;
+        let body = body::text(response).await?;
         if body.trim().is_empty() {
             return Ok(None);
         }
@@ -97,21 +98,25 @@ impl SessionService {
         if let Some(url) = cached.as_ref() {
             return Ok(url.clone());
         }
-        let doc: serde_json::Value = self
+        let response = self
             .http
             .get(&self.discovery_url)
             .send()
             .await
             .and_then(reqwest::Response::error_for_status)
-            .map_err(unavailable)?
-            .json()
-            .await
             .map_err(unavailable)?;
+        let doc: serde_json::Value =
+            serde_json::from_str(&body::text(response).await?).map_err(unavailable)?;
         let url = doc
             .pointer("/discovery/session/endpoints/verify/uri")
             .and_then(serde_json::Value::as_str)
             .ok_or_else(|| unavailable("the discovery document has no session verify endpoint"))?
             .to_owned();
+        if !body::keeps_tls(&self.discovery_url, &url) {
+            return Err(unavailable(
+                "the discovery document names a session verify endpoint that is not https",
+            ));
+        }
         *cached = Some(url.clone());
         Ok(url)
     }
