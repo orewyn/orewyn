@@ -4,7 +4,7 @@
 //! `multiplayer.disconnect.duplicate_login`, as on the vanilla server. The
 //! kernel hears of each player exactly once: the join of the new connection
 //! replaces the old one, and the old connection reports no leave after it
-//! ([ADR 0137](../../../docs/adr/0137-security-standards-and-their-guard-rails.md)).
+//! ([ADR 0152](../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};

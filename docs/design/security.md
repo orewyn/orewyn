@@ -1,6 +1,6 @@
 # Security standards
 
-Loam is secure by default: a fresh instance with the generated config is safe to put on the open internet, and every weaker setting is a choice that the admin makes and the instance logs. This file holds the threat model, the rules that follow from it, the check behind each rule, and what later milestones must keep. The decisions are in [ADR 0137](../adr/0137-security-standards-and-their-guard-rails.md). How to report a flaw is in [SECURITY.md](../../SECURITY.md).
+Loam is secure by default: a fresh instance with the generated config is safe to put on the open internet, and every weaker setting is a choice that the admin makes and the instance logs. This file holds the threat model, the rules that follow from it, the check behind each rule, and what later milestones must keep. The decisions are in [ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md). How to report a flaw is in [SECURITY.md](../../SECURITY.md).
 
 As in the [coding standards](coding-standards.md), each rule names its guardrail: **lint**, **check** (a step of `cargo xtask check`), **test**, or **review** when a person or an agent applies it by hand until a check exists. Prefer the type system, then a lint, then a check, then a test, and only then prose.
 

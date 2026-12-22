@@ -1,5 +1,5 @@
 //! A packet budget for one connection in play
-//! ([ADR 0137](../../../docs/adr/0137-security-standards-and-their-guard-rails.md)).
+//! ([ADR 0152](../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
 //!
 //! Every packet of a client costs the instance work and a place in a queue
 //! that all players share, so one client must not send without end. The
