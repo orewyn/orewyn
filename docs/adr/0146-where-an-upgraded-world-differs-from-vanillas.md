@@ -1,4 +1,4 @@
-# 0138. Where an upgraded world differs from vanilla's
+# 0146. Where an upgraded world differs from vanilla's
 
 Status: accepted
 

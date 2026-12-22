@@ -1,6 +1,6 @@
 # loam-upgrade
 
-`vanilla:upgrade`: brings Java Edition world data from 1.18 (DataVersion 2860) to the current DataVersion, as the vanilla server does ([ADR 0134](../../docs/adr/0134-the-world-upgrade-contract.md)).
+`vanilla:upgrade`: brings Java Edition world data from 1.18 (DataVersion 2860) to the current DataVersion, as the vanilla server does ([ADR 0142](../../docs/adr/0142-the-world-upgrade-contract.md)).
 
 ## API
 

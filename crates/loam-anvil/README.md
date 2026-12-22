@@ -14,7 +14,7 @@ What it handles:
 
 World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzip NBT, the spawn is `Data.spawn.pos`), `data/minecraft/world_gen_settings.dat` (the seed), `session.lock` and `dimensions/<namespace>/<path>/region/r.<x>.<z>.mca` for each dimension. Palette entries are a bare block name, `{"": name}` or `{id, properties}`; biomes are stored for each block ([ADR 0119](../../docs/adr/0119-biomes-are-stored-for-each-block.md)).
 
-`session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and Loam exclude each other. A world that already has a seed is never rewritten; Loam writes `level.dat` and the seed only for a world it creates. With `AnvilStorage::with_upgrade` a world or chunk of an older `DataVersion` is upgraded, after a backup ([ADR 0137](../../docs/adr/0137-the-upgrade-backup-and-the-old-folder-layout.md)); without it, or for a newer one, the world stops with a message that names 0.1.4.
+`session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and Loam exclude each other. A world that already has a seed is never rewritten; Loam writes `level.dat` and the seed only for a world it creates. With `AnvilStorage::with_upgrade` a world or chunk of an older `DataVersion` is upgraded, after a backup ([ADR 0145](../../docs/adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)); without it, or for a newer one, the world stops with a message that names 0.1.4.
 
 Depends on `loam-protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
 
