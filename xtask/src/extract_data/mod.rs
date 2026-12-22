@@ -58,7 +58,7 @@ pub fn run(args: &[String]) -> Result<()> {
 }
 
 /// Worldgen registries that only the generator reads, relative to `data/minecraft`.
-const WORLDGEN_DATA: [&str; 10] = [
+const WORLDGEN_DATA: [&str; 13] = [
     "worldgen/density_function",
     "worldgen/noise",
     "worldgen/noise_settings",
@@ -68,6 +68,9 @@ const WORLDGEN_DATA: [&str; 10] = [
     "worldgen/material_rule",
     "worldgen/feature",
     "worldgen/placed_feature",
+    "worldgen/structure",
+    "worldgen/structure_set",
+    "worldgen/template_pool",
     "worldgen/processor_list",
 ];
 

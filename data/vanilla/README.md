@@ -8,6 +8,10 @@ cargo xtask extract-data
 
 The task needs Java 25 or newer and network access. It downloads the official server jar, checks its SHA-1, runs the vanilla data generator and writes `data/vanilla/<version>/`. See [ADR 0012](../../docs/adr/0012-vanilla-data-not-committed.md).
 
+## Structure templates
+
+The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR 0167](../../docs/adr/0167-structure-starts-and-templates.md)).
+
 ## Advancements
 
 `extract-data` also copies `data/minecraft/advancement`, which `loam-progress` reads. An extraction made before it did must be run again.

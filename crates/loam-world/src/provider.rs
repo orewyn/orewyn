@@ -34,6 +34,8 @@ pub struct WorldCtx {
     pub world: String,
     /// The world seed, after storage and config have agreed on it.
     pub seed: i64,
+    /// Whether the world has structures (its `structures` config key).
+    pub structures: bool,
 }
 
 /// `loam:world-gen/api`. A generator is pure: its output depends only on the seed, the chunk
