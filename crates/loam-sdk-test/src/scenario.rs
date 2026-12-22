@@ -3,6 +3,8 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use loam_protocol::generated::types::BlockFace as Face;
+
 /// What a scripted player does.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
@@ -16,6 +18,14 @@ pub enum Action {
     ClickMenu(i16),
     /// The player closes the menu it has open.
     CloseMenu,
+    /// The player turns to `(yaw, pitch)` where it stands.
+    Look(f32, f32),
+    /// The player swings its arm at nothing: what an attack starts with.
+    Swing,
+    /// The player breaks a block: the start of the dig and, at once, its end.
+    Dig(i32, i32, i32),
+    /// The player uses its hand on a face of a block: a right click.
+    Use(i32, i32, i32, Face),
 }
 
 /// A scripted step: an action of one player, or a look at the server list.

@@ -24,6 +24,8 @@ A scenario holds **inputs only**: `seed`, `worlds`, `player`, `client(player, br
 
 A plugin call may take 250 ms in a test, where an instance stops it after `plugin-limits.hard-deadline-ms` (20 ms by default), so that a busy machine does not fail a test. A call that never returns still traps. The soft deadline is the same as in an instance.
 
+`Action` is what a player does at a step: `MoveTo(x, y, z)`, `Look(yaw, pitch)`, `Swing`, `Dig(x, y, z)` (the start of the dig and at once its end), `Use(x, y, z, Face::Up)` (a right click on a face) and the menu actions below. The instance breaks and places nothing itself: a `block` observation changes only when a plugin sets the block.
+
 A simulated player confirms each setback, as a vanilla client does, and `Action::ClickMenu(slot)` and `Action::CloseMenu` use its open menu. A player who is kicked leaves a `disconnected` observation with the reason, also during the warm-up (step 0), and does nothing more; the others play on.
 
 ## Scope comparison

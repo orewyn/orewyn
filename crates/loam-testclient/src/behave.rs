@@ -108,6 +108,24 @@ impl TestClient {
         self.send_packet(&MovePlayerPos { x, y, z, flags }).await
     }
 
+    /// Tells the instance that the player looks along `(yaw, pitch)`.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn look(&mut self, y_rot: f32, x_rot: f32) -> Result<(), ClientError> {
+        let flags = MoveFlags {
+            on_ground: true,
+            horizontal_collision: false,
+        };
+        self.send_packet(&MovePlayerRot {
+            y_rot,
+            x_rot,
+            flags,
+        })
+        .await
+    }
+
     /// Sends the serverbound play packet `name` (one of [`SEND_NAMES`]) with
     /// field values taken from `seed`.
     ///

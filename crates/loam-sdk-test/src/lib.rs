@@ -32,6 +32,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod act;
 mod client;
 mod clock;
 mod compare;
@@ -52,6 +53,7 @@ mod view;
 mod wait;
 
 pub use config::ScopeKind;
+pub use loam_protocol::generated::types::BlockFace as Face;
 pub use observe::{Difference, Observation, ObservationLog};
 pub use scenario::Action;
 pub use scenario_api::Scenario;
@@ -59,5 +61,5 @@ pub use view::View;
 
 /// One import for a plugin's tests.
 pub mod prelude {
-    pub use crate::{Action, ObservationLog, Scenario, ScopeKind, View};
+    pub use crate::{Action, Face, ObservationLog, Scenario, ScopeKind, View};
 }

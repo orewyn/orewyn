@@ -9,6 +9,7 @@ use loam_testclient::{Seen, TestClient};
 use loam_world::BlockRegistry;
 use tokio::sync::{mpsc, oneshot};
 
+use crate::act::act;
 use crate::clock::Grid;
 use crate::describe::{ItemNames, block_text, describe};
 use crate::observe::Observation;
@@ -122,21 +123,12 @@ pub async fn player(
     let mut over = 0;
     loop {
         while let Ok((step, action)) = commands.try_recv() {
-            match action {
-                Action::MoveTo(x, y, z) => {
-                    client.move_to(x, y, z).await.map_err(|e| e.to_string())?;
-                }
-                Action::ClickMenu(slot) => {
-                    client
-                        .click_menu(slot, 0)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                }
-                Action::CloseMenu => client.close_menu().await.map_err(|e| e.to_string())?,
-                Action::ObserveBlock(x, y, z) => {
-                    pending.push((step, (x, y, z)));
-                }
+            if let Action::ObserveBlock(x, y, z) = action {
+                pending.push((step, (x, y, z)));
             }
+            act(&mut client, step, &action)
+                .await
+                .map_err(|e| e.to_string())?;
         }
         observe(&client, &shared.blocks, &shared.log, &name, &mut pending);
         let next = client
