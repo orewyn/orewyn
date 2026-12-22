@@ -127,7 +127,7 @@ async fn a_world_copy_reads_only_the_rows_of_its_world() {
             world("test:world-mover2-arena", "extension", &[], ""),
         ],
     )])
-    .set("test:world-profiles", common::worlds::WORLD_SCOPE);
+    .set("test:world-profiles", WORLD_SCOPE);
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert_eq!(seen(&mut ann, 600).await, [message("here: Ann")]);

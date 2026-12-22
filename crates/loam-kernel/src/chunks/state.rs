@@ -18,8 +18,15 @@ pub struct ChunkWorld {
     pub settings: Settings,
 }
 
-/// The chunk managers of the worlds that load chunks.
-pub(crate) fn build(worlds: BTreeMap<String, ChunkWorld>) -> BTreeMap<String, WorldChunks> {
+/// The chunk managers of the worlds that load chunks. The block states of the first world go to
+/// `known`, for the names that plugins use.
+pub(crate) fn build(
+    worlds: BTreeMap<String, ChunkWorld>,
+    known: &crate::worlds::Worlds,
+) -> BTreeMap<String, WorldChunks> {
+    if let Some(r) = worlds.values().find_map(|w| w.settings.blocks.clone()) {
+        known.set_block_registry(r);
+    }
     worlds
         .into_iter()
         .map(|(id, w)| {
@@ -37,7 +44,7 @@ pub(crate) fn build(worlds: BTreeMap<String, ChunkWorld>) -> BTreeMap<String, Wo
     clippy::cast_possible_truncation,
     reason = "clamped to the range of a block position first"
 )]
-fn chunk_of(x: f64, z: f64) -> ChunkPos {
+pub(super) fn chunk_of(x: f64, z: f64) -> ChunkPos {
     let block = |v: f64| v.floor().clamp(-30_000_000.0, 30_000_000.0) as i32;
     ChunkPos::of_block(block(x), block(z))
 }
@@ -59,6 +66,7 @@ impl State {
             at.sort();
             let report = chunks.tick(&self.pool, &at);
             if !report.ready.is_empty() || !report.unloaded.is_empty() {
+                self.worlds.publish_chunks(id, chunks.full_chunks());
                 tracing::debug!(world = %id, ready = report.ready.len(), unloaded = report.unloaded.len(), "chunks changed");
             }
         }

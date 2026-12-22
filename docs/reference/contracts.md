@@ -4,6 +4,16 @@
 
 The contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `loam.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.
 
+## `host:blocks/read`
+
+Version 0.1.0; implemented by the host.
+
+- `state-id(state: String) -> u32`
+- `state-name(state: u32) -> String`
+- `blocks(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
+
 ## `host:bus/send`
 
 Version 0.3.0; implemented by the host.
@@ -19,6 +29,7 @@ Version 0.1.0; implemented by the host.
 - `teleport(player: Handle, position: String) -> ()`
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, abilities: String) -> ()`
+- `ping(player: Handle, number: i32) -> ()`
 
 ## `host:clients/read`
 
@@ -28,12 +39,36 @@ Version 0.1.0; implemented by the host.
 - `abilities(player: Handle) -> String`
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
+- `operator-level(player: Handle) -> u32`
+
+## `host:display/write`
+
+Version 0.1.0; implemented by the host.
+
+- `message(player: Handle, text: Vec<u8>) -> ()`
+- `action-bar(player: Handle, text: Vec<u8>) -> ()`
+- `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
+- `clear-title(player: Handle) -> ()`
+- `boss-bar(player: Handle, bar: u32, name: Vec<u8>, progress: u32, color: String, notches: u8) -> ()`
+- `remove-boss-bar(player: Handle, bar: u32) -> ()`
+- `sidebar(player: Handle, title: Vec<u8>, lines: Vec<u8>) -> ()`
+- `clear-sidebar(player: Handle) -> ()`
+- `team(player: Handle, team: String, prefix: Vec<u8>, suffix: Vec<u8>, color: String, members: String) -> ()`
+- `remove-team(player: Handle, team: String) -> ()`
+- `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
 
 ## `host:log/log`
 
 Version 0.2.0; implemented by the host.
 
 - `write(level: u8, message: String) -> ()`
+
+## `host:menus/write`
+
+Version 0.1.0; implemented by the host.
+
+- `open(player: Handle, menu: u32, rows: u8, title: Vec<u8>, items: Vec<u8>) -> ()`
+- `close(player: Handle, menu: u32) -> ()`
 
 ## `host:players/message`
 
@@ -99,6 +134,12 @@ Version 0.1.0; exclusive: one provider.
 - `load(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `save(target: Handle, chunks: Vec<u8>) -> ()`
 - `close(target: Handle) -> ()`
+
+## `loam:world-upgrade/api`
+
+Version 0.1.0; shared: many providers.
+
+- `upgrade(kind: String, data_version: i32, nbt: Vec<u8>) -> Vec<u8>`
 
 ## `test:engine-collision/api`
 

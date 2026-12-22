@@ -1,7 +1,18 @@
-//! The test plugins of `host:clients`: each acts on a player who joins.
+//! The test plugins of `host:clients`, `host:settings` and `host:display`:
+//! each acts on a player who joins.
 #![no_std]
 
 use loam::prelude::*;
+
+mod board;
+mod events;
+mod interaction;
+mod menu;
+
+use board::{Board, Particles};
+use events::{Moves, Pings};
+use interaction::Hands;
+use menu::{Operator, Shop};
 
 fn joined(event: &WorldEvent) -> bool {
     event.other_world.is_empty()
@@ -33,7 +44,11 @@ struct Setback {
 impl Setback {
     #[loam::on_world("loam:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
-        if joined(event) && ctx.teleport(event.player, [3.5, 70.0, -2.5], [90.0, 10.0]).is_ok() {
+        if joined(event)
+            && ctx
+                .teleport(event.player, [3.5, 70.0, -2.5], [90.0, 10.0])
+                .is_ok()
+        {
             self.sent.push((event.player, ctx.tick()));
         }
     }
@@ -41,9 +56,13 @@ impl Setback {
     #[loam::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let now = ctx.tick();
-        let Some(here) = ctx.query("here") else { return };
-        let rows: Vec<(PlayerHandle, [u8; 40])> =
-            here.players().zip(here.column::<[u8; 40]>("host:player/position").iter()).collect();
+        let Some(here) = ctx.query("here") else {
+            return;
+        };
+        let rows: Vec<(PlayerHandle, [u8; 40])> = here
+            .players()
+            .zip(here.column::<[u8; 40]>("host:player/position").iter())
+            .collect();
         let (due, keep): (Vec<_>, Vec<_>) = self.sent.drain(..).partition(|(_, at)| now >= at + 20);
         self.sent = keep;
         for (p, _) in due {
@@ -111,7 +130,13 @@ impl Info {
             return;
         }
         if let Ok(c) = ctx.client_info(event.player) {
-            let text = format!("{} {} [{}] {}", c.brand, c.locale, c.channels.join(" "), c.main_hand);
+            let text = format!(
+                "{} {} [{}] {}",
+                c.brand,
+                c.locale,
+                c.channels.join(" "),
+                c.main_hand
+            );
             let _ = ctx.tell(event.player, &text);
         }
         self.waiting.push(event.player);
@@ -139,9 +164,135 @@ impl Settings {
     #[loam::on_world("loam:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         let speed = ctx.setting_as::<f64>("max-speed");
-        let text = format!("{:?} {:?} [{}]", speed, ctx.setting("alerts"), ctx.setting_keys().join(" "));
+        let text = format!(
+            "{:?} {:?} [{}]",
+            speed,
+            ctx.setting("alerts"),
+            ctx.setting_keys().join(" ")
+        );
         let _ = ctx.tell(event.player, &text);
     }
 }
 
-loam::export!(Kicker, Setback, Creative, Info, Settings);
+/// Shows each player who joins a styled message, an action bar and a title.
+#[loam::plugin(id = "test:display")]
+struct Display;
+
+#[loam::handlers(id = "test:display")]
+impl Display {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !joined(event) {
+            return;
+        }
+        let p = event.player;
+        let hi = text!("Hi").color("gold").bold().then(Text::plain(" there"));
+        let _ = ctx.tell_styled(p, &hi);
+        let _ = ctx.action_bar(p, &text!("{} online", 3));
+        let title = text!("Welcome").color("gold");
+        let _ = ctx.title(p, &title, &Text::plain("to the lobby"), [5, 40, 5]);
+    }
+}
+
+/// Shows each player who joins a boss bar, changes it 5 ticks later and
+/// takes it away 10 ticks later.
+#[loam::plugin(id = "test:bossbar")]
+#[derive(Default)]
+struct Bossbar {
+    shown: Vec<(PlayerHandle, u64)>,
+}
+
+#[loam::handlers(id = "test:bossbar")]
+impl Bossbar {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        let name = Text::plain("Round 1");
+        if joined(event)
+            && ctx
+                .boss_bar(event.player, 1, &name, 0.5, BarColor::Red, 10)
+                .is_ok()
+        {
+            self.shown.push((event.player, ctx.tick()));
+        }
+    }
+
+    #[loam::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        let now = ctx.tick();
+        let shown = core::mem::take(&mut self.shown);
+        for (p, at) in shown {
+            if now == at + 5 {
+                let _ = ctx.boss_bar(p, 1, &Text::plain("Round 2"), 0.25, BarColor::Red, 10);
+            }
+            if now >= at + 10 {
+                let _ = ctx.remove_boss_bar(p, 1);
+            } else {
+                self.shown.push((p, at));
+            }
+        }
+    }
+}
+
+loam::export!(
+    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
+    Pings, Operator, Shop, Hands
+);
+
+/// Waits until the chunk around a joined player is loaded, then tells the player what the blocks
+/// of the world are at some positions (milestone 0.1.0).
+#[loam::plugin(id = "test:blocks")]
+#[derive(Default)]
+struct Blocks {
+    waiting: Vec<(PlayerHandle, String)>,
+}
+
+#[loam::handlers(id = "test:blocks")]
+impl Blocks {
+    #[loam::on_world("loam:world/player-entered")]
+    fn entered(&mut self, _: &mut Ctx, event: &WorldEvent) {
+        if joined(event) {
+            self.waiting.push((event.player, event.world.clone()));
+        }
+    }
+
+    #[loam::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        for (player, name) in core::mem::take(&mut self.waiting) {
+            let Ok(world) = ctx.world(&name) else {
+                continue;
+            };
+            if !matches!(ctx.block(world, [5, -64, 5]), Ok(Some(_))) {
+                self.waiting.push((player, name));
+                continue;
+            }
+            Self::report(ctx, player, world);
+        }
+    }
+
+    fn report(ctx: &mut Ctx, player: PlayerHandle, world: WorldHandle) {
+        let stone = ctx.block_state("minecraft:stone").ok();
+        let floor = ctx.block(world, [5, -64, 5]).ok().flatten();
+        let at =
+            |ctx: &mut Ctx, b: Option<BlockState>| b.and_then(|b| ctx.block_state_name(b).ok());
+        let lines = [
+            format!("floor {:?}", at(ctx, floor)),
+            format!(
+                "stone at 0: {}",
+                ctx.block(world, [5, 0, 5]).ok().flatten() == stone
+            ),
+            format!("far {:?}", ctx.block(world, [100_000, 0, 5]).ok()),
+            format!(
+                "height {:?}",
+                ctx.height(world, HeightKind::WorldSurface, [5, 5]).ok()
+            ),
+            format!(
+                "biomes {}",
+                ctx.biomes(world, &[[5, 0, 5]]).map_or(0, |b| b.len())
+            ),
+            format!("bad {}", ctx.block_state("minecraft:nope").is_err()),
+        ];
+        for line in lines {
+            let _ = ctx.tell(player, &line);
+        }
+    }
+}

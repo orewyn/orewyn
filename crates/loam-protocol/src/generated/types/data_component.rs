@@ -1398,6 +1398,20 @@ impl Decode for DataComponent {
     }
 }
 
+impl DataComponent {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "unbreakable" => Some(Self::Unbreakable),
+            "creative_slot_lock" => Some(Self::CreativeSlotLock),
+            "glider" => Some(Self::Glider),
+            "waxed" => Some(Self::Waxed),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl DataComponent {
     /// A proptest strategy for any value.

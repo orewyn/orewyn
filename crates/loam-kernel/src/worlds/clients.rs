@@ -7,7 +7,7 @@
 //! of a tick.
 
 use loam_contracts::Handle;
-use loam_model::{Abilities, ClientInfo, GameMode, Text};
+use loam_model::{Abilities, ClientInfo, GameMode, PlayerCommand, Text};
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::store::EntityId;
@@ -23,6 +23,8 @@ pub struct ClientRow {
     pub info: ClientInfo,
     /// The round trip of the last keep-alive in milliseconds; `None` before the first.
     pub latency: Option<u32>,
+    /// The operator level, 0 for none.
+    pub operator: u8,
 }
 
 /// A change of a player's client, as a plugin asked for it.
@@ -41,6 +43,9 @@ pub enum ClientOp {
     GameMode(GameMode),
     /// New abilities.
     Abilities(Abilities),
+    /// Something to show the client that changes no state of the kernel:
+    /// an action bar, a title.
+    Show(PlayerCommand),
 }
 
 impl Worlds {

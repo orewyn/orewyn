@@ -60,12 +60,16 @@ pub(crate) struct State {
     pub world_plugins: Vec<WorldPlugin>,
     /// The chunks of the worlds that load them.
     pub chunks: BTreeMap<String, crate::chunks::WorldChunks>,
+    /// What each client has been told about, by player.
+    pub streams: BTreeMap<EntityId, crate::chunks::Stream>,
     /// Reload sets that wait for the next tick boundary.
     pub reload: Option<crate::reload::ReloadReceiver>,
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
     pub pending_joins: Vec<JoinInfo>,
+    /// What clients did since the last tick, and who is being set back.
+    pub actions: crate::actions::Actions,
     /// Bus messages by plugin, world and region (0 below region scope).
     pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
     pub trap_totals: BTreeMap<PluginId, u32>,
@@ -129,6 +133,7 @@ impl State {
             })
             .collect();
         self.tick_chunks();
+        self.stream_chunks();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
@@ -171,6 +176,7 @@ impl State {
                 reply: None,
             });
         }
+        first.extend(self.action_events());
         let online = u32::try_from(self.players.len() + self.reserved.len()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {
             self.note(|| loam_model::Input::Login(l.request.clone()));

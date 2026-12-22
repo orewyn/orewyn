@@ -114,6 +114,17 @@ impl Decode for ConsumeEffect {
     }
 }
 
+impl ConsumeEffect {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "clear_all_effects" => Some(Self::ClearAllEffects),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl ConsumeEffect {
     /// A proptest strategy for any value.

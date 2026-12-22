@@ -2,9 +2,9 @@
 
 ## The chunk model (0.1.0)
 
-The chunk model is the crate `loam-world` ([ADR 0114](../adr/0105-the-chunk-model-and-its-crate.md)). It has no I/O and no threads and knows no Java packet types. Generation, storage and lighting depend on it, not on each other.
+The chunk model is the crate `loam-world` ([ADR 0112](../adr/0105-the-chunk-model-and-its-crate.md)). It has no I/O and no threads and knows no Java packet types. Generation, storage and lighting depend on it, not on each other.
 
-- A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 64 biomes (4 by 4 by 4) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
+- A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 4096 biomes (one for each block, as vanilla 26.4.1 stores and sends them) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
 - A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR 0106](../adr/0106-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
 - A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, and an opaque part that Loam writes back unchanged.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
@@ -23,13 +23,17 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 ## Lighting (0.1.0)
 
-`vanilla:lighting` is the crate `loam-light` ([ADR 0114](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
+`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
 
-## Loading chunks (0.1.0, [ADR 0114](../adr/0114-chunk-loading-tickets-and-pool-jobs.md))
+## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 
 - Players hold tickets for the square of `worlds.view-distance` chunks around them. The kernel expands tickets into the chunks that generation steps read, from the generator's plan.
 - Loading, generation, lighting and saving are pool jobs. A chunk takes at most one step a tick, nearest to a player first, within `worlds.job-share` of the tick. Results are applied in chunk position order, so the result does not depend on the worker count.
 - A chunk is read from storage first and generated from the status it has. A chunk with no ticket for `worlds.unload-delay` ticks is saved if it changed and unloaded. Saves run every `worlds.save-interval` ticks and at shutdown.
+
+### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
+
+A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. A plugin has one copy, so pool jobs queue on it; `example:flat` is the reference.
 
 ## World storage
 

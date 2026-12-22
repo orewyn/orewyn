@@ -1,0 +1,155 @@
+//! A world generator that is a WebAssembly plugin: the typed [`WorldGenerator`] over the
+//! `loam:world-gen/api` contract and the bytes of `loam_world::codec`.
+//!
+//! The server makes one for each world whose `generator` is a plugin ID. The plugins load after
+//! that, so it is bound to the contract registry later; a call before then is an error.
+//!
+//! `ponytail:` a plugin has one copy, so two pool jobs that call it at the same time meet a
+//! busy contract. The bridge waits and tries again, so generation by WebAssembly is one chunk at
+//! a time. Upgrade path: one copy of the generator for each pool worker.
+
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+use loam_contracts::generated::loam_world_gen_api as world_gen_api;
+use loam_contracts::{ContractError, Handle, Registry};
+use loam_kernel::SharedHandles;
+use loam_world::codec::{Neighbour, decode_chunk, decode_spawn, encode_chunk, encode_neighbours};
+use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use loam_world::{Chunk, Status, StatusPlan};
+
+use crate::BootError;
+use world_gen_api::WorldGenApi;
+
+/// How often a busy call is tried again, and how long to wait between tries.
+const TRIES: u32 = 20_000;
+const PAUSE: Duration = Duration::from_micros(250);
+
+struct Bound {
+    api: Arc<dyn WorldGenApi>,
+    handles: SharedHandles,
+}
+
+/// A generator by a plugin of the instance.
+pub struct WasmGenerator {
+    plugin: String,
+    bound: OnceLock<Bound>,
+}
+
+impl WasmGenerator {
+    /// A generator that is provided by `plugin`, once the plugins have loaded.
+    #[must_use]
+    pub fn new(plugin: &str) -> Arc<Self> {
+        Arc::new(Self {
+            plugin: plugin.to_owned(),
+            bound: OnceLock::new(),
+        })
+    }
+
+    /// The ID of the plugin.
+    #[must_use]
+    pub fn plugin(&self) -> &str {
+        &self.plugin
+    }
+
+    /// Binds the generator to the provider in the registry.
+    ///
+    /// # Errors
+    ///
+    /// When the plugin is not the provider of `loam:world-gen/api`.
+    pub(crate) fn bind(
+        &self,
+        registry: &Registry,
+        handles: &SharedHandles,
+    ) -> Result<(), BootError> {
+        let provider = registry.provider_of(world_gen_api::INFO.id);
+        let api =
+            world_gen_api::get(registry).filter(|_| provider.as_deref() == Some(&self.plugin));
+        let Some(api) = api else {
+            return Err(BootError::Kernel(format!(
+                "a world names the generator `{}`, but no plugin with that ID provides `{}`{}",
+                self.plugin,
+                world_gen_api::INFO.id,
+                provider.map_or_else(String::new, |p| format!(" (`{p}` does)")),
+            )));
+        };
+        let _ = self.bound.set(Bound {
+            api,
+            handles: handles.clone(),
+        });
+        Ok(())
+    }
+
+    fn call<T>(
+        &self,
+        world: &WorldCtx,
+        f: impl Fn(&dyn WorldGenApi, Handle) -> Result<T, ContractError>,
+    ) -> Result<T, String> {
+        let b = self
+            .bound
+            .get()
+            .ok_or_else(|| format!("the generator `{}` has not loaded yet", self.plugin))?;
+        let handle = b.handles.ensure_world(&world.world);
+        for _ in 0..TRIES {
+            match f(b.api.as_ref(), handle) {
+                Err(ContractError::Busy(_)) => std::thread::sleep(PAUSE),
+                other => return other.map_err(|e| e.to_string()),
+            }
+        }
+        Err(format!("the generator `{}` stayed busy", self.plugin))
+    }
+}
+
+/// Binds each generator to its plugin.
+///
+/// # Errors
+///
+/// When a plugin is not the provider that a world names.
+pub(crate) fn bind_all(
+    generators: &[Arc<WasmGenerator>],
+    registry: &Registry,
+    handles: &SharedHandles,
+) -> Result<(), BootError> {
+    generators
+        .iter()
+        .try_for_each(|g| g.bind(registry, handles))
+}
+
+impl WorldGenerator for WasmGenerator {
+    fn plan(&self, world: &WorldCtx) -> StatusPlan {
+        self.call(world, |api, h| api.statuses(h))
+            .and_then(|b| StatusPlan::decode(&b).map_err(|e| e.to_string()))
+            .unwrap_or_else(|e| {
+                tracing::error!(plugin = %self.plugin, "the generator gave no plan: {e}");
+                StatusPlan::single(Status::Empty)
+            })
+    }
+
+    fn generate(
+        &self,
+        world: &WorldCtx,
+        chunk: Chunk,
+        status: Status,
+        neighbours: &[NeighbourRef<'_>],
+    ) -> Result<Chunk, String> {
+        let bytes = encode_chunk(&chunk);
+        let near: Vec<Neighbour> = neighbours
+            .iter()
+            .map(|n| Neighbour {
+                dx: n.dx,
+                dz: n.dz,
+                chunk: encode_chunk(n.chunk),
+            })
+            .collect();
+        let near = encode_neighbours(&near);
+        let out = self.call(world, |api, h| {
+            api.generate(h, world.seed, bytes.clone(), status as u8, near.clone())
+        })?;
+        decode_chunk(&out).map_err(|e| e.to_string())
+    }
+
+    fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
+        let bytes = self.call(world, |api, h| api.spawn(h, world.seed)).ok()?;
+        decode_spawn(&bytes).ok().flatten()
+    }
+}

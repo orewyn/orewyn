@@ -12,10 +12,12 @@ mod load;
 mod plan;
 mod save;
 mod state;
+mod stream;
 #[cfg(test)]
 mod tests;
 mod world;
 
 pub use state::ChunkWorld;
 pub(crate) use state::build;
+pub(crate) use stream::Stream;
 pub use world::{Providers, Report, Settings, WorldChunks};

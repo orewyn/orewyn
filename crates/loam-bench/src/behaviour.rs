@@ -63,6 +63,10 @@ pub enum Step {
         /// every player near the origin. With 600 or more, each player is
         /// in a region of its own.
         spread: Option<u32>,
+        /// Fly along x instead of walking at random: each move goes this many blocks further
+        /// from the start. The player at index `i` flies the lane at `z = i * spread`, so
+        /// players with a `spread` of 64 or more never share a chunk.
+        fly: Option<u32>,
     },
     /// Start the steps again, `at` ticks after this cycle began.
     Repeat {

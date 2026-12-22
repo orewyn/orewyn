@@ -33,6 +33,14 @@ pub struct EdgeSettings {
     pub keep_alive_interval: Duration,
     /// How long a client has to answer a keep-alive.
     pub keep_alive_timeout: Duration,
+    /// The chunks around a player that the client sees.
+    pub view_distance: u32,
+    /// The chunks around a player that the client simulates.
+    pub simulation_distance: u32,
+    /// The block states, for the block counts of chunk sections. Without it only state 0 is air.
+    pub blocks: Option<Arc<loam_world::BlockRegistry>>,
+    /// The operator level of each operator, from `ops.json`.
+    pub operators: std::collections::BTreeMap<Uuid, u8>,
 }
 
 /// How players are checked.

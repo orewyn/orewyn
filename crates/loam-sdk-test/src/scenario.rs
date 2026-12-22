@@ -1,5 +1,6 @@
 //! The scenario: the inputs of a run, and nothing else.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 /// What a scripted player does.
@@ -7,6 +8,14 @@ use std::path::PathBuf;
 pub enum Action {
     /// The player stands at a position (a movement packet).
     MoveTo(f64, f64, f64),
+    /// The player reads the block at a position from the chunks the instance sent, and the log
+    /// gets a `block` observation, `x,y,z name[properties]`, or `unloaded` when the player
+    /// never received that chunk. Use [`Scenario::observe_block`](crate::Scenario::observe_block).
+    ObserveBlock(i32, i32, i32),
+    /// The player left-clicks a slot of the menu it has open.
+    ClickMenu(i16),
+    /// The player closes the menu it has open.
+    CloseMenu,
 }
 
 /// A scripted step: an action of one player, or a look at the server list.
@@ -14,6 +23,15 @@ pub enum Action {
 pub(crate) enum Scripted {
     Act(String, Action),
     Status,
+}
+
+/// What one simulated player is, apart from its name. The default is a
+/// vanilla client of a player who is not an operator.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Persona {
+    pub(crate) brand: Option<String>,
+    pub(crate) channels: Vec<String>,
+    pub(crate) operator: u8,
 }
 
 /// The inputs of a run. A run is deterministic: the same scenario gives the
@@ -24,7 +42,11 @@ pub struct Plan {
     pub(crate) packages: Vec<PathBuf>,
     pub(crate) under_test: bool,
     pub(crate) worlds: Vec<String>,
+    pub(crate) generator: Option<String>,
     pub(crate) players: Vec<String>,
+    pub(crate) personas: BTreeMap<String, Persona>,
+    /// `(plugin ID, key, value)` of the `settings` table of a plugin.
+    pub(crate) settings: Vec<(String, String, String)>,
     pub(crate) steps: u64,
     pub(crate) script: Vec<(u64, Scripted)>,
     pub(crate) reload_at: Option<u64>,
@@ -38,7 +60,10 @@ impl Plan {
             packages: Vec::new(),
             under_test: false,
             worlds: Vec::new(),
+            generator: None,
             players: Vec::new(),
+            personas: BTreeMap::new(),
+            settings: Vec::new(),
             steps: 10,
             script: Vec::new(),
             reload_at: None,

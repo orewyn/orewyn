@@ -13,7 +13,11 @@ use loam_server::Instance;
 /// on top of the defaults.
 pub async fn start(toml: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!("bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{toml}");
+    let mut text = format!("bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{toml}");
+    if !text.contains("[worlds.\"") {
+        // The default world is vanilla; these tests want the void.
+        text.push_str("\n[worlds.\"loam:world\"]\n");
+    }
     let config = Config::from_toml(&text).expect("test config is valid");
     let recording = replays::capture(&config, &text, &config.plugins.dir, false);
     Instance::start_recorded(&config, Vec::new(), Some(recording))
@@ -21,7 +25,9 @@ pub async fn start(toml: &str) -> Instance {
         .expect("instance starts")
 }
 
+pub mod clients;
 pub mod edit;
+pub mod flat;
 pub mod foundation;
 pub mod logs;
 pub mod manifests;

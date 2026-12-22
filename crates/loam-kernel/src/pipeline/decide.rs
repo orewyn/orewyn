@@ -114,7 +114,7 @@ struct Plan {
 /// Where the decisions of one plugin go: the event, the kinds it declared and the items it saw.
 struct Sink<'a> {
     def: &'a EventDef,
-    declared: &'a std::collections::BTreeMap<String, Vec<DecisionKind>>,
+    declared: &'a BTreeMap<String, Vec<DecisionKind>>,
     origin: &'a Origin,
     seen: &'a [usize],
     plugin: &'a PluginId,

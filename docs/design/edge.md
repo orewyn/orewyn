@@ -36,7 +36,7 @@ The adapter lives in `loam-edge`. It speaks Java Edition 26.4.1 (protocol 779). 
 | Status | Returns MOTD, version, player counts and favicon. Answers ping with the same payload, then closes. |
 | Login | Online: encryption request, shared secret check, session check, AES/CFB8. Offline: offline UUID. Then set compression, login success, wait for acknowledged. |
 | Configuration | Known packs, registry data, tags, finish configuration, wait for acknowledgement. Accepts client information and plugin messages. |
-| Play | Join packet for a void world with the player as a spectator, the player's own tab-list entry (spectator, listed), "start waiting for chunks", spawn position, player position, keep-alives. Disconnects with `multiplayer.disconnect.server_shutdown` on shutdown ([ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)). |
+| Play | Join packet for a void world with the player as a spectator, the player's own tab-list entry (spectator, listed), "start waiting for chunks", spawn position, player position, keep-alives, and in a world that loads chunks the view centre, chunks in batches paced by the client's `chunk_batch_received` rate and `forget_level_chunk` when a chunk leaves the view ([ADR 0117](../adr/0117-chunks-to-the-client.md)). Disconnects with `multiplayer.disconnect.server_shutdown` on shutdown ([ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)). |
 
 Rules:
 

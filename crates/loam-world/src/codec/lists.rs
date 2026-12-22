@@ -3,6 +3,7 @@
 use super::reader::{Reader, put_blob};
 use crate::error::WorldError;
 use crate::pos::ChunkPos;
+use crate::prelude::*;
 
 /// A neighbour chunk of a generation or light step: its offset from the chunk that is made, and its bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]

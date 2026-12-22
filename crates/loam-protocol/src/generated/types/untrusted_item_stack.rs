@@ -71,6 +71,17 @@ impl Decode for UntrustedItemStack {
     }
 }
 
+impl UntrustedItemStack {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "empty" => Some(Self::Empty),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl UntrustedItemStack {
     /// A proptest strategy for any value.

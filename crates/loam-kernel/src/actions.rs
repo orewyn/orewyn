@@ -1,0 +1,171 @@
+//! Client actions: what the edge queued since the last tick becomes events,
+//! and a cancelled move becomes a setback
+//! ([ADR 0132](../../../docs/adr/0132-client-events.md)).
+
+use std::collections::BTreeMap;
+
+use loam_model::{ClientAction, Input, Movement};
+
+use crate::events::chain::New;
+use crate::events::wire::{Body, ClientEvent};
+use crate::store::EntityId;
+use crate::tick::State;
+use crate::worlds::ClientOp;
+
+/// What the kernel keeps about the actions of clients.
+#[derive(Debug, Default)]
+pub(crate) struct Actions {
+    /// Actions that raise their events in this tick.
+    pending: Vec<(EntityId, u64, ClientAction)>,
+    /// The sequence number of the last action.
+    seq: u64,
+    /// Teleports ordered for each player.
+    ordered: BTreeMap<EntityId, u32>,
+    /// Players whose moves do not count until the client confirms a teleport.
+    held: BTreeMap<EntityId, u32>,
+}
+
+impl Actions {
+    /// A teleport goes to the client: its moves do not count until it
+    /// confirms. `ponytail:` a teleport dropped by a full command queue holds
+    /// the player until the next one; upgrade path: resend it.
+    pub(crate) fn teleported(&mut self, player: EntityId) {
+        let n = self.ordered.entry(player).or_default();
+        *n += 1;
+        self.held.insert(player, *n);
+    }
+
+    pub(crate) fn confirmed(&mut self, player: EntityId, n: u32) {
+        if self.held.get(&player) == Some(&n) {
+            self.held.remove(&player);
+        }
+    }
+
+    pub(crate) fn forget(&mut self, player: EntityId) {
+        self.ordered.remove(&player);
+        self.held.remove(&player);
+    }
+}
+
+fn merged(before: Movement, after: Movement) -> Movement {
+    Movement {
+        position: after.position.or(before.position),
+        rotation: after.rotation.or(before.rotation),
+        ..after
+    }
+}
+
+impl State {
+    /// Whether a plugin subscribes to an event. An action that nobody
+    /// watches costs no event. World and region copies may not exist yet in
+    /// the tick of a join, so their plugins count too.
+    fn watched(&self, event: &str) -> bool {
+        self.slots
+            .iter()
+            .filter(|s| s.on)
+            .map(|s| &s.manifest)
+            .chain(self.world_plugins.iter().map(|w| &w.manifest))
+            .any(|m| m.events.contains_key(event))
+    }
+
+    /// Takes the queued actions. Moves that nobody watches apply at once, the
+    /// last position of a player in a tick wins, and what a packet leaves out
+    /// stays. Watched actions raise events in this tick.
+    pub(crate) fn apply_actions(&mut self) {
+        let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
+        let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
+        for a in self.events.drain_actions() {
+            let Some(player) = self.players.get(&a.uuid).copied() else {
+                continue;
+            };
+            self.note(|| Input::Acted(a.clone()));
+            if let ClientAction::Confirmed(n) = a.action {
+                self.actions.confirmed(player, n);
+                continue;
+            }
+            if matches!(a.action, ClientAction::Move(_)) && self.actions.held.contains_key(&player)
+            {
+                continue;
+            }
+            let Some(event) = a.action.event() else {
+                continue;
+            };
+            let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
+            if seen {
+                self.actions.seq += 1;
+                self.actions
+                    .pending
+                    .push((player, self.actions.seq, a.action));
+            } else if let ClientAction::Move(m) = a.action {
+                let m = last.get(&player).map_or(m, |p| merged(*p, m));
+                last.insert(player, m);
+            }
+        }
+        for (player, m) in last {
+            self.apply_movement(player, &m);
+        }
+    }
+
+    /// Sets the position of a player after one of its moves.
+    fn apply_movement(&mut self, player: EntityId, m: &Movement) {
+        if let Some(old) = self.parts.positions.get(&player).copied() {
+            self.set_position(player, old.moved(m.position, m.rotation));
+        }
+    }
+
+    /// The events of the watched actions, in the order the clients did them.
+    pub(crate) fn action_events(&mut self) -> Vec<New> {
+        std::mem::take(&mut self.actions.pending)
+            .into_iter()
+            .filter_map(|(entity, seq, action)| {
+                Some(New {
+                    event: action.event()?.to_owned(),
+                    world: self.members.get(&entity).cloned().unwrap_or_default(),
+                    region: self.parts.region_of(entity).map(|(_, k)| *k),
+                    body: Body::Client(ClientEvent {
+                        player: self.handles.ensure(entity),
+                        seq,
+                        action,
+                    }),
+                    reply: None,
+                })
+            })
+            .collect()
+    }
+
+    /// Applies an action whose event nobody cancelled. A move behind a
+    /// cancelled one is refused: the client did it from the refused position.
+    pub(crate) fn apply_action(&mut self, e: &ClientEvent) -> Result<(), String> {
+        let ClientAction::Move(m) = e.action else {
+            return Ok(());
+        };
+        let Some(player) = self.handles.resolve(e.player) else {
+            return Ok(());
+        };
+        if self.actions.held.contains_key(&player) {
+            return Err("the player is being set back".to_owned());
+        }
+        self.apply_movement(player, &m);
+        Ok(())
+    }
+
+    /// A cancelled move sets the client back to where the kernel has it.
+    pub(crate) fn cancel_action(&mut self, e: &ClientEvent) {
+        if !matches!(e.action, ClientAction::Move(_)) {
+            return;
+        }
+        let Some(player) = self.handles.resolve(e.player) else {
+            return;
+        };
+        if self.actions.held.contains_key(&player) {
+            return;
+        }
+        if let Some(p) = self.parts.positions.get(&player).copied() {
+            let back = ClientOp::Teleport {
+                position: p.block(),
+                rotation: [p.yaw, p.pitch],
+            };
+            self.apply_client(player, back);
+        }
+    }
+}

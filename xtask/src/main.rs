@@ -8,6 +8,7 @@ mod check;
 mod codegen;
 mod contracts;
 mod docs;
+mod engine_examples;
 mod events;
 mod extract_data;
 mod foundation_fixture;
@@ -17,6 +18,7 @@ mod plugins;
 mod reference;
 mod replay;
 mod skills;
+mod standards;
 mod templates;
 
 use std::path::PathBuf;
@@ -45,6 +47,7 @@ tasks:
       --set <name>        terrain or features (default: both)
       --seed <n>          one seed instead of the three fixed ones
       --quick             a small chunk set, to try the recorder
+      --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
@@ -80,7 +83,9 @@ fn main() -> Result<()> {
 /// The workspace root, two levels above this crate's manifest.
 fn workspace_root() -> PathBuf {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    manifest.parent().map_or(manifest.clone(), PathBuf::from)
+    manifest
+        .parent()
+        .map_or_else(|| manifest.clone(), PathBuf::from)
 }
 
 /// Returns the value after `flag` in `args`, if present.

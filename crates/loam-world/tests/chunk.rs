@@ -35,8 +35,12 @@ fn blocks_and_biomes_are_read_and_written_by_world_position() {
     assert_eq!(c.block(-45, 320, 120), None, "above the build height");
     assert_eq!(c.block(0, 0, 0), None, "another chunk");
     c.set_biome(-45, 100, 120, 5);
-    assert_eq!(c.biome(-46, 101, 121), Some(5), "the same biome cell");
-    assert_eq!(c.biome(-48, 100, 120), Some(5), "the cell is 4 wide");
+    assert_eq!(c.biome(-45, 100, 120), Some(5));
+    assert_eq!(
+        c.biome(-46, 100, 120),
+        Some(1),
+        "biomes are stored for each block"
+    );
     assert_eq!(c.biome(-49, 100, 120), None);
 }
 
@@ -111,7 +115,7 @@ fn damaged_bytes_give_an_error_and_never_a_panic() {
     for cut in (0..bytes.len()).step_by(97) {
         assert!(decode_chunk(&bytes[..cut]).is_err(), "cut at {cut}");
     }
-    let mut longer = bytes.clone();
+    let mut longer = bytes;
     longer.push(0);
     assert!(decode_chunk(&longer).is_err());
 }

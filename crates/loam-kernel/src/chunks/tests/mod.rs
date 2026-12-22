@@ -21,6 +21,7 @@ fn settings() -> Settings {
             biomes: Strategy::Biomes { global_bits: 6 },
         },
         air: 0,
+        blocks: None,
         biome: 0,
         view_distance: 1,
         unload_delay: 5,

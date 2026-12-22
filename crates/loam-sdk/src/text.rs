@@ -103,6 +103,28 @@ impl Text {
     pub fn plain_text(&self) -> String {
         self.0.iter().map(|s| s.text.as_str()).collect()
     }
+
+    /// The bytes that carry a text across a host contract: for each span its
+    /// style bits, the colour's length (one byte, 0 for none) and bytes, then
+    /// the text's length (four bytes, little-endian) and bytes.
+    #[cfg_attr(
+        not(loam_worlds),
+        allow(dead_code, reason = "used by the display and menu calls")
+    )]
+    pub(crate) fn to_wire(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        for span in &self.0 {
+            out.push(span.style);
+            let color = span.color.as_deref().unwrap_or_default().as_bytes();
+            let color = &color[..color.len().min(255)];
+            out.push(u8::try_from(color.len()).unwrap_or(0));
+            out.extend_from_slice(color);
+            let text = span.text.as_bytes();
+            out.extend_from_slice(&u32::try_from(text.len()).unwrap_or(0).to_le_bytes());
+            out.extend_from_slice(text);
+        }
+        out
+    }
 }
 
 impl From<&str> for Text {

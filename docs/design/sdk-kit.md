@@ -15,12 +15,12 @@ Paper and Spigot plugin authors lean on a handful of shared libraries for the wo
 
 | Library | Ecosystem | Licence | What authors use it for | Loam |
 |---|---|---|---|---|
-| [XSeries](https://github.com/CryptoMorin/XSeries) (XParticle, ParticleDisplay) | Bukkit | MIT | Particle shapes: circles, helices, spheres, lines, polygons | Points: `kit::patterns` now; emitting waits for a particle feature |
+| [XSeries](https://github.com/CryptoMorin/XSeries) (XParticle, ParticleDisplay) | Bukkit | MIT | Particle shapes: circles, helices, spheres, lines, polygons | Points: `kit::patterns`, shown with `ctx.particle` (0.0.11) |
 | [WorldEdit](https://github.com/EngineHub/WorldEdit) | Bukkit, Fabric | GPL-3.0 | Shapes (sphere, cylinder, walls), schematics | Idea only, no code: GPL is not compatible with MIT. Shapes in `kit::shapes` |
 | [Sponge Schematic Specification](https://github.com/SpongePowered/Schematic-Specification) v3 | Format | No licence file; a file format spec | The `.schem` format that WorldEdit and FAWE write | `kit::schematic` reader, written from the spec |
 | [Adventure](https://github.com/KyoriPowered/adventure) and MiniMessage | Paper | MIT | Text components; `<red>`, `<bold>`, `<gradient>` tags | `loam::text::mini`, a subset of the tag syntax |
 | Legacy `&` colour codes | Bukkit | n/a (client format) | Config files written as `&aHello &lWorld` | `loam::text::legacy` |
-| [FastBoard](https://github.com/MrMicky-FR/FastBoard) | Bukkit | MIT | Flicker-free sidebar scoreboards | Waits for a scoreboard feature |
+| [FastBoard](https://github.com/MrMicky-FR/FastBoard) | Bukkit | MIT | Flicker-free sidebar scoreboards | `ctx.sidebar` changes only the lines that changed (0.0.11) |
 | [triumph-gui](https://github.com/TriumphTeam/triumph-gui) | Bukkit | MIT | Chest menus with click handlers, pagination | Waits for inventories (0.2.2) |
 | Cooldown maps (hand-written in most plugins) | Any | n/a | Ability and command cooldowns | `kit::cooldowns`, measured in ticks |
 | [font8x8](https://crates.io/crates/font8x8) | Rust | MIT | 8×8 bitmap glyphs for ASCII | Dependency of `kit::blocktext` |
@@ -45,15 +45,13 @@ The kit is a separate crate, `loam-kit`, re-exported by the SDK as `loam::kit` (
 
 ## What waits for host features
 
-Not built in the kit. Each becomes a thin SDK wrapper over the kit when its host feature lands.
+Not built in the kit. Each becomes a thin SDK wrapper over the kit when its host feature lands. Styled messages, the action bar, titles, boss bars, the sidebar, teams and particles landed in [0.0.11](../milestones/0.0.11.md) ([ADR 0118](../adr/0118-host-display.md)).
 
 | Helper | Needs from the host | Roadmap |
 |---|---|---|
 | Place a shape, block text or a schematic | A plugin call that sets blocks, in a bounded batch | 0.2.1 (block placing) |
-| Show a particle pattern | A particle call: type, position, count, for one player or the players near a point | [0.0.11](../milestones/0.0.11.md) |
-| Formatted system messages | `host:players/message` takes a plain string; it needs a text component | [0.0.11](../milestones/0.0.11.md); chat in 0.2.4 |
-| Action bar, title, boss bar | A call for each | [0.0.11](../milestones/0.0.11.md) |
-| Sidebar scoreboards (FastBoard) | Scoreboard objectives and teams for one player | [0.0.11](../milestones/0.0.11.md) |
+| Particle options and the players near a point | Speed, dust colour and block state; a call for every player within view | After [0.0.11](../milestones/0.0.11.md), which shows particles without options to one player |
+| Chat with formatting | Chat messages as events, with text components | 0.2.4 (chat) |
 | Menus (triumph-gui) | Open an inventory, click events, cancel | 0.2.2 (inventories) |
 | Holograms | Display entities | 0.3.0 (entities) |
 | Schematic block entities and entities | Block entity data and entity spawning | 0.2.2, 0.3.0 |

@@ -137,6 +137,12 @@ pub struct Worlds {
     queue: Mutex<Queue>,
     /// The `settings` table of each plugin ID, from the config.
     values: RwLock<BTreeMap<String, BTreeMap<String, String>>>,
+    /// The chunks that plugins read, published by the kernel.
+    chunks: RwLock<blocks::Snapshot>,
+    /// The block states, for the names that plugins use.
+    registry: RwLock<Option<std::sync::Arc<loam_world::BlockRegistry>>>,
+    /// Each item name with its ID, for menus.
+    items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -154,6 +160,9 @@ impl Worlds {
             dir: RwLock::default(),
             queue: Mutex::default(),
             values: RwLock::default(),
+            chunks: RwLock::default(),
+            registry: RwLock::default(),
+            items: RwLock::default(),
         }
     }
 
@@ -215,7 +224,9 @@ impl Worlds {
     }
 }
 
+mod blocks;
 mod clients;
+mod items;
 mod settings;
 pub use clients::{ClientOp, ClientRow};
 mod kernel_side;

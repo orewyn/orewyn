@@ -151,7 +151,7 @@ impl Registry {
             .ok()
             .and_then(|all| {
                 all.get(id)
-                    .map(|l| l.iter().map(|p| p.typed.clone()).collect())
+                    .map(|l| l.iter().map(|p| Arc::clone(&p.typed)).collect())
             })
             .unwrap_or_default()
     }
@@ -164,7 +164,18 @@ impl Registry {
             .ok()?
             .get(id)?
             .first()
-            .map(|p| p.dynamic.clone())
+            .map(|p| Arc::clone(&p.dynamic))
+    }
+
+    /// The plugin that provides the contract, the first one if several do.
+    #[must_use]
+    pub fn provider_of(&self, id: &str) -> Option<String> {
+        self.providers
+            .read()
+            .ok()?
+            .get(id)?
+            .first()
+            .map(|p| p.plugin.clone())
     }
 
     /// Whether any plugin provides the contract.

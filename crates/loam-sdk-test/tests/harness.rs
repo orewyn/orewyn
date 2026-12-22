@@ -44,3 +44,59 @@ fn the_plugin_under_test_needs_cargo_loam_test() {
     };
     assert!(message.contains("cargo loam test"), "{message}");
 }
+
+fn flat_package() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../plugins/target/packages/loam_example_flat.wasm")
+}
+
+#[test]
+fn a_player_observes_the_blocks_that_a_generator_made() {
+    Scenario::new()
+        .plugin(flat_package())
+        .generator("example:flat")
+        .player("alice")
+        .steps(8)
+        .observe_block(2, "alice", 5, -64, 5)
+        .observe_block(2, "alice", 5, 62, -3)
+        .observe_block(3, "alice", 5, 63, 5)
+        .observe_block(3, "alice", 4000, 0, 0)
+        .assert(|view| {
+            assert_eq!(
+                view.blocks("alice"),
+                [
+                    "5,-64,5 minecraft:bedrock",
+                    "5,62,-3 minecraft:stone",
+                    // The log sorts a step's observations by text.
+                    "4000,0,0 unloaded",
+                    "5,63,5 minecraft:air",
+                ]
+            );
+        });
+}
+
+fn harness_package() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../plugins/target/packages/loam_test_harness.wasm")
+}
+
+#[test]
+fn a_scenario_sets_the_client_the_operator_and_settings_and_confirms_setbacks() {
+    Scenario::new()
+        .plugin(harness_package())
+        .player("alice")
+        .client("alice", "fabric", &["meteor:hi", "wurst:x"])
+        .operator("alice", 2)
+        .setting("test:harness", "greeting", "welcome")
+        .steps(14)
+        .at(3, "alice", Action::MoveTo(9.5, 70.0, -2.5))
+        .at(4, "alice", Action::ClickMenu(2))
+        .assert(|view| {
+            let messages = view.messages("alice");
+            assert!(messages.contains(&"picked 2"), "{messages:?}");
+            let client = "fabric [meteor:hi wurst:x] op 2 welcome";
+            assert!(messages.contains(&client), "{messages:?}");
+            // The move counts only when the setback was confirmed.
+            assert!(messages.contains(&"x 9.5"), "{messages:?}");
+        });
+}

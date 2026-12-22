@@ -87,12 +87,20 @@ pub struct PluginSpec {
     /// How many copies, each with its own ID.
     #[serde(default = "one")]
     pub copies: Count,
+    /// The plugin kind in the manifest: `extension`, `foundation` or both, as the manifest writes it.
+    /// A plugin that provides an engine contract needs `foundation`.
+    #[serde(default = "extension")]
+    pub kind: String,
     /// The manifest after `id`, `version` and `kind`.
     #[serde(default)]
     pub manifest: String,
     /// Extra lines for the plugin's table in the config, such as `scope = "world"`.
     #[serde(default)]
     pub config: String,
+}
+
+fn extension() -> String {
+    "extension".to_owned()
 }
 
 fn one() -> Count {

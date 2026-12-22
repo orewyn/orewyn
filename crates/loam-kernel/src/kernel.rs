@@ -124,6 +124,14 @@ fn run(state: &mut State, stop: &AtomicBool) {
     state.flush_chunks();
 }
 
+/// The rank of each plugin, by its place in the list of the config.
+fn ranks(list: &[loam_plugin::PluginId]) -> BTreeMap<loam_plugin::PluginId, u32> {
+    list.iter()
+        .enumerate()
+        .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
+        .collect()
+}
+
 /// Builds the state of a kernel: the store, the host components, the worlds.
 fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     parts
@@ -138,13 +146,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
             .map(|s| &s.manifest)
             .chain(parts.world_plugins.iter().map(|w| &w.manifest)),
     );
-    let rank = parts
-        .events_settings
-        .rank
-        .iter()
-        .enumerate()
-        .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
-        .collect();
+    let rank = ranks(&parts.events_settings.rank);
     let manifests: Vec<&loam_plugin::Manifest> = parts
         .slots
         .iter()
@@ -166,6 +168,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         deferred: Vec::new(),
         reserved: std::collections::BTreeSet::new(),
         pending_joins: Vec::new(),
+        actions: crate::actions::Actions::default(),
         rank,
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,
@@ -177,7 +180,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         registry: parts.registry,
         players: BTreeMap::new(),
         clients: BTreeMap::new(),
-        worlds: parts.worlds,
+        worlds: Arc::clone(&parts.worlds),
         parts: crate::partition::Partitions::new(
             crate::region::Settings {
                 buffer: parts.config.merge_buffer,
@@ -187,7 +190,8 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         ),
         members: BTreeMap::new(),
         world_plugins: parts.world_plugins,
-        chunks: crate::chunks::build(parts.chunk_worlds),
+        chunks: crate::chunks::build(parts.chunk_worlds, &parts.worlds),
+        streams: BTreeMap::new(),
         reload: parts.reload,
         parked: BTreeMap::new(),
         pending_events: Vec::new(),

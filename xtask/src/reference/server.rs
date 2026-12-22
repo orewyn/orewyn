@@ -4,7 +4,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::mpsc;
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -16,6 +16,8 @@ const PORT: u16 = 25_598;
 pub struct Server {
     child: Child,
     stdin: Option<ChildStdin>,
+    /// The `WARN` and `ERROR` lines of the log, without the offline-mode notice.
+    problems: Arc<Mutex<Vec<String>>>,
 }
 
 impl Server {
@@ -46,19 +48,43 @@ impl Server {
         let stdin = child.stdin.take();
         let stdout = child.stdout.take().context("no server output")?;
         let (ready, wait) = mpsc::channel();
+        let problems = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&problems);
         std::thread::spawn(move || {
             for line in BufReader::new(stdout).lines().map_while(Result::ok) {
                 if line.contains("Done (") {
                     let _ = ready.send(());
                 }
+                let offline = [
+                    "OFFLINE/INSECURE",
+                    "no attempt to authenticate",
+                    "While this makes",
+                    "Can't keep up",
+                    "To change this",
+                ];
+                if (line.contains("/WARN]") || line.contains("/ERROR]"))
+                    && !offline.iter().any(|o| line.contains(o))
+                    && let Ok(mut sink) = sink.lock()
+                {
+                    sink.push(line);
+                }
             }
         });
-        let mut server = Self { child, stdin };
+        let mut server = Self {
+            child,
+            stdin,
+            problems,
+        };
         if wait.recv_timeout(START_TIMEOUT).is_err() {
             server.stop()?;
             bail!("the vanilla server did not start within {START_TIMEOUT:?}");
         }
         Ok(server)
+    }
+
+    /// The warnings and errors that the server logged so far.
+    pub fn problems(&self) -> Vec<String> {
+        self.problems.lock().map(|p| p.clone()).unwrap_or_default()
     }
 
     /// Runs a console command.

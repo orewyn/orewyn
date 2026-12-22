@@ -501,6 +501,60 @@ impl Decode for ArgumentParser {
     }
 }
 
+impl ArgumentParser {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "angle" => Some(Self::Angle),
+            "block_pos" => Some(Self::BlockPos),
+            "block_predicate" => Some(Self::BlockPredicate),
+            "block_state" => Some(Self::BlockState),
+            "bool" => Some(Self::Bool),
+            "column_pos" => Some(Self::ColumnPos),
+            "component" => Some(Self::Component),
+            "dialog" => Some(Self::Dialog),
+            "dimension" => Some(Self::Dimension),
+            "entity_anchor" => Some(Self::EntityAnchor),
+            "feature" => Some(Self::Feature),
+            "float_range" => Some(Self::FloatRange),
+            "function" => Some(Self::Function),
+            "game_profile" => Some(Self::GameProfile),
+            "gamemode" => Some(Self::Gamemode),
+            "greedy_string" => Some(Self::GreedyString),
+            "heightmap" => Some(Self::Heightmap),
+            "hex_color" => Some(Self::HexColor),
+            "int_range" => Some(Self::IntRange),
+            "item_predicate" => Some(Self::ItemPredicate),
+            "item_slot" => Some(Self::ItemSlot),
+            "item_slots" => Some(Self::ItemSlots),
+            "item_stack" => Some(Self::ItemStack),
+            "message" => Some(Self::Message),
+            "nbt_compound_tag" => Some(Self::NbtCompoundTag),
+            "nbt_path" => Some(Self::NbtPath),
+            "nbt_tag" => Some(Self::NbtTag),
+            "objective" => Some(Self::Objective),
+            "objective_criteria" => Some(Self::ObjectiveCriteria),
+            "operation" => Some(Self::Operation),
+            "particle" => Some(Self::Particle),
+            "quoted_string" => Some(Self::QuotedString),
+            "resource_location" => Some(Self::ResourceLocation),
+            "rotation" => Some(Self::Rotation),
+            "scoreboard_slot" => Some(Self::ScoreboardSlot),
+            "style" => Some(Self::Style),
+            "swing_animation" => Some(Self::SwingAnimation),
+            "swizzle" => Some(Self::Swizzle),
+            "team" => Some(Self::Team),
+            "team_color" => Some(Self::TeamColor),
+            "template_mirror" => Some(Self::TemplateMirror),
+            "template_rotation" => Some(Self::TemplateRotation),
+            "uuid" => Some(Self::Uuid),
+            "word" => Some(Self::Word),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl ArgumentParser {
     /// A proptest strategy for any value.

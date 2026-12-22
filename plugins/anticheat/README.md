@@ -10,7 +10,7 @@ The first-party anti-cheat for Loam, built on the Rust SDK. It is three plugin p
 | `client/` | `anticheat:client` | game instance or proxy | instance or world | Kicks cheat clients that name themselves in their brand or channels; logs spoofed brands and impossible settings |
 | `movement/` | `anticheat:movement` | game instance | instance or world | Checks each player's position and look once a tick; sets cheaters back and kicks repeat offenders |
 
-The design, and what the host must offer before the anti-cheat can do more, is in [docs/design/anticheat.md](../../docs/design/anticheat.md). The decision is [ADR 0114](../../docs/adr/0114-the-anticheat-as-sdk-plugins.md).
+The design, and what the host must offer before the anti-cheat can do more, is in [docs/design/anticheat.md](../../docs/design/anticheat.md). The decision is [ADR 0149](../../docs/adr/0149-the-anticheat-as-sdk-plugins.md).
 
 ## Build, test, install
 

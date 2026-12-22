@@ -1,6 +1,7 @@
 //! A container as the edge copies it to the wire, and the way back.
 
-use std::collections::BTreeMap;
+use crate::prelude::*;
+use alloc::collections::BTreeMap;
 
 use super::strategy::Config;
 use super::{PaletteKind, PalettedContainer, Repr, Strategy};
@@ -104,7 +105,9 @@ pub fn from_wire(
 fn indexed(palette: &[u32], _kind: PaletteKind) -> BTreeMap<u32, u32> {
     let mut index = BTreeMap::new();
     for (i, v) in palette.iter().enumerate() {
-        index.entry(*v).or_insert(u32::try_from(i).unwrap_or(0));
+        index
+            .entry(*v)
+            .or_insert_with(|| u32::try_from(i).unwrap_or(0));
     }
     index
 }

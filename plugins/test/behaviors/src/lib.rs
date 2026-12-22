@@ -63,7 +63,10 @@ impl Guest for Behaviors {
         let reads = match id.as_str() {
             "test:shared/b" | "test:shared/b-undeclared" => vec!["test:greeting".to_string()],
             "test:sample" | "test:shared/a" => vec!["host:player/profile".to_string()],
-            other if bench_kind(other).is_some_and(|k| matches!(k, "rows" | "quadratic" | "empty")) => {
+            other
+                if bench_kind(other)
+                    .is_some_and(|k| matches!(k, "rows" | "quadratic" | "empty")) =>
+            {
                 vec!["host:player/profile".to_string()]
             }
             _ => Vec::new(),
@@ -161,7 +164,7 @@ impl State {
         Ok(out)
     }
 
-        /// The behaviours of the benchmark scenarios (`bench/scenarios/`).
+    /// The behaviours of the benchmark scenarios (`bench/scenarios/`).
     fn bench(&mut self, kind: &str, input: &TickInput, out: &mut TickOutput) {
         use loam_guest::logging_extension::loam::plugin::types::{
             BatchDecisions, Body, Decision, ItemDecisions, Modifier, Op,
@@ -193,7 +196,9 @@ impl State {
                     .filter(|b| b.event == "loam:player/login")
                     .flat_map(|b| &b.items)
                     .filter(|i| matches!(i.body, Body::Login(_)))
-                    .map(|_| ItemDecisions { decisions: Vec::new() })
+                    .map(|_| ItemDecisions {
+                        decisions: Vec::new(),
+                    })
                     .collect();
                 if !items.is_empty() {
                     out.decided = vec![BatchDecisions {
@@ -209,7 +214,11 @@ impl State {
             // Work for each pair of rows: the cost grows with the square of the rows.
             "quadratic" => {
                 let rows = self.profile_names(input).len();
-                spin(u32::try_from(rows * rows).unwrap_or(u32::MAX).saturating_mul(3000));
+                spin(
+                    u32::try_from(rows * rows)
+                        .unwrap_or(u32::MAX)
+                        .saturating_mul(3000),
+                );
             }
             _ => {}
         }

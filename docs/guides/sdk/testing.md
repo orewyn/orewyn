@@ -20,7 +20,9 @@ Scenario::new()
 
 ## The scenario
 
-A scenario holds **inputs only**: `seed`, `worlds`, `player`, `at(step, player, action)`, `status_at(step)`, `plugin(path)`, `steps`, `reload_at`. What happens is a step: three server ticks. The result is an **observation log**: what each player saw (system messages, respawns, disconnects, setback teleports, game mode and abilities changes) and what the server list looked like, sorted by step ([ADR 0090](../../adr/0090-the-observation-log.md)). Internal state is not an observation.
+A scenario holds **inputs only**: `seed`, `worlds`, `player`, `client(player, brand, channels)`, `operator(player, level)`, `setting(plugin_id, key, value)`, `at(step, player, action)`, `status_at(step)`, `plugin(path)`, `steps`, `reload_at`, `generator(plugin_id)` (a generator for every world, so players get chunks) and `observe_block(step, player, x, y, z)` (the block as the player's client holds it: `x,y,z name[properties]`, or `unloaded`; read it back with `view.blocks("alice")`). What happens is a step: three server ticks, counted from two ticks past the players' warm-up, so a plugin that acts a fixed number of ticks after the join does not land on a step boundary and flip between two steps. The result is an **observation log**: what each player saw (system messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, respawns, disconnects, setback teleports, game mode and abilities changes, pings, menus with their items) and what the server list looked like, sorted by step ([ADR 0090](../../adr/0090-the-observation-log.md)). Internal state is not an observation.
+
+A simulated player confirms each setback, as a vanilla client does, and `Action::ClickMenu(slot)` and `Action::CloseMenu` use its open menu.
 
 ## Scope comparison
 
@@ -29,8 +31,6 @@ A scenario holds **inputs only**: `seed`, `worlds`, `player`, `at(step, player, 
 ```sh
 cargo loam test --replay target/replays/<test>-region.loamrpl
 ```
-
-The scope applies to every plugin of the package under test. Put plugins that declare different scopes in separate packages. At region scope the harness places the players with client moves, thousands of blocks apart, so a plugin that checks how far a player moves sees those moves too. The simulated players do not confirm a setback teleport, so the host drops every later move of that player. Every simulated player sends the brand `vanilla` and no channels. A scenario cannot set plugin settings, so plugins run with their defaults.
 
 ## Reload
 

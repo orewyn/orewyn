@@ -63,6 +63,17 @@ impl Decode for SeenAdvancementsAction {
     }
 }
 
+impl SeenAdvancementsAction {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "closed_screen" => Some(Self::ClosedScreen),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl SeenAdvancementsAction {
     /// A proptest strategy for any value.

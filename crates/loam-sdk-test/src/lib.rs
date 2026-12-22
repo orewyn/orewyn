@@ -35,17 +35,22 @@
 mod client;
 mod compare;
 mod config;
+mod describe;
 mod observe;
 mod package;
 mod regions;
+mod reports;
 mod run;
 mod scenario;
 mod scenario_api;
+mod scenario_people;
+mod view;
 
 pub use config::ScopeKind;
 pub use observe::{Difference, Observation, ObservationLog};
 pub use scenario::Action;
-pub use scenario_api::{Scenario, View};
+pub use scenario_api::Scenario;
+pub use view::View;
 
 /// One import for a plugin's tests.
 pub mod prelude {

@@ -5,10 +5,15 @@
 #![deny(missing_docs)]
 
 mod favicon;
+mod first_party;
 mod instance;
 pub mod metrics;
+mod operators;
 pub mod replay;
+mod settings;
 mod vanilla;
+mod world_providers;
 
 pub use instance::Instance;
 pub use loam_plugin::Report;
+pub use world_providers::WorldProviders;

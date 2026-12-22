@@ -1,5 +1,6 @@
 //! The error of the chunk model.
 
+use crate::prelude::*;
 /// Why chunk data was refused.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum WorldError {

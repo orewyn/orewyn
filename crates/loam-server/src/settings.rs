@@ -1,0 +1,64 @@
+//! The config as the edge and the kernel read it.
+
+use std::sync::Arc;
+
+use loam_config::{Compression, Config};
+use loam_edge::EdgeSettings;
+
+/// The persistent worlds of the config, as the kernel and the edge read them.
+pub(crate) fn world_set(config: &Config) -> loam_model::WorldSet {
+    loam_model::WorldSet {
+        default: config.worlds.default.clone(),
+        max: config.worlds.max,
+        worlds: config
+            .worlds
+            .worlds
+            .iter()
+            .map(|w| loam_model::WorldInfo {
+                id: w.id.clone(),
+                spawn: w.spawn,
+            })
+            .collect(),
+    }
+}
+
+/// The settings of the edge, mapped from the config.
+pub(crate) fn edge_settings(
+    config: &Config,
+    favicon: Option<Vec<u8>>,
+    worlds: loam_model::WorldSet,
+    blocks: Option<Arc<loam_world::BlockRegistry>>,
+    operators: std::collections::BTreeMap<uuid::Uuid, u8>,
+) -> EdgeSettings {
+    EdgeSettings {
+        motd: config.motd.clone(),
+        favicon,
+        max_players: config.max_players,
+        handshake_timeout: config.login_timeout,
+        compression: match config.compression {
+            Compression::Off => None,
+            Compression::Threshold(t) => Some(t),
+        },
+        allow_transfers: config.allow_transfers,
+        keep_alive_interval: config.keep_alive_interval,
+        keep_alive_timeout: config.keep_alive_timeout,
+        worlds,
+        view_distance: config.worlds.view_distance,
+        simulation_distance: config.regions.simulation_distance_chunks,
+        blocks,
+        operators,
+    }
+}
+
+/// The world set, with the spawn points that storage or a generator found.
+pub(crate) fn with_spawns(
+    mut set: loam_model::WorldSet,
+    found: &crate::world_providers::Chunked,
+) -> loam_model::WorldSet {
+    for w in &mut set.worlds {
+        if let Some(spawn) = found.spawns.get(&w.id) {
+            w.spawn = *spawn;
+        }
+    }
+    set
+}

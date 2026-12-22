@@ -12,6 +12,7 @@ mod plan;
 mod record;
 mod run;
 mod server;
+mod verify;
 
 use std::fs;
 
@@ -42,6 +43,12 @@ pub fn run(args: &[String]) -> Result<()> {
         );
     }
     let vanilla = root.join("data/vanilla").join(&version);
+    if let Some(world) = flag_value(args, "--verify") {
+        let scratch = root
+            .join(".cache")
+            .join(format!("reference-{version}-verify"));
+        return verify::run(&java, &jar, &scratch, std::path::Path::new(world));
+    }
     let sets: Vec<Set> = match flag_value(args, "--set") {
         None => Set::ALL.to_vec(),
         Some(name) => vec![

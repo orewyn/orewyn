@@ -78,6 +78,20 @@ impl Decode for SuggestionProvider {
     }
 }
 
+impl SuggestionProvider {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "ask_server" => Some(Self::AskServer),
+            "available_sounds" => Some(Self::AvailableSounds),
+            "summonable_entities" => Some(Self::SummonableEntities),
+            "post_effects" => Some(Self::PostEffects),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl SuggestionProvider {
     /// A proptest strategy for any value.

@@ -8,7 +8,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use loam_anvil::{Compression, WorldFolder};
 use loam_model::hash_bytes;
-use loam_protocol::NbtCompound;
+use loam_protocol::{Nbt, NbtCompound};
 use serde_json::json;
 
 use super::plan::Batch;
@@ -31,6 +31,8 @@ pub struct Outcome {
     pub stored: usize,
     pub targets: usize,
     pub order_dependent: Vec<(i32, i32)>,
+    /// The targets whose blocks differ between the two runs.
+    pub order_dependent_blocks: Vec<(i32, i32)>,
 }
 
 /// The digest of what generation decided for one chunk.
@@ -39,6 +41,26 @@ fn digest(chunk: &NbtCompound) -> u64 {
     for key in GENERATED {
         if let Some(value) = chunk.get(key) {
             picked.insert(key, value.clone());
+        }
+    }
+    let mut bytes = Vec::new();
+    picked.encode_named("", &mut bytes);
+    hash_bytes(&bytes)
+}
+
+/// The digest of the blocks alone: the `Y` and `block_states` of every section. Heightmaps,
+/// ticks and light depend on more of the load order than the blocks do.
+fn blocks_digest(chunk: &NbtCompound) -> u64 {
+    let mut picked = NbtCompound::new();
+    if let Some(Nbt::List(sections)) = chunk.get("sections") {
+        for (i, section) in sections.items().iter().enumerate() {
+            if let Nbt::Compound(c) = section {
+                for key in ["Y", "block_states"] {
+                    if let Some(v) = c.get(key) {
+                        picked.insert(format!("{i}.{key}"), v.clone());
+                    }
+                }
+            }
         }
     }
     let mut bytes = Vec::new();
@@ -63,6 +85,7 @@ pub fn record(
     let mut dst = world.dimension(OVERWORLD, true)?;
     let targets: BTreeSet<_> = batches.iter().flat_map(Batch::chunks).collect();
     let mut order_dependent = BTreeSet::new();
+    let mut order_dependent_blocks = BTreeSet::new();
     let mut stored = 0;
     for (x, z) in a.chunks()? {
         let chunk = a.read_nbt(x, z)?.context("a listed chunk vanished")?;
@@ -72,6 +95,11 @@ pub fn record(
         // one run stored would count as different too.
         if targets.contains(&(x, z)) && other.as_ref().map(digest) != Some(digest(&chunk)) {
             order_dependent.insert((x, z));
+        }
+        if targets.contains(&(x, z))
+            && other.as_ref().map(blocks_digest) != Some(blocks_digest(&chunk))
+        {
+            order_dependent_blocks.insert((x, z));
         }
         let mut bytes = Vec::new();
         chunk.encode_named("", &mut bytes);
@@ -84,6 +112,7 @@ pub fn record(
         stored,
         targets: targets.len(),
         order_dependent: order_dependent.into_iter().collect(),
+        order_dependent_blocks: order_dependent_blocks.into_iter().collect(),
     })
 }
 
@@ -128,6 +157,7 @@ pub fn write_manifest(out: &Path, m: &Manifest) -> Result<()> {
         "targets": pairs(&mut targets.iter()),
         "stored_chunks": m.outcome.stored,
         "order_dependent": pairs(&mut m.outcome.order_dependent.iter()),
+        "order_dependent_blocks": pairs(&mut m.outcome.order_dependent_blocks.iter()),
         "seconds_forward": m.seconds[0],
         "seconds_reverse": m.seconds[1],
     });

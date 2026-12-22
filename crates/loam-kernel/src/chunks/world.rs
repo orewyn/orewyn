@@ -31,6 +31,8 @@ pub struct Settings {
     pub formats: Formats,
     /// The block state ID of air, for the chunks that the kernel makes.
     pub air: u32,
+    /// The block states, for the names that plugins use.
+    pub blocks: Option<Arc<loam_world::BlockRegistry>>,
     /// The biome ID that an empty chunk has.
     pub biome: u32,
     /// The chunks around a player that it holds tickets for.
@@ -105,6 +107,22 @@ impl WorldChunks {
     #[must_use]
     pub fn get(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {
         self.entries.get(&pos)?.chunk.clone()
+    }
+
+    /// Every chunk at `full`, for the readers of the world.
+    #[must_use]
+    pub fn full_chunks(&self) -> BTreeMap<ChunkPos, Arc<Chunk>> {
+        self.entries
+            .iter()
+            .filter_map(|(p, e)| Some((*p, Arc::clone(e.chunk.as_ref()?))))
+            .filter(|(_, c)| c.status == Status::Full)
+            .collect()
+    }
+
+    /// The chunks around a player that it holds tickets for.
+    #[must_use]
+    pub fn view_distance(&self) -> u32 {
+        self.settings.view_distance
     }
 
     /// How many chunks are in memory.

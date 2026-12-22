@@ -1,0 +1,8 @@
+format = 1
+id = "flyer"
+# Joins and flies along x in a lane of its own, a block each tick (a spectator flies about half
+# a block each tick): the world makes and sends the chunks ahead of it.
+steps = [
+  { at = 0, do = "join" },
+  { at = 1, do = "move", every = 1, fly = 1, spread = 64 },
+]

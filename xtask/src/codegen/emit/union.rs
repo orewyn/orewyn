@@ -31,7 +31,33 @@ impl Union<'_> {
         self.read_body(out);
         out.push_str("}\n\n");
         self.codec(out);
+        self.by_name(out);
         self.strategy(out);
+    }
+
+    /// `from_name`: the variant with no fields that has this schema name.
+    fn by_name(&self, out: &mut String) {
+        let plain: Vec<_> = self
+            .variants
+            .iter()
+            .filter(|v| v.fields.is_empty())
+            .collect();
+        if plain.is_empty() {
+            return;
+        }
+        let _ = writeln!(
+            out,
+            "impl {} {{
+/// The variant with this name in the schema, if it has no fields.
+#[must_use]
+pub fn from_name(name: &str) -> Option<Self> {{
+ match name {{",
+            self.name
+        );
+        for v in plain {
+            let _ = writeln!(out, "\"{}\" => Some(Self::{}),", v.name, camel(&v.name));
+        }
+        out.push_str("_ => None,\n}\n}\n}\n\n");
     }
 
     fn definition(&self, out: &mut String) {

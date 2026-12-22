@@ -56,7 +56,7 @@ impl Args {
 
 macro_rules! accessors {
     ($($name:ident: $ty:ty = $variant:ident, $want:literal;)*) => {
-        #[allow(dead_code)]
+        #[allow(dead_code, reason = "each contract reads some of the accessors")]
         impl Args {
             $(
                 pub(crate) fn $name(&mut self) -> Result<$ty, ContractError> {
@@ -109,7 +109,10 @@ impl FromValue for () {
 }
 
 /// The typed result of a dynamic call.
-#[allow(clippy::needless_pass_by_value)]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "callers hand over the value they received"
+)]
 pub(crate) fn from_value<T: FromValue>(v: Value) -> Result<T, ContractError> {
     T::from_value(v.clone())
         .ok_or_else(|| ContractError::BadCall(format!("the provider returned {v:?}")))

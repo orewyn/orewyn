@@ -12,6 +12,7 @@ use crate::chunk::Chunk;
 use crate::codec::WorldMeta;
 use crate::light::ChunkLight;
 use crate::pos::ChunkPos;
+use crate::prelude::*;
 use crate::status::{Status, StatusPlan};
 
 /// A neighbour chunk, with its offset from the chunk that is made.
@@ -80,12 +81,46 @@ pub trait WorldStorage: Send + Sync {
     /// Returns a message if a chunk cannot be written.
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String>;
 
+    /// Tells storage the seed and spawn point that the world runs with, after the config, storage
+    /// and the generator agreed on them. A storage that opened a world with no seed keeps them for
+    /// the next start. The default does nothing.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the world cannot keep them.
+    fn world_ready(
+        &self,
+        _world: &str,
+        _seed: i64,
+        _spawn: Option<(i32, i32, i32)>,
+    ) -> Result<(), String> {
+        Ok(())
+    }
+
     /// Closes the world and releases its files.
     ///
     /// # Errors
     ///
     /// Returns a message if closing fails.
     fn close(&self, world: &str) -> Result<(), String>;
+}
+
+/// The kind of data that [`WorldUpgrader::upgrade`] takes: a chunk.
+pub const UPGRADE_CHUNK: &str = "chunk";
+/// The root compound of `level.dat`.
+pub const UPGRADE_LEVEL: &str = "level.dat";
+/// One block entity.
+pub const UPGRADE_BLOCK_ENTITY: &str = "block-entity";
+
+/// `loam:world-upgrade/api`: turns data of an older `DataVersion` into the current format.
+pub trait WorldUpgrader: Send + Sync {
+    /// Upgrades one compound that `data_version` wrote. `nbt` and the result are network NBT
+    /// (a compound with no root name); `kind` is one of the `UPGRADE_*` constants.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the data is older than the provider reads, or a step fails.
+    fn upgrade(&self, kind: &str, data_version: i32, nbt: &[u8]) -> Result<Vec<u8>, String>;
 }
 
 /// `loam:lighting/api`.

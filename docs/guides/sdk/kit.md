@@ -66,7 +66,7 @@ fn aura(feet: Vec3, yaw: f64) -> Result<Vec<Vec3>, TooMany> {
 | `polygon(centre, radius, sides, per_side)` | The outline of a regular polygon |
 | `rotate(points, pivot, yaw)` | Turns points about a vertical line, as a player turns |
 
-Showing particles needs a particle call in the host ([0.0.11](../../milestones/0.0.11.md)).
+Show the points with `ctx.particle(player, "flame", [p.x, p.y, p.z], [0.0; 3], 1)` for each point `p`, or a larger spread and count for a cloud ([0.0.11](../../milestones/0.0.11.md)).
 
 ## Text to blocks
 
@@ -155,4 +155,4 @@ assert_eq!(rainbow.0.len(), 7);
 
 `mini` reads a subset of [MiniMessage](https://docs.advntr.dev/minimessage/format.html): colour tags (`<red>`, `<#ff8800>`, `<color:red>`), style tags (`<b>`, `<i>`, `<u>`, `<st>`, `<obf>` and their long names), `<gradient:a:b:...>`, closing tags and `<reset>`. A tag it does not know stays as text, and `\<` is a plain `<`. `legacy` reads `&` or `§` codes, with `&#rrggbb` for hex; a colour code clears the style, as the client does.
 
-The status ping's MOTD takes a `Text` now; system messages, titles and the action bar take one from [0.0.11](../../milestones/0.0.11.md).
+The status ping's MOTD takes a `Text` now; `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take one ([0.0.11](../../milestones/0.0.11.md)).

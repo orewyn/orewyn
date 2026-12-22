@@ -15,6 +15,8 @@ pub struct WorldInfo {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// Sends a ping; the client answers with a pong of the same ID.
+    Ping(i32),
     /// Show another world: the respawn sequence
     /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
@@ -41,6 +43,84 @@ pub enum PlayerCommand {
     GameMode(GameMode, Abilities),
     /// New abilities in the same game mode.
     Abilities(Abilities),
+    /// The chunk that the view is centred on. It comes before the chunks around it.
+    ViewCenter {
+        /// Chunk x.
+        x: i32,
+        /// Chunk z.
+        z: i32,
+    },
+    /// Chunks to show, nearest first. The edge paces them by the client's rate.
+    Chunks(Vec<std::sync::Arc<loam_world::Chunk>>),
+    /// Chunks that left the view, as `(x, z)`.
+    Forget(Vec<(i32, i32)>),
+    /// Text above the hotbar.
+    ActionBar(Text),
+    /// A title and a subtitle in the middle of the screen.
+    Title {
+        /// The large line.
+        title: Text,
+        /// The line below it.
+        subtitle: Text,
+        /// Fade in, stay and fade out, in ticks.
+        times: [i32; 3],
+    },
+    /// Takes the title off the screen.
+    ClearTitle,
+    /// Shows or changes a boss bar.
+    BossBar {
+        /// The bar's ID on the client; the host derives it from the plugin and its bar number.
+        id: uuid::Uuid,
+        /// The text above the bar.
+        name: Text,
+        /// How full, from 0 to 1.
+        progress: f32,
+        /// `pink`, `blue`, `red`, `green`, `yellow`, `purple` or `white`.
+        color: String,
+        /// 0 for a plain bar, or 6, 10, 12 or 20 notches.
+        notches: u8,
+    },
+    /// Takes a boss bar away.
+    RemoveBossBar(uuid::Uuid),
+    /// Shows the sidebar, or changes it: a title and at most 15 lines, top first.
+    Sidebar {
+        /// The line above the others.
+        title: Text,
+        /// The lines, top first.
+        lines: Vec<Text>,
+    },
+    /// Takes the sidebar away.
+    ClearSidebar,
+    /// Adds a team on the client, or changes it.
+    Team {
+        /// The team's name on the client; the host derives it from the plugin and its team name.
+        name: String,
+        /// Text before each member's name.
+        prefix: Text,
+        /// Text after each member's name.
+        suffix: Text,
+        /// A colour name such as `red` or `dark_blue`, or empty for none.
+        color: String,
+        /// The members' names.
+        members: Vec<String>,
+    },
+    /// Removes a team from the client.
+    RemoveTeam(String),
+    /// Open a menu, or change the one that is open.
+    OpenMenu(Box<crate::menu::Menu>),
+    /// Close this menu, if it is open.
+    CloseMenu(crate::menu::MenuId),
+    /// Shows particles.
+    Particle {
+        /// A vanilla particle with no options, without `minecraft:`.
+        name: String,
+        /// The centre.
+        position: [f64; 3],
+        /// The spread on each axis, in blocks.
+        spread: [f32; 3],
+        /// How many.
+        count: u32,
+    },
 }
 
 /// The worlds that an instance starts with.

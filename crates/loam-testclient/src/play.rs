@@ -159,6 +159,10 @@ impl TestClient {
 
     /// The next play packet.
     pub(crate) async fn recv_play(&mut self) -> Result<Clientbound, ClientError> {
-        self.recv_packet("a play packet", Clientbound::decode).await
+        let p = self
+            .recv_packet("a play packet", Clientbound::decode)
+            .await?;
+        self.observe(&p).await?;
+        Ok(p)
     }
 }

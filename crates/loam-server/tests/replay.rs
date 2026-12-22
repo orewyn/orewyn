@@ -155,7 +155,7 @@ async fn another_config_is_refused_by_name() {
     let extra = replay_table(&path);
     let file = record(&dir, &extra, Vec::new()).await;
     let config = plugins::config(&dir, &format!("{extra}\n"));
-    let mut changed: Config = config.clone();
+    let mut changed: Config = config;
     changed.max_players = 99;
     match run(&changed, &file, Vec::new(), false) {
         Err(ReplayRunError::Differs(lines)) => {

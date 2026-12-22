@@ -6,12 +6,14 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod action;
 mod client;
 mod client_info;
 mod hash;
+mod interaction;
 mod link;
 mod login;
-mod moved;
+mod menu;
 mod png;
 mod profile;
 mod recorded;
@@ -20,12 +22,14 @@ mod status;
 mod text;
 mod world;
 
+pub use action::{Acted, ClientAction, MenuClick, Movement};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use hash::{StableHasher, hash_bytes};
+pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use login::{LoginDecision, LoginRequest};
-pub use moved::PlayerMoved;
+pub use menu::{MENU_ROWS, Menu, MenuId, MenuItem};
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};

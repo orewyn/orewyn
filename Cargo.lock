@@ -1462,9 +1462,11 @@ version = "0.0.1"
 dependencies = [
  "flate2",
  "loam-protocol",
+ "loam-vanilla-gen",
  "loam-world",
  "lz4_flex",
  "proptest",
+ "rustix",
  "serde_json",
  "tempfile",
  "thiserror",
@@ -1532,6 +1534,7 @@ dependencies = [
  "loam-model",
  "loam-net",
  "loam-protocol",
+ "loam-world",
  "serde_json",
  "thiserror",
  "tokio",
@@ -1557,6 +1560,7 @@ dependencies = [
  "loam-kernel",
  "loam-model",
  "loam-plugin",
+ "loam-world",
  "thiserror",
  "tokio",
  "tracing",
@@ -1606,6 +1610,7 @@ dependencies = [
 name = "loam-model"
 version = "0.0.1"
 dependencies = [
+ "loam-world",
  "serde",
  "thiserror",
  "tokio",
@@ -1658,6 +1663,7 @@ dependencies = [
  "loam-guest",
  "loam-kit",
  "loam-sdk-macros",
+ "loam-world",
  "proptest",
  "trybuild",
  "wit-bindgen",
@@ -1677,11 +1683,13 @@ dependencies = [
 name = "loam-sdk-test"
 version = "0.0.1"
 dependencies = [
+ "loam-auth",
  "loam-config",
  "loam-kernel",
  "loam-plugin",
  "loam-server",
  "loam-testclient",
+ "loam-world",
  "proptest",
  "serde_json",
  "tokio",
@@ -1693,6 +1701,7 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "getrandom 0.4.4",
+ "loam-anvil",
  "loam-auth",
  "loam-bench",
  "loam-config",
@@ -1700,12 +1709,17 @@ dependencies = [
  "loam-edge",
  "loam-host",
  "loam-kernel",
+ "loam-light",
  "loam-model",
  "loam-net",
  "loam-plugin",
  "loam-testclient",
+ "loam-vanilla-gen",
+ "loam-world",
+ "serde",
  "serde_json",
  "stats_alloc",
+ "tempfile",
  "thiserror",
  "tokio",
  "tokio-util",
@@ -1721,16 +1735,33 @@ dependencies = [
  "loam-auth",
  "loam-net",
  "loam-protocol",
+ "loam-world",
  "serde_json",
  "thiserror",
  "tokio",
 ]
 
 [[package]]
+name = "loam-upgrade"
+version = "0.0.1"
+dependencies = [
+ "loam-protocol",
+ "loam-world",
+ "proptest",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-vanilla-gen"
 version = "0.0.1"
 dependencies = [
+ "loam-world",
  "md-5",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
 ]
 
 [[package]]

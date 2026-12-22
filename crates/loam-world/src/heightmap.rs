@@ -3,6 +3,7 @@
 use crate::bits::BitStorage;
 use crate::error::WorldError;
 use crate::palette::ceil_log2;
+use crate::prelude::*;
 
 /// The six vanilla heightmap types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

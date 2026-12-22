@@ -1,6 +1,7 @@
 //! The biome registry: names in the order that the edge sends them in the configuration state.
 
-use std::collections::BTreeMap;
+use crate::prelude::*;
+use alloc::collections::BTreeMap;
 
 use crate::palette::ceil_log2;
 

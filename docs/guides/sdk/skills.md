@@ -9,6 +9,7 @@ Loam ships skills that teach a coding agent to build a plugin: which kind, which
 | `loam-plugin-start` | starting a plugin or deciding what it is |
 | `loam-extension` | adding game logic |
 | `loam-foundation` | implementing engine contracts |
+| `loam-generator` | writing a world generator |
 | `loam-contracts` | defining, providing or calling a contract |
 | `loam-scopes` | making a plugin world-safe or region-safe |
 | `loam-reload` | keeping state across a reload or a trap |

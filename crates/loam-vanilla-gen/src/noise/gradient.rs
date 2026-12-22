@@ -59,6 +59,11 @@ impl GradientNoise {
         i32::from(self.perms[(x & 0xFF) as usize])
     }
 
+    /// `GRADIENT[index]`.
+    pub(super) fn gradient(index: i32) -> [i8; 3] {
+        GRADIENT[index as usize]
+    }
+
     /// `permuteToGrad(x)`: the gradient vector for `x`.
     pub(super) fn permute_to_grad(&self, x: i32) -> [i8; 3] {
         GRADIENT[(self.permute(x) & 15) as usize]

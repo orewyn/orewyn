@@ -72,6 +72,12 @@ async fn until_play(
             let mut connection = connection_info(&hello, remote_ip);
             let player = login::run(io, &hello, connection.clone(), admission, ctx).await?;
             let profile = player.profile;
+            connection.operator = ctx
+                .settings
+                .operators
+                .get(&profile.id)
+                .copied()
+                .unwrap_or(0);
             tracing::info!(name = %profile.name, id = %profile.id, "logged in");
             let io = match configuration::run(player.io, ctx).await {
                 Ok((io, client)) => {
@@ -96,5 +102,6 @@ fn connection_info(hello: &Intention, remote_ip: std::net::IpAddr) -> Connection
         port: hello.port,
         remote_ip,
         client: loam_model::ClientInfo::default(),
+        operator: 0,
     }
 }

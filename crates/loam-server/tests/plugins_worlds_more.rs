@@ -23,7 +23,7 @@ fn caller(id: &str) -> String {
     world(id, "extension", &[], &format!("[requires]\n{API}\"^1\""))
 }
 
-fn api_dir(provider_worlds: &str) -> common::plugins::Dir {
+fn api_dir(provider_worlds: &str) -> plugins::Dir {
     stage(&[
         (
             "loam_test_world_api_provider",

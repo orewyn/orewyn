@@ -34,18 +34,29 @@ impl Frames {
         let n = self.frame;
         self.frame = self.frame.wrapping_add(1);
         let line = match n % 4 {
-            0 => text!("Loam").color("gold").bold().then(text!(" plugin host").color("yellow")),
-            1 => text!("Loam").color("aqua").bold().then(text!(" runs WebAssembly").color("white")),
+            0 => text!("Loam")
+                .color("gold")
+                .bold()
+                .then(text!(" plugin host").color("yellow")),
+            1 => text!("Loam")
+                .color("aqua")
+                .bold()
+                .then(text!(" runs WebAssembly").color("white")),
             2 => text!("Loam")
                 .color("green")
                 .bold()
                 .then(text!(" ||||| ").color("dark_green").styled(16))
                 .then(text!("0.0.2").color("white").italic()),
-            _ => text!("Loam").color("light_purple").bold().then(text!(" says hello").color("white").italic()),
+            _ => text!("Loam")
+                .color("light_purple")
+                .bold()
+                .then(text!(" says hello").color("white").italic()),
         };
         let second = text!("\nPing number {n}").color("gray");
         let icon = gradient_64(u8::try_from(n.wrapping_mul(40) % 256).unwrap_or(0));
-        Decisions::new().set_motd(line.then(second)).set_favicon(icon)
+        Decisions::new()
+            .set_motd(line.then(second))
+            .set_favicon(icon)
     }
 }
 

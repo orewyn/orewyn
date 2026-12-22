@@ -7,6 +7,8 @@ use loam_protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive
 
 use crate::client::TestClient;
 use crate::error::ClientError;
+use crate::markup::markup;
+use crate::shown::simple;
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -20,8 +22,20 @@ pub enum Seen {
         /// Whether `level_chunks_load_start` followed.
         chunks_load_start: bool,
     },
-    /// A system message, as plain text.
+    /// A system message, as [`crate::markup`]: its text, with `[colour]`
+    /// before a coloured span and `*` around a bold one.
     Message(String),
+    /// The action bar, as markup.
+    ActionBar(String),
+    /// A title: the title and the subtitle, as markup, and the times in ticks.
+    Title {
+        /// The large line.
+        title: String,
+        /// The line below it.
+        subtitle: String,
+        /// Fade in, stay and fade out.
+        times: (i32, i32, i32),
+    },
     /// The instance disconnected the client.
     Disconnected(String),
     /// A teleport outside a world change: a setback. The client does not
@@ -34,8 +48,67 @@ pub enum Seen {
         /// `(yaw, pitch)`.
         rotation: (f32, f32),
     },
+    /// A boss bar appeared: its name as markup, how full, and its colour.
+    BossBar {
+        /// The name.
+        name: String,
+        /// From 0 to 1.
+        progress: f32,
+        /// The colour, such as `Red`.
+        color: String,
+    },
+    /// A boss bar's name changed.
+    BossBarName(String),
+    /// A boss bar's progress changed.
+    BossBarProgress(f32),
+    /// A boss bar went away.
+    BossBarRemoved,
+    /// The sidebar's title, as markup: when it appears or changes.
+    Sidebar(String),
+    /// A sidebar line, as markup, with its score: the highest is at the top.
+    SidebarLine(String, i32),
+    /// A sidebar line went away.
+    SidebarLineRemoved,
+    /// The sidebar went away.
+    SidebarRemoved,
+    /// A team was added or changed: its prefix and suffix as markup, and its colour, such as `Red`.
+    Team {
+        /// The team's name on the client.
+        name: String,
+        /// Before each member's name.
+        prefix: String,
+        /// After each member's name.
+        suffix: String,
+        /// The colour, if any.
+        color: Option<String>,
+        /// The members, when the team is added; empty when it changes.
+        members: Vec<String>,
+    },
+    /// Players joined a team: the team, then their names.
+    TeamJoined(String, Vec<String>),
+    /// Players left a team.
+    TeamLeft(String, Vec<String>),
+    /// A team was removed.
+    TeamRemoved(String),
+    /// Particles: the particle, such as `Flame`, the centre, the spread and the count.
+    Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
+    /// A ping with this number. The client does not answer it; call [`TestClient::pong`].
+    Ping(i32),
+    /// The instance answered a dig or a use with this sequence number.
+    BlockAck(i32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
+    /// A menu screen opened: its rows of 9 slots and its title as markup.
+    MenuOpened {
+        /// Rows.
+        rows: i32,
+        /// The title.
+        title: String,
+    },
+    /// The items of the open menu, when they are sent.
+    MenuItems(Vec<crate::menu::ShownItem>),
+    /// The instance closed the menu.
+    MenuClosed,
     /// The abilities packet.
     Abilities {
         /// May start flying.
@@ -59,6 +132,7 @@ impl TestClient {
     pub async fn next_seen(&mut self, time: Duration) -> Result<Option<Seen>, ClientError> {
         let deadline = tokio::time::Instant::now() + time;
         let mut pending: Option<Pending> = None;
+        let (mut subtitle, mut times) = (String::new(), (10, 70, 20));
         loop {
             let packet = match tokio::time::timeout_at(deadline, self.recv_play()).await {
                 Err(_) => return Ok(None),
@@ -66,13 +140,14 @@ impl TestClient {
             };
             match packet {
                 Clientbound::KeepAlive(k) => self.send_packet(&KeepAlive { id: k.id }).await?,
-                Clientbound::SystemChat(m) => {
-                    let text = m.content.plain_text().unwrap_or_default().to_owned();
-                    return Ok(Some(Seen::Message(text)));
-                }
-                Clientbound::Disconnect(d) => {
-                    let text = d.reason.plain_text().unwrap_or_default().to_owned();
-                    return Ok(Some(Seen::Disconnected(text)));
+                Clientbound::SetTitlesAnimation(a) => times = (a.fade_in, a.stay, a.fade_out),
+                Clientbound::SetSubtitleText(s) => subtitle = markup(&s.text),
+                Clientbound::SetTitleText(t) => {
+                    return Ok(Some(Seen::Title {
+                        title: markup(&t.text),
+                        subtitle: core::mem::take(&mut subtitle),
+                        times,
+                    }));
                 }
                 Clientbound::Respawn(r) => {
                     pending = Some((r.spawn.dimension.to_string(), None, false));
@@ -93,30 +168,6 @@ impl TestClient {
                         w.1 = Some((pos.x, pos.y, pos.z));
                     }
                 }
-                Clientbound::PlayerPosition(p) => {
-                    let pos = &p.change.position;
-                    return Ok(Some(Seen::Teleport {
-                        id: p.id.0,
-                        position: (pos.x, pos.y, pos.z),
-                        rotation: (p.change.y_rot, p.change.x_rot),
-                    }));
-                }
-                #[allow(
-                    clippy::cast_possible_truncation,
-                    clippy::cast_sign_loss,
-                    reason = "a game mode ID"
-                )]
-                Clientbound::GameEvent(e) if e.event == 3 => {
-                    return Ok(Some(Seen::GameMode(e.param as u8)));
-                }
-                Clientbound::PlayerAbilities(a) => {
-                    return Ok(Some(Seen::Abilities {
-                        may_fly: a.flags.can_fly,
-                        flying: a.flags.flying,
-                        instabuild: a.flags.instabuild,
-                        fly_speed: a.flying_speed,
-                    }));
-                }
                 Clientbound::GameEvent(e) if e.event == 13 && pending.is_some() => {
                     if let Some((dimension, Some(position), _)) = pending.take() {
                         return Ok(Some(Seen::Respawn {
@@ -126,41 +177,14 @@ impl TestClient {
                         }));
                     }
                 }
-                _ => {}
+                other => {
+                    let menu = crate::menu::seen(&mut self.menu, &other);
+                    if let Some(seen) = menu.or_else(|| simple(&other)) {
+                        return Ok(Some(seen));
+                    }
+                }
             }
         }
-    }
-
-    /// Confirms a teleport, as a vanilla client does once it moved there.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn confirm_teleport(
-        &mut self,
-        id: i32,
-        (x, y, z): (f64, f64, f64),
-    ) -> Result<(), ClientError> {
-        self.send_packet(&AcceptTeleportation {
-            id: loam_protocol::VarInt(id),
-            x,
-            y,
-            z,
-            y_rot: 0.0,
-            x_rot: 0.0,
-        })
-        .await
-    }
-
-    /// Tells the instance that the player starts or stops flying.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn set_flying(&mut self, flying: bool) -> Result<(), ClientError> {
-        let flags = if flying { 2 } else { 0 };
-        self.send_packet(&loam_protocol::generated::play::serverbound::PlayerAbilities { flags })
-            .await
     }
 
     /// Every thing seen within `time`, in order.

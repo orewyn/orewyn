@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+loam-world = { path = "../loam-world" }
 tokio = { version = "1.54.2", features = ["sync", "time"] }
 thiserror = "2.0.21"
 tracing = "0.1.45"

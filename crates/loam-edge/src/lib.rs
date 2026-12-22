@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod chunk_wire;
 mod context;
 mod driver;
 mod error;

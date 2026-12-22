@@ -83,6 +83,17 @@ impl Decode for MapColorPatch {
     }
 }
 
+impl MapColorPatch {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "none" => Some(Self::None),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl MapColorPatch {
     /// A proptest strategy for any value.

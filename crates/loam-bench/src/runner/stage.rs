@@ -41,6 +41,10 @@ pub fn stage(
         text += extra;
         text.push('\n');
     }
+    if !text.contains("[worlds.\"") {
+        // The default world is vanilla; a scenario that names no world measures the void.
+        text.push_str("[worlds.\"loam:world\"]\n");
+    }
     if scenario.instance.inspector {
         let path = dir.join("inspector.jsonl");
         let _ = write!(
@@ -134,7 +138,8 @@ fn plugin(
         for i in 0..copies {
             let id = spec.id.replace("{i}", &i.to_string());
             let manifest = format!(
-                "id = {id:?}\nversion = \"1.0.0\"\nkind = \"extension\"\n{}\n",
+                "id = {id:?}\nversion = \"1.0.0\"\nkind = {:?}\n{}\n",
+                spec.kind,
                 spec.manifest.replace("{i}", &i.to_string())
             );
             let parsed = loam_plugin::Manifest::parse(&manifest)

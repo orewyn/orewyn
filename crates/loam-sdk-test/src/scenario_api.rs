@@ -4,39 +4,14 @@ use std::path::PathBuf;
 
 use crate::compare;
 use crate::config::ScopeKind;
-use crate::observe::{Observation, ObservationLog};
 use crate::package::{self, Staged};
 use crate::run::{self, RunResult};
 use crate::scenario::{Action, Plan, Scripted};
-
-/// What a test asserts on: the observation log of the run at instance scope.
-pub struct View {
-    log: ObservationLog,
-}
-
-impl View {
-    /// Everything that was observed.
-    #[must_use]
-    pub const fn log(&self) -> &ObservationLog {
-        &self.log
-    }
-
-    /// The system messages that `player` saw, in order.
-    #[must_use]
-    pub fn messages(&self, player: &str) -> Vec<&str> {
-        self.log.messages(player)
-    }
-
-    /// The server list looks, in order of the steps that asked.
-    #[must_use]
-    pub fn statuses(&self) -> Vec<&Observation> {
-        self.log.of_kind("status")
-    }
-}
+use crate::view::View;
 
 /// The inputs of a test. See the [crate](crate) docs.
 pub struct Scenario {
-    plan: Plan,
+    pub(crate) plan: Plan,
     every_scope: bool,
 }
 
@@ -104,6 +79,21 @@ impl Scenario {
     {
         self.plan.worlds = worlds.into_iter().map(Into::into).collect();
         self
+    }
+
+    /// The plugin that generates the chunks of every world (`generator = "..."`), so that players
+    /// receive chunks. Without it the worlds are void and send none.
+    #[must_use]
+    pub fn generator(mut self, plugin_id: &str) -> Self {
+        self.plan.generator = Some(plugin_id.to_owned());
+        self
+    }
+
+    /// A player reads the block at a position, as its client holds it, at the start of a step.
+    /// The log gets a `block` observation, `x,y,z name[properties]`, or `unloaded`.
+    #[must_use]
+    pub fn observe_block(self, step: u64, player: &str, x: i32, y: i32, z: i32) -> Self {
+        self.at(step, player, Action::ObserveBlock(x, y, z))
     }
 
     /// A simulated player that joins when the run starts.

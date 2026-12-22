@@ -1,9 +1,13 @@
 //! The config of a run: the instance config of an admin, nothing more.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
 use crate::scenario::{Plan, world_ids};
+
+/// The name of the `ops.json` of a run, beside the staged plugins.
+pub const OPS_FILE: &str = "ops.json";
 
 /// A scope that a run puts the plugins at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,14 +45,19 @@ pub fn text(
 ) -> String {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let worlds = world_ids(&plan.worlds);
+    let ops = dir.join(OPS_FILE).display().to_string();
     let mut out = format!(
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n\
+         ops-file = {ops:?}\n\
          keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
-         [worlds]\ndefault = {:?}\n",
+         [worlds]\ndefault = {:?}\nview-distance = 2\n",
         worlds[0]
     );
     for w in &worlds {
         let _ = writeln!(out, "[worlds.{w:?}]\nspawn = [0.5, 64.0, 0.5]");
+        if let Some(g) = &plan.generator {
+            let _ = writeln!(out, "generator = {g:?}");
+        }
     }
     out.push_str("[regions]\nmerge-buffer-sections = 1\nsplit-delay-ticks = 4\n");
     out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\n");
@@ -79,5 +88,20 @@ pub fn text(
             }
         }
     }
+    settings(&mut out, &plan.settings);
     out
+}
+
+/// The `settings` table of each plugin that the scenario sets values for.
+fn settings(out: &mut String, values: &[(String, String, String)]) {
+    let mut tables: BTreeMap<&str, BTreeMap<&str, &str>> = BTreeMap::new();
+    for (id, key, value) in values {
+        tables.entry(id).or_default().insert(key, value);
+    }
+    for (id, table) in tables {
+        let _ = writeln!(out, "[plugins.{id:?}.settings]");
+        for (key, value) in table {
+            let _ = writeln!(out, "{key:?} = {value:?}");
+        }
+    }
 }

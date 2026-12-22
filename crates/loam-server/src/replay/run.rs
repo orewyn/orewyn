@@ -46,6 +46,9 @@ pub enum ReplayRunError {
     /// A recorded reload set that the plugins refuse now.
     #[error("a recorded reload cannot be applied: {0}")]
     Reload(String),
+    /// The vanilla data cannot be read.
+    #[error("{0:#}")]
+    Data(anyhow::Error),
 }
 
 impl fmt::Display for Divergence {
@@ -118,7 +121,7 @@ pub fn run(
     natives: Vec<Box<dyn NativeFoundation>>,
     full: bool,
 ) -> Result<Outcome, ReplayRunError> {
-    let worlds = crate::instance::world_set(config);
+    let worlds = crate::settings::world_set(config);
     let mut headless = Host::headless(
         &config.plugins,
         config.plugin_limits,
@@ -131,6 +134,11 @@ pub fn run(
             reload: config.reload,
             config_path: None,
             recording: None,
+            chunk_worlds: std::collections::BTreeMap::new(),
+            generators: Vec::new(),
+            items: std::sync::Arc::new(
+                crate::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
+            ),
         },
         full,
     )?;

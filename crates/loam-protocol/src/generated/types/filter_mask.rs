@@ -68,6 +68,18 @@ impl Decode for FilterMask {
     }
 }
 
+impl FilterMask {
+    /// The variant with this name in the schema, if it has no fields.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "pass_through" => Some(Self::PassThrough),
+            "fully_filtered" => Some(Self::FullyFiltered),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(feature = "proptest")]
 impl FilterMask {
     /// A proptest strategy for any value.

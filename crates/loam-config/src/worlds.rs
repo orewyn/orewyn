@@ -115,7 +115,7 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         }
         worlds.push(world_table::check(
             FALLBACK_WORLD.to_owned(),
-            WorldTable::default(),
+            WorldTable::vanilla(),
         )?);
     }
     if worlds.len() > max {

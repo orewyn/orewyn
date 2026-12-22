@@ -13,8 +13,9 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 - 0.0.7: Hot reload: save and restore hooks, schema versions, precompiled plugin cache ([prompt](../milestones/0.0.7.md)). Done.
 - 0.0.8: Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/0.0.8.md)). Done.
 - 0.0.9: Agent skills for building plugins, kept current by a drift check. A plugin can be a foundation and an extension at once ([prompt](../milestones/0.0.9.md)). Done.
-- 0.0.10: Player control for plugins: kick, setback teleport, game mode and abilities, client information, keep-alive latency, per-plugin settings. Raised on the critical path for the anti-cheat plugin; runs beside 0.1.0 ([prompt](../milestones/0.0.10.md)).
-- 0.0.11: Display for plugins: styled system messages, action bar, titles, boss bars, sidebar objectives and teams, particles. Raised on the critical path for the SDK helper library `loam-kit`; runs beside 0.1.0 after 0.0.10 ([prompt](../milestones/0.0.11.md)).
+- 0.0.10: Player control for plugins: kick, setback teleport, game mode and abilities, client information, keep-alive latency, per-plugin settings. Raised on the critical path for the anti-cheat plugin; runs beside 0.1.0 ([prompt](../milestones/0.0.10.md)). Done.
+- 0.0.11: Display for plugins: styled system messages, action bar, titles, boss bars, sidebar objectives and teams, particles. Raised on the critical path for the SDK helper library `loam-kit`; runs beside 0.1.0 after 0.0.10 ([prompt](../milestones/0.0.11.md)). Done.
+- 0.0.12: Client events for plugins: movement and ping, swing, dig, place, held slot, custom payloads, menus, operator levels. Raised on the critical path for the anti-cheat plugin; runs beside 0.1.x ([prompt](../milestones/0.0.12.md)).
 
 ## 0.1.x Worlds
 
@@ -38,63 +39,74 @@ The 0.1.x milestones overlap. Each prompt has a "Can start" section; in short:
 | 0.1.4 Upgrades | 0.1.0 tracks 0 and C |
 | 0.1.5 Structures | 0.1.0 track E; Nether and End structures after 0.1.1 and 0.1.2 |
 
+## Planned prompts
+
+Every version up to 1.0.0 has a prompt. Those from 0.1.1 on were written before the milestones under them were built. Before you start one:
+
+1. Read what the earlier milestones built, their reports and ADRs, and the vanilla classes of the current Java version.
+2. Correct the prompt where they differ, in the first push of the milestone.
+3. Take its "Can start" section as the order. Version numbers name areas, and many milestones can run in parallel.
+4. Follow its "Shared and reused code" section ([principles](principles.md#reuse-and-repeatability)).
+
+Each prompt ends with the choices that the planner made. The owner can change any of them.
+
 ## 0.2.x Blocks and players
 
-- 0.2.0: Player movement, collision, movement validation. A movement event for each move packet (cancellable; position, rotation, on-ground, horizontal collision), a ping and pong transaction primitive, and custom payloads in play as an event, for anti-cheat ([0.0.10](../milestones/0.0.10.md)).
-- 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events. Setting blocks in bounded batches, for `loam-kit` ([0.0.11](../milestones/0.0.11.md)).
-- 0.2.2: Inventories, items, crafting, containers. Opening an inventory and its click events, for menus in `loam-kit`.
-- 0.2.3: Fluids, gravity blocks, fire, random ticks.
-- 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). A query for operators and permissions, for staff alerts.
+- 0.2.0: Player movement, collision, movement validation. The movement event, ping and pong, and custom payloads moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.0.md)).
+- 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [0.0.12](../milestones/0.0.12.md). Setting blocks in bounded batches, for `loam-kit` ([0.0.11](../milestones/0.0.11.md)) ([prompt](../milestones/0.2.1.md)).
+- 0.2.2: Inventories, items, crafting, containers. Menus for `loam-kit` moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.2.md)).
+- 0.2.3: Fluids, gravity blocks, fire, random ticks. Nether and End portals ([prompt](../milestones/0.2.3.md)).
+- 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md). The running day cycle, moved from 0.5.2 because mob spawning needs it ([prompt](../milestones/0.2.4.md)).
 
 Result: a playable creative server, ready for minigames.
 
 ## 0.3.x Entities and mobs
 
-- 0.3.0: Entity framework: tracking, spatial grid, item entities, experience. Display entities, for holograms in `loam-kit`.
-- 0.3.1: Combat: damage stages, health, hunger, death, respawn. Attack and interact entity events.
-- 0.3.2: AI foundation: native pathfinding, goals and brains, spawning, mob caps.
-- 0.3.3: Passive overworld mobs, one plugin each.
-- 0.3.4: Hostile overworld mobs.
-- 0.3.5: Nether mobs.
-- 0.3.6: End mobs and the dragon fight.
-- 0.3.7: Villagers, trading, raids.
+- 0.3.0: Entity framework: tracking, spatial grid, item entities, experience. Display entities, for holograms in `loam-kit` ([prompt](../milestones/0.3.0.md)).
+- 0.3.1: Combat: damage stages, health, hunger, death, respawn. Attack and interact entity events ([prompt](../milestones/0.3.1.md)).
+- 0.3.2: AI foundation: native pathfinding, goals and brains, spawning, mob caps ([prompt](../milestones/0.3.2.md)).
+- 0.3.3: Passive overworld mobs, one plugin each ([prompt](../milestones/0.3.3.md)).
+- 0.3.4: Hostile overworld mobs ([prompt](../milestones/0.3.4.md)).
+- 0.3.5: Nether mobs ([prompt](../milestones/0.3.5.md)).
+- 0.3.6: End mobs and the dragon fight ([prompt](../milestones/0.3.6.md)).
+- 0.3.7: Villagers, trading, raids ([prompt](../milestones/0.3.7.md)).
 
 ## 0.4.x Redstone
 
-- 0.4.0: Redstone in parity mode: vanilla update order, one region.
-- 0.4.1: Pistons, observers, hoppers, droppers, rails, minecarts.
-- 0.4.2: The technical behaviour test suite passes.
-- 0.4.3: Performance-mode redstone as an alternative foundation (parity Tier 2, the admin must enable it).
+- 0.4.0: Redstone in parity mode: vanilla update order, one region ([prompt](../milestones/0.4.0.md)).
+- 0.4.1: Pistons, observers, hoppers, droppers, rails, minecarts ([prompt](../milestones/0.4.1.md)).
+- 0.4.2: The technical behaviour test suite passes ([prompt](../milestones/0.4.2.md)).
+- 0.4.3: Performance-mode redstone as an alternative foundation (parity Tier 2, the admin must enable it) ([prompt](../milestones/0.4.3.md)).
 
 ## 0.5.x Survival complete
 
-- 0.5.0: Loot tables, enchanting, anvils, smithing, brewing.
-- 0.5.1: Advancements, statistics, recipe book.
-- 0.5.2: Weather, day cycle, sleep, other mechanics.
-- 0.5.3: Performance pass: stressor curves for the integrated foundations and the example clusters.
+- 0.5.0: Loot tables, enchanting, anvils, smithing, brewing ([prompt](../milestones/0.5.0.md)).
+- 0.5.1: Advancements, statistics, recipe book ([prompt](../milestones/0.5.1.md)).
+- 0.5.2: Weather, sleep, other mechanics ([prompt](../milestones/0.5.2.md)).
+- 0.5.3: Performance pass: stressor curves for the integrated foundations and the example clusters ([prompt](../milestones/0.5.3.md)).
 
 ## 0.6.x Proxy and multiple instances
 
-- 0.6.0: Proxy instance mode. Internal protocol with mTLS and signed identity.
-- 0.6.1: External instances (Paper, vanilla). Velocity-compatible forwarding.
-- 0.6.2: Cluster services: player data, chat across the cluster.
-- 0.6.3: Failure handling: move players from a failed instance. Highly available proxies.
+- 0.6.0: Proxy instance mode. Internal protocol with mTLS and signed identity ([prompt](../milestones/0.6.0.md)).
+- 0.6.1: External instances (Paper, vanilla). Velocity-compatible forwarding ([prompt](../milestones/0.6.1.md)).
+- 0.6.2: Cluster services: player data, chat across the cluster ([prompt](../milestones/0.6.2.md)).
+- 0.6.3: Failure handling: move players from a failed instance. Highly available proxies ([prompt](../milestones/0.6.3.md)).
 
 ## 0.7.x Hardening
 
-- 0.7.0: Operations: console, RCON, metrics, plugin profiler, backups, crash reports.
-- 0.7.1: Security review.
-- 0.7.2: Java SDK, if the Java to WebAssembly component toolchain is ready.
-- 0.7.3: API freeze, documentation, migration guides, release candidates.
+- 0.7.0: Operations: console, RCON, metrics, plugin profiler, backups, crash reports ([prompt](../milestones/0.7.0.md)).
+- 0.7.1: Security review ([prompt](../milestones/0.7.1.md)).
+- 0.7.2: Java SDK, if the Java to WebAssembly component toolchain is ready ([prompt](../milestones/0.7.2.md)).
+- 0.7.3: API freeze, documentation, migration guides, release candidates ([prompt](../milestones/0.7.3.md)).
 
 ## 0.8.x World formats
 
-- 0.8.0: Polar.
-- 0.8.1: Slime.
-- 0.8.2: Linear.
+- 0.8.0: Polar ([prompt](../milestones/0.8.0.md)).
+- 0.8.1: Slime ([prompt](../milestones/0.8.1.md)).
+- 0.8.2: Linear ([prompt](../milestones/0.8.2.md)).
 
 Formats in 0.8.x must fit the world-storage contract that 0.7.3 freezes.
 
 ## 1.0.0
 
-Latest Java version only. WIT contracts frozen. Stressor curves published. Parity tiers published.
+[Prompt](../milestones/1.0.0.md). Latest Java version only. WIT contracts frozen. Stressor curves published. Parity tiers published.

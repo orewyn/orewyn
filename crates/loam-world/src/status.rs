@@ -1,6 +1,7 @@
 //! Chunk statuses and the plan that a generator gives for them.
 
 use crate::error::WorldError;
+use crate::prelude::*;
 
 /// How far a chunk has come. The names follow vanilla, so reference chunks map one to one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -1,0 +1,58 @@
+package host:display@0.1.0;
+
+/// Shows a player things that are not chat. Needs the permission
+/// `host:display/write`. Each call applies after the plugin calls of this
+/// tick, in the order asked.
+///
+/// A `text` is the SDK's wire form of styled text: for each span its style
+/// bits, the colour's length (one byte, 0 for none) and bytes, then the
+/// text's length (four bytes, little-endian) and bytes.
+///
+/// loam:contract host
+interface write {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// A system message with colours and styles.
+  message: func(player: player-handle, text: list<u8>) -> result<_, string>;
+
+  /// Text above the hotbar.
+  action-bar: func(player: player-handle, text: list<u8>) -> result<_, string>;
+
+  /// A title and a subtitle; the times are in ticks.
+  title: func(player: player-handle, title: list<u8>, subtitle: list<u8>, fade-in: u32, stay: u32, fade-out: u32) -> result<_, string>;
+
+  /// Takes the title off the screen.
+  clear-title: func(player: player-handle) -> result<_, string>;
+
+  /// Shows a boss bar, or changes the one with this number. Each plugin
+  /// numbers its own bars. `progress` is in thousandths (0 to 1000);
+  /// `color` is `pink`, `blue`, `red`, `green`, `yellow`, `purple` or
+  /// `white`; `notches` is 0, 6, 10, 12 or 20.
+  boss-bar: func(player: player-handle, bar: u32, name: list<u8>, progress: u32, color: string, notches: u8) -> result<_, string>;
+
+  /// Takes a boss bar of this plugin away.
+  remove-boss-bar: func(player: player-handle, bar: u32) -> result<_, string>;
+
+  /// Shows the sidebar, or changes it. `lines` holds at most 15 texts, top
+  /// first, each as its length (four bytes, little-endian) and then the
+  /// text. The sidebar is one place on the client: the last call wins.
+  sidebar: func(player: player-handle, title: list<u8>, lines: list<u8>) -> result<_, string>;
+
+  /// Takes the sidebar away.
+  clear-sidebar: func(player: player-handle) -> result<_, string>;
+
+  /// Adds a team on this player's client, or changes it. Each plugin names
+  /// its own teams. The members' names show the prefix, the suffix and the
+  /// colour: one of the 16 chat colours, such as `red` or `dark_blue`, or
+  /// empty for none. `members` holds player names, one a line.
+  team: func(player: player-handle, team: string, prefix: list<u8>, suffix: list<u8>, color: string, members: string) -> result<_, string>;
+
+  /// Removes a team of this plugin from this player's client.
+  remove-team: func(player: player-handle, team: string) -> result<_, string>;
+
+  /// Shows particles to this player. `particle` is a vanilla particle that
+  /// takes no options, such as `flame` or `heart` (`minecraft:` may come
+  /// first). `at` is `x y z dx dy dz`: the centre, and the spread on each
+  /// axis in blocks. `count` is at most 1000.
+  particle: func(player: player-handle, particle: string, at: string, count: u32) -> result<_, string>;
+}
