@@ -38,6 +38,20 @@ spawn = [0.5, 100.0, 0.5]
 - The config is refused if it lists more than `max` worlds. The join packet lists the persistent worlds as dimension names.
 - Worlds from the config are persistent. A plugin with `host:worlds/manage` creates temporary worlds and unloads them; it cannot unload a persistent world or the default world. Unloading a world first moves its players to the default world.
 
+## Open a world of an older version
+
+Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
+
+To upgrade every chunk ahead of time, stop the instance and run:
+
+```sh
+loam-server upgrade --config loam.toml --world loam:world
+```
+
+The log shows the progress. A second run changes nothing.
+
+The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>/`. Copy them back to undo the upgrade. With `keep-upgrade-backup = false` in `[worlds]`, the command removes the backup when the whole world is done. Entity, POI and player data move to their new places but are not upgraded yet.
+
 ## Move players
 
 A plugin moves a player with `host:worlds/manage`. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `loam:world/player-left` in the old world and `loam:world/player-entered` in the new one.
