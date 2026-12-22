@@ -33,6 +33,10 @@ pub struct TestClient {
     pub(crate) menu: i32,
     /// Chunks per tick that the client asks for after each chunk batch.
     pub(crate) chunk_rate: f32,
+    /// The entity ID that the instance gave this player.
+    pub(crate) entity_id: Option<i32>,
+    /// The operator level that the instance last told this player.
+    pub(crate) operator_level: Option<u8>,
     /// The lines of the last command tree.
     pub(crate) tree: Vec<String>,
     /// The last `(game time, day time)`.
@@ -62,6 +66,8 @@ impl TestClient {
             hello: crate::configuration::Hello::default(),
             view: crate::chunks::View::default(),
             menu: 0,
+            entity_id: None,
+            operator_level: None,
             tree: Vec::new(),
             time: None,
         })

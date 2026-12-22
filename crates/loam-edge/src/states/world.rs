@@ -4,8 +4,8 @@
 
 use loam_model::{Text, WorldInfo};
 use loam_protocol::generated::play::clientbound::{
-    CustomPayload, GameEvent, Login, Ping, PlayerPosition, Respawn, SetDefaultSpawnPosition,
-    SystemChat, TabList,
+    CustomPayload, EntityEvent, GameEvent, Login, Ping, PlayerPosition, Respawn,
+    SetDefaultSpawnPosition, SystemChat, TabList,
 };
 use loam_protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
@@ -236,6 +236,25 @@ pub(crate) async fn message(io: &mut Io<marker::Play>, text: &Text) -> Result<()
     io.send(&SystemChat {
         content: component(text)?,
         overlay: false,
+    })
+    .await
+}
+
+/// The first of vanilla's five entity events that tell a client its operator
+/// level.
+const OPERATOR_LEVEL_EVENT: u8 = 24;
+
+/// Tells the client its own operator level.
+pub(crate) async fn operator_level(
+    io: &mut Io<marker::Play>,
+    entity_id: i32,
+    level: u8,
+) -> Result<(), EdgeError> {
+    let event_id = i8::try_from(OPERATOR_LEVEL_EVENT + level.min(4))
+        .map_err(|e| EdgeError::Setup(e.to_string()))?;
+    io.send(&EntityEvent {
+        entity_id,
+        event_id,
     })
     .await
 }

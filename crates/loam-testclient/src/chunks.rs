@@ -97,7 +97,19 @@ impl TestClient {
                 self.view.chunks.remove(&ChunkPos { x, z });
             }
             Clientbound::SetChunkCacheCenter(c) => self.view.center = Some((c.x.0, c.z.0)),
-            Clientbound::Login(l) => self.view.enter(l.spawn.dimension_type.0),
+            Clientbound::Login(l) => {
+                self.entity_id = Some(l.player_id);
+                self.view.enter(l.spawn.dimension_type.0);
+            }
+            Clientbound::EntityEvent(e) if Some(e.entity_id) == self.entity_id => {
+                // 24 to 28 tell a client its operator level, 0 to 4.
+                if let Some(level @ 0..=4) = u8::try_from(e.event_id)
+                    .ok()
+                    .and_then(|id| id.checked_sub(24))
+                {
+                    self.operator_level = Some(level);
+                }
+            }
             Clientbound::Respawn(r) => {
                 self.view.chunks.clear();
                 self.view.enter(r.spawn.dimension_type.0);

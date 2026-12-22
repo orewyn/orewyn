@@ -101,6 +101,9 @@ pub async fn player(
                 Action::MoveTo(x, y, z) => {
                     client.move_to(x, y, z).await.map_err(|e| e.to_string())?;
                 }
+                Action::Command(line) => {
+                    client.command(&line).await.map_err(|e| e.to_string())?;
+                }
                 Action::ClickMenu(slot) => {
                     client
                         .click_menu(slot, 0)

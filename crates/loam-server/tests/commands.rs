@@ -231,6 +231,57 @@ async fn a_plugin_adds_commands_behind_a_named_permission() {
 }
 
 #[tokio::test]
+async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
+    let lists = Lists::new("typed");
+    let toml = format!("{}{TWO_WORLDS}", lists.toml());
+    let dir = only("test:commands", "");
+    let instance = plugins::start(&dir, &toml).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    seen(&mut ann, 400).await;
+    seen(&mut bob, 400).await;
+    // The literal wins over `<name:word>`, whatever order the code has them in.
+    assert_eq!(run(&mut bob, "kit list").await, [message("list of kits")]);
+    assert_eq!(run(&mut bob, "kit iron").await, [message("show iron")]);
+    // A syntax above the sender's level does not exist for the sender.
+    assert!(may(&ann, "kit give <who>") && !may(&bob, "kit give"));
+    let gave = format!("{:?}", run(&mut ann, "kit give @a 3 true").await);
+    assert!(gave.contains("give 2 3 true"), "{gave}");
+    assert!(gave.contains("nothing to give"), "{gave}");
+    assert_eq!(
+        run(&mut ann, "kit give Zed 3 true").await,
+        [message("No player was found")]
+    );
+    ann.command("tp Bob 10 70 10").await.unwrap();
+    seen(&mut bob, 800).await;
+    let at = format!("{:?}", run(&mut bob, "kit at ~ ~1 5 over  there").await);
+    assert!(at.contains("at 10 71 5: over  there"), "{at}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_operator_is_told_its_level_so_the_game_mode_switcher_works() {
+    let lists = Lists::new("switcher");
+    let instance = common::start(&offline(&lists, TWO_WORLDS)).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    seen(&mut ann, 400).await;
+    seen(&mut bob, 400).await;
+    assert_eq!(ann.operator_level(), Some(4));
+    assert_eq!(bob.operator_level(), Some(0));
+    ann.ask_game_mode(1).await.unwrap();
+    let got = seen(&mut ann, 800).await;
+    assert!(got.contains(&Seen::GameMode(1)), "{got:?}");
+    bob.ask_game_mode(1).await.unwrap();
+    let got = seen(&mut bob, 800).await;
+    assert!(!got.contains(&Seen::GameMode(1)), "{got:?}");
+    run(&mut ann, "op Bob").await;
+    seen(&mut bob, 400).await;
+    assert_eq!(bob.operator_level(), Some(4));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn an_admin_changes_the_level_of_a_named_permission() {
     let lists = Lists::new("level");
     let toml = format!(

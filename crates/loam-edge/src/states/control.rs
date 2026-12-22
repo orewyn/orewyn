@@ -41,9 +41,21 @@ pub(crate) struct Control {
     pub menu: MenuView,
     /// The other players the client knows.
     others: Others,
+    /// The entity ID of the player itself.
+    entity_id: i32,
+    /// The operator level the client was told.
+    operator_level: u8,
 }
 
 impl Control {
+    /// The control of the player with this entity ID.
+    pub(crate) fn new(entity_id: i32) -> Self {
+        Self {
+            entity_id,
+            ..Self::default()
+        }
+    }
+
     /// Whether a move packet from the client counts.
     pub(crate) const fn takes_moves(&self) -> bool {
         self.awaiting.is_none()
@@ -79,12 +91,18 @@ impl Control {
                     self.game_mode(io, player, self.mode, self.abilities)
                         .await?;
                 }
+                // Vanilla sends the level again after each respawn.
+                world::operator_level(io, self.entity_id, self.operator_level).await?;
                 Ok(())
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, loam_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::Time { game, day } => super::time::send(io, game, day).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
+            PlayerCommand::OperatorLevel(level) => {
+                self.operator_level = level;
+                world::operator_level(io, self.entity_id, level).await
+            }
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::Others(changes) => self.others.apply(io, ctx, changes).await,
             PlayerCommand::TabList { header, footer } => {

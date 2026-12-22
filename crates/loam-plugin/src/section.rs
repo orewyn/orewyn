@@ -3,15 +3,21 @@
 //! A package is one WebAssembly component. Its section holds one or more
 //! manifests, each a TOML document, separated by a line that holds only
 //! `---`. A native foundation passes the same text to `Manifest::parse`.
+//!
+//! The commands of a plugin are not in the manifest: each `#[loam::command]`
+//! method leaves a line of JSON in the `loam:commands` section of the module
+//! inside the component ([ADR 0211](../../../docs/adr/0214-commands-are-declared-in-code.md)).
 
-use wasmparser::{Chunk, Parser, Payload};
+use wasmparser::{Parser, Payload};
 
 use crate::error::ManifestError;
 use crate::id::PluginId;
-use crate::manifest::Manifest;
+use crate::manifest::{CodeCommand, Manifest, declare};
 
 /// The name of the custom section.
 pub const MANIFEST_SECTION: &str = "loam:manifest";
+/// The name of the custom section of the commands.
+pub const COMMANDS_SECTION: &str = "loam:commands";
 /// The line that separates manifests in a section.
 pub const SEPARATOR: &str = "---";
 /// The most manifests in one package.
@@ -27,31 +33,20 @@ const MAX_SECTION: usize = 256 * 1024;
 /// manifest is not valid.
 pub fn manifests_from_wasm(bytes: &[u8]) -> Result<Vec<Manifest>, ManifestError> {
     let mut sections = Vec::new();
-    let mut parser = Parser::new(0);
-    let mut offset = 0usize;
-    loop {
-        let rest = bytes
-            .get(offset..)
-            .ok_or_else(|| ManifestError::Wasm("offset past the end".to_owned()))?;
-        let chunk = parser
-            .parse(rest, true)
-            .map_err(|e| ManifestError::Wasm(e.to_string()))?;
-        let Chunk::Parsed { consumed, payload } = chunk else {
-            return Err(ManifestError::Wasm("truncated file".to_owned()));
-        };
-        offset = offset.saturating_add(consumed);
-        match payload {
-            Payload::CustomSection(s) if s.name() == MANIFEST_SECTION => {
+    let mut commands = Vec::new();
+    // How deep the parser is in nested modules and components.
+    let mut depth = 0u32;
+    for payload in Parser::new(0).parse_all(bytes) {
+        match payload.map_err(|e| ManifestError::Wasm(e.to_string()))? {
+            // Only the outer manifest section counts.
+            Payload::CustomSection(s) if depth == 0 && s.name() == MANIFEST_SECTION => {
                 sections.push(s.data().to_vec());
             }
-            // Skip nested modules and components: only the outer section counts.
-            Payload::ModuleSection {
-                unchecked_range, ..
+            Payload::CustomSection(s) if s.name() == COMMANDS_SECTION => {
+                commands.extend_from_slice(s.data());
             }
-            | Payload::ComponentSection {
-                unchecked_range, ..
-            } => offset = usize::try_from(unchecked_range.end).unwrap_or(usize::MAX),
-            Payload::End(_) => break,
+            Payload::ModuleSection { .. } | Payload::ComponentSection { .. } => depth += 1,
+            Payload::End(_) => depth = depth.saturating_sub(1),
             _ => {}
         }
     }
@@ -63,7 +58,30 @@ pub fn manifests_from_wasm(bytes: &[u8]) -> Result<Vec<Manifest>, ManifestError>
         all.extend(manifests_from_section(s)?);
     }
     no_duplicates(&all)?;
+    add_commands(&mut all, &commands)?;
     Ok(all)
+}
+
+/// Gives each manifest the commands that its code declares.
+fn add_commands(all: &mut [Manifest], data: &[u8]) -> Result<(), ManifestError> {
+    if data.len() > MAX_SECTION {
+        return Err(ManifestError::Wasm(format!(
+            "the `{COMMANDS_SECTION}` section is longer than {MAX_SECTION} bytes"
+        )));
+    }
+    for line in data.split(|b| *b == b'\n').filter(|l| !l.is_empty()) {
+        let command: CodeCommand = serde_json::from_slice(line)
+            .map_err(|e| ManifestError::Wasm(format!("a line of `{COMMANDS_SECTION}`: {e}")))?;
+        let manifest = all
+            .iter_mut()
+            .find(|m| m.id.to_string() == command.plugin)
+            .ok_or_else(|| ManifestError::Invalid {
+                plugin: command.plugin.clone(),
+                reason: "it declares a command and has no manifest".to_owned(),
+            })?;
+        declare(manifest, &command)?;
+    }
+    Ok(())
 }
 
 /// Reads the manifests in the text of a section.

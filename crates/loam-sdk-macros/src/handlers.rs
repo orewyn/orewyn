@@ -9,6 +9,7 @@ use syn::{
 
 use crate::manifest::{self, Manifest};
 
+mod command;
 mod dispatch;
 use dispatch::{Marked, Role, impls};
 
@@ -33,6 +34,12 @@ const HOOKS: [&str; 6] = [
     "split_out",
     "split_in",
 ];
+
+/// Whether the attribute is `#[loam::name]`.
+fn is_loam(attr: &Attribute, name: &str) -> bool {
+    let segments = &attr.path().segments;
+    segments.len() == 2 && segments[0].ident == "loam" && segments[1].ident == name
+}
 
 fn role(attr: &Attribute) -> Result<Option<Role>> {
     let Some(ident) = attr.path().segments.last().map(|s| s.ident.to_string()) else {
@@ -106,6 +113,7 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     let mut imp: ItemImpl = syn::parse2(item)?;
     let manifest = Manifest::load()?;
     let mut marked = Vec::new();
+    let mut commands = Vec::new();
     let mut errors: Option<Error> = None;
     let mut fail = |e: Error| match &mut errors {
         Some(all) => all.combine(e),
@@ -115,6 +123,16 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         let ImplItem::Fn(f) = it else { continue };
         let mut found = None;
         let mut keep = Vec::new();
+        let (mine, attrs): (Vec<_>, Vec<_>) = std::mem::take(&mut f.attrs)
+            .into_iter()
+            .partition(|a| is_loam(a, "command"));
+        f.attrs = attrs;
+        for a in &mine {
+            match command::read(a, f) {
+                Ok(c) => commands.push(c),
+                Err(e) => fail(e),
+            }
+        }
         for a in std::mem::take(&mut f.attrs) {
             match role(&a)? {
                 Some(r) if found.is_none() => found = Some(r),
@@ -150,11 +168,29 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
             event,
         });
     }
+    if let Err(e) = command::no_duplicates(&commands) {
+        fail(e);
+    }
+    let lines: Vec<TokenStream> = if commands.is_empty() {
+        Vec::new()
+    } else {
+        let plugin = manifest::id_of(manifest.plugin(id.as_deref())?);
+        commands
+            .iter()
+            .map(|c| command::section_line(&plugin, c))
+            .collect()
+    };
+    let needs_commands = (!commands.is_empty()).then(|| quote!(::loam::__require_commands!();));
     let self_ty = &imp.self_ty;
     // After an error the plugin still gets its traits, so that the error is the only one.
     let errors = errors.map(Error::into_compile_error);
     let marked = if errors.is_some() { Vec::new() } else { marked };
-    let (handlers, state, region) = impls(&marked);
+    let commands = if errors.is_some() {
+        Vec::new()
+    } else {
+        commands
+    };
+    let (handlers, state, region) = impls(&marked, &commands);
     // Without the scoped world these methods are never called.
     let needs_hooks = marked
         .iter()
@@ -163,6 +199,8 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     Ok(quote! {
         #errors
         #needs_hooks
+        #needs_commands
+        #(#lines)*
         #imp
 
         impl ::loam::plugin::Handlers for #self_ty { #handlers }
