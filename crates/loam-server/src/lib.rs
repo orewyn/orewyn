@@ -8,6 +8,7 @@ mod favicon;
 mod first_party;
 mod instance;
 pub mod metrics;
+mod operators;
 pub mod replay;
 mod settings;
 mod vanilla;

@@ -31,6 +31,7 @@ fn request() -> StatusRequest {
             port: 25565,
             remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
             client: loam_model::ClientInfo::default(),
+            operator: 0,
         },
         online: 0,
         defaults: StatusView {
@@ -109,6 +110,7 @@ fn main() {
             recording: None,
             chunk_worlds: BTreeMap::new(),
             generators: Vec::new(),
+            items: std::sync::Arc::default(),
         },
     )
     .expect("host starts");

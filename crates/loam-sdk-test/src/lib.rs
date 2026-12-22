@@ -35,12 +35,15 @@
 mod client;
 mod compare;
 mod config;
+mod describe;
 mod observe;
 mod package;
 mod regions;
+mod reports;
 mod run;
 mod scenario;
 mod scenario_api;
+mod scenario_people;
 mod view;
 
 pub use config::ScopeKind;

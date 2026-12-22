@@ -2,7 +2,10 @@
 //! event adds one arm here.
 
 use super::Raised;
-use super::player::{PlayerMove, PlayerPong};
+use super::interaction::{
+    PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
+};
+use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
 use crate::handles::PlayerHandle;
 use crate::world::loam::player::events as pe;
 
@@ -22,6 +25,55 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             player,
             seq: c.seq,
             id,
+        }),
+        pe::ClientAction::Swing => Raised::PlayerSwing(PlayerSwing { player, seq: c.seq }),
+        pe::ClientAction::Dig(d) => Raised::PlayerDig(PlayerDig {
+            player,
+            seq: c.seq,
+            stage: d.stage,
+            block: [d.block.x, d.block.y, d.block.z],
+            face: d.face,
+        }),
+        pe::ClientAction::UseOnBlock(u) => Raised::PlayerUseOnBlock(PlayerUseOnBlock {
+            player,
+            seq: c.seq,
+            hand: u.hand,
+            block: [u.block.x, u.block.y, u.block.z],
+            face: u.face,
+            cursor: [u.cursor.x, u.cursor.y, u.cursor.z],
+            inside: u.inside,
+        }),
+        pe::ClientAction::UseItem(u) => Raised::PlayerUseItem(PlayerUseItem {
+            player,
+            seq: c.seq,
+            hand: u.hand,
+            rotation: [u.rotation.yaw, u.rotation.pitch],
+        }),
+        pe::ClientAction::HeldSlot(slot) => Raised::PlayerHeldSlot(PlayerHeldSlot {
+            player,
+            seq: c.seq,
+            slot,
+        }),
+        pe::ClientAction::Payload(p) => Raised::PlayerPayload(PlayerPayload {
+            player,
+            seq: c.seq,
+            channel: p.channel,
+            data: p.data,
+        }),
+        pe::ClientAction::MenuClick(m) => Raised::PlayerMenuClick(PlayerMenuClick {
+            player,
+            seq: c.seq,
+            plugin: m.plugin,
+            menu: m.menu,
+            slot: m.slot,
+            button: m.button,
+            shift: m.shift,
+        }),
+        pe::ClientAction::MenuClosed(m) => Raised::PlayerMenuClosed(PlayerMenuClosed {
+            player,
+            seq: c.seq,
+            plugin: m.plugin,
+            menu: m.menu,
         }),
     }
 }
