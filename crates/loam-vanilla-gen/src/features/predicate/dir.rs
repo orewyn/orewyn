@@ -1,5 +1,7 @@
 //! Directions.
 
+use crate::random::RandomSource;
+
 /// A direction, in the order of `Direction.values()`: down, up, north, south, west, east.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dir {
@@ -54,6 +56,33 @@ impl Dir {
             Self::South => [0, 0, 1],
             Self::West => [-1, 0, 0],
             Self::East => [1, 0, 0],
+        }
+    }
+
+    /// `Plane.HORIZONTAL.getRandomDirection(random)`.
+    pub fn random_horizontal<R: RandomSource>(random: &mut R) -> Self {
+        Self::HORIZONTAL[random.next_int_bounded(4) as usize]
+    }
+
+    /// The axis name of the direction, as `axis` property values spell it.
+    #[must_use]
+    pub fn axis(self) -> &'static str {
+        match self {
+            Self::Down | Self::Up => "y",
+            Self::North | Self::South => "z",
+            Self::West | Self::East => "x",
+        }
+    }
+
+    /// `Direction.getClockWise()`; a vertical direction stays as it is.
+    #[must_use]
+    pub fn clockwise(self) -> Self {
+        match self {
+            Self::North => Self::East,
+            Self::East => Self::South,
+            Self::South => Self::West,
+            Self::West => Self::North,
+            other => other,
         }
     }
 

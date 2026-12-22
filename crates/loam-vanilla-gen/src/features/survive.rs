@@ -3,6 +3,7 @@
 //! The rules follow the Java class of each block (`block_classes.json`). A class without a rule
 //! survives anywhere, as vanilla's default does.
 
+use super::pos::below;
 use super::predicate::Dir;
 use super::region::Region;
 use super::registry::{State, StateRegistry, flag};
@@ -36,10 +37,6 @@ impl Level for Region {
     fn fluid_tags(&self) -> &Tags {
         &self.shared.fluids
     }
-}
-
-fn below(p: [i32; 3]) -> [i32; 3] {
-    [p[0], p[1] - 1, p[2]]
 }
 
 fn sturdy(region: &dyn Level, state: State, dir: Dir) -> bool {

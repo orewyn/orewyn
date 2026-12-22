@@ -81,13 +81,8 @@ impl StateProvider {
                 let dir =
                     direction.unwrap_or_else(|| Dir::ALL[random.next_int_bounded(6) as usize]);
                 let mut state = source.get(region, random, pos);
-                let axis = match dir {
-                    Dir::West | Dir::East => "x",
-                    Dir::Up | Dir::Down => "y",
-                    Dir::North | Dir::South => "z",
-                };
                 let reg2 = &region.shared.registry;
-                state = reg2.with(state, "axis", axis);
+                state = reg2.with(state, "axis", dir.axis());
                 state = reg2.with(state, "facing", dir.name());
                 if !matches!(dir, Dir::Up | Dir::Down) {
                     state = reg2.with(state, "horizontal_facing", dir.name());
