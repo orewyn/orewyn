@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
 
+use crate::states::budget;
 use crate::states::chat::{ChatGate, Screened};
 use crate::states::client_info;
 use crate::states::control::Control;
@@ -72,7 +73,7 @@ pub(crate) async fn run(
                     pending = Some((id, Instant::now()));
                 }
             }
-            packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
+            packet = io.recv(s.keep_alive_timeout, "a play packet", budget::decode) => {
                 let packet = packet?;
                 // Using an item in the air changes no block: acknowledge it here.
                 if let Some(sequence) = interact::sequence(&packet) {

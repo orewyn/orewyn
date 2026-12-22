@@ -7,6 +7,7 @@ mod abilities;
 pub(crate) mod block_view;
 pub(crate) mod board;
 mod board_commands;
+mod budget;
 pub(crate) mod chat;
 pub(crate) mod chunks;
 pub(crate) mod client_info;
