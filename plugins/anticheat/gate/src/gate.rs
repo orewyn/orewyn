@@ -27,6 +27,10 @@ pub struct Limits {
     /// Ticks that a lockdown lasts after the last flood (`lockdown-ticks`,
     /// default one minute).
     pub lockdown: u64,
+    /// Ticks after the start in which a flood starts no lockdown
+    /// (`start-grace-ticks`, default one minute): after a restart every player
+    /// comes back at once, and the gate knows no names yet.
+    pub start_grace: u64,
 }
 
 impl Default for Limits {
@@ -36,6 +40,7 @@ impl Default for Limits {
             per_address: 3,
             flood: 10,
             lockdown: 1200,
+            start_grace: 1200,
         }
     }
 }
@@ -98,7 +103,7 @@ impl Gate {
         }
         self.recent.push_back((tick, address.into()));
         let limits = self.limits;
-        if limits.flood > 0 && self.recent.len() > limits.flood {
+        if limits.flood > 0 && tick >= limits.start_grace && self.recent.len() > limits.flood {
             self.lockdown_until = tick.saturating_add(limits.lockdown);
         }
         if limits.per_address > 0 && from_address >= limits.per_address {
@@ -120,6 +125,31 @@ mod tests {
 
     use super::*;
 
+    /// A gate whose start grace is over.
+    fn running() -> Gate {
+        let mut gate = Gate::default();
+        gate.limits.start_grace = 0;
+        gate
+    }
+
+    #[test]
+    fn players_who_come_back_after_a_restart_get_in_and_are_known_afterwards() {
+        let mut gate = Gate::default();
+        let back = |i: u64| (format!("10.1.0.{i}"), format!("player{i}"));
+        for i in 0..50 {
+            let (address, name) = back(i);
+            assert_eq!(gate.admit(40 + i, &address, &name), Ok(()));
+        }
+        for i in 0..50 {
+            let (address, name) = back(i);
+            assert_eq!(gate.admit(2000 + i, &address, &name), Ok(()));
+        }
+        assert_eq!(
+            gate.admit(2050, "10.9.9.9", "newcomer"),
+            Err(Refusal::Flood)
+        );
+    }
+
     #[test]
     fn the_fourth_login_from_one_address_in_five_seconds_is_refused() {
         let mut gate = Gate::default();
@@ -133,7 +163,7 @@ mod tests {
 
     #[test]
     fn a_flood_refuses_new_names_and_lets_known_names_in() {
-        let mut gate = Gate::default();
+        let mut gate = running();
         assert_eq!(gate.admit(0, "10.0.0.1", "alice"), Ok(()));
         let mut refused = 0;
         for i in 0..20u64 {
@@ -161,7 +191,7 @@ mod tests {
 
     #[test]
     fn the_lockdown_ends_a_minute_after_the_flood() {
-        let mut gate = Gate::default();
+        let mut gate = running();
         for i in 0..11u64 {
             let _ = gate.admit(i, &format!("10.1.0.{i}"), &format!("bot{i}"));
         }

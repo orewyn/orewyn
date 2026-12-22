@@ -23,7 +23,7 @@ A change to Loam is good when all of this holds:
 | Guardrail | Where | What it holds |
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
-| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
+| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; the anti-cheat plugins, outside the workspace, repeat all of it; a crate's own `clippy.toml` repeats the root file |
 | Dependency versions | `cargo xtask check`, step "coding standards" | An external dependency has the same version requirement in every workspace manifest |
 | ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which |
@@ -108,7 +108,7 @@ These rules are measured and wanted, but turning them on today would touch too m
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
 | No `eprintln!` in a library | `clippy::print_stderr` | 81 | Use `tracing` in libraries; allow it in the command-line tools |
 | No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `loam-protocol`, `loam-net` and `loam-edge`, through a crate-level attribute |
-| The same lints for `plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
+| The same lints for the other `plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 
 ## Sources
 

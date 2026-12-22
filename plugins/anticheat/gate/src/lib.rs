@@ -19,6 +19,7 @@ fn limits(ctx: &Ctx) -> gate::Limits {
         per_address: ctx.setting_as("per-address").unwrap_or(d.per_address),
         flood: ctx.setting_as("flood").unwrap_or(d.flood),
         lockdown: ctx.setting_as("lockdown-ticks").unwrap_or(d.lockdown),
+        start_grace: ctx.setting_as("start-grace-ticks").unwrap_or(d.start_grace),
     }
 }
 

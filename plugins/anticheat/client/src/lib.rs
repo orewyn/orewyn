@@ -9,10 +9,6 @@ extern crate alloc;
 
 pub mod client;
 
-use alloc::vec::Vec;
-
-use alloc::string::String;
-
 use client::{Finding, Hello, Policy};
 use loam::prelude::*;
 
@@ -24,8 +20,10 @@ struct Client;
 
 #[loam::handlers(id = "anticheat:client")]
 impl Client {
-    // The SDK gives every handler `&mut self`; this plugin keeps no memory state.
-    #[allow(clippy::unused_self)]
+    #[expect(
+        clippy::unused_self,
+        reason = "the SDK calls every handler with `&mut self`; this plugin keeps no memory state"
+    )]
     #[loam::tick]
     fn check(&mut self, ctx: &mut Ctx) {
         let Some(fresh) = ctx.query("fresh") else {

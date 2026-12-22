@@ -9,7 +9,7 @@ extern crate alloc;
 
 pub mod checks;
 
-use alloc::vec::Vec;
+use alloc::collections::BTreeSet;
 
 use checks::rules::Rules;
 use checks::state::{POSITION_SIZE, STATE_SIZE, Sample, State};
@@ -21,16 +21,25 @@ const POSITION: &str = "host:player/position";
 const STATE: &str = "anticheat:movement/state";
 
 /// Checks pitch, speed and aim each tick, sets cheaters back and kicks
-/// repeat offenders. All state is in a component.
+/// repeat offenders. What it remembers between ticks is in a component.
 #[loam::plugin(id = "anticheat:movement")]
-struct Movement;
+#[derive(Default)]
+struct Movement {
+    /// Players whose client moved them in this tick. Every tick empties it.
+    moved: BTreeSet<PlayerHandle>,
+}
 
 #[loam::handlers(id = "anticheat:movement")]
 impl Movement {
-    // The SDK gives every handler `&mut self`; this plugin keeps no memory state.
-    #[allow(clippy::unused_self)]
+    /// The host runs the reactions of a tick before its tick systems.
+    #[loam::react("loam:player/move")]
+    fn moved(&mut self, _: &mut Ctx, r: &Reaction<PlayerMove>) {
+        self.moved.insert(r.event.player);
+    }
+
     #[loam::tick]
     fn check(&mut self, ctx: &mut Ctx) {
+        let moved = core::mem::take(&mut self.moved);
         if let Some(fresh) = ctx.query("fresh") {
             let rows: Vec<[u8; STATE_SIZE]> = fresh
                 .column::<[u8; POSITION_SIZE]>(POSITION)
@@ -51,7 +60,10 @@ impl Movement {
         let mut verdicts = Vec::new();
         for ((player, p), s) in handles.iter().zip(positions.iter()).zip(states.iter()) {
             let mut state = State::decode(&s);
-            let cx = context(ctx, *player, tick, &rules);
+            let cx = Context {
+                moved: moved.contains(player),
+                ..context(ctx, *player, tick, &rules)
+            };
             let v = verdict::judge(&mut state, Sample::decode(&p), cx, &rules);
             rows.push(state.encode());
             verdicts.push((*player, v, state.vl, cx.illegal_fly));
@@ -75,6 +87,7 @@ fn rules(ctx: &Ctx) -> Rules {
         max_flying: ctx.setting_as("max-flying").unwrap_or(d.max_flying),
         latency_cap_ms: ctx.setting_as("latency-cap-ms").unwrap_or(d.latency_cap_ms),
         kick_after: ctx.setting_as("kick-after").unwrap_or(d.kick_after),
+        forgive_ticks: ctx.setting_as("forgive-ticks").unwrap_or(d.forgive_ticks),
         setback: ctx.setting_as("setback").unwrap_or(d.setback),
         aim: ctx.setting_as("aim").unwrap_or(d.aim),
         alert_player: ctx.setting_as("alert-player").unwrap_or(d.alert_player),
@@ -90,6 +103,7 @@ fn context(ctx: &Ctx, player: PlayerHandle, tick: u64, rules: &Rules) -> Context
         Ok(a) => Context {
             limit: motion::with_latency(motion::limit(a.may_fly, a.fly_speed, rules), latency, cap),
             illegal_fly: motion::fly(a.flying, a.may_fly).is_some(),
+            moved: true,
             tick,
         },
         Err(_) => Context::at(motion::with_latency(rules.max_flying, latency, cap), tick),
@@ -110,8 +124,8 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 4], rules: &Ru
     if let Some(flag) = v.alert {
         let text = alert(flag, vl);
         ctx.warn(format!("anti-cheat: {player:?}: {text}"));
-        // ponytail: the flagged player reads the alert, because there is no
-        // list of staff yet. Upgrade path: alert operators (0.2.4).
+        // ponytail: the flagged player reads the alert, not the staff.
+        // Upgrade path: alert who has a `ctx.operator_level`.
         if rules.alert_player {
             let _ = ctx.tell(player, &text);
         }

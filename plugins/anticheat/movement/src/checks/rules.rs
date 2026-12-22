@@ -15,6 +15,9 @@ pub struct Rules {
     pub latency_cap_ms: u32,
     /// `kick-after`: fly, pitch and speed flags before a kick; 0 never kicks.
     pub kick_after: u16,
+    /// `forgive-ticks`: how often one flag of each check is forgiven, so rare
+    /// flags from lag never add up to a kick; 0 never forgives.
+    pub forgive_ticks: u64,
     /// `setback`: move a flagged player back.
     pub setback: bool,
     /// `aim`: run the aim check.
@@ -30,6 +33,7 @@ impl Default for Rules {
             max_flying: MAX_FLYING,
             latency_cap_ms: 1000,
             kick_after: 5,
+            forgive_ticks: 1200,
             setback: true,
             aim: true,
             alert_player: true,

@@ -61,7 +61,10 @@ pub fn observe(state: &mut State, now: &Sample) -> Option<Flag> {
     // ponytail: the running step is kept as f32 to fit the row; that is
     // finer than EPSILON for every angle here. Upgrade path: f64 if a
     // larger row is worth it.
-    #[allow(clippy::cast_possible_truncation)]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "an angle fits f32, see above"
+    )]
     let running32 = running as f32;
     state.gcd = running32;
     state.samples += 1;

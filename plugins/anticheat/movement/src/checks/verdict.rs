@@ -35,17 +35,21 @@ pub struct Context {
     pub limit: f64,
     /// The client flies without the permission to.
     pub illegal_fly: bool,
+    /// The client sent a move this tick. Without one, a new position is the
+    /// host's doing, such as a teleport by another plugin.
+    pub moved: bool,
     /// The tick.
     pub tick: u64,
 }
 
 impl Context {
-    /// A context for a player who does not fly.
+    /// A context for a player who moves and does not fly.
     #[must_use]
     pub const fn at(limit: f64, tick: u64) -> Self {
         Self {
             limit,
             illegal_fly: false,
+            moved: true,
             tick,
         }
     }
@@ -55,9 +59,15 @@ impl Context {
 /// `state` and decides.
 pub fn judge(state: &mut State, now: Sample, cx: Context, rules: &Rules) -> Verdict {
     let (limit, tick) = (cx.limit, cx.tick);
+    if rules.forgive_ticks > 0 && tick.is_multiple_of(rules.forgive_ticks) {
+        state.vl = state.vl.map(|flags| flags.saturating_sub(1));
+    }
+    if !cx.moved {
+        state.last = now;
+    }
     let mut flags = Vec::new();
     flags.extend(cx.illegal_fly.then_some(Flag::Fly));
-    flags.extend(motion::pitch(&now));
+    flags.extend(motion::pitch(&now).filter(|_| cx.moved));
     flags.extend(motion::speed(&state.last, &now, limit));
     if rules.aim {
         flags.extend(aim::observe(state, &now));
@@ -138,6 +148,30 @@ mod tests {
         assert!(matches!(v.alert, Some(Flag::Speed(_))));
         assert_eq!(v.kick, None);
         assert_eq!(state.last, at(0.0, 0.0));
+    }
+
+    #[test]
+    fn a_move_by_the_host_is_kept() {
+        let mut state = State::start(at(0.0, 0.0));
+        let cx = Context {
+            moved: false,
+            ..Context::at(motion::MAX_FLYING, 100)
+        };
+        let v = judge(&mut state, at(1000.0, 0.0), cx, &Rules::default());
+        assert_eq!(v, Verdict::default());
+        assert_eq!(state.last, at(1000.0, 0.0));
+    }
+
+    #[test]
+    fn a_flag_is_forgiven_each_minute() {
+        let mut state = State::start(at(0.0, 0.0));
+        state.vl = [0, 4, 0, 0];
+        let still = |tick| Context::at(motion::MAX_FLYING, tick);
+        let rules = Rules::default();
+        judge(&mut state, at(0.0, 0.0), still(1199), &rules);
+        assert_eq!(state.vl, [0, 4, 0, 0]);
+        judge(&mut state, at(0.0, 0.0), still(1200), &rules);
+        assert_eq!(state.vl, [0, 3, 0, 0]);
     }
 
     #[test]

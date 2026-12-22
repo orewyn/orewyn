@@ -53,8 +53,8 @@ pub const fn fly(flying: bool, may_fly: bool) -> Option<Flag> {
 /// arrives with the next ones. At most `cap_ms` of it counts.
 ///
 /// ponytail: the round trip stands in for the jitter, which the host does
-/// not measure. Upgrade path: a ping-and-answer bracket (0.2.0), so moves are
-/// checked against the tick the client had seen.
+/// not measure. Upgrade path: a limit for each `loam:player/move`, with a
+/// budget of one packet a tick.
 #[must_use]
 pub fn late_ticks(latency_ms: Option<u32>, cap_ms: u32) -> f64 {
     f64::from(latency_ms.unwrap_or(0).min(cap_ms) / 50)

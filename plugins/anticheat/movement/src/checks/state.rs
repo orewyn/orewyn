@@ -117,8 +117,7 @@ fn u16_at(row: &[u8], at: usize) -> u16 {
 }
 
 #[cfg(test)]
-// The rows carry the exact bits, so exact comparison is the point.
-#[allow(clippy::float_cmp)]
+#[expect(clippy::float_cmp, reason = "the rows carry the exact bits")]
 mod tests {
     use super::*;
 

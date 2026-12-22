@@ -1,12 +1,15 @@
-# A plugin has no clock, no threads, no sockets and no iteration order that
-# can change between runs. The SDK offers no API for them; clippy refuses them too.
+# The root file, plus what a plugin does not have: a clock and threads.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+doc-valid-idents = ["VarInt", "VarLong", "BitSet", "NaN", "UTF-8", "UTF-16", "JSON", "AES", "CFB8", "SHA-1", "RSA", "MOTD", "..", "TOML"]
+too-many-lines-threshold = 80
 disallowed-types = [
+    { path = "std::collections::HashMap", reason = "iteration order differs between runs; merge results must not depend on it. Use BTreeMap (ADR 0043)" },
+    { path = "std::collections::HashSet", reason = "iteration order differs between runs; merge results must not depend on it. Use BTreeSet (ADR 0043)" },
     { path = "std::time::SystemTime", reason = "a plugin has no clock: use ctx.tick()" },
     { path = "std::time::Instant", reason = "a plugin has no clock: use ctx.tick()" },
-    { path = "std::collections::HashMap", reason = "iteration order changes between runs: use BTreeMap" },
-    { path = "std::collections::HashSet", reason = "iteration order changes between runs: use BTreeSet" },
 ]
 disallowed-methods = [
     { path = "std::thread::spawn", reason = "a plugin cannot start threads" },
 ]
-disallowed-macros = []

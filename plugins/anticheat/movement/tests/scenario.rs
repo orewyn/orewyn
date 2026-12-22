@@ -37,3 +37,44 @@ fn a_teleport_is_set_back_and_a_short_move_is_not_in_every_declared_scope() {
             );
         });
 }
+
+/// `test:harness` teleports each player who joins from the spawn to
+/// 3.5, 70, -2.5, more than the limit set here, and reports x a second later.
+#[test]
+fn a_teleport_by_another_plugin_is_kept_in_every_declared_scope() {
+    Scenario::new()
+        .plugin_under_test()
+        .plugin(harness_package())
+        .setting("anticheat:movement", "max-flying", "5")
+        .player("alice")
+        .steps(12)
+        .at_every_declared_scope()
+        .assert(|view| {
+            assert_eq!(view.messages("alice"), ["x 3.5"]);
+        });
+}
+
+/// Each jump is set back and confirmed, so the next one counts.
+#[test]
+fn a_repeat_offender_is_kicked_in_every_declared_scope() {
+    Scenario::new()
+        .plugin_under_test()
+        .setting("anticheat:movement", "kick-after", "2")
+        .player("alice")
+        .steps(12)
+        .at(3, "alice", Action::MoveTo(1000.5, 64.0, 0.5))
+        .at(6, "alice", Action::MoveTo(2000.5, 64.0, 0.5))
+        .at_every_declared_scope()
+        .assert(|view| {
+            let log = view.log();
+            let kicks = log.of_kind("disconnected");
+            assert_eq!(kicks.len(), 1, "{log:?}");
+            assert!(kicks[0].value.contains("speed check"), "{log:?}");
+        });
+}
+
+/// The harness's own test plugin, which `cargo xtask plugins` builds.
+fn harness_package() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target/packages/loam_test_harness.wasm")
+}
