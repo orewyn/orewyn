@@ -78,7 +78,7 @@ impl State {
             self.show_true_blocks(player, action);
             // The client may have used up an item on its own.
             if matches!(action, ClientAction::UseOnBlock(_)) {
-                self.show_window(player);
+                self.resend_if_holding(player);
             }
         }
         if builds { result } else { Ok(()) }
@@ -119,6 +119,9 @@ impl State {
         self.blocks.held.remove(&seq);
         self.acknowledge(player, sequence);
         self.show_true_blocks(player, action);
+        if matches!(action, ClientAction::UseOnBlock(_)) {
+            self.resend_if_holding(player);
+        }
     }
 
     fn acknowledge(&mut self, player: EntityId, sequence: i32) {

@@ -85,3 +85,21 @@ async fn no_click_on_a_menu_moves_an_item_of_the_player() {
     assert_eq!((ann.own.slots.len(), ann.own.cursor), (1, None));
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_cancelled_placement_gives_the_client_its_item_back() {
+    // `test:hands` cancels uses of blocks past x = 50.
+    let dir = only("test:hands", "");
+    let config = plugins::config(&dir, &world("survival", 50.5, None));
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .expect("instance starts");
+    let mut ann = survivor(&instance, "Ann").await;
+    instance.command("give Ann stone 3");
+    ann.wait(300).await;
+    // Forget what the instance said, so that only a new packet fills the slot again.
+    ann.own.slots.clear();
+    ann.use_on([52, 62, 1]).await;
+    assert_eq!(ann.own.at(36), some("stone", 3));
+    instance.shutdown().await;
+}

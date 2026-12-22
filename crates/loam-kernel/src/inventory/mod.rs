@@ -140,6 +140,14 @@ impl State {
             .unwrap_or_default()
     }
 
+    /// Sends the inventory again after the client may have taken an item out of its hand on its
+    /// own. An empty hand has nothing to lose.
+    pub(crate) fn resend_if_holding(&mut self, player: EntityId) {
+        if self.inventory(player).held().is_some() {
+            self.show_window(player);
+        }
+    }
+
     /// Takes the actions that only move items and raise no event. Returns whether the action
     /// was one of those.
     pub(crate) fn item_action(&mut self, player: EntityId, action: &ClientAction) -> bool {
@@ -157,9 +165,11 @@ impl State {
                 let inventory = self.inventory(player);
                 let held = HOTBAR + usize::from(inventory.selected);
                 inventory.own.swap(held, OFF_HAND);
-                self.show_window(player);
+                if inventory.own[held].is_some() || inventory.own[OFF_HAND].is_some() {
+                    self.show_window(player);
+                }
             }
-            ClientAction::Drop => self.show_window(player),
+            ClientAction::Drop => self.resend_if_holding(player),
             _ => return false,
         }
         true
