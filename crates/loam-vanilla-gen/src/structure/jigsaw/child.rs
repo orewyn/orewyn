@@ -164,15 +164,15 @@ impl Assembly<'_, '_> {
         Ok(most)
     }
 
-    pub(super) fn base_height(&self, source: &mut Source) -> Result<i32, DataError> {
+    pub(super) fn base_height(&self, source: &mut Source) -> i32 {
         if let Some(h) = source.base_height {
-            return Ok(h);
+            return h;
         }
         let [x, _, z] = source.jigsaw.pos;
         let ctx = self.ctx;
-        let h = ctx.heights.first_free(ctx.terrain, x, z, Surface::World)?;
+        let h = ctx.heights.first_free(ctx.terrain, x, z, Surface::World);
         source.base_height = Some(h);
-        Ok(h)
+        h
     }
 
     /// Places `element` turned by `rotation` on the source jigsaw, if a jigsaw of it connects
@@ -201,7 +201,7 @@ impl Assembly<'_, '_> {
             let box_y = if both_rigid {
                 source.box_y + delta
             } else {
-                self.base_height(source)? - jigsaw.pos[1]
+                self.base_height(source) - jigsaw.pos[1]
             };
             let offset = box_y - raw.min[1];
             let mut bbox = raw.moved([0, offset, 0]);
@@ -224,7 +224,7 @@ impl Assembly<'_, '_> {
                 },
                 junctions: Vec::new(),
             };
-            self.attach(source, jigsaw, piece, delta)?;
+            self.attach(source, jigsaw, piece, delta);
             return Ok(true);
         }
         Ok(false)

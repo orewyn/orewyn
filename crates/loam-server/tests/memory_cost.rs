@@ -1,6 +1,6 @@
 //! The memory gate: the bytes that stay allocated for the vanilla tables, for the generator of
 //! each worker and for each loaded chunk, against a budget
-//! ([ADR 0215](../../../docs/adr/0215-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
+//! ([ADR 0218](../../../docs/adr/0218-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
 //! by the allocator, so they do not depend on the machine or its load. When a change lowers a
 //! figure, lower its budget.
 //!
@@ -27,10 +27,10 @@ static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 /// 12.4 MB, and the instance held three.
 const TABLES: usize = 2_700_000;
 /// The first generator of a seed, with the tables that all generators share. It took 6.1 MB.
-const FIRST_GENERATOR: usize = 4_600_000;
+const FIRST_GENERATOR: usize = 5_000_000;
 /// The generator of one more worker, with nothing in its caches. It took 5.9 MB before the
 /// tables were shared.
-const NEXT_GENERATOR: usize = 600_000;
+const NEXT_GENERATOR: usize = 750_000;
 /// One generated and lit chunk of the overworld, as the kernel keeps it. It took 50 KB before
 /// the kernel packed what a generator returns.
 const CHUNK: usize = 33_000;

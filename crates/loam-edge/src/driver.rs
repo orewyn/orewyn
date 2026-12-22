@@ -81,8 +81,11 @@ async fn until_play(
             let mut connection = connection_info(&hello, remote_ip);
             let player = login::run(io, &hello, connection.clone(), admission, ctx).await?;
             let profile = player.profile;
+            if let Some(ip) = player.forwarded_ip {
+                connection.remote_ip = ip;
+            }
             connection.operator = ctx.settings.access.level(profile.id);
-            tracing::info!(name = %profile.name, id = %profile.id, "logged in");
+            tracing::info!(name = %profile.name, id = %profile.id, ip = %connection.remote_ip, "logged in");
             let io = match configuration::run(player.io, ctx).await {
                 Ok((io, client)) => {
                     connection.client = client;

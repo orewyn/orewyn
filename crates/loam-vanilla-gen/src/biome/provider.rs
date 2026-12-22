@@ -22,6 +22,12 @@ pub trait BiomeProvider {
         self.biome(qx, qy, qz)
     }
 
+    /// The climate functions and the search tree, for a source that searches one, so that
+    /// lookups can share their work.
+    fn climate_search(&self) -> Option<(&[Sampler; 6], &BiomeSource)> {
+        None
+    }
+
     /// The biomes at the points of `volume`, whose steps are quarts, in the volume's index order:
     /// the batch path, which vanilla rounds differently from the point path.
     fn grid(&self, volume: &Volume) -> Vec<Arc<str>>;
@@ -75,6 +81,10 @@ impl MultiNoise {
 }
 
 impl BiomeProvider for MultiNoise {
+    fn climate_search(&self) -> Option<(&[Sampler; 6], &BiomeSource)> {
+        Some((&self.climate, &self.source))
+    }
+
     fn biome(&self, qx: i32, qy: i32, qz: i32) -> Arc<str> {
         self.biome_remembering(qx, qy, qz, &mut SearchMemory::default())
     }

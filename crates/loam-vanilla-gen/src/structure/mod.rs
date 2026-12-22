@@ -7,6 +7,7 @@ mod beard;
 mod beard_tests;
 mod context;
 mod data;
+mod draw;
 mod generate;
 mod geom;
 mod heights;
@@ -21,6 +22,9 @@ mod pool;
 mod portal;
 mod record;
 mod rings;
+#[cfg(test)]
+mod search_tests;
+mod tags;
 mod template;
 #[cfg(test)]
 mod tests;
@@ -34,6 +38,6 @@ pub use jigsaw::{Junction, Piece};
 pub use placement::{Grid, Placement, PlacementQuery, Reducer, Spread, potential_chunk};
 pub use pool::{Element, ElementKind};
 pub use record::chunk_structures;
-pub use rings::ring_positions;
+pub use rings::{Rings, ring_positions};
 pub use template::{Jigsaw, Template};
 pub use world::{Start, WorldStructures};

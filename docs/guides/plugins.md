@@ -22,7 +22,7 @@ dir = "plugins"
 
 ## Approve permissions
 
-A plugin lists the permissions it needs in its manifest. By default `plugins.approve-all-permissions = true` approves every permission a plugin asks for, to keep local testing easy, and the server logs a warning at start ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Set it to `false` and the plugin does not start until the config approves every one of its permissions. An unapproved permission is logged, and the plugin stays off. The approvals below also work with the default; the full example config for the bundled plugins is [examples/example-plugins.toml](../examples/example-plugins.toml).
+A plugin lists the permissions it needs in its manifest. By default `plugins.approve-all-permissions = true` approves every permission a plugin asks for, to keep local testing easy, and the server logs a warning at start ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Set it to `false` and the plugin does not start until the config approves every one of its permissions. An unapproved permission is logged, and the plugin stays off. The approvals below also work with the default; the full example config for the bundled plugins is [examples/example-plugins](../../examples/example-plugins/).
 
 TOML cannot hold `"a:b" = true` and a table `[plugins."a:b".permissions]` together ([ADR 0027](../adr/0027-plugin-config-tables.md)). To approve permissions, write the plugin key as a table:
 
@@ -88,7 +88,7 @@ The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packa
 
 ## Write a plugin
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status` and `plugins/example/lobby` are written on it. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status` and `plugins/example/lobby` are written on it, and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 

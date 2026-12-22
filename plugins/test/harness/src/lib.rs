@@ -1,11 +1,14 @@
 //! The test plugin of the harness: it says what the scenario gave the player,
-//! sets the player back, opens a menu and says where the player went.
+//! sets the player back, opens a menu, kicks who clicks its last slot and says
+//! where the player went.
 #![no_std]
 
 use loam::prelude::*;
 
 /// Ticks from the join to the report of the position.
 const REPORT_AFTER: u64 = 24;
+/// A click on this slot of the menu kicks the player.
+const KICK_SLOT: u8 = 8;
 
 #[loam::plugin(id = "test:harness")]
 #[derive(Default)]
@@ -30,6 +33,10 @@ impl Harness {
     #[loam::react("loam:player/menu-click")]
     fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMenuClick>) {
         let p = r.event.player;
+        if r.event.slot == KICK_SLOT {
+            let _ = ctx.kick(p, "you asked for it");
+            return;
+        }
         let _ = ctx.tell(p, &format!("picked {}", r.event.slot));
         // Said on a click: what a player sees while joining is not recorded.
         if let (Ok(info), Ok(level)) = (ctx.client_info(p), ctx.operator_level(p)) {

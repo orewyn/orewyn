@@ -169,7 +169,8 @@ impl State {
             .map(|s| &s.manifest)
             .chain(self.world_plugins.iter().map(|w| &w.manifest))
             .collect();
-        self.catalog = crate::events::Catalog::build(manifests.iter().copied());
+        self.catalog =
+            std::sync::Arc::new(crate::events::Catalog::build(manifests.iter().copied()));
         self.components = crate::pipeline::components::components(&manifests);
         for m in &manifests {
             for (name, def) in &m.components {

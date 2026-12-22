@@ -52,7 +52,7 @@ online-mode = true
 compression-threshold = 256   # -1 turns compression off
 ```
 
-Every key, its type and its default are listed in [docs/reference/config.md](docs/reference/config.md). The [run guide](docs/guides/run.md) takes a fresh clone to a running instance, and lists what works and what does not.
+Ready-made setups, such as a public instance, a void lobby or local development, are in [examples/](examples/). Every key, its type and its default are listed in [docs/reference/config.md](docs/reference/config.md). The [run guide](docs/guides/run.md) takes a fresh clone to a running instance, and lists what works and what does not.
 
 ## Run
 
@@ -69,10 +69,11 @@ Offline mode (`online-mode = false`) skips the Mojang session check. Use it only
 ## Chat and commands
 
 Players chat and run vanilla's commands; the operators, bans and whitelist use vanilla's files. See [docs/guides/commands.md](docs/guides/commands.md).
+To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The only plugins in the repository today are the test and example plugins in `plugins/`. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test and example plugins in `plugins/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): a login gate against bot attacks and client checks against self-announcing cheat clients (game or proxy), and movement checks with setback and kick (game). Build each with `cargo loam build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Build the bundled plugins
 
@@ -103,7 +104,7 @@ This builds every crate in `plugins/` for `wasm32-wasip2` and writes the package
    permissions = { approved = ["host:players/read"] }
    ```
 
-   Turn a plugin off with `"example:status" = false` under `[plugins]`. A full config for all the example plugins is in [docs/examples/example-plugins.toml](docs/examples/example-plugins.toml).
+   Turn a plugin off with `"example:status" = false` under `[plugins]`. A full config for the example plugins is in [examples/example-plugins](examples/example-plugins/).
 3. Start the server. The log names each plugin that starts, and why one does not.
 
 See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, scope and worlds.

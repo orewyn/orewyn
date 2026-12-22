@@ -2,6 +2,7 @@
 //! `loam-guest` and on no other Loam crate. A template (under `templates/`)
 //! may depend on the SDK crates and on no host crate
 //! ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-loam-crate-name.md)).
+//! So may a first-party SDK plugin (under `plugins/anticheat/`).
 
 use std::fs;
 use std::path::Path;
@@ -67,9 +68,14 @@ fn manifests(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> Result<()> {
     Ok(())
 }
 
+/// The folders whose crates are built on the SDK alone.
+const SDK_DIRS: [&str; 2] = ["templates", "plugins/anticheat"];
+
 fn templates(root: &Path) -> Result<Vec<String>> {
     let mut found = Vec::new();
-    manifests(&root.join("templates"), &mut found)?;
+    for dir in SDK_DIRS {
+        manifests(&root.join(dir), &mut found)?;
+    }
     let mut errors = Vec::new();
     for manifest in found {
         let doc: toml::Table = toml::from_str(&fs::read_to_string(&manifest)?)?;
@@ -83,7 +89,7 @@ fn templates(root: &Path) -> Result<Vec<String>> {
                     .unwrap_or(key);
                 if name.starts_with("loam-") && !SDK_CRATES.contains(&name) || name == "wasmtime" {
                     errors.push(format!(
-                        "{} depends on {name}; a template may depend on the SDK crates only",
+                        "{} depends on {name}; a template or SDK plugin may depend on the SDK crates only",
                         manifest.display()
                     ));
                 }

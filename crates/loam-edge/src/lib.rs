@@ -12,6 +12,7 @@ mod chunk_wire;
 mod context;
 mod driver;
 mod error;
+pub mod forwarding;
 mod io;
 mod registries;
 mod roster;

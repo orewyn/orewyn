@@ -1,4 +1,4 @@
-# 0215. Vanilla tables are read once and shared, and chunks are kept packed
+# 0218. Vanilla tables are read once and shared, and chunks are kept packed
 
 Status: accepted
 

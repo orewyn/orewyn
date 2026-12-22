@@ -20,7 +20,7 @@ pub(super) enum Node {
 }
 
 impl Node {
-    fn space(&self) -> &[Parameter; 7] {
+    pub(super) fn space(&self) -> &[Parameter; 7] {
         match self {
             Self::Leaf { space, .. } | Self::Sub { space, .. } => space,
         }
@@ -68,9 +68,10 @@ impl BiomeSource {
             leaves.push(i);
         }
         let root = build(&mut nodes, leaves);
+        let nodes = reachable(nodes, root);
         Ok(Self {
-            nodes: reachable(nodes, root),
-            root: 0,
+            root: nodes.len().saturating_sub(1),
+            nodes,
             biomes: entries.iter().map(|(b, _)| Arc::from(b.as_str())).collect(),
         })
     }
@@ -182,34 +183,37 @@ fn build(nodes: &mut Vec<Node>, mut children: Vec<usize>) -> usize {
     new_sub(nodes, subtrees)
 }
 
-/// The nodes that `root` reaches, the root first and the children of a node side by side in
-/// their order. [`build`] tries every dimension at every level and leaves the nodes of the
-/// ones it drops, which for the overworld are more than half of all nodes.
+/// The nodes that `root` reaches, in their order, so that a node still comes after the nodes
+/// below it and the root is the last one. [`build`] tries every dimension at every level and
+/// leaves the nodes of the ones it drops, which for the overworld are more than half of all
+/// nodes.
 fn reachable(nodes: Vec<Node>, root: usize) -> Vec<Node> {
-    let mut old: Vec<Option<Node>> = nodes.into_iter().map(Some).collect();
-    let mut out: Vec<Node> = old
-        .get_mut(root)
-        .and_then(Option::take)
-        .into_iter()
-        .collect();
-    let mut at = 0;
-    while at < out.len() {
-        if let Node::Sub { children, .. } = &mut out[at] {
-            let mut kept = std::mem::take(children);
-            for child in &mut kept {
-                // A tree: every node has one parent, so it is still in `old`.
-                if let Some(node) = old.get_mut(*child).and_then(Option::take) {
-                    *child = out.len();
-                    out.push(node);
-                }
-            }
-            kept.shrink_to_fit();
-            if let Node::Sub { children, .. } = &mut out[at] {
-                *children = kept;
-            }
+    let mut keep = vec![false; nodes.len()];
+    let mut open = vec![root];
+    while let Some(at) = open.pop() {
+        if let Some(seen) = keep.get_mut(at) {
+            *seen = true;
         }
-        at += 1;
+        if let Some(Node::Sub { children, .. }) = nodes.get(at) {
+            open.extend(children);
+        }
     }
-    out.shrink_to_fit();
+    // The place of each kept node: how many kept nodes come before it.
+    let mut places = Vec::with_capacity(nodes.len());
+    let mut count = 0;
+    for kept in &keep {
+        places.push(count);
+        count += usize::from(*kept);
+    }
+    let mut out = Vec::with_capacity(count);
+    for (mut node, _) in nodes.into_iter().zip(keep).filter(|(_, kept)| *kept) {
+        if let Node::Sub { children, .. } = &mut node {
+            for child in children.iter_mut() {
+                *child = places[*child];
+            }
+            children.shrink_to_fit();
+        }
+        out.push(node);
+    }
     out
 }

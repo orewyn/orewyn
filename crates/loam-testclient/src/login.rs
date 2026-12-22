@@ -8,7 +8,7 @@ use loam_protocol::generated::login::serverbound::{
     CookieResponse, CustomQueryAnswer, Hello, Key, LoginAcknowledged, OptionsApplied,
 };
 use loam_protocol::generated::types::{GameProfile, Intent};
-use loam_protocol::{BoundedString, PROTOCOL_VERSION, PrefixedBytes};
+use loam_protocol::{BoundedString, PROTOCOL_VERSION, PrefixedBytes, RestBytes};
 use serde_json::Value;
 
 use crate::client::TestClient;
@@ -103,9 +103,16 @@ impl TestClient {
                     .await?;
                 }
                 Clientbound::CustomQuery(q) => {
+                    let payload = match &mut self.query_answer {
+                        Some(answer) => answer(q.channel.as_str(), &q.payload),
+                        None => None,
+                    };
                     self.send_packet(&CustomQueryAnswer {
                         transaction_id: q.transaction_id,
-                        payload: None,
+                        payload: payload
+                            .map(RestBytes::new)
+                            .transpose()
+                            .map_err(unexpected)?,
                     })
                     .await?;
                 }

@@ -1,0 +1,31 @@
+# The three vanilla dimensions in one save.
+motd = "Loam with three dimensions"
+data-dir = "../../data/vanilla"
+
+[worlds]
+default = "loam:world"
+
+[worlds."loam:world"]
+generator = "vanilla:overworld"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+game-mode = "survival"
+path      = "worlds/world"
+
+[worlds."loam:world_nether"]
+type      = "minecraft:the_nether"
+generator = "vanilla:nether"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+path      = "worlds/world"        # the same save: dimensions/minecraft/the_nether
+
+[worlds."loam:world_the_end"]
+type      = "minecraft:the_end"
+generator = "vanilla:end"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+path      = "worlds/world"        # the same save: dimensions/minecraft/the_end
+spawn     = [0.5, 128.0, 0.5]
