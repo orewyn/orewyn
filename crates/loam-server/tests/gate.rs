@@ -91,16 +91,16 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
     let limits = curves(&["core:query-rows"], "linear");
     let mut measured = None;
     for _ in 0..3 {
-        let (_, verdict) = check_scenario(&runner(), &lib, &scenario, &limits, None)
+        let (analysis, verdict) = check_scenario(&runner(), &lib, &scenario, &limits, None)
             .await
             .unwrap();
         let decided = verdict.invalid.is_empty();
-        measured = Some(verdict);
+        measured = Some((analysis, verdict));
         if decided {
             break;
         }
     }
-    let verdict = measured.unwrap();
+    let (analysis, verdict) = measured.unwrap();
     let curve = verdict.failures.iter().find_map(|f| match f {
         Finding::Curve {
             scenario,
@@ -110,7 +110,10 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
         } if metric == "alloc-bytes" => Some((scenario.clone(), metric.clone(), *exponent)),
         _ => None,
     });
-    let (id, metric, exponent) = curve.unwrap_or_else(|| panic!("no curve failure in {verdict:?}"));
+    let (id, metric, exponent) = curve.unwrap_or_else(|| {
+        let bytes = analysis.curves.iter().find(|c| c.metric == "alloc-bytes");
+        panic!("no curve failure in {verdict:?}; alloc-bytes: {bytes:?}")
+    });
     assert_eq!(id, "core:query-rows");
     assert!(exponent > 1.5, "{metric} {exponent}");
     let text = verdict
