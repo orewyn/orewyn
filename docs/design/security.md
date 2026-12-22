@@ -24,6 +24,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### Bytes from outside
 
 - **type, check**: a packet is decoded once into valid types by generated code; nobody writes a codec by hand ([ADR 0004](../adr/0004-schema-is-source-of-truth.md)). Every string, byte array and list type of the schema carries its limit (`string(N)`, `bytes(N)`, `rest(N)`, `array(T, N)`), so a field without a limit cannot be written.
+- **test**: a frame's length is a claim too. Before play, a frame may be as long as the longest packet of its state and no longer: 8 KiB in handshake, status and login, 64 KiB in configuration. A longer frame is refused by its length prefix.
 - **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`loam_protocol::codec::reserve_for`) and grows the list as items arrive.
 - **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `loam-protocol`, `loam-net`, `loam-edge`, `loam-auth` and `loam-config`): code that reads outside bytes cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.

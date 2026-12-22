@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::seed::world_seed;
-use crate::vanilla::{read_blocks, read_dimension_type};
+use crate::vanilla::read_dimension_type;
 use anyhow::Context as _;
 use loam_config::Config;
 use loam_edge::RegistrySync;
@@ -89,8 +89,7 @@ pub(crate) fn chunked(
     if !config.worlds.worlds.iter().any(loads) {
         return Ok(out);
     }
-    let blocks = Arc::new(read_blocks(&config.data_dir)?);
-    let biomes = biome_registry(sync);
+    let (blocks, biomes) = crate::vanilla::registries(&config.data_dir, sync)?;
     let mut p = p.clone();
     crate::first_party::add(&mut p, config, &blocks, &biomes)?;
     let p = &p;

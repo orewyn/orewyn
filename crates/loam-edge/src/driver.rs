@@ -25,7 +25,7 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     // connection and a player's place by sending a packet now and then.
     let deadline = ctx.settings.pre_play_timeout;
     let before_play = tokio::select! {
-        r = tokio::time::timeout(deadline, until_play(Io::new(conn), admission, &ctx, peer.ip())) => {
+        r = tokio::time::timeout(deadline, until_play(Io::accepted(conn), admission, &ctx, peer.ip())) => {
             r.unwrap_or(Err(EdgeError::Timeout { waiting_for: "the client to reach play", after: deadline }))
         }
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
