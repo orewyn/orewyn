@@ -40,6 +40,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | DataVersion | The number that vanilla writes into saved data for the version that wrote it, for example 2860 for 1.18. |
 | Fixer | One step of the upgrade: what changes at one DataVersion. |
 | Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
+| Template | A named, read-only world that temporary worlds are created from, declared in config (0.1.3). |
+| Copy (of a template) | A temporary world created from a template. It shares the template's chunks until it writes them. Not the same as a plugin copy. |
 | Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
 | Ticket of a point of interest | A free place at a point of interest: a claim takes one, a release gives it back. Not a chunk ticket. |
 | Reference chunk | A chunk recorded from the vanilla server, to compare Loam's generation with (0.1.0). |

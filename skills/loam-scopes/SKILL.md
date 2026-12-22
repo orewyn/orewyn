@@ -49,6 +49,10 @@ Memory state about many entities, looking at the whole instance (a count of visi
 
 `#[loam::merge_out]` and `#[loam::merge_in]` move state when regions merge; `#[loam::split_out]` and `#[loam::split_in]` when one splits (`loam::hooks`). `ctx.send_to_world(name, bytes)` and `ctx.send_to_region(key, bytes)` send to another copy; the receiver handles it with `#[loam::message]` at the next tick.
 
+## Many copies of one template
+
+A minigame plugin at world scope runs once in each copy of a template (select them with `worlds = ["acme:match-*"]`). Each plugin copy sees only its own world: its events, rows and blocks. Keep match state keyed by nothing but the world, so it dies with the world. `ctx.set_blocks` in one copy of the template never changes another. After `loam:world/reset`, reset the match state too: the reset restores blocks, not plugin memory.
+
 ## Reading a failure
 
 ```text

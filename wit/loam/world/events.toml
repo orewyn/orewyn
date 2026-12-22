@@ -5,3 +5,7 @@ world = true
 
 [event."loam:world/player-left"]
 world = true
+
+# A copy went back to its template. The `player` field holds the handle of the world.
+[event."loam:world/reset"]
+world = true

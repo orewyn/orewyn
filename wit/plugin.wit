@@ -261,8 +261,8 @@ world greeter-provider {
 
 world world-plugin {
   include logging-extension;
-  import host:worlds/read@0.3.0;
-  import host:worlds/manage@0.3.0;
+  import host:worlds/read@0.4.0;
+  import host:worlds/manage@0.4.0;
   import host:players/message@0.3.0;
   import host:bus/send@0.3.0;
   import host:clients/read@0.1.0;
@@ -272,6 +272,7 @@ world world-plugin {
   import host:menus/write@0.1.0;
   import host:blocks/read@0.1.0;
   import host:blocks/write@0.1.0;
+  import host:templates/write@0.1.0;
   import host:database/query@0.1.0;
 }
 

@@ -11,13 +11,14 @@ use loam_world::{Chunk, ChunkPos, DimensionType};
 
 use crate::anvil::compression::Compression;
 use crate::anvil::convert::ChunkCodec;
-use crate::anvil::error::AnvilError;
 use crate::anvil::lock::SessionLock;
+use crate::anvil::read_only::writable;
 use crate::anvil::region::ChunkData;
 use crate::anvil::sidecar::Sidecars;
 use crate::anvil::upgrade::{Source, Upgrade};
 use crate::anvil::world::{Regions, WorldFolder};
 
+mod opening;
 mod upgrading;
 
 /// The chunks that are encoded before they are written, so a large save does not hold them all.
@@ -32,7 +33,8 @@ struct Open {
     /// Whether this is the overworld, which owns the spawn point of `level.dat`.
     overworld: bool,
     seed: Option<i64>,
-    _lock: Arc<SessionLock>,
+    /// `None` for a world opened read-only, which also refuses writes.
+    lock: Option<Arc<SessionLock>>,
 }
 
 /// Reads and writes worlds in the vanilla folder layout. The `path` setting of a world is its folder.
@@ -75,55 +77,6 @@ impl AnvilStorage {
             .cloned()
             .ok_or_else(|| format!("world `{id}` is not open"))
     }
-
-    fn session(&self, folder: &WorldFolder) -> Result<Arc<SessionLock>, AnvilError> {
-        let root =
-            std::fs::canonicalize(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
-        let mut locks = lock(&self.locks);
-        if let Some(held) = locks.get(&root).and_then(Weak::upgrade) {
-            return Ok(held);
-        }
-        let new = Arc::new(SessionLock::acquire(&folder.session_lock())?);
-        locks.insert(root, Arc::downgrade(&new));
-        Ok(new)
-    }
-
-    fn open_world(
-        &self,
-        settings: &str,
-        dimension: &DimensionType,
-    ) -> Result<(Open, WorldMeta), AnvilError> {
-        if settings.is_empty() {
-            return Err(AnvilError::Invalid(
-                "the world has no `path` setting".into(),
-            ));
-        }
-        let folder = WorldFolder::new(settings);
-        std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
-        let session = self.session(&folder)?;
-        let info = self.current_level(&folder)?;
-        let regions = folder.dimension(&dimension.id, true)?;
-        let sidecars = Sidecars::open(&folder, &dimension.id)?;
-        let overworld = dimension.id == DimensionType::OVERWORLD;
-        let meta = WorldMeta {
-            seed: info.seed,
-            spawn: info.spawn.filter(|_| overworld),
-        };
-        let mut codec = self.codec.clone();
-        codec.dimension = dimension.extent;
-        Ok((
-            Open {
-                folder,
-                regions,
-                sidecars,
-                codec,
-                overworld,
-                seed: info.seed,
-                _lock: session,
-            },
-            meta,
-        ))
-    }
 }
 
 impl WorldStorage for AnvilStorage {
@@ -133,11 +86,16 @@ impl WorldStorage for AnvilStorage {
         settings: &str,
         dimension: &DimensionType,
     ) -> Result<WorldMeta, String> {
-        let (open, meta) = self
-            .open_world(settings, dimension)
-            .map_err(|e| e.to_string())?;
-        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
-        Ok(meta)
+        self.insert(world, settings, dimension, false)
+    }
+
+    fn open_read_only(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        self.insert(world, settings, dimension, true)
     }
 
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
@@ -150,11 +108,13 @@ impl WorldStorage for AnvilStorage {
             sidecars,
             codec,
             seed,
+            lock,
             ..
         } = &mut *open;
         let mut source = Source {
             codec,
-            upgrade: self.upgrade.as_ref(),
+            // A read-only world is not upgraded: an older chunk is an error.
+            upgrade: self.upgrade.as_ref().filter(|_| lock.is_some()),
             folder,
             regions,
             sidecars,
@@ -176,6 +136,7 @@ impl WorldStorage for AnvilStorage {
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
         let mut open = lock(&open);
+        writable(open.lock.as_ref(), world)?;
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
@@ -213,6 +174,7 @@ impl WorldStorage for AnvilStorage {
     ) -> Result<(), String> {
         let open = self.world(world)?;
         let open = lock(&open);
+        writable(open.lock.as_ref(), world)?;
         let info = open.folder.read_level_info().map_err(|e| e.to_string())?;
         // A world that already has a seed is not changed, also when it came from vanilla.
         if info.seed.is_some() {

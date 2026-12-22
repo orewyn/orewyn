@@ -192,6 +192,7 @@ impl State {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
+        chunks.load_for_write(&self.pool, blocks);
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = write::Editor { chunks, changed };
         for (pos, state) in blocks {

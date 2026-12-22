@@ -20,6 +20,7 @@ pub const OPEN_FILES: usize = 64;
 pub struct Regions {
     dir: PathBuf,
     create: bool,
+    read_only: bool,
     /// Each open file with the count of [`Self::uses`] when it was last used.
     files: BTreeMap<(i32, i32), (u64, RegionFile)>,
     uses: u64,
@@ -30,8 +31,17 @@ impl Regions {
         Self {
             dir,
             create,
+            read_only: false,
             files: BTreeMap::new(),
             uses: 0,
+        }
+    }
+
+    /// The same folder with no write access: nothing is created or written.
+    pub(super) fn read_only(dir: PathBuf) -> Self {
+        Self {
+            read_only: true,
+            ..Self::new(dir, false)
         }
     }
 
@@ -97,6 +107,11 @@ impl Regions {
         for &(cx, cz, nbt) in chunks {
             let (key, x, z) = split(cx, cz);
             regions.entry(key).or_default().push((x, z, nbt));
+        }
+        if self.read_only {
+            return Err(AnvilError::Invalid(
+                "no chunk can be written: the world is read-only".into(),
+            ));
         }
         if self.create && !self.dir.exists() {
             std::fs::create_dir_all(&self.dir).map_err(|e| AnvilError::io(&self.dir, e))?;
@@ -164,10 +179,12 @@ impl Regions {
             let path = self.path(key);
             let file = if self.create && for_write {
                 RegionFile::open_or_create(&path)?
-            } else if path.exists() {
-                RegionFile::open(&path)?
-            } else {
+            } else if !path.exists() {
                 return Ok(None);
+            } else if self.read_only {
+                RegionFile::open_read_only(&path)?
+            } else {
+                RegionFile::open(&path)?
             };
             if self.files.len() >= OPEN_FILES {
                 let oldest = self.files.iter().min_by_key(|(_, (used, _))| *used);

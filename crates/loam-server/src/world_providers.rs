@@ -15,7 +15,7 @@ use anyhow::Context as _;
 use loam_config::Config;
 use loam_edge::RegistrySync;
 use loam_host::WasmGenerator;
-use loam_kernel::{ChunkWorld, Providers, Settings};
+use loam_kernel::{ChunkWorld, Providers, TemplateWorlds};
 use loam_world::physics::Physics;
 use loam_world::provider::{WorldCtx, WorldGenerator, check_dimension};
 use loam_world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
@@ -32,6 +32,8 @@ pub(crate) struct Chunked {
     pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// The block states, for the edge.
     pub blocks: Option<Arc<BlockRegistry>>,
+    /// What temporary worlds are made from.
+    pub templates: TemplateWorlds,
     /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
     pub generators: BTreeMap<String, Arc<WasmGenerator>>,
 }
@@ -81,12 +83,13 @@ pub(crate) fn chunked(
         seeds: BTreeMap::new(),
         blocks: None,
         physics: BTreeMap::new(),
+        templates: TemplateWorlds::default(),
         generators: BTreeMap::new(),
     };
     let loads = |w: &loam_config::WorldDef| {
         w.generator.is_some() || w.storage.is_some() || w.lighting.is_some() || w.physics.is_some()
     };
-    if !config.worlds.worlds.iter().any(loads) {
+    if !config.worlds.worlds.iter().any(loads) && config.templates.templates.is_empty() {
         return Ok(out);
     }
     let (blocks, biomes) = crate::vanilla::registries(&config.data_dir, sync)?;
@@ -124,7 +127,14 @@ pub(crate) fn chunked(
         }
         out.worlds.insert(w.id.clone(), world);
     }
-    out.blocks = Some(blocks);
+    // Temporary worlds can also name a generator plugin that a configured world names.
+    let mut p = p.clone();
+    for (id, g) in &out.generators {
+        let g: Arc<WasmGenerator> = Arc::clone(g);
+        p.generators.insert(id.clone(), g);
+    }
+    out.templates = crate::templates::open(&shared, &p)?;
+    out.blocks = Some(Arc::clone(&blocks));
     Ok(out)
 }
 
@@ -139,12 +149,12 @@ pub(crate) fn biome_registry(sync: &RegistrySync) -> BiomeRegistry {
     BiomeRegistry::new(names)
 }
 
-struct Shared<'a> {
-    config: &'a Config,
-    blocks: &'a Arc<BlockRegistry>,
-    biomes: &'a BiomeRegistry,
-    formats: Formats,
-    tick: Duration,
+pub(crate) struct Shared<'a> {
+    pub(crate) config: &'a Config,
+    pub(crate) blocks: &'a Arc<BlockRegistry>,
+    pub(crate) biomes: &'a BiomeRegistry,
+    pub(crate) formats: Formats,
+    pub(crate) tick: Duration,
 }
 
 type Spawn = Option<(f64, f64, f64)>;
@@ -155,9 +165,7 @@ fn one_world(
     w: &loam_config::WorldDef,
     wasm: &mut BTreeMap<String, Arc<WasmGenerator>>,
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
-    let (config, blocks, biomes, formats, tick) =
-        (sh.config, sh.blocks, sh.biomes, sh.formats, sh.tick);
-    let share = u32::min(config.worlds.job_share, 100);
+    let config = sh.config;
     let providers = Providers {
         generator: w.generator.as_deref().map(|id| generator(p, wasm, id)),
         storage: w
@@ -206,20 +214,7 @@ fn one_world(
         s.world_ready(&w.id, seed, found_spawn)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
-    let air = blocks
-        .state_id("minecraft:air", &[])
-        .context("the block report has no `minecraft:air`")?;
-    let settings = Settings {
-        dimension: dimension.extent,
-        formats,
-        air,
-        blocks: Some(Arc::clone(blocks)),
-        biome: biomes.id("minecraft:plains").unwrap_or(0),
-        view_distance: config.worlds.view_distance,
-        unload_delay: u64::from(config.worlds.unload_delay),
-        save_interval: u64::from(config.worlds.save_interval),
-        job_budget: Some(tick * share / 100),
-    };
+    let settings = crate::templates::settings(sh, dimension.extent)?;
     Ok((
         ChunkWorld {
             providers,

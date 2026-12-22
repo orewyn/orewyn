@@ -151,6 +151,7 @@ pub fn run(
             config_path: None,
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
+            templates: loam_kernel::TemplateWorlds::default(),
             generators: Vec::new(),
             players: crate::settings::player_settings(config),
             items: std::sync::Arc::new(

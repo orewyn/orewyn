@@ -336,7 +336,7 @@ impl State {
             let players: Vec<PlayerHandle> = self.waiting.drain(..2).collect();
             let name = format!("test:match-{}", self.next_match);
             self.next_match += 1;
-            match manage::create(&name, "") {
+            match manage::create(&name, "", "", "", "") {
                 Ok(handle) => self.matches.push(Match {
                     world: name,
                     handle,

@@ -38,6 +38,8 @@ pub(crate) fn add(
         .worlds
         .iter()
         .any(|w| w.lighting.as_deref() == Some(LIGHT));
+    // Temporary worlds with a generator light what it makes.
+    let wants = wants || !config.templates.templates.is_empty();
     if wants && !p.lightings.contains_key(LIGHT) {
         let path = config
             .data_dir
@@ -116,7 +118,8 @@ fn storages(
             .worlds
             .worlds
             .iter()
-            .any(|w| w.storage.as_deref() == Some(id));
+            .any(|w| w.storage.as_deref() == Some(id))
+            || config.templates.templates.iter().any(|t| t.storage == id);
         if wants && !p.storages.contains_key(id) {
             let keep = config.worlds.keep_upgrade_backup;
             let storage = storage(id, &config.data_dir, blocks, biomes, keep)?;

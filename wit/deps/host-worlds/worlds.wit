@@ -1,4 +1,4 @@
-package host:worlds@0.3.0;
+package host:worlds@0.4.0;
 
 /// Reads worlds. Needs the permission `host:worlds/read`.
 ///
@@ -38,9 +38,17 @@ interface read {
 interface manage {
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
-  /// Creates a temporary void world. `spawn` is `x y z`, or empty for the
-  /// spawn point of the default world. The world starts at the next tick.
-  create: func(world-name: string, spawn: string) -> result<world-handle, string>;
+  /// Creates a temporary world. It starts at the next tick. Every empty string
+  /// means none. `spawn` is `x y z`; empty takes the spawn point of the
+  /// template, else of the default world. `template` is a template ID: the world
+  /// is a copy of it. `generator` is a plugin ID that makes the chunks outside
+  /// the template; with neither, the world is void. `seed` is read as the config
+  /// seed is; empty takes the template's seed.
+  create: func(world-name: string, spawn: string, template: string, generator: string, seed: string) -> result<world-handle, string>;
+
+  /// Drops the changes of a copy of a template, at the end of the tick. Raises
+  /// `loam:world/reset`.
+  reset: func(target: world-handle) -> result<_, string>;
 
   /// Unloads a temporary world. Its players go to the default world.
   unload: func(target: world-handle) -> result<_, string>;

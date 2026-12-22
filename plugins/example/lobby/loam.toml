@@ -24,6 +24,7 @@ request = [
   "host:clients/manage",
   "host:blocks/read",
   "host:blocks/write",
+  "host:settings/read",
 ]
 
 [plugin.events."loam:world/player-entered"]
@@ -60,6 +61,7 @@ request = [
   "host:clients/manage",
   "host:blocks/read",
   "host:blocks/write",
+  "host:settings/read",
 ]
 
 [plugin.events."loam:world/player-left"]

@@ -1,0 +1,12 @@
+# The plugin of the template tests: what it does for a player depends on the order of the joins.
+[[plugin]]
+id = "test:templates"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:worlds/read", "host:worlds/manage", "host:players/message", "host:blocks/read", "host:blocks/write", "host:templates/write", "host:settings/read"]
+
+[plugin.events."loam:world/player-entered"]
+[plugin.events."loam:world/reset"]
