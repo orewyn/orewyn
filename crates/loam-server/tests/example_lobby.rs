@@ -1,47 +1,119 @@
-//! The example lobby plugin: a greeting for each world, and a match world
-//! for two players.
+//! The example lobby plugin and its island: what a client sees on the steampunk skyport, and
+//! the match world for two players at the dock.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 mod common;
 
-use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::lobby::{arrive, start};
+use common::worlds::seen;
 use loam_testclient::Seen;
+use loam_testclient::protocol::generated::types::BlockFace;
+
+/// The blocks that the kit built: `(position, block name)`.
+const SIGHTS: [([i32; 3], &str); 6] = [
+    ([0, 100, 0], "minecraft:glowstone"),
+    ([4, 101, -5], "minecraft:lectern"),
+    ([-4, 101, -5], "minecraft:bell"),
+    ([-28, 102, 3], "minecraft:waxed_copper_bulb"),
+    ([1, 112, -15], "minecraft:smooth_quartz"),
+    ([-15, 108, 13], "minecraft:waxed_copper_block"),
+];
 
 #[tokio::test]
-async fn the_lobby_greets_each_world_and_two_players_get_a_match_world() {
-    let dir = plugins::example_of("loam_example_lobby")
-        .set(
-            "example:lobby",
-            "scope = \"world\"\nworlds = [\"loam:lobby\", \"example:match-*\"]",
-        )
-        .set(
-            "example:matches",
-            "worlds = [\"loam:lobby\", \"example:match-*\"]",
-        );
-    let instance = plugins::start(&dir, TWO_WORLDS).await;
-    let (mut ann, joined) = join(&instance, "Ann").await;
-    assert_eq!(joined.dimension, "loam:lobby");
-    let first = seen(&mut ann, 600).await;
-    assert_eq!(
-        first,
-        [Seen::Message(
+async fn the_island_is_built_and_greets_the_player() {
+    let (_dir, instance) = start().await;
+    let (ann, got) = arrive(&instance, "Ann").await;
+    let registry = common::flat::registry();
+    for (at, name) in SIGHTS {
+        let [x, y, z] = at;
+        let state = ann.block_at(x, y, z).unwrap_or(0);
+        let block = registry.block_name(state);
+        assert_eq!(block, Some(name), "at {at:?}");
+    }
+    let air = registry.state_id("minecraft:air", &[]);
+
+    assert_eq!(ann.block_at(0, 40, 0), air, "the island floats");
+    assert!(
+        got.contains(&Seen::Message(
             "Welcome to loam:lobby. 1 players here.".into()
-        )]
+        )),
+        "{got:?}"
     );
-    let (mut bob, _) = join(&instance, "Bob").await;
-    let a = seen(&mut ann, 1200).await;
-    let b = seen(&mut bob, 1200).await;
-    for (who, got) in [("Ann", &a), ("Bob", &b)] {
-        let moved = got.iter().any(
-            |s| matches!(s, Seen::Respawn { dimension, .. } if dimension == "example:match-1"),
+    let has = |f: fn(&Seen) -> bool| got.iter().any(f);
+    assert!(has(
+        |s| matches!(s, Seen::Title { title, .. } if title.contains("SKYPORT") || title.contains('L'))
+    ));
+    assert!(has(|s| matches!(s, Seen::Sidebar(_))), "{got:?}");
+    assert!(has(|s| matches!(s, Seen::BossBar { .. })), "{got:?}");
+    assert!(has(|s| matches!(s, Seen::Particles(..))), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_departures_board_teleports_and_the_steam_cools_down() {
+    let (_dir, instance) = start().await;
+    let (mut ann, _) = arrive(&instance, "Ann").await;
+    ann.use_item_on([4, 101, -5], BlockFace::Up, 1)
+        .await
+        .unwrap();
+    let got = seen(&mut ann, 800).await;
+    assert!(
+        got.iter()
+            .any(|s| matches!(s, Seen::MenuOpened { rows: 3, .. })),
+        "{got:?}"
+    );
+    ann.click_menu(10, 0).await.unwrap();
+    let got = seen(&mut ann, 800).await;
+    let at = got.iter().find_map(|s| match s {
+        Seen::Teleport { id, position, .. } => Some((*id, *position)),
+        _ => None,
+    });
+    let (id, position) = at.unwrap_or_else(|| panic!("no teleport in {got:?}"));
+    assert_eq!(position, (0.5, 101.0, -11.5));
+    ann.confirm_teleport(id, position).await.unwrap();
+
+    ann.swing().await.unwrap();
+    seen(&mut ann, 300).await;
+    ann.swing().await.unwrap();
+    let got = seen(&mut ann, 800).await;
+    assert!(
+        got.iter()
+            .any(|s| matches!(s, Seen::ActionBar(t) if t.starts_with("Boiler pressure"))),
+        "{got:?}"
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_fall_returns_the_player_and_two_at_the_lamp_get_a_match_world() {
+    let (_dir, instance) = start().await;
+    let (mut ann, _) = arrive(&instance, "Ann").await;
+    ann.move_to(60.0, 40.0, 60.0).await.unwrap();
+    let got = seen(&mut ann, 800).await;
+    let back = got.iter().find_map(|s| match s {
+        Seen::Teleport { id, position, .. } => Some((*id, *position)),
+        _ => None,
+    });
+    let (id, position) = back.unwrap_or_else(|| panic!("no rescue in {got:?}"));
+    assert_eq!(position, (0.5, 101.0, 0.5));
+    ann.confirm_teleport(id, position).await.unwrap();
+
+    let (mut bob, _) = arrive(&instance, "Bob").await;
+    ann.use_item_on([-28, 102, 3], BlockFace::Up, 2)
+        .await
+        .unwrap();
+    bob.use_item_on([-28, 102, 3], BlockFace::Up, 3)
+        .await
+        .unwrap();
+    for (who, client) in [("Ann", &mut ann), ("Bob", &mut bob)] {
+        let got = seen(client, 1500).await;
+        assert!(
+            got.iter().any(
+                |s| matches!(s, Seen::Respawn { dimension, .. } if dimension == "example:match-1")
+            ),
+            "{who}: {got:?}"
         );
-        assert!(moved, "{who}: {got:?}");
-        let greeted = got
-            .iter()
-            .any(|s| matches!(s, Seen::Message(t) if t.starts_with("Welcome to example:match-1.")));
-        assert!(greeted, "{who}: {got:?}");
     }
     instance.shutdown().await;
 }

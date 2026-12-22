@@ -30,6 +30,7 @@ pub mod dimensions;
 pub mod edit;
 pub mod flat;
 pub mod foundation;
+pub mod lobby;
 pub mod logs;
 pub mod manifests;
 pub mod natives;

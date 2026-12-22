@@ -1,5 +1,8 @@
-# The lobby: greets each player with the world and the number of players in it.
-# It is world-safe: one copy for each world where the admin enables it.
+# Both plugins are one component, so each asks for everything that it imports.
+# The island is its own package, `plugins/example/skyport`.
+# The lobby: welcome, sidebar, boss bar, particles, a departures menu, a steam burst
+# and island protection. It is world-safe: one copy for each world where the admin
+# enables it.
 [[plugin]]
 id = "example:lobby"
 version = "0.0.3"
@@ -10,12 +13,33 @@ roles = ["game"]
 safe = ["world"]
 
 [plugin.permissions]
-request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+request = [
+  "host:log/write",
+  "host:worlds/read",
+  "host:worlds/manage",
+  "host:players/message",
+  "host:players/read",
+  "host:display/write",
+  "host:menus/write",
+  "host:clients/manage",
+]
 
 [plugin.events."loam:world/player-entered"]
+[plugin.events."loam:world/player-left"]
+[plugin.events."loam:player/swing"]
+[plugin.events."loam:player/menu-click"]
+[plugin.events."loam:player/dig"]
+sets = ["cancel"]
+[plugin.events."loam:player/use-on-block"]
+sets = ["cancel"]
 
-# The match maker: two players who join go to a temporary world, and the
-# world unloads when both have left. It runs at instance scope.
+# A query on the players gives the plugin a call every tick.
+[plugin.queries.here]
+read = ["host:player/position"]
+
+# The match maker: a player who right-clicks the boarding lamp at the airship dock joins
+# the list. Two players on the list go to a temporary world, which unloads when both have
+# left. It runs at instance scope.
 [[plugin]]
 id = "example:matches"
 version = "0.0.3"
@@ -23,7 +47,20 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+request = [
+  "host:log/write",
+  "host:worlds/read",
+  "host:worlds/manage",
+  "host:players/message",
+  "host:players/read",
+  "host:display/write",
+  "host:menus/write",
+  "host:clients/manage",
+]
 
-[plugin.events."loam:world/player-entered"]
 [plugin.events."loam:world/player-left"]
+[plugin.events."loam:player/use-on-block"]
+sets = ["cancel"]
+
+[plugin.queries.here]
+read = ["host:player/position"]
