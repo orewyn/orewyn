@@ -1,0 +1,65 @@
+//! The one place that maps server ticks to scenario steps.
+//!
+//! The players join in one tick, which is the tick after a multiple of [`JOIN_PHASE`], and
+//! step 1 starts [`WARMUP_TICKS`] after it. So the ticks of a step, counted from the join, are
+//! the same in every run, and so is the phase of a plugin that acts every N ticks, for N that
+//! divides [`JOIN_PHASE`]
+//! ([ADR 0134](../../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
+
+/// Server ticks that one scenario step lasts.
+pub const STEP_TICKS: u64 = 3;
+/// The kernel holds at a multiple of this many ticks while the players join.
+/// `ponytail:` a plugin with a period that does not divide it can differ between two runs;
+/// start the instance held at tick 0 and drive the logins tick by tick if that happens.
+pub const JOIN_PHASE: u64 = 20;
+/// Ticks between the join and step 1: joining and placement are not part of the scenario.
+const WARMUP_TICKS: u64 = STEP_TICKS * 4;
+
+/// The ticks of the steps of one run.
+#[derive(Debug, Clone, Copy)]
+pub struct Grid {
+    /// The last tick of the warm-up.
+    first: u64,
+    steps: u64,
+}
+
+impl Grid {
+    /// The grid of a run whose players join in the tick after `held`.
+    pub const fn new(held: u64, steps: u64) -> Self {
+        Self {
+            first: held + 1 + WARMUP_TICKS,
+            steps,
+        }
+    }
+
+    /// The step that tick `tick` belongs to: 0 in the warm-up, and the last step for the ticks
+    /// that the run waits for late effects.
+    pub const fn step_of(&self, tick: u64) -> u64 {
+        let step = tick.saturating_sub(self.first).div_ceil(STEP_TICKS);
+        if step > self.steps { self.steps } else { step }
+    }
+
+    /// The last tick before step `step` starts.
+    pub const fn before(&self, step: u64) -> u64 {
+        self.first + step.saturating_sub(1) * STEP_TICKS
+    }
+
+    /// The last tick of the run: two steps after the last one.
+    pub const fn end(&self) -> u64 {
+        self.first + (self.steps + 2) * STEP_TICKS
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_step_is_three_ticks_after_the_warm_up() {
+        let grid = Grid::new(40, 4);
+        let steps: Vec<u64> = (52..=68).map(|t| grid.step_of(t)).collect();
+        assert_eq!(steps, [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4]);
+        assert_eq!(grid.step_of(grid.before(3)), 2);
+        assert_eq!(grid.step_of(grid.before(3) + 1), 3);
+    }
+}

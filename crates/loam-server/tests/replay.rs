@@ -167,6 +167,20 @@ async fn another_config_is_refused_by_name() {
 }
 
 #[tokio::test]
+async fn another_hard_deadline_replays_the_same_recording() {
+    let dir = motd_plugin();
+    let path = recording_path("deadline");
+    let extra = replay_table(&path);
+    let file = record(&dir, &extra, Vec::new()).await;
+    let mut changed = plugins::config(&dir, &format!("{extra}\n"));
+    changed.plugin_limits.hard_deadline *= 4;
+    let outcome = run(&changed, &file, Vec::new(), false);
+    let outcome = outcome.expect("the replay runs");
+    assert!(outcome.divergence.is_none(), "{:?}", outcome.divergence);
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
 async fn a_value_that_no_input_holds_is_found_at_its_first_tick() {
     let (c, cm) = (
         "loam_test_greeter_consumer",
