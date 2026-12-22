@@ -101,26 +101,76 @@ fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
 
 ## Commands
 
-A plugin adds commands in `loam.toml` and reacts to `loam:player/command`:
+Write a method, get a command. Put `#[loam::command("...")]` on a method of the handlers block:
 
-```toml
-[plugin.events."loam:player/command"]
-react = true
+```rust,ignore
+// skills/loam-commands/examples/warps/src/lib.rs
+#[loam::plugin]
+struct Warps;
 
-[plugin.named-permissions]
-"acme:warp" = 2            # the operator level it needs; the admin can change it
+#[loam::handlers]
+impl Warps {
+    /// Goes to a place.
+    #[loam::command("warp <place:spawn|arena>")]
+    fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
+        let x = if place == "spawn" { 0.5 } else { 40.5 };
+        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        Ok(text!("Welcome to {place}"))
+    }
 
-[plugin.commands.warp]
-description = "Goes to a place"
-permission = "acme:warp"   # leave out for everyone
-syntax = ["<place:red|blue>", "<n:int(1..3)> <who:player>"]
+    #[loam::command(
+        "warp send <who:players> <to:position>",
+        permission = "acme:warp-admin"
+    )]
+    fn send(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[PlayerHandle],
+        to: [f64; 3],
+    ) -> Result<Text, Error> {
+        for player in who {
+            ctx.teleport(*player, to, [0.0, 0.0])?;
+        }
+        Ok(text!("Sent {} players", who.len()))
+    }
+}
 ```
 
-A syntax is words and `<name:kind>` arguments. The kinds are `word`, `text` (the rest of the line, last), `int`, `int(min..max)`, `bool`, `player`, `players`, `position` and a list of words such as `red|blue`. The host checks the line against them, completes it for the client and shows the command only to players whose level is high enough.
+That is all. Nothing is declared in `loam.toml` except the permissions that the code uses (`host:display/write` for replies), and the plugin builds with `features = ["world-plugin"]` (or `scoped-plugin`) on `loam`.
 
-React with `#[loam::react("loam:player/command")]` on a `&Reaction<PlayerCommand>`.
+The instance does the rest for each command:
 
-`name()` is the first word and `args()` the others, as typed. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks a named permission elsewhere. A plugin that sets `cancel` in `decide` can stop any command.
+- checks what the player typed against the pattern, and says where it is wrong;
+- completes words, choices and player names in the client;
+- lists it in `/help` and in the client's command list, only for players who may run it;
+- stops the start if two plugins, or a built-in command, have the name.
+
+**The pattern** is the name, then words and `<name:kind>` arguments. The doc comment's first line is the description. Methods with one name are one command with several forms; the most specific form wins, so `warp list` beats `warp <place:word>`.
+
+| Argument | Parameter type |
+|---|---|
+| `<x:word>`, `<x:a\|b>`, `<x:text>` (the rest of the line, last) | `&str` or `String` |
+| `<x:int>`, `<x:int(1..5)>` | `i32` or `i64` |
+| `<x:bool>` | `bool` |
+| `<x:player>` (a name, `@s`, `@p`) | `PlayerHandle` |
+| `<x:players>` (also `@a`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
+| `<x:position>` (three numbers, `~` is where the sender is) | `[f64; 3]` |
+
+A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.
+
+**The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is who typed it.
+
+**Who may run it:** everyone, unless the attribute says `level = 1..4` (the operator level) or `permission = "acme:name"`, a named permission of the manifest:
+
+```toml
+[plugin.named-permissions]
+"acme:warp" = 2            # the operator level it needs
+```
+
+An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere.
+
+**To watch or stop any command**, subscribe to `loam:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed.
 
 ## Plugin-defined events
 

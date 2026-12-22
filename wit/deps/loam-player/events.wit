@@ -124,6 +124,34 @@ interface events {
     menu: u32,
   }
 
+  /// The value of an argument of a command.
+  variant command-value {
+    /// A word, a choice or the rest of the line.
+    text(string),
+    int(s32),
+    flag(bool),
+    /// The players that a name or a selector means, at least one.
+    players(list<player-handle>),
+    /// A point, with `~` already counted from the sender.
+    position(tuple<f64, f64, f64>),
+  }
+
+  /// A line that matched a command of a plugin.
+  record command-call {
+    /// The declaration, as the plugin wrote it, such as `warp <place:a|b>`.
+    pattern: string,
+    /// One value for each argument of the declaration, in its order.
+    args: list<command-value>,
+  }
+
+  /// A command that a player typed.
+  record command-event {
+    /// The line without its `/`.
+    line: string,
+    /// Empty for a built-in command.
+    call: option<command-call>,
+  }
+
   /// Something a client did. Each case is an event of its own.
   variant client-action {
     /// `loam:player/move`.
@@ -148,8 +176,8 @@ interface events {
     menu-closed(menu-closed),
     /// `loam:player/chat`: the message as the player typed it.
     chat(string),
-    /// `loam:player/command`: the command line without its `/`.
-    command(string),
+    /// `loam:player/command`.
+    command(command-event),
   }
 
   /// The body of every client event.

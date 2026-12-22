@@ -114,3 +114,24 @@ macro_rules! export {
         $crate::world::export!(__LoamExports with_types_in $crate::world);
     };
 }
+
+/// `#[loam::handlers]` calls it when a method is a `#[loam::command]`: the reply to the
+/// player is a host call of `world-plugin`.
+#[cfg(loam_worlds)]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __require_commands {
+    () => {};
+}
+
+/// See the other definition: this world has no way to answer a player.
+#[cfg(not(loam_worlds))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __require_commands {
+    () => {
+        ::core::compile_error!(
+            "#[loam::command] needs the `world-plugin` world: in Cargo.toml set `features = [\"world-plugin\"]` on loam (or `scoped-plugin`)"
+        );
+    };
+}

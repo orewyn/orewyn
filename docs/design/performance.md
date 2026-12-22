@@ -32,7 +32,7 @@ Memory rules:
 - Keep light data only where it is not trivial.
 - Do not make one object for each block. Keep components in dense arrays.
 - Set a memory quota for each plugin.
-- Read data that depends only on the vanilla files once for the process, share it between worlds and workers, and store it in the form that is used. Read a report with a typed deserialiser, never as a JSON tree of the whole file ([ADR 0265](../adr/0265-tables-are-shared-and-chunks-are-packed.md)).
+- Read data that depends only on the vanilla files once for the process, share it between worlds and workers, and store it in the form that is used. Read a report with a typed deserialiser, never as a JSON tree of the whole file ([ADR 0266](../adr/0266-tables-are-shared-and-chunks-are-packed.md)).
 - Keep a chunk packed: no palette entry that nothing uses.
 - A memory figure that matters has a budget in `crates/loam-server/tests/memory_cost.rs`, counted by the allocator.
 
@@ -239,16 +239,16 @@ Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view 
 | CPU with 9 players who stand still | 89 ms/s | 3 ms/s | 30 |
 | Median tick | 1.7 ms | 0.1 ms | 17 |
 | 99th percentile tick | 2.9 ms | 1.0 ms | 2.8 |
-| Peak memory | 803 MiB | 249 MiB; 87 MiB since [ADR 0265](../adr/0265-tables-are-shared-and-chunks-are-packed.md) | 3.2; 9.2 |
-| Start on a saved world | 10.6 s | 0.2 s; 0.085 s since ADR 0265 | 49; 125 |
+| Peak memory | 803 MiB | 249 MiB; 87 MiB since [ADR 0266](../adr/0266-tables-are-shared-and-chunks-are-packed.md) | 3.2; 9.2 |
+| Start on a saved world | 10.6 s | 0.2 s; 0.085 s since ADR 0266 | 49; 125 |
 | CPU for each chunk of the first view | 73 ms | 92 ms | 0.8 |
 | CPU for each chunk while flying | 44 ms | 91 ms | 0.5 |
 
-The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR 0265" are Loam alone under the same load; vanilla was not run again.
+The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR 0266" are Loam alone under the same load; vanilla was not run again.
 
 ### Memory (0.1.0)
 
-What [ADR 0265](../adr/0265-tables-are-shared-and-chunks-are-packed.md) changed. Release build, system allocator, 4 cores, the default vanilla world with seed 1, view distance 8. "Resident" is the peak resident size of the process; "in use" is what the allocator has handed out (`malloc_stats`).
+What [ADR 0266](../adr/0266-tables-are-shared-and-chunks-are-packed.md) changed. Release build, system allocator, 4 cores, the default vanilla world with seed 1, view distance 8. "Resident" is the peak resident size of the process; "in use" is what the allocator has handed out (`malloc_stats`).
 
 | Load | Before | After |
 |---|---|---|

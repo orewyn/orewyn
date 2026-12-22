@@ -32,8 +32,8 @@ pub use events::{
 pub use graph::{ContractCatalog, Disabled, Resolved, resolve};
 pub use id::PluginId;
 pub use manifest::{
-    CommandDecl, ComponentDef, ENGINE_CONTRACTS, EventSub, Kind, Kinds, Manifest, Permissions,
-    Query, Role, Scaling, parse_version_loose,
+    CommandDecl, CommandSyntax, ComponentDef, ENGINE_CONTRACTS, EventSub, Kind, Kinds, Manifest,
+    Permissions, Query, Role, Scaling, parse_version_loose,
 };
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
 pub use report::{Problem, Report, conflict_report};
@@ -41,6 +41,7 @@ pub use scope::{
     Scope, ScopeSettings, WorldSelect, check_scope, declares, valid_pattern, world_matches,
 };
 pub use section::{
-    MANIFEST_SECTION, SEPARATOR, manifests_from_section, manifests_from_wasm, wasm_with_manifests,
+    COMMANDS_SECTION, MANIFEST_SECTION, SEPARATOR, manifests_from_section, manifests_from_wasm,
+    wasm_with_manifests,
 };
 pub use toggles::Toggles;

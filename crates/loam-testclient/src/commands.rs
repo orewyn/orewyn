@@ -11,6 +11,12 @@ impl TestClient {
         self.time
     }
 
+    /// The operator level that the instance last told the client.
+    #[must_use]
+    pub const fn operator_level(&self) -> Option<u8> {
+        self.operator_level
+    }
+
     /// The lines that the last command tree allows, such as
     /// `gamemode <mode>`: one for each node that runs a command.
     #[must_use]

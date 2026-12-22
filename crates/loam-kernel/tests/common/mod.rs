@@ -203,7 +203,9 @@ pub async fn world_change(
     loop {
         match rx.recv().await {
             Some(
-                loam_model::PlayerCommand::CommandTree(_) | loam_model::PlayerCommand::Time { .. },
+                loam_model::PlayerCommand::CommandTree(_)
+                | loam_model::PlayerCommand::OperatorLevel(_)
+                | loam_model::PlayerCommand::Time { .. },
             ) => {}
             other => return other,
         }
