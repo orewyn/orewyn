@@ -159,6 +159,12 @@ fn compile_problems(tag: &str, body: &str) -> Vec<String> {
 }
 
 #[test]
+fn work_folders_that_share_a_target_build_different_packages() {
+    let name = |folder: &str| code::package_name(&workspace_root().join("target").join(folder));
+    assert_ne!(name("skills-check-path"), name("skills-check-key"));
+}
+
+#[test]
 fn a_loam_path_that_does_not_exist_fails() {
     let problems = compile_problems("path", "Use `loam::no_such_thing`.");
     assert!(
