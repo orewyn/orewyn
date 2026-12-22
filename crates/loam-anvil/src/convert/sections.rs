@@ -50,10 +50,12 @@ pub fn read(
                 format!("chunk section Y={y} is above the dimension"),
             ));
         }
-        if c.get("SkyLight").is_some() || c.get("BlockLight").is_some() {
+        // Vanilla saves no `SkyLight` without sky light; the layer is then all zero.
+        let sky = c.get("SkyLight").filter(|_| codec.dimension.sky_light);
+        if sky.is_some() || c.get("BlockLight").is_some() {
             stored = stored.max(slot + 1);
         }
-        chunk_light.sky[slot] = light::read(c.get("SkyLight"), is_lit);
+        chunk_light.sky[slot] = light::read(sky, is_lit);
         chunk_light.block[slot] = light::read(c.get("BlockLight"), is_lit);
         if let Some(target) = slot.checked_sub(1).and_then(|i| sections.get_mut(i)) {
             let name = format!("{what}, chunk section {y}");
@@ -108,7 +110,11 @@ pub fn write(codec: &ChunkCodec, chunk: &Chunk, what: &str) -> Result<Nbt, Anvil
                 Nbt::Compound(container::write(&section.biomes, reg)?),
             );
         }
-        if let Some(a) = chunk.light.sky.get(slot).and_then(light::write) {
+        let sky = chunk.light.sky.get(slot);
+        if let Some(a) = sky
+            .filter(|_| codec.dimension.sky_light)
+            .and_then(light::write)
+        {
             c.insert("SkyLight", a);
         }
         if let Some(a) = chunk.light.block.get(slot).and_then(light::write) {

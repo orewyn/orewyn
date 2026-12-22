@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::data::DataError;
 use crate::math::floor;
 use crate::noise::{Noise, NoiseStack};
-use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
+use crate::random::{PositionalFactory, RandomSource, WorldFactory};
 use crate::state::RandomState;
 use crate::terrain::{Block, Cell, NoiseColumn};
 
@@ -20,7 +20,7 @@ pub trait BlockColumn {
 /// `SurfaceExtensions`.
 pub struct SurfaceExtensions {
     sea_level: i32,
-    noise_random: XoroshiroFactory,
+    noise_random: WorldFactory,
     badlands_pillar: Arc<NoiseStack>,
     badlands_pillar_roof: Arc<NoiseStack>,
     badlands_surface: Arc<NoiseStack>,

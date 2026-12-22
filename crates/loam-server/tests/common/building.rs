@@ -53,6 +53,7 @@ pub fn providers(ground: &str) -> WorldProviders {
     let flat = Arc::new(Flat {
         bedrock: state("bedrock").unwrap(),
         stone: state(ground).unwrap(),
+        glowstone: 0,
     });
     WorldProviders::default().generator("test:flat", flat)
 }

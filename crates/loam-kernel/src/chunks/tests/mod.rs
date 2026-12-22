@@ -192,6 +192,17 @@ fn a_world_with_no_providers_is_void_with_full_sky_light() {
 }
 
 #[test]
+fn a_world_with_no_providers_and_no_sky_is_dark() {
+    let mut s = settings();
+    s.dimension.sky_light = false;
+    let mut w = world(Providers::default(), s);
+    run(&mut w, &Pool::single(), &origin(), 2);
+    let c = w.full(ChunkPos { x: 1, z: 1 });
+    assert!(c.as_ref().is_some_and(|c| c.light.is_lit()));
+    assert_eq!(c.and_then(|c| c.light_at(true, 16, -50, 16)), Some(0));
+}
+
+#[test]
 fn flush_saves_what_changed() {
     let (generator, mem) = (
         Arc::new(Test { calls: 0.into() }),

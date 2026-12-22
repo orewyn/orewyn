@@ -21,6 +21,7 @@ pub use env::{BiomeLookup, SurfaceEnv, SurfaceLookup};
 mod tests;
 
 pub use bandlands::BandlandsRule;
+pub(crate) use load::block;
 pub use load::{Loader, RuleHook};
 pub use ore_vein::OreVeinRule;
 pub use rules::{BlockRule, ConditionRule, SequenceRule};

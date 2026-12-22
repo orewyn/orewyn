@@ -1,4 +1,5 @@
-//! `vanilla:overworld`, the vanilla overworld generator, native and Tier 1.
+//! The vanilla generators `vanilla:overworld` and `vanilla:nether`, native and Tier 1. What
+//! differs between dimensions is a [`stem::Stem`]; the rest comes from the vanilla data.
 //!
 //! Every number it computes must match the Java server bit for bit
 //! ([parity](../../../docs/design/parity.md)), so the maths follows Java's
@@ -32,5 +33,6 @@ pub mod provider;
 pub mod random;
 pub mod spawn;
 pub mod state;
+pub mod stem;
 pub mod terrain;
 pub mod volume;

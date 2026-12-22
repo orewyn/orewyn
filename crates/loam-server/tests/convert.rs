@@ -71,6 +71,7 @@ async fn round_trip(from: (&str, &str), to: (&str, &str)) {
     let other = common::flat::Flat {
         bedrock: flat.stone,
         stone: flat.bedrock,
+        glowstone: flat.glowstone,
     };
     let seen = visit(from.0, &source, common::flat::Flat { ..*flat }).await;
     let end = |storage: &str, path: &Path| End {

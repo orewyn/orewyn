@@ -1,6 +1,6 @@
 //! The modifiers that search the world: environment scans and layers.
 
-use super::{BlockPredicate, Dir, Heightmap, IntProvider, MIN_Y, Region, flag};
+use super::{BlockPredicate, Dir, Heightmap, IntProvider, Region, flag};
 use crate::random::{RandomSource, WorldgenRandom};
 
 pub(super) fn scan(
@@ -22,7 +22,7 @@ pub(super) fn scan(
             return;
         }
         pos = dir.from(pos);
-        if !Region::in_height(pos[1]) {
+        if !region.in_height(pos[1]) {
             return;
         }
         if !allowed.test(region, pos) {
@@ -71,7 +71,7 @@ fn find_on_ground(region: &Region, x: i32, y_start: i32, z: i32, layer_to_place_
     let mut current_layer = 0;
     let mut current = region.get(x, y_start, z);
     let mut y = y_start;
-    while y > MIN_Y {
+    while y > region.min_y() {
         let below = region.get(x, y - 1, z);
         if !empty(below)
             && empty(current)
