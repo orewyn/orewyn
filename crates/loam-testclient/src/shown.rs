@@ -30,6 +30,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
                 rotation: (p.change.y_rot, p.change.x_rot),
             }
         }
+        Clientbound::Ping(p) => Seen::Ping(p.id),
         Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
         Clientbound::BossEvent(b) => boss(&b.operation)?,
         Clientbound::SetObjective(o) => match &o.change {

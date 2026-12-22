@@ -30,6 +30,8 @@ pub(crate) struct Control {
     pub teleports: i32,
     /// A setback that the client has not confirmed: its moves are dropped.
     pub awaiting: Option<i32>,
+    /// Teleports that the kernel ordered so far.
+    ordered: u32,
     mode: GameMode,
     abilities: Abilities,
     chunks: ChunkOut,
@@ -59,11 +61,13 @@ impl Control {
         self.chunks.acked(rate);
     }
 
-    /// The client confirmed a teleport.
-    pub(crate) fn confirmed(&mut self, id: i32) {
-        if self.awaiting == Some(id) {
+    /// The client confirmed a teleport. For the last one that the kernel
+    /// ordered, returns how many it ordered, to tell the kernel.
+    pub(crate) fn confirmed(&mut self, id: i32) -> Option<u32> {
+        (self.awaiting == Some(id)).then(|| {
             self.awaiting = None;
-        }
+            self.ordered
+        })
     }
 
     /// Runs one command from the kernel. A kick ends the connection.
@@ -103,7 +107,9 @@ impl Control {
                 io.shutdown().await;
                 Err(EdgeError::Refused(format!("kicked: {}", reason.to_plain())))
             }
+            PlayerCommand::Ping(id) => io.send(&Ping { id }).await,
             PlayerCommand::Teleport { position, rotation } => {
+                self.ordered += 1;
                 self.teleport(io, position, rotation).await
             }
             PlayerCommand::GameMode(mode, abilities) => {

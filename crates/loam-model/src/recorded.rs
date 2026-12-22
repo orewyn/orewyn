@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
 
+use crate::action::Acted;
 use crate::client_info::ClientChange;
 use crate::link::{EdgeLink, LoginEvent, StatusEvent};
 use crate::login::{LoginDecision, LoginRequest};
-use crate::moved::PlayerMoved;
 use crate::profile::{ConnectionInfo, PlayerProfile};
 use crate::status::{StatusDecision, StatusRequest};
 use crate::world::PlayerCommand;
@@ -36,8 +36,8 @@ pub enum Input {
         /// What changed.
         change: ClientChange,
     },
-    /// A player moved: the last position of the tick.
-    Moved(PlayerMoved),
+    /// Something a client did: a movement, a pong.
+    Acted(Acted),
     /// A login waited for decisions.
     Login(LoginRequest),
     /// A status request waited for decisions.
@@ -77,8 +77,8 @@ impl EdgeLink {
                 self.client(uuid, change);
                 Fed::Nothing
             }
-            Input::Moved(moved) => {
-                self.moved(moved);
+            Input::Acted(acted) => {
+                self.acted(acted);
                 Fed::Nothing
             }
             Input::Login(request) => self.feed_login(request),

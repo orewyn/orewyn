@@ -1,8 +1,7 @@
 //! Applies the client changes that plugins asked for
 //! ([ADR 0111](../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use loam_model::{Abilities, PlayerCommand, PlayerMoved};
-use uuid::Uuid;
+use loam_model::{Abilities, PlayerCommand};
 
 use crate::store::EntityId;
 use crate::tick::State;
@@ -18,12 +17,12 @@ impl State {
             ClientOp::Kick(reason) => PlayerCommand::Kick(reason),
             ClientOp::Teleport { position, rotation } => {
                 // The kernel's position is the target from this tick on.
-                if let (Some(old), Some(m)) = (
-                    self.parts.positions.get(&entity).copied(),
-                    PlayerMoved::new(Uuid::nil(), Some(position), Some(rotation)),
-                ) {
-                    self.set_position(entity, old.moved(&m));
+                let finite = position.iter().all(|v| v.is_finite())
+                    && rotation.iter().all(|v| v.is_finite());
+                if let (Some(old), true) = (self.parts.positions.get(&entity).copied(), finite) {
+                    self.set_position(entity, old.moved(Some(position), Some(rotation)));
                 }
+                self.actions.teleported(entity);
                 PlayerCommand::Teleport { position, rotation }
             }
             ClientOp::GameMode(mode) => {

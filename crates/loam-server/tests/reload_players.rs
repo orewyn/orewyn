@@ -83,7 +83,10 @@ async fn no_tick_is_missed_during_a_reload_with_a_megabyte_of_state() {
     common::logs::capture();
     let id = "test:reload/ballast-1048576";
     let dir = stage(&[("loam_test_reload_counter_v1", &[manifest(id)])]);
-    let mut run = reload::start(dir, "").await;
+    // The default budget of 25 ms rolls this reload back in a debug build on an ordinary machine
+    // (25 to 37 ms measured). What is judged here is the tick, so the budget is just under one.
+    let budget = format!("{}budget-ms = 49\n", reload::FAST);
+    let mut run = reload::start(dir, &budget).await;
     let _ann = join(&run).await;
     run.wait_for("v1 frame").await;
     let stats = run.instance.kernel_stats();

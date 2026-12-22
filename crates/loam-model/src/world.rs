@@ -15,6 +15,8 @@ pub struct WorldInfo {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// Sends a ping; the client answers with a pong of the same ID.
+    Ping(i32),
     /// Show another world: the respawn sequence
     /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
