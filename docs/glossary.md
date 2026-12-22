@@ -37,6 +37,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Loot table | A vanilla data file that says what a block, entity, chest or action gives: pools of weighted entries with conditions and functions ([loot](design/loot.md)). |
 | Loot seed | The number that fixes what one loot table gives; 0 means the table's random sequence. |
 | Random sequence | A named random source of a world, which continues from roll to roll ([loot](design/loot.md#random-sources)). |
+| DataVersion | The number that vanilla writes into saved data for the version that wrote it, for example 2860 for 1.18. |
+| Fixer | One step of the upgrade: what changes at one DataVersion. |
 | Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
 | Template | A named, read-only world that temporary worlds are created from, declared in config (0.1.3). |
 | Copy (of a template) | A temporary world created from a template. It shares the template's chunks until it writes them. Not the same as a plugin copy. |

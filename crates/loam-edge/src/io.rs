@@ -50,9 +50,30 @@ pub struct Io<S> {
     state: PhantomData<S>,
 }
 
+/// The longest frame a client may send in each state
+/// ([ADR 0152](../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
+/// A frame's length is the client's claim, and the connection makes room
+/// for it, so a state whose packets are short accepts only short frames.
+pub(crate) mod frame_limit {
+    /// Handshake, status and login: the longest packet that the edge reads
+    /// is a stored cookie of 5,120 bytes.
+    pub(crate) const BEFORE_CONFIGURATION: usize = 8 * 1024;
+    /// Configuration: the longest is a custom payload of 32,767 bytes.
+    pub(crate) const CONFIGURATION: usize = 64 * 1024;
+    /// Play: the limit of the protocol.
+    pub(crate) const PLAY: usize = loam_net::MAX_FRAME;
+}
+
+impl Io<loam_protocol::marker::Handshake> {
+    /// Wraps a connection that was just accepted.
+    pub(crate) fn accepted(mut conn: Connection) -> Self {
+        conn.set_frame_limit(frame_limit::BEFORE_CONFIGURATION);
+        Self::new(conn)
+    }
+}
+
 impl<S> Io<S> {
-    /// Wraps a connection in state `S`.
-    pub(crate) const fn new(conn: Connection) -> Self {
+    const fn new(conn: Connection) -> Self {
         Self {
             conn,
             state: PhantomData,
@@ -132,8 +153,9 @@ impl<S> Io<S> {
         self.conn.enable_encryption(keys);
     }
 
-    /// Moves to the next state.
-    pub(crate) fn into_state<T>(self) -> Io<T> {
+    /// Moves to the next state, whose frames may have up to `frame_limit` bytes.
+    pub(crate) fn into_state<T>(mut self, frame_limit: usize) -> Io<T> {
+        self.conn.set_frame_limit(frame_limit);
         Io::new(self.conn)
     }
 

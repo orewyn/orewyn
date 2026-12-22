@@ -285,6 +285,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | The same on 4 workers | about 10 to 13 ms a chunk of wall time |
 | Memory allocated for one chunk | 10 MB in 2,900 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
 | Instructions for one chunk, terrain only (the five chunks of `terrain_cost`, callgrind) | about 145 M; 195 M before carver source biomes were cached and neighbours' biomes were sampled only where a chunk reads them |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p loam-vanilla-gen --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |

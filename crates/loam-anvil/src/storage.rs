@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use loam_protocol::NbtCompound;
 use loam_world::codec::WorldMeta;
 use loam_world::provider::WorldStorage;
 use loam_world::{Chunk, ChunkPos, DimensionType};
@@ -13,10 +12,13 @@ use loam_world::{Chunk, ChunkPos, DimensionType};
 use crate::compression::Compression;
 use crate::convert::ChunkCodec;
 use crate::error::AnvilError;
-use crate::lock::{SessionLock, shared_lock};
-use crate::read_only::check_exists;
+use crate::lock::SessionLock;
+use crate::read_only::{open_session, writable};
 use crate::sidecar::Sidecars;
+use crate::upgrade::{Source, Upgrade};
 use crate::world::{Regions, WorldFolder};
+
+mod upgrading;
 
 struct Open {
     folder: WorldFolder,
@@ -26,6 +28,7 @@ struct Open {
     codec: ChunkCodec,
     /// Whether this is the overworld, which owns the spawn point of `level.dat`.
     overworld: bool,
+    seed: Option<i64>,
     /// `None` for a world opened read-only, which also refuses writes.
     lock: Option<Arc<SessionLock>>,
 }
@@ -33,6 +36,7 @@ struct Open {
 /// Reads and writes worlds in the vanilla folder layout. The `path` setting of a world is its folder.
 pub struct AnvilStorage {
     codec: ChunkCodec,
+    upgrade: Option<Upgrade>,
     worlds: Mutex<BTreeMap<String, Arc<Mutex<Open>>>>,
     /// One session lock for each folder: the dimensions of one save share it
     /// ([ADR 0136](../../../docs/adr/0136-worlds-share-a-vanilla-save-folder.md)).
@@ -50,9 +54,17 @@ impl AnvilStorage {
     pub fn new(codec: ChunkCodec) -> Self {
         Self {
             codec,
+            upgrade: None,
             worlds: Mutex::new(BTreeMap::new()),
             locks: Mutex::new(BTreeMap::new()),
         }
+    }
+
+    /// Upgrades worlds and chunks of an older `DataVersion` instead of refusing them.
+    #[must_use]
+    pub fn with_upgrade(mut self, upgrade: Upgrade) -> Self {
+        self.upgrade = Some(upgrade);
+        self
     }
 
     fn world(&self, id: &str) -> Result<Arc<Mutex<Open>>, String> {
@@ -88,24 +100,8 @@ impl AnvilStorage {
             ));
         }
         let folder = WorldFolder::new(settings);
-        let session = if read_only {
-            check_exists(&folder, &dimension.id)?;
-            None
-        } else {
-            std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
-            Some(shared_lock(&mut lock(&self.locks), &folder)?)
-        };
-        let info = folder.read_level_info()?;
-        if let Some(found) = info.data_version
-            && found != self.codec.data_version
-        {
-            return Err(AnvilError::Invalid(format!(
-                "{} has DataVersion {found}, but this version of Loam reads {}: \
-                 upgrading older worlds arrives in milestone 0.1.4",
-                folder.level_dat().display(),
-                self.codec.data_version
-            )));
-        }
+        let session = open_session(&mut lock(&self.locks), &folder, &dimension.id, read_only)?;
+        let info = self.level(&folder, read_only)?;
         let regions = if read_only {
             folder.dimension_read_only(&dimension.id)?
         } else {
@@ -126,6 +122,7 @@ impl AnvilStorage {
                 sidecars,
                 codec,
                 overworld,
+                seed: info.seed,
                 lock: session,
             },
             meta,
@@ -156,22 +153,26 @@ impl WorldStorage for AnvilStorage {
         let open = self.world(world)?;
         let mut open = lock(&open);
         let mut out = Vec::with_capacity(chunks.len());
+        let Open {
+            folder,
+            regions,
+            sidecars,
+            codec,
+            seed,
+            lock,
+            ..
+        } = &mut *open;
+        let mut source = Source {
+            codec,
+            // A read-only world is not upgraded: an older chunk is an error.
+            upgrade: self.upgrade.as_ref().filter(|_| lock.is_some()),
+            folder,
+            regions,
+            sidecars,
+            seed: *seed,
+        };
         for pos in chunks {
-            let mut nbt: Option<NbtCompound> = open
-                .regions
-                .read_nbt(pos.x, pos.z)
-                .map_err(|e| e.to_string())?;
-            if let Some(n) = &mut nbt {
-                let version = open.codec.data_version;
-                open.sidecars
-                    .join(*pos, version, n)
-                    .map_err(|e| e.to_string())?;
-            }
-            out.push(
-                nbt.map(|n| open.codec.decode(&n))
-                    .transpose()
-                    .map_err(|e| e.to_string())?,
-            );
+            out.push(source.load(*pos).map_err(|e| e.to_string())?);
         }
         Ok(out)
     }
@@ -186,9 +187,7 @@ impl WorldStorage for AnvilStorage {
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
         let mut open = lock(&open);
-        if open.lock.is_none() {
-            return Err(format!("world `{world}` is open read-only"));
-        }
+        writable(open.lock.as_ref(), world)?;
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
@@ -215,9 +214,7 @@ impl WorldStorage for AnvilStorage {
     ) -> Result<(), String> {
         let open = self.world(world)?;
         let open = lock(&open);
-        if open.lock.is_none() {
-            return Err(format!("world `{world}` is open read-only"));
-        }
+        writable(open.lock.as_ref(), world)?;
         let info = open.folder.read_level_info().map_err(|e| e.to_string())?;
         // A world that already has a seed is not changed, also when it came from vanilla.
         if info.seed.is_some() {

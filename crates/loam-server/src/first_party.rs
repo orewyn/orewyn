@@ -121,7 +121,8 @@ fn storages(
             .any(|w| w.storage.as_deref() == Some(id))
             || config.templates.templates.iter().any(|t| t.storage == id);
         if wants && !p.storages.contains_key(id) {
-            let storage = storage(id, &config.data_dir, blocks, biomes)?;
+            let keep = config.worlds.keep_upgrade_backup;
+            let storage = storage(id, &config.data_dir, blocks, biomes, keep)?;
             p.storages.insert(id.to_owned(), storage);
         }
     }
@@ -134,6 +135,7 @@ pub(crate) fn storage(
     data_dir: &Path,
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
+    keep_upgrade_backup: bool,
 ) -> anyhow::Result<Arc<dyn WorldStorage>> {
     anyhow::ensure!(
         STORAGES.contains(&id),
@@ -158,8 +160,36 @@ pub(crate) fn storage(
             let polar = loam_storage::Polar::new(blocks.clone(), biomes.clone(), version, upgrader);
             Arc::new(loam_storage::WholeWorld::new(polar))
         }
-        _ => Arc::new(loam_anvil::AnvilStorage::new(codec())),
+        _ => Arc::new(anvil_storage(
+            data_dir,
+            blocks,
+            biomes,
+            keep_upgrade_backup,
+        )?),
     })
+}
+
+/// `vanilla:anvil` for the extracted version, with `vanilla:upgrade` for older worlds.
+pub(crate) fn anvil_storage(
+    data_dir: &Path,
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+    keep_upgrade_backup: bool,
+) -> anyhow::Result<loam_anvil::AnvilStorage> {
+    let version = data_version(data_dir)?;
+    let codec = loam_anvil::ChunkCodec {
+        registries: loam_anvil::Registries {
+            blocks: blocks.clone(),
+            biomes: biomes.clone(),
+        },
+        dimension: Dimension::OVERWORLD,
+        data_version: version,
+    };
+    let upgrade = loam_anvil::Upgrade::new(
+        Arc::new(loam_upgrade::VanillaUpgrade::new(version)),
+        keep_upgrade_backup,
+    );
+    Ok(loam_anvil::AnvilStorage::new(codec).with_upgrade(upgrade))
 }
 
 /// `vanilla:physics`, for worlds that name it in `physics`.

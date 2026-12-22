@@ -2,6 +2,10 @@
 //! picks, for each block, the nearest of the eight surrounding noise biomes after jittering
 //! each by a hash of the world seed (`BiomeManager`'s fuzzy zoom).
 
+mod fill;
+#[cfg(test)]
+mod fill_tests;
+
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};

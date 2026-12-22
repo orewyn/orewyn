@@ -82,7 +82,13 @@ World storage is an exclusive slot for each world. The default foundation is van
 | Database | Chunks in a database | Sharding | After v1 |
 
 - The core chunk model is independent of format. Storage foundations convert to and from it.
-- A separate world-upgrade foundation upgrades old Anvil chunk data (by DataVersion) before load. Anvil support does not include upgrades.
+- A separate world-upgrade foundation upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
+
+## The upgrade foundation (0.1.4)
+
+`loam:world-upgrade/api` is a shared engine contract ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). `vanilla:upgrade` is the crate `loam-upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that Loam writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-loam.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
+
+`vanilla:anvil` calls it when it opens an older world (`level.dat` and the folder layout) and when it loads an older chunk. As vanilla does on load, it then makes the biomes of each block from the 4x4x4 biomes and the world seed, builds missing heightmaps, and has the chunk lit again. Originals are kept in a backup ([ADR 0145](../adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)). The known differences from vanilla are in [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 

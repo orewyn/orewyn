@@ -21,6 +21,7 @@ mod saved;
 mod sidecar;
 mod storage;
 mod structures;
+mod upgrade;
 mod world;
 
 pub use compression::{Compression, MAX_DECOMPRESSED};
@@ -33,4 +34,5 @@ pub use region::{REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use sidecar::{ENTITIES_KEY, POI_KEY};
 pub use storage::AnvilStorage;
 pub use structures::structures_opaque;
+pub use upgrade::{Backup, RegionJob, RegionReport, Upgrade};
 pub use world::{Regions, WorldFolder, read_gzip_nbt};

@@ -52,19 +52,10 @@ impl VanillaGenerator {
             })
             .map_err(|e| failed.unwrap_or_else(|| format!("{id} chunk {cx} {cz}: {e}")))?;
         let air = self.blocks.state_id("minecraft:air", &[]).ok_or("no air")?;
-        let (x0, z0) = (cx * 16, cz * 16);
         let extent = chunk.dimension;
-        for y in extent.min_y..extent.min_y + extent.height {
-            for z in z0..z0 + 16 {
-                for x in x0..x0 + 16 {
-                    // Feature states are the block state IDs of the vanilla report.
-                    let state = world.state(x, y, z);
-                    if state != air {
-                        chunk.set_block(x, y, z, state);
-                    }
-                }
-            }
-        }
+        let heights = extent.min_y..=extent.min_y + extent.height - 1;
+        // Feature states are the block state IDs of the vanilla report.
+        convert::states_into(chunk, heights, air, |x, y, z| Ok(world.state(x, y, z)))?;
         let data = world
             .region()
             .chunk((cx, cz))
