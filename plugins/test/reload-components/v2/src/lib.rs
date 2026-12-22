@@ -15,10 +15,15 @@ use loam_guest::migrating_plugin::exports::loam::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
 use loam_guest::migrating_plugin::loam::status::ping::Span;
+use loam_guest::state::Single;
 
 loam_guest::ping_decisions!(migrating_plugin);
 
 struct Scores;
+
+/// The first row as last sent: an unchanged column is not sent again, so a later call has no
+/// bytes for it.
+static SEEN: Single<Option<(u32, u32)>> = Single::new();
 
 fn word(bytes: &[u8], at: usize) -> u32 {
     bytes
@@ -40,11 +45,20 @@ impl Guest for Scores {
     }
 
     fn tick(input: TickInput) -> Result<TickOutput, String> {
-        let first = input
+        let sent = input
             .queries
             .first()
-            .and_then(|q| q.columns.first())
-            .map(|c| (word(&c.data, 0), word(&c.data, 4)));
+            .and_then(|q| q.columns.first().map(|c| (q.rows, c)))
+            // No rows also means no bytes, and shows as zeros.
+            .filter(|(rows, c)| *rows == 0 || !c.data.is_empty())
+            .map(|(_, c)| (word(&c.data, 0), word(&c.data, 4)));
+        let first = SEEN.with(
+            || None,
+            |seen| {
+                *seen = sent.or(*seen);
+                *seen
+            },
+        );
         let text = first.map_or_else(
             || String::from("v2 no scores"),
             |(s, b)| format!("v2 score {s} bonus {b}"),

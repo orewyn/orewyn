@@ -86,13 +86,13 @@ Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 1
 | `core:plugin-calls` | one plugin called each tick | 9 µs | 7.5 µs | 308 KiB | none | 3,701 |
 | `core:login-events` | one login through the event pipeline | 10 µs | 119 µs | 268 KiB | 229 packets | 3,946 |
 | `core:query-rows` | one row in a query | 63 ns | 0.3 µs | | | |
-| `core:worlds` | one world | 0.35 µs | below noise | 34 KiB | 46 B | 313 (87 KB allocated) |
+| `core:worlds` | one world | 0.35 µs | below noise | 34 KiB | 46 B | 313 (22.5 KB allocated) |
 | `example:status` | one ping with the example plugin | 113 µs | 206 µs | 258 KiB | 2.2 KB | 385 |
 
 What the first measurements say:
 
 - `core:events` is the most expensive path per unit: about 100 µs of tick time for one status request with one handler, which is 0.2 % of a tick, so the 256 status requests of one tick take about half of it. The inspector costs about 3.3 times as much. The status queue (256) fills at size 256 requests in one tick, which the answers then show as default entries ([ADR 0029](../adr/0029-tick-loop-and-channels.md)).
-- `core:worlds` allocates quadratically: `alloc-bytes` has exponent 1.96 against the number of persistent worlds (87 KB for each world at 32 worlds). The cause is not found yet; it only shows at start-up and in the allocation counter, not in tick time.
+- `core:worlds` reported quadratic `alloc-bytes` (exponent 1.96). It was a step, not a curve: the join packet names every world, so between 16 and 32 worlds it passed the compression threshold, and each compressed packet allocated a new 353 KB zlib compressor. The compressors are now made once ([ADR 0155](../adr/0155-one-compressor-for-each-core.md)). At 8, 16, 32 and 64 worlds with 8 players, `alloc-bytes` is linear (exponent 1.01, 22.5 KB for each world), and a whole run of the idle instance allocates 55.8 MB instead of 91.2 MB. The other allocated-byte figures in this table are from before this change and are now too high.
 - The swarm, not the instance, is the limit above 512 simultaneous players on 4 cores: the runs at 1,024 are invalid (p99 schedule slip 26.7 ms against the limit of 25 ms).
 - The `metrics` feature costs nothing that this tool can see: one `core:connections` run of 256 players, five repeats, twice, with and without the feature: CPU per tick 1.06 ms with against 1.13 ms without, tick median 30.6 µs with against 27.5 µs without, join latency 11.32 ms against 11.26 ms.
 
@@ -112,6 +112,27 @@ Measured on a 4-core cloud container, release (bench) profile. Run them with `ca
 | Server list ping, 10 plugins | median 22.4 ms, p95 41.8 ms |
 
 The ping time is mostly the wait for the next tick (0 to 50 ms, [ADR 0030](../adr/0030-status-event-path.md)); the plugin calls add under a millisecond. Pings that arrive in step with the tick take about 50 ms.
+
+## Measurements for 0.0.3
+
+Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Other builds and tests ran on the machine (load average 2 to 3), so the times are rough: take the order of magnitude and the shape, not the last digit.
+
+| What | Result | How to run it |
+|---|---|---|
+| Start of one world-scope plugin in 1, 10, 64 worlds | 150 to 200 ms in all three, mostly the compile | `cargo bench -p loam-host --bench worlds` |
+| Memory of one more copy of a plugin (64 worlds) | 24 to 28 KiB resident | the same |
+| Tick with one native world-scope plugin, each copy called, 1 / 10 / 64 worlds | 3 to 6 / 10 to 14 / 45 to 50 µs, linear, about 0.7 µs a copy | `cargo bench -p loam-kernel --bench worlds` |
+| Instance tick (median) with a WebAssembly copy in 1 / 10 / 64 worlds that gets no input, 8 players | 0.36 / 0.34 / 0.38 ms (0.32 with no plugin) | `loam-bench run core:worlds --sizes 1,10,64` |
+| One contract call to a WebAssembly provider, instance scope | median 0.87 µs (0.58 to 1.25, 11 runs) | `cargo bench -p loam-host --bench calls` |
+| The same call to a world-scope provider, routed by handle | median 1.14 µs (0.75 to 1.55, 11 runs) | the same |
+| Bus: 1,024 messages (the limit of one copy) of 64 B in one tick | all delivered, 0.4 to 1.0 ms a tick, 0.4 to 0.9 µs a message | `cargo bench -p loam-kernel --bench worlds` |
+| Bus: 1,024 messages of 64 KiB (the largest payload) in one tick | all delivered, 13 to 25 ms a tick | the same |
+| World move, from the plugin's `move-player` to the respawn command in the player's queue, 50 ms tick | median 80 to 160 µs, p95 about 300 µs (one run 800 µs) | the same |
+
+- The kernel calls a copy only when it has a query, an event or a message, so idle copies add nothing to a tick.
+- One copy that sends at both bus limits takes up to half of a tick. The limits are for each copy, so more copies can take more.
+- A move is applied at the end of the tick of the call, so the latency is the rest of that tick. The edge's encoding and the socket are not measured.
+- A routed call costs about 0.3 µs more than a call at instance scope. The spread of the runs is larger than that difference.
 
 ## Measurements in 0.0.7
 

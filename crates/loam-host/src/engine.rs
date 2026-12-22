@@ -85,8 +85,10 @@ fn open_cache(config: &mut Config, dir: &Path) -> Option<std::path::PathBuf> {
         return None;
     }
     let _ = std::fs::remove_file(&probe);
+    // Wasmtime takes only an absolute path, and the config's default is relative.
+    let absolute = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
     let mut cc = CacheConfig::new();
-    cc.with_directory(dir);
+    cc.with_directory(absolute);
     match Cache::new(cc) {
         Ok(cache) => {
             config.cache(Some(cache));

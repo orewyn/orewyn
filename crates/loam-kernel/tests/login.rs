@@ -6,7 +6,7 @@ mod common;
 
 use common::{
     decide_event, join, join_rx, manifest, on_ping, op, ping, plugin, request, set, start,
-    start_full, text,
+    start_full, text, until,
 };
 use loam_kernel::events::wire::{Body, Op};
 use loam_kernel::{EventSettings, PluginFault, PluginSlot, TickOutput};
@@ -119,8 +119,7 @@ async fn the_last_seat_goes_to_one_of_two_logins() {
     for i in 0..19 {
         join(&run.link, &format!("P{i}"));
     }
-    // ponytail: a sleep waits for the kernel to see the joins; upgrade: a player count in KernelStats.
-    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    until(|| run.kernel.stats().players() == 19).await;
     let (a, b) = tokio::join!(
         run.link.login(request_for("A", 1)),
         run.link.login(request_for("B", 2))

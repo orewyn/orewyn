@@ -6,7 +6,7 @@
 use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand};
 use loam_protocol::Uuid;
 use loam_protocol::generated::play::clientbound::{
-    Disconnect, GameEvent, Ping, PlayerAbilities, PlayerInfoUpdate, PlayerPosition,
+    Disconnect, GameEvent, PlayerAbilities, PlayerInfoUpdate, PlayerPosition,
 };
 use loam_protocol::generated::types::{
     GameType, PlayerAbilityFlags, PlayerInfoEntry, PositionMoveRotation, Vec3d,
@@ -82,6 +82,7 @@ impl Control {
                 }
                 Ok(())
             }
+            PlayerCommand::TickEnd(tick) => world::ping(io, loam_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
@@ -95,7 +96,7 @@ impl Control {
                 io.shutdown().await;
                 Err(EdgeError::Refused(format!("kicked: {}", reason.to_plain())))
             }
-            PlayerCommand::Ping(id) => io.send(&Ping { id }).await,
+            PlayerCommand::Ping(id) => world::ping(io, id).await,
             PlayerCommand::Teleport { position, rotation } => {
                 self.ordered += 1;
                 self.teleport(io, position, rotation).await

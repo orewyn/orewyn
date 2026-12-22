@@ -6,8 +6,8 @@ sources = ["docs/guides/sdk/reload.md", "crates/loam-sdk/src/hooks.rs", "crates/
 [fingerprint]
 "crates/loam-plugin/src/manifest/parts.rs" = "21c6d1890fce729a"
 "crates/loam-sdk/src/hooks.rs" = "69a148ac0505db58"
-"docs/guides/sdk/reload.md" = "a6e21da82e13e47e"
-"skills/loam-reload/examples/counter/Cargo.toml" = "f97f172517ba6859"
+"docs/guides/sdk/reload.md" = "04868dfaad9a0a9d"
+"skills/loam-reload/examples/counter/Cargo.toml" = "c1e8e6eca0c82ab2"
 "skills/loam-reload/examples/counter/clippy.toml" = "ed22a16db49a56e0"
 "skills/loam-reload/examples/counter/loam.toml" = "701bd39084ddc724"
 "skills/loam-reload/examples/counter/src/lib.rs" = "22888e20077536be"

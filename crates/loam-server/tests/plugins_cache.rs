@@ -141,3 +141,19 @@ async fn an_unwritable_cache_directory_warns_and_the_instance_starts() {
         "/dev/null/loam-cache"
     ]));
 }
+
+/// The default config names the cache by a relative path, `cache/plugins`.
+#[tokio::test]
+async fn a_relative_cache_directory_is_used() {
+    common::logs::capture();
+    let cache = PathBuf::from(format!(
+        "../../target/tmp/loam-cache-rel-{}",
+        std::process::id()
+    ));
+    let dir = motd_dir(&cache);
+    plugins::start(&dir, "").await.shutdown().await;
+    plugins::start(&dir, "").await.shutdown().await;
+    let cached = files(&cache);
+    let _ = std::fs::remove_dir_all(&cache);
+    assert!(!cached.is_empty(), "the cache holds the machine code");
+}
