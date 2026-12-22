@@ -1680,6 +1680,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-progress"
+version = "0.0.1"
+dependencies = [
+ "criterion",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-protocol"
 version = "0.0.1"
 dependencies = [

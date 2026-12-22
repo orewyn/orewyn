@@ -38,6 +38,8 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 - WebAssembly: relaxed SIMD is off. NaN canonicalisation is on.
 - Plugin messages and messages across regions apply in a fixed order.
 
+Advancements and statistics are player data outside the store, in [`loam-progress`](progress.md).
+
 ## Data access in 0.0.2
 
 - Components are dense arrays sorted by entity ID. Each array has a data version and a layout version. Query rows come from a linear merge-walk over the arrays that the query names.

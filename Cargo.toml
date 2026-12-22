@@ -18,6 +18,7 @@ members = [
     "crates/loam-light",
     "crates/loam-blocks",
     "crates/loam-physics",
+    "crates/loam-progress",
     "crates/loam-loot",
     "crates/loam-kernel",
     "crates/loam-plugin",
