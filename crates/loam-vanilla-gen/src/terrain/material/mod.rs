@@ -6,6 +6,7 @@
 //! `bandlands`, and `Loader` reads rules and conditions from the JSON of the vanilla data.
 
 mod bandlands;
+mod cells;
 pub mod conditions;
 mod context;
 mod env;

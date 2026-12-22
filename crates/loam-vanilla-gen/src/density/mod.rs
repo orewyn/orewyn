@@ -6,12 +6,16 @@
 //! Vanilla's optimisations that depend on value ranges (such as dropping a `clamp` that
 //! cannot clamp) give the same values, so they are left out.
 
+mod bounds;
+#[cfg(test)]
+mod bounds_tests;
 mod compile;
 mod compile_more;
 mod compile_ops;
 mod end;
 mod gradient;
 mod graph;
+mod interval;
 mod java_float;
 mod misc;
 mod node;
@@ -30,5 +34,6 @@ mod terrain_tests;
 #[cfg(test)]
 mod tests;
 
+pub use bounds::Bounds;
 pub use compile::{compile, compile_all};
 pub use sampler::Sampler;
