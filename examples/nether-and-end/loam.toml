@@ -1,0 +1,27 @@
+# Three worlds in one save. The Nether and the End use the flat generator
+# plugin until Loam has vanilla generators for them.
+motd = "Loam with three dimensions"
+data-dir = "../../data/vanilla"
+
+[worlds]
+default = "loam:world"
+
+[worlds."loam:world"]
+generator = "vanilla:overworld"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+path      = "worlds/world"
+
+[worlds."loam:world_nether"]
+type      = "minecraft:the_nether"
+generator = "example:flat"
+storage   = "vanilla:anvil"
+path      = "worlds/world"        # the same save: dimensions/minecraft/the_nether
+spawn     = [0.5, 128.0, 0.5]
+
+[worlds."loam:world_the_end"]
+type      = "minecraft:the_end"
+generator = "example:flat"
+storage   = "vanilla:anvil"
+path      = "worlds/world"        # the same save: dimensions/minecraft/the_end
+spawn     = [0.5, 128.0, 0.5]
