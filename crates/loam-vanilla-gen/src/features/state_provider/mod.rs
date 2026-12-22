@@ -7,7 +7,7 @@ mod get;
 use super::blockset::parse_state;
 use super::library::Library;
 use super::predicate::{BlockPredicate, Dir};
-use super::provider::{IntProvider, Weighted, bad, type_of};
+use super::provider::{IntProvider, Weighted, bad, float, type_of};
 use super::registry::State;
 use crate::data::DataError;
 use crate::noise::{Noise, NoiseStack};
@@ -120,10 +120,6 @@ fn block_states(lib: &Library, v: &Value) -> Result<Vec<State>, DataError> {
         .iter()
         .map(|n| lib.shared.registry.default_state(n).ok_or_else(|| bad(*n)))
         .collect()
-}
-
-fn float(v: &Value, key: &str) -> Result<f32, DataError> {
-    v[key].as_f64().map(|f| f as f32).ok_or_else(|| bad(key))
 }
 
 impl StateProvider {

@@ -2,16 +2,10 @@
 
 use serde_json::Value;
 
+use super::int;
 use super::{Weighted, bad, random_between, type_of};
 use crate::data::DataError;
 use crate::random::RandomSource;
-
-fn int(v: &Value, key: &str) -> Result<i32, DataError> {
-    v.get(key)
-        .and_then(Value::as_i64)
-        .and_then(|i| i32::try_from(i).ok())
-        .ok_or_else(|| bad(key))
-}
 
 /// `IntProvider`.
 #[derive(Clone, Debug)]
