@@ -137,7 +137,7 @@ impl NoiseBasedAquifer {
         }
         if global.at(by).is("minecraft:lava") {
             self.schedule = false;
-            return Cell::Block(Block::new("minecraft:lava"));
+            return Cell::Block(Block::lava());
         }
         let anchor = [grid_x(bx - 5), grid_y(by + 1), grid_x(bz - 5)];
         let mut d = [i32::MAX; 4];

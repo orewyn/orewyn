@@ -53,3 +53,11 @@ pub fn lines() -> Vec<String> {
 pub fn has_line(parts: &[&str]) -> bool {
     lines().iter().any(|l| parts.iter().all(|p| l.contains(p)))
 }
+
+/// Whether some line after the first `from` holds every one of the parts.
+pub fn has_line_since(from: usize, parts: &[&str]) -> bool {
+    lines()
+        .iter()
+        .skip(from)
+        .any(|l| parts.iter().all(|p| l.contains(p)))
+}

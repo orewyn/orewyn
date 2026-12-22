@@ -33,16 +33,30 @@ async fn a_joined_player_stays_connected_through_a_reload() {
     )
     .await;
     let mut ann = join(&run).await;
-    run.dir
-        .put(V1, "loam_test_reload_counter_v2", &[manifest(id)]);
-    // Ann answers keep-alives the whole time: a wait that left them unanswered for longer than
-    // the timeout would close the connection on a slow machine, with no fault in the reload.
-    let until = Instant::now() + Duration::from_secs(10);
-    while !run.motd().await.contains("v2 frame") {
-        assert!(Instant::now() < until, "the reload never showed");
-        let seen = ann.seen_for(Duration::from_millis(50)).await;
-        assert!(seen.is_ok(), "the connection is alive: {seen:?}");
+    // A busy machine can push a reload over its budget, and the kernel then rolls it back and
+    // waits for the files to be written again. Ann answers keep-alives the whole time: a wait
+    // that left them unanswered for longer than the timeout would close the connection on a
+    // slow machine, with no fault in the reload.
+    let mut applied = false;
+    for _ in 0..12 {
+        let from = common::logs::lines().len();
+        run.dir
+            .put(V1, "loam_test_reload_counter_v2", &[manifest(id)]);
+        let until = Instant::now() + Duration::from_secs(10);
+        while !common::logs::has_line_since(from, &["rolled back", id]) {
+            applied = run.motd().await.contains("v2 frame");
+            if applied {
+                break;
+            }
+            assert!(Instant::now() < until, "the reload never ended");
+            let seen = ann.seen_for(Duration::from_millis(50)).await;
+            assert!(seen.is_ok(), "the connection is alive: {seen:?}");
+        }
+        if applied {
+            break;
+        }
     }
+    assert!(applied, "every try of the reload was rolled back");
     // Keep-alives still flow, and the list still counts Ann.
     let seen = ann.seen_for(Duration::from_millis(500)).await;
     assert!(seen.is_ok(), "the connection is alive: {seen:?}");

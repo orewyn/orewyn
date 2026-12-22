@@ -34,7 +34,7 @@ impl BlockColumn for Blocks {
     fn get_block(&self, y: i32) -> Block {
         let k = y + 64;
         if (0..384).contains(&k) {
-            self.0[k as usize].clone()
+            self.0[k as usize]
         } else {
             Block::air()
         }

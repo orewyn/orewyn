@@ -1,0 +1,5 @@
+bee_nest_destroyed: item.predicates.minecraft:enchantments
+item_used_on_block: item.predicates.minecraft:jukebox_playable
+player_interacted_with_entity: item.components.minecraft:damage
+player_killed_entity: item.components.minecraft:banner_patterns
+player_killed_entity: item.components.minecraft:item_name

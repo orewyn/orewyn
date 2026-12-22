@@ -174,25 +174,31 @@ fn quoted(
     }
 }
 
-/// The manifest of the generated package of one work folder. The package is named after the
-/// folder because the work folders share one target folder: with one name, a build would find the
-/// artifacts of another folder's later build fresh and report no errors.
-pub(super) fn manifest_toml(root: &Path, dir: &Path) -> String {
-    let name = dir
-        .file_name()
-        .map_or_else(|| "skills-check".into(), |n| n.to_string_lossy());
-    format!(
-        "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
-         [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
-        root.join("crates/loam-sdk").display()
-    )
+/// Writes the package that holds the blocks, named after its folder: all work folders share
+/// one target folder, where packages with one name share one freshness record.
+fn write_project(root: &Path, dir: &Path, source: &str) -> Result<()> {
+    fs::create_dir_all(dir.join("src"))?;
+    let name = dir.file_name().context("the work folder has a name")?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        format!(
+            "[package]\nname = \"{}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
+             [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
+            name.to_string_lossy(),
+            root.join("crates/loam-sdk").display()
+        ),
+    )?;
+    let _ = fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"));
+    fs::write(dir.join("src/lib.rs"), source)?;
+    Ok(())
 }
 
 fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
-    fs::create_dir_all(dir.join("src"))?;
-    fs::write(dir.join("Cargo.toml"), manifest_toml(root, dir))?;
-    let _ = fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"));
-    fs::write(dir.join("src/lib.rs"), &src.source)?;
+    write_project(root, dir, &src.source)?;
+    cargo_check(root, dir, src, problems)
+}
+
+fn cargo_check(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     let out = Command::new(env!("CARGO"))
         .current_dir(dir)
         .args(["check", "--quiet", "--message-format", "short"])
@@ -226,3 +232,6 @@ fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Re
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
