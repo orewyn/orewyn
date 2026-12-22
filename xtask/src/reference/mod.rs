@@ -46,11 +46,13 @@ pub fn run(args: &[String]) -> Result<()> {
         );
     }
     let vanilla = root.join("data/vanilla").join(&version);
+    let dimension = Dimension::parse(flag_value(args, "--dimension"))?;
     if let Some(world) = flag_value(args, "--verify") {
         let scratch = root
             .join(".cache")
             .join(format!("reference-{version}-verify"));
-        return verify::run(&java, &jar, &scratch, std::path::Path::new(world));
+        let world = std::path::Path::new(world);
+        return verify::run(&java, &jar, &scratch, world, dimension);
     }
     let sets: Vec<Set> = match flag_value(args, "--set") {
         None => Set::ALL.to_vec(),
@@ -73,7 +75,7 @@ pub fn run(args: &[String]) -> Result<()> {
         dir: root.join(".cache"),
         seed: 0,
         set: Set::Terrain,
-        dimension: Dimension::parse(flag_value(args, "--dimension"))?,
+        dimension,
         vanilla_data: vanilla.join("data"),
         data_format,
     };

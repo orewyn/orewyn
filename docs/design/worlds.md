@@ -7,7 +7,7 @@ The chunk model is the crate `loam-world` ([ADR 0112](../adr/0105-the-chunk-mode
 - A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 4096 biomes (one for each block, as vanilla 26.4.1 stores and sends them) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
 - A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR 0106](../adr/0106-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
 - A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, and an opaque part that Loam writes back unchanged.
-- A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
+- A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. Anvil saves them by vanilla's names ([ADR 0138](../adr/0138-vanilla-chunk-status-names-in-anvil.md)). A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
 ## Dimension types (0.1.1, [ADR 0135](../adr/0135-dimension-types-in-the-world-config.md))
 

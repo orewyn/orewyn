@@ -54,7 +54,7 @@ See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...
 
 A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `vanilla:nether` and `example:flat` do, `vanilla:overworld` does not and stops the start.
 
-`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) and structures are not in yet. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
+`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are not in the served world yet, and nor are structures: the decoration step runs in the parity check (`FeatureWorld`), not in the provider. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
 
 ```toml
 [worlds]

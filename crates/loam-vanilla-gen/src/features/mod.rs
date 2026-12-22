@@ -13,6 +13,7 @@ mod heightmap;
 pub mod library;
 mod modifier;
 mod placed;
+mod positions;
 mod predicate;
 mod provider;
 mod region;

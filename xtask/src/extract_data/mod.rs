@@ -15,6 +15,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde_json::Value;
 
+use crate::files::copy_dir;
 use crate::{flag_value, workspace_root};
 
 /// Reports that Loam uses.
@@ -81,7 +82,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     // The biome placement lists, which the game builds in code and the generator reports.
     let parameters = generated.join("reports/biome_parameters/minecraft");
     if parameters.exists() {
-        copy::copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
+        copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
     }
     let version_json = generator::read_version_json(jar)?;
     let protocol = version_json["protocol_version"]
@@ -98,14 +99,14 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     for registry in &synced {
         let path = copy::strip_ns(registry);
         if data.join(path).exists() {
-            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+            copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
     // The worldgen data that `vanilla:overworld` reads at start. The clients do not
     // get it, so it is not in the synchronized registries.
     for path in WORLDGEN_DATA {
         if data.join(path).exists() {
-            copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
+            copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
     let report: BTreeMap<String, Value> =
@@ -113,7 +114,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     for registry in copy::tag_registries(&data.join("tags"))? {
         let full = format!("minecraft:{registry}");
         if report.contains_key(&full) || synced.contains(&full) {
-            copy::copy_dir(
+            copy_dir(
                 &data.join("tags").join(&registry),
                 &out.join("data/minecraft/tags").join(&registry),
             )?;

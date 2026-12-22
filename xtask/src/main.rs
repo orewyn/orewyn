@@ -11,6 +11,7 @@ mod docs;
 mod engine_examples;
 mod events;
 mod extract_data;
+mod files;
 mod foundation_fixture;
 mod guides;
 mod layering;

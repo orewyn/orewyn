@@ -164,3 +164,24 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
 The vanilla server on the same machine, JIT warm, one core, with the 26.4.1 `ChunkTerrainBuilder` filling a chunk with the density, the aquifer, the two ore veins and stone only (no surface rules, biomes, carvers or light): about 6 ms a chunk (42 ms for the first round). That is a lower bound for vanilla's own work, and Loam's number covers more, so the comparison is not exact. It shows the gap that matters: **`vanilla:overworld` is far above the target "no slower than vanilla per chunk on one core"**, about 30 times the vanilla fill. The cost is in the density functions: Loam's `sample_volume` takes 1.3 µs a point and vanilla's batch path about 60 ns. The provider and the server add little. The first thing to do is an evaluator that works on flat arrays with the 2D caches that vanilla's `NoiseChunk` keeps (`ponytail:` the tree is walked for each point today); then the biome grids (climate functions of 4 by 96 by 4 quarts for 9 chunks) can share the same evaluator. Not measured: save time for each chunk, and the vanilla server's time for the whole `noise` to `carvers` status.
+
+### `vanilla:nether` (0.1.1)
+
+Measured on the same 4-core machine, release build, seed 1, with `cargo test --release -p loam-server --test nether_cost -- --ignored --nocapture`. Another process was busy during the measurement, so read the times as upper bounds.
+
+| Unit cost | Value |
+|---|---|
+| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, one core | about 13 ms |
+| First chunk of a worker, with its generator built | about 19 ms |
+| Block light for one chunk of generated terrain (3 by 3 chunks read; no sky light) | about 4 ms |
+
+`world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown). `cargo run --profile bench -p loam-bench -- run world:explore-nether`:
+
+| Unit cost, 1 to 16 players, 3 repeats | Value |
+|---|---|
+| CPU for each player | about 9 ms for each tick of the run |
+| Memory for each player | about 14 MiB, mostly chunks |
+| Bytes to the client for each player | about 135 KB over the run |
+| Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
+
+The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). At the gate sizes (1 to 4 players, short runs) no metric grows faster than linearly, so `bench/curves.toml` expects `linear`. The cause of the long ticks has not been measured.

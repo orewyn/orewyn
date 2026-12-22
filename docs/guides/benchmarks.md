@@ -63,6 +63,8 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 | `core:region-merge-split` | Constant merging and splitting. |
 | `core:region-calls` | Calls from region copies to an instance provider. |
 
-## World scenarios (0.1.0)
+## World scenarios
 
 `world:explore` and `world:join-burst` use `bench/instances/flat.toml` and `example:flat` (`cargo xtask plugins` builds it). The behaviour `flyer` uses the `fly` option of the `move` step: each move goes that many blocks further along x, in the lane at `z = index * spread`, so players with a spread of 64 or more never share a chunk. The scenario puts the world in `instance.extra`, because the runner adds the port to the end of the instance file. The numbers are in [performance](../design/performance.md#worlds-010).
+
+`world:explore-nether` flies the same way through a Nether world that `vanilla:nether` makes and `vanilla:lighting` lights, so it needs `cargo xtask extract-data` and no plugin.
