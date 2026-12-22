@@ -36,6 +36,14 @@ impl NoiseStack {
 }
 
 impl Noise for NoiseStack {
+    fn bound(&self) -> f32 {
+        self.layers
+            .iter()
+            .filter(|layer| layer.amplitude != 0.0)
+            .map(|layer| layer.amplitude.abs() * layer.noise.bound())
+            .sum()
+    }
+
     fn get2(&self, x: f64, y: f64) -> f32 {
         let mut value = 0.0_f32;
         for layer in &self.layers {
