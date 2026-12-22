@@ -1607,6 +1607,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-loot"
+version = "0.0.1"
+dependencies = [
+ "criterion",
+ "loam-vanilla-gen",
+ "md-5",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-model"
 version = "0.0.1"
 dependencies = [
