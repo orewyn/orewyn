@@ -48,6 +48,8 @@ pub struct ConfigFile {
     pub session_timeout_ms: u64,
     /// Directory created by `cargo xtask extract-data`.
     pub data_dir: String,
+    /// The vanilla `ops.json` with the operators; a missing file means none.
+    pub ops_file: String,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
     /// Plugin folder, toggles and approvals.
@@ -86,6 +88,7 @@ impl Default for ConfigFile {
                 .to_owned(),
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
+            ops_file: "ops.json".to_owned(),
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),

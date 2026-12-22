@@ -88,6 +88,7 @@ impl Instance {
     ) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let registries = vanilla::load(&config.data_dir)?;
+        let operators = crate::operators::load(&config.ops_file)?;
         let shutdown = CancellationToken::new();
         let auth = match config.mode {
             Mode::Online => Auth::Online(Arc::new(SessionService::new(
@@ -123,13 +124,14 @@ impl Instance {
                 recording,
                 chunk_worlds: chunked.worlds,
                 generators: chunked.generators.into_values().collect(),
+                items: Arc::new(vanilla::items(&config.data_dir)?),
             },
         )?;
         for (plugin, why) in &host.report().disabled {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
         let ctx = Arc::new(EdgeContext::new(
-            crate::settings::edge_settings(config, favicon, worlds, chunked.blocks),
+            crate::settings::edge_settings(config, favicon, worlds, chunked.blocks, operators),
             auth,
             link,
             random_uuid()?,

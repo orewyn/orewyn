@@ -6,7 +6,9 @@ use alloc::vec::Vec;
 use super::interaction::{
     PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
 };
-use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
+use super::player::{
+    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+};
 use super::status::StatusPing;
 
 /// An event of one of the types that the SDK knows.
@@ -34,6 +36,10 @@ pub enum Raised {
     PlayerHeldSlot(PlayerHeldSlot),
     /// A custom payload.
     PlayerPayload(PlayerPayload),
+    /// `loam:player/menu-click`.
+    PlayerMenuClick(PlayerMenuClick),
+    /// `loam:player/menu-closed`.
+    PlayerMenuClosed(PlayerMenuClosed),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

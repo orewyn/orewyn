@@ -17,6 +17,7 @@
 //! | [`components`] | Typed slices over query columns, write columns |
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
+//! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
 //! | [`text`] | Text components, the `text!` macro, `mini`, `legacy`, `gradient` |
@@ -62,6 +63,7 @@ mod export;
 pub mod handles;
 pub mod hooks;
 pub mod manifest;
+pub mod menus;
 pub mod messages;
 pub mod plugin;
 pub mod random;
@@ -108,12 +110,13 @@ pub mod prelude {
     pub use crate::display::{BarColor, Team};
     pub use crate::events::{
         BlockFace, Cancellable, Decisions, DigStage, Hand, Kind, Modifier, PlayerDig,
-        PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMove, PlayerPayload, PlayerPong,
-        PlayerSwing, PlayerUseItem, PlayerUseOnBlock, Reaction, SampleEntry, StatusPing,
-        StatusView, Step, Value, WorldEvent, WorldEventKind,
+        PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove,
+        PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, Reaction,
+        SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
+    pub use crate::menus::{Menu, MenuItem};
     pub use crate::messages::Message;
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;

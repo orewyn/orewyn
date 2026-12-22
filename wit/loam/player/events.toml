@@ -72,3 +72,10 @@ world = true
 
 [event."loam:player/payload"]
 world = true
+
+# No field: handlers react to them.
+[event."loam:player/menu-click"]
+world = true
+
+[event."loam:player/menu-closed"]
+world = true

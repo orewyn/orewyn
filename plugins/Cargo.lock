@@ -194,6 +194,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-test-harness"
+version = "0.0.2"
+dependencies = [
+ "loam-sdk",
+]
+
+[[package]]
 name = "loam-test-region-caller"
 version = "0.0.2"
 dependencies = [
