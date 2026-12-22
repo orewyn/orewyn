@@ -54,15 +54,15 @@ async fn light_follows_a_block_in_the_open_sky() {
     let instance = start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     // y = 64 is the first block of a chunk section that holds only air.
-    lit(&mut ann, true, [8, 64, 0], 15).await;
+    lit(&mut ann, true, [3, 64, 2], 15).await;
 
-    place(&mut ann, "stone", [8, 62, 0], 1).await;
-    place(&mut ann, "stone", [8, 63, 0], 2).await;
-    lit(&mut ann, true, [8, 64, 0], 0).await;
-    lit(&mut ann, true, [9, 64, 0], 15).await;
-    lit(&mut ann, true, [8, 80, 0], 15).await;
+    place(&mut ann, "stone", [3, 62, 2], 1).await;
+    place(&mut ann, "stone", [3, 63, 2], 2).await;
+    lit(&mut ann, true, [3, 64, 2], 0).await;
+    lit(&mut ann, true, [4, 64, 2], 15).await;
+    lit(&mut ann, true, [3, 80, 2], 15).await;
 
-    dig(&mut ann, PlayerActionKind::StartDestroyBlock, [8, 64, 0], 3).await;
-    lit(&mut ann, true, [8, 64, 0], 15).await;
+    dig(&mut ann, PlayerActionKind::StartDestroyBlock, [3, 64, 2], 3).await;
+    lit(&mut ann, true, [3, 64, 2], 15).await;
     instance.shutdown().await;
 }
