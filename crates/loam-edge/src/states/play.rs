@@ -40,6 +40,7 @@ pub(crate) async fn run(
             "the default world is not configured".into(),
         ));
     };
+    let first = &ctx.settings.spawns.apply(first);
     world::join(&mut io, ctx, profile, first).await?;
     show_in_tab_list(&mut io, profile).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
@@ -78,7 +79,7 @@ pub(crate) async fn run(
                     io.send(&BlockChangedAck { sequence }).await?;
                 }
                 // A click on a menu needs an answer at once too: it is undone.
-                match gate.screen(&packet, ctx.settings.operators.contains_key(&profile.id)) {
+                match gate.screen(&packet, ctx.settings.access.level(profile.id) > 0) {
                     Some(Screened::Kick(key)) => {
                         disconnect(&mut io, key).await;
                         return Err(EdgeError::Refused(key.to_owned()));

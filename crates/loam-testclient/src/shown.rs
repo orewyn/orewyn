@@ -30,6 +30,14 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
             }
         }
         Clientbound::Ping(p) => Seen::Ping(p.id),
+        Clientbound::CommandSuggestions(s) => Seen::Suggestions(
+            s.start.0,
+            s.length.0,
+            s.suggestions
+                .iter()
+                .map(|e| e.text.as_str().to_owned())
+                .collect(),
+        ),
         Clientbound::BlockChangedAck(a) => Seen::BlockAck(a.sequence.0),
         Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
         Clientbound::BossEvent(b) => boss(&b.operation)?,

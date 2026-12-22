@@ -83,8 +83,9 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             menu: m.number,
         }),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
-        // Not an event: the kernel never raises it.
-        ClientAction::Confirmed(_) => pe::ClientAction::Pong(0),
+        ClientAction::Command(line) => pe::ClientAction::Command(line.clone()),
+        // Not events: the kernel never raises them.
+        ClientAction::Confirmed(_) | ClientAction::Suggest { .. } => pe::ClientAction::Pong(0),
     }
 }
 

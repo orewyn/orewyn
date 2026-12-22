@@ -36,6 +36,8 @@ pub enum Input {
         /// What changed.
         change: ClientChange,
     },
+    /// A command line from standard input.
+    Console(String),
     /// Something a client did: a movement, a pong.
     Acted(Acted),
     /// A login waited for decisions.
@@ -75,6 +77,10 @@ impl EdgeLink {
             }
             Input::Client { uuid, change } => {
                 self.client(uuid, change);
+                Fed::Nothing
+            }
+            Input::Console(line) => {
+                self.console(line);
                 Fed::Nothing
             }
             Input::Acted(acted) => {

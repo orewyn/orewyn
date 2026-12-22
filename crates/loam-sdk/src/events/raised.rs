@@ -4,6 +4,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::chat::PlayerChat;
+use super::command::PlayerCommand;
 use super::interaction::{
     PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
 };
@@ -43,6 +44,8 @@ pub enum Raised {
     PlayerMenuClosed(PlayerMenuClosed),
     /// A chat message.
     PlayerChat(PlayerChat),
+    /// A command.
+    PlayerCommand(PlayerCommand),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

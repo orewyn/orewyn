@@ -107,3 +107,13 @@ type    = "player"
 merge   = "set-ops"
 kinds   = ["add", "remove"]
 timeout = "open"
+
+# A command that a player typed. A cancel stops it from running.
+[event."loam:player/command"]
+world = true
+
+[event."loam:player/command".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"

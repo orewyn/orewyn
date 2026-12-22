@@ -66,6 +66,15 @@ pub enum ClientAction {
     MenuClosed(MenuId),
     /// `loam:player/chat`: a chat message, as typed. It is never read as markup.
     Chat(String),
+    /// `loam:player/command`: a command line, without its `/`.
+    Command(String),
+    /// The client asks for completions. Not an event: the kernel answers.
+    Suggest {
+        /// The ID that the answer carries.
+        id: i32,
+        /// The line that is being typed.
+        line: String,
+    },
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
@@ -87,7 +96,8 @@ impl ClientAction {
             Self::MenuClick(_) => Some("loam:player/menu-click"),
             Self::MenuClosed(_) => Some("loam:player/menu-closed"),
             Self::Chat(_) => Some("loam:player/chat"),
-            Self::Confirmed(_) => None,
+            Self::Command(_) => Some("loam:player/command"),
+            Self::Confirmed(_) | Self::Suggest { .. } => None,
         }
     }
 

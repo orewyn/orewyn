@@ -285,3 +285,29 @@ react = true
 
 [plugin.events."loam:player/chat"]
 decide = { cancel = ["cancel"], message = ["set"], format = ["set"], recipients = ["remove"] }
+
+[[plugin]]
+id = "test:commands"
+version = "0.2.4"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:player/command"]
+react = true
+
+[plugin.named-permissions]
+"test:warp" = 2
+
+[plugin.commands.warp]
+description = "Goes to a place"
+permission = "test:warp"
+syntax = ["<place:red|blue>"]
+
+[plugin.commands.hello]
+description = "Says whether you may warp"

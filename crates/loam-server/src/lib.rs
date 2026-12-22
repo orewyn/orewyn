@@ -4,11 +4,11 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod commands;
 mod favicon;
 mod first_party;
 mod instance;
 pub mod metrics;
-mod operators;
 pub mod replay;
 mod seed;
 mod settings;

@@ -31,6 +31,8 @@ pub struct TestClient {
     pub(crate) view: crate::chunks::View,
     /// The container ID of the last menu opened.
     pub(crate) menu: i32,
+    /// The lines of the last command tree.
+    pub(crate) tree: Vec<String>,
     /// Whether every received frame is checked to encode again unchanged.
     verify: bool,
     /// What the client says about itself in configuration.
@@ -55,6 +57,7 @@ impl TestClient {
             hello: crate::configuration::Hello::default(),
             view: crate::chunks::View::default(),
             menu: 0,
+            tree: Vec::new(),
         })
     }
 

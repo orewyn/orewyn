@@ -148,6 +148,8 @@ interface events {
     menu-closed(menu-closed),
     /// `loam:player/chat`: the message as the player typed it.
     chat(string),
+    /// `loam:player/command`: the command line without its `/`.
+    command(string),
   }
 
   /// The body of every client event.

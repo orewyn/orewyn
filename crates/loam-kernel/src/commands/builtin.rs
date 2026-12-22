@@ -1,0 +1,83 @@
+//! The table of built-in commands, with vanilla's names and levels.
+
+use loam_model::command::{CommandSpec, parse_syntax};
+
+use super::{Run, info, lists, moderation, players, talk, world};
+
+/// One built-in command.
+pub(super) struct Builtin {
+    pub name: &'static str,
+    aliases: &'static [&'static str],
+    level: u8,
+    description: &'static str,
+    syntaxes: &'static [&'static str],
+    pub run: Run,
+}
+
+impl Builtin {
+    #[cfg(test)]
+    pub(super) const fn syntax_count(&self) -> usize {
+        self.syntaxes.len()
+    }
+
+    pub(super) fn spec(&self) -> CommandSpec {
+        CommandSpec {
+            name: self.name.to_owned(),
+            aliases: self.aliases.iter().map(|a| (*a).to_owned()).collect(),
+            level: self.level,
+            description: self.description.to_owned(),
+            // The table is checked by a test.
+            syntaxes: self
+                .syntaxes
+                .iter()
+                .filter_map(|s| parse_syntax(s).ok())
+                .collect(),
+        }
+    }
+}
+
+macro_rules! builtins {
+    ($($name:literal $aliases:tt $level:literal $run:path, $description:literal, $syntaxes:tt;)*) => {
+        /// Every built-in command.
+        pub(super) const ALL: &[Builtin] = &[$(Builtin {
+            name: $name,
+            aliases: &$aliases,
+            level: $level,
+            description: $description,
+            syntaxes: &$syntaxes,
+            run: $run,
+        }),*];
+    };
+}
+
+builtins! {
+    "help" [] 0 info::help, "Lists the commands you may run", ["", "<command:word>"];
+    "list" [] 0 info::list, "Lists the players online", [""];
+    "me" [] 0 talk::me, "Says what you do", ["<action:text>"];
+    "msg" ["tell", "w"] 0 talk::msg, "Sends a private message", ["<target:players> <message:text>"];
+    "say" [] 2 talk::say, "Says something to everyone", ["<message:text>"];
+    "teleport" ["tp"] 2 players::teleport, "Moves players", [
+        "<destination:player>",
+        "<location:position>",
+        "<targets:players> <destination:player>",
+        "<targets:players> <location:position>"
+    ];
+    "gamemode" [] 2 players::gamemode, "Sets the game mode", [
+        "<mode:survival|creative|adventure|spectator>",
+        "<mode:survival|creative|adventure|spectator> <targets:players>"
+    ];
+    "seed" [] 2 info::seed, "Shows the seed of the world", [""];
+    "setworldspawn" [] 2 world::set_spawn, "Sets where players appear", ["", "<location:position>"];
+    "stop" [] 4 world::stop, "Stops the instance", [""];
+    "kick" [] 3 moderation::kick, "Disconnects players", ["<targets:players>", "<targets:players> <reason:text>"];
+    "ban" [] 3 moderation::ban, "Bans players", ["<targets:players>", "<targets:players> <reason:text>"];
+    "ban-ip" [] 3 moderation::ban_ip, "Bans an address", ["<target:word>", "<target:word> <reason:text>"];
+    "banlist" [] 3 moderation::banlist, "Shows the bans", ["", "<list:players|ips>"];
+    "pardon" [] 3 moderation::pardon, "Lifts the ban of a player", ["<name:word>"];
+    "pardon-ip" [] 3 moderation::pardon_ip, "Lifts the ban of an address", ["<address:word>"];
+    "whitelist" [] 3 lists::whitelist, "Manages the whitelist", [
+        "on", "off", "list", "reload", "add <name:player>", "remove <name:word>"
+    ];
+    "op" [] 3 lists::op, "Makes a player an operator", ["<name:player>"];
+    "deop" [] 3 lists::deop, "Takes operator status away", ["<name:player>"];
+}

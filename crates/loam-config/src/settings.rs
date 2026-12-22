@@ -83,6 +83,11 @@ pub struct Config {
     pub session_timeout: Duration,
     pub data_dir: PathBuf,
     pub ops_file: PathBuf,
+    pub whitelist_file: PathBuf,
+    pub banned_players_file: PathBuf,
+    pub banned_ips_file: PathBuf,
+    pub white_list: bool,
+    pub commands: crate::commands::CommandsFile,
     pub worlds: WorldSettings,
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
@@ -164,6 +169,9 @@ impl Config {
             }
             usize::try_from(n).map_err(|_| value(key, "too large"))
         };
+        if f.commands.permissions.values().any(|l| *l > 4) {
+            return Err(value("commands.permissions", "a level is 0 to 4"));
+        }
         if f.enforce_secure_chat {
             return Err(value(
                 "enforce-secure-chat",
@@ -207,6 +215,11 @@ impl Config {
             session_timeout: Duration::from_millis(f.session_timeout_ms),
             data_dir: PathBuf::from(f.data_dir),
             ops_file: PathBuf::from(f.ops_file),
+            whitelist_file: PathBuf::from(f.whitelist_file),
+            banned_players_file: PathBuf::from(f.banned_players_file),
+            banned_ips_file: PathBuf::from(f.banned_ips_file),
+            white_list: f.white_list,
+            commands: f.commands,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
             worlds: worlds::settings(f.worlds)?,

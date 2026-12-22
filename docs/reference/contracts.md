@@ -40,6 +40,7 @@ Version 0.1.0; implemented by the host.
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
 - `operator-level(player: Handle) -> u32`
+- `has-permission(player: Handle, permission: String) -> bool`
 
 ## `host:display/write`
 

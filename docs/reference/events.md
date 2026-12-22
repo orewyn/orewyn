@@ -17,6 +17,14 @@ Raised with a world: yes.
 | `message` | string | value | override, set | open: the field keeps its default |
 | `recipients` | player | set-ops | add, remove | open: the field keeps its default |
 
+## `loam:player/command`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `loam:player/dig`
 
 Raised with a world: yes.

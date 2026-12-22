@@ -83,6 +83,10 @@ impl State {
                 self.actions.confirmed(player, n);
                 continue;
             }
+            if let ClientAction::Suggest { id, line } = &a.action {
+                self.suggest(player, *id, line);
+                continue;
+            }
             if matches!(a.action, ClientAction::Move(_)) && self.actions.held.contains_key(&player)
             {
                 continue;
@@ -101,6 +105,9 @@ impl State {
                 last.insert(player, m);
             } else if let ClientAction::Chat(message) = a.action {
                 self.chat_now(player, &message);
+            } else if let ClientAction::Command(line) = a.action {
+                // The sender has been told why a command did not run.
+                let _ = self.run_command(Some(player), &line);
             }
         }
         for (player, m) in last {
@@ -138,6 +145,12 @@ impl State {
     /// Applies an action whose event nobody cancelled. A move behind a
     /// cancelled one is refused: the client did it from the refused position.
     pub(crate) fn apply_action(&mut self, e: &ClientEvent) -> Result<(), String> {
+        if let ClientAction::Command(line) = &e.action {
+            return match self.handles.resolve(e.player) {
+                Some(player) => self.run_command(Some(player), line),
+                None => Ok(()),
+            };
+        }
         let ClientAction::Move(m) = e.action else {
             return Ok(());
         };

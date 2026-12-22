@@ -22,6 +22,7 @@
 
 mod chat;
 mod client;
+mod command;
 pub(crate) mod convert;
 mod decisions;
 mod interaction;
@@ -37,6 +38,7 @@ use alloc::vec::Vec;
 use core::marker::PhantomData;
 
 pub use chat::{CHAT_FIELDS, PlayerChat};
+pub use command::{COMMAND_FIELDS, PlayerCommand};
 pub use convert::{RawReaction, Reaction};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use interaction::{

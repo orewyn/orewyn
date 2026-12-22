@@ -51,6 +51,9 @@ impl State {
         if let Err(why) = &outcome {
             tracing::error!(target: "loam::alert", "the reload was rolled back and nothing changed: {why}");
         }
+        if outcome.is_ok() {
+            self.publish_commands();
+        }
         let _ = reply.send(outcome);
     }
 

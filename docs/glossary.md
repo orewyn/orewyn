@@ -40,6 +40,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Tick | One 50 ms step of the kernel loop (20 TPS). |
 | Plugin copy | One instance of a plugin's WebAssembly code with its own memory. A trap replaces it. |
 | Handle | An opaque token the host issues for an entity. Plugins pass handles, never entity IDs. |
+| Operator level | What a player may run, 0 to 4, as in vanilla: 0 for everyone, 4 for an operator that `op` made. |
+| Named permission | A `vendor:name` that a plugin declares with the operator level it needs; the admin can change the level. |
 | Manifest | The TOML that describes one plugin: ID, version, contracts, permissions, queries, events. |
 | Cluster identity | The core ID of a player. It maps to a Java UUID or a Bedrock XUID. |
 | Cluster services | Shared state for all instances in a cluster: player data, chat, economy. |

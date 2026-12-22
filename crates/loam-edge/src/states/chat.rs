@@ -50,10 +50,11 @@ pub(crate) enum Screened {
     Kick(&'static str),
 }
 
-/// The checks of one connection.
+/// The checks of one connection. Chat and commands count apart, as in vanilla.
 #[derive(Debug)]
 pub(crate) struct ChatGate {
     chat: Throttle,
+    commands: Throttle,
 }
 
 /// A section sign or a control character, which vanilla refuses.
@@ -64,23 +65,51 @@ fn illegal(text: &str) -> bool {
 
 impl ChatGate {
     pub(crate) fn new() -> Self {
+        let now = Instant::now();
         Self {
-            chat: Throttle::new(Instant::now()),
+            chat: Throttle::new(now),
+            commands: Throttle::new(now),
         }
     }
 
     /// Screens a packet; `None` for one that is not typed text. Operators are
     /// not throttled.
     pub(crate) fn screen(&mut self, packet: &Serverbound, operator: bool) -> Option<Screened> {
-        let Serverbound::Chat(c) = packet else {
-            return None;
+        let (throttle, text, action) = match packet {
+            Serverbound::Chat(c) => {
+                let message = c.message.as_str().to_owned();
+                (
+                    &mut self.chat,
+                    c.message.as_str(),
+                    ClientAction::Chat(message),
+                )
+            }
+            Serverbound::ChatCommand(c) => {
+                let line = c.command.as_str().to_owned();
+                (
+                    &mut self.commands,
+                    c.command.as_str(),
+                    ClientAction::Command(line),
+                )
+            }
+            Serverbound::ChatCommandSigned(c) => {
+                let line = c.command.as_str().to_owned();
+                (
+                    &mut self.commands,
+                    c.command.as_str(),
+                    ClientAction::Command(line),
+                )
+            }
+            Serverbound::CommandSuggestion(c) => {
+                let line = c.command.as_str().to_owned();
+                let action = ClientAction::Suggest { id: c.id.0, line };
+                return Some(Screened::Act(action));
+            }
+            _ => return None,
         };
-        let message = c.message.as_str();
         Some(
-            Self::check(&mut self.chat, message, operator, Instant::now()).map_or_else(
-                || Screened::Act(ClientAction::Chat(message.to_owned())),
-                Screened::Kick,
-            ),
+            Self::check(throttle, text, operator, Instant::now())
+                .map_or_else(|| Screened::Act(action), Screened::Kick),
         )
     }
 

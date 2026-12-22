@@ -2,8 +2,8 @@
 //! custom payload, fly, and answer the instance's teleports and pings.
 
 use loam_protocol::generated::play::serverbound::{
-    AcceptTeleportation, Chat, CustomPayload, PlayerAbilities, PlayerAction, Pong, Punch,
-    SetCarriedItem, UseItem, UseItemOn,
+    AcceptTeleportation, Chat, ChatCommand, CommandSuggestion, CustomPayload, PlayerAbilities,
+    PlayerAction, Pong, Punch, SetCarriedItem, UseItem, UseItemOn,
 };
 use loam_protocol::generated::types::{
     BlockFace, BlockHit, InteractionHand, LastSeenUpdate, PlayerActionKind,
@@ -51,6 +51,31 @@ impl TestClient {
                 acknowledged: FixedBitSet::default(),
                 checksum: 0,
             },
+        })
+        .await
+    }
+
+    /// Runs a command, typed without its `/`.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn command(&mut self, line: &str) -> Result<(), ClientError> {
+        self.send_packet(&ChatCommand {
+            command: BoundedString::truncated(line),
+        })
+        .await
+    }
+
+    /// Asks for completions of a line that starts with `/`.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn complete(&mut self, line: &str) -> Result<(), ClientError> {
+        self.send_packet(&CommandSuggestion {
+            id: VarInt(1),
+            command: BoundedString::truncated(line),
         })
         .await
     }

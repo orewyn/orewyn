@@ -17,6 +17,7 @@ pub struct KernelStats {
     tick_ns: Mutex<Vec<u64>>,
     disabled: Mutex<Vec<(String, String)>>,
     inspector: Mutex<Option<Arc<Inspector>>>,
+    stop: tokio::sync::Notify,
 }
 
 impl KernelStats {
@@ -61,6 +62,16 @@ impl KernelStats {
         if let Ok(mut slot) = self.inspector.lock() {
             *slot = Some(i);
         }
+    }
+
+    pub(crate) fn request_stop(&self) {
+        // Stores a permit, so a wait that starts later still ends.
+        self.stop.notify_one();
+    }
+
+    /// Waits until the `stop` command ran.
+    pub async fn stop_requested(&self) {
+        self.stop.notified().await;
     }
 
     /// The event inspector.

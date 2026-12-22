@@ -109,10 +109,11 @@ pub mod prelude {
     pub use crate::components::{Row, Rows};
     pub use crate::display::{BarColor, Team};
     pub use crate::events::{
-        BlockFace, Cancellable, Decisions, DigStage, Hand, Kind, Modifier, PlayerChat, PlayerDig,
-        PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove,
-        PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, Reaction,
-        SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,
+        BlockFace, Cancellable, Decisions, DigStage, Hand, Kind, Modifier, PlayerChat,
+        PlayerCommand, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
+        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem,
+        PlayerUseOnBlock, Reaction, SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent,
+        WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

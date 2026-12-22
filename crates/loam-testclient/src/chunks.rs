@@ -100,6 +100,7 @@ impl TestClient {
                 })
                 .await?;
             }
+            Clientbound::Commands(c) => self.tree = crate::commands::lines(c),
             _ => {}
         }
         Ok(())

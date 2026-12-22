@@ -59,6 +59,14 @@ impl Headless {
     }
 }
 
+fn native_ids(origins: &BTreeMap<PluginId, Origin>) -> std::collections::BTreeSet<PluginId> {
+    origins
+        .iter()
+        .filter(|(_, o)| matches!(o, Origin::Native))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
 /// Loads the plugins and builds the kernel parts.
 pub(crate) fn prepare(
     settings: &PluginSettings,
@@ -77,11 +85,7 @@ pub(crate) fn prepare(
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let placements = placement::decide(&manifests, &graph.enabled, settings, world_set)?;
     let engine = make_engine(settings, limits, world_set, &graph, &placements)?;
-    let natives_ids: std::collections::BTreeSet<PluginId> = origins
-        .iter()
-        .filter(|(_, o)| matches!(o, Origin::Native))
-        .map(|(id, _)| id.clone())
-        .collect();
+    let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings, pipeline));
     let registry = Arc::new(loam_kernel::Registry::new(Arc::new(handles.clone())));
@@ -108,6 +112,7 @@ pub(crate) fn prepare(
     let worlds_ctx = Arc::clone(&worlds);
     let parts = KernelParts {
         events,
+        commands: pipeline.commands.clone(),
         slots: loaded.slots,
         world_plugins: loaded.world_plugins,
         worlds,

@@ -55,6 +55,7 @@ impl State {
                         self.handles.release(old);
                         self.parts.forget(old);
                         self.actions.forget(old);
+                        self.addresses.remove(&old);
                         self.store.despawn(old);
                     }
                     let entity = self.store.spawn();
@@ -71,9 +72,16 @@ impl State {
                         r.operator = connection.operator;
                     });
                     self.place_at_spawn(entity);
+                    self.addresses.insert(entity, connection.remote_ip);
+                    self.send_tree(entity);
                     let player = self.handles.ensure(entity);
                     self.pending_joins
                         .push(crate::events::wire::JoinInfo { player, profile });
+                }
+                EdgeEvent::Console(line) => {
+                    self.note(|| Input::Console(line.clone()));
+                    // The sender of standard input is told in the log.
+                    let _ = self.run_command(None, &line);
                 }
                 EdgeEvent::Client { uuid, change } => {
                     self.note(|| Input::Client {
@@ -97,6 +105,7 @@ impl State {
                         self.handles.release(entity);
                         self.parts.forget(entity);
                         self.actions.forget(entity);
+                        self.addresses.remove(&entity);
                         self.store.despawn(entity);
                     }
                 }

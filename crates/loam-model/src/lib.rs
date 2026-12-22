@@ -6,9 +6,11 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod access;
 mod action;
 mod client;
 mod client_info;
+pub mod command;
 mod hash;
 mod interaction;
 mod link;
@@ -36,4 +38,4 @@ pub use recorded::{Fed, Input};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
-pub use world::{PlayerCommand, WorldInfo, WorldSet};
+pub use world::{PlayerCommand, Spawns, WorldInfo, WorldSet};

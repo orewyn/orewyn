@@ -1,5 +1,7 @@
 //! Worlds and what the kernel tells the edge about a player.
 
+use std::collections::BTreeMap;
+
 use crate::client::{Abilities, GameMode};
 use crate::text::Text;
 
@@ -12,6 +14,38 @@ pub struct WorldInfo {
     pub spawn: (f64, f64, f64),
 }
 
+/// Spawn points that a command moved, shared by the kernel, which sets them,
+/// and the edge, which shows them to a joining player.
+#[derive(Debug, Clone, Default)]
+pub struct Spawns(std::sync::Arc<std::sync::RwLock<Points>>);
+
+type Points = BTreeMap<String, (f64, f64, f64)>;
+
+impl Spawns {
+    /// Moves the spawn point of a world.
+    pub fn set(&self, world: &str, spawn: (f64, f64, f64)) {
+        let mut map = self
+            .0
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        map.insert(world.to_owned(), spawn);
+    }
+
+    /// The world with the spawn point it has now.
+    #[must_use]
+    pub fn apply(&self, world: &WorldInfo) -> WorldInfo {
+        let map = self
+            .0
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let spawn = map.get(&world.id).copied().unwrap_or(world.spawn);
+        WorldInfo {
+            id: world.id.clone(),
+            spawn,
+        }
+    }
+}
+
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
@@ -20,6 +54,15 @@ pub enum PlayerCommand {
     /// Show another world: the respawn sequence
     /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
+    /// The tree of the commands that the player may run.
+    CommandTree(Vec<crate::command::Node>),
+    /// The completions that the client asked for.
+    Suggestions {
+        /// The ID of the request.
+        id: i32,
+        /// The completions.
+        found: crate::command::Suggestions,
+    },
     /// A system message (not chat).
     Message(Text),
     /// The tab list header and footer, as the join event resolved them.

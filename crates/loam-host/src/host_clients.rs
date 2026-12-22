@@ -34,6 +34,12 @@ pub(crate) fn call(
         ("host:clients/read", "operator-level", []) => {
             return Ok(Value::U32(row.operator.into()));
         }
+        ("host:clients/read", "has-permission", [Value::Str(name)]) => {
+            return worlds
+                .has_permission(player, name)
+                .map(Value::Bool)
+                .map_err(failed);
+        }
         ("host:clients/manage", "kick", [Value::Str(reason)]) => {
             ClientOp::Kick(Text::plain(reason.clone()))
         }

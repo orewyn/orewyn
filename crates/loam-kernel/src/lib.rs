@@ -12,6 +12,7 @@ mod actions;
 mod chat;
 mod chunks;
 mod client_ops;
+mod commands;
 mod config;
 mod copies;
 mod event_settings;
@@ -40,6 +41,7 @@ mod writes;
 pub mod players;
 
 pub use chunks::{ChunkWorld, Providers, Report, Settings, WorldChunks};
+pub use commands::CommandEnv;
 pub use config::KernelConfig;
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};

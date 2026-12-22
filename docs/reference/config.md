@@ -22,8 +22,14 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `services-discovery-url` | `"https://discovery.minecraftservices.com/minecraft/client"` | URL of the Minecraft services discovery document, which names the session check endpoint. |
 | `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |
 | `data-dir` | `"data/vanilla"` | Directory created by `cargo xtask extract-data`. |
-| `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator. |
+| `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 1 to 4. It is read at start and written by `op` and `deop`. A missing file means that nobody is an operator. |
+| `whitelist-file` | `"whitelist.json"` | The players that may join while the whitelist is on, in vanilla's `whitelist.json` format. |
+| `banned-players-file` | `"banned-players.json"` | The banned players, in vanilla's `banned-players.json` format. |
+| `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |
+| `white-list` | `false` | Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops. |
 | `enforce-secure-chat` | `false` | Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start. |
+| `commands.disabled` | `[]` | Built-in commands that are turned off, by name, such as `["seed", "me"]`. |
+| `commands.permissions` | `{}` | The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `"acme:arena/admin" = 3`. |
 | `worlds.default` | `""` | The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`. |
 | `worlds.max` | `64` | Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds."namespace:name"]`. Its keys: `type` (the dimension type, `minecraft:overworld` or `minecraft:the_nether`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage` and `lighting` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api`; empty means a void world, chunks in memory only, and full sky light; a config with no world tables gets one world `loam:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world` and `vanilla:lighting`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of an Anvil world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise). The `minecraft` namespace is reserved. |
 | `worlds.view-distance` | `10` | Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet. |

@@ -18,6 +18,7 @@ use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
+use crate::states::commands;
 use crate::states::menu::MenuView;
 use crate::states::{display, world};
 
@@ -96,6 +97,8 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::Message(t) => world::message(io, &t).await,
+            PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
+            PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }
@@ -134,20 +137,10 @@ impl Control {
                 spread,
                 count,
             } => display::particles(io, &name, position, spread, count).await,
-            PlayerCommand::Sidebar { title, lines } => self.board.sidebar(io, &title, &lines).await,
-            PlayerCommand::ClearSidebar => self.board.clear_sidebar(io).await,
-            PlayerCommand::Team {
-                name,
-                prefix,
-                suffix,
-                color,
-                members,
-            } => {
-                self.board
-                    .team(io, &name, [&prefix, &suffix], &color, &members)
-                    .await
-            }
-            PlayerCommand::RemoveTeam(name) => self.board.remove_team(io, &name).await,
+            c @ (PlayerCommand::Sidebar { .. }
+            | PlayerCommand::ClearSidebar
+            | PlayerCommand::Team { .. }
+            | PlayerCommand::RemoveTeam(_)) => self.board.run(io, c).await,
             PlayerCommand::OpenMenu(menu) => {
                 if let Some(old) = self.menu.open(io, *menu).await? {
                     closed(ctx, player, old);

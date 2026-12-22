@@ -99,6 +99,29 @@ fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
 
 `set_message` changes what was written, `add_recipient` and `remove_recipient` change who sees it (every player by default). The message is plain text: the instance never reads it as markup.
 
+## Commands
+
+A plugin adds commands in `loam.toml` and reacts to `loam:player/command`:
+
+```toml
+[plugin.events."loam:player/command"]
+react = true
+
+[plugin.named-permissions]
+"acme:warp" = 2            # the operator level it needs; the admin can change it
+
+[plugin.commands.warp]
+description = "Goes to a place"
+permission = "acme:warp"   # leave out for everyone
+syntax = ["<place:red|blue>", "<n:int(1..3)> <who:player>"]
+```
+
+A syntax is words and `<name:kind>` arguments. The kinds are `word`, `text` (the rest of the line, last), `int`, `int(min..max)`, `bool`, `player`, `players`, `position` and a list of words such as `red|blue`. The host checks the line against them, completes it for the client and shows the command only to players whose level is high enough.
+
+React with `#[loam::react("loam:player/command")]` on a `&Reaction<PlayerCommand>`.
+
+`name()` is the first word and `args()` the others, as typed. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks a named permission elsewhere. A plugin that sets `cancel` in `decide` can stop any command.
+
 ## Plugin-defined events
 
 A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. See the [events guide for admins](../events.md) for how the host orders decisions.

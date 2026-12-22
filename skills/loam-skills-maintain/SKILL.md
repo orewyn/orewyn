@@ -22,6 +22,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 |---|---|
 | a manifest key, the plugin kind | `loam-plugin-start`, `loam-foundation`, the skill of the key |
 | an event or a decision | `loam-extension` |
+| commands, named permissions | `loam-commands` |
 | an engine contract in `wit/` | `loam-foundation` |
 | plugin contracts, `loam::contract!`, `provides` | `loam-contracts` |
 | scopes, hooks, the message bus | `loam-scopes`, `loam-reload` |

@@ -1,0 +1,41 @@
+//! The command tree that the instance sent, as lines.
+
+use loam_protocol::generated::play::clientbound::Commands;
+
+use crate::client::TestClient;
+
+impl TestClient {
+    /// The lines that the last command tree allows, such as
+    /// `gamemode <mode>`: one for each node that runs a command.
+    #[must_use]
+    pub fn command_tree(&self) -> &[String] {
+        &self.tree
+    }
+}
+
+pub(crate) fn lines(packet: &Commands) -> Vec<String> {
+    let mut out = Vec::new();
+    let root = usize::try_from(packet.root_index.0).unwrap_or(0);
+    walk(packet, root, "", &mut out);
+    out.sort();
+    out
+}
+
+/// The nodes make a tree: the instance sends no redirects.
+fn walk(packet: &Commands, at: usize, above: &str, out: &mut Vec<String>) {
+    let Some(node) = packet.nodes.get(at) else {
+        return;
+    };
+    let word = match (&node.literal, &node.argument) {
+        (Some(l), _) => l.as_str().to_owned(),
+        (None, Some(a)) => format!("<{}>", a.name.as_str()),
+        (None, None) => String::new(),
+    };
+    let line = format!("{above} {word}").trim().to_owned();
+    if node.executable {
+        out.push(line.clone());
+    }
+    for child in node.children.iter() {
+        walk(packet, usize::try_from(child.0).unwrap_or(0), &line, out);
+    }
+}

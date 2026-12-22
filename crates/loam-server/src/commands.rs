@@ -1,0 +1,37 @@
+//! The access lists and what the commands of the kernel need from the config.
+
+use std::sync::Arc;
+
+use anyhow::Context as _;
+use loam_config::{Config, Mode};
+use loam_kernel::CommandEnv;
+use loam_model::Spawns;
+use loam_model::access::{Access, AccessFiles};
+
+/// Reads the access lists of the config.
+///
+/// # Errors
+///
+/// A list cannot be read or is not in the vanilla format.
+pub(crate) fn access(config: &Config) -> anyhow::Result<Access> {
+    let files = AccessFiles {
+        ops: config.ops_file.clone(),
+        whitelist: config.whitelist_file.clone(),
+        banned_players: config.banned_players_file.clone(),
+        banned_ips: config.banned_ips_file.clone(),
+    };
+    Access::load(files, config.white_list).context("reading the access lists")
+}
+
+/// The command settings of an instance.
+pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
+    let offline: fn(&str) -> uuid::Uuid = loam_auth::offline_uuid;
+    CommandEnv {
+        disabled: config.commands.disabled.iter().cloned().collect(),
+        permissions: config.commands.permissions.clone(),
+        access,
+        spawns: Spawns::default(),
+        seeds: std::collections::BTreeMap::new(),
+        offline_id: (config.mode == Mode::Offline).then_some(offline),
+    }
+}
