@@ -1,6 +1,6 @@
-use loam_anvil::{ENTITIES_KEY, POI_KEY, Registries};
+use crate::anvil::{ENTITIES_KEY, POI_KEY, Registries};
+use crate::upgrade::VanillaUpgrade;
 use loam_protocol::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
-use loam_upgrade::VanillaUpgrade;
 use loam_world::{
     BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, ChunkPos, Dimension, SectionLight, Status,
 };
@@ -58,6 +58,8 @@ fn full_chunk(x: i32) -> Chunk {
     c.status = Status::Full;
     c.set_block(x * 16 + 1, -64, 33, 1);
     let sky = c.light.sky.len();
+    // The layer below the build height has no place in the file. It holds no blocks, so it
+    // is read as the bottom of the layer above, as vanilla reads it.
     c.light.sky = vec![SectionLight::Uniform(15); sky];
     c.light.block = vec![SectionLight::Uniform(0); sky];
     let mut data = Box::new([0u8; 2048]);
@@ -145,7 +147,7 @@ fn an_unfinished_chunk_keeps_its_status() {
 fn entities_and_poi_go_through_the_anvil_files() {
     use loam_world::provider::WorldStorage as _;
     let dir = tempfile::tempdir().unwrap();
-    let anvil = loam_anvil::AnvilStorage::new(slime().codec);
+    let anvil = crate::anvil::AnvilStorage::new(slime().codec);
     let path = dir.path().join("world").display().to_string();
     let chunk = full_chunk(1);
     anvil.open("a:b", &path, &overworld()).unwrap();

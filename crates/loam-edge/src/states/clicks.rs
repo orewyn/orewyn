@@ -1,8 +1,8 @@
 //! A click of a client on a slot: a menu answers in the edge, the kernel answers the rest.
 
-use loam_auth::session::Profile;
 use loam_model::ClientAction;
 use loam_model::item::{ClickMode, SlotClick};
+use loam_net::auth::session::Profile;
 use loam_protocol::generated::play::serverbound::ContainerClick;
 use loam_protocol::generated::types::ContainerInput;
 use loam_protocol::marker;

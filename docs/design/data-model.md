@@ -45,7 +45,7 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 - WebAssembly: relaxed SIMD is off. NaN canonicalisation is on.
 - Plugin messages and messages across regions apply in a fixed order.
 
-Advancements and statistics are player data outside the store, in [`loam-progress`](progress.md).
+Advancements and statistics are player data outside the store, in [`loam_vanilla::progress`](progress.md).
 
 ## Data access in 0.0.2
 
@@ -58,7 +58,7 @@ Advancements and statistics are player data outside the store, in [`loam-progres
 
 ## Item stacks (0.2.2)
 
-An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0241](../adr/0241-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0242](../adr/0242-the-instance-owns-every-inventory.md)). A container's items live in its block entity ([ADR 0243](../adr/0243-items-in-the-vanilla-format.md)); only burning furnaces are also held in memory.
+An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0245](../adr/0245-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A container's items live in its block entity ([ADR 0247](../adr/0247-items-in-the-vanilla-format.md)); only burning furnaces are also held in memory.
 
 ## Player movement (0.2.0)
 

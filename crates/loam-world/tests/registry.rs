@@ -110,3 +110,26 @@ fn text_seeds_hash_like_java() {
     assert_eq!(seed_from_text("Hello"), Some(69_609_650));
     assert_eq!(java_hash("polygenelubricants"), i32::MIN);
 }
+
+/// Every state against vanilla's own answers in `reports/block_flags.json` (bit 0 is air, bit
+/// 10 is a fluid). Says so and passes when `cargo xtask extract-data` has not run.
+#[test]
+fn air_and_fluid_match_the_vanilla_block_flags() {
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/vanilla/26.4.1/reports/"
+    );
+    let read = |name: &str| std::fs::read_to_string(format!("{dir}{name}"));
+    let (Ok(blocks), Ok(flags)) = (read("blocks.json"), read("block_flags.json")) else {
+        eprintln!("note: no vanilla data; run `cargo xtask extract-data`");
+        return;
+    };
+    let registry = BlockRegistry::from_report(&blocks).unwrap();
+    let flags: Vec<u64> = serde_json::from_str(&flags).unwrap();
+    assert_eq!(flags.len(), registry.state_count());
+    for (id, flags) in (0..).zip(flags) {
+        let name = registry.block_name(id);
+        assert_eq!(registry.is_air(id), flags & 1 != 0, "{name:?}");
+        assert_eq!(registry.is_fluid(id), flags & (1 << 10) != 0, "{name:?}");
+    }
+}

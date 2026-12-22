@@ -119,7 +119,7 @@ impl TestClient {
             Clientbound::LightUpdate(p) => {
                 let pos = ChunkPos { x: p.x.0, z: p.z.0 };
                 if let Some(chunk) = self.view.chunks.get_mut(&pos) {
-                    let new = decode::light(&p.light, chunk.sections.len());
+                    let new = decode::light(&p.light, chunk.sections.len(), false);
                     merge(&mut chunk.light.sky, new.sky);
                     merge(&mut chunk.light.block, new.block);
                 }

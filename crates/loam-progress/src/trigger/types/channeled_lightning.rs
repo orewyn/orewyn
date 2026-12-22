@@ -1,8 +1,0 @@
-//! `minecraft:channeled_lightning`. Facts: `player`, `victims`.
-
-use crate::trigger::{Field, Kind, Spec};
-
-pub(crate) const SPEC: Spec = Spec {
-    fields: &[Field::new("victims", &["victims"], Kind::Conditions)],
-    subject: &[],
-};

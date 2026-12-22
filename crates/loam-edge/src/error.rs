@@ -37,7 +37,7 @@ pub enum EdgeError {
     Refused(String),
     /// The key exchange failed.
     #[error(transparent)]
-    Exchange(#[from] loam_auth::exchange::ExchangeError),
+    Exchange(#[from] loam_net::auth::exchange::ExchangeError),
     /// The instance's data or settings are not usable.
     #[error("setup: {0}")]
     Setup(String),

@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use loam_anvil::{PlayerData, WorldFolder};
 use loam_config::Config;
 use loam_kernel::PlayerSettings;
 use loam_model::item::ItemData;
 use loam_model::{GameMode, PlayerStore, SavedPlayer};
+use loam_storage::anvil::{PlayerData, WorldFolder};
 use loam_world::physics::Physics;
 use uuid::Uuid;
 

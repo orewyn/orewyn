@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use loam_auth::session::Profile;
 use loam_model::{ConnectionInfo, PlayerProfile};
+use loam_net::auth::session::Profile;
 use loam_net::{Admission, Connection};
 use loam_protocol::generated::handshake::serverbound::Intention;
 use loam_protocol::marker;

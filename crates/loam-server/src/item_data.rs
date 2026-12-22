@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::Context as _;
-use loam_anvil::VanillaContainers;
 use loam_edge::VERSION_NAME;
 use loam_model::item::ItemData;
+use loam_storage::anvil::VanillaContainers;
 use serde_json::Value;
 
 fn json(path: &Path) -> anyhow::Result<Value> {

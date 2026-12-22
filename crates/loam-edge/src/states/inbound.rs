@@ -3,8 +3,8 @@
 
 use std::time::Instant;
 
-use loam_auth::session::Profile;
 use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement};
+use loam_net::auth::session::Profile;
 use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::play::clientbound::BlockChangedAck;
 use loam_protocol::generated::types::MoveFlags;

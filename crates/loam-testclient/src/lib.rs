@@ -47,4 +47,4 @@ pub use world::Seen;
 pub use loam_protocol as protocol;
 
 /// The auth crate, for offline IDs and the key exchange in tests.
-pub use loam_auth as auth;
+pub use loam_net::auth;

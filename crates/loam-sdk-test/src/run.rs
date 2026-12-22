@@ -108,7 +108,7 @@ fn write_operators(plan: &Plan, dir: &std::path::Path) -> Result<(), String> {
         .iter()
         .filter(|(_, p)| p.operator > 0)
         .map(|(name, p)| {
-            let uuid = loam_auth::offline_uuid(name).to_string();
+            let uuid = loam_net::auth::offline_uuid(name).to_string();
             serde_json::json!({ "uuid": uuid, "name": name, "level": p.operator })
         })
         .collect();

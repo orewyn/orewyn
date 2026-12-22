@@ -1,5 +1,5 @@
 //! Inventories and containers: the instance owns every slot, and a click of a client is only a
-//! request ([ADR 0242](../../../../docs/adr/0242-the-instance-owns-every-inventory.md)).
+//! request ([ADR 0246](../../../../docs/adr/0246-the-instance-owns-every-inventory.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
