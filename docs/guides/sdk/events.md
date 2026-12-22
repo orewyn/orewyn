@@ -103,37 +103,36 @@ fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
 
 Write a method, get a command. Put `#[loam::command("...")]` on a method of the handlers block:
 
-```rust
-use loam::prelude::*;
-
-#[loam::plugin(id = "acme:warps")]
+```rust,ignore
+// skills/loam-commands/examples/warps/src/lib.rs
+#[loam::plugin]
 struct Warps;
 
 #[loam::handlers]
 impl Warps {
     /// Goes to a place.
     #[loam::command("warp <place:spawn|arena>")]
-    fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Text {
-        let y = if place == "spawn" { 64.0 } else { 80.0 };
-        let _ = ctx.teleport(cmd.sender, [0.5, y, 0.5], [0.0, 0.0]);
-        text!("Welcome to {place}").color("gold")
+    fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
+        let x = if place == "spawn" { 0.5 } else { 40.5 };
+        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        Ok(text!("Welcome to {place}"))
     }
 
-    /// Changes the game mode of others.
-    #[loam::command("warp mode <who:players> <mode:survival|creative>", level = 2)]
-    fn mode(
+    #[loam::command(
+        "warp send <who:players> <to:position>",
+        permission = "acme:warp-admin"
+    )]
+    fn send(
         &mut self,
         ctx: &mut Ctx,
-        cmd: &Command,
+        _cmd: &Command,
         who: &[PlayerHandle],
-        mode: &str,
-    ) -> Result<(), Error> {
-        let mode = GameMode::parse(mode).unwrap_or(GameMode::Survival);
+        to: [f64; 3],
+    ) -> Result<Text, Error> {
         for player in who {
-            ctx.set_game_mode(*player, mode)?;
+            ctx.teleport(*player, to, [0.0, 0.0])?;
         }
-        cmd.reply(ctx, format!("Changed {} players", who.len()));
-        Ok(())
+        Ok(text!("Sent {} players", who.len()))
     }
 }
 ```

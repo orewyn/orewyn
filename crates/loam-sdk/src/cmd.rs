@@ -16,6 +16,16 @@
 //! fn add(&mut self, ctx: &mut Ctx, cmd: &Command, name: &str) -> Result<Text, Error> { .. }
 //! ```
 //!
+//! An `Err` that a command returns is shown in red:
+//!
+//! ```
+//! use loam::cmd::IntoReply;
+//!
+//! let failed: Result<(), &str> = Err("no such warp");
+//! let shown = failed.into_reply().map(|t| t.plain_text());
+//! assert_eq!(shown.as_deref(), Some("no such warp"));
+//! ```
+//!
 //! | In the pattern | Parameter type | The player types |
 //! |---|---|---|
 //! | `<x:word>`, `<x:a\|b>` | `&str`, `String` | one word |
