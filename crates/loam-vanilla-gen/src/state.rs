@@ -100,7 +100,7 @@ impl RandomState {
         {
             return Ok(Arc::clone(found));
         }
-        let parameters = noise_parameters(&self.data.read("noise", &id)?, &id)?;
+        let parameters = noise_parameters(&*self.data.read("noise", &id)?, &id)?;
         let stack = Arc::new(parameters.create(&mut self.random.with_hash_of(&id)));
         self.noises
             .lock()

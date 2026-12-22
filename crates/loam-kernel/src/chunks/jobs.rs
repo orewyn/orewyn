@@ -48,6 +48,9 @@ fn run(job: &mut Job, ctx: &WorldCtx, p: &Providers) {
     job.result = Some(match (job.action, &p.generator, &p.lighting) {
         (Action::Step(s), Some(g), _) => g.generate(ctx, chunk, s.status, &refs).map(|mut c| {
             c.status = s.status;
+            // Whatever the generator left in the palettes, the chunk is kept, copied, lit,
+            // saved and sent in its smallest form.
+            c.pack();
             c
         }),
         (Action::Light, _, Some(l)) => l.light(ctx, &chunk, &refs).and_then(|light| {

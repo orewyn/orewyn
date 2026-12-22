@@ -40,7 +40,7 @@ impl Carver {
     /// # Errors
     /// When the file is missing, malformed or of another type.
     pub fn load(data: &WorldgenData, id: &str) -> Result<Self, DataError> {
-        Self::parse(&data.read("carver", id)?)
+        Self::parse(&*data.read("carver", id)?)
     }
 
     /// Reads a carver from its JSON.

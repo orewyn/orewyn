@@ -38,7 +38,7 @@ pub use heightmap::{HeightmapKind, Heightmaps};
 pub use light::{ChunkLight, LIGHT_BYTES, SectionLight};
 pub use palette::{PaletteKind, PalettedContainer, Strategy, WireView};
 pub use pos::{BlockPos, ChunkPos};
-pub use registry::{BiomeRegistry, BlockRegistry, StateInfo};
+pub use registry::{BiomeRegistry, BlockRegistry, Properties, StateInfo};
 pub use section::{ChunkSection, biome_index, block_index};
 pub use seed::{java_hash, seed_from_text};
 pub use status::{Status, StatusPlan, Step};

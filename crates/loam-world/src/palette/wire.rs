@@ -1,12 +1,10 @@
 //! A container as the edge copies it to the wire, and the way back.
 
-use crate::prelude::*;
-use alloc::collections::BTreeMap;
-
 use super::strategy::Config;
-use super::{PaletteKind, PalettedContainer, Repr, Strategy};
+use super::{PalettedContainer, Repr, Strategy};
 use crate::bits::BitStorage;
 use crate::error::WorldError;
+use crate::prelude::*;
 
 /// The parts of a container that go on the wire, borrowed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,11 +82,9 @@ pub fn from_wire(
             if (0..strategy.size()).any(|i| storage.get(i) as usize >= palette.len()) {
                 return Err(bad("an entry indexes outside the palette"));
             }
-            let index = indexed(&palette, kind);
             Repr::Indirect {
                 kind,
                 palette,
-                index,
                 storage,
             }
         }
@@ -100,16 +96,6 @@ pub fn from_wire(
         }
     };
     Ok(PalettedContainer { strategy, repr })
-}
-
-fn indexed(palette: &[u32], _kind: PaletteKind) -> BTreeMap<u32, u32> {
-    let mut index = BTreeMap::new();
-    for (i, v) in palette.iter().enumerate() {
-        index
-            .entry(*v)
-            .or_insert_with(|| u32::try_from(i).unwrap_or(0));
-    }
-    index
 }
 
 /// Builds a container whose words hold global IDs, with the global bit count of the strategy.

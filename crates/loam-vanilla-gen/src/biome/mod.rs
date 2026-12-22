@@ -3,6 +3,7 @@
 
 mod end;
 mod parameters;
+mod report;
 mod search;
 mod temperature;
 mod tree;

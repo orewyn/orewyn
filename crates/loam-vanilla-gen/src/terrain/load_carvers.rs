@@ -1,21 +1,19 @@
 //! The carvers of every biome, read once for a generator.
 
 use std::collections::BTreeMap;
-
-use serde_json::Value;
+use std::sync::Arc;
 
 use crate::carver::Carver;
 use crate::data::{DataError, WorldgenData};
 
 pub(super) type Carvers = (BTreeMap<String, Carver>, BTreeMap<String, Vec<String>>);
 
-/// The carvers of every biome in the parameter report, read once.
-pub(super) fn load_carvers(data: &WorldgenData, report: &Value) -> Result<Carvers, DataError> {
+/// The carvers of every biome of the parameter report, read once.
+pub(super) fn load_carvers(data: &WorldgenData, biomes: &[Arc<str>]) -> Result<Carvers, DataError> {
     let mut carvers = BTreeMap::new();
     let mut by_biome = BTreeMap::new();
-    let entries = report["biomes"].as_array().map_or(&[][..], Vec::as_slice);
-    for entry in entries {
-        let biome = entry["biome"].as_str().unwrap_or_default();
+    for biome in biomes {
+        let biome: &str = biome;
         if by_biome.contains_key(biome) {
             continue;
         }

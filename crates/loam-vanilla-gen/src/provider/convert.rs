@@ -22,8 +22,8 @@ fn state_id(blocks: &BlockRegistry, text: &str) -> Option<u32> {
         return Some(default);
     }
     let base = blocks.state(default)?;
-    for (k, v) in &base.properties {
-        if !wanted.iter().any(|(wk, _)| wk == k) {
+    for (k, v) in base.pairs() {
+        if !wanted.iter().any(|(wk, _)| *wk == k) {
             wanted.push((k, v));
         }
     }

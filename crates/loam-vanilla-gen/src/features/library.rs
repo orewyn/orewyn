@@ -139,7 +139,7 @@ impl Library {
     /// # Errors
     /// When the data is missing or malformed.
     pub fn state_provider_named(&self, name: &str) -> Result<StateProvider, DataError> {
-        StateProvider::parse(self, &self.data.read("block_state_provider", name)?)
+        StateProvider::parse(self, &*self.data.read("block_state_provider", name)?)
     }
 
     /// Records a feature type that is not implemented.

@@ -75,8 +75,8 @@ impl Props {
     pub(crate) fn of(registry: &BlockRegistry, states: &[u32]) -> Self {
         let value = |id: u32, name: &str| {
             let state = registry.state(id)?;
-            let found = state.properties.iter().find(|p| p.0 == name)?;
-            Some(found.1.as_str())
+            let found = state.pairs().find(|p| p.0 == name)?;
+            Some(found.1)
         };
         let Some(&first) = states.first() else {
             return Self::default();

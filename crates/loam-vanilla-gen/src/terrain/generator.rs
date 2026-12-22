@@ -52,7 +52,7 @@ pub struct TerrainGenerator {
     /// The surface rule tree with its ore veins, read once for every chunk.
     rule: Box<dyn MaterialRule>,
     pub(super) state: Arc<RandomState>,
-    pub(super) settings: Value,
+    pub(super) settings: Arc<Value>,
     final_density: Sampler,
     aquifer_config: Config,
     chunk_surface_level: Sampler,
@@ -111,16 +111,8 @@ impl TerrainGenerator {
             ridges,
         ]));
         let report = vanilla_dir.join("reports/biome_parameters/overworld.json");
-        let text = std::fs::read_to_string(&report).map_err(|source| DataError::Read {
-            path: report.clone(),
-            source,
-        })?;
-        let json: Value = serde_json::from_str(&text).map_err(|source| DataError::Parse {
-            path: report,
-            source,
-        })?;
-        let biome_source = Arc::new(BiomeSource::from_report(&json)?);
-        let (carvers, biome_carvers) = load_carvers(&data, &json)?;
+        let biome_source = BiomeSource::shared(&report)?;
+        let (carvers, biome_carvers) = load_carvers(&data, biome_source.biomes())?;
         let aquifer_config = Config::from_json(&state, &settings["aquifers"])?;
         let rule = load_material_rule(&data, &state)?;
         Ok(Self {

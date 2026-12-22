@@ -132,9 +132,9 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
     if kind == Kind::Other {
         return i;
     }
-    for (name, value) in &state.properties {
+    for (name, value) in state.pairs() {
         let on = value == "true";
-        match name.as_str() {
+        match name {
             "facing" => i.facing = Direction::from_name(value).unwrap_or_default(),
             "face" if value == "floor" => i.face = Face::Floor,
             "face" if value == "ceiling" => i.face = Face::Ceiling,
@@ -149,7 +149,7 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
             side => {
                 let dir = Direction::HORIZONTAL.iter().position(|d| d.name() == side);
                 if let Some(slot) = dir.and_then(|d| i.sides.get_mut(d)) {
-                    *slot = match value.as_str() {
+                    *slot = match value {
                         "up" => Side::Up,
                         "side" => Side::Flat,
                         _ => Side::None,

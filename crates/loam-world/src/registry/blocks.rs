@@ -1,6 +1,7 @@
 //! The block state registry, read from the vanilla block report (`blocks.json`).
 
 use alloc::collections::BTreeMap;
+use alloc::sync::Arc;
 
 use crate::prelude::*;
 
@@ -10,15 +11,28 @@ use crate::palette::ceil_log2;
 #[cfg(feature = "report")]
 use crate::registry::report::Report;
 
+/// The properties of a block state as name and value, sorted by name. States with equal
+/// properties share one list, and every name and value is stored once: the report has 37,840
+/// states, 6,496 distinct lists and 238 distinct texts
+/// ([ADR 0185](../../../../docs/adr/0185-tables-are-shared-and-chunks-are-packed.md)).
+pub type Properties = Arc<[(Arc<str>, Arc<str>)]>;
+
 /// One block state.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StateInfo {
     /// Index of the block in [`BlockRegistry::block_names`].
     pub block: u32,
-    /// The properties of the state, sorted by name.
-    pub properties: Vec<(String, String)>,
+    /// The properties of the state.
+    pub properties: Properties,
     /// Whether it is the default state of its block.
     pub default: bool,
+}
+
+impl StateInfo {
+    /// The properties as name and value, sorted by name.
+    pub fn pairs(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.properties.iter().map(|(k, v)| (&**k, &**v))
+    }
 }
 
 /// Block states and their IDs. The ID of a state is the one in the report, which is the one that
@@ -26,8 +40,15 @@ pub struct StateInfo {
 ///
 /// `ponytail:` the neutral ID equals the Java ID. Upgrade path: a mapping table in the edge when
 /// a second protocol variant arrives.
+///
+/// A clone shares the tables, so every world, codec and generator holds the same one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockRegistry {
+    inner: Arc<Tables>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Tables {
     names: Vec<String>,
     by_name: BTreeMap<String, u32>,
     states: Vec<StateInfo>,
@@ -65,47 +86,45 @@ impl BlockRegistry {
             .map(|(i, n)| (n.clone(), u32::try_from(i).unwrap_or(0)))
             .collect();
         Ok(Self {
-            names,
-            by_name,
-            states,
-            by_block,
+            inner: Arc::new(Tables {
+                names,
+                by_name,
+                states,
+                by_block,
+            }),
         })
     }
 
     /// The number of block states.
     #[must_use]
     pub fn state_count(&self) -> usize {
-        self.states.len()
+        self.inner.states.len()
     }
 
     /// Block names in block order.
     #[must_use]
     pub fn block_names(&self) -> &[String] {
-        &self.names
+        &self.inner.names
     }
 
     /// Bits of a global block state ID.
     #[must_use]
     pub fn global_bits(&self) -> u8 {
-        ceil_log2(u32::try_from(self.states.len()).unwrap_or(u32::MAX))
+        ceil_log2(u32::try_from(self.inner.states.len()).unwrap_or(u32::MAX))
     }
 
     /// The state with these properties, or the default state when `properties` is empty.
     #[must_use]
     pub fn state_id(&self, name: &str, properties: &[(&str, &str)]) -> Option<u32> {
-        let block = *self.by_name.get(name)? as usize;
+        let block = *self.inner.by_name.get(name)? as usize;
         let mut want: Vec<(&str, &str)> = properties.to_vec();
         want.sort_unstable();
-        self.by_block.get(block)?.iter().copied().find(|id| {
-            let s = &self.states[*id as usize];
+        self.inner.by_block.get(block)?.iter().copied().find(|id| {
+            let s = &self.inner.states[*id as usize];
             if want.is_empty() {
                 s.default
             } else {
-                s.properties.len() == want.len()
-                    && s.properties
-                        .iter()
-                        .zip(&want)
-                        .all(|(a, b)| a.0 == b.0 && a.1 == b.1)
+                s.properties.len() == want.len() && s.pairs().eq(want.iter().copied())
             }
         })
     }
@@ -113,14 +132,14 @@ impl BlockRegistry {
     /// The state with this ID.
     #[must_use]
     pub fn state(&self, id: u32) -> Option<&StateInfo> {
-        self.states.get(id as usize)
+        self.inner.states.get(id as usize)
     }
 
     /// The name of the block of a state.
     #[must_use]
     pub fn block_name(&self, id: u32) -> Option<&str> {
         let s = self.state(id)?;
-        self.names.get(s.block as usize).map(String::as_str)
+        self.inner.names.get(s.block as usize).map(String::as_str)
     }
 
     /// Whether a state is air: `air`, `cave_air` or `void_air`.
@@ -147,10 +166,8 @@ impl BlockRegistry {
                     | "minecraft:seagrass"
                     | "minecraft:tall_seagrass"
             )
-        ) || self.state(id).is_some_and(|s| {
-            s.properties
-                .iter()
-                .any(|(k, v)| k == "waterlogged" && v == "true")
-        })
+        ) || self
+            .state(id)
+            .is_some_and(|s| s.pairs().any(|pair| pair == ("waterlogged", "true")))
     }
 }

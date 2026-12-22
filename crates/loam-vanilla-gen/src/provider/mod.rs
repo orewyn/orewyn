@@ -100,7 +100,11 @@ impl WorldGenerator for VanillaOverworld {
     }
 
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
-        match spawn::find(self, world.seed) {
+        let found = spawn::find(self, world.seed);
+        // The search runs once, on the thread that starts the instance and not on a worker:
+        // its generator would stay for the life of the process with nothing to make.
+        LOCAL.with(|local| local.borrow_mut().remove(&(self.dir.clone(), world.seed)));
+        match found {
             Ok(found) => found,
             Err(e) => {
                 eprintln!("vanilla:overworld: the spawn search failed: {e}");

@@ -1356,6 +1356,7 @@ name = "loam-light"
 version = "0.0.1"
 dependencies = [
  "loam-world",
+ "serde",
  "serde_json",
 ]
 
@@ -1488,6 +1489,7 @@ version = "0.0.1"
 dependencies = [
  "loam-world",
  "md-5",
+ "serde",
  "serde_json",
  "sha2 0.11.3",
  "thiserror",

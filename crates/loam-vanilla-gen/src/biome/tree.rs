@@ -69,33 +69,10 @@ impl BiomeSource {
         }
         let root = build(&mut nodes, leaves);
         Ok(Self {
-            nodes,
-            root,
+            nodes: reachable(nodes, root),
+            root: 0,
             biomes: entries.iter().map(|(b, _)| Arc::from(b.as_str())).collect(),
         })
-    }
-
-    /// Reads a biome parameter report (`reports/biome_parameters/overworld.json`).
-    ///
-    /// # Errors
-    /// When the report is malformed.
-    pub fn from_report(json: &serde_json::Value) -> Result<Self, DataError> {
-        let list = json
-            .get("biomes")
-            .and_then(serde_json::Value::as_array)
-            .ok_or_else(|| DataError::invalid("biome report: missing `biomes`"))?;
-        let mut entries = Vec::with_capacity(list.len());
-        for entry in list {
-            let biome = entry
-                .get("biome")
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or_default();
-            let parameters = entry
-                .get("parameters")
-                .ok_or_else(|| DataError::invalid("biome report: entry without `parameters`"))?;
-            entries.push((biome.to_owned(), ParameterPoint::from_json(parameters)?));
-        }
-        Self::new(&entries)
     }
 }
 
@@ -203,4 +180,36 @@ fn build(nodes: &mut Vec<Node>, mut children: Vec<usize>) -> usize {
         })
         .collect();
     new_sub(nodes, subtrees)
+}
+
+/// The nodes that `root` reaches, the root first and the children of a node side by side in
+/// their order. [`build`] tries every dimension at every level and leaves the nodes of the
+/// ones it drops, which for the overworld are more than half of all nodes.
+fn reachable(nodes: Vec<Node>, root: usize) -> Vec<Node> {
+    let mut old: Vec<Option<Node>> = nodes.into_iter().map(Some).collect();
+    let mut out: Vec<Node> = old
+        .get_mut(root)
+        .and_then(Option::take)
+        .into_iter()
+        .collect();
+    let mut at = 0;
+    while at < out.len() {
+        if let Node::Sub { children, .. } = &mut out[at] {
+            let mut kept = std::mem::take(children);
+            for child in &mut kept {
+                // A tree: every node has one parent, so it is still in `old`.
+                if let Some(node) = old.get_mut(*child).and_then(Option::take) {
+                    *child = out.len();
+                    out.push(node);
+                }
+            }
+            kept.shrink_to_fit();
+            if let Node::Sub { children, .. } = &mut out[at] {
+                *children = kept;
+            }
+        }
+        at += 1;
+    }
+    out.shrink_to_fit();
+    out
 }

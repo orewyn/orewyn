@@ -6,8 +6,6 @@ use crate::prelude::*;
 mod strategy;
 mod wire;
 
-use alloc::collections::BTreeMap;
-
 use strategy::Config;
 pub use strategy::{PaletteKind, Strategy, ceil_log2};
 pub use wire::{WireView, direct_from_words, from_wire};
@@ -15,13 +13,16 @@ pub use wire::{WireView, direct_from_words, from_wire};
 use crate::bits::BitStorage;
 
 /// What a container holds now.
+///
+/// A palette has no lookup table beside it: it has at most 256 entries, and finding a value in
+/// it by looking through it costs less than the table did in every loaded chunk section
+/// ([ADR 0185](../../../../docs/adr/0185-tables-are-shared-and-chunks-are-packed.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Repr {
     Single(u32),
     Indirect {
         kind: PaletteKind,
         palette: Vec<u32>,
-        index: BTreeMap<u32, u32>,
         storage: BitStorage,
     },
     Direct(BitStorage),
@@ -107,6 +108,39 @@ impl PalettedContainer {
         old
     }
 
+    /// Drops the palette entries that no entry uses, and moves to the storage that vanilla's
+    /// rules give for the values that are left: a container that was filled with one value over
+    /// another becomes a single value again. A generator writes into a container that starts
+    /// with air or a default biome, and that value stays in the palette when nothing has it:
+    /// before chunks were packed, every chunk section of the overworld kept 512 bytes or more of
+    /// biomes, and every one of a single block state 2 KiB.
+    pub fn pack(&mut self) {
+        let Repr::Indirect {
+            palette, storage, ..
+        } = &self.repr
+        else {
+            return;
+        };
+        let mut used = [false; 256];
+        let mut distinct = 0;
+        for slot in storage.values() {
+            if let Some(seen) = used.get_mut(slot as usize).filter(|seen| !**seen) {
+                *seen = true;
+                distinct += 1;
+            }
+        }
+        if distinct == palette.len() {
+            return;
+        }
+        let value = |slot: u32| palette.get(slot as usize).copied().unwrap_or(0);
+        let mut values = storage.values().map(value);
+        let mut packed = Self::filled(self.strategy, values.next().unwrap_or(0));
+        for (i, v) in values.enumerate() {
+            packed.set(i + 1, v);
+        }
+        *self = packed;
+    }
+
     /// The value to store for `value`: a palette index, or the global ID. Grows the palette,
     /// and moves to bigger storage when the palette is full, as vanilla does.
     fn slot_of(&mut self, value: u32) -> u32 {
@@ -114,8 +148,8 @@ impl PalettedContainer {
             match &self.repr {
                 Repr::Direct(_) => return value,
                 Repr::Single(v) if *v == value => return 0,
-                Repr::Indirect { index, palette, .. } => {
-                    if let Some(&i) = index.get(&value) {
+                Repr::Indirect { palette, .. } => {
+                    if let Some(i) = slot_in(palette, value) {
                         return i;
                     }
                     if palette.len() < capacity(&self.repr) {
@@ -141,17 +175,17 @@ impl PalettedContainer {
             Config::Single => Repr::Single(values.first().copied().unwrap_or(0)),
             Config::Indirect { kind, bits } => {
                 let mut storage = BitStorage::new(bits, values.len());
-                let mut index = BTreeMap::new();
-                for (i, v) in palette.iter().enumerate() {
-                    index.insert(*v, u32::try_from(i).unwrap_or(0));
-                }
+                // Neighbours are mostly equal, so the slot of the value before is tried first.
+                let mut last = (palette.first().copied().unwrap_or(0), 0);
                 for (i, v) in values.iter().enumerate() {
-                    storage.set(i, index.get(v).copied().unwrap_or(0));
+                    if *v != last.0 {
+                        last = (*v, slot_in(&palette, *v).unwrap_or(0));
+                    }
+                    storage.set(i, last.1);
                 }
                 Repr::Indirect {
                     kind,
                     palette,
-                    index,
                     storage,
                 }
             }
@@ -180,11 +214,16 @@ fn bits_now(repr: &Repr) -> u8 {
     }
 }
 
+/// The first slot of `value` in a palette.
+fn slot_in(palette: &[u32], value: u32) -> Option<u32> {
+    let slot = palette.iter().position(|v| *v == value)?;
+    u32::try_from(slot).ok()
+}
+
 fn push(repr: &mut Repr, value: u32) -> u32 {
-    if let Repr::Indirect { palette, index, .. } = repr {
+    if let Repr::Indirect { palette, .. } = repr {
         let slot = u32::try_from(palette.len()).unwrap_or(0);
         palette.push(value);
-        index.insert(value, slot);
         slot
     } else {
         0
