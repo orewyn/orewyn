@@ -13,9 +13,9 @@ use std::time::Duration;
 
 use common::vanilla;
 use common::worlds::join;
-use loam_anvil::{ChunkCodec, Registries, WorldFolder};
 use loam_config::Config;
 use loam_server::Instance;
+use loam_storage::anvil::{ChunkCodec, Registries, WorldFolder};
 use loam_world::{Chunk, Dimension};
 
 const SEED: &str = "12345";

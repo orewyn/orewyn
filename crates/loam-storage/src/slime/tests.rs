@@ -1,6 +1,6 @@
-use loam_anvil::{ENTITIES_KEY, POI_KEY, Registries};
+use crate::anvil::{ENTITIES_KEY, POI_KEY, Registries};
+use crate::upgrade::VanillaUpgrade;
 use loam_protocol::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
-use loam_upgrade::VanillaUpgrade;
 use loam_world::{
     BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, ChunkPos, Dimension, SectionLight, Status,
 };
@@ -145,7 +145,7 @@ fn an_unfinished_chunk_keeps_its_status() {
 fn entities_and_poi_go_through_the_anvil_files() {
     use loam_world::provider::WorldStorage as _;
     let dir = tempfile::tempdir().unwrap();
-    let anvil = loam_anvil::AnvilStorage::new(slime().codec);
+    let anvil = crate::anvil::AnvilStorage::new(slime().codec);
     let path = dir.path().join("world").display().to_string();
     let chunk = full_chunk(1);
     anvil.open("a:b", &path, &overworld()).unwrap();

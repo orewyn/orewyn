@@ -2,7 +2,7 @@
 //!
 //! The contract is shared and routed by block: several providers may be linked, and each answers
 //! for the blocks it claims. The kernel owns the changes; a provider only reads the world through
-//! [`BlockView`] and returns states. The first-party provider is `vanilla:blocks` (`loam-blocks`).
+//! [`BlockView`] and returns states. The first-party provider is `vanilla:blocks` (`loam_vanilla::blocks`).
 
 use crate::prelude::*;
 
