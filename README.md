@@ -69,10 +69,11 @@ Offline mode (`online-mode = false`) skips the Mojang session check. Use it only
 ## Chat and commands
 
 Players chat and run vanilla's commands; the operators, bans and whitelist use vanilla's files. See [docs/guides/commands.md](docs/guides/commands.md).
+To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The only plugins in the repository today are the test and example plugins in `plugins/`. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test and example plugins in `plugins/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): a login gate against bot attacks and client checks against self-announcing cheat clients (game or proxy), and movement checks with setback and kick (game). Build each with `cargo loam build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Build the bundled plugins
 

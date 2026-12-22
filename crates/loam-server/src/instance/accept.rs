@@ -1,27 +1,11 @@
-//! How connections are taken and players are checked.
+//! How connections are taken.
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use loam_auth::session::SessionService;
-use loam_config::{Config, Mode};
-use loam_edge::{Auth, EdgeContext};
+use loam_edge::EdgeContext;
 use loam_net::Listener;
 use tokio_util::task::TaskTracker;
-
-/// How the config says players are checked.
-pub(super) fn auth(config: &Config) -> anyhow::Result<Auth> {
-    Ok(match config.mode {
-        Mode::Online => Auth::Online(Arc::new(SessionService::new(
-            &config.services_discovery_url,
-            config.session_timeout,
-        )?)),
-        Mode::Offline => {
-            tracing::warn!("offline mode: players are not checked; use it only for development");
-            Auth::Offline
-        }
-    })
-}
 
 pub(super) async fn run(listener: Listener, ctx: Arc<EdgeContext>, tasks: TaskTracker) {
     loop {
