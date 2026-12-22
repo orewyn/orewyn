@@ -5,7 +5,7 @@ use loam_world::BlockRegistry;
 
 pub fn describe(seen: Seen) -> (&'static str, String) {
     match seen {
-        // Pings are the harness's tick marks; the client loop takes them.
+        // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Ping(id) => ("ping", id.to_string()),
         Seen::Message(t) => ("message", t),
         Seen::ActionBar(t) => ("action-bar", t),

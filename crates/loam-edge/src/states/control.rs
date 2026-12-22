@@ -90,9 +90,10 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::TickEnd(tick) => {
-                // The mark wraps after `i32::MAX` ticks, three years.
-                let id = i32::try_from(tick).unwrap_or(i32::MAX);
-                io.send(&Ping { id }).await
+                io.send(&Ping {
+                    id: loam_model::tick_mark(tick),
+                })
+                .await
             }
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::TabList { header, footer } => {

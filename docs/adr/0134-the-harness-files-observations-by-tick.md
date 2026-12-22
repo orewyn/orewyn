@@ -21,3 +21,5 @@ The harness derives steps from ticks only (`loam-sdk-test`, `clock.rs`).
 An observation's step no longer depends on the machine's speed, and `reload_at` always reloads at the same tick or fails. An action that a scenario sends at a step still travels over the socket in real time: it takes effect in the first tick of the step on an idle machine and can be one or two ticks later on a loaded one. A plugin that acts every N ticks has the same phase in every run only if N divides 20.
 
 The instance has a test control that production does not use. The other ways, guessing from arrival times or matching client packets with the replay recording, stay timing-dependent or are fragile.
+
+A tick mark is a play ping with an ID below `i32::MIN / 2` (`loam_model::tick_mark`). Pings that plugins send with `host:clients` use the same packet, so the harness records a ping as an observation unless its ID is in that range.

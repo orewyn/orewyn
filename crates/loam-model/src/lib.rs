@@ -32,4 +32,4 @@ pub use recorded::{Fed, Input};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
-pub use world::{PlayerCommand, WorldInfo, WorldSet};
+pub use world::{PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};

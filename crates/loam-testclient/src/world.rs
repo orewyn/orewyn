@@ -22,8 +22,6 @@ pub enum Seen {
         /// Whether `level_chunks_load_start` followed.
         chunks_load_start: bool,
     },
-    /// A ping. The instance sends one after each tick to a test harness that asks.
-    Ping(i32),
     /// A system message, as [`crate::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),
@@ -94,7 +92,8 @@ pub enum Seen {
     TeamRemoved(String),
     /// Particles: the particle, such as `Flame`, the centre, the spread and the count.
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
-    /// A ping with this number. The client does not answer it; call [`TestClient::pong`].
+    /// A ping with this number, from a plugin or, after each tick, from a test harness that
+    /// asks (`loam_model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),

@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+use loam_model::marked_tick;
 use loam_testclient::{Seen, TestClient};
 use loam_world::BlockRegistry;
 use tokio::sync::{mpsc, oneshot};
@@ -15,102 +16,6 @@ use crate::seen::{block_text, describe};
 
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
 
-<<<<<<< HEAD
-=======
-fn describe(seen: Seen) -> (&'static str, String) {
-    match seen {
-        Seen::Message(t) => ("message", t),
-        Seen::ActionBar(t) => ("action-bar", t),
-        Seen::BossBar {
-            name,
-            progress,
-            color,
-        } => ("boss-bar", format!("{name} {progress:.2} {color}")),
-        Seen::BossBarName(n) => ("boss-bar-name", n),
-        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
-        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
-        Seen::Sidebar(t) => ("sidebar", t),
-        Seen::SidebarLine(t, score) => ("sidebar-line", format!("{score} {t}")),
-        Seen::SidebarLineRemoved => ("sidebar-line-removed", String::new()),
-        Seen::SidebarRemoved => ("sidebar-removed", String::new()),
-        Seen::Team {
-            prefix,
-            suffix,
-            color,
-            members,
-            ..
-        } => (
-            "team",
-            format!(
-                "{prefix}|{suffix} {} {}",
-                color.unwrap_or_default(),
-                members.join(",")
-            ),
-        ),
-        Seen::TeamJoined(_, names) => ("team-joined", names.join(",")),
-        Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
-        Seen::TeamRemoved(_) => ("team-removed", String::new()),
-        Seen::Particles(name, (x, y, z), _, count) => (
-            "particles",
-            format!("{count} {name} at {x:.1},{y:.1},{z:.1}"),
-        ),
-        Seen::Title {
-            title, subtitle, ..
-        } => ("title", format!("{title} / {subtitle}")),
-        Seen::Respawn {
-            dimension,
-            position,
-            ..
-        } => (
-            "respawn",
-            format!(
-                "{dimension} at {:.1},{:.1},{:.1}",
-                position.0, position.1, position.2
-            ),
-        ),
-        Seen::Disconnected(r) => ("disconnected", r),
-        Seen::Teleport {
-            position, rotation, ..
-        } => (
-            "teleport",
-            format!(
-                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
-                position.0, position.1, position.2, rotation.0, rotation.1
-            ),
-        ),
-        Seen::Ping(n) => ("ping", n.to_string()),
-        Seen::GameMode(m) => ("game-mode", m.to_string()),
-        Seen::Abilities {
-            may_fly,
-            flying,
-            instabuild,
-            fly_speed,
-        } => (
-            "abilities",
-            format!(
-                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
-            ),
-        ),
-    }
-}
-
-/// The text of a block state: `name[k=v,...]`.
-fn block_text(blocks: &BlockRegistry, id: u32) -> String {
-    let name = blocks.block_name(id).unwrap_or("unknown");
-    match blocks.state(id) {
-        Some(s) if !s.properties.is_empty() => {
-            let props: Vec<String> = s
-                .properties
-                .iter()
-                .map(|(k, v)| format!("{k}={v}"))
-                .collect();
-            format!("{name}[{}]", props.join(","))
-        }
-        _ => name.to_owned(),
-    }
-}
-
->>>>>>> origin/main
 /// An `ObserveBlock` that waits for its chunk: the step it was asked in, and the position.
 type Pending = (u64, (i32, i32, i32));
 
@@ -195,8 +100,8 @@ pub async fn player(
             continue;
         };
         match next {
-            Some(Seen::Ping(tick)) => {
-                over = u64::try_from(tick).unwrap_or(0);
+            Some(Seen::Ping(id)) if marked_tick(id).is_some() => {
+                over = marked_tick(id).unwrap_or(over);
                 if over >= grid.end() {
                     break;
                 }

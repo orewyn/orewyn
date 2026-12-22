@@ -1,41 +1,10 @@
-<<<<<<< HEAD
-//! A WebAssembly plugin that defines an event: it raises it, decides it, runs
-//! the apply hook and reacts.
-=======
 //! Client events: a plugin sees each move and can cancel it, and pings a
 //! client (milestone 0.0.12).
->>>>>>> origin/main
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 mod common;
 
-<<<<<<< HEAD
-use common::plugins::{self, pings, stage};
-use common::status::wait_for;
-
-const DEFINES: &str = r#"[queries.players]
-read = ["host:player/profile"]
-[events."test:defines/step"]
-sets = ["count"]
-react = true
-[events.defines."test:defines/step".field.count]
-type = "int"
-min = 0
-max = 1000
-merge = "value"
-kinds = ["set"]
-timeout = "open"
-"#;
-
-#[tokio::test]
-async fn a_webassembly_plugin_defines_raises_applies_and_reacts_to_its_event() {
-    let manifest = pings("test:defines", &["motd"], &["host:players/read"], DEFINES);
-    let dir = stage(&[("loam_test_behaviors", &[manifest])]);
-    let instance = plugins::start(&dir, "").await;
-    wait_for(&instance, "applied 6 reacted 6").await;
-    instance.shutdown().await;
-=======
 use std::time::Duration;
 
 use common::clients::{SCOPES, only};
@@ -88,5 +57,4 @@ async fn a_pong_is_an_event_that_is_ordered_after_earlier_moves() {
         );
         instance.shutdown().await;
     }
->>>>>>> origin/main
 }
