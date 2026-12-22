@@ -19,7 +19,7 @@ use crate::bits::BitStorage;
 ///
 /// A palette has no lookup table beside it: it has at most 256 entries, and finding a value in
 /// it by looking through it costs less than the table did in every loaded chunk section
-/// ([ADR 0265](../../../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)).
+/// ([ADR 0266](../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Repr {
     Single(u32),
