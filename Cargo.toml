@@ -16,6 +16,7 @@ members = [
     "crates/loam-vanilla-gen",
     "crates/loam-world",
     "crates/loam-light",
+    "crates/loam-progress",
     "crates/loam-loot",
     "crates/loam-kernel",
     "crates/loam-plugin",

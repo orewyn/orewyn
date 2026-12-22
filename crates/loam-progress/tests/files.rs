@@ -1,0 +1,118 @@
+//! Vanilla's per-player files.
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test"
+)]
+
+mod common;
+
+use common::{at, id};
+use loam_progress::{DATA_VERSION, Progress, StatType, Stats, Timestamp};
+use serde_json::{Value, json};
+
+fn json(text: &str) -> Value {
+    serde_json::from_str(text).unwrap()
+}
+
+#[test]
+fn advancements_keep_their_meaning() {
+    let Some(c) = common::vanilla() else {
+        return;
+    };
+    let file = json!({
+        "minecraft:story/root": {
+            "criteria": {"crafting_table": "2026-12-01 10:30:00 +0100"},
+            "done": true,
+        },
+        "minecraft:adventure/adventuring_time": {
+            "criteria": {"minecraft:plains": "2026-12-02 00:00:01 -0800"},
+            "done": false,
+        },
+        "someplugin:gone": {"criteria": {"a": "2026-12-02 00:00:01 +0000"}, "done": true},
+        "DataVersion": DATA_VERSION,
+    });
+    let mut p = Progress::from_json(&c, &file.to_string()).unwrap();
+    assert_eq!(json(&p.to_json(&c)), file);
+    let root = c.find(&id("story/root")).unwrap();
+    assert!(p.is_done(root));
+    let update = p.take_update(&c).unwrap();
+    assert!(update.reset && update.added.contains(&root));
+    assert!(update.progress.iter().any(|e| e.advancement == root));
+}
+
+#[test]
+fn stale_criteria_are_dropped_and_done_is_recomputed() {
+    let Some(c) = common::vanilla() else {
+        return;
+    };
+    let file = json!({"minecraft:story/root": {
+        "criteria": {"removed": "2026-12-01 10:30:00 +0100"}, "done": true,
+    }});
+    let p = Progress::from_json(&c, &file.to_string()).unwrap();
+    assert!(!p.is_done(c.find(&id("story/root")).unwrap()));
+    assert_eq!(json(&p.to_json(&c)), json!({"DataVersion": DATA_VERSION}));
+    assert!(Progress::from_json(&c, "[]").is_err());
+    let bad = json!({"minecraft:story/root": {"criteria": {"crafting_table": "now"}}});
+    assert!(Progress::from_json(&c, &bad.to_string()).is_err());
+}
+
+#[test]
+fn a_granted_time_is_written_as_vanilla_writes_it() {
+    let Some(c) = common::vanilla() else {
+        return;
+    };
+    let mut p = Progress::new(&c);
+    let root = c.find(&id("story/root")).unwrap();
+    assert!(p.grant_all(&c, root, Timestamp::utc(at(0).epoch_seconds)));
+    let saved = json(&p.to_json(&c));
+    assert_eq!(
+        saved["minecraft:story/root"]["criteria"]["crafting_table"],
+        "2023-11-14 22:13:20 +0000"
+    );
+}
+
+#[test]
+fn statistics_round_trip_and_report_changes() {
+    let file = json!({"stats": {
+        "minecraft:mined": {"minecraft:stone": 12},
+        "minecraft:custom": {"minecraft:jump": 3, "minecraft:play_time": 2_147_483_647},
+    }, "DataVersion": DATA_VERSION});
+    let (mut s, dropped) = Stats::from_json(&file.to_string()).unwrap();
+    assert!(dropped.is_empty());
+    assert_eq!(json(&s.to_json()), file);
+    assert!(s.take_changes().is_empty());
+    s.add(StatType::Custom, &id("play_time"), 5);
+    s.add(StatType::Used, &id("stick"), 2);
+    assert_eq!(s.get(StatType::Custom, &id("play_time")), i32::MAX);
+    assert_eq!(s.take_changes().len(), 2);
+    s.mark_all_changed();
+    assert_eq!(s.take_changes().len(), 4);
+    let odd = json!({"stats": {"minecraft:nope": {}}});
+    assert_eq!(
+        Stats::from_json(&odd.to_string()).unwrap().1,
+        ["minecraft:nope"]
+    );
+    assert!(Stats::from_json(r#"{"stats":{"mined":{"stone":"x"}}}"#).is_err());
+}
+
+#[test]
+fn statistic_types_and_the_data_version_are_vanilla_s() {
+    let Some(registries) = common::registries() else {
+        return;
+    };
+    let types = registries["minecraft:stat_type"]["entries"]
+        .as_object()
+        .unwrap();
+    let mut want: Vec<_> = types.keys().cloned().collect();
+    let mut have: Vec<_> = StatType::ALL
+        .iter()
+        .map(|t| format!("minecraft:{}", t.name()))
+        .collect();
+    want.sort();
+    have.sort();
+    assert_eq!(have, want);
+    let version = std::fs::read_to_string(common::data().join("version.json")).unwrap();
+    assert_eq!(json(&version)["world_version"], DATA_VERSION);
+}

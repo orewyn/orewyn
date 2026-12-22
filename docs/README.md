@@ -23,6 +23,7 @@ Design topics:
 - [events.md](design/events.md): the event pipeline
 - [data-model.md](design/data-model.md): data model, data access, determinism
 - [worlds.md](design/worlds.md): world storage and sharding
+- [progress.md](design/progress.md): advancements and statistics
 - [loot.md](design/loot.md): the vanilla loot table engine (0.5.0, in progress)
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics

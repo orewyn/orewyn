@@ -1,0 +1,11 @@
+//! `minecraft:player_killed_entity`. Facts: `entity`, `killing_blow`, `player`.
+
+use crate::trigger::{Field, Kind, Spec};
+
+pub(crate) const SPEC: Spec = Spec {
+    fields: &[
+        Field::new("entity", &["entity"], Kind::Condition),
+        Field::new("killing_blow", &["killing_blow"], Kind::DamageSource),
+    ],
+    subject: &["entity", "type"],
+};

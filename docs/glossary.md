@@ -33,6 +33,11 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Region copy | The copy of a region-scope plugin for one region. |
 | Pool | The work-stealing threads that run the lanes of a phase. |
 | Shard | The part of a world that one game instance owns. |
+| Advancement | A goal in a tree, completed when its requirements are met; also how recipes are unlocked. |
+| Criterion | One named condition of an advancement, completed by one trigger. |
+| Trigger | A kind of thing that happens to a player, such as `inventory_changed`, that can complete criteria. |
+| Fact | What a trigger event says, as neutral data. A missing fact leaves a condition undecided. |
+| Statistic | A counter of one player, named by a type and a key. |
 | Plugin | A unit that an admin installs. A plugin is a foundation, an extension, or both. |
 | Foundation | A plugin that implements an engine contract. Native or WebAssembly. A plugin can be a foundation and an extension at once. |
 | Engine contract | A contract that the core defines, marked `loam:contract engine` in WIT, and that a foundation implements. A plugin cannot define one. |
