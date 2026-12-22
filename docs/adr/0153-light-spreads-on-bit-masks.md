@@ -1,4 +1,4 @@
-# 0151. Light spreads on bit masks
+# 0153. Light spreads on bit masks
 
 Status: accepted
 Date: 2026-12-22
