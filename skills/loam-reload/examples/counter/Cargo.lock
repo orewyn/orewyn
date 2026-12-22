@@ -1348,6 +1348,7 @@ name = "loam-anvil"
 version = "0.0.1"
 dependencies = [
  "flate2",
+ "loam-model",
  "loam-protocol",
  "loam-rules",
  "loam-world",
@@ -1355,6 +1356,7 @@ dependencies = [
  "rustix",
  "serde_json",
  "thiserror",
+ "tracing",
  "xxhash-rust",
 ]
 
