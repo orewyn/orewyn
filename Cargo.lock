@@ -1683,6 +1683,7 @@ dependencies = [
 name = "loam-sdk-test"
 version = "0.0.1"
 dependencies = [
+ "loam-auth",
  "loam-config",
  "loam-kernel",
  "loam-plugin",
@@ -1715,6 +1716,7 @@ dependencies = [
  "loam-testclient",
  "loam-vanilla-gen",
  "loam-world",
+ "serde",
  "serde_json",
  "stats_alloc",
  "tempfile",

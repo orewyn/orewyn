@@ -77,6 +77,10 @@ pub const KEYS: &[Key] = &[
         doc: "Directory created by `cargo xtask extract-data`.",
     },
     Key {
+        name: "ops-file",
+        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator.",
+    },
+    Key {
         name: "worlds.default",
         doc: "The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`.",
     },

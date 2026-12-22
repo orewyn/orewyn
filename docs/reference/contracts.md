@@ -29,6 +29,7 @@ Version 0.1.0; implemented by the host.
 - `teleport(player: Handle, position: String) -> ()`
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, abilities: String) -> ()`
+- `ping(player: Handle, number: i32) -> ()`
 
 ## `host:clients/read`
 
@@ -38,6 +39,7 @@ Version 0.1.0; implemented by the host.
 - `abilities(player: Handle) -> String`
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
+- `operator-level(player: Handle) -> u32`
 
 ## `host:display/write`
 
@@ -60,6 +62,13 @@ Version 0.1.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `write(level: u8, message: String) -> ()`
+
+## `host:menus/write`
+
+Version 0.1.0; implemented by the host.
+
+- `open(player: Handle, menu: u32, rows: u8, title: Vec<u8>, items: Vec<u8>) -> ()`
+- `close(player: Handle, menu: u32) -> ()`
 
 ## `host:players/message`
 

@@ -112,7 +112,10 @@ impl StateGuest for Counter {
                 .filter_map(|e| <[u8; 4]>::try_from(e.bytes.get(..4).unwrap_or_default()).ok())
                 .map(u32::from_le_bytes)
                 .sum();
-            assert!(!(s.poison && s.count == 5), "restore traps on a count of five");
+            assert!(
+                !(s.poison && s.count == 5),
+                "restore traps on a count of five"
+            );
             Ok(())
         })
     }

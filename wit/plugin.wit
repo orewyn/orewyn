@@ -3,7 +3,7 @@ package loam:plugin@0.4.0;
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use loam:status/ping@0.3.0.{ping-request, span, sample-entry};
-  use loam:player/events@0.1.0.{login-request, join-request};
+  use loam:player/events@0.1.0.{login-request, join-request, client-event};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -134,6 +134,7 @@ interface types {
     ping(ping-request),
     login(login-request),
     join(join-request),
+    client(client-event),
     /// The payload of an event that a plugin defines.
     custom(list<u8>),
   }
@@ -268,6 +269,7 @@ world world-plugin {
   import host:clients/manage@0.1.0;
   import host:settings/read@0.1.0;
   import host:display/write@0.1.0;
+  import host:menus/write@0.1.0;
   import host:blocks/read@0.1.0;
 }
 

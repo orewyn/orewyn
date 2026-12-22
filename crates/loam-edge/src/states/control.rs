@@ -3,10 +3,10 @@
 //! game mode, abilities)
 //! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use loam_model::{Abilities, GameMode, PlayerCommand};
+use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand};
 use loam_protocol::Uuid;
 use loam_protocol::generated::play::clientbound::{
-    Disconnect, GameEvent, PlayerAbilities, PlayerInfoUpdate, PlayerPosition,
+    Disconnect, GameEvent, Ping, PlayerAbilities, PlayerInfoUpdate, PlayerPosition,
 };
 use loam_protocol::generated::types::{
     GameType, PlayerAbilityFlags, PlayerInfoEntry, PositionMoveRotation, Vec3d,
@@ -18,6 +18,7 @@ use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
+use crate::states::menu::MenuView;
 use crate::states::{display, world};
 
 /// Game event: the client's game mode changes to the parameter.
@@ -30,6 +31,8 @@ pub(crate) struct Control {
     pub teleports: i32,
     /// A setback that the client has not confirmed: its moves are dropped.
     pub awaiting: Option<i32>,
+    /// Teleports that the kernel ordered so far.
+    ordered: u32,
     mode: GameMode,
     abilities: Abilities,
     chunks: ChunkOut,
@@ -37,6 +40,8 @@ pub(crate) struct Control {
     bars: std::collections::BTreeSet<Uuid>,
     /// The sidebar and the teams.
     board: Board,
+    /// The menu that is open.
+    pub menu: MenuView,
 }
 
 impl Control {
@@ -59,11 +64,13 @@ impl Control {
         self.chunks.acked(rate);
     }
 
-    /// The client confirmed a teleport.
-    pub(crate) fn confirmed(&mut self, id: i32) {
-        if self.awaiting == Some(id) {
+    /// The client confirmed a teleport. For the last one that the kernel
+    /// ordered, returns how many it ordered, to tell the kernel.
+    pub(crate) fn confirmed(&mut self, id: i32) -> Option<u32> {
+        (self.awaiting == Some(id)).then(|| {
             self.awaiting = None;
-        }
+            self.ordered
+        })
     }
 
     /// Runs one command from the kernel. A kick ends the connection.
@@ -77,6 +84,9 @@ impl Control {
         match command {
             PlayerCommand::Respawn(w) => {
                 self.chunks.clear();
+                if let Some(menu) = self.menu.forget() {
+                    closed(ctx, player, menu);
+                }
                 world::respawn(io, ctx, &w, &mut self.teleports).await?;
                 // The respawn packet makes the client a spectator again.
                 if self.mode != GameMode::Spectator {
@@ -98,7 +108,9 @@ impl Control {
                 io.shutdown().await;
                 Err(EdgeError::Refused(format!("kicked: {}", reason.to_plain())))
             }
+            PlayerCommand::Ping(id) => io.send(&Ping { id }).await,
             PlayerCommand::Teleport { position, rotation } => {
+                self.ordered += 1;
                 self.teleport(io, position, rotation).await
             }
             PlayerCommand::GameMode(mode, abilities) => {
@@ -136,6 +148,13 @@ impl Control {
                     .await
             }
             PlayerCommand::RemoveTeam(name) => self.board.remove_team(io, &name).await,
+            PlayerCommand::OpenMenu(menu) => {
+                if let Some(old) = self.menu.open(io, *menu).await? {
+                    closed(ctx, player, old);
+                }
+                Ok(())
+            }
+            PlayerCommand::CloseMenu(id) => self.menu.close(io, &id).await,
         }
     }
 
@@ -217,5 +236,12 @@ impl Control {
             walking_speed: a.walk_speed,
         })
         .await
+    }
+}
+
+/// Tells the kernel that a menu closed without the client's doing.
+fn closed(ctx: &EdgeContext, player: Uuid, menu: MenuId) {
+    if let Some(a) = Acted::new(player, ClientAction::MenuClosed(menu)) {
+        ctx.link.acted(a);
     }
 }

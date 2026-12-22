@@ -23,6 +23,8 @@ pub struct ClientRow {
     pub info: ClientInfo,
     /// The round trip of the last keep-alive in milliseconds; `None` before the first.
     pub latency: Option<u32>,
+    /// The operator level, 0 for none.
+    pub operator: u8,
 }
 
 /// A change of a player's client, as a plugin asked for it.

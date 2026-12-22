@@ -15,6 +15,8 @@ pub struct WorldInfo {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// Sends a ping; the client answers with a pong of the same ID.
+    Ping(i32),
     /// Show another world: the respawn sequence
     /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
@@ -104,6 +106,10 @@ pub enum PlayerCommand {
     },
     /// Removes a team from the client.
     RemoveTeam(String),
+    /// Open a menu, or change the one that is open.
+    OpenMenu(Box<crate::menu::Menu>),
+    /// Close this menu, if it is open.
+    CloseMenu(crate::menu::MenuId),
     /// Shows particles.
     Particle {
         /// A vanilla particle with no options, without `minecraft:`.

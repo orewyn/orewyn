@@ -35,6 +35,46 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 `#[loam::react]` handles an event after the decisions are made, without deciding. `#[loam::on_world]` handles `loam:world/player-entered` and `player-left`. `#[loam::tick]` runs a system each tick; `#[loam::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
 
+## Client events
+
+What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
+
+```rust
+use loam::prelude::*;
+
+fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
+    match ev.position {
+        Some([_, y, _]) if y > 320.0 => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = check;
+```
+
+The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."loam:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
+
+### Hands, slot and payloads
+
+A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client does. Each event has `player` and `seq`, which orders the events of a client across types; events of one type arrive in one batch, so compare `seq` when the order between types matters.
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `loam:player/swing` | `PlayerSwing` | none: a swing at nothing | no |
+| `loam:player/dig` | `PlayerDig` | `stage` (`DigStage`), `block`, `face` (`BlockFace`) | yes |
+| `loam:player/use-on-block` | `PlayerUseOnBlock` | `hand`, `block`, `face`, `cursor`, `inside` | yes |
+| `loam:player/use-item` | `PlayerUseItem` | `hand`, `rotation` | no |
+| `loam:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
+| `loam:player/payload` | `PlayerPayload` | `channel`, `data` | no |
+
+```toml
+# loam.toml
+[plugin.events."loam:player/dig"]
+sets = ["cancel"]
+react = true
+```
+
+A cancelled event reaches no `#[loam::react]` handler. No client can break or place a block yet, so a cancel changes nothing that the player sees. The values are what the client claims: check the reach and the face yourself.
+
 ## Plugin-defined events
 
 A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. See the [events guide for admins](../events.md) for how the host orders decisions.

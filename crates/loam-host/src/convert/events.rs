@@ -8,12 +8,13 @@ use loam_kernel::events::wire::{
 use loam_model::SampleEntry;
 use uuid::Uuid;
 
+use super::client::client_to_wit;
 use super::{request_to_wit, sample_to_wit, text_from_wit, text_to_wit};
 use crate::bindings::host::types::handles::PlayerHandle;
 use crate::bindings::loam::player::events as pe;
 use crate::bindings::loam::plugin::types as wit;
 
-fn handle_to_wit(h: Handle) -> PlayerHandle {
+pub(super) fn handle_to_wit(h: Handle) -> PlayerHandle {
     PlayerHandle {
         slot: h.slot,
         generation: h.generation,
@@ -68,6 +69,7 @@ fn body_to_wit(b: &Body) -> wit::Body {
             uuid: j.profile.uuid.to_string(),
             name: j.profile.name.clone(),
         }),
+        Body::Client(c) => wit::Body::Client(client_to_wit(c)),
         Body::Custom(p) => wit::Body::Custom(p.clone()),
         // A world event reaches plugins as a `world-event`, not as a body.
         Body::World(_) => wit::Body::Custom(Vec::new()),

@@ -13,7 +13,8 @@ use crate::client::{Seen2, Shared, player, push, status};
 use crate::config::{self, ScopeKind};
 use crate::observe::ObservationLog;
 use crate::package::{self, Staged};
-use crate::scenario::{Action, Plan, Scripted};
+use crate::reports::{read_blocks, read_items};
+use crate::scenario::{Action, Persona, Plan, Scripted};
 
 /// Server ticks that one scenario step lasts.
 const STEP_TICKS: u64 = 3;
@@ -47,6 +48,7 @@ async fn wait_ticks(instance: &Instance, target: u64) {
 /// What went wrong with the instance or a player, as text.
 pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunResult, String> {
     let text = config::text(plan, &staged.dir, &staged.ids, &staged.test_ids, scope);
+    write_operators(plan, &staged.dir)?;
     let config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
     let sink = MemorySink::new();
     let mut header = loam_server::replay::header(&config);
@@ -64,26 +66,16 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         Seen2::default(),
     );
     let joined = Arc::new(AtomicU64::new(0));
-    let blocks = Arc::new(read_blocks(&config.data_dir)?);
-    let mut senders = Vec::new();
-    let mut tasks = Vec::new();
-    for name in &plan.players {
-        let (tx, rx) = mpsc::unbounded_channel();
-        senders.push((name.clone(), tx));
-        let shared = Shared {
-            step: Arc::clone(&step),
-            log: Arc::clone(&log),
-            halt: Arc::clone(&halt),
-            joined: Arc::clone(&joined),
-            blocks: Arc::clone(&blocks),
-        };
-        tasks.push(tokio::spawn(player(
-            name.clone(),
-            instance.local_addr(),
-            shared,
-            rx,
-        )));
-    }
+    let shared = Shared {
+        step: Arc::clone(&step),
+        log: Arc::clone(&log),
+        halt: Arc::clone(&halt),
+        joined: Arc::clone(&joined),
+        blocks: Arc::new(read_blocks(&config.data_dir)?),
+        items: Arc::new(read_items(&config.data_dir)?),
+        persona: Persona::default(),
+    };
+    let (senders, tasks) = spawn_players(plan, instance.local_addr(), &shared);
     for _ in 0..4000 {
         if joined.load(Ordering::Relaxed) >= plan.players.len() as u64 {
             break;
@@ -128,25 +120,36 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
     })
 }
 
-/// The block states of the vanilla report (the first version under `data-dir`), to name what a
-/// player observes.
-fn read_blocks(data_dir: &std::path::Path) -> Result<loam_world::BlockRegistry, String> {
-    let missing = || {
-        format!(
-            "{} has no `reports/blocks.json`; run `cargo xtask extract-data`",
-            data_dir.display()
-        )
-    };
-    let mut versions: Vec<_> = std::fs::read_dir(data_dir)
-        .map_err(|_| missing())?
-        .flatten()
-        .map(|e| e.path().join("reports/blocks.json"))
-        .filter(|p| p.exists())
+type Senders = Vec<(String, mpsc::UnboundedSender<Action>)>;
+type Players = Vec<tokio::task::JoinHandle<Result<(), String>>>;
+
+/// Starts the simulated players, each with its own persona.
+fn spawn_players(plan: &Plan, addr: std::net::SocketAddr, shared: &Shared) -> (Senders, Players) {
+    let mut senders = Vec::new();
+    let mut tasks = Vec::new();
+    for name in &plan.players {
+        let (tx, rx) = mpsc::unbounded_channel();
+        senders.push((name.clone(), tx));
+        let mut own = shared.clone();
+        own.persona = plan.personas.get(name).cloned().unwrap_or_default();
+        tasks.push(tokio::spawn(player(name.clone(), addr, own, rx)));
+    }
+    (senders, tasks)
+}
+
+/// The `ops.json` of the run: the players that the scenario made operators.
+fn write_operators(plan: &Plan, dir: &std::path::Path) -> Result<(), String> {
+    let ops: Vec<_> = plan
+        .personas
+        .iter()
+        .filter(|(_, p)| p.operator > 0)
+        .map(|(name, p)| {
+            let uuid = loam_auth::offline_uuid(name).to_string();
+            serde_json::json!({ "uuid": uuid, "name": name, "level": p.operator })
+        })
         .collect();
-    versions.sort();
-    let path = versions.first().ok_or_else(missing)?;
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    loam_world::BlockRegistry::from_report(&text).map_err(|e| e.to_string())
+    let path = dir.join(config::OPS_FILE);
+    std::fs::write(path, serde_json::Value::Array(ops).to_string()).map_err(|e| e.to_string())
 }
 
 fn script_step(senders: &[(String, mpsc::UnboundedSender<Action>)], who: &str, actions: &[Action]) {

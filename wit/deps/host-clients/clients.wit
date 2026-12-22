@@ -25,6 +25,10 @@ interface read {
   /// The round trip time of the last answered keep-alive, in
   /// milliseconds; -1 before the client answered one.
   latency: func(player: player-handle) -> result<s32, string>;
+
+  /// The operator level from `ops.json`, 1 to 4; 0 for a player who is not
+  /// an operator.
+  operator-level: func(player: player-handle) -> result<u32, string>;
 }
 
 /// Changes a player's client. Needs the permission `host:clients/manage`.
@@ -48,4 +52,8 @@ interface manage {
   /// Changes abilities: `key=value` lines as `read.abilities` gives them.
   /// A key left out keeps its value.
   set-abilities: func(player: player-handle, abilities: string) -> result<_, string>;
+
+  /// Sends a ping. The client answers when it has read everything sent
+  /// before it, and the answer raises `loam:player/pong` with this `number`.
+  ping: func(player: player-handle, number: s32) -> result<_, string>;
 }

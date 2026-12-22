@@ -160,6 +160,16 @@ mod calls {
             Ok(manage::teleport(player.to_wit(), &at)?)
         }
 
+        /// Sends a ping. The client answers when it has read everything sent
+        /// before it: subscribe to [`PlayerPong`](crate::events::PlayerPong).
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn ping(&mut self, player: PlayerHandle, id: i32) -> Result<(), Error> {
+            Ok(manage::ping(player.to_wit(), id)?)
+        }
+
         /// A player's game mode.
         ///
         /// # Errors
