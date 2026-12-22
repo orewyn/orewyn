@@ -45,7 +45,7 @@ impl ChunkBuffer {
         if y < self.min_y || y > self.max_y() {
             return Block::air();
         }
-        self.blocks[self.index(x, y, z)].clone()
+        self.blocks[self.index(x, y, z)]
     }
 
     /// Sets a block; ignored outside the heights.
