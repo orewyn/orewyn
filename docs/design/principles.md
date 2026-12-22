@@ -19,8 +19,8 @@ These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.
 
 ## Idiomatic Rust
 
-- Follow the Rust API Guidelines. `clippy::pedantic` is on; allow a lint only with a comment that gives the reason.
-- `#![forbid(unsafe_code)]` and `#![deny(missing_docs)]` in every crate.
+- Follow the Rust API Guidelines and the [coding standards](coding-standards.md), which name the check behind each rule. `clippy::pedantic` is on; allow a lint only with `reason = "..."`.
+- `unsafe_code` is forbidden and `missing_docs` denied in every crate, through the workspace lints.
 - No `unwrap`, `expect` or `panic` outside tests. Clippy enforces this.
 - No `as` casts that can lose data. Use `TryFrom`. Use checked arithmetic on network values.
 - `#[non_exhaustive]` on public enums that can grow. `#[must_use]` on results and builders.

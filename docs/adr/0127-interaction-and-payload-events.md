@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-An anti-cheat must see each thing a client does with its hands and channels (milestone 0.0.12, track B): swing, dig, use an item on a block, use an item, select a hotbar slot and send a custom payload. No client can break or place a block yet (0.2.1), and plugins write no blocks before 0.1.3. [ADR 0126](0126-client-events.md) gives one ordered path for every client event.
+An anti-cheat must see each thing a client does with its hands and channels (milestone 0.0.12, track B): swing, dig, use an item on a block, use an item, select a hotbar slot and send a custom payload. No client can break or place a block yet (0.2.1), and plugins write no blocks before 0.1.3. [ADR 0132](0132-client-events.md) gives one ordered path for every client event.
 
 ## Decision
 

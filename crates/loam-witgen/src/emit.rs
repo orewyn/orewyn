@@ -57,7 +57,7 @@ pub fn contract(c: &Contract) -> String {
     let _ = write!(
         o,
         "{HEADER}//! The contract `{id}` version {version}.\n\n\
-         #![allow(unused_imports, unused_mut, dead_code, clippy::pedantic)]\n\n\
+         #![allow(unused_imports, unused_mut, dead_code, clippy::pedantic, reason = \"generated code\")]\n\n\
          use std::sync::Arc;\n\n\
          use crate::args::{{Args, from_value}};\n\
          use crate::{{ContractError, ContractInfo, DynContract, Handle, HandleCheck, Registry, RegistryError, Value}};\n\n\
@@ -185,7 +185,7 @@ fn register(o: &mut String, c: &Contract) {
          ///\n/// # Errors\n///\n/// Fails when an exclusive contract has a provider already.\n\
          pub fn provide(reg: &Registry, plugin: &str, provider: Arc<dyn {t}>) -> Result<(), RegistryError> {{\n\
          \x20   let guarded: Arc<dyn {t}> = Arc::new(Guard {{ inner: provider, handles: reg.handles() }});\n\
-         \x20   reg.insert(&INFO, plugin, Arc::new(guarded.clone()), Arc::new(Adapter(guarded)))\n}}\n\n\
+         \x20   reg.insert(&INFO, plugin, Arc::new(Arc::clone(&guarded)), Arc::new(Adapter(guarded)))\n}}\n\n\
          /// Registers a provider that answers dynamic values, such as a WebAssembly plugin.\n\
          ///\n/// # Errors\n///\n/// Fails when an exclusive contract has a provider already.\n\
          pub fn provide_dynamic(reg: &Registry, plugin: &str, provider: Arc<dyn DynContract>) -> Result<(), RegistryError> {{\n\

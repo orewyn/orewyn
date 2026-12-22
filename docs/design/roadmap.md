@@ -56,7 +56,7 @@ Each prompt ends with the choices that the planner made. The owner can change an
 - 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [0.0.12](../milestones/0.0.12.md). Setting blocks in bounded batches, for `loam-kit` ([0.0.11](../milestones/0.0.11.md)) ([prompt](../milestones/0.2.1.md)).
 - 0.2.2: Inventories, items, crafting, containers. Menus for `loam-kit` moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.2.md)).
 - 0.2.3: Fluids, gravity blocks, fire, random ticks. Nether and End portals ([prompt](../milestones/0.2.3.md)).
-- 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.4.md)).
+- 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md). The running day cycle, moved from 0.5.2 because mob spawning needs it ([prompt](../milestones/0.2.4.md)).
 
 Result: a playable creative server, ready for minigames.
 
@@ -82,7 +82,7 @@ Result: a playable creative server, ready for minigames.
 
 - 0.5.0: Loot tables, enchanting, anvils, smithing, brewing ([prompt](../milestones/0.5.0.md)).
 - 0.5.1: Advancements, statistics, recipe book ([prompt](../milestones/0.5.1.md)).
-- 0.5.2: Weather, day cycle, sleep, other mechanics ([prompt](../milestones/0.5.2.md)).
+- 0.5.2: Weather, sleep, other mechanics ([prompt](../milestones/0.5.2.md)).
 - 0.5.3: Performance pass: stressor curves for the integrated foundations and the example clusters ([prompt](../milestones/0.5.3.md)).
 
 ## 0.6.x Proxy and multiple instances

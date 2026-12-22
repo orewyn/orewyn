@@ -81,10 +81,12 @@ fn features_match_the_reference_chunks() {
     let limit = std::env::var("LOAM_PARITY_LIMIT")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(if std::env::var_os("LOAM_PARITY_ALL").is_some() {
-            usize::MAX
-        } else {
-            2
+        .unwrap_or_else(|| {
+            if std::env::var_os("LOAM_PARITY_ALL").is_some() {
+                usize::MAX
+            } else {
+                2
+            }
         });
     let ignore_order = std::env::var_os("LOAM_PARITY_IGNORE_ORDER").is_some();
     let codec = codec(&dir);

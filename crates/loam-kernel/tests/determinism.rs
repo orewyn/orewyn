@@ -137,7 +137,7 @@ fn copies_see_the_same_and_ticks_hash_the_same_at_1_2_4_and_8_workers() {
     }
 }
 
-fn go(uuid: uuid::Uuid, at: [f64; 3]) -> Acted {
+fn go(uuid: Uuid, at: [f64; 3]) -> Acted {
     let movement = Movement {
         position: Some(at),
         rotation: None,

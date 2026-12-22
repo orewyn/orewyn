@@ -119,12 +119,10 @@ async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
         &curves(&["core:status"], "quadratic"),
         Some(&baseline),
     );
-    let rises: Vec<&Finding> = verdict
-        .failures
-        .iter()
-        .filter(|f| matches!(f, Finding::Rise { metric, .. } if metric == "bytes-out" || metric == "packets-out"))
-        .collect();
-    assert!(!rises.is_empty(), "{:?}", verdict.failures);
+    let rises = verdict.failures.iter().any(
+        |f| matches!(f, Finding::Rise { metric, .. } if metric == "bytes-out" || metric == "packets-out"),
+    );
+    assert!(rises, "{:?}", verdict.failures);
     // The same build against its own baseline is clean.
     let same = evaluate(
         &normal,

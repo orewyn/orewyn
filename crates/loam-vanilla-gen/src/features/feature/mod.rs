@@ -1,5 +1,14 @@
 //! Configured features: the type, its parsed config and `place`.
 
+mod chorus;
+#[cfg(test)]
+mod chorus_island_tests;
+mod end_gateway;
+mod end_island;
+mod end_platform;
+mod end_spike;
+#[cfg(test)]
+mod end_spike_tests;
 mod ore;
 mod select;
 mod simple;
@@ -33,6 +42,16 @@ pub enum Feature {
     /// `random_selector`, `simple_random_selector`, `random_boolean_selector`, `sequence`,
     /// `overlay`.
     Select(select::Select),
+    /// `chorus_plant`.
+    ChorusPlant,
+    /// `end_island`.
+    EndIsland,
+    /// `end_gateway`.
+    EndGateway,
+    /// `end_spike`.
+    EndSpike(end_spike::EndSpike),
+    /// `end_platform`.
+    EndPlatform(end_platform::EndPlatform),
     /// A type that is not implemented yet: it places nothing.
     Unsupported(String),
 }
@@ -53,6 +72,11 @@ impl Feature {
             | "random_boolean_selector"
             | "sequence"
             | "overlay" => Self::Select(select::Select::parse(lib, ty, v)?),
+            "chorus_plant" => Self::ChorusPlant,
+            "end_island" => Self::EndIsland,
+            "end_gateway" => Self::EndGateway,
+            "end_spike" => Self::EndSpike(end_spike::EndSpike::parse(lib, v)?),
+            "end_platform" => Self::EndPlatform(end_platform::EndPlatform::parse(lib)?),
             "" => return Err(bad("feature without a type")),
             other => {
                 lib.note_unsupported(other);
@@ -68,6 +92,11 @@ impl Feature {
             Self::ScatteredOre(o) => o.place_scattered(ctx, origin),
             Self::SimpleBlock(s) => s.place(ctx, origin),
             Self::Select(s) => s.place(ctx, origin),
+            Self::ChorusPlant => chorus::place(ctx, origin),
+            Self::EndIsland => end_island::place(ctx, origin),
+            Self::EndGateway => end_gateway::place(ctx, origin),
+            Self::EndSpike(s) => s.place(ctx, origin),
+            Self::EndPlatform(p) => p.place(ctx, origin),
             Self::Unsupported(_) => false,
         }
     }

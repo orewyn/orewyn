@@ -115,7 +115,7 @@ fn damaged_bytes_give_an_error_and_never_a_panic() {
     for cut in (0..bytes.len()).step_by(97) {
         assert!(decode_chunk(&bytes[..cut]).is_err(), "cut at {cut}");
     }
-    let mut longer = bytes.clone();
+    let mut longer = bytes;
     longer.push(0);
     assert!(decode_chunk(&longer).is_err());
 }

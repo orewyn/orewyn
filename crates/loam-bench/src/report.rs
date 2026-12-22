@@ -17,9 +17,10 @@ pub fn table(a: &Analysis) -> String {
         "metric", "class", "b", "R²"
     );
     for c in &a.curves {
-        let (b, r2) = c.fit.map_or(("-".to_owned(), "-".to_owned()), |f| {
-            (format!("{:.2}", f.exponent), format!("{:.2}", f.r2))
-        });
+        let (b, r2) = c.fit.map_or_else(
+            || ("-".to_owned(), "-".to_owned()),
+            |f| (format!("{:.2}", f.exponent), format!("{:.2}", f.r2)),
+        );
         let class = if c.unclear {
             format!("unclear (nearest {})", c.class)
         } else {

@@ -20,7 +20,10 @@ pub fn lerp2(a1: f32, a2: f32, x00: f32, x10: f32, x01: f32, x11: f32) -> f32 {
 
 /// `Mth.lerp3` on floats.
 #[must_use]
-#[allow(clippy::too_many_arguments)] // The eight corners and three alphas are vanilla's signature.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the eight corners and three alphas are vanilla's signature"
+)]
 pub fn lerp3(
     a1: f32,
     a2: f32,

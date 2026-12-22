@@ -167,7 +167,7 @@ fn the_same_scenario_gives_the_same_keys() {
     assert!(a != b && b != c && a != c);
 }
 
-fn go(uuid: uuid::Uuid, at: [f64; 3]) -> Acted {
+fn go(uuid: Uuid, at: [f64; 3]) -> Acted {
     let movement = Movement {
         position: Some(at),
         rotation: None,

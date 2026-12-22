@@ -4,7 +4,7 @@ Thank you for helping Loam grow.
 
 ## Before you start
 
-- Read [docs/design/principles.md](docs/design/principles.md). It lists the principles and engineering rules every change follows.
+- Read [docs/design/principles.md](docs/design/principles.md). It lists the principles and engineering rules every change follows. [docs/design/coding-standards.md](docs/design/coding-standards.md) lists the coding rules and the check behind each.
 - Look at the current milestone in [docs/milestones/](docs/milestones/).
 - For agent sessions, [AGENTS.md](AGENTS.md) is the entry point.
 
