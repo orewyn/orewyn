@@ -29,9 +29,7 @@ impl VanillaGenerator {
         let (cx, cz) = (chunk.pos.x, chunk.pos.z);
         let mut world = local.world.borrow_mut();
         // The structure data of this chunk is saved with it, whether or not its terrain is kept.
-        let saved = self
-            .shaping(local, world.terrain(), (cx, cz), structures)?
-            .saved;
+        let saved = self.shaping(local, world.terrain(), (cx, cz))?.saved;
         let mut failed = None;
         world
             .generate_alone(cx, cz, &mut |world, pos| {
@@ -40,7 +38,7 @@ impl VanillaGenerator {
                     return Ok(chunk);
                 }
                 let terrain = world.terrain();
-                let around = self.shaping(local, terrain, pos, structures).map_err(|e| {
+                let around = self.shaping(local, terrain, pos).map_err(|e| {
                     failed = Some(e);
                     DataError::invalid("structures")
                 })?;

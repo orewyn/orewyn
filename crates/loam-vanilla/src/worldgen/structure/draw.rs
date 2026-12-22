@@ -98,7 +98,8 @@ impl WorldStructures {
                     structure,
                     chunk,
                     pieces: made.pieces,
-                    boxes: made.boxes,
+                    after_place: None,
+                    bounds: std::cell::OnceCell::new(),
                 }));
             }
         }

@@ -6,8 +6,9 @@ use super::Ctx;
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::library::Library;
 use crate::worldgen::features::provider::{Weighted, bad};
-use crate::worldgen::features::template::{Placement, Processor, Rotation, Template, place};
+use crate::worldgen::features::template::{Placement, Processor, Template, place};
 use crate::worldgen::random::RandomSource;
+use crate::worldgen::structure::Rotation;
 
 /// One entry of the template list.
 struct Entry {
@@ -25,8 +26,8 @@ fn rotation(v: &Value) -> Result<Rotation, DataError> {
     Ok(match v.as_str() {
         Some("none") => Rotation::None,
         Some("clockwise_90") => Rotation::Clockwise90,
-        Some("180") => Rotation::Half,
-        Some("counterclockwise_90") => Rotation::CounterClockwise90,
+        Some("180") => Rotation::Clockwise180,
+        Some("counterclockwise_90") => Rotation::Counterclockwise90,
         _ => return Err(bad("template rotation")),
     })
 }

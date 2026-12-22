@@ -1,6 +1,7 @@
 //! The structures that reach a chunk: the beard they need from the noise step, and the data
 //! that the chunk saves.
 
+use std::rc::Rc;
 use std::sync::Arc;
 
 use super::{Local, VanillaGenerator};
@@ -27,34 +28,25 @@ impl VanillaGenerator {
             .clone()
     }
 
-    /// What the structures around `chunk` mean for it, in a world with structures; nothing in
-    /// a world or a dimension without them.
+    /// The structures of a new worker state; `None` in a world or a dimension without them.
+    pub(super) fn structures_of(
+        &self,
+        wanted: bool,
+    ) -> Result<Option<Rc<WorldStructures>>, String> {
+        if !wanted || self.stem.id != Stem::OVERWORLD.id {
+            return Ok(None);
+        }
+        Ok(Some(Rc::new(WorldStructures::new(self.catalog()?))))
+    }
+
+    /// What the structures around `chunk` mean for it; nothing without structures.
     pub(super) fn shaping(
         &self,
         local: &Local,
         terrain: &TerrainGenerator,
         chunk: (i32, i32),
-        structures: bool,
     ) -> Result<Around, String> {
-        if !structures || self.stem.id != Stem::OVERWORLD.id {
-            return Ok(Around::default());
-        }
-        self.around(local, terrain, chunk)
-    }
-
-    /// What the structures around `chunk` mean for it.
-    fn around(
-        &self,
-        local: &Local,
-        terrain: &TerrainGenerator,
-        chunk: (i32, i32),
-    ) -> Result<Around, String> {
-        if local.structures.get().is_none() {
-            let made = WorldStructures::new(self.catalog()?);
-            // Each worker owns its `Local`, so nothing else sets the cell.
-            let _ = local.structures.set(made);
-        }
-        let Some(structures) = local.structures.get() else {
+        let Some(structures) = &local.structures else {
             return Ok(Around::default());
         };
         let failed = |e| format!("vanilla:overworld chunk {} {}: {e}", chunk.0, chunk.1);

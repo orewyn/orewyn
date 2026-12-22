@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::Arc;
 
 use super::decorate::Decorator;
@@ -12,6 +13,7 @@ use super::registry::{State, StateRegistry};
 use crate::worldgen::biome::ChunkBiomes;
 use crate::worldgen::data::{DataError, WorldgenData};
 use crate::worldgen::stem::Stem;
+use crate::worldgen::structure::{Beardifier, WorldStructures};
 use crate::worldgen::terrain::{Block, ChunkBuffer, TerrainGenerator};
 
 pub mod alone;
@@ -30,6 +32,8 @@ pub struct FeatureWorld {
     /// The distinct biomes of each generated chunk.
     biomes: BTreeMap<(i32, i32), Vec<Arc<str>>>,
     decorated: BTreeSet<(i32, i32)>,
+    /// The structures of the seed, in a world that has them.
+    structures: Option<Rc<WorldStructures>>,
 }
 
 impl FeatureWorld {
@@ -58,7 +62,14 @@ impl FeatureWorld {
             terrain,
             biomes: BTreeMap::new(),
             decorated: BTreeSet::new(),
+            structures: None,
         })
+    }
+
+    /// Makes the world one with structures: the terrain adapts around them and decoration
+    /// places their pieces.
+    pub fn set_structures(&mut self, structures: Rc<WorldStructures>) {
+        self.structures = Some(structures);
     }
 
     /// The chunks that the last call worked on.
@@ -77,7 +88,16 @@ impl FeatureWorld {
         if self.region.chunk(pos).is_some() {
             return Ok(());
         }
-        let (buffer, biomes) = self.terrain.generate_with_biomes(pos.0, pos.1)?;
+        let beard = match &self.structures {
+            Some(s) => {
+                let near = s.references(&self.terrain, pos)?;
+                Beardifier::for_chunk(s.catalog(), &near, pos)
+            }
+            None => None,
+        };
+        let (buffer, biomes) = self
+            .terrain
+            .generate_bearded(pos.0, pos.1, beard.as_ref())?;
         self.insert_terrain(pos, &buffer, biomes);
         Ok(())
     }
@@ -167,7 +187,12 @@ impl FeatureWorld {
                         self.ensure_terrain((pos.0 + ox, pos.1 + oz))?;
                     }
                 }
-                self.decorator.decorate(&mut self.region, pos, &distinct)?;
+                let placed = match &self.structures {
+                    Some(s) => s.placed(&self.terrain, pos)?,
+                    None => Vec::new(),
+                };
+                self.decorator
+                    .decorate(&mut self.region, pos, &distinct, &placed)?;
                 self.decorated.insert(pos);
             }
         }

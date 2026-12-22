@@ -11,7 +11,7 @@ mod kept;
 mod spawn;
 mod structures;
 
-use std::cell::{OnceCell, RefCell};
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -41,8 +41,8 @@ struct Local {
     seed: i64,
     /// The terrain and its decoration.
     world: RefCell<FeatureWorld>,
-    /// Made on first use by a world with structures.
-    structures: OnceCell<WorldStructures>,
+    /// The structures, in a world that has them; `world` places their pieces.
+    structures: Option<Rc<WorldStructures>>,
 }
 
 /// The generator of one stem, such as `vanilla:overworld`.
@@ -120,13 +120,16 @@ impl VanillaGenerator {
             if let Some(t) = local.borrow().get(&key) {
                 return Ok(Rc::clone(t));
             }
+            let mut world = FeatureWorld::for_stem(&self.dir, self.stem, seed)
+                .map_err(|e| format!("{id}: {e}"))?;
+            let structures = self.structures_of(structures)?;
+            if let Some(s) = &structures {
+                world.set_structures(Rc::clone(s));
+            }
             let made = Rc::new(Local {
                 seed,
-                world: RefCell::new(
-                    FeatureWorld::for_stem(&self.dir, self.stem, seed)
-                        .map_err(|e| format!("{id}: {e}"))?,
-                ),
-                structures: OnceCell::new(),
+                world: RefCell::new(world),
+                structures,
             });
             local.borrow_mut().insert(key, Rc::clone(&made));
             Ok(made)
@@ -142,7 +145,7 @@ impl VanillaGenerator {
         let failed = |e| format!("{} chunk {cx} {cz}: {e}", self.stem.id);
         let (buffer, biomes, saved) = self.with_local(seed, structures, |local| {
             let world = local.world.borrow();
-            let around = self.shaping(local, world.terrain(), (cx, cz), structures)?;
+            let around = self.shaping(local, world.terrain(), (cx, cz))?;
             world
                 .terrain()
                 .generate_bearded(cx, cz, around.beard.as_ref())

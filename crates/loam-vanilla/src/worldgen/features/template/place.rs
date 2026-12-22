@@ -1,7 +1,6 @@
 //! `StructureTemplate.placeInWorld` during generation.
 
 use super::processor::Processor;
-use super::rotation::Rotation;
 use super::shapes;
 use super::{Block, Template};
 use crate::worldgen::features::feature::Ctx;
@@ -9,6 +8,7 @@ use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::registry::{State, flag};
 use crate::worldgen::features::survive::water_source;
 use crate::worldgen::random::RandomSource;
+use crate::worldgen::structure::Rotation;
 
 /// The neighbour order in which waterlogging looks for a source.
 const SOURCE_ORDER: [Dir; 5] = [Dir::Up, Dir::North, Dir::East, Dir::South, Dir::West];
@@ -60,7 +60,7 @@ fn process(ctx: &mut Ctx, template: &Template, at: [i32; 3], placement: &Placeme
             .iter()
             .try_fold(block.state, |state, p| p.process(ctx, pos, state));
         if let Some(state) = state {
-            let state = placement.rotation.state(&ctx.region.shared.registry, state);
+            let state = ctx.region.shared.registry.rotate(state, placement.rotation);
             processed.push(Block { pos, state });
         }
     }

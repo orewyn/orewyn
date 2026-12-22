@@ -25,6 +25,7 @@ mod state_provider;
 mod survive;
 mod tags;
 mod template;
+mod turn;
 mod world;
 
 pub use decorate::Decorator;

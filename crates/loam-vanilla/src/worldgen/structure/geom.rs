@@ -128,6 +128,19 @@ impl Direction {
         })
     }
 
+    /// The name in a block state.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Down => "down",
+            Self::Up => "up",
+            Self::North => "north",
+            Self::South => "south",
+            Self::West => "west",
+            Self::East => "east",
+        }
+    }
+
     /// The unit step.
     #[must_use]
     pub fn step(self) -> Pos {
@@ -215,10 +228,59 @@ impl Rotation {
         }
     }
 
+    /// The size of a box of `size` after the turn.
+    #[must_use]
+    pub fn size(self, [x, y, z]: Pos) -> Pos {
+        match self {
+            Self::Clockwise90 | Self::Counterclockwise90 => [z, y, x],
+            Self::None | Self::Clockwise180 => [x, y, z],
+        }
+    }
+
     /// The box of a template of `size` placed at `pos` (`StructureTemplate.getBoundingBox`).
     #[must_use]
     pub fn template_box(self, pos: Pos, size: Pos) -> BBox {
         let far = self.apply([size[0] - 1, size[1] - 1, size[2] - 1]);
         BBox::from_corners([0, 0, 0], far).moved(pos)
+    }
+}
+
+/// `Mirror`: the flip a template or a piece applies before it turns.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mirror {
+    /// No flip.
+    #[default]
+    None,
+    /// `left_right`: north and south swap.
+    LeftRight,
+    /// `front_back`: west and east swap.
+    FrontBack,
+}
+
+impl Mirror {
+    /// The position flipped about the origin.
+    #[must_use]
+    pub fn apply(self, [x, y, z]: Pos) -> Pos {
+        match self {
+            Self::None => [x, y, z],
+            Self::LeftRight => [x, y, -z],
+            Self::FrontBack => [-x, y, z],
+        }
+    }
+
+    /// Whether the flip reverses a direction.
+    #[must_use]
+    pub fn flips(self, d: Direction) -> bool {
+        match self {
+            Self::None => false,
+            Self::LeftRight => matches!(d, Direction::North | Direction::South),
+            Self::FrontBack => matches!(d, Direction::West | Direction::East),
+        }
+    }
+
+    /// The direction flipped.
+    #[must_use]
+    pub fn turn(self, d: Direction) -> Direction {
+        if self.flips(d) { d.opposite() } else { d }
     }
 }

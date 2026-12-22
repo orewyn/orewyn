@@ -1,8 +1,12 @@
 //! The `structures` key of a chunk, as vanilla writes it.
 
 use loam_protocol::{Nbt, NbtCompound, NbtList, encode_to_vec};
-use loam_world::structures::{ChunkStructures, JigsawPiece, PieceJunction, StructureStart};
+use loam_world::structures::{
+    ChunkStructures, CodedPiece, JigsawPiece, PieceJunction, SavedPiece, StructureStart,
+};
 use serde_json::Value;
+
+use super::tag::compound;
 
 /// The compound `{structures: {starts, References}}` as the opaque part of a chunk, so that
 /// [`crate::anvil::ChunkCodec`] writes it. Empty when there is nothing to say.
@@ -40,7 +44,12 @@ fn start_nbt(start: &StructureStart) -> NbtCompound {
     let pieces = start
         .pieces
         .iter()
-        .map(|p| Nbt::Compound(piece_nbt(p)))
+        .map(|p| {
+            Nbt::Compound(match p {
+                SavedPiece::Jigsaw(jigsaw) => piece_nbt(jigsaw),
+                SavedPiece::Coded(coded) => coded_nbt(coded),
+            })
+        })
         .collect();
     NbtCompound::new()
         .with("ChunkX", Nbt::Int(start.chunk.0))
@@ -65,6 +74,15 @@ fn piece_nbt(piece: &JigsawPiece) -> NbtCompound {
         .with("ground_level_delta", Nbt::Int(piece.ground_level_delta))
         .with("pool_element", json_nbt(&element))
         .with("junctions", list(junctions))
+}
+
+fn coded_nbt(piece: &CodedPiece) -> NbtCompound {
+    let mut out = compound(&piece.data);
+    out.insert("id", Nbt::String(piece.id.to_owned()));
+    out.insert("BB", Nbt::IntArray(piece.bounding_box.to_vec()));
+    out.insert("O", Nbt::Int(piece.orientation));
+    out.insert("GD", Nbt::Int(piece.depth));
+    out
 }
 
 fn junction_nbt(junction: &PieceJunction) -> Nbt {
