@@ -39,6 +39,10 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. A plugin has one copy, so pool jobs queue on it; `example:flat` is the reference.
 
+## Entity and point of interest files ([ADR 0163](../adr/0163-entity-and-poi-files-and-the-coverage-table.md))
+
+Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `loam-anvil` reads and writes both. An entity keeps every field that Loam does not type, so saving never drops data. A point of interest has a type, a block and free tickets; `loam_anvil::poi::PoiIndex` answers queries over loaded chunks and claims and releases tickets. The entity framework (0.3.0) and the region ownership of the index (0.3.7) are not built yet.
+
 ## World storage
 
 World storage is an exclusive slot for each world. The default foundation is vanilla:anvil.
