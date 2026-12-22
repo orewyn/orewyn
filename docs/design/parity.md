@@ -10,7 +10,7 @@ The default is Tier 1: the vanilla experience, with nothing broken. Each first-p
 
 Rules:
 
-- The behaviour test suite verifies Tier 1. Each test sets inputs (seed, player actions, ticks) and checks the result against the expected vanilla behaviour. The tests encode vanilla behaviour. The vanilla server is not a dependency.
+- The behaviour test suite verifies Tier 1. Each test sets inputs (seed, player actions, ticks) and checks the result against the expected vanilla behaviour. The tests encode vanilla behaviour. The vanilla server is not a dependency. Redstone circuits are cases with recorded vanilla results ([redstone](redstone.md)).
 - Tier 1 world generation gives the same blocks as vanilla for the same seed. Its tests use reference chunks recorded from vanilla. These are vanilla data and go in `data/vanilla/`.
 - A Tier 1 failure blocks a release.
 - Region scope keeps Tier 1: regions merge before an interaction can cross a border. A one-tick border delay is Tier 2.

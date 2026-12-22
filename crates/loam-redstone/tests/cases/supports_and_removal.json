@@ -1,0 +1,39 @@
+{
+"ticks": 12,
+"blocks": [
+ {"at": [-1, 100, 575], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 576], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 577], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 578], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 579], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 580], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 581], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 582], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 583], "state": "minecraft:stone", "count": 14},
+ {"at": [1, 101, 576], "state": "minecraft:redstone_torch"},
+ {"at": [2, 101, 576], "state": "minecraft:redstone_wire"},
+ {"at": [1, 101, 578], "state": "minecraft:lever[face=floor,facing=north]"},
+ {"at": [2, 101, 578], "state": "minecraft:redstone_wire"},
+ {"at": [1, 101, 580], "state": "minecraft:repeater[facing=west,delay=1]"},
+ {"at": [2, 101, 580], "state": "minecraft:redstone_wire"},
+ {"at": [1, 101, 582], "state": "minecraft:redstone_wire"},
+ {"at": [2, 101, 582], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 0, "do": "use", "at": [1, 101, 578]},
+ {"tick": 3, "do": "break", "at": [1, 100, 576]},
+ {"tick": 3, "do": "break", "at": [1, 100, 578]},
+ {"tick": 3, "do": "break", "at": [1, 100, 580]},
+ {"tick": 3, "do": "break", "at": [1, 100, 582]}
+],
+"watch": [
+ {"state": [1, 101, 576]},
+ {"state": [2, 101, 576]},
+ {"state": [1, 101, 578]},
+ {"state": [2, 101, 578]},
+ {"state": [1, 101, 580]},
+ {"state": [2, 101, 580]},
+ {"state": [1, 101, 582]},
+ {"state": [2, 101, 582]}
+]
+}

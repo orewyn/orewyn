@@ -12,9 +12,17 @@ The task needs Java 25 or newer and network access. It downloads the official se
 
 The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR 0167](../../docs/adr/0167-structure-starts-and-templates.md)).
 
+## Advancements
+
+`extract-data` also copies `data/minecraft/advancement`, which `loam-progress` reads. An extraction made before it did must be run again.
+
 ## Light data
 
 `extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `xtask/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine (from `xtask/java/LightOracle.java`). `loam-light` reads the first and its tests compare with the second ([ADR 0112](../../docs/adr/0112-the-vanilla-light-engine-and-its-oracle.md)).
+
+## Loot data
+
+`extract-data` also writes what the loot engine reads: `data/minecraft/loot_table/`, `predicate/` and `recipe/`, and `reports/items/`, the default components of every item. `loam-loot` reads them ([loot](../../docs/design/loot.md)).
 
 ## Captures
 

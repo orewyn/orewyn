@@ -7,10 +7,12 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
+mod env;
+
 use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
 use super::load_carvers::load_carvers;
-use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule, SurfaceEnv};
-use super::surface::{MaterialSystem, SurfaceExtensions};
+use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule};
+use super::surface::SurfaceExtensions;
 use super::{Block, Bound, ChunkBuffer, NoiseChunk, fill_chunk};
 use crate::biome::{BiomeSource, ChunkBiomes, SearchMemory, TargetPoint};
 use crate::carver::{Carver, ChunkPos, generate_carving_mask};
@@ -33,10 +35,25 @@ impl Climate {
     }
 }
 
+/// Reads the overworld's material rule; `ore_vein` comes through the loader's hook.
+fn load_material_rule(
+    data: &WorldgenData,
+    state: &RandomState,
+) -> Result<Box<dyn MaterialRule>, DataError> {
+    let hook = |ty: &str, json: &Value| -> Result<Option<Box<dyn MaterialRule>>, DataError> {
+        if ty != "ore_vein" {
+            return Ok(None);
+        }
+        Ok(Some(Box::new(OreVeinRule::from_json(state, json)?)))
+    };
+    Loader::new(data, state, &hook).load_rule("overworld")
+}
+
 /// The overworld terrain of one seed.
 pub struct TerrainGenerator {
     pub(super) seed: i64,
-    data: WorldgenData,
+    /// The surface rule tree with its ore veins, read once for every chunk.
+    rule: Box<dyn MaterialRule>,
     pub(super) state: Arc<RandomState>,
     pub(super) settings: Value,
     pub(super) final_density: Sampler,
@@ -108,13 +125,14 @@ impl TerrainGenerator {
         let biome_source = Arc::new(BiomeSource::from_report(&json)?);
         let (carvers, biome_carvers) = load_carvers(&data, &json)?;
         let aquifer_config = Config::from_json(&state, &settings["aquifers"])?;
+        let rule = load_material_rule(&data, &state)?;
         Ok(Self {
+            rule,
             aquifer_config,
             extensions: SurfaceExtensions::new(&state, sea_level)?,
             final_density,
             chunk_surface_level,
             seed,
-            data,
             state,
             settings,
             sea_level,
@@ -185,20 +203,13 @@ impl TerrainGenerator {
             7,
             |source| self.carvers_of(source),
         );
-        let hook = |ty: &str, json: &Value| -> Result<Option<Box<dyn MaterialRule>>, DataError> {
-            if ty != "ore_vein" {
-                return Ok(None);
-            }
-            let rule = OreVeinRule::from_json(&self.state, json, volume)?;
-            Ok(Some(Box::new(rule)))
-        };
-        let (env, biomes) = self.env(cx, cz, anchors)?;
-        let rule = Loader::new(&self.data, &self.state, &hook).load_rule("overworld")?;
+        let (env, biomes) = self.env(cx, cz)?;
         let mut ctx = MaterialContext::with_env(Arc::clone(&env));
         let surface = Volume::new([16, 1, 16], [cx * 16, 0, cz * 16]);
         let levels = Bound::sample_volume(&self.chunk_surface_level, &surface);
         ctx.set_preliminary_surface(levels, surface);
-        let mut evaluator = rule.compile(&mut ctx);
+        ctx.set_chunk(volume);
+        let mut evaluator = self.rule.compile(&mut ctx);
         let mut chunk = ChunkBuffer::new(anchors.min_y, anchors.height as usize);
         fill_chunk(
             &mut chunk,
@@ -210,35 +221,5 @@ impl TerrainGenerator {
             &env,
         )?;
         Ok((chunk, biomes))
-    }
-
-    /// The surface environment of one chunk: block biomes from the zoomed noise biomes.
-    fn env(
-        &self,
-        cx: i32,
-        cz: i32,
-        _anchors: Anchors,
-    ) -> Result<(Arc<SurfaceEnv>, Arc<ChunkBiomes>), DataError> {
-        let biomes = Arc::new(self.chunk_biomes(cx, cz));
-        let lookup = Arc::clone(&biomes);
-        let surface = self.chunk_surface_level.clone();
-        let env = Arc::new(SurfaceEnv::new(
-            Arc::clone(&self.state),
-            MaterialSystem::new(&self.state, self.sea_level)?,
-            Box::new(move |x, y, z| lookup.biome(x, y, z)),
-            Box::new(move |x, z| surface.sample_value(x, 0, z)),
-        ));
-        Ok((env, biomes))
-    }
-
-    /// The carvers of the biome at a source chunk (its lowest corner, at Y 0).
-    fn carvers_of(&self, source: ChunkPos) -> Vec<&Carver> {
-        let biome = self.biome_at_quart((source.x * 16) >> 2, 0, (source.z * 16) >> 2);
-        self.biome_carvers
-            .get(&*biome)
-            .into_iter()
-            .flatten()
-            .filter_map(|id| self.carvers.get(id))
-            .collect()
     }
 }

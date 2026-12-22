@@ -1,0 +1,119 @@
+//! The block states that the engine knows, decoded from the block registry.
+
+mod props;
+mod table;
+
+use crate::Direction;
+
+pub(crate) use props::{Prop, Props};
+pub(crate) use table::Table;
+
+/// A block of the registry, as an index of [`loam_world::BlockRegistry::block_names`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct BlockId(pub u32);
+
+/// What the engine does with a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Other,
+    Hopper,
+    RedstoneBlock,
+    Wire,
+    Torch,
+    WallTorch,
+    Repeater,
+    Comparator,
+    Lever,
+    Button { ticks: u32, wooden: bool },
+    Plate { wooden: bool },
+    WeightedPlate { max: u32 },
+    Lamp,
+    Door { by_hand: bool },
+    Trapdoor { by_hand: bool },
+    Gate,
+    Tnt,
+}
+
+/// The side of a face-attached block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Face {
+    Floor,
+    #[default]
+    Wall,
+    Ceiling,
+}
+
+/// The connection of a wire on one side.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Side {
+    #[default]
+    None,
+    /// Vanilla's `side`.
+    Flat,
+    Up,
+}
+
+/// One decoded state.
+#[derive(Debug, Clone, Copy)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "one field for each boolean property of a block state"
+)]
+pub(crate) struct Info {
+    pub kind: Kind,
+    pub block: BlockId,
+    pub facing: Direction,
+    pub face: Face,
+    pub upper: bool,
+    /// Wire and weighted plate power.
+    pub power: u8,
+    /// Repeater delay setting, 1 to 4.
+    pub delay: u8,
+    pub powered: bool,
+    pub lit: bool,
+    pub open: bool,
+    pub locked: bool,
+    pub subtract: bool,
+    /// Wire connections, in the order of [`Direction::HORIZONTAL`].
+    pub sides: [Side; 4],
+}
+
+impl Info {
+    pub(crate) fn side(&self, dir: Direction) -> Side {
+        Direction::HORIZONTAL
+            .iter()
+            .position(|d| *d == dir)
+            .and_then(|i| self.sides.get(i).copied())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn is_diode(&self) -> bool {
+        matches!(self.kind, Kind::Repeater | Kind::Comparator)
+    }
+
+    /// Whether dust connects to it from `dir`, or with no direction for a diagonal.
+    pub(crate) fn connects_wire(&self, dir: Option<Direction>) -> bool {
+        match self.kind {
+            Kind::Wire => true,
+            Kind::Repeater => dir.is_some_and(|d| d.same_axis(self.facing)),
+            Kind::RedstoneBlock
+            | Kind::Torch
+            | Kind::WallTorch
+            | Kind::Comparator
+            | Kind::Lever
+            | Kind::Button { .. }
+            | Kind::Plate { .. }
+            | Kind::WeightedPlate { .. } => dir.is_some(),
+            _ => false,
+        }
+    }
+
+    /// The direction from the support of a lever or button to the block.
+    pub(crate) fn attached(&self) -> Direction {
+        match self.face {
+            Face::Floor => Direction::Up,
+            Face::Ceiling => Direction::Down,
+            Face::Wall => self.facing,
+        }
+    }
+}

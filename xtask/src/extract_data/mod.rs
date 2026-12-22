@@ -4,7 +4,7 @@
 
 mod copy;
 mod generator;
-mod light;
+pub(crate) mod light;
 mod mojang;
 mod network;
 mod templates;
@@ -73,6 +73,12 @@ const WORLDGEN_DATA: [&str; 13] = [
     "worldgen/processor_list",
 ];
 
+/// Data that `loam-progress` reads and no client gets from a registry.
+const PROGRESS_DATA: [&str; 1] = ["advancement"];
+/// Data that only the loot engine reads, relative to `data/minecraft`: the loot
+/// tables, the predicates they name and the smelting recipes.
+const LOOT_DATA: [&str; 3] = ["loot_table", "predicate", "recipe"];
+
 /// Copies the reports, the synchronized registries and their tags, and
 /// writes `version.json` and `network.json`.
 fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result<()> {
@@ -88,6 +94,11 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     let parameters = generated.join("reports/biome_parameters/minecraft");
     if parameters.exists() {
         copy::copy_dir(&parameters, &out.join("reports/biome_parameters"))?;
+    }
+    // Each item's default components: stack sizes, durability and enchantability.
+    let items = generated.join("reports/minecraft/components/item");
+    if items.exists() {
+        copy::copy_dir(&items, &out.join("reports/items"))?;
     }
     let version_json = generator::read_version_json(jar)?;
     let protocol = version_json["protocol_version"]
@@ -107,9 +118,14 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
             copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
-    // The worldgen data that `vanilla:overworld` reads at start. The clients do not
-    // get it, so it is not in the synchronized registries.
-    for path in WORLDGEN_DATA {
+    // The data that `vanilla:overworld`, the loot engine and `loam-progress` read
+    // at start. The clients do not get it, so it is not in the synchronized
+    // registries.
+    for path in WORLDGEN_DATA
+        .into_iter()
+        .chain(LOOT_DATA)
+        .chain(PROGRESS_DATA)
+    {
         if data.join(path).exists() {
             copy::copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }

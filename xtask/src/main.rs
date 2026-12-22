@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod behaviour;
 mod bench;
 mod capture;
 mod cargo_loam;
@@ -18,7 +19,7 @@ mod guides;
 mod hooks;
 mod layering;
 mod plugins;
-mod reference;
+pub(crate) mod reference;
 mod replay;
 mod skills;
 mod standards;
@@ -56,6 +57,9 @@ tasks:
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
+  behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
+      --accept-eula       accept the Minecraft EULA (required)
+      --version <id>, --java <path>  as for capture
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
       --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
@@ -77,6 +81,7 @@ fn main() -> Result<()> {
         "plugins" => plugins::run(rest),
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
+        "behaviour-record" => behaviour::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "bench" => bench::run(rest),

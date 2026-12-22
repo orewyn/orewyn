@@ -1607,6 +1607,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-loot"
+version = "0.0.1"
+dependencies = [
+ "criterion",
+ "loam-vanilla-gen",
+ "md-5",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-model"
 version = "0.0.1"
 dependencies = [
@@ -1646,6 +1657,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-progress"
+version = "0.0.1"
+dependencies = [
+ "criterion",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "loam-protocol"
 version = "0.0.1"
 dependencies = [
@@ -1655,6 +1675,15 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "loam-redstone"
+version = "0.0.1"
+dependencies = [
+ "criterion",
+ "loam-world",
+ "serde_json",
 ]
 
 [[package]]
@@ -1763,6 +1792,7 @@ dependencies = [
  "md-5",
  "serde_json",
  "sha2 0.11.3",
+ "stats_alloc",
  "thiserror",
 ]
 

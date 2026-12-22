@@ -205,18 +205,26 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 
 | Unit cost | Value |
 |---|---|
-| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks | about 40 ms (35 to 50 ms from run to run); about 290 ms before [ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md) |
-| The same on 4 workers | about 15 ms a chunk of wall time (80 ms before) |
-| First chunk of a worker, with its generator built | about 100 ms (600 ms before) |
-| Where the time goes | the density volume and its columns 10 ms, rule fill 9 ms, rule set-up with the preliminary surface 8 ms, the noise biome grids 2 ms, carving mask 2 ms. The vanilla fill alone takes about 6 ms, so the 0.1.0 target is not met yet |
+| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | 25 to 29 ms; about 33 ms while the rule tree was read for every chunk, 40 ms before ore veins were sampled on demand, 290 ms before [ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md) |
+| The same on 4 workers | about 10 ms a chunk of wall time |
+| Memory allocated for one chunk | 17 MB in 3,000 calls (20 MB in 81,500 before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
+| First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-The vanilla server on the same machine, JIT warm, one core, with the 26.4.1 `ChunkTerrainBuilder` filling a chunk with the density, the aquifer, the two ore veins and stone only (no surface rules, biomes, carvers or light): about 6 ms a chunk (42 ms for the first round). That is a lower bound for vanilla's own work, and Loam's number covers more, so the comparison is not exact. It shows the gap that matters: **`vanilla:overworld` is far above the target "no slower than vanilla per chunk on one core"**, about 30 times the vanilla fill. The cost is in the density functions: Loam's `sample_volume` takes 1.3 µs a point and vanilla's batch path about 60 ns. The provider and the server add little. The first thing to do is an evaluator that works on flat arrays with the 2D caches that vanilla's `NoiseChunk` keeps (`ponytail:` the tree is walked for each point today); then the biome grids (climate functions of 4 by 96 by 4 quarts for 9 chunks) can share the same evaluator. Not measured: save time for each chunk, and the vanilla server's time for the whole `noise` to `carvers` status.
+**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 29 ms and 17 MB on the same chunks). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 13 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
+
+```sh
+CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
+javac -cp "$CP" -d /tmp/jb crates/loam-vanilla-gen/reference/JavaBench.java
+java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
+```
+
+Not measured: save time for each chunk, the peak memory of either side, and features.
 
 ### Structures (0.1.5, in progress)
 
-Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
+Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
 
 | Unit cost | Off | On |
 |---|---|---|

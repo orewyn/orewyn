@@ -56,7 +56,7 @@ pub fn fill_column(
                 fluid_height = block_y + 1;
             }
             if in_range {
-                chunk.set(block_x, block_y, block_z, fluid.clone());
+                chunk.set(block_x, block_y, block_z, *fluid);
                 if column.fluid_updates[y as usize] {
                     chunk.mark(block_x, block_y, block_z);
                 }

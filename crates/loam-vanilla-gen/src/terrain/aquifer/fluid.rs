@@ -158,10 +158,10 @@ impl NoiseBasedAquifer {
                     .lava
                     .sample_value(x.div_euclid(64), y.div_euclid(40), z.div_euclid(64));
             if f64::from(lava).abs() > 0.3 {
-                return Block::new("minecraft:lava");
+                return Block::lava();
             }
         }
-        global.fluid_type.clone()
+        global.fluid_type
     }
 
     pub(super) fn decide(
