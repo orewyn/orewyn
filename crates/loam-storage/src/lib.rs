@@ -3,10 +3,12 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+pub mod anvil;
 mod convert;
 mod file;
 mod polar;
 mod slime;
+pub mod upgrade;
 mod whole;
 pub mod zstd;
 

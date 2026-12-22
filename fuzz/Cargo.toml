@@ -12,7 +12,6 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 bytes = "1"
-loam-anvil = { path = "../crates/loam-anvil" }
 loam-bench = { path = "../crates/loam-bench" }
 loam-config = { path = "../crates/loam-config" }
 loam-contracts = { path = "../crates/loam-contracts" }
@@ -23,7 +22,6 @@ loam-link = { path = "../crates/loam-link" }
 loam-plugin = { path = "../crates/loam-plugin" }
 loam-protocol = { path = "../crates/loam-protocol" }
 loam-storage = { path = "../crates/loam-storage" }
-loam-upgrade = { path = "../crates/loam-upgrade" }
 loam-world = { path = "../crates/loam-world", features = ["report"] }
 uuid = "1"
 

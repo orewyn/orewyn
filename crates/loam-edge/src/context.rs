@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::time::Duration;
 
-use loam_auth::session::SessionService;
 use loam_model::{EdgeLink, WorldSet};
+use loam_net::auth::session::SessionService;
 use loam_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
