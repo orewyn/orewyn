@@ -20,6 +20,10 @@ use crate::world::PlayerCommand;
 /// Commands the kernel may queue for one player before it drops the newest.
 pub const COMMAND_QUEUE: usize = 256;
 
+/// How much longer than a status ping a login waits for its answer. A login
+/// that gets no answer is refused, so a slow tick must not be enough.
+const LOGIN_SLACK: Duration = Duration::from_secs(2);
+
 /// Queued client actions for each place in the presence queue. A client sends
 /// about one a tick, so the queue holds a few ticks of a full instance.
 const ACTIONS_PER_PLAYER: usize = 4;
@@ -193,7 +197,8 @@ impl EdgeLink {
             Err(TrySendError::Disconnected(_)) => return busy(),
         }
         // A login waits longer than a status ping: the check may be slow and fails closed.
-        match tokio::time::timeout(self.status_wait, answer).await {
+        let wait = self.status_wait.saturating_add(LOGIN_SLACK);
+        match tokio::time::timeout(wait, answer).await {
             Ok(Ok(decision)) => decision,
             Ok(Err(_)) | Err(_) => busy(),
         }
