@@ -4,6 +4,8 @@ use loam_world::{
 
 use super::*;
 
+mod statuses;
+
 const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},
   "minecraft:stone": {"states": [{"id": 1, "default": true}]},
@@ -202,49 +204,19 @@ fn without_sky_light_no_sky_array_is_saved_and_the_chunk_loads_lit() {
 }
 
 #[test]
-fn vanilla_statuses_without_a_step_map_to_the_nearest() {
-    assert_eq!(
-        status::from_name("minecraft:structure_starts"),
-        Some(Status::Empty)
-    );
-    assert_eq!(
-        status::from_name("minecraft:initialize_light"),
-        Some(Status::Features)
-    );
-    assert_eq!(status::from_name("minecraft:spawn"), Some(Status::Light));
-    assert_eq!(status::from_name("minecraft:full"), Some(Status::Full));
-    assert_eq!(status::from_name("minecraft:nope"), None);
-}
-
-/// The chunk statuses of 26.4.1 (`reports/registries.json`). Vanilla refuses any other name.
-const VANILLA_STATUSES: [&str; 11] = [
-    "empty",
-    "structure_starts",
-    "structure_references",
-    "noise_biomes",
-    "biomes",
-    "terrain",
-    "features",
-    "initialize_light",
-    "light",
-    "spawn",
-    "full",
-];
-
-#[test]
-fn every_status_is_written_and_read_with_a_vanilla_name() {
+fn sky_above_the_highest_light_a_file_holds_is_open_sky() {
     let codec = codec();
     let mut c = chunk(&codec);
-    for status in Status::ALL {
-        c.status = status;
-        let nbt = codec.encode(&c).unwrap();
-        let name = nbt.get("status").and_then(Nbt::as_str).unwrap();
-        let short = name.strip_prefix("minecraft:").unwrap();
-        assert!(VANILLA_STATUSES.contains(&short), "{status:?} as {name}");
+    let top = c.light.sky.len();
+    // Vanilla leaves out the layers above the terrain; so does Loam for a layer of zeros.
+    for i in 9..top {
+        c.light.sky[i] = SectionLight::Uniform(0);
+        c.light.block[i] = SectionLight::Uniform(0);
     }
-    for name in VANILLA_STATUSES {
-        let mut nbt = codec.encode(&c).unwrap();
-        nbt.insert("status", Nbt::String(format!("minecraft:{name}")));
-        assert!(codec.decode(&nbt).is_ok(), "{name}");
+    let back = codec.decode(&codec.encode(&c).unwrap()).unwrap();
+    assert_eq!(back.light.sky[..9], c.light.sky[..9]);
+    for i in 9..top {
+        assert_eq!(back.light.sky[i], SectionLight::Uniform(15), "layer {i}");
+        assert_eq!(back.light.block[i], SectionLight::Uniform(0), "layer {i}");
     }
 }

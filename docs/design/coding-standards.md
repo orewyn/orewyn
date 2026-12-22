@@ -32,6 +32,7 @@ A change to Loam is good when all of this holds:
 | Skills | `cargo xtask skills` | Skills match the SDK |
 | Growth curves | the bench gate | A scenario's cost class does not get worse |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
+| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks before each commit, every check before each push ([ADR 0147](../adr/0147-hooks-install-themselves.md)) |
 
 ## Lint exceptions
 

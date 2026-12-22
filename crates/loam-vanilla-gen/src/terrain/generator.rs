@@ -8,13 +8,15 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
+use super::load_carvers::load_carvers;
 use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule, SurfaceEnv};
+use super::router::Router;
 use super::surface::{MaterialSystem, SurfaceExtensions};
 use super::{Bound, ChunkBuffer, NoiseChunk, NoiseSettings, fill_chunk};
 use crate::biome::{BiomeContext, BiomeProvider, ChunkBiomes};
 use crate::carver::{Carver, ChunkPos, generate_carving_mask};
-use crate::data::{DataError, WorldgenData, ids};
-use crate::density::{Sampler, compile};
+use crate::data::{DataError, WorldgenData};
+use crate::density::Sampler;
 use crate::state::{Anchors, RandomState};
 use crate::stem::Stem;
 use crate::volume::Volume;
@@ -27,6 +29,7 @@ pub struct TerrainGenerator {
     pub(super) stem: Stem,
     pub(super) settings: NoiseSettings,
     final_density: Sampler,
+    aquifer_config: Option<Config>,
     chunk_surface_level: Sampler,
     extensions: SurfaceExtensions,
     carvers: BTreeMap<String, Carver>,
@@ -59,17 +62,23 @@ impl TerrainGenerator {
             anchors,
             settings.algorithm,
         ));
-        let function = |name: &str| compile(&state, &settings.router[name]);
+        let router = Router::compile(&state, &settings.router)?;
         let biomes = (stem.biomes)(&BiomeContext {
             state: &state,
-            router: &settings.router,
+            climate: router.climate,
             vanilla_dir,
         })?;
         let (carvers, biome_carvers) = load_carvers(&data, biomes.possible())?;
+        let aquifer_config = settings
+            .aquifers
+            .as_ref()
+            .map(|json| Config::from_json(&state, json))
+            .transpose()?;
         Ok(Self {
+            aquifer_config,
             extensions: SurfaceExtensions::new(&state, settings.sea_level)?,
-            final_density: function("final_density")?,
-            chunk_surface_level: function("chunk_surface_level")?,
+            final_density: router.final_density,
+            chunk_surface_level: router.chunk_surface_level,
             seed,
             data,
             state,
@@ -130,7 +139,7 @@ impl TerrainGenerator {
             [16, anchors.height as usize, 16],
             [cx * 16, anchors.min_y, cz * 16],
         );
-        let aquifer = self.aquifer(&volume)?;
+        let aquifer = self.aquifer(&volume);
         let mut noise = NoiseChunk::new(volume, &self.final_density, aquifer);
         let carving = generate_carving_mask(
             self.seed,
@@ -169,20 +178,20 @@ impl TerrainGenerator {
     }
 
     /// The aquifer of the settings, or the disabled one, over the dimension's sea.
-    fn aquifer(&self, volume: &Volume) -> Result<Aquifer, DataError> {
+    fn aquifer(&self, volume: &Volume) -> Aquifer {
         let picker = Box::new(SeaFluidPicker::new(
             self.settings.sea_level,
             self.settings.default_fluid.clone(),
         ));
-        let Some(json) = &self.settings.aquifers else {
-            return Ok(Aquifer::Disabled(picker));
+        let Some(config) = &self.aquifer_config else {
+            return Aquifer::Disabled(picker);
         };
-        Ok(Aquifer::Noise(Box::new(NoiseBasedAquifer::new(
-            Config::from_json(&self.state, json)?,
+        Aquifer::Noise(Box::new(NoiseBasedAquifer::new(
+            config.clone(),
             self.state.random_factory("minecraft:aquifer"),
             volume,
             picker,
-        ))))
+        )))
     }
 
     /// The surface environment of one chunk: block biomes from the zoomed noise biomes.
@@ -209,22 +218,4 @@ impl TerrainGenerator {
             .filter_map(|id| self.carvers.get(id))
             .collect()
     }
-}
-
-type Carvers = (BTreeMap<String, Carver>, BTreeMap<String, Vec<String>>);
-
-/// The carvers of every biome that the source can give, read once.
-fn load_carvers(data: &WorldgenData, biomes: &[String]) -> Result<Carvers, DataError> {
-    let mut carvers = BTreeMap::new();
-    let mut by_biome = BTreeMap::new();
-    for biome in biomes {
-        let names = ids(&data.read("biome", biome)?["carvers"]);
-        for id in &names {
-            if !carvers.contains_key(id) {
-                carvers.insert(id.clone(), Carver::load(data, id)?);
-            }
-        }
-        by_biome.insert(biome.clone(), names);
-    }
-    Ok((carvers, by_biome))
 }

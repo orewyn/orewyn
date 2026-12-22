@@ -11,6 +11,7 @@ use crate::volume::Volume;
 const FLOWING_UPDATE_SIMILARITY: f64 = -0.76; // similarity(10 * 10, 12 * 12)
 
 /// The six density functions of `Aquifer.Config`.
+#[derive(Clone)]
 pub struct Config {
     /// `barrier`.
     pub barrier: Sampler,

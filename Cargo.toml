@@ -111,6 +111,15 @@ unnecessary_self_imports = "warn"
 unneeded_field_pattern = "warn"
 unused_result_ok = "warn"
 
+# Full debug info makes the debug build about 50 GB, which fills a small
+# machine during `cargo xtask check`. Line tables keep file and line in
+# backtraces of the workspace crates; dependencies carry no debug info.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 codegen-units = 1
 lto = "thin"

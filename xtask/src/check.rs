@@ -1,5 +1,6 @@
-//! `cargo xtask check`: every check a commit must pass. The pre-commit hook
-//! runs it. `cargo xtask commit-msg <file>`: the commit-msg hook.
+//! `cargo xtask check`: every check a commit must pass. The pre-push hook
+//! runs it, and the pre-commit hook runs it with `--fast`.
+//! `cargo xtask commit-msg <file>`: the commit-msg hook.
 
 use std::fs;
 use std::path::Path;
@@ -20,6 +21,10 @@ const COMMIT_TYPES: [&str; 11] = [
 pub fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let fast = args.iter().any(|a| a == "--fast");
+    crate::hooks::ensure_installed()?;
+    if !fast {
+        vanilla_data(&root)?;
+    }
     step(&root, "format", &["fmt", "--all", "--check"])?;
     step(
         &root,
@@ -83,6 +88,19 @@ fn step(root: &Path, name: &str, cargo_args: &[&str]) -> Result<()> {
         status.success(),
         "check failed: {name} (cargo {})",
         cargo_args.join(" ")
+    );
+    Ok(())
+}
+
+/// The tests read `data/vanilla/<version>/`. Without it they fail one by one
+/// after minutes of building, so the full check stops here with the remedy.
+fn vanilla_data(root: &Path) -> Result<()> {
+    let has_version = fs::read_dir(root.join("data/vanilla"))
+        .is_ok_and(|entries| entries.flatten().any(|e| e.path().is_dir()));
+    ensure!(
+        has_version,
+        "the tests need data/vanilla/<version>/: run `cargo xtask extract-data` once (Java 25 or \
+         newer; `--java <path>` picks the binary)"
     );
     Ok(())
 }
@@ -159,16 +177,5 @@ pub fn commit_msg(args: &[String]) -> Result<()> {
             "a fix commit must add or change a regression test that fails without the fix"
         );
     }
-    Ok(())
-}
-
-/// Points git at the hooks in `.githooks/`.
-pub fn install_hooks() -> Result<()> {
-    let status = Command::new("git")
-        .current_dir(workspace_root())
-        .args(["config", "core.hooksPath", ".githooks"])
-        .status()?;
-    ensure!(status.success(), "git config failed");
-    eprintln!("git hooks installed from .githooks/");
     Ok(())
 }

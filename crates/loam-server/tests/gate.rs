@@ -4,13 +4,18 @@
 //! process, as the gate does, so they need the `metrics` feature for the
 //! counters (`cargo test --all-features`).
 #![cfg(feature = "metrics")]
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "tests fail loudly"
+)]
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use loam_bench::analysis::analyse;
+use loam_bench::analysis::{Analysis, analyse};
 use loam_bench::baseline::unit_costs;
 use loam_bench::curves_file::Curves;
 use loam_bench::gate::{Finding, evaluate};
@@ -19,6 +24,25 @@ use loam_bench::library::Library;
 use loam_bench::runner::Runner;
 use loam_bench::scenario::Scenario;
 use loam_bench::suite::measure;
+use tokio::sync::Mutex;
+
+/// Every test here measures the machine, so they take turns: side by side, their instances
+/// and swarms slow each other down, and the runs become invalid.
+static MACHINE: Mutex<()> = Mutex::const_new(());
+
+/// Measures until the measurement is valid. A machine that other work keeps busy gives an
+/// invalid one, which the gate leaves undecided, so it says nothing about the build under test.
+async fn valid(runner: &Runner, lib: &Library, scenario: &Scenario) -> Analysis {
+    let mut why = Vec::new();
+    for _ in 0..5 {
+        let a = analyse(scenario, &measure(runner, lib, scenario).await.unwrap());
+        if a.invalid.is_empty() {
+            return a;
+        }
+        why = a.invalid;
+    }
+    panic!("no valid measurement in 5 attempts: {why:?}");
+}
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -48,47 +72,47 @@ fn gate_scenario(lib: &Library, id: &str) -> Scenario {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names_it() {
+    let _machine = MACHINE.lock().await;
     let lib = Library::load(&root()).unwrap();
     let mut scenario = gate_scenario(&lib, "core:query-rows");
     scenario.instance.plugins[0].id = "test:bench/quadratic-{i}".into();
     // Measure after the players arrived, so that every tick has all the rows.
     (scenario.warmup_ticks, scenario.ticks) = (25, 20);
-    // The work is real CPU time, so a busy machine can hide the growth in one measurement. A
-    // plugin that is quadratic shows it in some measurement; one that is not shows it in none.
-    let mut verdict = None;
-    let mut curve = None;
+    // Few rows: the swarm of a test build is slow, and with many players it falls behind on
+    // its schedule, which makes the run invalid.
+    scenario.sizes = vec![8, 16, 24];
+    // The hard deadline is wall-clock time: a plugin that passes it traps and does no work. Give
+    // the call the longest deadline that the config allows.
+    scenario.instance.extra =
+        Some("[plugin-limits]\nsoft-deadline-ms = 5\nhard-deadline-ms = 24".into());
+    // The plugin's quadratic work is a count of bytes, so every valid measurement shows it. A
+    // machine that is busy with other work can make a run invalid, which decides nothing:
+    // measure again then, and only then.
+    let limits = curves(&["core:query-rows"], "linear");
+    let mut measured = None;
     for _ in 0..3 {
-        let (_, v) = check_scenario(
-            &runner(),
-            &lib,
-            &scenario,
-            &curves(&["core:query-rows"], "linear"),
-            None,
-        )
-        .await
-        .unwrap();
-        curve = v.failures.iter().find_map(|f| match f {
-            Finding::Curve {
-                scenario,
-                metric,
-                exponent,
-                ..
-            } if *exponent > 1.5 => Some((scenario.clone(), metric.clone(), *exponent)),
-            _ => None,
-        });
-        verdict = Some(v);
-        if curve.is_some() {
+        let (_, verdict) = check_scenario(&runner(), &lib, &scenario, &limits, None)
+            .await
+            .unwrap();
+        let decided = verdict.invalid.is_empty();
+        measured = Some(verdict);
+        if decided {
             break;
         }
     }
-    let verdict = verdict.unwrap();
-    let (id, metric, exponent) =
-        curve.unwrap_or_else(|| panic!("no curve failure in {:?}", verdict.failures));
+    let verdict = measured.unwrap();
+    let curve = verdict.failures.iter().find_map(|f| match f {
+        Finding::Curve {
+            scenario,
+            metric,
+            exponent,
+            ..
+        } if metric == "alloc-bytes" => Some((scenario.clone(), metric.clone(), *exponent)),
+        _ => None,
+    });
+    let (id, metric, exponent) = curve.unwrap_or_else(|| panic!("no curve failure in {verdict:?}"));
     assert_eq!(id, "core:query-rows");
-    assert!(
-        ["tick-median-ms", "tick-p99-ms", "cpu-ms-per-tick"].contains(&metric.as_str()),
-        "{metric}"
-    );
+    assert!(exponent > 1.5, "{metric} {exponent}");
     let text = verdict
         .failures
         .iter()
@@ -102,18 +126,13 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
+    let _machine = MACHINE.lock().await;
     let lib = Library::load(&root()).unwrap();
     let scenario = gate_scenario(&lib, "core:status");
-    let normal = analyse(
-        &scenario,
-        &measure(&runner(), &lib, &scenario).await.unwrap(),
-    );
+    let normal = valid(&runner(), &lib, &scenario).await;
     let baseline = unit_costs(&normal);
     let doubled = runner().env("LOAM_TEST_DOUBLE_STATUS", "1");
-    let worse = analyse(
-        &scenario,
-        &measure(&doubled, &lib, &scenario).await.unwrap(),
-    );
+    let worse = valid(&doubled, &lib, &scenario).await;
     let verdict = evaluate(
         &worse,
         &curves(&["core:status"], "quadratic"),
@@ -134,6 +153,7 @@ async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
 
 #[test]
 fn a_swarm_on_one_worker_with_a_large_size_is_invalid_not_a_failure() {
+    let _machine = MACHINE.blocking_lock();
     let lib = Library::load(&root()).unwrap();
     let mut scenario = lib.scenario("core:inbound-packets").unwrap().for_gate();
     scenario.group[0].count = loam_bench::scenario::Count::Num(500);
@@ -161,6 +181,7 @@ fn a_swarm_on_one_worker_with_a_large_size_is_invalid_not_a_failure() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn without_a_baseline_the_gate_checks_the_curves_and_says_so() {
+    let _machine = MACHINE.lock().await;
     let lib = Library::load(&root()).unwrap();
     let only = curves(&["core:status"], "quadratic");
     let run = run_gate(&runner(), &lib, &only, None).await.unwrap();

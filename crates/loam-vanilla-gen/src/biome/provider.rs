@@ -5,11 +5,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use serde_json::Value;
-
 use super::{BiomeSource, SearchMemory, TargetPoint};
 use crate::data::{DataError, WorldgenData};
-use crate::density::{Sampler, compile};
+use crate::density::Sampler;
 use crate::state::RandomState;
 use crate::volume::Volume;
 
@@ -30,8 +28,9 @@ pub trait BiomeProvider {
 pub struct BiomeContext<'a> {
     /// The seed's noises.
     pub state: &'a RandomState,
-    /// The noise router of the noise settings.
-    pub router: &'a Value,
+    /// The six climate functions of the noise router, in the order of `Climate.Sampler`,
+    /// compiled into one graph with the terrain functions.
+    pub climate: [Sampler; 6],
     /// `data/vanilla/<version>`.
     pub vanilla_dir: &'a Path,
 }
@@ -52,15 +51,6 @@ impl MultiNoise {
     /// # Errors
     /// When the report or a climate function is missing or malformed.
     pub fn load(context: &BiomeContext<'_>, preset: &str) -> Result<Self, DataError> {
-        let function = |name: &str| compile(context.state, &context.router[name]);
-        let climate = [
-            function("temperature")?,
-            function("vegetation")?,
-            function("continents")?,
-            function("erosion")?,
-            function("depth")?,
-            function("ridges")?,
-        ];
         let report = WorldgenData::biome_parameters(context.vanilla_dir, preset)?;
         let mut possible: Vec<String> = Vec::new();
         for entry in report["biomes"].as_array().into_iter().flatten() {
@@ -70,32 +60,28 @@ impl MultiNoise {
             }
         }
         Ok(Self {
-            climate,
+            climate: context.climate.clone(),
             source: BiomeSource::from_report(&report)?,
             possible,
         })
-    }
-
-    fn find(&self, climate: [f32; 6]) -> Arc<str> {
-        let target = TargetPoint::from_floats(climate);
-        Arc::from(self.source.find(target, &mut SearchMemory::default()))
     }
 }
 
 impl BiomeProvider for MultiNoise {
     fn biome(&self, qx: i32, qy: i32, qz: i32) -> Arc<str> {
         let (x, y, z) = (qx << 2, qy << 2, qz << 2);
-        self.find([0, 1, 2, 3, 4, 5].map(|i| self.climate[i].sample_value(x, y, z)))
+        let target = TargetPoint::from_floats(Sampler::sample_values(&self.climate, x, y, z));
+        Arc::from(self.source.find(target, &mut SearchMemory::default()))
     }
 
     fn grid(&self, volume: &Volume) -> Vec<Arc<str>> {
-        let values = self.climate.each_ref().map(|sampler| {
-            let mut out = vec![0.0; volume.size()];
-            sampler.sample_volume(&mut out, volume);
-            out
-        });
+        let values = Sampler::sample_volumes(&self.climate, volume);
+        let mut last = SearchMemory::default();
         (0..volume.size())
-            .map(|i| self.find([0, 1, 2, 3, 4, 5].map(|k| values[k][i])))
+            .map(|i| {
+                let target = TargetPoint::from_floats([0, 1, 2, 3, 4, 5].map(|k| values[k][i]));
+                Arc::clone(self.source.find_near(target, &mut last))
+            })
             .collect()
     }
 
