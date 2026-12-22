@@ -14,11 +14,13 @@ use crate::compression::Compression;
 use crate::convert::ChunkCodec;
 use crate::error::AnvilError;
 use crate::lock::SessionLock;
+use crate::sidecar::Sidecars;
 use crate::world::{Regions, WorldFolder};
 
 struct Open {
     folder: WorldFolder,
     regions: Regions,
+    sidecars: Sidecars,
     /// The codec with the height of this world's dimension.
     codec: ChunkCodec,
     /// Whether this is the overworld, which owns the spawn point of `level.dat`.
@@ -95,6 +97,7 @@ impl AnvilStorage {
             )));
         }
         let regions = folder.dimension(&dimension.id, true)?;
+        let sidecars = Sidecars::open(&folder, &dimension.id)?;
         let overworld = dimension.id == DimensionType::OVERWORLD;
         let meta = WorldMeta {
             seed: info.seed,
@@ -106,6 +109,7 @@ impl AnvilStorage {
             Open {
                 folder,
                 regions,
+                sidecars,
                 codec,
                 overworld,
                 _lock: session,
@@ -134,10 +138,16 @@ impl WorldStorage for AnvilStorage {
         let mut open = lock(&open);
         let mut out = Vec::with_capacity(chunks.len());
         for pos in chunks {
-            let nbt: Option<NbtCompound> = open
+            let mut nbt: Option<NbtCompound> = open
                 .regions
                 .read_nbt(pos.x, pos.z)
                 .map_err(|e| e.to_string())?;
+            if let Some(n) = &mut nbt {
+                let version = open.codec.data_version;
+                open.sidecars
+                    .join(*pos, version, n)
+                    .map_err(|e| e.to_string())?;
+            }
             out.push(
                 nbt.map(|n| open.codec.decode(&n))
                     .transpose()
@@ -161,7 +171,11 @@ impl WorldStorage for AnvilStorage {
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
         for chunk in chunks {
-            let nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
+            let mut nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
+            let version = open.codec.data_version;
+            open.sidecars
+                .split(chunk.pos, version, &mut nbt, now)
+                .map_err(|e| e.to_string())?;
             let mut bytes = Vec::new();
             nbt.encode_named("", &mut bytes);
             open.regions

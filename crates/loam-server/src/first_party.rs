@@ -10,6 +10,11 @@ use loam_world::{BiomeRegistry, BlockRegistry, Dimension};
 
 use crate::world_providers::WorldProviders;
 
+const ANVIL: &str = "vanilla:anvil";
+const SLIME: &str = "slime:storage";
+const POLAR: &str = "polar:storage";
+const STORAGES: [&str; 3] = [ANVIL, POLAR, SLIME];
+
 /// Adds the first-party providers that a world names and the caller did not give.
 pub(crate) fn add(
     p: &mut WorldProviders,
@@ -76,7 +81,7 @@ fn storages(
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
-    for id in ["vanilla:anvil", "polar:storage"] {
+    for id in STORAGES {
         let wants = config
             .worlds
             .worlds
@@ -97,30 +102,31 @@ pub(crate) fn storage(
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<Arc<dyn WorldStorage>> {
-    match id {
-        "vanilla:anvil" => {
-            let codec = loam_anvil::ChunkCodec {
-                registries: loam_anvil::Registries {
-                    blocks: blocks.clone(),
-                    biomes: biomes.clone(),
-                },
-                dimension: Dimension::OVERWORLD,
-                data_version: data_version(data_dir)?,
-            };
-            Ok(Arc::new(loam_anvil::AnvilStorage::new(codec)))
+    anyhow::ensure!(
+        STORAGES.contains(&id),
+        "no storage provider has the ID `{id}`"
+    );
+    let version = data_version(data_dir)?;
+    let upgrader = Arc::new(loam_upgrade::VanillaUpgrade::new(version));
+    let codec = || loam_anvil::ChunkCodec {
+        registries: loam_anvil::Registries {
+            blocks: blocks.clone(),
+            biomes: biomes.clone(),
+        },
+        dimension: Dimension::OVERWORLD,
+        data_version: version,
+    };
+    Ok(match id {
+        SLIME => {
+            let slime = loam_storage::Slime::new(codec(), upgrader);
+            Arc::new(loam_storage::WholeWorld::new(slime))
         }
-        "polar:storage" => {
-            let version = data_version(data_dir)?;
-            let polar = loam_storage::Polar::new(
-                blocks.clone(),
-                biomes.clone(),
-                version,
-                Arc::new(loam_upgrade::VanillaUpgrade::new(version)),
-            );
-            Ok(Arc::new(loam_storage::WholeWorld::new(polar)))
+        POLAR => {
+            let polar = loam_storage::Polar::new(blocks.clone(), biomes.clone(), version, upgrader);
+            Arc::new(loam_storage::WholeWorld::new(polar))
         }
-        _ => anyhow::bail!("no storage provider has the ID `{id}`"),
-    }
+        _ => Arc::new(loam_anvil::AnvilStorage::new(codec())),
+    })
 }
 
 /// The `DataVersion` of the extracted data.

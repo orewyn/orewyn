@@ -58,6 +58,12 @@ World storage is an exclusive slot for each world. The default foundation is van
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 
+## Whole-world formats
+
+`loam-storage` holds the formats that keep a world in one file ([ADR 0190](../adr/0190-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.
+
+`slime:storage` is Slime ([ADR 0192](../adr/0192-the-slime-format.md)): versions 12 and 13 are read and 13 is written. Chunks go through `loam-anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. No file of a real Slime tool has been checked yet.
+
 ### Polar (0.8.0, [ADR 0191](../adr/0191-the-polar-storage.md))
 
 `polar:storage` is in the crate `loam-storage`. It reads Polar versions 1 to 8 and writes version 8, as the reference implementation of Hollow Cube does at commit `12568e87`. The whole world is one file: it is decoded into memory when the world opens and written whole, to a temporary file that is renamed, when chunks are saved. Chunks that are not finished are not written. Unknown block states and biomes, a newer version, data from before 1.18 and a file with another height than the world's dimension type are refused. Lengths are limited (64 Ki chunks, 512 MiB of world data).

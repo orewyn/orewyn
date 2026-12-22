@@ -1773,7 +1773,9 @@ dependencies = [
 name = "loam-storage"
 version = "0.0.1"
 dependencies = [
+ "loam-anvil",
  "loam-protocol",
+ "loam-upgrade",
  "loam-world",
  "tempfile",
  "thiserror",
