@@ -44,9 +44,9 @@ struct Evaluator {
 impl MaterialRule for OreVeinRule {
     fn compile(&self, _ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator> {
         Box::new(Evaluator {
-            rule: self.ore_block.clone(),
-            raw: self.raw_ore_block.clone(),
-            filler: self.filler_block.clone(),
+            rule: self.ore_block,
+            raw: self.raw_ore_block,
+            filler: self.filler_block,
             raw_chance: self.raw_ore_chance,
             density: Cells::new(self.density.clone(), self.volume).skipping_non_positive(),
             richness: Cells::new(self.richness.clone(), self.volume),
@@ -69,12 +69,12 @@ impl RuleEvaluator for Evaluator {
         let richness = self.richness.get(x, y, z);
         if random.next_float() < richness && self.gap.sample_value(x, y, z) < 0.0 {
             Some(if random.next_float() < self.raw_chance {
-                self.raw.clone()
+                self.raw
             } else {
-                self.rule.clone()
+                self.rule
             })
         } else {
-            Some(self.filler.clone())
+            Some(self.filler)
         }
     }
 }

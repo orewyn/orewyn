@@ -158,12 +158,12 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 |---|---|
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | 29 to 33 ms; about 40 ms before ore veins were sampled on demand, 290 ms before [ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md) |
 | The same on 4 workers | about 15 ms a chunk of wall time |
-| Memory allocated for one chunk | 20 MB in 81,500 calls (53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
+| Memory allocated for one chunk | 18 MB in 8,000 calls (20 MB in 81,500 before block states were interned, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 29 to 33 ms and 20 MB on the same chunks). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about twice vanilla's time and 16 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
+**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 29 to 33 ms and 18 MB on the same chunks). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about twice vanilla's time and 13 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
 
 ```sh
 CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"

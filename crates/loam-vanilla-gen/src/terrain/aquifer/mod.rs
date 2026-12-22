@@ -27,7 +27,7 @@ impl FluidStatus {
     #[must_use]
     pub fn at(&self, y: i32) -> Block {
         if y < self.fluid_level {
-            self.fluid_type.clone()
+            self.fluid_type
         } else {
             Block::air()
         }
@@ -54,7 +54,7 @@ impl SeaFluidPicker {
         Self {
             lava: FluidStatus {
                 fluid_level: -54,
-                fluid_type: Block::new("minecraft:lava"),
+                fluid_type: Block::lava(),
             },
             sea: FluidStatus {
                 fluid_level: sea_level,
