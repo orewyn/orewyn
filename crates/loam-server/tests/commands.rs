@@ -4,91 +4,13 @@
 
 mod common;
 
-use std::path::PathBuf;
-use std::time::Duration;
-
 use common::clients::{SCOPES, only};
+use common::lists::{Lists, may, offline, refused, run, stops};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
+use loam_testclient::Seen;
 use loam_testclient::auth::offline_uuid;
-use loam_testclient::{LoginOutcome, Seen, TestClient};
-
-/// A directory with the four vanilla lists, where Ann is an operator.
-struct Lists {
-    dir: PathBuf,
-}
-
-impl Lists {
-    fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("loam-{name}-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let lists = Self { dir };
-        let ann = offline_uuid("Ann");
-        lists.write(
-            "ops.json",
-            &format!(r#"[{{"uuid":"{ann}","name":"Ann","level":4}}]"#),
-        );
-        lists
-    }
-
-    fn write(&self, file: &str, text: &str) {
-        std::fs::write(self.dir.join(file), text).unwrap();
-    }
-
-    fn read(&self, file: &str) -> String {
-        std::fs::read_to_string(self.dir.join(file)).unwrap_or_default()
-    }
-
-    /// The config lines that point at the files.
-    fn toml(&self) -> String {
-        let path = |f: &str| self.dir.join(f).display().to_string();
-        format!(
-            "ops-file = {:?}\nwhitelist-file = {:?}\n\
-             banned-players-file = {:?}\nbanned-ips-file = {:?}\n",
-            path("ops.json"),
-            path("whitelist.json"),
-            path("banned-players.json"),
-            path("banned-ips.json"),
-        )
-    }
-}
-
-impl Drop for Lists {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.dir);
-    }
-}
-
-fn offline(lists: &Lists, rest: &str) -> String {
-    format!("online-mode = false\n{}{rest}", lists.toml())
-}
-
-/// Whether `stop` has run.
-async fn stops(instance: &loam_server::Instance) -> bool {
-    let stats = instance.kernel_stats();
-    tokio::time::timeout(Duration::from_millis(500), stats.stop_requested())
-        .await
-        .is_ok()
-}
-
-/// Runs a command and returns what the client sees of it.
-async fn run(client: &mut TestClient, line: &str) -> Vec<Seen> {
-    client.command(line).await.unwrap();
-    seen(client, 800).await
-}
-
-fn may(client: &TestClient, start: &str) -> bool {
-    client.command_tree().iter().any(|l| l.starts_with(start))
-}
-
-/// The text of the disconnect that answers a login, if it is refused.
-async fn refused(instance: &loam_server::Instance, name: &str) -> Option<String> {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    match client.login(name, |_, _| {}).await.unwrap() {
-        LoginOutcome::Disconnected(reason) => Some(reason.to_string()),
-        LoginOutcome::Finished(_) => None,
-    }
-}
+use std::time::Duration;
 
 #[tokio::test]
 async fn the_tree_and_the_commands_follow_the_operator_level() {
@@ -228,6 +150,28 @@ async fn a_plugin_adds_commands_behind_a_named_permission() {
         );
         instance.shutdown().await;
     }
+}
+
+#[tokio::test]
+async fn an_operator_is_told_its_level_so_the_game_mode_switcher_works() {
+    let lists = Lists::new("switcher");
+    let instance = common::start(&offline(&lists, TWO_WORLDS)).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    seen(&mut ann, 400).await;
+    seen(&mut bob, 400).await;
+    assert_eq!(ann.operator_level(), Some(4));
+    assert_eq!(bob.operator_level(), Some(0));
+    ann.ask_game_mode(1).await.unwrap();
+    let got = seen(&mut ann, 800).await;
+    assert!(got.contains(&Seen::GameMode(1)), "{got:?}");
+    bob.ask_game_mode(1).await.unwrap();
+    let got = seen(&mut bob, 800).await;
+    assert!(!got.contains(&Seen::GameMode(1)), "{got:?}");
+    run(&mut ann, "op Bob").await;
+    seen(&mut bob, 400).await;
+    assert_eq!(bob.operator_level(), Some(4));
+    instance.shutdown().await;
 }
 
 #[tokio::test]

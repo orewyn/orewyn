@@ -72,6 +72,9 @@ pub enum PlayerCommand {
     TickEnd(u64),
     /// The tree of the commands that the player may run.
     CommandTree(Vec<crate::command::Node>),
+    /// The operator level of the player, 0 to 4. The client needs it for its
+    /// own shortcuts, such as the game mode switcher.
+    OperatorLevel(u8),
     /// The completions that the client asked for.
     Suggestions {
         /// The ID of the request.

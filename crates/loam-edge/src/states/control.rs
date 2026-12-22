@@ -3,7 +3,7 @@
 //! game mode, abilities)
 //! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand};
+use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand, WorldInfo};
 use loam_protocol::Uuid;
 use loam_protocol::generated::play::clientbound::{Disconnect, PlayerPosition};
 use loam_protocol::generated::types::{PositionMoveRotation, Vec3d};
@@ -44,9 +44,21 @@ pub(crate) struct Control {
     pub screens: Screens,
     /// The other players the client knows.
     others: Others,
+    /// The entity ID of the player itself.
+    entity_id: i32,
+    /// The operator level the client was told.
+    operator_level: u8,
 }
 
 impl Control {
+    /// The control of the player with this entity ID.
+    pub(crate) fn new(entity_id: i32) -> Self {
+        Self {
+            entity_id,
+            ..Self::default()
+        }
+    }
+
     /// Whether a move packet from the client counts.
     pub(crate) const fn takes_moves(&self) -> bool {
         self.awaiting.is_none()
@@ -61,6 +73,35 @@ impl Control {
         })
     }
 
+    /// Puts the client in another world.
+    async fn respawn(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        player: Uuid,
+        to: &WorldInfo,
+    ) -> Result<(), EdgeError> {
+        self.chunks.clear();
+        self.others.respawned();
+        if let Some(menu) = self.menu.forget() {
+            closed(ctx, player, menu);
+        }
+        self.screens.forget();
+        world::respawn(io, ctx, to, &mut self.teleports).await?;
+        self.screens.resend_own(io).await?;
+        // The respawn packet makes the client a spectator again.
+        if self.mode != GameMode::Spectator {
+            self.game_mode(io, player, self.mode, self.abilities)
+                .await?;
+        }
+        // Vanilla sends the level again after each respawn.
+        self.tell_operator_level(io).await
+    }
+
+    async fn tell_operator_level(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        super::operator::tell(io, self.entity_id, self.operator_level).await
+    }
+
     /// Runs one command from the kernel. A kick ends the connection.
     pub(crate) async fn run(
         &mut self,
@@ -70,26 +111,15 @@ impl Control {
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
         match command {
-            PlayerCommand::Respawn(w) => {
-                self.chunks.clear();
-                self.others.respawned();
-                if let Some(menu) = self.menu.forget() {
-                    closed(ctx, player, menu);
-                }
-                self.screens.forget();
-                world::respawn(io, ctx, &w, &mut self.teleports).await?;
-                self.screens.resend_own(io).await?;
-                // The respawn packet makes the client a spectator again.
-                if self.mode != GameMode::Spectator {
-                    self.game_mode(io, player, self.mode, self.abilities)
-                        .await?;
-                }
-                Ok(())
-            }
+            PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
             PlayerCommand::TickEnd(tick) => world::ping(io, loam_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::Time { game, day } => super::time::send(io, game, day).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
+            PlayerCommand::OperatorLevel(level) => {
+                self.operator_level = level;
+                self.tell_operator_level(io).await
+            }
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::Others(changes) => self.others.apply(io, ctx, changes).await,
             PlayerCommand::TabList { header, footer } => {

@@ -1,7 +1,7 @@
 //! What a client did, from the kernel's types to the bindings. A new client
 //! event adds one arm here.
 
-use loam_kernel::events::wire::ClientEvent;
+use loam_kernel::events::wire::{ClientEvent, CommandCall, CommandValue};
 use loam_model::item::ClickMode;
 use loam_model::{ClientAction, DigStage, Face, Hand};
 
@@ -103,7 +103,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             menu: m.number,
         }),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
-        ClientAction::Command(line) => pe::ClientAction::Command(line.clone()),
+        ClientAction::Command(line) => command(line, None),
         // Not events: the kernel never raises them.
         ClientAction::Confirmed(_)
         | ClientAction::Suggest { .. }
@@ -114,10 +114,35 @@ fn action(action: &ClientAction) -> pe::ClientAction {
     }
 }
 
+fn command(line: &str, call: Option<&CommandCall>) -> pe::ClientAction {
+    pe::ClientAction::Command(pe::CommandEvent {
+        line: line.to_owned(),
+        call: call.map(|c| pe::CommandCall {
+            pattern: c.pattern.clone(),
+            args: c.args.iter().map(command_value).collect(),
+        }),
+    })
+}
+
+fn command_value(value: &CommandValue) -> pe::CommandValue {
+    match value {
+        CommandValue::Text(t) => pe::CommandValue::Text(t.clone()),
+        CommandValue::Int(i) => pe::CommandValue::Int(*i),
+        CommandValue::Bool(b) => pe::CommandValue::Flag(*b),
+        CommandValue::Players(p) => {
+            pe::CommandValue::Players(p.iter().map(|h| handle_to_wit(*h)).collect())
+        }
+        CommandValue::Position([x, y, z]) => pe::CommandValue::Position((*x, *y, *z)),
+    }
+}
+
 pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
     pe::ClientEvent {
         player: handle_to_wit(c.player),
         seq: c.seq,
-        action: action(&c.action),
+        action: match &c.action {
+            ClientAction::Command(line) => command(line, c.command.as_ref()),
+            other => action(other),
+        },
     }
 }

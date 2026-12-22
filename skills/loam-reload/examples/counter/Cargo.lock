@@ -1628,6 +1628,7 @@ dependencies = [
  "loam-model",
  "semver",
  "serde",
+ "serde_json",
  "thiserror",
  "toml",
  "wasmparser 0.264.0",
@@ -1659,6 +1660,7 @@ version = "0.0.1"
 dependencies = [
  "proc-macro2",
  "quote",
+ "serde_json",
  "syn 2.0.119",
  "toml",
 ]

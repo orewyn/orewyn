@@ -2,6 +2,16 @@
 
 Players type commands with `/`. Standard input takes the same lines, without or with the `/`, at operator level 4.
 
+## Become an operator
+
+Most commands, `/gamemode` among them, need operator level 2 or more, and a player starts at level 0: such a player is told that the command does not exist. Type this in the terminal that runs the instance:
+
+```text
+op YourName
+```
+
+It lasts, because it is written to the ops file. As an operator you also have the client's game mode switcher (hold F3 and press F4) and F3+N, which work as `/gamemode` does.
+
 ## Built-in commands
 
 | Command | Level | What it does |
@@ -53,4 +63,4 @@ In online mode, only players who are online can be named by `op`, `ban` and `whi
 
 ## Commands of plugins
 
-A plugin declares its commands in its manifest; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input cannot run a plugin command.
+A plugin adds commands in its code with `#[loam::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input cannot run a plugin command.

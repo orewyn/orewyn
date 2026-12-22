@@ -164,6 +164,10 @@ impl State {
                     body: Body::Client(ClientEvent {
                         player: self.handles.ensure(entity),
                         seq,
+                        command: match &action {
+                            ClientAction::Command(line) => self.command_call(entity, line),
+                            _ => None,
+                        },
                         action,
                     }),
                     reply: None,

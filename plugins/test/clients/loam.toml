@@ -316,19 +316,5 @@ safe = ["world", "region"]
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
-[plugin.events."loam:player/command"]
-react = true
-
 [plugin.named-permissions]
 "test:warp" = 2
-
-[plugin.commands.warp]
-description = "Goes to a place"
-permission = "test:warp"
-syntax = ["<place:red|blue>"]
-
-[plugin.commands.hello]
-description = "Says whether you may warp"
-
-[plugin.commands.clock]
-description = "Says the day of the lobby"

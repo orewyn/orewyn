@@ -3,12 +3,13 @@
 
 use super::Raised;
 use super::chat::PlayerChat;
-use super::command::PlayerCommand;
+use super::command::{CommandCall, PlayerCommand};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
 };
 use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
+use crate::cmd::Arg;
 use crate::handles::PlayerHandle;
 use crate::world::loam::player::events as pe;
 
@@ -66,10 +67,11 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         a @ (pe::ClientAction::ContainerClick(_)
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
-        pe::ClientAction::Command(line) => Raised::PlayerCommand(PlayerCommand {
+        pe::ClientAction::Command(c2) => Raised::PlayerCommand(PlayerCommand {
             player,
             seq: c.seq,
-            line,
+            line: c2.line,
+            call: c2.call.map(command_call),
         }),
         pe::ClientAction::Chat(message) => Raised::PlayerChat(PlayerChat {
             player,
@@ -108,5 +110,21 @@ fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
         }),
         // The caller passes only the three above.
         _ => Raised::PlayerSwing(PlayerSwing { player, seq }),
+    }
+}
+
+fn command_call(call: pe::CommandCall) -> CommandCall {
+    let value = |v| match v {
+        pe::CommandValue::Text(t) => Arg::Text(t),
+        pe::CommandValue::Int(i) => Arg::Int(i),
+        pe::CommandValue::Flag(b) => Arg::Bool(b),
+        pe::CommandValue::Players(p) => {
+            Arg::Players(p.into_iter().map(PlayerHandle::from_wit).collect())
+        }
+        pe::CommandValue::Position((x, y, z)) => Arg::Position([x, y, z]),
+    };
+    CommandCall {
+        pattern: call.pattern,
+        args: call.args.into_iter().map(value).collect(),
     }
 }

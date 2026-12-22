@@ -1,4 +1,4 @@
-# 0280. Worlds baked into a plugin
+# 0265. Worlds baked into a plugin
 
 Status: accepted
 

@@ -33,6 +33,7 @@ pub mod examples;
 pub mod flat;
 pub mod foundation;
 pub mod inventory;
+pub mod lists;
 pub mod lobby;
 pub mod logs;
 pub mod manifests;
