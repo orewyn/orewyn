@@ -87,9 +87,8 @@ impl World {
             .registry
             .state(base)
             .unwrap()
-            .properties
-            .iter()
-            .cloned()
+            .pairs()
+            .map(|(k, v)| (k.to_owned(), v.to_owned()))
             .collect();
         for pair in rest.trim_end_matches(']').split(',') {
             if let Some((k, v)) = pair.split_once('=') {

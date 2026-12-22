@@ -185,7 +185,12 @@ impl WorldGenerator for VanillaGenerator {
     }
 
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
-        match spawn::find(self, world) {
+        let found = spawn::find(self, world);
+        // The search runs once, on the thread that starts the instance and not on a worker:
+        // its generator would stay for the life of the process with nothing to make.
+        let key = (self.dir.clone(), self.stem.id, world.seed, world.structures);
+        LOCAL.with(|local| local.borrow_mut().remove(&key));
+        match found {
             Ok(found) => found,
             Err(e) => {
                 eprintln!("{}: the spawn search failed: {e}", self.stem.id);

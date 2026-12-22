@@ -90,6 +90,10 @@ fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
 
 `pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.
 
+## Blueprints
+
+`loam::kit::blueprint::Blueprint` is a build as data: `fill` paints a box between two corners and `set` one block, later boxes win, and `block_at` reads it back. Use it to [bake a world into a plugin](generators.md#bake-a-world-into-a-plugin).
+
 ## Schematics
 
 `kit::schematic::Schematic::read` reads a Sponge schematic (`.schem`, versions 2 and 3), the format the common world editors save. A plugin has no files, so the bytes come from your package (`include_bytes!`) or from another plugin. You get the size, the offset, the palette and each block's state, by `y`, then `z`, then `x`.

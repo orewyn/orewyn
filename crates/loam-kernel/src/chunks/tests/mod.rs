@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use loam_world::provider::WorldCtx;
-use loam_world::{ChunkPos, Dimension, Formats, Status, Strategy};
+use loam_world::{ChunkPos, Dimension, Formats, PaletteKind, Status, Strategy};
 
 use super::{Providers, Settings, WorldChunks};
 use crate::tick::pool::Pool;
@@ -58,6 +58,21 @@ fn run(w: &mut WorldChunks, pool: &Pool, at: &[ChunkPos], ticks: usize) {
 
 fn origin() -> [ChunkPos; 1] {
     [ChunkPos { x: 0, z: 0 }]
+}
+
+/// The mock generator leaves a biome in the palette that no block has: the chunk that the
+/// kernel keeps does not carry it.
+#[test]
+fn a_generated_chunk_is_kept_packed() {
+    let (generator, mem) = (
+        Arc::new(Test { calls: 0.into() }),
+        Arc::new(Memory::default()),
+    );
+    let mut w = world(providers(&generator, &mem), settings());
+    run(&mut w, &Pool::single(), &origin(), 12);
+    let chunk = w.full(ChunkPos { x: 0, z: 0 });
+    let kinds = chunk.map(|c| (c.sections[0].biomes.kind(), c.sections[0].blocks.kind()));
+    assert_eq!(kinds, Some((PaletteKind::Single, PaletteKind::Linear)));
 }
 
 #[test]

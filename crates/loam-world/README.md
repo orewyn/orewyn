@@ -5,7 +5,8 @@ Purpose: the chunk model. Chunk sections with paletted block states and biomes, 
 Public API:
 
 - `Chunk`, `ChunkSection`, `PalettedContainer` (with `Strategy`, `PaletteKind`, `WireView`, `from_wire`, `count` for the entries that hold some values, and `set_all`, which writes every entry at once and ends as `set` for each entry does; `BitStorage::packed` packs the values), `BitStorage`, `Heightmaps`, `ChunkLight` and `SectionLight`, `BlockEntity`, `Status`, `StatusPlan`, `Step`.
-- `BlockRegistry` (read from the vanilla block report) and `BiomeRegistry`.
+- `BlockRegistry` (read from the vanilla block report) and `BiomeRegistry`. A `BlockRegistry` is a handle on shared tables, so a clone copies nothing; states with equal properties share one `Properties` list, and `StateInfo::pairs` gives them as `(&str, &str)` ([ADR 0265](../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)).
+- `PalettedContainer::pack`, `ChunkSection::pack` and `Chunk::pack` drop the palette entries that nothing uses. The kernel packs what a generator returns, so a generator does not have to.
 - `codec`: chunk, light, neighbours, positions, chunk lists, storage answers, spawn and `WorldMeta` as bytes.
 - `db`: the bytes of `host:database`: `Value`, `Statement`, `Migration`, `Request`, `Reply`, `encode` and `decode` ([design](../../docs/design/database.md)).
 - `provider`: the typed traits `WorldGenerator`, `WorldStorage` and `Lighting` that native providers implement.

@@ -11,7 +11,7 @@
 /data/vanilla/*
 !/data/vanilla/NOTICE
 !/data/vanilla/README.md
-/plugins/target
+/plugins/**/target
 .play/
 cache/
 /plugins/anticheat/*/Cargo.lock

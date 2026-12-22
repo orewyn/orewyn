@@ -13,10 +13,52 @@ use crate::worldgen::volume::Volume;
 /// reads its margin from them.
 // ponytail: a map that is cleared when it is full. Upgrade path: least recently used eviction.
 #[derive(Default)]
-pub(super) struct GridCache(RefCell<BTreeMap<(i32, i32), Grid>>);
+pub(super) struct GridCache(RefCell<BTreeMap<(i32, i32), Arc<Grid>>>);
 
-/// The noise biomes of one chunk.
-type Grid = Arc<Vec<Arc<str>>>;
+/// The noise biomes of one chunk: its distinct biomes, and for each quart which of them it has.
+/// A chunk has a handful of biomes, so a quart takes 2 bytes and not the 16 of a shared name:
+/// a full cache is 0.8 MB for each worker instead of 12.6 MB
+/// ([ADR 0265](../../../../../docs/adr/0265-tables-are-shared-and-chunks-are-packed.md)).
+pub(super) struct Grid {
+    biomes: Vec<Arc<str>>,
+    quarts: Vec<u16>,
+}
+
+impl Grid {
+    /// The grid of the biomes of every quart, in the order of the volume.
+    fn new(of_quarts: &[Arc<str>]) -> Self {
+        let mut grid = Self {
+            biomes: Vec::new(),
+            quarts: Vec::with_capacity(of_quarts.len()),
+        };
+        for biome in of_quarts {
+            grid.push(biome);
+        }
+        grid
+    }
+
+    /// Adds the biome of the next quart. The biome before is the likely one, so it is tried
+    /// first.
+    fn push(&mut self, biome: &Arc<str>) {
+        let same = |known: &Arc<str>| Arc::ptr_eq(known, biome) || **known == **biome;
+        let last = self.quarts.last().copied().unwrap_or(0);
+        let found = match self.biomes.get(usize::from(last)) {
+            Some(known) if same(known) => Some(usize::from(last)),
+            _ => self.biomes.iter().position(same),
+        };
+        let index = found.unwrap_or_else(|| {
+            self.biomes.push(Arc::clone(biome));
+            self.biomes.len() - 1
+        });
+        // A grid of the overworld has 1,536 quarts, so an index always fits.
+        self.quarts.push(u16::try_from(index).unwrap_or(u16::MAX));
+    }
+
+    /// The biome of quart `i`.
+    fn get(&self, i: usize) -> Arc<str> {
+        Arc::clone(&self.biomes[usize::from(self.quarts[i])])
+    }
+}
 
 /// Grids kept before the cache starts again.
 const GRIDS: usize = 512;
@@ -31,7 +73,7 @@ const SOURCES: usize = 8192;
 
 /// The noise biomes of a rectangle of quart columns.
 struct Part {
-    grid: Grid,
+    grid: Arc<Grid>,
     /// The quart X and Z of the first column.
     min: (i32, i32),
     size_z: usize,
@@ -111,24 +153,24 @@ impl TerrainGenerator {
                 let row = ((qy - min_quart_y).max(0) as usize).min(rows - 1);
                 let part = &parts[&(qx >> 2, qz >> 2)];
                 let (x, z) = ((qx - part.min.0) as usize, (qz - part.min.1) as usize);
-                Arc::clone(&part.grid[row + (x * part.size_z + z) * rows])
+                part.grid.get(row + (x * part.size_z + z) * rows)
             },
         )
     }
 
     /// `createResolverForChunk`: the noise biomes of a chunk, 4 by 4 quarts for each quart of the
     /// dimension's height, sampled over a volume as vanilla does.
-    pub(super) fn noise_biomes(&self, cx: i32, cz: i32) -> Vec<Arc<str>> {
+    pub(super) fn noise_biomes(&self, cx: i32, cz: i32) -> Grid {
         self.quart_biomes((cx * 4, cz * 4), (4, 4))
     }
 
     /// The noise biomes of `size_x` by `size_z` quart columns from the quart `(x, z)`, over
     /// the whole height, ordered by X, then Z, then Y.
-    fn quart_biomes(&self, (x, z): (i32, i32), (size_x, size_z): (usize, usize)) -> Vec<Arc<str>> {
+    fn quart_biomes(&self, (x, z): (i32, i32), (size_x, size_z): (usize, usize)) -> Grid {
         let extent = self.stem.dimension;
         let rows = (extent.height / 4) as usize;
         let mut volume = Volume::new([size_x, rows, size_z], [x * 4, extent.min_y, z * 4]);
         (volume.step_x, volume.step_y, volume.step_z) = (4, 4, 4);
-        self.biomes.grid(&volume)
+        Grid::new(&self.biomes.grid(&volume))
     }
 }
