@@ -7,6 +7,7 @@ Public API:
 - `Chunk`, `ChunkSection`, `PalettedContainer` (with `Strategy`, `PaletteKind`, `WireView`, `from_wire`, and `set_all`, which writes every entry at once and ends as `set` for each entry does; `BitStorage::packed` packs the values), `BitStorage`, `Heightmaps`, `ChunkLight` and `SectionLight`, `BlockEntity`, `Status`, `StatusPlan`, `Step`.
 - `BlockRegistry` (read from the vanilla block report) and `BiomeRegistry`.
 - `codec`: chunk, light, neighbours, positions, chunk lists, storage answers, spawn and `WorldMeta` as bytes.
+- `db`: the bytes of `host:database`: `Value`, `Statement`, `Migration`, `Request`, `Reply`, `encode` and `decode` ([design](../../docs/design/database.md)).
 - `provider`: the typed traits `WorldGenerator`, `WorldStorage` and `Lighting` that native providers implement.
 - `seed_from_text`: the seed of a config text, as vanilla reads it.
 
