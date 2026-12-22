@@ -1,7 +1,11 @@
 //! Every configuration in `examples/` starts as its README describes: with the packages that
 //! the README copies, and with every plugin running.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "tests fail loudly and name the example"
+)]
 
 use std::path::{Path, PathBuf};
 
@@ -24,7 +28,9 @@ fn examples() -> Vec<PathBuf> {
 fn packages(readme: &str) -> Vec<&str> {
     let mut found: Vec<&str> = readme
         .split(|c: char| !(c.is_ascii_alphanumeric() || "_.".contains(c)))
-        .filter(|w| w.starts_with("loam_example_") && w.ends_with(".wasm"))
+        .filter(|w| {
+            w.starts_with("loam_example_") && Path::new(w).extension() == Some("wasm".as_ref())
+        })
         .collect();
     found.sort_unstable();
     found.dedup();
@@ -70,7 +76,7 @@ async fn starts(example: &Path) {
             .join("plugins/target/packages")
             .join(package);
         std::fs::copy(&built, config.plugins.dir.join(package))
-            .unwrap_or_else(|e| panic!("{name}: {} ({e}): run `cargo xtask plugins`", package));
+            .unwrap_or_else(|e| panic!("{name}: {package} ({e}): run `cargo xtask plugins`"));
     }
     let instance = Instance::start(&config)
         .await
