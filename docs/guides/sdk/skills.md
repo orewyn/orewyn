@@ -36,7 +36,7 @@ Every change to the SDK, `cargo-loam`, the templates, the manifest, the WIT cont
 
 ## Evaluate the skills
 
-The milestone [0.0.9](../../milestones/0.0.9.md) has a manual check: six tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0126](../../adr/0126-the-skill-evaluation-kit.md)). Run it from a checkout of Loam, with a folder outside the checkout for each run:
+The milestone [0.0.9](../../milestones/0.0.9.md) has a manual check: six tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0135](../../adr/0135-the-skill-evaluation-kit.md)). Run it from a checkout of Loam, with a folder outside the checkout for each run:
 
 ```sh
 cargo xtask skill-eval list                      # the six tasks

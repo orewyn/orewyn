@@ -169,7 +169,7 @@ mod tests {
         .take(200_000)
         .collect();
         let runs = vec![5_u8; 70_000];
-        let short = noise.get(..300).unwrap();
+        let short: &[u8] = noise.get(..300).unwrap_or_default();
         for payload in [noise.as_slice(), runs.as_slice(), short, &[]] {
             let mut z = ZlibEncoder::new(Vec::new(), Compression::default());
             z.write_all(payload).unwrap();

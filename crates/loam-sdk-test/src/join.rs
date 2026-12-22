@@ -1,5 +1,5 @@
 //! Brings the players of a run into the world, all in one tick
-//! ([ADR 0126](../../../docs/adr/0126-the-harness-files-observations-by-tick.md)).
+//! ([ADR 0134](../../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
 
 use std::sync::atomic::{AtomicU64, Ordering};
 

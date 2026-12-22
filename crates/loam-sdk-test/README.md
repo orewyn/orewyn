@@ -20,7 +20,7 @@ fn the_motd_counts_pings() {
 ```
 
 - `plugin_under_test()` loads the package that `cargo loam test` built (`LOAM_PACKAGE`); `plugin(path)` loads another package.
-- A scenario holds inputs only: seed, worlds, players, what they do, other plugins, steps and reloads. A step lasts three server ticks. All players join in one tick, step 1 starts 12 ticks later, and an observation is filed under the step of the tick that sent it ([ADR 0126](../../docs/adr/0126-the-harness-files-observations-by-tick.md)).
+- A scenario holds inputs only: seed, worlds, players, what they do, other plugins, steps and reloads. A step lasts three server ticks. All players join in one tick, step 1 starts 12 ticks later, and an observation is filed under the step of the tick that sent it ([ADR 0134](../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
 - `generator("vendor:id")` gives every world of the run a generator, and `observe_block(step, player, x, y, z)` records the block that a player's client holds (`x,y,z name[properties]`, or `unloaded`), for tests of generators and of plugins that change blocks.
 - The result is an observation log ([ADR 0090](../../docs/adr/0090-the-observation-log.md)): what players saw, sorted by step.
 - `at_every_declared_scope()` runs the scenario at instance scope and at each scope of `[scaling] safe`, forcing regions to merge and split ([ADR 0091](../../docs/adr/0091-how-the-harness-forces-regions-merges-and-splits.md)). Different logs fail the test with "the declaration is wrong" and two replay files.

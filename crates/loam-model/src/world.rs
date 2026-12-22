@@ -19,7 +19,7 @@ pub enum PlayerCommand {
     /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
     /// The kernel tick with this number is over. Sent only when a test harness asks
-    /// ([ADR 0126](../../docs/adr/0126-the-harness-files-observations-by-tick.md)).
+    /// ([ADR 0134](../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
     TickEnd(u64),
     /// A system message (not chat).
     Message(Text),
