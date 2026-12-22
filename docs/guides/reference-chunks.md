@@ -19,6 +19,7 @@ cargo xtask reference-chunks --accept-eula
 | `--set terrain` or `--set features` | Record one set (default: both) |
 | `--set terrain`, `--set features` or `--set structures` | Record one set (default: all) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
+| `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after Loam rewrote them |
 | `--quick` | A small chunk set, to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
 | `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of one dimension (`--dimension`, the overworld by default) to load and fail if the log has a warning or error |

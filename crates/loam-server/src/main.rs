@@ -5,6 +5,8 @@
 
 mod cluster_certs;
 
+mod signals;
+
 use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
@@ -60,6 +62,7 @@ async fn main() -> anyhow::Result<()> {
         config.replay.record = true;
         config.replay.path.clone_from(path);
     }
+    let signals = signals::Signals::catch()?;
     let instance = Instance::start(&config).await?;
     let metrics_stop = tokio_util::sync::CancellationToken::new();
     let metrics = args
@@ -77,7 +80,7 @@ async fn main() -> anyhow::Result<()> {
         .context("opening the metrics file")?;
     let mut lines = read_stdin();
     let stats = instance.kernel_stats();
-    let signal = wait_for_signal();
+    let signal = signals.wait();
     tokio::pin!(signal);
     loop {
         tokio::select! {
@@ -217,21 +220,4 @@ fn load_config(path: Option<PathBuf>) -> anyhow::Result<Config> {
         tracing::info!(path = %path.display(), "created a config file with the defaults");
     }
     Ok(config)
-}
-
-#[cfg(unix)]
-async fn wait_for_signal() -> anyhow::Result<()> {
-    use tokio::signal::unix::{SignalKind, signal};
-    let mut term = signal(SignalKind::terminate())?;
-    tokio::select! {
-        r = tokio::signal::ctrl_c() => r?,
-        _ = term.recv() => {}
-    }
-    Ok(())
-}
-
-#[cfg(not(unix))]
-async fn wait_for_signal() -> anyhow::Result<()> {
-    tokio::signal::ctrl_c().await?;
-    Ok(())
 }
