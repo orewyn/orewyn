@@ -113,22 +113,35 @@ fn force(cfg: &Config, server: &mut Server, batch: Batch) -> Result<()> {
         max.0 * 16,
         max.1 * 16
     ))?;
-    let started = Instant::now();
-    loop {
+    let polled = wait_for(BATCH_TIMEOUT, || {
         std::thread::sleep(Duration::from_secs(2));
         server.command("save-all flush")?;
         std::thread::sleep(Duration::from_secs(2));
-        if all_full(cfg, batch)? {
-            return Ok(());
+        all_full(&cfg.world(), batch)
+    });
+    match polled {
+        Ok(true) => Ok(()),
+        Ok(false) => {
+            bail!("the chunks {min:?} to {max:?} did not reach status full in {BATCH_TIMEOUT:?}")
         }
-        if started.elapsed() > BATCH_TIMEOUT {
-            bail!("the chunks {min:?} to {max:?} did not reach status full in {BATCH_TIMEOUT:?}");
+        Err(e) => Err(e),
+    }
+}
+
+/// Polls until `full` says yes or the time is up, and then says what the last poll said. The
+/// server may be writing while its files are read, so a poll that fails is tried again.
+fn wait_for(timeout: Duration, mut full: impl FnMut() -> Result<bool>) -> Result<bool> {
+    let started = Instant::now();
+    loop {
+        let polled = full();
+        if matches!(polled, Ok(true)) || started.elapsed() > timeout {
+            return polled;
         }
     }
 }
 
-fn all_full(cfg: &Config, batch: Batch) -> Result<bool> {
-    let mut regions = cfg.world().dimension(OVERWORLD, false)?;
+fn all_full(world: &WorldFolder, batch: Batch) -> Result<bool> {
+    let mut regions = world.dimension(OVERWORLD, false)?;
     for (x, z) in batch.chunks() {
         let status = regions
             .read_nbt(x, z)?
@@ -139,3 +152,6 @@ fn all_full(cfg: &Config, batch: Batch) -> Result<bool> {
     }
     Ok(true)
 }
+
+#[cfg(test)]
+mod tests;
