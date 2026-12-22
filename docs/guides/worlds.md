@@ -20,7 +20,7 @@ spawn = [0.5, 100.0, 0.5]
 
   | Key | Meaning |
   |---|---|
-  | `type` | The dimension type: `minecraft:overworld` (default) or `minecraft:the_nether`. |
+  | `type` | The dimension type: `minecraft:overworld` (default), `minecraft:the_nether` or `minecraft:the_end`. |
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
@@ -73,6 +73,19 @@ spawn     = [0.5, 128.0, 0.5]
 ```
 
 Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. A plugin moves a player between them with `host:worlds/manage`; portals are not in.
+
+## Add an End world
+
+A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. As with the Nether, its generator must support the type: `example:flat` does. `vanilla:end`, the vanilla End generator of 0.1.2, is not in yet.
+
+```toml
+[worlds."loam:world_the_end"]
+type      = "minecraft:the_end"
+generator = "example:flat"
+storage   = "vanilla:anvil"
+path      = "worlds/world"        # the same save: the End is in dimensions/minecraft/the_end
+spawn     = [0.5, 128.0, 0.5]
+```
 
 ## A generator that is a plugin
 
