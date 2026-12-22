@@ -7,7 +7,7 @@ use loam_protocol::marker;
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
-use crate::io::Io;
+use crate::io::{Io, frame_limit};
 
 /// Where the connection goes after the handshake.
 pub(crate) enum Next {
@@ -33,7 +33,7 @@ pub(crate) async fn run(
         return Err(EdgeError::Unexpected("in handshake"));
     };
     Ok(match hello.intention {
-        Intent::Status => Next::Status(io.into_state(), hello),
-        _ => Next::Login(io.into_state(), hello),
+        Intent::Status => Next::Status(io.into_state(frame_limit::BEFORE_CONFIGURATION), hello),
+        _ => Next::Login(io.into_state(frame_limit::BEFORE_CONFIGURATION), hello),
     })
 }

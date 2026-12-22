@@ -1,6 +1,6 @@
 //! The client side of login, offline and online.
 
-use loam_auth::exchange::{Common, DirectionKey, KeyPair, PeerInfo, Side};
+use loam_net::auth::exchange::{Common, DirectionKey, KeyPair, PeerInfo, Side};
 use loam_net::{StreamKey, StreamKeys};
 use loam_protocol::generated::login::Clientbound;
 use loam_protocol::generated::login::clientbound::Key as ServerKey;
@@ -52,7 +52,7 @@ impl TestClient {
     ) -> Result<LoginOutcome, ClientError> {
         self.send_packet(&Hello {
             name: BoundedString::truncated(name),
-            profile_id: loam_auth::offline_uuid(name),
+            profile_id: loam_net::auth::offline_uuid(name),
         })
         .await?;
         let mut keys = None;

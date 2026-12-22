@@ -2,7 +2,7 @@
 //!
 //! `xtask/java/LightReport.java` runs against the server's own classes and writes
 //! `reports/light.json`: emission, dampening, whether the shape counts and the face
-//! occlusion masks. `loam-light` reads it.
+//! occlusion masks. `loam_vanilla::light` reads it.
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};

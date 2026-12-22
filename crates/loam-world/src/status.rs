@@ -4,7 +4,7 @@ use crate::error::WorldError;
 use crate::prelude::*;
 
 /// How far a chunk has come. The names are those of the config and the contracts; chunk NBT has
-/// vanilla's names, which `loam-anvil` maps.
+/// vanilla's names, which `loam_storage::anvil` maps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
 pub enum Status {

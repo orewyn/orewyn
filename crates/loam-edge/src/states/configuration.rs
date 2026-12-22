@@ -15,7 +15,7 @@ use loam_model::ClientInfo;
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
-use crate::io::Io;
+use crate::io::{Io, frame_limit};
 use crate::states::client_info;
 
 /// The brand the client shows in its debug screen.
@@ -65,7 +65,7 @@ pub(crate) async fn run(
         if let Serverbound::FinishConfiguration(_) =
             next(&mut io, ctx, &mut info, "finish_configuration").await?
         {
-            return Ok((io.into_state(), info));
+            return Ok((io.into_state(frame_limit::PLAY), info));
         }
     }
 }
