@@ -1,0 +1,38 @@
+{
+"ticks": 24,
+"blocks": [
+ {"at": [-1, 100, 351], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 352], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 353], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 354], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 355], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 356], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 357], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 358], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 359], "state": "minecraft:stone", "count": 14},
+ {"at": [0, 101, 352], "state": "minecraft:redstone_wire"},
+ {"at": [1, 101, 352], "state": "minecraft:repeater[facing=west,delay=2]"},
+ {"at": [2, 101, 352], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 355], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 358], "state": "minecraft:stone"},
+ {"at": [1, 101, 358], "state": "minecraft:redstone_wall_torch[facing=east]"},
+ {"at": [3, 101, 355], "state": "minecraft:oak_trapdoor"}
+],
+"actions": [
+ {"tick": 1, "do": "set", "at": [-1, 101, 352], "state": "minecraft:redstone_block"},
+ {"tick": 1, "do": "break", "at": [-1, 101, 352]},
+ {"tick": 1, "do": "set", "at": [-1, 101, 355], "state": "minecraft:redstone_block"},
+ {"tick": 1, "do": "break", "at": [-1, 101, 355]},
+ {"tick": 1, "do": "set", "at": [-1, 101, 358], "state": "minecraft:redstone_block"},
+ {"tick": 1, "do": "break", "at": [-1, 101, 358]},
+ {"tick": 1, "do": "set", "at": [2, 101, 355], "state": "minecraft:redstone_block"},
+ {"tick": 1, "do": "break", "at": [2, 101, 355]}
+],
+"watch": [
+ {"state": [1, 101, 352]},
+ {"state": [2, 101, 352]},
+ {"state": [0, 101, 355]},
+ {"state": [1, 101, 358]},
+ {"state": [3, 101, 355]}
+]
+}

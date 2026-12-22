@@ -1,0 +1,32 @@
+{
+"ticks": 12,
+"blocks": [
+ {"at": [-1, 100, 415], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 416], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 417], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 418], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 419], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 420], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 421], "state": "minecraft:stone", "count": 14},
+ {"at": [1, 101, 416], "state": "minecraft:oak_door[half=lower,facing=east]"},
+ {"at": [1, 102, 416], "state": "minecraft:oak_door[half=upper,facing=east]"},
+ {"at": [1, 101, 419], "state": "minecraft:iron_door[half=lower,facing=east]"},
+ {"at": [1, 102, 419], "state": "minecraft:iron_door[half=upper,facing=east]"}
+],
+"actions": [
+ {"tick": 0, "do": "set", "at": [0, 102, 416], "state": "minecraft:redstone_block"},
+ {"tick": 1, "do": "set", "at": [0, 101, 419], "state": "minecraft:redstone_block"},
+ {"tick": 5, "do": "break", "at": [0, 102, 416]},
+ {"tick": 6, "do": "break", "at": [0, 101, 419]}
+],
+"watch": [
+ {"state": [1, 101, 416]},
+ {"state": [1, 102, 416]},
+ {"signal": [1, 101, 416]},
+ {"quasi": [1, 101, 416]},
+ {"state": [1, 101, 419]},
+ {"state": [1, 102, 419]},
+ {"signal": [1, 101, 419]},
+ {"quasi": [1, 101, 419]}
+]
+}

@@ -62,7 +62,7 @@ pub const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 15] = [
+const FORBIDDEN: [(&str, &[&str]); 16] = [
     ("loam-sdk", &HOST_CRATES),
     // The kit is pure: it computes and never calls the host ([ADR 0113](../../../docs/adr/0113-the-loam-kit-crate.md)).
     ("loam-kit", &HOST_CRATES),
@@ -85,6 +85,19 @@ const FORBIDDEN: [(&str, &[&str]); 15] = [
     (
         "loam-vanilla-gen",
         &["loam-protocol", "loam-edge", "loam-kernel", "wasmtime"],
+    ),
+    // The redstone engine sits on its own host trait, not on the kernel
+    // ([ADR 0175](../../../docs/adr/0175-the-redstone-engine-is-a-crate-on-a-host-trait.md)).
+    (
+        "loam-redstone",
+        &[
+            "loam-protocol",
+            "loam-edge",
+            "loam-kernel",
+            "loam-host",
+            "loam-plugin",
+            "wasmtime",
+        ],
     ),
 ];
 

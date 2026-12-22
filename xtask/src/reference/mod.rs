@@ -11,7 +11,7 @@ mod pack;
 mod plan;
 mod record;
 mod run;
-mod server;
+pub(crate) mod server;
 mod verify;
 
 use std::fs;
@@ -153,7 +153,7 @@ fn data_format(vanilla: &std::path::Path) -> Result<u64> {
 }
 
 /// The release that `schema/java/version.toml` targets.
-fn target_version(root: &std::path::Path) -> Result<String> {
+pub(crate) fn target_version(root: &std::path::Path) -> Result<String> {
     let text = fs::read_to_string(root.join("schema/java/version.toml"))?;
     let value: toml::Value = toml::from_str(&text)?;
     value

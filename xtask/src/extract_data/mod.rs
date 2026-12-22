@@ -4,7 +4,7 @@
 
 mod copy;
 mod generator;
-mod light;
+pub(crate) mod light;
 mod mojang;
 mod network;
 
