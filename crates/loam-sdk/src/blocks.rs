@@ -62,7 +62,7 @@ mod calls {
 
     impl Ctx {
         /// The block state with this name, such as `minecraft:oak_log[axis=y]`. Without
-        /// properties it is the default state of the block.
+        /// properties it is the default state of the block; with properties, give all of them.
         ///
         /// # Errors
         ///

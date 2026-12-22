@@ -4,6 +4,8 @@ Preview: this API changes before 0.7.3.
 
 `loam::kit` holds helpers that plugins on other platforms take from shared libraries. A kit helper computes and never calls the host: it gives you positions, points or a yes or no, and you hand them to whatever host call consumes them. The same input gives the same output on every instance and in every replay. Why each helper exists, and what still waits for host features, is in [the kit design](../../design/sdk-kit.md).
 
+The [example lobby](../worlds.md#the-example-lobby-a-steampunk-skyport) uses every module: `plugins/example/skyport` builds an island with `shapes`, `blocktext` and `schematic`, and `plugins/example/lobby` draws with `patterns` and limits abilities with `cooldowns`. A generator places kit positions into its chunks itself; a game plugin cannot place blocks yet (0.2.1).
+
 ## Positions
 
 `kit::geom::BlockPos` is a block position and `kit::geom::Vec3` a point in blocks. `Vec3::rotate_yaw` turns a point the way a player turns: 0 faces south, 90 faces west.
