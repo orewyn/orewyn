@@ -72,6 +72,26 @@ fn introduce(client: &mut TestClient, persona: &Persona) {
     }
 }
 
+/// Does what one step of the script says. A block to observe waits until the player has it.
+async fn act(
+    client: &mut TestClient,
+    step: u64,
+    action: Action,
+    pending: &mut Vec<Pending>,
+) -> Result<(), String> {
+    let done = match action {
+        Action::MoveTo(x, y, z) => client.move_to(x, y, z).await,
+        Action::Command(line) => client.command(&line).await,
+        Action::ClickMenu(slot) => client.click_menu(slot, 0).await,
+        Action::CloseMenu => client.close_menu().await,
+        Action::ObserveBlock(x, y, z) => {
+            pending.push((step, (x, y, z)));
+            Ok(())
+        }
+    };
+    done.map_err(|e| e.to_string())
+}
+
 /// Records what a player saw in `step`. `true` when the player is gone.
 async fn heard(
     client: &mut TestClient,
@@ -122,21 +142,7 @@ pub async fn player(
     let mut over = 0;
     loop {
         while let Ok((step, action)) = commands.try_recv() {
-            match action {
-                Action::MoveTo(x, y, z) => {
-                    client.move_to(x, y, z).await.map_err(|e| e.to_string())?;
-                }
-                Action::ClickMenu(slot) => {
-                    client
-                        .click_menu(slot, 0)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                }
-                Action::CloseMenu => client.close_menu().await.map_err(|e| e.to_string())?,
-                Action::ObserveBlock(x, y, z) => {
-                    pending.push((step, (x, y, z)));
-                }
-            }
+            act(&mut client, step, action, &mut pending).await?;
         }
         observe(&client, &shared.blocks, &shared.log, &name, &mut pending);
         let next = client

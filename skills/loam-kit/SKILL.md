@@ -10,7 +10,7 @@ Preview: this API changes before 0.7.3.
 
 ## Steps
 
-1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::patterns` for particle points, `loam::kit::blocktext` for text drawn in blocks, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`.
+1. Pick the helper: `loam::kit::shapes` for block positions, `loam::kit::patterns` for particle points, `loam::kit::blocktext` for text drawn in blocks, `loam::kit::geom` for `BlockPos`, `Vec3` and `Facing`. The example lobby (`plugins/example/lobby` and `plugins/example/skyport`) uses every one.
 2. Handle the limit error: a shape over `MAX_VOLUME` or `MAX_BLOCKS` returns `TooLarge`, a pattern over `MAX_POINTS` returns `TooMany`, at once instead of running past the call's deadline.
 3. Rely on the order: shapes come by `y`, then `z`, then `x`; a line comes from its start. Two copies of a plugin get the same list.
 4. Keep big builds across ticks: take a slice of the list each tick.
@@ -64,6 +64,10 @@ use loam::kit::schematic::Schematic;
 
 assert!(Schematic::read(b"not gzip").is_err());
 ```
+
+## Blueprints
+
+`loam::kit::blueprint::Blueprint` is a build as data (`fill`, `set`, `block_at`). To bake a world into a plugin with it, read `loam-generator`.
 
 ## Formatted text
 

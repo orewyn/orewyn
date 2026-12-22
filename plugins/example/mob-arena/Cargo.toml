@@ -1,0 +1,29 @@
+# Built by `cargo loam build` (see `cargo xtask plugins`), because it implements an engine contract.
+[package]
+name = "loam-example-mob-arena"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["world-plugin"] }
+
+[dev-dependencies]
+loam-sdk-test = { path = "../../../crates/loam-sdk-test" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true
+
+[lints.rust]
+missing_docs = "allow"
+unsafe_code = "forbid"

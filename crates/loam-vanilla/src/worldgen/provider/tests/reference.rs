@@ -20,8 +20,8 @@ fn state_id(blocks: &BlockRegistry, text: &str) -> u32 {
     if wanted.is_empty() {
         return default;
     }
-    for (k, v) in &blocks.state(default).unwrap().properties {
-        if !wanted.iter().any(|(wk, _)| wk == k) {
+    for (k, v) in blocks.state(default).unwrap().pairs() {
+        if !wanted.iter().any(|(wk, _)| *wk == k) {
             wanted.push((k, v));
         }
     }

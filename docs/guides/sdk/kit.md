@@ -4,6 +4,8 @@ Preview: this API changes before 0.7.3.
 
 `loam::kit` holds helpers that plugins on other platforms take from shared libraries. A kit helper computes and never calls the host: it gives you positions, points or a yes or no, and you hand them to whatever host call consumes them. The same input gives the same output on every instance and in every replay. Why each helper exists, and what still waits for host features, is in [the kit design](../../design/sdk-kit.md).
 
+The [example lobby](../worlds.md#the-example-lobby-a-steampunk-skyport) uses every module: `plugins/example/skyport` builds an island with `shapes`, `blocktext` and `schematic`, and `plugins/example/lobby` draws with `patterns` and limits abilities with `cooldowns`. A generator places kit positions into its chunks itself; a game plugin sets them with `ctx.set_blocks`, as the departure clock at the dock does with `blocktext`.
+
 ## Positions
 
 `kit::geom::BlockPos` is a block position and `kit::geom::Vec3` a point in blocks. `Vec3::rotate_yaw` turns a point the way a player turns: 0 faces south, 90 faces west.
@@ -87,6 +89,10 @@ fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
 ```
 
 `pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.
+
+## Blueprints
+
+`loam::kit::blueprint::Blueprint` is a build as data: `fill` paints a box between two corners and `set` one block, later boxes win, and `block_at` reads it back. Use it to [bake a world into a plugin](generators.md#bake-a-world-into-a-plugin).
 
 ## Schematics
 

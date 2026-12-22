@@ -6,14 +6,14 @@ Preview: this API changes before 0.7.3.
 
 # Write a world generator
 
-A world generator is a foundation that provides `loam:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The example is `plugins/example/flat`.
+A world generator is a foundation that provides `loam:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `plugins/example/flat`; `plugins/example/skyport` builds a whole island with `loam::kit`. `plugins/example/skyblock` shows a void world with islands: blocks with properties, heightmaps from the blocks, and a chest with items as a block entity.
 
 ## Steps
 
 1. Make a foundation plugin that provides `loam:world-gen/api` and asks for `host:blocks/read` (the IDs of block states). Build it with `cargo loam build`; plain `cargo build` has no bindings for an engine contract.
 2. Implement `statuses`, `generate`, `spawn` and `dimension-types` with `#[loam::provides("loam:world-gen/api@0.1")]`. Use `loam::chunks` for the chunk model: decode the chunk with `loam::chunks::codec::decode_chunk`, change it, set the `status`, and encode it with `encode_chunk`.
 3. Make `generate` pure: the answer depends on the seed, the chunk position, the status and the neighbours only. No clock, no randomness that the seed does not feed.
-4. Set the four heightmaps and give blocks by ID (`read::state_id("minecraft:stone")`).
+4. Set the four heightmaps and give blocks by ID (`read::state_id("minecraft:stone")`; a name is bare or gives every property).
 5. Pick it in the config: `generator = "<plugin id>"` on the world. Test it by joining a client, as `crates/loam-server/tests/plugins_generator.rs` does.
 
 ```toml manifest
@@ -45,6 +45,10 @@ impl Flat {
 - A plugin has one copy, so chunks come one at a time; a heavy generator is native.
 - The spawn point of a plugin generator is not asked before the plugins load: set `spawn` in the config.
 - A world that names a generator no plugin provides stops the start.
+
+## A map baked into the plugin
+
+For a map that the plugin ships, such as a minigame arena, do not write `generate` by hand. Describe the map as a `loam::kit::blueprint::Blueprint` and hand the four functions to `loam::baked` (`statuses`, `generate`, `DIMENSION_TYPES`, `spawn`). The example is `plugins/example/mob-arena`. A block name has either no properties or all of them.
 
 ## Does not cover
 

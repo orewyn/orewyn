@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/skyport` builds a whole island with the [kit](kit.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 A world picks its generator in the config:
 
@@ -13,6 +13,8 @@ spawn = [0.5, 64.0, 0.5]
 ```
 
 Put the package of the plugin in the plugin directory. A world that names a generator that no plugin provides stops the start with a message that names both.
+
+`example:skyblock` in `plugins/example/skyblock` is a void world with islands: it draws each island layer by layer, computes the heightmaps from the blocks it places, gives the leaves their `distance`, and puts items into chests as block entities. Its setup is in the [worlds guide](../worlds.md#a-skyblock-world).
 
 ## The four functions
 
@@ -34,7 +36,7 @@ impl Flat {
 
 ## Block states and heightmaps
 
-A block state is an ID of the vanilla block report. Ask the host for the ID of a name with `host:blocks/read` (`state_id`), and ask once: the plugin needs the permission in its manifest.
+A block state is an ID of the vanilla block report. A name is either bare, which is the default state, or gives every property, as in `minecraft:lantern[hanging=false,waterlogged=false]`; a name with only some properties is refused. Ask the host for the ID of a name with `host:blocks/read` (`state_id`), and ask once: the plugin needs the permission in its manifest.
 
 ```rust,ignore
 // plugins/example/flat/src/lib.rs
@@ -63,6 +65,25 @@ request = ["host:blocks/read"]
 ```
 
 A plugin that implements an engine contract builds with `cargo loam build`. `cargo xtask plugins` builds `example:flat`, and `crates/loam-server/tests/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
+
+## Bake a world into a plugin
+
+A minigame can ship its own map: the plugin describes it in code as a `loam::kit::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `loam::baked` stamps it into each chunk. Everything outside the blueprint is void. `example:mob-arena` in `plugins/example/mob-arena` bakes an arena this way.
+
+```rust
+use loam::kit::blueprint::Blueprint;
+use loam::kit::geom::BlockPos;
+
+fn platform() -> Blueprint {
+    let mut b = Blueprint::new();
+    b.fill(BlockPos::new(-8, 63, -8), BlockPos::new(8, 63, 8), "minecraft:stone");
+    b.set(BlockPos::new(0, 63, 0), "minecraft:gold_block");
+    b
+}
+# let _ = platform;
+```
+
+The four functions of the contract hand on to the helper: `loam::baked::statuses()`, `loam::baked::generate(&blueprint, &chunk, status)`, `loam::baked::DIMENSION_TYPES` and `loam::baked::spawn([x, y, z])`. A block is a name alone (`minecraft:stone_bricks`, the default state) or a name with every property of the block. A name that does not exist fails every chunk, so a test that observes one block finds it. Test the layout as plain Rust with `Blueprint::block_at`, and the world with a scenario that uses `.generator(...)` and `.observe_block(...)`.
 
 ## What to know
 

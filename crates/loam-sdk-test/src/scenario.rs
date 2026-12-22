@@ -16,6 +16,8 @@ pub enum Action {
     ClickMenu(i16),
     /// The player closes the menu it has open.
     CloseMenu,
+    /// The player runs a command, typed without its `/`.
+    Command(String),
 }
 
 /// A scripted step: an action of one player, or a look at the server list.

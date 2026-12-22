@@ -16,7 +16,7 @@ use loam_config::Config;
 use loam_host::NativeFoundation;
 use loam_server::Instance;
 
-static NEXT: AtomicU32 = AtomicU32::new(0);
+pub(super) static NEXT: AtomicU32 = AtomicU32::new(0);
 
 /// A directory of packages that is removed when the test ends.
 pub struct Dir {
@@ -147,6 +147,8 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
 }
 
 #[allow(unused_imports, reason = "each test file uses some helpers")]
+pub use super::examples::{example, example_of, examples_of};
+#[allow(unused_imports, reason = "each test file uses some helpers")]
 pub use super::manifests::{WORLD_PERMS, manifest, pings, region, world};
 
 /// The config for an instance with plugins from `dir`.
@@ -215,35 +217,4 @@ pub async fn try_start(
         ))
     };
     Instance::start_recorded(&config, natives, recording).await
-}
-
-/// A directory with the example package that `cargo xtask plugins` builds.
-pub fn example() -> Dir {
-    example_of("loam_example_status")
-}
-
-/// A directory with one built example package, such as `loam_example_lobby`.
-pub fn example_of(name: &str) -> Dir {
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("loam-example-{}-{n}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    Dir::from_parts(dir, Vec::new()).and_example(name)
-}
-
-impl Dir {
-    /// Adds a built example package to the directory.
-    pub fn and_example(mut self, name: &str) -> Self {
-        let from = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(format!("../../plugins/target/packages/{name}.wasm"));
-        let bytes = std::fs::read(&from)
-            .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", from.display()));
-        let manifests =
-            loam_plugin::manifests_from_wasm(&bytes).expect("the example package has manifests");
-        self.requested.extend(manifests.iter().map(|m| {
-            let permissions = m.permissions.request.iter().cloned().collect();
-            (m.id.to_string(), permissions)
-        }));
-        std::fs::write(self.path.join(format!("{name}.wasm")), bytes).unwrap();
-        self
-    }
 }

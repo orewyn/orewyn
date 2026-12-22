@@ -74,9 +74,15 @@ impl Faults {
     }
 
     #[loam::restore]
-    fn restore(&mut self, _ctx: &mut Ctx, _from: &str, entries: Vec<StateEntry>) -> Result<(), Error> {
+    fn restore(
+        &mut self,
+        _ctx: &mut Ctx,
+        _from: &str,
+        entries: Vec<StateEntry>,
+    ) -> Result<(), Error> {
         for entry in entries {
-            let Ok([a, b, c, d, every, restore]) = <[u8; 6]>::try_from(entry.bytes.as_slice()) else {
+            let Ok([a, b, c, d, every, restore]) = <[u8; 6]>::try_from(entry.bytes.as_slice())
+            else {
                 continue;
             };
             if restore == Restore::Fails as u8 {

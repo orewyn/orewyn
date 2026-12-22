@@ -65,7 +65,9 @@ impl Guest for Behaviors {
     fn init(id: String) -> Result<Requirements, String> {
         let reads = match id.as_str() {
             "test:shared/b" | "test:shared/b-undeclared" => vec!["test:greeting".to_string()],
-            "test:sample" | "test:shared/a" | "test:defines" => vec!["host:player/profile".to_string()],
+            "test:sample" | "test:shared/a" | "test:defines" => {
+                vec!["host:player/profile".to_string()]
+            }
             other
                 if bench_kind(other)
                     .is_some_and(|k| matches!(k, "rows" | "quadratic" | "empty")) =>

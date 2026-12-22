@@ -24,7 +24,9 @@ impl Chat {
         if ev.message == "secret" {
             return Decisions::new().cancel();
         }
-        let format = text!("[{{name}}] ").color("gold").then(Text::plain("{message}"));
+        let format = text!("[{{name}}] ")
+            .color("gold")
+            .then(Text::plain("{message}"));
         let mut d = Decisions::new().set_format(format);
         if let Some(rest) = ev.message.strip_prefix("shout ") {
             d = d.set_message(rest.to_uppercase());

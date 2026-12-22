@@ -11,10 +11,12 @@
 //!
 //! | Module | What it wraps |
 //! |---|---|
+//! | [`baked`] | A world baked into the plugin: a [`kit`] blueprint stamped into chunks |
 //! | [`plugin`] | The plugin type, start, scope context |
 //! | [`events`] | Typed events and decision builders |
 //! | [`contracts`] | Typed calls to contracts |
 //! | [`components`] | Typed slices over query columns, write columns |
+//! | [`cmd`] | Commands: `#[loam::command]`, typed arguments, replies |
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
 //! | [`menus`] | Chest screens with named items |
@@ -50,8 +52,10 @@
 
 extern crate alloc;
 
+pub mod baked;
 pub mod blocks;
 pub mod clients;
+pub mod cmd;
 pub mod commands;
 pub mod components;
 pub mod contracts;
@@ -91,7 +95,7 @@ pub use ctx::{Ctx, Query};
 pub use error::Error;
 /// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/ImTomEddy/loam/blob/main/docs/guides/sdk/kit.md).
 pub use loam_kit as kit;
-pub use loam_sdk_macros::{contract, handlers, plugin, provides};
+pub use loam_sdk_macros::{command, contract, handlers, plugin, provides};
 /// The chunk model and the bytes that the world contracts carry (`loam-world`), for a plugin
 /// that implements `loam:world-gen/api`. See the [generators guide](https://github.com/ImTomEddy/loam/blob/main/docs/guides/sdk/generators.md).
 pub use loam_world as chunks;
@@ -117,6 +121,7 @@ pub mod prelude {
 
     pub use crate::blocks::{BiomeId, BlockState, HeightKind};
     pub use crate::clients::{Abilities, ClientInfo, GameMode};
+    pub use crate::cmd::Command;
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
     pub use crate::display::{BarColor, Team};
