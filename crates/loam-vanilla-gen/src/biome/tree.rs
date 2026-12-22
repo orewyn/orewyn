@@ -1,12 +1,14 @@
 //! `Climate.RTree`: the search tree over the parameter points, built and searched as vanilla does.
 
-use super::parameters::{Parameter, ParameterPoint, TargetPoint};
+use std::sync::Arc;
+
+use super::parameters::{Parameter, ParameterPoint};
 use crate::data::DataError;
 
 const CHILDREN_PER_NODE: usize = 19;
 const DIMENSIONS: usize = 7;
 
-enum Node {
+pub(super) enum Node {
     Leaf {
         space: [Parameter; 7],
         value: usize,
@@ -24,29 +26,25 @@ impl Node {
         }
     }
 
-    fn distance(&self, target: &[i64; 7]) -> i64 {
+    /// The squared distance to `target`, or `None` as soon as it cannot be below `bound`.
+    pub(super) fn distance_below(&self, target: &[i64; 7], bound: i64) -> Option<i64> {
         let mut total = 0;
         for (p, t) in self.space().iter().zip(target) {
             let d = p.distance(*t);
             total += d * d;
+            if total >= bound {
+                return None;
+            }
         }
-        total
+        Some(total)
     }
 }
 
-/// The last leaf a search found. Vanilla keeps it per thread and starts the next search
-/// from it, which only matters for exact ties.
-// ponytail: the caller owns the memory, so a chunk's biomes do not depend on which
-// thread ran before. Upgrade path: none needed; vanilla's tie behaviour depends on thread
-// order, so reference chunks that hit it are in the load-order exclusion list.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct SearchMemory(Option<usize>);
-
 /// A multi-noise biome source: the entries and their search tree.
 pub struct BiomeSource {
-    nodes: Vec<Node>,
-    root: usize,
-    biomes: Vec<String>,
+    pub(super) nodes: Vec<Node>,
+    pub(super) root: usize,
+    pub(super) biomes: Vec<Arc<str>>,
 }
 
 impl BiomeSource {
@@ -73,7 +71,7 @@ impl BiomeSource {
         Ok(Self {
             nodes,
             root,
-            biomes: entries.iter().map(|(b, _)| b.clone()).collect(),
+            biomes: entries.iter().map(|(b, _)| Arc::from(b.as_str())).collect(),
         })
     }
 
@@ -98,43 +96,6 @@ impl BiomeSource {
             entries.push((biome.to_owned(), ParameterPoint::from_json(parameters)?));
         }
         Self::new(&entries)
-    }
-
-    /// `findValue(target)`: the biome nearest to `target`.
-    pub fn find(&self, target: TargetPoint, memory: &mut SearchMemory) -> &str {
-        let array = target.array();
-        let leaf = self.search(self.root, &array, memory.0);
-        memory.0 = Some(leaf);
-        match &self.nodes[leaf] {
-            Node::Leaf { value, .. } => self.biomes.get(*value).map_or("", String::as_str),
-            Node::Sub { .. } => "",
-        }
-    }
-
-    fn search(&self, node: usize, target: &[i64; 7], candidate: Option<usize>) -> usize {
-        match &self.nodes[node] {
-            Node::Leaf { .. } => node,
-            Node::Sub { children, .. } => {
-                let mut min = candidate.map_or(i64::MAX, |c| self.nodes[c].distance(target));
-                let mut closest = candidate;
-                for &child in children {
-                    let child_distance = self.nodes[child].distance(target);
-                    if min > child_distance {
-                        let leaf = self.search(child, target, closest);
-                        let leaf_distance = if child == leaf {
-                            child_distance
-                        } else {
-                            self.nodes[leaf].distance(target)
-                        };
-                        if min > leaf_distance {
-                            min = leaf_distance;
-                            closest = Some(leaf);
-                        }
-                    }
-                }
-                closest.unwrap_or(node)
-            }
-        }
     }
 }
 
