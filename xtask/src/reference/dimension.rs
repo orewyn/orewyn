@@ -16,7 +16,7 @@ pub struct Dimension {
 }
 
 impl Dimension {
-    const ALL: [Self; 2] = [
+    const ALL: [Self; 3] = [
         Self {
             name: "overworld",
             id: "minecraft:overworld",
@@ -27,6 +27,11 @@ impl Dimension {
             id: "minecraft:the_nether",
             folder: "the_nether",
         },
+        Self {
+            name: "end",
+            id: "minecraft:the_end",
+            folder: "the_end",
+        },
     ];
 
     /// The dimension of `--dimension`, the overworld when the flag is absent.
@@ -35,7 +40,20 @@ impl Dimension {
         Self::ALL
             .into_iter()
             .find(|d| d.name == name)
-            .with_context(|| format!("unknown dimension {name:?}: overworld or nether"))
+            .with_context(|| format!("unknown dimension {name:?}: overworld, nether or end"))
+    }
+
+    /// The console command that keeps the chunks `min` to `max` of this dimension loaded.
+    /// One command does at most 256 chunks.
+    pub fn forceload(self, min: (i32, i32), max: (i32, i32)) -> String {
+        format!(
+            "execute in {} run forceload add {} {} {} {}",
+            self.id,
+            min.0 * 16,
+            min.1 * 16,
+            max.0 * 16,
+            max.1 * 16
+        )
     }
 
     /// Where the sets of this dimension go, under `data/vanilla/<version>`.
@@ -50,7 +68,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_overworld_keeps_its_folder_and_the_nether_has_its_own() {
+    fn the_overworld_keeps_its_folder_and_the_others_have_their_own() {
         let dir = |name| {
             Dimension::parse(name)
                 .unwrap()
@@ -58,6 +76,16 @@ mod tests {
         };
         assert_eq!(dir(None), Path::new("v/reference"));
         assert_eq!(dir(Some("nether")), Path::new("v/reference/the_nether"));
-        assert!(Dimension::parse(Some("end")).is_err());
+        assert_eq!(dir(Some("end")), Path::new("v/reference/the_end"));
+        assert!(Dimension::parse(Some("moon")).is_err());
+    }
+
+    #[test]
+    fn chunks_are_forced_in_their_dimension_at_block_coordinates() {
+        let nether = Dimension::parse(Some("nether")).unwrap();
+        assert_eq!(
+            nether.forceload((-1, 2), (0, 3)),
+            "execute in minecraft:the_nether run forceload add -16 32 0 48"
+        );
     }
 }

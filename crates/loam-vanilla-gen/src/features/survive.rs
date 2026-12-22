@@ -3,6 +3,7 @@
 //! The rules follow the Java class of each block (`block_classes.json`). A class without a rule
 //! survives anywhere, as vanilla's default does.
 
+use super::pos::below;
 use super::predicate::Dir;
 use super::region::Region;
 use super::registry::{State, StateRegistry, flag};
@@ -38,10 +39,6 @@ impl Level for Region {
     }
 }
 
-fn below(p: [i32; 3]) -> [i32; 3] {
-    [p[0], p[1] - 1, p[2]]
-}
-
 fn sturdy(region: &dyn Level, state: State, dir: Dir) -> bool {
     let at = Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0) as u32;
     region.states().has(state, 1 << (flag::STURDY_SHIFT + at))
@@ -58,7 +55,7 @@ fn is_tag(region: &dyn Level, tag: &str, state: State) -> bool {
         .contains(tag, region.states().name(state))
 }
 
-fn water_source(region: &dyn Level, state: State) -> bool {
+pub(super) fn water_source(region: &dyn Level, state: State) -> bool {
     let reg = region.states();
     reg.has(state, flag::FLUID) && !reg.has(state, flag::LAVA) && reg.has(state, flag::FLUID_SOURCE)
 }
@@ -93,6 +90,18 @@ fn may_place_on(region: &dyn Level, block: State, support: State, support_pos: [
         return tag("supports_small_dripleaf")
             || (water_source(region, above) && tag("supports_vegetation"));
     }
+    if [
+        "NetherRootsBlock",
+        "NetherFungusBlock",
+        "NetherSproutsBlock",
+    ]
+    .iter()
+    .any(|class| reg.is_class(block, class))
+    {
+        // Each has its own tag, named after the block.
+        let name = reg.name(block).trim_start_matches("minecraft:");
+        return tag(&format!("supports_{name}"));
+    }
     if reg.is_class(block, "VegetationBlock") {
         return tag("supports_vegetation");
     }
@@ -126,6 +135,14 @@ pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
     if reg.is_class(state, "CactusBlock") {
         return cactus(region, state, pos, support);
     }
+    if reg.is_class(state, "FireBlock") {
+        // ponytail: vanilla also lets fire stand beside a flammable block, and no feature places
+        // fire there. Upgrade path: the burn odds of `FireBlock` in `BlockReport.java`.
+        return sturdy(region, support, Dir::Up);
+    }
+    if reg.is_class(state, "SoulFireBlock") {
+        return is_tag(region, "soul_fire_base_blocks", support);
+    }
     if reg.is_class(state, "MushroomBlock") {
         return center_sturdy(region, support, Dir::Up);
     }
@@ -134,6 +151,11 @@ pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
     }
     if reg.is_class(state, "CarpetBlock") {
         return !reg.has(support, flag::AIR);
+    }
+    if reg.is_class(state, "SeaPickleBlock") {
+        // ponytail: a partial collision shape that reaches the top of its block counts only
+        // when its face is sturdy. Upgrade path: a top face flag in `BlockReport.java`.
+        return sturdy(region, support, Dir::Up) || reg.has(support, flag::FULL_COLLISION);
     }
     if reg.is_class(state, "VegetationBlock") {
         return may_place_on(region, state, support, b);

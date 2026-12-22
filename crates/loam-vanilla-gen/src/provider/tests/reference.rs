@@ -158,3 +158,13 @@ fn the_nether_has_biomes_above_its_noise() {
         &[(0, 0, 0), (-9, 31, 0), (12, 4, BASE)],
     );
 }
+
+#[test]
+fn the_end_converts_as_a_block_at_a_time_does() {
+    // The main island, the void around it and the outer islands.
+    compare(
+        Stem::END,
+        Dimension::END,
+        &[(0, 0, 0), (30, 0, 0), (80, -75, BASE)],
+    );
+}

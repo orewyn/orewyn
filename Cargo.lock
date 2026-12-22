@@ -1536,6 +1536,7 @@ name = "loam-anvil"
 version = "0.0.1"
 dependencies = [
  "flate2",
+ "loam-light",
  "loam-protocol",
  "loam-rules",
  "loam-vanilla-gen",
@@ -4347,6 +4348,7 @@ name = "xtask"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "flate2",
  "loam-anvil",
  "loam-config",
  "loam-model",

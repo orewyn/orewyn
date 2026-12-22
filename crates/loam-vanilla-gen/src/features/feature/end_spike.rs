@@ -11,11 +11,6 @@ use crate::features::region::Region;
 use crate::features::registry::State;
 use crate::random::RandomSource;
 
-/// The lowest block Y of the End, where the columns start.
-// ponytail: the vanilla End dimension type's `min_y`, because `Region` has the overworld's height.
-// Upgrade path: read it from the region once the region carries its dimension's height.
-const END_MIN_Y: i32 = 0;
-
 /// Above this Y the square around a column is cleared.
 const CLEAR_ABOVE: i32 = 65;
 
@@ -97,9 +92,10 @@ impl EndSpike {
     }
 
     fn column(&self, region: &mut Region, spike: &Spike) {
+        let min_y = region.min_y();
         let r = spike.radius;
         for dz in -r..=r {
-            for y in END_MIN_Y..=spike.height + 10 {
+            for y in min_y..=spike.height + 10 {
                 for dx in -r..=r {
                     let (x, z) = (spike.center_x + dx, spike.center_z + dz);
                     if dx * dx + dz * dz <= r * r + 1 && y < spike.height {

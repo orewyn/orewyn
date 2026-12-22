@@ -1,5 +1,5 @@
-//! `cargo xtask parity`: the terrain parity test of `loam-anvil` in a release build, for one
-//! dimension or all, over a sample or every recorded chunk.
+//! `cargo xtask parity`: the terrain and features parity tests of `loam-anvil` in a release
+//! build, for one dimension or all, over a sample or every recorded chunk.
 
 use std::process::Command;
 
@@ -16,12 +16,14 @@ pub fn run(args: &[String]) -> Result<()> {
         "loam-anvil",
         "--test",
         "terrain_parity",
-        "--",
-        "--nocapture",
     ]);
+    if flag_value(args, "--dimension") == Some("end") {
+        test.args(["--test", "light_parity"]);
+    }
+    test.args(["--test", "features_parity", "--", "--nocapture"]);
     if let Some(dimension) = flag_value(args, "--dimension") {
-        if !["overworld", "nether"].contains(&dimension) {
-            bail!("unknown dimension {dimension:?}: overworld or nether");
+        if !["overworld", "nether", "end"].contains(&dimension) {
+            bail!("unknown dimension {dimension:?}: overworld, nether or end");
         }
         test.env("LOAM_PARITY_DIMENSION", dimension);
     }

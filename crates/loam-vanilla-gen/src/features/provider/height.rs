@@ -2,18 +2,12 @@
 
 use serde_json::Value;
 
+use super::int;
 use super::{Weighted, bad, next_int, random_between, type_of};
 use crate::carver::VerticalAnchor;
 use crate::data::DataError;
 use crate::random::RandomSource;
 use crate::state::Anchors;
-
-fn int(v: &Value, key: &str) -> Result<i32, DataError> {
-    v.get(key)
-        .and_then(Value::as_i64)
-        .and_then(|i| i32::try_from(i).ok())
-        .ok_or_else(|| bad(key))
-}
 
 /// `HeightProvider`.
 #[derive(Clone, Debug)]

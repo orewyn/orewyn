@@ -38,6 +38,8 @@ World generation is checked against chunks that the vanilla server wrote. `cargo
 
 - Two sets. `terrain` runs vanilla with a generated data pack that empties every biome's feature list (carvers stay), so terrain, surface and carvers can be checked before features exist. `features` runs the vanilla data. Both use `generate-structures=false`, so terrain near structures matches without the beardifier. 0.1.5 records a third set with structures.
 - Fixed seeds and chunks. At least three seeds. For each: the 32 by 32 chunks around the world spawn, and 64 chunks spread up to 100,000 blocks away. The positions come from a fixed sequence, so every machine records the same chunks.
+- The End's dragon fight. The recorder has no player, so the fight builds nothing and no End chunk is skipped for it ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)).
+- Light. The `features` chunks also carry vanilla's light, which `vanilla:lighting` is compared with ([light parity](../guides/reference-chunks.md#the-light-parity-check)).
 - Two load orders. Vanilla's output for some chunks depends on the order in which neighbours loaded. The recorder generates each set twice on a fresh world, once in the planned order and once in the reverse, and lists the target chunks that differ in `manifest.json` (`order_dependent`). The parity check skips them and says how many it skipped.
 - The reference is a vanilla world folder (`level.dat`, `data/`, `dimensions/minecraft/overworld/region/`), so `loam-anvil` opens it like any world.
 
