@@ -26,6 +26,7 @@ Design topics:
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate
+- [ai.md](design/ai.md): mob AI; pathfinding so far
 
 - [testing.md](design/testing.md): the testing diamond
 - [technology.md](design/technology.md): technology choices and licence

@@ -35,5 +35,9 @@ harness = false
 name = "events"
 harness = false
 
+[[bench]]
+name = "path"
+harness = false
+
 [lints]
 workspace = true

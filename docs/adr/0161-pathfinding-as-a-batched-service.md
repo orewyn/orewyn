@@ -1,0 +1,23 @@
+# 0161. Pathfinding as a batched service of the kernel
+
+Status: accepted
+
+## Context
+
+Milestone 0.3.2 needs vanilla's pathfinding for many mobs: the same paths, run off the tick thread, with a limit per tick, and the same result on any worker count so that a replay matches. The 0.2 physics and collision shapes, and the mobs, do not exist yet.
+
+## Decision
+
+- `loam_kernel::path` ports `PathFinder`, `WalkNodeEvaluator`, `SwimNodeEvaluator` and `FlyNodeEvaluator` of 26.4.1, including `BinaryHeap` (its tie order picks among equal paths). Climbing is `WallClimberNavigation`: a walking path plus `climb_to`, the block to head for when the path ends. Vanilla does not path over ladders.
+- The world is read through the `PathWorld` trait: the path type that a block state has, its collision height and a few properties, and a box collision check with a default. Nothing depends on physics.
+- A request carries a snapshot of the mob. `PathService` takes waiting requests oldest first, then by entity ID, in waves of 64, and runs a wave as pool jobs. It stops starting waves when the visited nodes reach the budget of the tick. The wave size is a constant, so the set of requests answered in a tick does not depend on the worker count. Outcomes are returned in entity-ID order.
+- The work unit is a visited node; a cached answer costs 1.
+- The cache key is the whole request without the entity. Each entry keeps the box of blocks its search read; `invalidate` drops the entries whose box holds a changed block. A hit therefore equals a new search. There is one service per world.
+- The queue and the cache are bounded.
+
+## Consequences
+
+- The tick can overshoot the budget by up to one wave.
+- Whoever owns the world must call `invalidate` for every block change.
+- The kernel does not call the service yet; the mob engine will, and it must apply the outcomes in the order given.
+- Not ported: `AmphibiousNodeEvaluator`, striders standing on lava, mob-specific `onPathfindingStart` hooks, and path following (`trimPath`, stuck detection), which belongs to movement.

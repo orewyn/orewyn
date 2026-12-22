@@ -19,6 +19,7 @@ mod handles;
 mod kernel;
 mod lifecycle;
 mod partition;
+pub mod path;
 mod pipeline;
 mod plugin;
 mod plugin_input;
