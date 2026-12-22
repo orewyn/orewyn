@@ -83,6 +83,7 @@ pub struct Config {
     pub session_timeout: Duration,
     pub data_dir: PathBuf,
     pub ops_file: PathBuf,
+    pub game_mode: loam_model::GameMode,
     pub worlds: WorldSettings,
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
@@ -203,6 +204,15 @@ impl Config {
             ops_file: PathBuf::from(f.ops_file),
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
+            game_mode: loam_model::GameMode::parse(&f.game_mode).ok_or_else(|| {
+                value(
+                    "game-mode",
+                    format!(
+                        "{:?} is not survival, creative, adventure or spectator",
+                        f.game_mode
+                    ),
+                )
+            })?,
             worlds: worlds::settings(f.worlds)?,
             plugins: plugins::settings(f.plugins)?,
             events: crate::events::settings(f.events)?,

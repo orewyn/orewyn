@@ -27,6 +27,8 @@ pub struct EdgeSettings {
     pub compression: Option<u32>,
     /// Accept clients that arrive by a transfer.
     pub allow_transfers: bool,
+    /// The game mode that players join in.
+    pub game_mode: loam_model::GameMode,
     /// The persistent worlds and the world that players join.
     pub worlds: WorldSet,
     /// The dimension type of each world by world ID. A world that is not listed is an overworld.

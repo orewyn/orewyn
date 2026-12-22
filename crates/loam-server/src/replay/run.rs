@@ -129,6 +129,7 @@ pub fn run(
         natives,
         &PipelineSettings {
             max_players: config.max_players,
+            game_mode: config.game_mode,
             events: &config.events,
             regions: config.regions,
             reload: config.reload,

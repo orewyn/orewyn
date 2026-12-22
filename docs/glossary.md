@@ -19,6 +19,9 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Dimension type | The vanilla description of a kind of world, such as `minecraft:the_nether`: its height, sky light, ceiling and ambient light. A world names one with `type`. |
 | Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |
 | Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the region unit. |
+| Block update | A neighbour changed: vanilla's `neighborChanged`. A block may react, as a redstone component does. |
+| Shape update | A neighbour changed: vanilla's `updateShape`. A block may change its state or break, as a fence joins or a torch falls. |
+| Block behaviour | The rules of a block for placing it and for both updates, from a provider of `loam:block-behaviour/api`. |
 | Status | How far a chunk has come: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. |
 | Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
 | Reference chunk | A chunk recorded from the vanilla server, to compare Loam's generation with (0.1.0). |

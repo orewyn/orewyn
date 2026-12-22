@@ -87,15 +87,26 @@ impl State {
             {
                 continue;
             }
+            let creative = self.game_mode(player) == loam_model::GameMode::Creative;
+            if self.blocks.hold(player, &a.action, creative) {
+                continue;
+            }
             let Some(event) = a.action.event() else {
                 continue;
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
             if seen {
                 self.actions.seq += 1;
+                self.blocks.queued(player, self.actions.seq, &a.action);
                 self.actions
                     .pending
                     .push((player, self.actions.seq, a.action));
+            } else if matches!(a.action, ClientAction::Dig(_) | ClientAction::UseOnBlock(_)) {
+                // The reach check needs the position of the moves before the action.
+                if let Some(m) = last.remove(&player) {
+                    self.apply_movement(player, &m);
+                }
+                let _ = self.block_action(player, None, &a.action);
             } else if let ClientAction::Move(m) = a.action {
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
@@ -136,11 +147,11 @@ impl State {
     /// Applies an action whose event nobody cancelled. A move behind a
     /// cancelled one is refused: the client did it from the refused position.
     pub(crate) fn apply_action(&mut self, e: &ClientEvent) -> Result<(), String> {
-        let ClientAction::Move(m) = e.action else {
-            return Ok(());
-        };
         let Some(player) = self.handles.resolve(e.player) else {
             return Ok(());
+        };
+        let ClientAction::Move(m) = e.action else {
+            return self.block_action(player, Some(e.seq), &e.action);
         };
         if self.actions.held.contains_key(&player) {
             return Err("the player is being set back".to_owned());
@@ -151,12 +162,13 @@ impl State {
 
     /// A cancelled move sets the client back to where the kernel has it.
     pub(crate) fn cancel_action(&mut self, e: &ClientEvent) {
-        if !matches!(e.action, ClientAction::Move(_)) {
-            return;
-        }
         let Some(player) = self.handles.resolve(e.player) else {
             return;
         };
+        if !matches!(e.action, ClientAction::Move(_)) {
+            self.refuse_block_action(player, e.seq, &e.action);
+            return;
+        }
         if self.actions.held.contains_key(&player) {
             return;
         }

@@ -22,6 +22,7 @@ pub struct WorldProviders {
     pub(crate) generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
     pub(crate) storages: BTreeMap<String, Arc<dyn WorldStorage>>,
     pub(crate) lightings: BTreeMap<String, Arc<dyn Lighting>>,
+    pub(crate) blocks: Vec<Arc<dyn loam_world::behaviour::BlockBehaviour>>,
 }
 
 impl WorldProviders {
@@ -36,6 +37,13 @@ impl WorldProviders {
     #[must_use]
     pub fn storage(mut self, id: &str, s: Arc<dyn WorldStorage>) -> Self {
         self.storages.insert(id.to_owned(), s);
+        self
+    }
+
+    /// Adds a provider of block behaviour. It is asked before `vanilla:blocks`.
+    #[must_use]
+    pub fn block_behaviour(mut self, b: Arc<dyn loam_world::behaviour::BlockBehaviour>) -> Self {
+        self.blocks.push(b);
         self
     }
 
@@ -182,6 +190,7 @@ fn one_world(
             .as_deref()
             .map(|id| pick(&p.lightings, &w.id, "lighting", id))
             .transpose()?,
+        blocks: p.blocks.clone(),
     };
     let dimension = read_dimension_type(&config.data_dir, &w.dimension)?;
     let meta = match &providers.storage {

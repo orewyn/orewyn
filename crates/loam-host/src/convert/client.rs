@@ -83,7 +83,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             menu: m.number,
         }),
         // Not an event: the kernel never raises it.
-        ClientAction::Confirmed(_) => pe::ClientAction::Pong(0),
+        ClientAction::Confirmed(_) | ClientAction::CreativeSlot { .. } => pe::ClientAction::Pong(0),
     }
 }
 

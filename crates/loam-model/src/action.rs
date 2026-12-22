@@ -60,6 +60,14 @@ pub enum ClientAction {
     HeldSlot(u8),
     /// `loam:player/payload`.
     Payload(Payload),
+    /// The creative client put an item in a slot of its inventory, or emptied it.
+    /// Not an event: the kernel keeps the hotbar from it.
+    CreativeSlot {
+        /// The slot of the player's inventory: 36 to 44 are the hotbar.
+        slot: i16,
+        /// The item's ID in the item registry.
+        item: Option<i32>,
+    },
     /// `loam:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
     /// `loam:player/menu-closed`: the client's menu closed.
@@ -84,7 +92,7 @@ impl ClientAction {
             Self::Payload(_) => Some("loam:player/payload"),
             Self::MenuClick(_) => Some("loam:player/menu-click"),
             Self::MenuClosed(_) => Some("loam:player/menu-closed"),
-            Self::Confirmed(_) => None,
+            Self::Confirmed(_) | Self::CreativeSlot { .. } => None,
         }
     }
 

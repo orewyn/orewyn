@@ -105,7 +105,7 @@ fn light_part(
 }
 
 /// A dimension without sky light sends neither sky mask, as the vanilla server does.
-fn light_data(light: &ChunkLight, sky_light: bool) -> Result<LightData, EdgeError> {
+pub(crate) fn light_data(light: &ChunkLight, sky_light: bool) -> Result<LightData, EdgeError> {
     let sky_layer: &[SectionLight] = if sky_light { &light.sky } else { &[] };
     let (sky, sky_empty, sky_data) = light_part(sky_layer)?;
     let (block, block_empty, block_data) = light_part(&light.block)?;

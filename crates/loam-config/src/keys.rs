@@ -81,6 +81,10 @@ pub const KEYS: &[Key] = &[
         doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator.",
     },
     Key {
+        name: "game-mode",
+        doc: "The game mode that players join in: `spectator`, `survival`, `creative` or `adventure`. Players build in survival and creative.",
+    },
+    Key {
         name: "worlds.default",
         doc: "The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`.",
     },

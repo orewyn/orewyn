@@ -12,6 +12,19 @@ pub struct WorldInfo {
     pub spawn: (f64, f64, f64),
 }
 
+/// What changed in a chunk that the client has, to show it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChunkChange {
+    /// The chunk as it is now, for a client that has not been sent it yet.
+    pub chunk: std::sync::Arc<loam_world::Chunk>,
+    /// The new state of each changed block, in position order.
+    pub blocks: Vec<([i32; 3], u32)>,
+    /// The light sections that changed, as bits: 0 is the section below the world.
+    pub sky_light: u64,
+    /// The same for block light.
+    pub block_light: u64,
+}
+
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
@@ -54,6 +67,12 @@ pub enum PlayerCommand {
     Chunks(Vec<std::sync::Arc<loam_world::Chunk>>),
     /// Chunks that left the view, as `(x, z)`.
     Forget(Vec<(i32, i32)>),
+    /// Blocks changed in a chunk that the client has.
+    ChunkChanged(Box<ChunkChange>),
+    /// The states of blocks, to undo what the client predicted.
+    Blocks(Vec<([i32; 3], u32)>),
+    /// The instance handled the client's block changes up to this sequence number.
+    BlockAck(i32),
     /// Text above the hotbar.
     ActionBar(Text),
     /// A title and a subtitle in the middle of the screen.

@@ -88,6 +88,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
         Duration::from_millis(50),
         loam_host::PipelineSettings {
             max_players: 20,
+            game_mode: loam_model::GameMode::default(),
             events: &loam_config::EventSettings::default(),
             regions: loam_config::RegionSettings {
                 workers: 1,

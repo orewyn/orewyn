@@ -29,6 +29,14 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 `vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
 
+## Block changes (0.2.1)
+
+A client digs and places in creative and survival mode (config key `game-mode`; players join as spectators by default). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0161](../adr/0161-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
+
+What a block does is the job of its behaviour provider ([ADR 0160](../adr/0160-the-block-behaviour-contract.md)); `vanilla:blocks` is the crate `loam-blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
+
+Not built: block entities of placed blocks, drops, tools, the off hand.
+
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 
 - Players hold tickets for the square of `worlds.view-distance` chunks around them. The kernel expands tickets into the chunks that generation steps read, from the generator's plan.

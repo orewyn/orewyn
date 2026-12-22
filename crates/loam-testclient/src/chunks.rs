@@ -100,7 +100,7 @@ impl TestClient {
                 })
                 .await?;
             }
-            _ => {}
+            _ => self.view.update(packet),
         }
         Ok(())
     }

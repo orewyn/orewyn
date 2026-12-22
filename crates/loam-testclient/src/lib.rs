@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 
 mod behave;
+mod blocks;
 mod capture;
 mod chunks;
 mod client;

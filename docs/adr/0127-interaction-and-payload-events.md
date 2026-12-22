@@ -1,6 +1,6 @@
 # 0127. Interaction and payload events
 
-Status: accepted
+Status: accepted. The acknowledgement changed in [0161](0161-block-changes-apply-in-the-kernel.md).
 
 ## Context
 

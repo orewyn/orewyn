@@ -73,6 +73,7 @@ pub fn headless(dir: &Path, cache: &Path, save_every: u64) -> Headless {
         Vec::new(),
         &PipelineSettings {
             max_players: 20_000,
+            game_mode: loam_model::GameMode::default(),
             events: &loam_config::EventSettings::default(),
             regions: loam_config::RegionSettings::default(),
             reload,

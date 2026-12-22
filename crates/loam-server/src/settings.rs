@@ -53,6 +53,7 @@ pub(crate) fn edge_settings(
         simulation_distance: config.regions.simulation_distance_chunks,
         blocks,
         operators,
+        game_mode: config.game_mode,
     }
 }
 

@@ -55,6 +55,7 @@ impl State {
                         self.handles.release(old);
                         self.parts.forget(old);
                         self.actions.forget(old);
+                        self.blocks.forget(old);
                         self.store.despawn(old);
                     }
                     let entity = self.store.spawn();
@@ -66,7 +67,10 @@ impl State {
                     self.clients.insert(entity, commands);
                     self.reserved.remove(&profile.uuid);
                     self.enter_default(entity);
+                    let mode = self.cfg.game_mode;
                     self.worlds.set_client(entity, |r| {
+                        r.mode = mode;
+                        r.abilities = loam_model::Abilities::of(mode);
                         r.info = connection.client.clone();
                         r.operator = connection.operator;
                     });
@@ -97,6 +101,7 @@ impl State {
                         self.handles.release(entity);
                         self.parts.forget(entity);
                         self.actions.forget(entity);
+                        self.blocks.forget(entity);
                         self.store.despawn(entity);
                     }
                 }

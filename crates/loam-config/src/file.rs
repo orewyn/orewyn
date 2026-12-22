@@ -50,6 +50,8 @@ pub struct ConfigFile {
     pub data_dir: String,
     /// The vanilla `ops.json` with the operators; a missing file means none.
     pub ops_file: String,
+    /// The game mode that players join in.
+    pub game_mode: String,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
     /// Plugin folder, toggles and approvals.
@@ -89,6 +91,7 @@ impl Default for ConfigFile {
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
             ops_file: "ops.json".to_owned(),
+            game_mode: "spectator".to_owned(),
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),

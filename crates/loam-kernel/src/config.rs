@@ -29,6 +29,8 @@ pub struct KernelConfig {
     pub reload_budget: Option<Duration>,
     /// Ticks between two saves of each plugin copy; 0 for never.
     pub save_interval: u64,
+    /// The game mode that players join in.
+    pub game_mode: loam_model::GameMode,
 }
 
 impl Default for KernelConfig {
@@ -46,6 +48,7 @@ impl Default for KernelConfig {
             max_call_rounds: 8,
             reload_budget: Some(Duration::from_millis(25)),
             save_interval: 100,
+            game_mode: loam_model::GameMode::default(),
         }
     }
 }

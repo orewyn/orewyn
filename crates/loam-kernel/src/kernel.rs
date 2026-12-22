@@ -169,6 +169,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         reserved: std::collections::BTreeSet::new(),
         pending_joins: Vec::new(),
         actions: crate::actions::Actions::default(),
+        blocks: crate::blocks::Blocks::default(),
         rank,
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,

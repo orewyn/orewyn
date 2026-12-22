@@ -15,6 +15,7 @@ mod prelude {
     pub use alloc::vec::Vec;
 }
 
+pub mod behaviour;
 mod bits;
 mod chunk;
 pub mod codec;

@@ -17,6 +17,10 @@ pub(crate) fn add(
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     anvil(p, config, blocks, biomes)?;
+    // `vanilla:blocks`, the block behaviour of every world that loads chunks.
+    let dir = config.data_dir.join(loam_edge::VERSION_NAME);
+    p.blocks
+        .push(Arc::new(loam_blocks::VanillaBlocks::load(&dir)?));
     overworld(p, config, blocks, biomes);
     let wants = config
         .worlds

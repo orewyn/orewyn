@@ -3,7 +3,7 @@
 //! ([ADR 0035](../../../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
 
 use loam_auth::session::Profile;
-use loam_model::{Text, WorldInfo};
+use loam_model::{GameMode, Text, WorldInfo};
 use loam_protocol::generated::play::clientbound::{
     GameEvent, Login, PlayerPosition, Respawn, SetDefaultSpawnPosition, SystemChat, TabList,
 };
@@ -35,6 +35,16 @@ fn block(v: f64) -> i32 {
     v.floor().clamp(-30_000_000.0, 30_000_000.0) as i32
 }
 
+/// The network form of a game mode.
+pub(crate) const fn game_type(mode: GameMode) -> GameType {
+    match mode {
+        GameMode::Survival => GameType::Survival,
+        GameMode::Creative => GameType::Creative,
+        GameMode::Adventure => GameType::Adventure,
+        GameMode::Spectator => GameType::Spectator,
+    }
+}
+
 fn dimension(id: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(id).map_err(|e| setup(&e))
 }
@@ -44,7 +54,7 @@ fn spawn_info(ctx: &EdgeContext, world: &WorldInfo) -> Result<PlayerSpawnInfo, E
     Ok(PlayerSpawnInfo {
         dimension_type: VarInt(type_id),
         dimension: dimension(&world.id)?,
-        game_type: GameType::Spectator,
+        game_type: game_type(ctx.settings.game_mode),
         previous_game_type: VarInt(0),
         is_flat: false,
         last_death_location: None,
