@@ -68,34 +68,12 @@ impl BiomeSource {
             leaves.push(i);
         }
         let root = build(&mut nodes, leaves);
+        let nodes = reachable(nodes, root);
         Ok(Self {
+            root: nodes.len().saturating_sub(1),
             nodes,
-            root,
             biomes: entries.iter().map(|(b, _)| Arc::from(b.as_str())).collect(),
         })
-    }
-
-    /// Reads a biome parameter report (`reports/biome_parameters/overworld.json`).
-    ///
-    /// # Errors
-    /// When the report is malformed.
-    pub fn from_report(json: &serde_json::Value) -> Result<Self, DataError> {
-        let list = json
-            .get("biomes")
-            .and_then(serde_json::Value::as_array)
-            .ok_or_else(|| DataError::invalid("biome report: missing `biomes`"))?;
-        let mut entries = Vec::with_capacity(list.len());
-        for entry in list {
-            let biome = entry
-                .get("biome")
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or_default();
-            let parameters = entry
-                .get("parameters")
-                .ok_or_else(|| DataError::invalid("biome report: entry without `parameters`"))?;
-            entries.push((biome.to_owned(), ParameterPoint::from_json(parameters)?));
-        }
-        Self::new(&entries)
     }
 }
 
@@ -203,4 +181,39 @@ fn build(nodes: &mut Vec<Node>, mut children: Vec<usize>) -> usize {
         })
         .collect();
     new_sub(nodes, subtrees)
+}
+
+/// The nodes that `root` reaches, in their order, so that a node still comes after the nodes
+/// below it and the root is the last one. [`build`] tries every dimension at every level and
+/// leaves the nodes of the ones it drops, which for the overworld are more than half of all
+/// nodes.
+fn reachable(nodes: Vec<Node>, root: usize) -> Vec<Node> {
+    let mut keep = vec![false; nodes.len()];
+    let mut open = vec![root];
+    while let Some(at) = open.pop() {
+        if let Some(seen) = keep.get_mut(at) {
+            *seen = true;
+        }
+        if let Some(Node::Sub { children, .. }) = nodes.get(at) {
+            open.extend(children);
+        }
+    }
+    // The place of each kept node: how many kept nodes come before it.
+    let mut places = Vec::with_capacity(nodes.len());
+    let mut count = 0;
+    for kept in &keep {
+        places.push(count);
+        count += usize::from(*kept);
+    }
+    let mut out = Vec::with_capacity(count);
+    for (mut node, _) in nodes.into_iter().zip(keep).filter(|(_, kept)| *kept) {
+        if let Node::Sub { children, .. } = &mut node {
+            for child in children.iter_mut() {
+                *child = places[*child];
+            }
+            children.shrink_to_fit();
+        }
+        out.push(node);
+    }
+    out
 }

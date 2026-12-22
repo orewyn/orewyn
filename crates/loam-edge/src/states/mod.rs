@@ -21,6 +21,7 @@ mod inbound;
 mod interact;
 pub(crate) mod login;
 pub(crate) mod menu;
+mod operator;
 pub(crate) mod others;
 pub(crate) mod play;
 pub(crate) mod status;

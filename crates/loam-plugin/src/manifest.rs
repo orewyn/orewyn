@@ -16,7 +16,8 @@ mod kinds;
 mod parts;
 mod subscription;
 
-pub use commands::CommandDecl;
+pub(crate) use commands::{CodeCommand, declare};
+pub use commands::{CommandDecl, CommandSyntax};
 pub use kinds::{ENGINE_CONTRACTS, Kinds};
 
 pub use parts::{ComponentDef, DatabaseRequest, Permissions, Query, Scaling};
@@ -73,8 +74,6 @@ struct Raw {
     dropped: Vec<String>,
     #[serde(default)]
     band: Band,
-    #[serde(default)]
-    commands: BTreeMap<String, commands::RawCommand>,
     #[serde(default, rename = "named-permissions")]
     named_permissions: BTreeMap<String, u8>,
 }
@@ -193,14 +192,9 @@ impl Manifest {
             })
             .map(|r| r.map(|e| (e.id.clone(), e)))
             .collect::<Result<BTreeMap<_, _>, _>>()?;
-        let commands = commands::build(
-            &id,
-            raw.commands,
-            &raw.named_permissions,
-            raw.events.subs.contains_key("loam:player/command"),
-        )?;
+        commands::check_permissions(&id, &raw.named_permissions)?;
         Ok(Self {
-            commands,
+            commands: BTreeMap::new(),
             named_permissions: raw.named_permissions,
             id,
             version,

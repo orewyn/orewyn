@@ -1,6 +1,6 @@
 //! `cargo xtask check` for the SDK guides in `docs/guides/sdk/`: every guide
 //! starts with the preview line, and every `rust,ignore` block quotes a file of
-//! a template word for word. The other Rust blocks are compiled as doctests of
+//! a template or of a skill's example word for word. The other Rust blocks are compiled as doctests of
 //! `loam-sdk`, so they cannot go stale.
 
 use std::fs;
@@ -57,7 +57,7 @@ fn quoted_blocks(root: &Path, name: &str, text: &str, problems: &mut Vec<String>
         let block: Vec<&str> = lines.by_ref().take_while(|l| *l != "```").collect();
         let Some(path) = block.first().and_then(|l| l.strip_prefix("// ")) else {
             problems.push(format!(
-                "{name}.md: a rust,ignore block must start with `// <template file>`"
+                "{name}.md: a rust,ignore block must start with `// <file of a template or example>`"
             ));
             continue;
         };

@@ -36,6 +36,16 @@ The default world is a vanilla overworld in `worlds/world`, with a random seed t
 
 Other setups to copy are in [examples/](../../examples/).
 
+## Memory
+
+An instance with the default world uses about 30 MB before a player joins, and about 90 MB with a few players at view distance 8. Most of the difference is not the chunks (30 KB each) but memory that chunk generation frees and the system allocator keeps. On Linux with glibc, start the instance with
+
+```sh
+MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 ./target/release/loam-server
+```
+
+to give that memory back: about half the resident size, for about a tenth more CPU while new terrain generates ([measurements](../design/performance.md#memory-010)).
+
 ## Plugins
 
 `cargo xtask plugins` builds the example plugins into `plugins/target/packages/`. Copy the `loam_example_*.wasm` files into a `plugins` folder next to `loam.toml`, and take the settings from the [example-plugins configuration](../../examples/example-plugins/). See the [plugin guide](plugins.md).
@@ -48,7 +58,7 @@ Other setups to copy are in [examples/](../../examples/).
 - Opening a vanilla 26.4.1 world: for 81 chunks, what Loam sends matched what the vanilla server sends, apart from block entities (below) and blocks that vanilla changed between the recordings.
 - Walking in survival mode (the default world), with other players visible; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
-- Chat, vanilla commands that need no items or block edits, operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
+- Chat, vanilla commands that need no items or block edits (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
 - Plugins: the example plugins start and change the server list, and reload while the instance runs.
 
 ## What does not work

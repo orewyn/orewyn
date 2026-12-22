@@ -8,7 +8,7 @@
 //!   `#[loam::on_world("event")]`, `#[loam::tick]`, `#[loam::message]`, `#[loam::database]`,
 //!   `#[loam::start]` and the hooks `#[loam::save]`, `#[loam::restore]`,
 //!   `#[loam::merge_out]`, `#[loam::merge_in]`, `#[loam::split_out]`,
-//!   `#[loam::split_in]`).
+//!   `#[loam::split_in]`) and the commands (`#[loam::command("name <arg:kind>")]`).
 //! - `#[loam::provides("vendor:pkg/iface@1.0")]` on an impl block exports a contract.
 //! - `loam::contract!("vendor:pkg/iface@1.0")` imports the calls of a contract.
 //!
@@ -44,6 +44,20 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn handlers(args: TokenStream, item: TokenStream) -> TokenStream {
     done(handlers::expand(args.into(), item.into()))
+}
+
+/// Makes a method of a `#[loam::handlers]` block a command, such as
+/// `#[loam::command("warp <place:spawn|arena>", level = 2)]`. See `loam::cmd`.
+///
+/// The handlers macro reads it, so on any other item it is an error.
+#[proc_macro_attribute]
+pub fn command(_args: TokenStream, item: TokenStream) -> TokenStream {
+    let mut out: TokenStream = quote::quote! {
+        ::core::compile_error!("#[loam::command] goes on a method of a #[loam::handlers] impl block");
+    }
+    .into();
+    out.extend([item]);
+    out
 }
 
 /// Marks an impl block as the implementation of a contract that the

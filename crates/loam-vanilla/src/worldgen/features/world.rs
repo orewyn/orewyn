@@ -2,7 +2,7 @@
 //! that generate whole areas.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::decorate::Decorator;
@@ -15,6 +15,12 @@ use crate::worldgen::stem::Stem;
 use crate::worldgen::terrain::{Block, ChunkBuffer, TerrainGenerator};
 
 pub mod alone;
+
+/// The library of each data directory: the block states, the tags and the features read so
+/// far depend only on the files, so the worlds of every worker and seed share them
+/// ([ADR 0266](../../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
+static LIBRARIES: crate::worldgen::shared::Shared<PathBuf, Library> =
+    crate::worldgen::shared::Shared::new();
 
 /// Terrain chunks and the decoration written into them.
 pub struct FeatureWorld {
@@ -40,11 +46,11 @@ impl FeatureWorld {
     /// # Errors
     /// When the data is missing or malformed.
     pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
-        let shared = Arc::new(Shared::load(vanilla_dir)?);
-        let lib = Arc::new(Library::new(
-            Arc::clone(&shared),
-            WorldgenData::new(vanilla_dir),
-        ));
+        let lib = LIBRARIES.get(&vanilla_dir.to_path_buf(), || {
+            let shared = Arc::new(Shared::load(vanilla_dir)?);
+            Ok::<_, DataError>(Library::new(shared, WorldgenData::new(vanilla_dir)))
+        })?;
+        let shared = Arc::clone(&lib.shared);
         let terrain = TerrainGenerator::for_stem(vanilla_dir, stem, seed)?;
         Ok(Self {
             decorator: Decorator::new(terrain.possible_biomes(), lib, seed)?,

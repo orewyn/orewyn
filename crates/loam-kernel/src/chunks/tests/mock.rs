@@ -50,6 +50,10 @@ impl WorldGenerator for Test {
         }
         let (x, z) = (chunk.pos.x * 16, chunk.pos.z * 16);
         let _ = chunk.set_block(x, -64 + i32::from(status as u8), z, 1 + status as u32);
+        // A biome that is written over stays in the palette, as the fill value of a real
+        // generator does.
+        let _ = chunk.set_biome(x, -64, z, 5);
+        let _ = chunk.set_biome(x, -64, z, 0);
         Ok(chunk)
     }
 

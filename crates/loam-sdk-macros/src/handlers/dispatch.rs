@@ -4,6 +4,8 @@ use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{LitStr, Type};
 
+use super::command::{self, CommandMethod};
+
 /// What one marked method is for.
 pub(super) enum Role {
     Decide(LitStr),
@@ -36,7 +38,10 @@ fn reaction_event(ty: &Type) -> Type {
 }
 
 /// The bodies of the three trait impls: handlers, state hooks, region hooks.
-pub(super) fn impls(marked: &[Marked]) -> (TokenStream, TokenStream, TokenStream) {
+pub(super) fn impls(
+    marked: &[Marked],
+    commands: &[CommandMethod],
+) -> (TokenStream, TokenStream, TokenStream) {
     let mut decide = Vec::new();
     let mut react = Vec::new();
     let mut world = Vec::new();
@@ -78,6 +83,9 @@ pub(super) fn impls(marked: &[Marked]) -> (TokenStream, TokenStream, TokenStream
             }
             Role::Plain(p) => plain(p, name, &mut handlers, &mut state, &mut region),
         }
+    }
+    if !commands.is_empty() {
+        react.push(command::dispatch(commands));
     }
     if !decide.is_empty() {
         handlers.push(quote! {

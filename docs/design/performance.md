@@ -19,7 +19,7 @@ Unit costs. These are estimates for stressors that do not exist yet (chunks, mob
 
 | Unit | Estimated cost |
 |---|---|
-| Hot chunk (simulated), memory | 60–80 KB |
+| Hot chunk (simulated), memory | 60–80 KB (a loaded overworld chunk with no entities is 30 KB, [measured](#memory-010)) |
 | Warm chunk (visible only), memory, for each variant | about 10 KB |
 | Mob tick, CPU | about 5 µs |
 | New chunk generation, CPU | 2–10 ms |
@@ -32,6 +32,9 @@ Memory rules:
 - Keep light data only where it is not trivial.
 - Do not make one object for each block. Keep components in dense arrays.
 - Set a memory quota for each plugin.
+- Read data that depends only on the vanilla files once for the process, share it between worlds and workers, and store it in the form that is used. Read a report with a typed deserialiser, never as a JSON tree of the whole file ([ADR 0266](../adr/0266-tables-are-shared-and-chunks-are-packed.md)).
+- Keep a chunk packed: no palette entry that nothing uses.
+- A memory figure that matters has a budget in `crates/loam-server/tests/memory_cost.rs`, counted by the allocator.
 
 CPU rules:
 
@@ -236,12 +239,45 @@ Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view 
 | CPU with 9 players who stand still | 89 ms/s | 3 ms/s | 30 |
 | Median tick | 1.7 ms | 0.1 ms | 17 |
 | 99th percentile tick | 2.9 ms | 1.0 ms | 2.8 |
-| Peak memory | 803 MiB | 249 MiB | 3.2 |
-| Start on a saved world | 10.6 s | 0.2 s | 49 |
+| Peak memory | 803 MiB | 249 MiB; 87 MiB since [ADR 0266](../adr/0266-tables-are-shared-and-chunks-are-packed.md) | 3.2; 9.2 |
+| Start on a saved world | 10.6 s | 0.2 s; 0.085 s since ADR 0266 | 49; 125 |
 | CPU for each chunk of the first view | 73 ms | 92 ms | 0.8 |
 | CPU for each chunk while flying | 44 ms | 91 ms | 0.5 |
 
-The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet.
+The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR 0266" are Loam alone under the same load; vanilla was not run again.
+
+### Memory (0.1.0)
+
+What [ADR 0266](../adr/0266-tables-are-shared-and-chunks-are-packed.md) changed. Release build, system allocator, 4 cores, the default vanilla world with seed 1, view distance 8. "Resident" is the peak resident size of the process; "in use" is what the allocator has handed out (`malloc_stats`).
+
+| Load | Before | After |
+|---|---|---|
+| Start on a new world (with the spawn search), time to `listening` | 757 ms | 195 ms |
+| Start on a saved world | 193 ms | 85 ms |
+| No players, new world, resident | 112 MB | 29 MB |
+| No players, saved world, resident | 112 MB | 22 MB |
+| Players at spawn, 361 chunks loaded, resident | 250 MB | 92 MB |
+| The same, in use | 163 MB | 31 MB |
+| The same with `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072`, resident | | 45 MB (peak 65 MB) |
+| 300 players in a void world, resident for each player | 40 KB | 40 KB |
+
+The figures that the gate holds (`cargo test --release -p loam-server --test memory_cost -- --nocapture`), which are bytes that stay allocated and so the same on every machine:
+
+| What | Before | After | Budget |
+|---|---|---|---|
+| Block registry and light table | 12.4 MB, and the instance held the registry three times | 2.4 MB, once | 2.7 MB |
+| The first generator of a seed | 6.1 MB | 10.1 MB with structures and features (4.2 MB before them): features keep a second table of the block states, 4.8 MB, which the next step is to read from the block registry | 10.5 MB |
+| The generator of one more worker, with the work space of its lighting, caches empty | 5.9 MB | 1.6 MB: 0.85 MB of structures and features (0.4 MB before them; 5.4 MB with features until their library was shared) and 0.8 MB that the lighting keeps for each worker | 1.75 MB |
+| A full biome grid cache, for each worker | 12.6 MB | 0.8 MB | |
+| A generated and lit overworld chunk | 50 KB | 30 KB | 33 KB |
+
+What the measurements say:
+
+- Before, the chunks were 18 MB of 127 MB of heap. Fixed tables and what each worker copied were the rest, so memory grew with the core count and not with the world.
+- Of the 30 KB of a chunk, block states are about 16 KB (eight chunk sections that are not one state, 2 KiB each at vanilla's 4 bits), biomes about 3 KB, the six heightmaps 3 KB, light 2.6 KB and the fixed part of 24 chunk sections 4 KB.
+- A player costs about 40 KB of resident memory, almost none of it heap that stays: it is what the join allocates (4.8 MB in 543 allocations) and the allocator keeps.
+- The resident size under load is three times the heap in use. The difference is memory that the terrain and light steps allocate and free for each chunk (17 MB a chunk for terrain) and glibc keeps for each thread. The two environment variables in the table give most of it back, for about a tenth more CPU while chunks generate ([run guide](../guides/run.md#memory)). The lasting fix is for those steps to reuse their buffers.
+- Not measured: the memory of the vanilla server under the same load after these changes, and the heap of a world with entities, which do not exist yet.
 
 ### The tick under load
 
