@@ -1,6 +1,6 @@
 # Anti-cheat
 
-Status: the login gate, the client checks and the tick-sampled movement checks exist, with setback and kick through `host:clients` ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)) ([plugins/anticheat](../../plugins/anticheat/README.md), [ADR 0150](../adr/0150-the-anticheat-as-sdk-plugins.md)). The events of [0.0.12](../milestones/0.0.12.md) (each move, pings, swings, digging, placing) have landed since; the checks that use them are the next step. "Needs" below names what a check still waits for.
+Status: the login gate, the client checks and the tick-sampled movement checks exist, with setback and kick through `host:clients` ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)) ([plugins/anticheat](../../plugins/anticheat/README.md), [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md)). The events of [0.0.12](../milestones/0.0.12.md) (each move, pings, swings, digging, placing) have landed since; the checks that use them are the next step. "Needs" below names what a check still waits for.
 
 ## Goal
 
