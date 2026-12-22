@@ -27,6 +27,11 @@ fn offset(v: &Value) -> [i32; 3] {
     [at(0), at(1), at(2)]
 }
 
+fn corner(v: &Value, key: &str) -> Result<[i32; 3], DataError> {
+    let at = |i: usize| v[key][i].as_i64().map(|n| n as i32).ok_or_else(|| bad(key));
+    Ok([at(0)?, at(1)?, at(2)?])
+}
+
 /// A `BlockPredicate`.
 #[derive(Clone, Debug)]
 pub enum BlockPredicate {
@@ -58,6 +63,8 @@ pub enum BlockPredicate {
     AllOf(Vec<BlockPredicate>),
     /// `any_of`.
     AnyOf(Vec<BlockPredicate>),
+    /// `volume_match`: every position of the box from the first corner to the second.
+    Volume([i32; 3], [i32; 3], Box<BlockPredicate>),
     /// `height_range`.
     HeightRange(VerticalAnchor, VerticalAnchor),
 }
@@ -116,6 +123,11 @@ impl BlockPredicate {
             "not" => Self::Not(Box::new(Self::parse(registry, &v["predicate"])?)),
             "all_of" => Self::AllOf(list("predicates")?),
             "any_of" => Self::AnyOf(list("predicates")?),
+            "volume_match" => Self::Volume(
+                corner(v, "min")?,
+                corner(v, "max")?,
+                Box::new(Self::parse(registry, &v["match"])?),
+            ),
             "height_range" => Self::HeightRange(
                 VerticalAnchor::parse(&v["min_inclusive"])?,
                 VerticalAnchor::parse(&v["max_inclusive"])?,
@@ -164,6 +176,10 @@ impl BlockPredicate {
             Self::Not(p) => !p.test(region, pos),
             Self::AllOf(ps) => ps.iter().all(|p| p.test(region, pos)),
             Self::AnyOf(ps) => ps.iter().any(|p| p.test(region, pos)),
+            Self::Volume(min, max, matching) => (min[0]..=max[0]).all(|x| {
+                (min[2]..=max[2])
+                    .all(|z| (min[1]..=max[1]).all(|y| matching.test(region, at(&[x, y, z]))))
+            }),
             Self::HeightRange(a, b) => {
                 let ctx = region.anchors();
                 (a.resolve(ctx)..=b.resolve(ctx)).contains(&pos[1])

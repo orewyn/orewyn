@@ -3,6 +3,7 @@
 //! The rules follow the Java class of each block (`block_classes.json`). A class without a rule
 //! survives anywhere, as vanilla's default does.
 
+use super::pos::below;
 use super::predicate::Dir;
 use super::region::Region;
 use super::registry::{State, StateRegistry, flag};
@@ -38,10 +39,6 @@ impl Level for Region {
     }
 }
 
-fn below(p: [i32; 3]) -> [i32; 3] {
-    [p[0], p[1] - 1, p[2]]
-}
-
 fn sturdy(region: &dyn Level, state: State, dir: Dir) -> bool {
     let at = Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0) as u32;
     region.states().has(state, 1 << (flag::STURDY_SHIFT + at))
@@ -58,7 +55,7 @@ fn is_tag(region: &dyn Level, tag: &str, state: State) -> bool {
         .contains(tag, region.states().name(state))
 }
 
-fn water_source(region: &dyn Level, state: State) -> bool {
+pub(super) fn water_source(region: &dyn Level, state: State) -> bool {
     let reg = region.states();
     reg.has(state, flag::FLUID) && !reg.has(state, flag::LAVA) && reg.has(state, flag::FLUID_SOURCE)
 }
@@ -154,6 +151,11 @@ pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
     }
     if reg.is_class(state, "CarpetBlock") {
         return !reg.has(support, flag::AIR);
+    }
+    if reg.is_class(state, "SeaPickleBlock") {
+        // ponytail: a partial collision shape that reaches the top of its block counts only
+        // when its face is sturdy. Upgrade path: a top face flag in `BlockReport.java`.
+        return sturdy(region, support, Dir::Up) || reg.has(support, flag::FULL_COLLISION);
     }
     if reg.is_class(state, "VegetationBlock") {
         return may_place_on(region, state, support, b);
