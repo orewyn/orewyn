@@ -1,6 +1,6 @@
 //! The writer of version 13.
 
-use loam_anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
+use crate::anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
 use loam_protocol::{Nbt, NbtCompound};
 use loam_world::{Chunk, LIGHT_BYTES};
 

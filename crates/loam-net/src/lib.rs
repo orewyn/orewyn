@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 #![deny(clippy::indexing_slicing)]
 
+pub mod auth;
 mod cipher;
 mod connection;
 pub mod counters;

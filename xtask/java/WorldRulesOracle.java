@@ -32,7 +32,7 @@ import net.minecraft.world.level.saveddata.WeatherData;
  *
  * <pre>
  * java -cp ".cache/versions/26.4.1/server-26.4.1.jar:$(find .cache/libraries -name '*.jar' | paste -sd:)" \
- *     xtask/java/WorldRulesOracle.java crates/loam-rules/tests/data
+ *     xtask/java/WorldRulesOracle.java crates/loam-vanilla/tests/rules/data
  * </pre>
  */
 public class WorldRulesOracle {

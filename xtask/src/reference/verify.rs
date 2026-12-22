@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use loam_anvil::WorldFolder;
+use loam_storage::anvil::WorldFolder;
 
 use super::dimension::Dimension;
 use super::server::Server;

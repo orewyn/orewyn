@@ -3,7 +3,7 @@
 //! description leaves open).
 //!
 //! Versions 12 and 13 are read and version 13 is written. A chunk is turned into the NBT of an
-//! Anvil chunk and back, so `loam-anvil` stays the one converter of chunk NBT.
+//! Anvil chunk and back, so `loam_storage::anvil` stays the one converter of chunk NBT.
 
 mod chunk;
 mod cursor;
@@ -13,8 +13,8 @@ mod write;
 
 use std::sync::Arc;
 
-use loam_anvil::ChunkCodec;
-use loam_upgrade::OLDEST;
+use crate::anvil::ChunkCodec;
+use crate::upgrade::OLDEST;
 use loam_world::provider::WorldUpgrader;
 use loam_world::{Chunk, DimensionType};
 
