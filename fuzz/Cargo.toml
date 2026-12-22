@@ -211,3 +211,10 @@ path = "fuzz_targets/forwarding.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "upgrade_nbt"
+path = "fuzz_targets/upgrade_nbt.rs"
+test = false
+doc = false
+bench = false
