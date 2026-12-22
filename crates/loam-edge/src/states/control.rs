@@ -3,10 +3,10 @@
 //! game mode, abilities)
 //! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use loam_model::{Abilities, GameMode, PlayerCommand};
+use loam_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand};
 use loam_protocol::Uuid;
 use loam_protocol::generated::play::clientbound::{
-    Disconnect, GameEvent, Ping, PlayerAbilities, PlayerInfoUpdate, PlayerPosition,
+    Disconnect, GameEvent, PlayerAbilities, PlayerInfoUpdate, PlayerPosition,
 };
 use loam_protocol::generated::types::{
     GameType, PlayerAbilityFlags, PlayerInfoEntry, PositionMoveRotation, Vec3d,
@@ -18,6 +18,7 @@ use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
+use crate::states::menu::MenuView;
 use crate::states::{display, world};
 
 /// Game event: the client's game mode changes to the parameter.
@@ -39,6 +40,8 @@ pub(crate) struct Control {
     bars: std::collections::BTreeSet<Uuid>,
     /// The sidebar and the teams.
     board: Board,
+    /// The menu that is open.
+    pub menu: MenuView,
 }
 
 impl Control {
@@ -81,6 +84,9 @@ impl Control {
         match command {
             PlayerCommand::Respawn(w) => {
                 self.chunks.clear();
+                if let Some(menu) = self.menu.forget() {
+                    closed(ctx, player, menu);
+                }
                 world::respawn(io, ctx, &w, &mut self.teleports).await?;
                 // The respawn packet makes the client a spectator again.
                 if self.mode != GameMode::Spectator {
@@ -89,12 +95,7 @@ impl Control {
                 }
                 Ok(())
             }
-            PlayerCommand::TickEnd(tick) => {
-                io.send(&Ping {
-                    id: loam_model::tick_mark(tick),
-                })
-                .await
-            }
+            PlayerCommand::TickEnd(tick) => world::ping(io, loam_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
@@ -108,7 +109,7 @@ impl Control {
                 io.shutdown().await;
                 Err(EdgeError::Refused(format!("kicked: {}", reason.to_plain())))
             }
-            PlayerCommand::Ping(id) => io.send(&Ping { id }).await,
+            PlayerCommand::Ping(id) => world::ping(io, id).await,
             PlayerCommand::Teleport { position, rotation } => {
                 self.ordered += 1;
                 self.teleport(io, position, rotation).await
@@ -148,6 +149,13 @@ impl Control {
                     .await
             }
             PlayerCommand::RemoveTeam(name) => self.board.remove_team(io, &name).await,
+            PlayerCommand::OpenMenu(menu) => {
+                if let Some(old) = self.menu.open(io, *menu).await? {
+                    closed(ctx, player, old);
+                }
+                Ok(())
+            }
+            PlayerCommand::CloseMenu(id) => self.menu.close(io, &id).await,
         }
     }
 
@@ -229,5 +237,12 @@ impl Control {
             walking_speed: a.walk_speed,
         })
         .await
+    }
+}
+
+/// Tells the kernel that a menu closed without the client's doing.
+fn closed(ctx: &EdgeContext, player: Uuid, menu: MenuId) {
+    if let Some(a) = Acted::new(player, ClientAction::MenuClosed(menu)) {
+        ctx.link.acted(a);
     }
 }

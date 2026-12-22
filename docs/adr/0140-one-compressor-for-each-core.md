@@ -1,4 +1,4 @@
-# 0136. One zlib compressor for each core
+# 0140. One zlib compressor for each core
 
 Status: accepted
 

@@ -1,9 +1,11 @@
 //! Reads the vanilla data that `cargo xtask extract-data` writes.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::{Context as _, bail};
 use loam_edge::{RegistrySync, VERSION_NAME};
+use loam_world::{BlockRegistry, DimensionType};
 use serde_json::{Map, Value};
 
 /// Reads `<data_dir>/<version>/network.json`: the synchronized registries
@@ -41,6 +43,35 @@ pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
     Ok(RegistrySync { registries, tags })
 }
 
+/// Reads the item registry of `<data_dir>/<version>/reports/registries.json`:
+/// each item name with its ID.
+///
+/// # Errors
+///
+/// Fails if the file is missing or not in the expected shape.
+pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
+    let path = data_dir.join(VERSION_NAME).join("reports/registries.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let doc: Value = serde_json::from_str(&text).with_context(|| path.display().to_string())?;
+    let entries = doc
+        .get("minecraft:item")
+        .and_then(|r| r.get("entries"))
+        .and_then(Value::as_object)
+        .with_context(|| format!("{} has no item registry", path.display()))?;
+    entries
+        .iter()
+        .map(|(name, entry)| {
+            let id = entry
+                .get("protocol_id")
+                .and_then(Value::as_i64)
+                .and_then(|id| i32::try_from(id).ok())
+                .with_context(|| format!("item {name} has no protocol_id"))?;
+            Ok((name.clone(), id))
+        })
+        .collect()
+}
+
 fn object<'a>(doc: &'a Value, key: &str) -> anyhow::Result<&'a Map<String, Value>> {
     doc.get(key)
         .and_then(Value::as_object)
@@ -73,4 +104,26 @@ fn ids_of(v: &Value) -> anyhow::Result<Vec<i32>> {
                 .context("tag entry must be a registry ID")
         })
         .collect()
+}
+
+/// The dimension type `id` of the data.
+pub(crate) fn read_dimension_type(data_dir: &Path, id: &str) -> anyhow::Result<DimensionType> {
+    let (namespace, name) = id.split_once(':').unwrap_or(("minecraft", id));
+    let path = data_dir
+        .join(VERSION_NAME)
+        .join("data")
+        .join(namespace)
+        .join("dimension_type")
+        .join(format!("{name}.json"));
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    DimensionType::from_json(id, &text).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))
+}
+
+/// The block states of the vanilla block report.
+pub(crate) fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
+    let path = data_dir.join(VERSION_NAME).join("reports/blocks.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
 }

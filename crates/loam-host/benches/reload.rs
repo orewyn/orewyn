@@ -78,6 +78,7 @@ fn join(h: &mut Headless, n: usize) {
                 port: 0,
                 remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
                 client: loam_model::ClientInfo::default(),
+                operator: 0,
             },
         });
     }

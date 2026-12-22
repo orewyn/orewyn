@@ -129,6 +129,10 @@ pub enum PlayerCommand {
     },
     /// Removes a team from the client.
     RemoveTeam(String),
+    /// Open a menu, or change the one that is open.
+    OpenMenu(Box<crate::menu::Menu>),
+    /// Close this menu, if it is open.
+    CloseMenu(crate::menu::MenuId),
     /// Shows particles.
     Particle {
         /// A vanilla particle with no options, without `minecraft:`.

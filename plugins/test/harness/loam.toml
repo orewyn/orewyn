@@ -1,0 +1,17 @@
+# The plugin of the harness tests: what a scenario sets (client brand and
+# channels, operator level, settings) comes back as messages, and a setback
+# shows that the simulated player confirms teleports (milestone 0.0.12).
+[[plugin]]
+id = "test:harness"
+version = "0.0.12"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:players/read", "host:settings/read", "host:menus/write"]
+
+[plugin.events."loam:world/player-entered"]
+[plugin.events."loam:player/menu-click"]
+
+[plugin.queries.here]
+read = ["host:player/position"]

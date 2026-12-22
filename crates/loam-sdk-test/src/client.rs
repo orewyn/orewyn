@@ -10,9 +10,9 @@ use loam_world::BlockRegistry;
 use tokio::sync::{mpsc, oneshot};
 
 use crate::clock::Grid;
+use crate::describe::{ItemNames, block_text, describe};
 use crate::observe::Observation;
-use crate::scenario::Action;
-use crate::seen::{block_text, describe};
+use crate::scenario::{Action, Persona};
 
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
 
@@ -56,6 +56,18 @@ pub struct Shared {
     pub joined: Arc<AtomicU64>,
     /// The block states, to name what a player observes.
     pub blocks: Arc<BlockRegistry>,
+    /// What this player's client says about itself.
+    pub persona: Persona,
+    /// The item names, to name what a menu shows.
+    pub items: Arc<ItemNames>,
+}
+
+/// Makes the client say what the persona says about itself.
+fn introduce(client: &mut TestClient, persona: &Persona) {
+    if let Some(brand) = &persona.brand {
+        client.hello.brand.clone_from(brand);
+        client.hello.channels.clone_from(&persona.channels);
+    }
 }
 
 /// A player: logs in, waits for `go`, joins, then reads what the instance shows and does what
@@ -68,6 +80,7 @@ pub async fn player(
     mut commands: mpsc::UnboundedReceiver<Action>,
 ) -> Result<(), String> {
     let mut client = TestClient::connect(addr).await.map_err(|e| e.to_string())?;
+    introduce(&mut client, &shared.persona);
     client
         .login(&name, |_, _| {})
         .await
@@ -86,6 +99,13 @@ pub async fn player(
                 Action::MoveTo(x, y, z) => {
                     client.move_to(x, y, z).await.map_err(|e| e.to_string())?;
                 }
+                Action::ClickMenu(slot) => {
+                    client
+                        .click_menu(slot, 0)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
+                Action::CloseMenu => client.close_menu().await.map_err(|e| e.to_string())?,
                 Action::ObserveBlock(x, y, z) => {
                     pending.push((shared.step.load(Ordering::Relaxed), (x, y, z)));
                 }
@@ -108,7 +128,14 @@ pub async fn player(
             }
             Some(seen) => {
                 let gone = matches!(seen, Seen::Disconnected(_));
-                let (kind, value) = describe(seen);
+                // A vanilla client confirms a setback; until it does, its moves are dropped.
+                if let Seen::Teleport { id, position, .. } = &seen {
+                    client
+                        .confirm_teleport(*id, *position)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
+                let (kind, value) = describe(seen, &shared.items);
                 // Step 0 is the warm-up: joining and placement are not part of the scenario.
                 let step = grid.step_of(over + 1);
                 if step > 0 {

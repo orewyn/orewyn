@@ -28,6 +28,7 @@ pub(crate) fn edge_settings(
     favicon: Option<Vec<u8>>,
     worlds: loam_model::WorldSet,
     blocks: Option<Arc<loam_world::BlockRegistry>>,
+    operators: std::collections::BTreeMap<uuid::Uuid, u8>,
 ) -> EdgeSettings {
     EdgeSettings {
         motd: config.motd.clone(),
@@ -42,9 +43,16 @@ pub(crate) fn edge_settings(
         keep_alive_interval: config.keep_alive_interval,
         keep_alive_timeout: config.keep_alive_timeout,
         worlds,
+        dimension_types: config
+            .worlds
+            .worlds
+            .iter()
+            .map(|w| (w.id.clone(), w.dimension.clone()))
+            .collect(),
         view_distance: config.worlds.view_distance,
         simulation_distance: config.regions.simulation_distance_chunks,
         blocks,
+        operators,
     }
 }
 

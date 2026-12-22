@@ -37,10 +37,12 @@ pub async fn join(plan: &Plan, instance: &Instance, shared: &Shared) -> Result<P
         let (go, gate) = oneshot::channel();
         senders.push((name.clone(), tx));
         gates.push(go);
+        let mut own = shared.clone();
+        own.persona = plan.personas.get(name).cloned().unwrap_or_default();
         tasks.push(tokio::spawn(player(
             name.clone(),
             instance.local_addr(),
-            shared.clone(),
+            own,
             gate,
             rx,
         )));

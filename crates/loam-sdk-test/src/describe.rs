@@ -1,12 +1,31 @@
-//! What a packet and a block show, as the text of an observation.
+//! The text of what a player saw, for the observation log.
 
-use loam_testclient::Seen;
+use std::collections::BTreeMap;
+
+use loam_testclient::{Seen, ShownItem};
 use loam_world::BlockRegistry;
 
-pub fn describe(seen: Seen) -> (&'static str, String) {
+/// The name of each item ID.
+pub type ItemNames = BTreeMap<i32, String>;
+
+/// `slot name xcount "shown name" ["lore"]`, one item a line.
+fn menu_items(shown: &[ShownItem], items: &ItemNames) -> String {
+    shown
+        .iter()
+        .map(|i| {
+            let item = items.get(&i.item).map_or("unknown", String::as_str);
+            let name = i.name.as_deref().unwrap_or_default();
+            format!("{} {item} x{} {name} {:?}", i.slot, i.count, i.lore)
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
-        // A plugin's ping; the client loop takes the harness's tick marks.
-        Seen::Ping(id) => ("ping", id.to_string()),
+        Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
+        Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
+        Seen::MenuClosed => ("menu-closed", String::new()),
         Seen::Message(t) => ("message", t),
         Seen::ActionBar(t) => ("action-bar", t),
         Seen::BossBar {
@@ -66,6 +85,8 @@ pub fn describe(seen: Seen) -> (&'static str, String) {
                 position.0, position.1, position.2, rotation.0, rotation.1
             ),
         ),
+        // A plugin's ping; the client loop takes the harness's tick marks.
+        Seen::Ping(n) => ("ping", n.to_string()),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         Seen::Abilities {
@@ -83,7 +104,7 @@ pub fn describe(seen: Seen) -> (&'static str, String) {
 }
 
 /// The text of a block state: `name[k=v,...]`.
-pub fn block_text(blocks: &BlockRegistry, id: u32) -> String {
+pub(crate) fn block_text(blocks: &BlockRegistry, id: u32) -> String {
     let name = blocks.block_name(id).unwrap_or("unknown");
     match blocks.state(id) {
         Some(s) if !s.properties.is_empty() => {

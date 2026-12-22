@@ -27,6 +27,7 @@ pub const SIDE_PANE: u32 = 7;
 pub const DIM: Dimension = Dimension {
     min_y: -16,
     height: 32,
+    sky_light: true,
 };
 
 pub fn lighting() -> VanillaLighting {

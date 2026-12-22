@@ -22,7 +22,12 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: true,
-    functions: &[("statuses", true), ("generate", true), ("spawn", true)],
+    functions: &[
+        ("statuses", true),
+        ("generate", true),
+        ("spawn", true),
+        ("dimension-types", true),
+    ],
 };
 
 /// The contract `loam:world-gen/api`.
@@ -52,6 +57,12 @@ pub trait WorldGenApi: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn spawn(&self, target: Handle, seed: i64) -> Result<Vec<u8>, ContractError>;
+    /// `dimension-types`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn dimension_types(&self, target: Handle) -> Result<String, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -86,6 +97,12 @@ impl WorldGenApi for Guard {
         }
         self.inner.spawn(target, seed)
     }
+    fn dimension_types(&self, target: Handle) -> Result<String, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.dimension_types(target)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -118,6 +135,12 @@ impl DynContract for Adapter {
                 let seed = a.s64()?;
                 a.done()?;
                 self.0.spawn(target, seed).map(Value::from)
+            }
+            "dimension-types" => {
+                let mut a = Args::new("dimension-types", args);
+                let target = a.handle()?;
+                a.done()?;
+                self.0.dimension_types(target).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -155,6 +178,9 @@ impl WorldGenApi for Proxy {
             self.0
                 .call("spawn", vec![Value::from(target), Value::from(seed)])?,
         )
+    }
+    fn dimension_types(&self, target: Handle) -> Result<String, ContractError> {
+        from_value(self.0.call("dimension-types", vec![Value::from(target)])?)
     }
 }
 

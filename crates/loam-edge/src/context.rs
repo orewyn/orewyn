@@ -29,6 +29,8 @@ pub struct EdgeSettings {
     pub allow_transfers: bool,
     /// The persistent worlds and the world that players join.
     pub worlds: WorldSet,
+    /// The dimension type of each world by world ID. A world that is not listed is an overworld.
+    pub dimension_types: std::collections::BTreeMap<String, String>,
     /// Time between keep-alives in play.
     pub keep_alive_interval: Duration,
     /// How long a client has to answer a keep-alive.
@@ -39,6 +41,8 @@ pub struct EdgeSettings {
     pub simulation_distance: u32,
     /// The block states, for the block counts of chunk sections. Without it only state 0 is air.
     pub blocks: Option<Arc<loam_world::BlockRegistry>>,
+    /// The operator level of each operator, from `ops.json`.
+    pub operators: std::collections::BTreeMap<Uuid, u8>,
 }
 
 /// How players are checked.

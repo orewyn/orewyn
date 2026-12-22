@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::interaction::{Dig, Payload, UseItem, UseOnBlock};
+use crate::menu::MenuId;
 
 /// One movement packet. A packet that only turns has no position, one that
 /// only moves has no rotation, and one that only reports flags has neither.
@@ -23,6 +24,20 @@ pub struct Movement {
     pub on_ground: bool,
     /// The client says it pushes against a wall.
     pub horizontal_collision: bool,
+}
+
+/// A click on a slot of a menu.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct MenuClick {
+    /// Which menu.
+    pub menu: MenuId,
+    /// The slot, 0 at the top left.
+    pub slot: u8,
+    /// The mouse button: 0 left, 1 right.
+    pub button: u8,
+    /// Whether the player held shift.
+    pub shift: bool,
 }
 
 /// Something a client did.
@@ -45,6 +60,10 @@ pub enum ClientAction {
     HeldSlot(u8),
     /// `loam:player/payload`.
     Payload(Payload),
+    /// `loam:player/menu-click`: a click on a slot of an open menu.
+    MenuClick(MenuClick),
+    /// `loam:player/menu-closed`: the client's menu closed.
+    MenuClosed(MenuId),
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
@@ -63,6 +82,8 @@ impl ClientAction {
             Self::UseItem(_) => Some("loam:player/use-item"),
             Self::HeldSlot(_) => Some("loam:player/held-slot"),
             Self::Payload(_) => Some("loam:player/payload"),
+            Self::MenuClick(_) => Some("loam:player/menu-click"),
+            Self::MenuClosed(_) => Some("loam:player/menu-closed"),
             Self::Confirmed(_) => None,
         }
     }

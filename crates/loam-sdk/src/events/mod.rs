@@ -42,7 +42,9 @@ pub use interaction::{
     PlayerUseItem, PlayerUseOnBlock,
 };
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
-pub use player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
+pub use player::{
+    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+};
 pub use raised::Raised;
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};

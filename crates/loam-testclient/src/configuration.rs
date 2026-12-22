@@ -81,6 +81,10 @@ impl TestClient {
                     .await?;
                 }
                 Clientbound::RegistryData(r) => {
+                    if r.registry.to_string() == "minecraft:dimension_type" {
+                        self.view.dimension_types =
+                            r.entries.iter().map(|e| e.id.to_string()).collect();
+                    }
                     seen.registries
                         .push((r.registry.to_string(), r.entries.len()));
                 }

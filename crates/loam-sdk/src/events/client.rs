@@ -5,7 +5,7 @@ use super::Raised;
 use super::interaction::{
     PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
 };
-use super::player::{PlayerMove, PlayerPong};
+use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
 use crate::handles::PlayerHandle;
 use crate::world::loam::player::events as pe;
 
@@ -59,6 +59,21 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             seq: c.seq,
             channel: p.channel,
             data: p.data,
+        }),
+        pe::ClientAction::MenuClick(m) => Raised::PlayerMenuClick(PlayerMenuClick {
+            player,
+            seq: c.seq,
+            plugin: m.plugin,
+            menu: m.menu,
+            slot: m.slot,
+            button: m.button,
+            shift: m.shift,
+        }),
+        pe::ClientAction::MenuClosed(m) => Raised::PlayerMenuClosed(PlayerMenuClosed {
+            player,
+            seq: c.seq,
+            plugin: m.plugin,
+            menu: m.menu,
         }),
     }
 }

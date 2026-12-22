@@ -10,7 +10,7 @@ use crate::view::View;
 
 /// The inputs of a test. See the [crate](crate) docs.
 pub struct Scenario {
-    plan: Plan,
+    pub(crate) plan: Plan,
     every_scope: bool,
 }
 
