@@ -196,6 +196,7 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
             row.spawn.0, row.spawn.1, row.spawn.2
         ))),
         "player-count" => Ok(Value::U32(row.players)),
+        "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }
 }

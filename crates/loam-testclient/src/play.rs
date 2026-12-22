@@ -130,14 +130,16 @@ impl TestClient {
                 Clientbound::KeepAlive(k) => {
                     seen += 1;
                     if answer {
-                        self.send_packet(&KeepAlive { id: k.id }).await?;
+                        // A closing instance no longer reads; its reason is still to be read.
+                        let _ = self.send_packet(&KeepAlive { id: k.id }).await;
                     }
                 }
                 Clientbound::ChunkBatchFinished(_) => {
-                    self.send_packet(&ChunkBatchReceived {
-                        chunks_per_tick: CHUNKS_PER_TICK,
-                    })
-                    .await?;
+                    let _ = self
+                        .send_packet(&ChunkBatchReceived {
+                            chunks_per_tick: CHUNKS_PER_TICK,
+                        })
+                        .await;
                 }
                 Clientbound::Disconnect(d) => {
                     let reason = match d.reason.as_nbt() {

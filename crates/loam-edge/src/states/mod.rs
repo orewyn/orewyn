@@ -4,8 +4,11 @@
 //! [`Io`]: crate::io::Io
 
 pub(crate) mod board;
+mod board_commands;
+pub(crate) mod chat;
 pub(crate) mod chunks;
 pub(crate) mod client_info;
+pub(crate) mod commands;
 pub(crate) mod configuration;
 pub(crate) mod control;
 mod dimension;
@@ -16,4 +19,5 @@ pub(crate) mod login;
 pub(crate) mod menu;
 pub(crate) mod play;
 pub(crate) mod status;
+mod time;
 pub(crate) mod world;

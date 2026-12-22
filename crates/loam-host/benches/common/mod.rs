@@ -96,6 +96,7 @@ fn pipeline(
         recording: None,
         chunk_worlds: std::collections::BTreeMap::new(),
         generators: Vec::new(),
+        commands: loam_kernel::CommandEnv::default(),
         items: std::sync::Arc::default(),
     }
 }

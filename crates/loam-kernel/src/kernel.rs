@@ -49,6 +49,8 @@ pub struct KernelParts {
     pub events_settings: EventSettings,
     /// Where to record the ticks, if anywhere.
     pub recording: Option<Recording>,
+    /// The settings of the commands and what they act on.
+    pub commands: crate::CommandEnv,
     /// Where reload sets arrive, if the instance reloads.
     pub reload: Option<crate::reload::ReloadReceiver>,
 }
@@ -127,6 +129,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
         }
     }
     state.flush_chunks();
+    state.save_clocks();
 }
 
 /// The rank of each plugin, by its place in the list of the config.
@@ -198,6 +201,10 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         chunks: crate::chunks::build(parts.chunk_worlds, &parts.worlds),
         streams: BTreeMap::new(),
         reload: parts.reload,
+        commands: parts.commands,
+        addresses: BTreeMap::new(),
+        plugin_commands: Vec::new(),
+        clocks: crate::clock::Clocks::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
         inboxes: BTreeMap::new(),
@@ -213,6 +220,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     for w in &parts.world_set.worlds {
         st.load_world(w, true);
     }
+    st.publish_commands();
     st
 }
 

@@ -13,7 +13,7 @@ Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1
 
 There is no gameplay yet: no block changes, no entities, no inventory, no chat. Players do not see each other. The [run guide](docs/guides/run.md) has the full list. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
-Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come blocks and players, entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+Of milestone 0.2.4, chat, vanilla commands that need no blocks or items, operator levels, bans and the whitelist, plugin commands and the day cycle are built; no real vanilla client has checked them yet. Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come blocks and players, entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
 ## Build
 
@@ -64,6 +64,10 @@ Then add `localhost` (or the server's address) in the Minecraft multiplayer scre
 Set `RUST_LOG=debug` for more detailed logs.
 
 Offline mode (`online-mode = false`) skips the Mojang session check. Use it only for development: anyone can join with any name.
+
+## Chat and commands
+
+Players chat and run vanilla's commands; the operators, bans and whitelist use vanilla's files. See [docs/guides/commands.md](docs/guides/commands.md).
 
 ## Plugins
 

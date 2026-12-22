@@ -28,7 +28,8 @@ pub(crate) fn edge_settings(
     favicon: Option<Vec<u8>>,
     worlds: loam_model::WorldSet,
     blocks: Option<Arc<loam_world::BlockRegistry>>,
-    operators: std::collections::BTreeMap<uuid::Uuid, u8>,
+    access: Arc<loam_model::access::Access>,
+    spawns: loam_model::Spawns,
 ) -> EdgeSettings {
     EdgeSettings {
         motd: config.motd.clone(),
@@ -52,7 +53,8 @@ pub(crate) fn edge_settings(
         view_distance: config.worlds.view_distance,
         simulation_distance: config.regions.simulation_distance_chunks,
         blocks,
-        operators,
+        access,
+        spawns,
     }
 }
 

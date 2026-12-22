@@ -34,6 +34,7 @@ pub struct Instance {
     tasks: TaskTracker,
     accept: JoinHandle<()>,
     host: Host,
+    console: loam_model::EdgeLink,
 }
 
 impl Instance {
@@ -88,7 +89,7 @@ impl Instance {
     ) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let registries = vanilla::load(&config.data_dir)?;
-        let operators = crate::operators::load(&config.ops_file)?;
+        let access = Arc::new(crate::commands::access(config)?);
         let shutdown = CancellationToken::new();
         let auth = match config.mode {
             Mode::Online => Auth::Online(Arc::new(SessionService::new(
@@ -108,6 +109,9 @@ impl Instance {
         let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
         let chunked = world_providers::chunked(config, &registries, providers, TICK)?;
         let worlds = crate::settings::with_spawns(crate::settings::world_set(config), &chunked);
+        let mut commands = crate::commands::env(config, Arc::clone(&access));
+        commands.seeds = chunked.seeds;
+        let spawns = commands.spawns.clone();
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -124,14 +128,16 @@ impl Instance {
                 recording,
                 chunk_worlds: chunked.worlds,
                 generators: chunked.generators.into_values().collect(),
+                commands,
                 items: Arc::new(vanilla::items(&config.data_dir)?),
             },
         )?;
         for (plugin, why) in &host.report().disabled {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
+        let console = link.clone();
         let ctx = Arc::new(EdgeContext::new(
-            crate::settings::edge_settings(config, favicon, worlds, chunked.blocks, operators),
+            crate::settings::edge_settings(config, favicon, worlds, chunked.blocks, access, spawns),
             auth,
             link,
             random_uuid()?,
@@ -155,7 +161,13 @@ impl Instance {
             tasks,
             accept,
             host,
+            console,
         })
+    }
+
+    /// Runs a command line at operator level 4, as standard input does.
+    pub fn command(&self, line: &str) {
+        self.console.console(line.to_owned());
     }
 
     /// Runs the checks of the start that need no port: the dependency graph

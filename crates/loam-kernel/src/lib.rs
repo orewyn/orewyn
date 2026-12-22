@@ -4,13 +4,16 @@
 //! The kernel knows no Java packet and no Wasmtime. The edge reaches it
 //! through the bounded channels of `loam-model`; plugins reach it through
 //! the [`PluginInstance`] trait
-//! ([ADR 0028](../../docs/adr/0029-tick-loop-and-channels.md)).
+//! ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod actions;
+mod chat;
 mod chunks;
 mod client_ops;
+mod clock;
+mod commands;
 mod config;
 mod copies;
 mod event_settings;
@@ -40,6 +43,7 @@ mod writes;
 pub mod players;
 
 pub use chunks::{ChunkWorld, Providers, Report, Settings, WorldChunks};
+pub use commands::CommandEnv;
 pub use config::KernelConfig;
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};

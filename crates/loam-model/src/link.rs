@@ -41,6 +41,8 @@ pub enum EdgeEvent {
         /// Who.
         uuid: Uuid,
     },
+    /// A command line from standard input.
+    Console(String),
     /// A player's client changed in play.
     Client {
         /// Who.
@@ -145,6 +147,11 @@ impl EdgeLink {
     /// Tells the kernel that a player's client changed.
     pub fn client(&self, uuid: Uuid, change: ClientChange) {
         self.presence_event(EdgeEvent::Client { uuid, change });
+    }
+
+    /// Gives the kernel a command line of standard input.
+    pub fn console(&self, line: String) {
+        self.presence_event(EdgeEvent::Console(line));
     }
 
     /// Tells the kernel that a player left.

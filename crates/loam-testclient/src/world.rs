@@ -110,6 +110,8 @@ pub enum Seen {
     MenuItems(Vec<crate::menu::ShownItem>),
     /// The instance closed the menu.
     MenuClosed,
+    /// Completions: where they start, how much they replace, and the words.
+    Suggestions(i32, i32, Vec<String>),
     /// The abilities packet.
     Abilities {
         /// May start flying.

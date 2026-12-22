@@ -1,6 +1,6 @@
 //! What the client says about itself: its brand, its registered channels
 //! and its settings
-//! ([ADR 0112](../../../../docs/adr/0114-client-information-and-latency.md)).
+//! ([ADR 0114](../../../../docs/adr/0114-client-information-and-latency.md)).
 
 use loam_model::ClientInfo;
 use loam_protocol::generated::types::{ChatVisibility, ClientOptions, HumanoidArm, ParticleStatus};

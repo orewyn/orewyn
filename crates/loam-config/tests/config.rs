@@ -52,7 +52,8 @@ fn flatten(prefix: &str, table: &toml::Table, out: &mut Vec<String>) {
         } else {
             format!("{prefix}.{k}")
         };
-        match v.as_table() {
+        // An empty table is a key of its own: a map with no entry yet.
+        match v.as_table().filter(|t| !t.is_empty()) {
             Some(t) => flatten(&name, t, out),
             None => out.push(name),
         }

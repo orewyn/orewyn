@@ -56,7 +56,7 @@ Each prompt ends with the choices that the planner made. The owner can change an
 - 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [0.0.12](../milestones/0.0.12.md). Setting blocks in bounded batches, for `loam-kit` ([0.0.11](../milestones/0.0.11.md)) ([prompt](../milestones/0.2.1.md)).
 - 0.2.2: Inventories, items, crafting, containers. Menus for `loam-kit` moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.2.md)).
 - 0.2.3: Fluids, gravity blocks, fire, random ticks. Nether and End portals ([prompt](../milestones/0.2.3.md)).
-- 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md). The running day cycle, moved from 0.5.2 because mob spawning needs it ([prompt](../milestones/0.2.4.md)).
+- 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md). The running day cycle, moved from 0.5.2 because mob spawning needs it ([prompt](../milestones/0.2.4.md)). Partly built: chat, the commands that need no blocks or items, and the day cycle; the [prompt](../milestones/0.2.4.md) lists what is open.
 
 Result: a playable creative server, ready for minigames.
 

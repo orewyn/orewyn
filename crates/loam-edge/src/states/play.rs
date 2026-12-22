@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
 
+use crate::states::chat::{ChatGate, Screened};
 use crate::states::client_info;
 use crate::states::control::Control;
 use crate::states::interact;
@@ -33,11 +34,13 @@ pub(crate) async fn run(
 ) -> Result<(), EdgeError> {
     let _online = ctx.join();
     let mut control = Control::default();
+    let mut gate = ChatGate::new();
     let Some(first) = ctx.settings.worlds.default_world() else {
         return Err(EdgeError::Setup(
             "the default world is not configured".into(),
         ));
     };
+    let first = &ctx.settings.spawns.apply(first);
     world::join(&mut io, ctx, profile, first).await?;
     show_in_tab_list(&mut io, profile).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
@@ -76,6 +79,14 @@ pub(crate) async fn run(
                     io.send(&BlockChangedAck { sequence }).await?;
                 }
                 // A click on a menu needs an answer at once too: it is undone.
+                match gate.screen(&packet, ctx.settings.access.level(profile.id) > 0) {
+                    Some(Screened::Kick(key)) => {
+                        disconnect(&mut io, key).await;
+                        return Err(EdgeError::Refused(key.to_owned()));
+                    }
+                    Some(Screened::Act(action)) => acted(ctx, profile, action),
+                    None => {}
+                }
                 if let Serverbound::ContainerClick(c) = &packet
                     && let Some(click) = control.menu.clicked(&mut io, c).await?
                 {

@@ -105,6 +105,7 @@ fn run(dir: &std::path::Path, n: usize) {
             recording: None,
             chunk_worlds: BTreeMap::new(),
             generators: Vec::new(),
+            commands: loam_kernel::CommandEnv::default(),
             items: std::sync::Arc::default(),
         },
     )

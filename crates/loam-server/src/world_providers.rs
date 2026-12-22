@@ -53,6 +53,8 @@ pub(crate) struct Chunked {
     pub worlds: BTreeMap<String, ChunkWorld>,
     /// The spawn points that storage or the generator found, for worlds with no `spawn`.
     pub spawns: BTreeMap<String, (f64, f64, f64)>,
+    /// The seed of each world that loads chunks.
+    pub seeds: BTreeMap<String, i64>,
     /// The block states, for the edge.
     pub blocks: Option<Arc<BlockRegistry>>,
     /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
@@ -101,6 +103,7 @@ pub(crate) fn chunked(
     let mut out = Chunked {
         worlds: BTreeMap::new(),
         spawns: BTreeMap::new(),
+        seeds: BTreeMap::new(),
         blocks: None,
         generators: BTreeMap::new(),
     };
@@ -145,6 +148,7 @@ pub(crate) fn chunked(
         if let Some(spawn) = spawn {
             out.spawns.insert(w.id.clone(), spawn);
         }
+        out.seeds.insert(w.id.clone(), world.seed);
         out.worlds.insert(w.id.clone(), world);
     }
     out.blocks = Some(blocks);

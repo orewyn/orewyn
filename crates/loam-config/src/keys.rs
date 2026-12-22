@@ -1,14 +1,6 @@
 //! The documented list of keys, for `cargo xtask docs`.
 
-/// One config key and what it does. Types and defaults come from
-/// [`crate::ConfigFile::default`].
-#[derive(Debug, Clone, Copy)]
-pub struct Key {
-    /// The TOML key.
-    pub name: &'static str,
-    /// What it does.
-    pub doc: &'static str,
-}
+use crate::Key;
 
 /// Every key, in file order.
 pub const KEYS: &[Key] = &[
@@ -78,7 +70,35 @@ pub const KEYS: &[Key] = &[
     },
     Key {
         name: "ops-file",
-        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator.",
+        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start and written by `op` and `deop`. A missing file means that nobody is an operator.",
+    },
+    Key {
+        name: "whitelist-file",
+        doc: "The players that may join while the whitelist is on, in vanilla's `whitelist.json` format.",
+    },
+    Key {
+        name: "banned-players-file",
+        doc: "The banned players, in vanilla's `banned-players.json` format.",
+    },
+    Key {
+        name: "banned-ips-file",
+        doc: "The banned addresses, in vanilla's `banned-ips.json` format.",
+    },
+    Key {
+        name: "white-list",
+        doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops.",
+    },
+    Key {
+        name: "enforce-secure-chat",
+        doc: "Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start.",
+    },
+    Key {
+        name: "commands.disabled",
+        doc: "Built-in commands that are turned off, by name, such as `[\"seed\", \"me\"]`.",
+    },
+    Key {
+        name: "commands.permissions",
+        doc: "The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `\"acme:arena/admin\" = 3`.",
     },
     Key {
         name: "worlds.default",
@@ -225,14 +245,3 @@ pub const KEYS: &[Key] = &[
         doc: "Most bus messages that one plugin copy sends in one tick.",
     },
 ];
-
-/// The default of a key as TOML text. A key of a table is `table.key`.
-#[must_use]
-pub fn default_of(name: &str) -> Option<String> {
-    let table = toml::Table::try_from(crate::ConfigFile::default()).ok()?;
-    let mut value = toml::Value::Table(table);
-    for part in name.split('.') {
-        value = value.as_table()?.get(part)?.clone();
-    }
-    Some(value.to_string())
-}

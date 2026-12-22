@@ -1,6 +1,6 @@
 //! What a client says about itself: its brand, the plugin channels it
 //! registers and its settings, and what changes in play
-//! ([ADR 0112](../../docs/adr/0114-client-information-and-latency.md)).
+//! ([ADR 0114](../../docs/adr/0114-client-information-and-latency.md)).
 
 use std::fmt::Write as _;
 

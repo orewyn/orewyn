@@ -95,10 +95,17 @@ impl TestClient {
             }
             Clientbound::ChunkBatchFinished(_) => {
                 self.view.batches += 1;
-                self.send_packet(&ChunkBatchReceived {
-                    chunks_per_tick: 25.0,
-                })
-                .await?;
+                // As in `keep_alive_for`: a failed answer must not hide what follows.
+                let _ = self
+                    .send_packet(&ChunkBatchReceived {
+                        chunks_per_tick: 25.0,
+                    })
+                    .await;
+            }
+            Clientbound::Commands(c) => self.tree = crate::commands::lines(c),
+            Clientbound::SetTime(t) => {
+                let day = t.clocks.first().map_or(0, |c| c.state.total_ticks.0);
+                self.time = Some((t.game_time, day));
             }
             _ => {}
         }

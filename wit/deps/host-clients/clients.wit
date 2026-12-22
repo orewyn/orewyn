@@ -29,6 +29,10 @@ interface read {
   /// The operator level from `ops.json`, 1 to 4; 0 for a player who is not
   /// an operator.
   operator-level: func(player: player-handle) -> result<u32, string>;
+
+  /// Whether the player's operator level reaches the level of a named
+  /// permission, which a plugin declares in `named-permissions`.
+  has-permission: func(player: player-handle, permission: string) -> result<bool, string>;
 }
 
 /// Changes a player's client. Needs the permission `host:clients/manage`.

@@ -10,6 +10,7 @@ mod capture;
 mod chunks;
 mod client;
 mod codec;
+mod commands;
 mod configuration;
 mod error;
 mod interact;
