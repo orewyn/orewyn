@@ -12,6 +12,10 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Proxy instance | An instance that accepts client connections and routes them to game instances. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
+| Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`loam-link`). |
+| Cluster CA | The certificate authority of one cluster. A certificate from it makes an instance a member. |
+| Instance name | The name of an instance in its certificate, such as `game-1`. |
+| Identity token | A player identity signed by a proxy for one game instance, good once and for a short time. |
 | Variant | One edition plus one protocol version, for example Java 1.21.4. |
 | Adapter | The edge code for one variant. |
 | World | A map plus its rules. A world is persistent or temporary. |

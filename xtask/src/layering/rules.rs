@@ -35,9 +35,10 @@ pub(super) const DIRECT_FORBIDDEN: [(&str, &[&str]); 2] = [
 ];
 
 /// The crates that a guest-side SDK crate must not reach.
-const HOST_CRATES: [&str; 12] = [
+const HOST_CRATES: [&str; 13] = [
     "loam-protocol",
     "loam-net",
+    "loam-link",
     "loam-auth",
     "loam-edge",
     "loam-config",

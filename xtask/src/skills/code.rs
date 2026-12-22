@@ -174,14 +174,12 @@ fn quoted(
     }
 }
 
-/// The package name of the check crate in `dir`. Every check shares one target folder, and cargo
-/// tells path packages apart there by name, not by folder: two checks with one name can take each
-/// other's build for their own and report nothing.
+/// The package name of the scratch crate in `dir`. Work folders share one target folder, and
+/// Cargo takes two root packages of the same name as one: it then reports the other folder's
+/// cached result as this one's.
 pub(super) fn package_name(dir: &Path) -> String {
-    dir.file_name().map_or_else(
-        || "skills-check".to_owned(),
-        |n| n.to_string_lossy().into_owned(),
-    )
+    let folder = dir.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+    folder.replace(|c: char| !c.is_ascii_alphanumeric(), "-")
 }
 
 /// Writes the package that holds the blocks, named after its folder: all work folders share
