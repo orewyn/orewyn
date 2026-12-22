@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom, stone up to y 62.
+A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 A world picks its generator in the config:
 
@@ -14,11 +14,12 @@ spawn = [0.5, 64.0, 0.5]
 
 Put the package of the plugin in the plugin directory. A world that names a generator that no plugin provides stops the start with a message that names both.
 
-## The three functions
+## The four functions
 
 - `statuses(world)` gives the plan: the steps the generator takes and the neighbours each one reads, as the bytes of `StatusPlan`. A flat generator has one step that goes straight to `features`.
 - `generate(world, seed, chunk, status, neighbours)` takes `chunk`, which is at the status before, to `status`, and gives it back. A generator is pure: its answer depends on the seed, the chunk, the status and the neighbours, so any worker gives the same bytes.
 - `spawn(world, seed)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
+- `dimension_types(world)` gives the dimension types that the generator fills, one ID on each line (contracts carry no `list<string>`). A world with another `type` stops the start with this list. `chunk.dimension` has the lowest block, the height and whether there is sky light, so read them from there.
 
 A chunk, the neighbours and the plan travel as bytes in the formats of `loam::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `loam::chunks` is the chunk model of the `loam-world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types.
 

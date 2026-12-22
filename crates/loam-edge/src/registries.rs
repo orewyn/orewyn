@@ -25,8 +25,8 @@ pub struct RegistrySync {
 pub(crate) struct SyncPackets {
     pub registries: Vec<RegistryData>,
     pub tags: UpdateTags,
-    /// The ID of `minecraft:overworld` in the dimension type registry.
-    pub overworld_type: i32,
+    /// The dimension type names; a name's position is its registry ID.
+    pub dimension_types: Vec<String>,
 }
 
 fn id(s: &str) -> Result<Identifier, EdgeError> {
@@ -82,15 +82,14 @@ impl SyncPackets {
                 })
             })
             .collect::<Result<Vec<_>, EdgeError>>()?;
-        let overworld_type = sync
+        let dimension_types = sync
             .registries
             .iter()
             .find(|(name, _)| name == "minecraft:dimension_type")
-            .and_then(|(_, entries)| entries.iter().position(|e| e == "minecraft:overworld"))
-            .and_then(|i| i32::try_from(i).ok())
-            .ok_or_else(|| EdgeError::Setup("no minecraft:overworld dimension type".into()))?;
+            .map(|(_, entries)| entries.clone())
+            .ok_or_else(|| EdgeError::Setup("no dimension type registry".into()))?;
         Ok(Self {
-            overworld_type,
+            dimension_types,
             registries,
             tags: UpdateTags {
                 registries: list(tags, "tag registries")?,
