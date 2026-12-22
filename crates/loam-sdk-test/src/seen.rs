@@ -66,6 +66,7 @@ pub fn describe(seen: Seen) -> (&'static str, String) {
                 position.0, position.1, position.2, rotation.0, rotation.1
             ),
         ),
+        Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         Seen::Abilities {
             may_fly,

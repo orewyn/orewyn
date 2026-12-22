@@ -95,6 +95,8 @@ pub enum Seen {
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
     /// asks (`loam_model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
+    /// The instance answered a dig or a use with this sequence number.
+    BlockAck(i32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
     /// The abilities packet.

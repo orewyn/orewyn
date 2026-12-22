@@ -84,7 +84,9 @@ impl MigrateGuest for Scores {
         bytes: Vec<u8>,
     ) -> Result<Vec<u8>, String> {
         if component != "test:score" || from_version != 1 {
-            return Err(format!("cannot migrate {component} from version {from_version}"));
+            return Err(format!(
+                "cannot migrate {component} from version {from_version}"
+            ));
         }
         let mut out = Vec::new();
         for i in 0..rows as usize {
