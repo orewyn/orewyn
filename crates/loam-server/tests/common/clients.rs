@@ -1,11 +1,11 @@
-//! The test package of `host:clients`, `host:settings` and `host:display`.
+//! The test package of `host:clients`, `host:settings`, `host:display` and `host:menus`.
 
 #![allow(dead_code, reason = "each test file uses some helpers")]
 
 use super::plugins::{self, Dir};
 use super::worlds::WORLD_SCOPE;
 
-const ALL: [&str; 12] = [
+const ALL: [&str; 15] = [
     "test:kicker",
     "test:setback",
     "test:creative",
@@ -16,8 +16,11 @@ const ALL: [&str; 12] = [
     "test:board",
     "test:particles",
     "test:blocks",
+    "test:operator",
+    "test:menu",
     "test:moves",
     "test:pings",
+    "test:hands",
 ];
 
 /// Each test runs at instance, world and region scope.

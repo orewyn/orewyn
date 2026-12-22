@@ -1,0 +1,50 @@
+//! The events that the SDK knows, as one type for the dispatcher.
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use super::interaction::{
+    PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
+};
+use super::player::{
+    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+};
+use super::status::StatusPing;
+
+/// An event of one of the types that the SDK knows.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Raised {
+    /// A server list request.
+    StatusPing(StatusPing),
+    /// A login.
+    PlayerLogin(PlayerLogin),
+    /// A join.
+    PlayerJoin(PlayerJoin),
+    /// A movement packet.
+    PlayerMove(PlayerMove),
+    /// The answer to a ping.
+    PlayerPong(PlayerPong),
+    /// A swing at nothing.
+    PlayerSwing(PlayerSwing),
+    /// A step of digging a block.
+    PlayerDig(PlayerDig),
+    /// The held item used on a block.
+    PlayerUseOnBlock(PlayerUseOnBlock),
+    /// The held item used in the air.
+    PlayerUseItem(PlayerUseItem),
+    /// Another hotbar slot.
+    PlayerHeldSlot(PlayerHeldSlot),
+    /// A custom payload.
+    PlayerPayload(PlayerPayload),
+    /// `loam:player/menu-click`.
+    PlayerMenuClick(PlayerMenuClick),
+    /// `loam:player/menu-closed`.
+    PlayerMenuClosed(PlayerMenuClosed),
+    /// An event that a plugin defines. The payload is that plugin's own bytes.
+    Custom {
+        /// The event ID.
+        event: String,
+        /// The payload.
+        payload: Vec<u8>,
+    },
+}

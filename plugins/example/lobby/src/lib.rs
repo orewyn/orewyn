@@ -22,7 +22,10 @@ impl Lobby {
             return;
         };
         let count = ctx.player_count(handle).unwrap_or(0);
-        let _ = ctx.tell(event.player, &format!("Welcome to {}. {count} players here.", event.world));
+        let _ = ctx.tell(
+            event.player,
+            &format!("Welcome to {}. {count} players here.", event.world),
+        );
     }
 }
 
@@ -69,17 +72,28 @@ impl Matches {
             self.next += 1;
             let name = format!("example:match-{}", self.next);
             if let Ok(handle) = ctx.create_world(&name, "") {
-                self.matches.push(Match { name, handle, players, moved: false, present: 0 });
+                self.matches.push(Match {
+                    name,
+                    handle,
+                    players,
+                    moved: false,
+                    present: 0,
+                });
             }
         }
         for m in &mut self.matches {
-            if !m.moved && m.players.iter().all(|p| ctx.move_player(*p, m.handle).is_ok()) {
+            if !m.moved
+                && m.players
+                    .iter()
+                    .all(|p| ctx.move_player(*p, m.handle).is_ok())
+            {
                 m.moved = true;
                 m.present = u32::try_from(m.players.len()).unwrap_or(0);
             }
         }
-        let (done, keep): (Vec<Match>, Vec<Match>) =
-            core::mem::take(&mut self.matches).into_iter().partition(|m| m.moved && m.present == 0);
+        let (done, keep): (Vec<Match>, Vec<Match>) = core::mem::take(&mut self.matches)
+            .into_iter()
+            .partition(|m| m.moved && m.present == 0);
         self.matches = keep;
         for m in done {
             let _ = ctx.unload_world(m.handle);

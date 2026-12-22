@@ -118,7 +118,7 @@ pub struct JoinInfo {
 }
 
 /// What a client event carries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClientEvent {
     /// The player.
     pub player: Handle,
