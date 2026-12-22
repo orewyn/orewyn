@@ -11,6 +11,7 @@
 //!
 //! | Module | What it wraps |
 //! |---|---|
+//! | [`baked`] | A world baked into the plugin: a [`kit`] blueprint stamped into chunks |
 //! | [`plugin`] | The plugin type, start, scope context |
 //! | [`events`] | Typed events and decision builders |
 //! | [`contracts`] | Typed calls to contracts |
@@ -51,6 +52,7 @@
 
 extern crate alloc;
 
+pub mod baked;
 pub mod blocks;
 pub mod clients;
 pub mod cmd;

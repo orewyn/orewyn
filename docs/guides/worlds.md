@@ -160,6 +160,10 @@ On the island:
 - Right-click the **copper bulb** at the airship dock to join the arena list. Two players on the list go to a temporary world `example:match-1`, which unloads when both have left. It is an empty world: players float there as spectators, and the island effects stay off.
 - A player who falls off is put back at the plaza, and nobody can dig the island.
 
+## The arena of the Mob Arena example
+
+`cargo xtask plugins` builds `example:mob-arena` (`plugins/example/mob-arena`), a world that is baked into the plugin: see [its README](../../plugins/example/mob-arena/README.md).
+
 ## A SkyBlock world
 
 `example:skyblock` (`plugins/example/skyblock`) builds the starting islands of Noobcrew's SkyBlock 2.1 map in an empty world. It holds the layout and the chest contents as code, after the [blueprints of the Minecraft Wiki](https://minecraft.wiki/w/Skyblock/Blueprints), and uses no file of the original map. Build it with `cargo xtask plugins` and copy `plugins/target/packages/loam_example_skyblock.wasm` into the plugin folder.
