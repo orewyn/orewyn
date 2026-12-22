@@ -12,6 +12,10 @@ use crate::cipher::{self, Decrypt, Encrypt, StreamKeys};
 use crate::error::NetError;
 use crate::frame;
 
+/// The most capacity the write buffer keeps between flushes: a burst of
+/// chunks must not stay allocated for the life of the connection.
+const KEEP_OUT: usize = 64 * 1024;
+
 /// Settings for every connection.
 #[derive(Debug, Clone, Copy)]
 pub struct ConnectionConfig {
@@ -35,6 +39,8 @@ pub struct Connection {
     reader: OwnedReadHalf,
     writer: OwnedWriteHalf,
     buf: BytesMut,
+    /// Frames that wait for the next flush, encrypted already.
+    out: Vec<u8>,
     decrypt: Option<Decrypt>,
     encrypt: Option<Encrypt>,
     threshold: Option<usize>,
@@ -52,6 +58,7 @@ impl Connection {
             reader,
             writer,
             buf: BytesMut::with_capacity(4096),
+            out: Vec::new(),
             decrypt: None,
             encrypt: None,
             threshold: None,
@@ -91,21 +98,62 @@ impl Connection {
         }
     }
 
-    /// Writes one frame around `payload` (packet ID and body).
+    /// Writes one frame around `payload` (packet ID and body), with the
+    /// frames that wait.
     ///
     /// # Errors
     ///
     /// Fails if the socket fails or the write takes longer than the write timeout.
     pub async fn write_frame(&mut self, payload: &[u8]) -> Result<(), NetError> {
-        let mut bytes = frame::encode(payload, self.threshold);
-        if let Some(e) = self.encrypt.as_mut() {
-            e.apply(&mut bytes);
+        self.queue_frame(payload);
+        self.flush().await
+    }
+
+    /// Frames `payload` and keeps it for the next [`Connection::flush`], so
+    /// that several frames leave in one write.
+    pub fn queue_frame(&mut self, payload: &[u8]) {
+        let start = self.out.len();
+        frame::encode_into(&mut self.out, payload, self.threshold);
+        self.seal(start);
+    }
+
+    /// Keeps a frame that [`frame::encode`] built for the next flush: the
+    /// way to compress a packet once and send it to many clients. The frame
+    /// must be built with this connection's compression threshold.
+    pub fn queue_encoded(&mut self, frame: &[u8]) {
+        let start = self.out.len();
+        self.out.extend_from_slice(frame);
+        self.seal(start);
+    }
+
+    /// Encrypts what was queued from `start` on.
+    fn seal(&mut self, start: usize) {
+        crate::counters::frame_out();
+        if let (Some(e), Some(new)) = (self.encrypt.as_mut(), self.out.get_mut(start..)) {
+            e.apply(new);
+        }
+    }
+
+    /// Writes the queued frames in one write.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the socket fails or the write takes longer than the write
+    /// timeout. The queued frames are dropped then: the stream is broken.
+    pub async fn flush(&mut self) -> Result<(), NetError> {
+        if self.out.is_empty() {
+            return Ok(());
         }
         let timeout = self.config.write_timeout;
-        tokio::time::timeout(timeout, self.writer.write_all(&bytes))
-            .await
-            .map_err(|_| NetError::WriteTimeout(timeout))??;
-        crate::counters::written(bytes.len());
+        let written = tokio::time::timeout(timeout, self.writer.write_all(&self.out)).await;
+        let len = self.out.len();
+        if self.out.capacity() > KEEP_OUT {
+            self.out = Vec::new();
+        } else {
+            self.out.clear();
+        }
+        written.map_err(|_| NetError::WriteTimeout(timeout))??;
+        crate::counters::written(len);
         Ok(())
     }
 
