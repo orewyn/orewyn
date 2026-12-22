@@ -1701,6 +1701,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-redstone"
+version = "0.0.1"
+dependencies = [
+ "criterion",
+ "loam-world",
+ "serde_json",
+]
+
+[[package]]
 name = "loam-sdk"
 version = "0.0.1"
 dependencies = [

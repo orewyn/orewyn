@@ -15,6 +15,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Variant | One edition plus one protocol version, for example Java 1.21.4. |
 | Adapter | The edge code for one variant. |
 | World | A map plus its rules. A world is persistent or temporary. |
+| Quasi-connectivity | A vanilla quirk: a piston, dropper or dispenser also counts the power that the block above it would get. A door reads both of its halves. |
 | Section | 8 × 8 chunks (128 blocks): the unit of a region. Not the same as a chunk section. |
 | Dimension type | The vanilla description of a kind of world, such as `minecraft:the_nether`: its height, sky light, ceiling and ambient light. A world names one with `type`. |
 | Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |

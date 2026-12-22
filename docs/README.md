@@ -21,6 +21,7 @@ Design topics:
 - [sdk-kit.md](design/sdk-kit.md): the SDK helpers (shapes, particles, text to blocks, formatting, cooldowns, schematics): survey, licences, plan
 - [scopes.md](design/scopes.md): scopes, parallelism, regions (built in 0.0.6)
 - [events.md](design/events.md): the event pipeline
+- [redstone.md](design/redstone.md): the parity redstone engine, its host and what is verified
 - [data-model.md](design/data-model.md): data model, data access, determinism
 - [worlds.md](design/worlds.md): world storage and sharding
 - [progress.md](design/progress.md): advancements and statistics

@@ -27,6 +27,7 @@ members = [
     "crates/loam-guest",
     "crates/loam-witgen",
     "crates/loam-kit",
+    "crates/loam-redstone",
     "crates/loam-sdk",
     "crates/loam-sdk-macros",
     "crates/cargo-loam",

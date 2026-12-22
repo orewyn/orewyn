@@ -1,0 +1,22 @@
+{
+"ticks": 230,
+"blocks": [
+ {"at": [-1, 100, 95], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 96], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 97], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 98], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 99], "state": "minecraft:stone", "count": 14},
+ {"at": [2, 101, 96], "state": "minecraft:stone"},
+ {"at": [2, 101, 96], "state": "minecraft:stone"},
+ {"at": [3, 101, 96], "state": "minecraft:redstone_wall_torch[facing=east]"},
+ {"at": [3, 102, 96], "state": "minecraft:stone"},
+ {"at": [2, 102, 96], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 200, "do": "set", "at": [3, 101, 97], "state": "minecraft:stone"}
+],
+"watch": [
+ {"state": [3, 101, 96]},
+ {"state": [2, 102, 96]}
+]
+}

@@ -62,7 +62,7 @@ pub const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 17] = [
+const FORBIDDEN: [(&str, &[&str]); 18] = [
     // The loot engine serves the kernel, rewards and commands, so it knows none of
     // them ([ADR 0170](../../../docs/adr/0170-the-loot-crate-and-its-item-stack.md)).
     (
@@ -109,6 +109,19 @@ const FORBIDDEN: [(&str, &[&str]); 17] = [
     (
         "loam-vanilla-gen",
         &["loam-protocol", "loam-edge", "loam-kernel", "wasmtime"],
+    ),
+    // The redstone engine sits on its own host trait, not on the kernel
+    // ([ADR 0175](../../../docs/adr/0175-the-redstone-engine-is-a-crate-on-a-host-trait.md)).
+    (
+        "loam-redstone",
+        &[
+            "loam-protocol",
+            "loam-edge",
+            "loam-kernel",
+            "loam-host",
+            "loam-plugin",
+            "wasmtime",
+        ],
     ),
 ];
 
