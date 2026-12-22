@@ -1,0 +1,40 @@
+# Operations guide
+
+How to watch, control and diagnose one instance. All network tools are off by default and, when on, listen on `127.0.0.1`. The keys are in the [config reference](../reference/config.md).
+
+## Metrics
+
+```toml
+[metrics]
+enabled = true
+# bind = "127.0.0.1"
+# port = 9225
+```
+
+`curl http://127.0.0.1:9225/metrics` gives the [metrics](../reference/metrics.md) in the Prometheus text format. A Prometheus job needs only the target `127.0.0.1:9225`. The endpoint has no password: to scrape from another machine, use a tunnel or a proxy that checks who asks.
+
+`--metrics-out <file>` writes the same source as one JSON line each second; the benchmark tool uses it. A build with `--features metrics` also counts packets, bytes and allocations.
+
+## RCON
+
+```toml
+[rcon]
+enabled = true
+password = "a long random password"
+# bind = "127.0.0.1"
+# port = 25575
+```
+
+Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. The commands are `help`, `list` and `stop` until the command tree arrives.
+
+RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes. The config file holds the password: let only the instance's user read it.
+
+## Crash reports
+
+A panic writes a text report to `crash-reports/` (`crash-report-dir`): the version, the panic and its backtrace, the plugins, and the config with secrets and plugin settings hidden. With `replay.record = true` or `--record`, a copy of the recording is next to it, with player addresses removed; [run it again](replay.md) to see the last ticks. Read a report before you send it: player names and UUIDs are in the replay.
+
+A panic does not always end the process. If ticks stop, restart the instance.
+
+## What is redacted
+
+The log and crash reports show `<redacted>` for the RCON password and for plugin settings whose names look like secrets, and `<ip>` for every IP address except loopback and unspecified ones. The recording in `replay.path` is not redacted: treat it as private.

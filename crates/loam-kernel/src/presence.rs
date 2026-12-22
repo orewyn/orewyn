@@ -63,6 +63,7 @@ impl State {
                     let _ = self.store.set(entity, CONNECTION, &row);
                     let _ = self.handles.ensure(entity);
                     self.players.insert(profile.uuid, entity);
+                    self.stats.joined(profile.uuid.as_u128(), &profile.name);
                     self.clients.insert(entity, commands);
                     self.reserved.remove(&profile.uuid);
                     self.enter_default(entity);
@@ -91,6 +92,7 @@ impl State {
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
                     self.reserved.remove(&uuid);
+                    self.stats.left(uuid.as_u128());
                     if let Some(entity) = self.players.remove(&uuid) {
                         self.leave(entity);
                         self.clients.remove(&entity);

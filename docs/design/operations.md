@@ -21,6 +21,14 @@
 - Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.
 - A third-party native foundation runs only if the admin approves it. It is not in the sandbox.
 
+## Operator tools
+
+- Metrics, RCON and crash reports are described in the [operations guide](../guides/operations.md). Metrics and RCON are off by default and bind to localhost.
+- One source feeds `--metrics-out` and the Prometheus endpoint ([ADR 0170](../adr/0170-one-metrics-source-and-a-prometheus-endpoint.md)).
+- One module redacts logs and reports: no secrets and no player addresses ([ADR 0171](../adr/0171-one-redaction-module.md)).
+- RCON hands command lines to an executor that the command tree will implement ([ADR 0172](../adr/0172-rcon-and-the-command-executor-seam.md)).
+- A panic writes a crash report ([ADR 0173](../adr/0173-crash-reports.md)).
+
 ## Versioning
 
 - Contracts use semantic versions. The host links a plugin only to a compatible contract version.

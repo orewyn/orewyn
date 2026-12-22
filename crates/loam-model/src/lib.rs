@@ -14,6 +14,7 @@ mod interaction;
 mod link;
 mod login;
 mod menu;
+pub mod metrics;
 mod png;
 mod profile;
 mod recorded;

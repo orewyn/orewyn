@@ -11,6 +11,7 @@
 //! any number of workers.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use loam_plugin::PluginId;
 
@@ -76,13 +77,21 @@ impl State {
             let results = self.pool.map(&mut units, |lane| {
                 lane.jobs
                     .iter_mut()
-                    .map(|job| view.run(job))
-                    .collect::<Vec<Done>>()
+                    .map(|job| {
+                        let started = crate::replay::clock::now();
+                        (view.run(job), started.elapsed())
+                    })
+                    .collect::<Vec<(Done, Duration)>>()
             });
             done.extend(results.into_iter().flatten());
         }
-        done.sort_by_key(|(i, _)| *i);
-        done
+        done.sort_by_key(|((i, _), _)| *i);
+        for ((i, _), took) in &done {
+            if let Some(slot) = self.slots.get(*i) {
+                self.stats.add_plugin_time(&slot.id().to_string(), *took);
+            }
+        }
+        done.into_iter().map(|(result, _)| result).collect()
     }
 }
 

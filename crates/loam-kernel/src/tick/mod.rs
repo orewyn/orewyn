@@ -1,6 +1,7 @@
 //! One tick: drain the edge queues, raise the events, run them through the
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
+mod gauges;
 mod phases;
 pub mod pool;
 
@@ -139,6 +140,7 @@ impl State {
         self.apply_requests();
         self.periodic_saves();
         self.close_tap();
+        self.publish_gauges();
     }
 
     /// Everything raised since the last tick, in raise order: what the last

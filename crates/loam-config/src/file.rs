@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::admin::{MetricsFile, RconFile};
 use crate::events::EventsFile;
 use crate::limits::LimitsFile;
 use crate::plugins::PluginsFile;
@@ -50,6 +51,8 @@ pub struct ConfigFile {
     pub data_dir: String,
     /// The vanilla `ops.json` with the operators; a missing file means none.
     pub ops_file: String,
+    /// Directory for crash reports.
+    pub crash_report_dir: String,
     /// The persistent worlds and the default world.
     pub worlds: WorldsFile,
     /// Plugin folder, toggles and approvals.
@@ -66,6 +69,10 @@ pub struct ConfigFile {
     pub regions: crate::regions::RegionsFile,
     /// Workers and queued calls of the tick.
     pub tick: crate::regions::TickFile,
+    /// The metrics endpoint.
+    pub metrics: MetricsFile,
+    /// Remote console.
+    pub rcon: RconFile,
 }
 
 impl Default for ConfigFile {
@@ -89,6 +96,7 @@ impl Default for ConfigFile {
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
             ops_file: "ops.json".to_owned(),
+            crash_report_dir: "crash-reports".to_owned(),
             worlds: WorldsFile::default(),
             plugins: PluginsFile::default(),
             plugin_limits: LimitsFile::default(),
@@ -97,6 +105,8 @@ impl Default for ConfigFile {
             replay: crate::replay::ReplayFile::default(),
             regions: crate::regions::RegionsFile::default(),
             tick: crate::regions::TickFile::default(),
+            metrics: MetricsFile::default(),
+            rcon: RconFile::default(),
         }
     }
 }

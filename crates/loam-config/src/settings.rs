@@ -4,6 +4,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use crate::admin::{self, RconSettings};
 use crate::file::ConfigFile;
 use crate::limits::{self, PluginLimits};
 use crate::plugins::{self, PluginSettings};
@@ -83,6 +84,10 @@ pub struct Config {
     pub session_timeout: Duration,
     pub data_dir: PathBuf,
     pub ops_file: PathBuf,
+    pub crash_report_dir: PathBuf,
+    /// Where the metrics endpoint listens, when it is on.
+    pub metrics: Option<SocketAddr>,
+    pub rcon: Option<RconSettings>,
     pub worlds: WorldSettings,
     pub plugins: PluginSettings,
     pub plugin_limits: PluginLimits,
@@ -201,6 +206,9 @@ impl Config {
             session_timeout: Duration::from_millis(f.session_timeout_ms),
             data_dir: PathBuf::from(f.data_dir),
             ops_file: PathBuf::from(f.ops_file),
+            crash_report_dir: PathBuf::from(f.crash_report_dir),
+            metrics: admin::metrics(&f.metrics)?,
+            rcon: admin::rcon(f.rcon)?,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
             worlds: worlds::settings(f.worlds)?,

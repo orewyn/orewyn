@@ -23,6 +23,7 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |
 | `data-dir` | `"data/vanilla"` | Directory created by `cargo xtask extract-data`. |
 | `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator. |
+| `crash-report-dir` | `"crash-reports"` | Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay. |
 | `worlds.default` | `""` | The world that players join. It can stay empty when one world is configured. With no `[worlds]` table the instance has one world, `loam:world`. |
 | `worlds.max` | `64` | Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds."namespace:name"]`. Its keys: `type` (the dimension type, `minecraft:overworld` or `minecraft:the_nether`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage` and `lighting` (plugin IDs that provide `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api`; empty means a void world, chunks in memory only, and full sky light; a config with no world tables gets one world `loam:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world` and `vanilla:lighting`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of an Anvil world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise). The `minecraft` namespace is reserved. |
 | `worlds.view-distance` | `10` | Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet. |
@@ -59,3 +60,10 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `plugin-limits.max-copies` | `256` | Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit. |
 | `plugin-limits.bus-payload-bytes` | `65536` | Largest payload of one message on the message bus, in bytes. |
 | `plugin-limits.bus-messages-per-tick` | `1024` | Most bus messages that one plugin copy sends in one tick. |
+| `metrics.enabled` | `false` | Serve the metrics in the Prometheus text format at `http://<bind>:<port>/metrics`. There is no password: keep it on localhost or behind a firewall. See `docs/reference/metrics.md`. |
+| `metrics.bind` | `"127.0.0.1"` | IP address of the metrics endpoint. |
+| `metrics.port` | `9225` | TCP port of the metrics endpoint. |
+| `rcon.enabled` | `false` | Accept RCON clients (the vanilla protocol). RCON is not encrypted: keep it on localhost or use a tunnel. |
+| `rcon.bind` | `"127.0.0.1"` | IP address of RCON. |
+| `rcon.port` | `25575` | TCP port of RCON (vanilla: 25575). |
+| `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, and is redacted from logs and crash reports. |

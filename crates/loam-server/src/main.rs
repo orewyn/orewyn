@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use anyhow::{Context as _, bail};
 use loam_config::Config;
 
-use loam_server::Instance;
+use loam_server::{CrashReporter, Instance, redact::Redacted};
 use tracing_subscriber::EnvFilter;
 
 const DEFAULT_CONFIG: &str = "loam.toml";
@@ -33,6 +33,8 @@ const fn alloc_stats() -> (u64, u64) {
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
+        // Secrets and player addresses never reach the log.
+        .with_writer(Redacted(std::io::stdout))
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
@@ -49,7 +51,11 @@ async fn main() -> anyhow::Result<()> {
         config.replay.record = true;
         config.replay.path.clone_from(path);
     }
+    loam_server::metrics::set_alloc_stats(alloc_stats);
+    let crashes = CrashReporter::new(&config);
+    crashes.install();
     let instance = Instance::start(&config).await?;
+    crashes.watch(&instance);
     let metrics_stop = tokio_util::sync::CancellationToken::new();
     let metrics = args
         .metrics_out
@@ -64,7 +70,11 @@ async fn main() -> anyhow::Result<()> {
         })
         .transpose()
         .context("opening the metrics file")?;
-    wait_for_signal().await?;
+    let stop = instance.stop_requested();
+    tokio::select! {
+        r = wait_for_signal() => r?,
+        () = stop.cancelled() => {}
+    }
     // The last line counts the run, not the shutdown.
     metrics_stop.cancel();
     if let Some(m) = metrics {

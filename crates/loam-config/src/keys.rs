@@ -1,4 +1,5 @@
-//! The documented list of keys, for `cargo xtask docs`.
+//! The documented list of keys, for `cargo xtask docs`: all but the admin tools,
+//! which `admin.rs` lists.
 
 /// One config key and what it does. Types and defaults come from
 /// [`crate::ConfigFile::default`].
@@ -10,8 +11,8 @@ pub struct Key {
     pub doc: &'static str,
 }
 
-/// Every key, in file order.
-pub const KEYS: &[Key] = &[
+/// Every key but those of the admin tools.
+pub(crate) const INSTANCE_KEYS: &[Key] = &[
     Key {
         name: "bind",
         doc: "IP address to listen on.",
@@ -79,6 +80,10 @@ pub const KEYS: &[Key] = &[
     Key {
         name: "ops-file",
         doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start. A missing file means that nobody is an operator.",
+    },
+    Key {
+        name: "crash-report-dir",
+        doc: "Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay.",
     },
     Key {
         name: "worlds.default",
@@ -225,14 +230,3 @@ pub const KEYS: &[Key] = &[
         doc: "Most bus messages that one plugin copy sends in one tick.",
     },
 ];
-
-/// The default of a key as TOML text. A key of a table is `table.key`.
-#[must_use]
-pub fn default_of(name: &str) -> Option<String> {
-    let table = toml::Table::try_from(crate::ConfigFile::default()).ok()?;
-    let mut value = toml::Value::Table(table);
-    for part in name.split('.') {
-        value = value.as_table()?.get(part)?.clone();
-    }
-    Some(value.to_string())
-}

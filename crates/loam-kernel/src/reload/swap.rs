@@ -186,5 +186,6 @@ impl State {
             .collect();
         self.bands = events.bands;
         self.max_child_depth = events.max_child_depth;
+        self.publish_plugins();
     }
 }

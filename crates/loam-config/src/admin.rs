@@ -1,0 +1,146 @@
+//! The `[metrics]` and `[rcon]` tables: the tools an operator reaches over the
+//! network. Both are off by default and bind to localhost
+//! ([ADR 0172](../../docs/adr/0172-rcon-and-the-command-executor-seam.md)).
+
+use std::fmt;
+use std::net::{IpAddr, SocketAddr};
+
+use serde::{Deserialize, Serialize};
+
+use crate::keys::Key;
+use crate::plugins::bad;
+use crate::settings::ConfigError;
+
+/// The `[metrics]` table as written.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
+pub struct MetricsFile {
+    /// Serve the metrics over HTTP.
+    pub enabled: bool,
+    /// IP address to listen on.
+    pub bind: String,
+    /// TCP port.
+    pub port: u16,
+}
+
+impl Default for MetricsFile {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            bind: "127.0.0.1".to_owned(),
+            port: 9225,
+        }
+    }
+}
+
+/// The `[rcon]` table as written.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
+pub struct RconFile {
+    /// Accept RCON clients.
+    pub enabled: bool,
+    /// IP address to listen on.
+    pub bind: String,
+    /// TCP port.
+    pub port: u16,
+    /// The password; RCON does not start without one.
+    pub password: String,
+}
+
+impl Default for RconFile {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            bind: "127.0.0.1".to_owned(),
+            port: 25575,
+            password: String::new(),
+        }
+    }
+}
+
+impl fmt::Debug for RconFile {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RconFile")
+            .field("enabled", &self.enabled)
+            .field("bind", &self.bind)
+            .field("port", &self.port)
+            .field("password", &"<redacted>")
+            .finish()
+    }
+}
+
+/// Where RCON listens and what it asks for.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RconSettings {
+    /// Listen address.
+    pub bind: SocketAddr,
+    /// The password; never empty.
+    pub password: String,
+}
+
+impl fmt::Debug for RconSettings {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RconSettings")
+            .field("bind", &self.bind)
+            .field("password", &"<redacted>")
+            .finish()
+    }
+}
+
+fn address(key: &'static str, ip: &str, port: u16) -> Result<SocketAddr, ConfigError> {
+    let ip: IpAddr = ip
+        .parse()
+        .map_err(|_| bad(key, &format!("{ip:?} is not an IP address")))?;
+    Ok(SocketAddr::new(ip, port))
+}
+
+pub(crate) fn metrics(f: &MetricsFile) -> Result<Option<SocketAddr>, ConfigError> {
+    let addr = address("metrics.bind", &f.bind, f.port)?;
+    Ok(f.enabled.then_some(addr))
+}
+
+pub(crate) fn rcon(f: RconFile) -> Result<Option<RconSettings>, ConfigError> {
+    let bind = address("rcon.bind", &f.bind, f.port)?;
+    if !f.enabled {
+        return Ok(None);
+    }
+    if f.password.is_empty() {
+        return Err(bad("rcon.password", "RCON needs a password"));
+    }
+    Ok(Some(RconSettings {
+        bind,
+        password: f.password,
+    }))
+}
+
+/// The keys of both tables, after the others in [`crate::KEYS`].
+pub(crate) const KEYS: &[Key] = &[
+    Key {
+        name: "metrics.enabled",
+        doc: "Serve the metrics in the Prometheus text format at `http://<bind>:<port>/metrics`. There is no password: keep it on localhost or behind a firewall. See `docs/reference/metrics.md`.",
+    },
+    Key {
+        name: "metrics.bind",
+        doc: "IP address of the metrics endpoint.",
+    },
+    Key {
+        name: "metrics.port",
+        doc: "TCP port of the metrics endpoint.",
+    },
+    Key {
+        name: "rcon.enabled",
+        doc: "Accept RCON clients (the vanilla protocol). RCON is not encrypted: keep it on localhost or use a tunnel.",
+    },
+    Key {
+        name: "rcon.bind",
+        doc: "IP address of RCON.",
+    },
+    Key {
+        name: "rcon.port",
+        doc: "TCP port of RCON (vanilla: 25575).",
+    },
+    Key {
+        name: "rcon.password",
+        doc: "The RCON password. It is required when RCON is enabled, and is redacted from logs and crash reports.",
+    },
+];

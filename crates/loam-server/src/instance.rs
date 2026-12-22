@@ -15,8 +15,9 @@ use tokio_util::task::TaskTracker;
 
 use loam_host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
+use crate::accept::accept_loop;
 use crate::world_providers::{self, WorldProviders};
-use crate::{favicon, vanilla};
+use crate::{admin, favicon, vanilla};
 
 /// The kernel tick: 20 TPS.
 pub(crate) const TICK: Duration = Duration::from_millis(50);
@@ -34,6 +35,7 @@ pub struct Instance {
     tasks: TaskTracker,
     accept: JoinHandle<()>,
     host: Host,
+    admin: admin::Admin,
 }
 
 impl Instance {
@@ -90,6 +92,8 @@ impl Instance {
         let registries = vanilla::load(&config.data_dir)?;
         let operators = crate::operators::load(&config.ops_file)?;
         let shutdown = CancellationToken::new();
+        // Bound before the kernel starts, so that a taken port stops the start.
+        let admin = admin::listen(config).await?;
         let auth = match config.mode {
             Mode::Online => Auth::Online(Arc::new(SessionService::new(
                 &config.services_discovery_url,
@@ -149,12 +153,14 @@ impl Instance {
         let tasks = TaskTracker::new();
         let accept = tokio::spawn(accept_loop(listener, ctx, tasks.clone()));
         tracing::info!(%addr, "listening");
+        let admin = admin.serve(host.stats(), config.max_players);
         Ok(Self {
             addr,
             shutdown,
             tasks,
             accept,
             host,
+            admin,
         })
     }
 
@@ -189,9 +195,29 @@ impl Instance {
         self.addr
     }
 
+    /// The address of the metrics endpoint, when the config turns it on.
+    #[must_use]
+    pub const fn metrics_addr(&self) -> Option<SocketAddr> {
+        self.admin.metrics_addr()
+    }
+
+    /// The address of RCON, when the config turns it on.
+    #[must_use]
+    pub const fn rcon_addr(&self) -> Option<SocketAddr> {
+        self.admin.rcon_addr()
+    }
+
+    /// Cancelled when an operator asks the instance to stop. The owner of the
+    /// instance then calls [`Instance::shutdown`].
+    #[must_use]
+    pub fn stop_requested(&self) -> CancellationToken {
+        self.admin.stop_requested.clone()
+    }
+
     /// Stops accepting, ends every connection, and waits for them to close.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
+        self.admin.shutdown().await;
         self.shutdown.cancel();
         let _ = self.accept.await;
         self.tasks.close();
@@ -202,30 +228,6 @@ impl Instance {
             tracing::warn!("some connections did not close within {SHUTDOWN_GRACE:?}");
         }
         self.host.shutdown();
-    }
-}
-
-async fn accept_loop(listener: Listener, ctx: Arc<EdgeContext>, tasks: TaskTracker) {
-    loop {
-        let accepted = tokio::select! {
-            a = listener.accept() => a,
-            () = ctx.shutdown.cancelled() => return,
-        };
-        match accepted {
-            Ok((conn, permit, admission)) => {
-                let ctx = Arc::clone(&ctx);
-                tasks.spawn(async move {
-                    loam_edge::serve(conn, admission, ctx).await;
-                    drop(permit);
-                });
-            }
-            Err(e) => {
-                // Accept fails on resource exhaustion (such as too many
-                // open files); back off instead of spinning.
-                tracing::warn!("accept failed: {e}");
-                tokio::time::sleep(Duration::from_millis(100)).await;
-            }
-        }
     }
 }
 
