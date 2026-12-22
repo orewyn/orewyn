@@ -1,7 +1,7 @@
 //! Copying generator output, and the registry lists that choose what to copy.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::{Context, Result};
 use serde::Deserialize;
@@ -65,21 +65,4 @@ pub fn collect_tag_dirs(base: &Path, dir: &Path, out: &mut Vec<String>) -> Resul
 
 pub fn strip_ns(id: &str) -> &str {
     id.strip_prefix("minecraft:").unwrap_or(id)
-}
-
-pub fn copy_dir(src: &Path, dst: &Path) -> Result<()> {
-    fs::create_dir_all(dst)?;
-    let mut entries: Vec<PathBuf> = fs::read_dir(src)?
-        .map(|e| e.map(|e| e.path()))
-        .collect::<Result<_, _>>()?;
-    entries.sort();
-    for path in entries {
-        let target = dst.join(path.file_name().context("no file name")?);
-        if path.is_dir() {
-            copy_dir(&path, &target)?;
-        } else {
-            fs::copy(&path, &target)?;
-        }
-    }
-    Ok(())
 }

@@ -4,6 +4,7 @@
 mod online;
 
 use loam_auth::session::Profile;
+use loam_model::access::Refusal;
 use loam_model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile};
 use loam_net::Admission;
 use loam_protocol::generated::handshake::serverbound::Intention;
@@ -60,6 +61,14 @@ pub(crate) async fn run(
         },
         Auth::Online(service) => online::run(&mut io, name, service, ctx).await?,
     };
+    if let Some(refused) = ctx
+        .settings
+        .access
+        .refusal(profile.id, connection.remote_ip)
+    {
+        tracing::info!(name = %profile.name, "login refused: {refused:?}");
+        return Err(disconnect(&mut io, access_reason(refused)).await);
+    }
     // The login event: plugins can refuse the player, and the kernel checks
     // the player limit. After the answer the player counts as logging in;
     // the edge ends that if the login does not reach play.
@@ -80,6 +89,17 @@ pub(crate) async fn run(
         ctx.link.left(id);
     }
     result
+}
+
+/// Vanilla's message for a ban or the whitelist.
+fn access_reason(refused: Refusal) -> Value {
+    match refused {
+        Refusal::Banned(why) => translate("multiplayer.disconnect.banned.reason", &[&why]),
+        Refusal::BannedAddress(why) => {
+            translate("multiplayer.disconnect.banned_ip.reason", &[&why])
+        }
+        Refusal::NotWhitelisted => translate("multiplayer.disconnect.not_whitelisted", &[]),
+    }
 }
 
 /// Why the client may not log in, checked before hello as vanilla does.

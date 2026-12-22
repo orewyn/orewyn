@@ -27,7 +27,7 @@ pub(super) fn noise(b: &mut Builder, v: &Value) -> Result<Node, DataError> {
         .get("noise")
         .and_then(Value::as_str)
         .ok_or_else(|| DataError::invalid("noise function without `noise`"))?;
-    let noise = NoiseRef(b.state.noise(name)?);
+    let noise = NoiseRef(b.state.density_noise(name)?);
     let scale = |key: &str| {
         v.get(key)
             .and_then(Value::as_f64)
@@ -58,7 +58,7 @@ pub(super) fn shift(b: &mut Builder, v: &Value, ty: &str) -> Result<Node, DataEr
         .get("noise")
         .and_then(Value::as_str)
         .ok_or_else(|| DataError::invalid("shift function without `noise`"))?;
-    let noise = NoiseRef(b.state.noise(name)?);
+    let noise = NoiseRef(b.state.density_noise(name)?);
     if ty == "shift_b" {
         return Ok(Node::ShiftB(noise));
     }

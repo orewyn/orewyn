@@ -8,11 +8,15 @@ use std::time::Duration;
 
 use loam_protocol::generated::play::Clientbound;
 use loam_protocol::generated::play::serverbound::ChunkBatchReceived;
-use loam_world::{Chunk, ChunkPos, Dimension};
+use loam_world::{Chunk, ChunkPos, Dimension, SectionLight};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
 use decode::decode;
+
+/// The chunk rate a client asks for unless [`TestClient::set_chunk_rate`] says otherwise.
+/// ponytail: a fixed rate; measure it as vanilla does when a tool needs it.
+pub(crate) const CHUNK_RATE: f32 = 9.0;
 
 /// What the client needs to know to read chunk bytes: the sizes of the registries and the height.
 #[derive(Debug, Clone, Copy)]
@@ -62,6 +66,15 @@ impl View {
     }
 }
 
+/// Takes the light sections that an update holds.
+fn merge(old: &mut [SectionLight], new: Vec<SectionLight>) {
+    for (old, new) in old.iter_mut().zip(new) {
+        if new != SectionLight::Unlit {
+            *old = new;
+        }
+    }
+}
+
 impl TestClient {
     /// Sets how chunk bytes are read: the registry sizes and the height of the world.
     pub fn expect_chunks(&mut self, format: ChunkFormat) {
@@ -91,14 +104,34 @@ impl TestClient {
             }
             Clientbound::ChunkBatchFinished(_) => {
                 self.view.batches += 1;
-                self.send_packet(&ChunkBatchReceived {
-                    chunks_per_tick: 25.0,
-                })
-                .await?;
+                // As in `keep_alive_for`: a failed answer must not hide what follows.
+                let _ = self
+                    .send_packet(&ChunkBatchReceived {
+                        chunks_per_tick: self.chunk_rate,
+                    })
+                    .await;
             }
-            _ => {}
+            Clientbound::Commands(c) => self.tree = crate::commands::lines(c),
+            Clientbound::SetTime(t) => {
+                let day = t.clocks.first().map_or(0, |c| c.state.total_ticks.0);
+                self.time = Some((t.game_time, day));
+            }
+            Clientbound::LightUpdate(p) => {
+                let pos = ChunkPos { x: p.x.0, z: p.z.0 };
+                if let Some(chunk) = self.view.chunks.get_mut(&pos) {
+                    let new = decode::light(&p.light, chunk.sections.len(), false);
+                    merge(&mut chunk.light.sky, new.sky);
+                    merge(&mut chunk.light.block, new.block);
+                }
+            }
+            _ => self.view.update(packet),
         }
         Ok(())
+    }
+
+    /// Sets the chunks per tick that the client asks for after each chunk batch.
+    pub const fn set_chunk_rate(&mut self, chunks_per_tick: f32) {
+        self.chunk_rate = chunks_per_tick;
     }
 
     /// The dimension type of the world that the client is in, such as `minecraft:the_nether`.

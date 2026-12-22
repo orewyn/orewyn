@@ -109,11 +109,20 @@ fn sent_sky(layer: &[SectionLight]) -> &[SectionLight] {
     layer.get(..sent).unwrap_or(layer)
 }
 
-/// A dimension without sky light sends neither sky mask, as the vanilla server does.
-fn light_data(light: &ChunkLight, sky_light: bool) -> Result<LightData, EdgeError> {
-    let sky_layer: &[SectionLight] = if sky_light { sent_sky(&light.sky) } else { &[] };
+/// The light of a light update: every layer that is given, the open sky as well, because a
+/// client keeps what it holds for a layer that is left out. A dimension without sky light
+/// sends neither sky mask, as the vanilla server does.
+pub(crate) fn light_data(light: &ChunkLight, sky_light: bool) -> Result<LightData, EdgeError> {
+    let sky: &[SectionLight] = if sky_light { &light.sky } else { &[] };
+    layers(sky, &light.block)
+}
+
+fn layers(
+    sky_layer: &[SectionLight],
+    block_layer: &[SectionLight],
+) -> Result<LightData, EdgeError> {
     let (sky, sky_empty, sky_data) = light_part(sky_layer)?;
-    let (block, block_empty, block_data) = light_part(&light.block)?;
+    let (block, block_empty, block_data) = light_part(block_layer)?;
     let list = |v| PrefixedVec::new(v).map_err(|_| bad("light sections"));
     Ok(LightData {
         sky_y_mask: sky,
@@ -146,6 +155,11 @@ pub fn level_chunk(
         write_container(&mut sections, &s.blocks);
         write_container(&mut sections, &s.biomes);
     }
+    let sky: &[SectionLight] = if chunk.dimension.sky_light {
+        sent_sky(&chunk.light.sky)
+    } else {
+        &[]
+    };
     let mut maps = Vec::new();
     for kind in SENT {
         if let Some(words) = chunk.heightmaps.pack(kind, chunk.dimension.height) {
@@ -164,7 +178,7 @@ pub fn level_chunk(
             sections: PrefixedBytes::new(sections).map_err(|_| bad("sections"))?,
             block_entities: PrefixedVec::empty(),
         },
-        light: light_data(&chunk.light, chunk.dimension.sky_light)?,
+        light: layers(sky, &chunk.light.block)?,
     })
 }
 

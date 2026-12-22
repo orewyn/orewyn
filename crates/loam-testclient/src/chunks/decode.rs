@@ -46,9 +46,10 @@ fn container(input: &mut &[u8], strategy: Strategy) -> Result<PalettedContainer,
     from_wire(strategy, bits, palette, data).map_err(|e| bad(&e.to_string()))
 }
 
-/// The light of the packet, as a client reads it: a chunk section above the highest one with
-/// sky light is open sky, fully lit, where the dimension has a sky.
-fn light(data: &LightData, sections: usize, sky_light: bool) -> ChunkLight {
+/// The light of a packet. With `open_above`, as a client reads a chunk packet: a chunk
+/// section above the highest one with sky light is open sky, fully lit. Without it, as a light
+/// update: a chunk section that is not named stays as it is.
+pub(super) fn light(data: &LightData, sections: usize, open_above: bool) -> ChunkLight {
     let bit = |m: &loam_protocol::BitSet, i: usize| {
         m.bytes().get(i / 8).is_some_and(|b| b >> (i % 8) & 1 == 1)
     };
@@ -76,7 +77,7 @@ fn light(data: &LightData, sections: usize, sky_light: bool) -> ChunkLight {
             })
             .collect()
     };
-    let open_sky = if sky_light {
+    let open_sky = if open_above {
         SectionLight::Uniform(15)
     } else {
         SectionLight::Unlit

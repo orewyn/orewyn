@@ -42,8 +42,12 @@ pub struct EdgeSettings {
     pub simulation_distance: u32,
     /// The block states, for the block counts of chunk sections. Without it only state 0 is air.
     pub blocks: Option<Arc<loam_world::BlockRegistry>>,
-    /// The operator level of each operator, from `ops.json`.
-    pub operators: std::collections::BTreeMap<Uuid, u8>,
+    /// The operators, bans and whitelist.
+    pub access: Arc<loam_model::access::Access>,
+    /// Spawn points that `setworldspawn` moved.
+    pub spawns: loam_model::Spawns,
+    /// The entity type ID of a player, from the vanilla registry report.
+    pub player_type: i32,
 }
 
 /// How players are checked.
@@ -78,6 +82,8 @@ pub struct EdgeContext {
     pub(crate) sync: SyncPackets,
     /// The framed chunk packets that clients share.
     pub(crate) frames: FrameCache,
+    /// The players in play, for the others that see them.
+    pub(crate) roster: crate::roster::Roster,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -107,6 +113,7 @@ impl EdgeContext {
             session_id,
             sync: SyncPackets::build(registries)?,
             frames: FrameCache::default(),
+            roster: crate::roster::Roster::default(),
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             shutdown,

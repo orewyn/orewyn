@@ -7,6 +7,8 @@
 //! cannot clamp) give the same values, so they are left out.
 
 mod bounds;
+mod bounds_boxes;
+mod bounds_ops;
 #[cfg(test)]
 mod bounds_tests;
 mod compile;

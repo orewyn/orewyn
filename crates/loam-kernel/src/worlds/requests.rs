@@ -13,7 +13,7 @@ impl Worlds {
         Ok(())
     }
 
-    fn push_locked(q: &mut Queue, by: &Sender<'_>, op: Op) {
+    pub(super) fn push_locked(q: &mut Queue, by: &Sender<'_>, op: Op) {
         let who = (
             by.plugin.to_owned(),
             by.world.unwrap_or_default().to_owned(),

@@ -17,8 +17,8 @@ Since 0.0.3: the edge reads the persistent worlds from `EdgeSettings::worlds`, l
 
 Since 0.0.4: login asks the kernel (`EdgeLink::login`) after the session check and disconnects with the reason of a refusal; the tab list header and footer from the join event reach the client.
 
-Since 0.0.6: the move packets become `PlayerMoved` for the kernel (`EdgeLink::moved`); they are not validated ([ADR 0070](../../docs/adr/0070-positions-without-validation.md)).
+Since 0.0.6: the move packets become `PlayerMoved` for the kernel (`EdgeLink::moved`); the kernel checks them in worlds with physics ([ADR 0199](../../docs/adr/0199-movement-validation-behind-the-movement-event.md)).
 
 Since 0.1.0: chunks to the client (`chunk_wire`, batches paced by the client rate), the view distance from `EdgeSettings`, and the `ViewCenter`, `Chunks` and `Forget` commands ([ADR 0117](../../docs/adr/0117-chunks-to-the-client.md)).
 
-Chunk packets: the framed, compressed `level_chunk_with_light` of a chunk is built once and shared by every connection that sends it (`frame_cache.rs`), and a batch leaves in one write. A chunk behind an `Arc` never changes, so its address names its content while the cache holds a weak pointer to it. The packet carries no sky light for the open sky above the terrain, as the vanilla server sends none, and the block counts of a chunk section are counted a word at a time ([ADR 0212](../../docs/adr/0212-the-chunk-packet-leaves-out-the-open-sky.md)).
+Chunk packets: the framed, compressed `level_chunk_with_light` of a chunk is built once and shared by every connection that sends it (`frame_cache.rs`), and a batch leaves in one write. A chunk behind an `Arc` never changes, so its address names its content while the cache holds a weak pointer to it. The packet carries no sky light for the open sky above the terrain, as the vanilla server sends none, a light update sends every changed layer, a chunk that a client holds is dropped there before it is sent again, and the block counts of a chunk section are counted a word at a time ([ADR 0242](../../docs/adr/0242-the-chunk-packet-leaves-out-the-open-sky.md)).

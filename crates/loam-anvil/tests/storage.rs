@@ -141,15 +141,15 @@ fn sky_light_left_out_above_the_terrain_is_full() {
     let mut chunk = stone_chunk(&codec, 0, 0);
     let layers = chunk.light.sky.len();
     chunk.light.block = vec![SectionLight::Uniform(0); layers];
-    // Dark underground, one lit layer, then nothing written.
+    // Dark in the stone, one lit layer, then nothing written.
     chunk.light.sky = vec![SectionLight::Uniform(0); layers];
-    chunk.light.sky[8] = SectionLight::Uniform(15);
+    chunk.light.sky[2] = SectionLight::Uniform(15);
 
     let read = codec.decode(&codec.encode(&chunk).unwrap()).unwrap();
 
-    assert_eq!(read.light.sky[..8], chunk.light.sky[..8]);
+    assert_eq!(read.light.sky[..2], chunk.light.sky[..2]);
     assert!(
-        read.light.sky[8..]
+        read.light.sky[2..]
             .iter()
             .all(|s| *s == SectionLight::Uniform(15))
     );

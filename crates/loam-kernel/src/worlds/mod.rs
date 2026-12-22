@@ -58,6 +58,9 @@ pub enum Op {
         /// The world ID.
         world: String,
     },
+    /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
+    /// whether the neighbours react.
+    SetBlocks(String, Vec<([i32; 3], u32)>, bool),
     /// A system message for a player.
     Message {
         /// The player.
@@ -141,6 +144,10 @@ pub struct Worlds {
     chunks: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<loam_world::BlockRegistry>>>,
+    /// The operator level that each named permission needs.
+    permissions: RwLock<BTreeMap<String, u8>>,
+    /// The time of day of each world.
+    day_times: RwLock<BTreeMap<String, u64>>,
     /// Each item name with its ID, for menus.
     items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
 }
@@ -163,6 +170,8 @@ impl Worlds {
             chunks: RwLock::default(),
             registry: RwLock::default(),
             items: RwLock::default(),
+            permissions: RwLock::default(),
+            day_times: RwLock::default(),
         }
     }
 
@@ -227,6 +236,7 @@ impl Worlds {
 mod blocks;
 mod clients;
 mod items;
+mod permissions;
 mod settings;
 pub use clients::{ClientOp, ClientRow};
 mod kernel_side;

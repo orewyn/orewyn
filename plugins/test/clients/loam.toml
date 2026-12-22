@@ -13,7 +13,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -27,7 +27,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -45,7 +45,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -63,7 +63,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -81,7 +81,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -95,7 +95,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -109,7 +109,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -127,7 +127,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -145,7 +145,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -159,7 +159,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -177,7 +177,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -191,7 +191,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:player/menu-click"]
 [plugin.events."loam:player/menu-closed"]
@@ -211,11 +211,25 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:player/move"]
 sets = ["cancel"]
 react = true
+
+[[plugin]]
+id = "test:payloads"
+version = "0.2.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:world/player-entered"]
 
 [[plugin]]
 id = "test:pings"
@@ -227,7 +241,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:world/player-entered"]
 
@@ -246,7 +260,7 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:worlds/read", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [plugin.events."loam:player/dig"]
 sets = ["cancel"]
@@ -267,3 +281,50 @@ react = true
 
 [plugin.events."loam:player/payload"]
 react = true
+
+[[plugin]]
+id = "test:chat"
+version = "0.2.4"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:player/join"]
+react = true
+
+[plugin.events."loam:player/chat"]
+decide = { cancel = ["cancel"], message = ["set"], format = ["set"], recipients = ["remove"] }
+
+[[plugin]]
+id = "test:commands"
+version = "0.2.4"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."loam:player/command"]
+react = true
+
+[plugin.named-permissions]
+"test:warp" = 2
+
+[plugin.commands.warp]
+description = "Goes to a place"
+permission = "test:warp"
+syntax = ["<place:red|blue>"]
+
+[plugin.commands.hello]
+description = "Says whether you may warp"
+
+[plugin.commands.clock]
+description = "Says the day of the lobby"

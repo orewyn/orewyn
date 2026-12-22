@@ -66,6 +66,12 @@ impl Modifier {
                 int("min_inclusive", i64::from(i32::MIN)),
                 int("max_inclusive", i64::from(i32::MAX)),
             ),
+            "cuboid" => Self::Cuboid {
+                xz_size: IntProvider::parse(&v["xz_size"])?,
+                y_size: IntProvider::parse(&v["y_size"])?,
+                edges: v["include_edges"].as_bool().unwrap_or(true),
+                interior: v["include_interior"].as_bool().unwrap_or(true),
+            },
             "fixed_placement" => Self::Fixed(
                 v["positions"]
                     .as_array()

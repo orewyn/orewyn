@@ -3,10 +3,10 @@
 //! The rules are those of the vanilla light engine: a block that emits light is a source; each
 //! step into a cell takes away `max(1, dampening)`; the facing shapes of two states can close
 //! the gap between them; sky light is 15 in every column above its lowest source and spreads
-//! from there. The engine lights a chunk once, with its 3 by 3 neighbours, on bit masks: one
-//! bit for each block, so that most of the work is 64 blocks at a time, and only in the band of
-//! heights that light can reach. `ponytail:` no updates
-//! after a block change. Upgrade path: the update queue of 0.2.1 on the same grid.
+//! from there, in a dimension that has sky light. The engine lights a chunk once, with its
+//! 3 by 3 neighbours, on bit masks: one bit for each block, so that most of the work is 64
+//! blocks at a time, and only in the band of heights that light can reach. The kernel lights
+//! the chunks around a changed block again.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -54,7 +54,8 @@ impl VanillaLighting {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String> {
         let mut grid = Grid::build(&self.props, chunk, neighbours)?;
-        // A dimension without sky light has none, as in vanilla.
+        // A dimension without sky light (the Nether) gets an all-zero sky layer, which counts
+        // as lit, so the chunk is not lit again and nothing is sent or saved for it.
         let sky = if chunk.dimension.sky_light {
             sky_layer(&mut grid)
         } else {
@@ -110,5 +111,9 @@ impl Lighting for VanillaLighting {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String> {
         self.light_chunk(chunk, neighbours)
+    }
+
+    fn changes_light(&self, old: u32, new: u32) -> bool {
+        self.props.class(old) != self.props.class(new)
     }
 }

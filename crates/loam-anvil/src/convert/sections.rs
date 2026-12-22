@@ -50,10 +50,15 @@ pub fn read(
                 format!("chunk section Y={y} is above the dimension"),
             ));
         }
-        if c.get("SkyLight").is_some() || c.get("BlockLight").is_some() {
+        // Vanilla saves no `SkyLight` without sky light; the layer is then all zero.
+        let sky = c.get("SkyLight").filter(|_| codec.dimension.sky_light);
+        if sky.is_some() || c.get("BlockLight").is_some() {
             stored = stored.max(slot + 1);
         }
-        chunk_light.sky[slot] = light::read(c.get("SkyLight"), is_lit);
+        // A lit chunk's missing sky layer stays unlit here: `fill_missing` gives it its level.
+        if sky.is_some() || !is_lit {
+            chunk_light.sky[slot] = light::read(sky, is_lit);
+        }
         chunk_light.block[slot] = light::read(c.get("BlockLight"), is_lit);
         if let Some(target) = slot.checked_sub(1).and_then(|i| sections.get_mut(i)) {
             let name = format!("{what}, chunk section {y}");
@@ -68,24 +73,51 @@ pub fn read(
         }
     }
     if is_lit {
-        fill_missing(&mut chunk_light, stored, codec.dimension.sky_light);
+        let airs: Vec<u32> = ["minecraft:air", "minecraft:cave_air", "minecraft:void_air"]
+            .iter()
+            .filter_map(|name| reg.blocks.state_id(name, &[]))
+            .collect();
+        // The sections below and above the build height hold no blocks.
+        let empty = |slot: usize| {
+            slot.checked_sub(1)
+                .and_then(|i| sections.get(i))
+                .is_none_or(|s| s.non_air(|state| airs.contains(&state)) == 0)
+        };
+        fill_missing(&mut chunk_light, stored, codec.dimension.sky_light, empty);
     }
     Ok((sections, chunk_light))
 }
 
-/// Gives the layers that a lit chunk leaves out their level. Vanilla stores none above the
-/// highest layer the terrain reaches, where the sky is open; every other missing layer is dark.
-fn fill_missing(light: &mut ChunkLight, stored: usize, has_sky: bool) {
-    let missing = |s: &SectionLight| *s == SectionLight::Unlit;
-    for (slot, s) in light.sky.iter_mut().enumerate() {
-        if has_sky && slot >= stored {
-            *s = SectionLight::Uniform(15);
-        } else if missing(s) {
+/// Gives the layers that a lit chunk leaves out their level, as vanilla reads them. Sky light
+/// is full above the highest layer that the file stores. Below it, an empty chunk section
+/// repeats the bottom layer of the section above (the void of the End is lit this way), and a
+/// section with blocks is dark. A missing block light layer is dark.
+fn fill_missing(
+    light: &mut ChunkLight,
+    stored: usize,
+    has_sky: bool,
+    empty: impl Fn(usize) -> bool,
+) {
+    // From the top, so that the layer above is already filled.
+    for slot in (0..light.sky.len()).rev() {
+        let level = if !has_sky {
+            SectionLight::Uniform(0)
+        } else if slot >= stored {
+            SectionLight::Uniform(15)
+        } else if light.sky[slot] != SectionLight::Unlit {
+            continue;
+        } else {
+            match light.sky.get(slot + 1) {
+                Some(above) if empty(slot) => light::repeat_bottom(above),
+                _ => SectionLight::Uniform(0),
+            }
+        };
+        light.sky[slot] = level;
+    }
+    for s in &mut light.block {
+        if *s == SectionLight::Unlit {
             *s = SectionLight::Uniform(0);
         }
-    }
-    for s in light.block.iter_mut().filter(|s| missing(s)) {
-        *s = SectionLight::Uniform(0);
     }
 }
 
@@ -108,7 +140,11 @@ pub fn write(codec: &ChunkCodec, chunk: &Chunk, what: &str) -> Result<Nbt, Anvil
                 Nbt::Compound(container::write(&section.biomes, reg)?),
             );
         }
-        if let Some(a) = chunk.light.sky.get(slot).and_then(light::write) {
+        let sky = chunk.light.sky.get(slot);
+        if let Some(a) = sky
+            .filter(|_| codec.dimension.sky_light)
+            .and_then(light::write)
+        {
             c.insert("SkyLight", a);
         }
         if let Some(a) = chunk.light.block.get(slot).and_then(light::write) {

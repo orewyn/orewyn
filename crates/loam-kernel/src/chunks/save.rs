@@ -40,8 +40,14 @@ impl WorldChunks {
             return;
         };
         let snapshot = self.dirty(only);
+        // A format that rewrites one file takes them all at once.
+        let size = if storage.saves_whole() {
+            snapshot.len().max(1)
+        } else {
+            SAVE_BATCH
+        };
         let mut batches: Vec<Batch> = snapshot
-            .chunks(SAVE_BATCH)
+            .chunks(size)
             .map(|part| Batch {
                 chunks: part.iter().map(|(_, _, c)| (**c).clone()).collect(),
                 versions: part.iter().map(|(p, v, _)| (*p, *v)).collect(),

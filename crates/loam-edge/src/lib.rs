@@ -15,6 +15,7 @@ mod error;
 mod frame_cache;
 mod io;
 mod registries;
+mod roster;
 mod states;
 mod text;
 

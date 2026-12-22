@@ -42,7 +42,7 @@ fn end_islands_and_biomes_match_vanilla() {
                 let got = erosion.sample_value(x, 0, z).to_bits().cast_signed();
                 assert_eq!(want.parse::<i32>().ok(), Some(got), "{seed} at {x} {z}");
             } else {
-                let got = source.biome(x >> 2, 16, z >> 2);
+                let got = source.name(x >> 2, 16, z >> 2);
                 assert_eq!(got.strip_prefix("minecraft:"), Some(want), "{seed} {x} {z}");
             }
         }

@@ -32,17 +32,53 @@ pub struct WorldInfo {
     pub spawn: (f64, f64, f64),
 }
 
+/// What changed in a chunk that the client has, to show it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChunkChange {
+    /// The chunk as it is now, for a client that has not been sent it yet.
+    pub chunk: std::sync::Arc<loam_world::Chunk>,
+    /// The new state of each changed block, in position order.
+    pub blocks: Vec<([i32; 3], u32)>,
+    /// The light sections that changed, as bits: 0 is the section below the world.
+    pub sky_light: u64,
+    /// The same for block light.
+    pub block_light: u64,
+}
+
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// The world's age and time of day, in ticks.
+    Time {
+        /// Ticks that the world has run.
+        game: u64,
+        /// The time of day, counted over all days.
+        day: u64,
+    },
     /// Sends a ping; the client answers with a pong of the same ID.
     Ping(i32),
+    /// A custom payload for the client: a channel and at most 32767 bytes.
+    Payload {
+        /// `namespace:path`.
+        channel: String,
+        /// The bytes of the plugin that sends it.
+        data: Vec<u8>,
+    },
     /// Show another world: the respawn sequence
     /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
     /// The kernel tick with this number is over. Sent only when a test harness asks
     /// ([ADR 0134](../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
     TickEnd(u64),
+    /// The tree of the commands that the player may run.
+    CommandTree(Vec<crate::command::Node>),
+    /// The completions that the client asked for.
+    Suggestions {
+        /// The ID of the request.
+        id: i32,
+        /// The completions.
+        found: crate::command::Suggestions,
+    },
     /// A system message (not chat).
     Message(Text),
     /// The tab list header and footer, as the join event resolved them.
@@ -77,6 +113,12 @@ pub enum PlayerCommand {
     Chunks(Vec<std::sync::Arc<loam_world::Chunk>>),
     /// Chunks that left the view, as `(x, z)`.
     Forget(Vec<(i32, i32)>),
+    /// Blocks changed in a chunk that the client has.
+    ChunkChanged(Box<ChunkChange>),
+    /// The states of blocks, to undo what the client predicted.
+    Blocks(Vec<([i32; 3], u32)>),
+    /// The instance handled the client's block changes up to this sequence number.
+    BlockAck(i32),
     /// Text above the hotbar.
     ActionBar(Text),
     /// A title and a subtitle in the middle of the screen.
@@ -133,6 +175,8 @@ pub enum PlayerCommand {
     OpenMenu(Box<crate::menu::Menu>),
     /// Close this menu, if it is open.
     CloseMenu(crate::menu::MenuId),
+    /// Changes what the client knows about the other players.
+    Others(Vec<crate::tracking::Tracked>),
     /// Shows particles.
     Particle {
         /// A vanilla particle with no options, without `minecraft:`.
