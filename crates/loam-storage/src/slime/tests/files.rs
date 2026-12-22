@@ -64,18 +64,30 @@ fn version_12_is_version_13_without_flags() {
     assert_eq!(after, format.decode(&bytes, &overworld()).unwrap());
 }
 
+/// The file `bytes` with another `DataVersion` in its header.
+fn at_version(bytes: &[u8], version: i32) -> Vec<u8> {
+    let mut out = bytes.to_vec();
+    out[3..7].copy_from_slice(&version.to_be_bytes());
+    out
+}
+
+#[test]
+fn a_file_from_an_older_version_is_upgraded() {
+    let format = slime();
+    let good = format.encode(&image(), &overworld()).unwrap();
+    let old = format
+        .decode(&at_version(&good, 3955), &overworld())
+        .unwrap();
+    assert_eq!(old.chunks.len(), image().chunks.len());
+}
+
 #[test]
 fn bad_files_are_refused_with_a_reason() {
     let format = slime();
     let good = format.encode(&image(), &overworld()).unwrap();
     let refused = |bytes: &[u8]| format.decode(bytes, &overworld()).unwrap_err();
-    let with_version = |v: i32| {
-        let mut bytes = good.clone();
-        bytes[3..7].copy_from_slice(&v.to_be_bytes());
-        refused(&bytes)
-    };
+    let with_version = |v: i32| refused(&at_version(&good, v));
     assert!(with_version(2730).contains("before 1.18"));
-    assert!(with_version(3955).contains("no fixers"));
     assert!(with_version(VERSION + 1).contains("newer"));
     let mut bytes = good.clone();
     bytes[2] = 10;
