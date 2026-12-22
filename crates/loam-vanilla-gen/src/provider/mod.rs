@@ -28,7 +28,7 @@ thread_local! {
         const { RefCell::new(BTreeMap::new()) };
 }
 
-/// The generator of one stem: `vanilla:overworld` or `vanilla:nether`.
+/// The generator of one stem, such as `vanilla:overworld`.
 pub struct VanillaGenerator {
     stem: Stem,
     dir: PathBuf,

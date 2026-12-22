@@ -15,7 +15,7 @@ cargo xtask reference-chunks --accept-eula
 
 | Option | Meaning |
 |---|---|
-| `--dimension nether` | Record the Nether instead of the overworld, into `reference/the_nether/<set>/<seed>/` |
+| `--dimension nether` or `end` | Record the Nether or the End instead of the overworld, into `reference/the_nether/<set>/<seed>/` or `reference/the_end/<set>/<seed>/` |
 | `--set terrain` or `--set features` | Record one set (default: both) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--quick` | A small chunk set, to try the recorder |
@@ -53,7 +53,7 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 | Option | Meaning |
 |---|---|
-| `--dimension overworld` or `--dimension nether` | One dimension (default: both) |
+| `--dimension overworld`, `nether` or `end` | One dimension (default: all). With `end`, the check also compares the `features` set. |
 | `--full` | Every recorded chunk, not the first six of each seed |
 
 ## The features parity check

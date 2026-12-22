@@ -3,7 +3,7 @@
 
 use loam_world::{Dimension, DimensionType};
 
-use crate::biome::{BiomeContext, BiomeProvider, BiomeSourceFactory, MultiNoise};
+use crate::biome::{BiomeContext, BiomeProvider, BiomeSourceFactory, EndBiomeSource, MultiNoise};
 use crate::data::DataError;
 
 /// One dimension as the generator sees it.
@@ -44,8 +44,18 @@ impl Stem {
         biomes: |context| multi_noise(context, "nether"),
     };
 
+    /// `vanilla:end`.
+    pub const END: Self = Self {
+        id: "vanilla:end",
+        dimension_type: DimensionType::THE_END,
+        dimension: Dimension::END,
+        ceiling: false,
+        noise_settings: "end",
+        biomes: |context| Ok(Box::new(EndBiomeSource::load(context)?)),
+    };
+
     /// The stems that the crate provides.
-    pub const ALL: [Self; 2] = [Self::OVERWORLD, Self::NETHER];
+    pub const ALL: [Self; 3] = [Self::OVERWORLD, Self::NETHER, Self::END];
 }
 
 fn multi_noise(

@@ -1,6 +1,8 @@
 //! One dimension of a parity check: its generator, its recorded chunks and how a generated
 //! chunk differs from a recorded one.
 
+#![allow(dead_code, reason = "each parity test uses some helpers")]
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -28,7 +30,8 @@ pub fn read_json(path: &Path) -> serde_json::Value {
 pub struct Case {
     pub name: &'static str,
     pub stem: Stem,
-    pub recordings: PathBuf,
+    /// `reference/<dimension>`, which holds the `terrain` and `features` sets.
+    pub reference: PathBuf,
     pub codec: ChunkCodec,
     generator: VanillaGenerator,
 }
@@ -64,7 +67,7 @@ pub fn case(dir: &Path, stem: Stem) -> Case {
     Case {
         name,
         stem,
-        recordings: dir.join("reference").join(folder).join("terrain"),
+        reference: dir.join("reference").join(folder),
         codec: ChunkCodec {
             registries: Registries { blocks, biomes },
             dimension: stem.dimension,

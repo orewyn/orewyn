@@ -13,6 +13,10 @@ The chunk model is the crate `loam-world` ([ADR 0112](../adr/0105-the-chunk-mode
 
 A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`loam_world::Dimension`), so light, storage and the edge need no other lookup: in a dimension without sky light the light engine computes only block light (the sky layer is zero, which counts as lit), Anvil saves no sky light, and the edge sends no sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0136](../adr/0136-worlds-share-a-vanilla-save-folder.md)).
 
+## The End (0.1.2)
+
+`vanilla:end` fills `minecraft:the_end` with the noise settings `end`. Its biomes come from the distance to the middle and the island density, not from climate ([ADR 0138](../adr/0138-the-end-biome-source-and-the-dragon-fight.md)). The terrain and biomes match vanilla. Its features (spikes, chorus plants, small islands, gateways) are ported, but the generator has no feature step yet. The dragon fight is 0.3.6.
+
 ## Engine contracts for worlds (0.1.0)
 
 Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-world-engine-contracts.md)):

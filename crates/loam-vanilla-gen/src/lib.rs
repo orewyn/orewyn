@@ -1,4 +1,4 @@
-//! The vanilla generators `vanilla:overworld` and `vanilla:nether`, native and Tier 1. What
+//! The vanilla generators `vanilla:overworld`, `vanilla:nether` and `vanilla:end`, native and Tier 1. What
 //! differs between dimensions is a [`stem::Stem`]; the rest comes from the vanilla data.
 //!
 //! Every number it computes must match the Java server bit for bit

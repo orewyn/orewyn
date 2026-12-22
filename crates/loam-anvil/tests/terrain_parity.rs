@@ -26,7 +26,7 @@ struct Tally {
 }
 
 fn compare(case: &Case, limit: usize) -> Option<Tally> {
-    let seeds = std::fs::read_dir(&case.recordings).ok()?;
+    let seeds = std::fs::read_dir(case.reference.join("terrain")).ok()?;
     let mut tally = Tally::default();
     for seed_dir in seeds.flatten() {
         let manifest = read_json(&seed_dir.path().join("manifest.json"));

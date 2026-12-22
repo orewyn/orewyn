@@ -1,7 +1,7 @@
 //! The features parity check: the blocks of Loam's decoration against the reference chunks that
 //! the vanilla server wrote with its own features (`cargo xtask reference-chunks --set features`).
 //! Without a recording the test says so and passes. Chunks whose blocks depend on the load order
-//! are skipped and counted.
+//! are skipped and counted. `LOAM_PARITY_DIMENSION` picks one dimension.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
@@ -10,47 +10,14 @@
     reason = "a test file"
 )]
 
+mod parity;
+
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 
-use loam_anvil::{ChunkCodec, Registries, WorldFolder};
+use loam_anvil::WorldFolder;
 use loam_vanilla_gen::features::FeatureWorld;
-use loam_world::{BiomeRegistry, BlockRegistry, Dimension};
-
-fn vanilla_dir() -> Option<PathBuf> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
-    let mut versions: Vec<_> = std::fs::read_dir(root).ok()?.flatten().collect();
-    versions.sort_by_key(std::fs::DirEntry::file_name);
-    versions
-        .into_iter()
-        .map(|e| e.path())
-        .find(|p| p.join("reports/blocks.json").exists())
-}
-
-fn codec(dir: &std::path::Path) -> ChunkCodec {
-    let report = std::fs::read_to_string(dir.join("reports/blocks.json")).unwrap();
-    let mut names: Vec<String> = std::fs::read_dir(dir.join("data/minecraft/worldgen/biome"))
-        .unwrap()
-        .flatten()
-        .filter_map(|e| {
-            e.file_name()
-                .to_str()?
-                .strip_suffix(".json")
-                .map(|n| format!("minecraft:{n}"))
-        })
-        .collect();
-    names.sort();
-    let info: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(dir.join("version.json")).unwrap()).unwrap();
-    ChunkCodec {
-        registries: Registries {
-            blocks: BlockRegistry::from_report(&report).unwrap(),
-            biomes: BiomeRegistry::new(names),
-        },
-        dimension: Dimension::OVERWORLD,
-        data_version: i32::try_from(info["world_version"].as_i64().unwrap()).unwrap(),
-    }
-}
+use loam_vanilla_gen::stem::Stem;
+use parity::{Case, case, vanilla_dir};
 
 fn pairs(v: &serde_json::Value) -> Vec<(i64, i64)> {
     v.as_array()
@@ -62,36 +29,20 @@ fn pairs(v: &serde_json::Value) -> Vec<(i64, i64)> {
         .unwrap_or_default()
 }
 
-#[test]
-fn features_match_the_reference_chunks() {
-    let Some(dir) = vanilla_dir() else {
-        eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
-        return;
+#[derive(Default)]
+struct Tally {
+    chunks: usize,
+    skipped: usize,
+    wrong_blocks: usize,
+    kinds: BTreeMap<(String, String), usize>,
+}
+
+fn compare(dir: &std::path::Path, case: &Case, limit: usize, tally: &mut Tally) -> bool {
+    let Ok(seeds) = std::fs::read_dir(case.reference.join("features")) else {
+        return false;
     };
-    let features = dir.join("reference/features");
-    let Ok(seeds) = std::fs::read_dir(&features) else {
-        eprintln!(
-            "skipped: no features reference (run `cargo xtask reference-chunks --accept-eula --set features`)"
-        );
-        return;
-    };
-    // Generating a chunk and its neighbours is slow in a debug build, so `cargo test` compares
-    // the first targets of each seed. `LOAM_PARITY_ALL=1` with `--release` compares them all, and
-    // `LOAM_PARITY_LIMIT=n` picks a count.
-    let limit = std::env::var("LOAM_PARITY_LIMIT")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or_else(|| {
-            if std::env::var_os("LOAM_PARITY_ALL").is_some() {
-                usize::MAX
-            } else {
-                2
-            }
-        });
     let ignore_order = std::env::var_os("LOAM_PARITY_IGNORE_ORDER").is_some();
-    let codec = codec(&dir);
-    let (mut chunks, mut skipped, mut wrong_blocks) = (0, 0, 0);
-    let mut kinds: BTreeMap<(String, String), usize> = BTreeMap::new();
+    let codec = &case.codec;
     for seed_dir in seeds.flatten() {
         let manifest: serde_json::Value = serde_json::from_str(
             &std::fs::read_to_string(seed_dir.path().join("manifest.json")).unwrap(),
@@ -104,9 +55,9 @@ fn features_match_the_reference_chunks() {
         } else {
             pairs(&manifest["order_dependent"])
         };
-        let mut world = FeatureWorld::new(&dir, seed).unwrap();
+        let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
         let mut regions = WorldFolder::new(seed_dir.path())
-            .dimension("minecraft:overworld", false)
+            .dimension(case.stem.dimension_type, false)
             .unwrap();
         let mut done = 0;
         for target in manifest["targets"].as_array().unwrap() {
@@ -115,15 +66,16 @@ fn features_match_the_reference_chunks() {
             }
             let (x, z) = (target[0].as_i64().unwrap(), target[1].as_i64().unwrap());
             if !ignore_order && skip.contains(&(x, z)) {
-                skipped += 1;
+                tally.skipped += 1;
                 continue;
             }
             done += 1;
             let nbt = regions.read_nbt(x as i32, z as i32).unwrap().unwrap();
-            let want = codec.decode(&nbt).unwrap();
+            let want = case.codec.decode(&nbt).unwrap();
             world.generate(x as i32, z as i32).unwrap();
             let mut diffs = Vec::new();
-            for y in -64..320 {
+            let extent = case.stem.dimension;
+            for y in extent.min_y..extent.min_y + extent.height {
                 for lz in 0..16 {
                     for lx in 0..16 {
                         let (bx, bz) = (x as i32 * 16 + lx, z as i32 * 16 + lz);
@@ -150,7 +102,7 @@ fn features_match_the_reference_chunks() {
                     codec.registries.blocks.block_name(d.3).unwrap().to_owned(),
                     codec.registries.blocks.block_name(d.4).unwrap().to_owned(),
                 );
-                *kinds.entry(key).or_default() += 1;
+                *tally.kinds.entry(key).or_default() += 1;
                 if diffs.len() < 6 {
                     eprintln!(
                         "  ({}, {}, {}) mine {} want {}",
@@ -168,18 +120,56 @@ fn features_match_the_reference_chunks() {
                     diffs.len()
                 );
             }
-            wrong_blocks += diffs.len();
-            chunks += 1;
+            tally.wrong_blocks += diffs.len();
+            tally.chunks += 1;
             world.retain_near((x as i32, z as i32));
         }
     }
-    let mut top: Vec<_> = kinds.into_iter().collect();
+    true
+}
+
+#[test]
+fn features_match_the_reference_chunks() {
+    let Some(dir) = vanilla_dir() else {
+        eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
+        return;
+    };
+    // Generating a chunk and its neighbours is slow in a debug build, so `cargo test` compares
+    // the first targets of each seed. `LOAM_PARITY_ALL=1` with `--release` compares them all, and
+    // `LOAM_PARITY_LIMIT=n` picks a count.
+    let limit = std::env::var("LOAM_PARITY_LIMIT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or_else(|| {
+            if std::env::var_os("LOAM_PARITY_ALL").is_some() {
+                usize::MAX
+            } else {
+                2
+            }
+        });
+    let only = std::env::var("LOAM_PARITY_DIMENSION").ok();
+    let mut tally = Tally::default();
+    // ponytail: the Nether's features are not ported yet. Upgrade path: add its stem here.
+    for stem in [Stem::OVERWORLD, Stem::END] {
+        let case = case(&dir, stem);
+        if only.as_deref().is_some_and(|o| o != case.name) {
+            continue;
+        }
+        if !compare(&dir, &case, limit, &mut tally) {
+            eprintln!(
+                "skipped: no {} features reference (run `cargo xtask reference-chunks --accept-eula --set features --dimension {}`)",
+                case.name, case.name
+            );
+        }
+    }
+    let mut top: Vec<_> = tally.kinds.into_iter().collect();
     top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
     for ((mine, want), n) in top.iter().take(25) {
         eprintln!("{n:7} {mine} (mine) vs {want} (vanilla)");
     }
     eprintln!(
-        "{chunks} chunks compared, {skipped} skipped for load order, {wrong_blocks} blocks differ"
+        "{} chunks compared, {} skipped for load order, {} blocks differ",
+        tally.chunks, tally.skipped, tally.wrong_blocks
     );
-    assert_eq!(wrong_blocks, 0);
+    assert_eq!(tally.wrong_blocks, 0);
 }

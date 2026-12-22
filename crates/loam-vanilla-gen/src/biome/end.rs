@@ -1,7 +1,12 @@
 //! `TheEndBiomeSource`: the End picks a biome from how far a position is from the middle and,
 //! outside the middle, from the island density (the router's `erosion`).
 
-use crate::density::Sampler;
+use std::sync::Arc;
+
+use super::{BiomeContext, BiomeProvider};
+use crate::data::DataError;
+use crate::density::{Sampler, compile};
+use crate::volume::Volume;
 
 /// The biome of the main island.
 pub const THE_END: &str = "minecraft:the_end";
@@ -26,18 +31,33 @@ pub const END_BIOMES: [&str; 5] = [
 /// The End biome source of one seed.
 pub struct EndBiomeSource {
     erosion: Sampler,
+    possible: Vec<String>,
 }
 
 impl EndBiomeSource {
     /// A source over the compiled `erosion` function of the End noise router.
     #[must_use]
     pub fn new(erosion: Sampler) -> Self {
-        Self { erosion }
+        Self {
+            erosion,
+            possible: END_BIOMES.map(str::to_owned).to_vec(),
+        }
     }
 
-    /// The biome at a quart position.
+    /// The source of the noise settings of a [`BiomeContext`].
+    ///
+    /// # Errors
+    /// When the `erosion` function is missing or malformed.
+    pub fn load(context: &BiomeContext<'_>) -> Result<Self, DataError> {
+        Ok(Self::new(compile(
+            context.state,
+            &context.router["erosion"],
+        )?))
+    }
+
+    /// The name of the biome at a quart position.
     #[must_use]
-    pub fn biome(&self, qx: i32, qy: i32, qz: i32) -> &'static str {
+    pub fn name(&self, qx: i32, qy: i32, qz: i32) -> &'static str {
         let (x, y, z) = (qx << 2, qy << 2, qz << 2);
         let (cx, cz) = (i64::from(x >> 4), i64::from(z >> 4));
         if cx * cx + cz * cz <= 4096 {
@@ -55,5 +75,35 @@ impl EndBiomeSource {
         } else {
             END_BARRENS
         }
+    }
+}
+
+impl BiomeProvider for EndBiomeSource {
+    fn biome(&self, qx: i32, qy: i32, qz: i32) -> Arc<str> {
+        Arc::from(self.name(qx, qy, qz))
+    }
+
+    fn grid(&self, volume: &Volume) -> Vec<Arc<str>> {
+        // Vanilla asks the point path for every quart. A biome depends only on the chunk that
+        // a quart is in (the `erosion` of the End has no Y), so each chunk is sampled once.
+        let mut out = Vec::with_capacity(volume.size());
+        let mut last: Option<((i32, i32), Arc<str>)> = None;
+        for x in 0..volume.size_x {
+            for z in 0..volume.size_z {
+                let (bx, bz) = (volume.block_x(x), volume.block_z(z));
+                let chunk = (bx >> 4, bz >> 4);
+                let name = match &last {
+                    Some((at, name)) if *at == chunk => Arc::clone(name),
+                    _ => self.biome(bx >> 2, volume.min_y >> 2, bz >> 2),
+                };
+                last = Some((chunk, Arc::clone(&name)));
+                out.extend((0..volume.size_y).map(|_| Arc::clone(&name)));
+            }
+        }
+        out
+    }
+
+    fn possible(&self) -> &[String] {
+        &self.possible
     }
 }
