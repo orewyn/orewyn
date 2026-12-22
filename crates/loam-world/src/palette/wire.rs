@@ -5,7 +5,7 @@ use alloc::collections::BTreeMap;
 
 use super::strategy::Config;
 use super::{PaletteKind, PalettedContainer, Repr, Strategy};
-use crate::bits::BitStorage;
+use crate::bits::{BitStorage, unpack};
 use crate::error::WorldError;
 
 /// The parts of a container that go on the wire, borrowed.
@@ -32,6 +32,39 @@ pub enum WireView<'a> {
 }
 
 impl PalettedContainer {
+    /// Calls `f` with each value that the container holds and the number of entries that hold
+    /// it, a palette at a time. A value may come more than once.
+    pub fn for_each_value(&self, mut f: impl FnMut(u32, u16)) {
+        let size = self.len();
+        let entries = u16::try_from(size).unwrap_or(u16::MAX);
+        match self.wire() {
+            WireView::Single(v) => f(v, entries),
+            WireView::Indirect {
+                bits,
+                palette,
+                words,
+            } => {
+                let mut indices = [0u32; 4096];
+                unpack(bits, words, &mut indices);
+                // An indirect palette has at most 8 bits.
+                let mut counts = [0u16; 256];
+                for &i in indices.iter().take(size) {
+                    counts[(i & 255) as usize] += 1;
+                }
+                for (&v, &n) in palette.iter().zip(&counts) {
+                    if n > 0 {
+                        f(v, n);
+                    }
+                }
+            }
+            WireView::Direct { bits, words } => {
+                let mut values = [0u32; 4096];
+                unpack(bits, words, &mut values);
+                values.iter().take(size).for_each(|&v| f(v, 1));
+            }
+        }
+    }
+
     /// The parts that the edge copies to the wire without repacking.
     #[must_use]
     pub fn wire(&self) -> WireView<'_> {

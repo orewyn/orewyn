@@ -60,7 +60,7 @@ fn kind_of(name: &str, state: &StateInfo) -> u8 {
         .iter()
         .any(|(k, v)| k == "waterlogged" && v == "true");
     let fluid = waterlogged || ALWAYS_FLUID.contains(&name);
-    u8::from(air) * AIR | u8::from(fluid) * FLUID
+    (u8::from(air) * AIR) | (u8::from(fluid) * FLUID)
 }
 
 impl BlockRegistry {

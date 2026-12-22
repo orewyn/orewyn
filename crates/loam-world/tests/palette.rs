@@ -138,3 +138,23 @@ fn a_block_palette_has_at_least_four_bits() {
         other => panic!("{other:?}"),
     }
 }
+
+proptest! {
+    /// The counts of each value add up to the entries, whatever palette the container has.
+    #[test]
+    fn value_counts_agree_with_reading_each_entry(
+        writes in proptest::collection::vec((0usize..4096, 0u32..600), 0..900),
+    ) {
+        let mut c = PalettedContainer::filled(Strategy::Blocks { global_bits: 15 }, 0);
+        for (i, v) in writes {
+            c.set(i, v);
+        }
+        let mut counted = std::collections::BTreeMap::new();
+        c.for_each_value(|v, n| *counted.entry(v).or_insert(0) += u32::from(n));
+        let mut read = std::collections::BTreeMap::new();
+        for i in 0..c.len() {
+            *read.entry(c.get(i)).or_insert(0) += 1;
+        }
+        prop_assert_eq!(counted, read);
+    }
+}

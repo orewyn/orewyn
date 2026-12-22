@@ -12,6 +12,7 @@ mod chunk_wire;
 mod context;
 mod driver;
 mod error;
+mod frame_cache;
 mod io;
 mod registries;
 mod states;
