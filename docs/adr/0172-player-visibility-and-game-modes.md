@@ -1,0 +1,19 @@
+# 0172. Players see players, and worlds set a game mode
+
+Status: accepted
+
+## Context
+
+[Milestone 0.2.0](../milestones/0.2.0.md) asks for players who see each other and for a game mode for each world. Entity tracking is 0.3.0, so what 0.2.0 builds must be small and easy to replace.
+
+## Decision
+
+- A world table has a `game-mode` key: `survival`, `creative`, `adventure` or `spectator`. A player who joins or enters that world gets the mode. An empty value keeps the mode that the player has; a player joins such a world as a spectator, as before ([ADR 0020](0020-join-as-spectator-in-the-void.md)). The default world of an empty config is `survival`; a world table that the admin writes is empty by default, so void worlds stay as they were.
+- The kernel owns visibility. Once a tick, after the changes of the tick, it tells each client what changed in the tab list and in its view, as neutral `Tracked` values. The edge turns them into packets and fills in the profile and entity ID from a roster of the players in play.
+- A player sees players of the same world within the view distance, measured horizontally. Vanilla hides spectators from everyone but spectators, and so does Loam. The tab list holds every player of the instance.
+- Poses come from what the client says (sneak key, sprint commands, elytra start); a glide ends on landing. Swimming is sprinting in water.
+- `ponytail:` players only, with one full position for each move and all of it sent from the tick thread. A grid of the view range keeps the cost near linear for spread players. Upgrade path: entity tracking of 0.3.0.
+
+## Consequences
+
+Players who stand together cost packets in the square of their number, as in vanilla: the gate expects a quadratic `packets-out` for `core:region-map-clustered`. Plugins do not choose who sees whom yet. The hat and jacket layers follow the skin settings that the client sent when it joined, not later changes.

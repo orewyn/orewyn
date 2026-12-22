@@ -30,6 +30,7 @@ Version 0.1.0; implemented by the host.
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, abilities: String) -> ()`
 - `ping(player: Handle, number: i32) -> ()`
+- `send-payload(player: Handle, channel: String, data: Vec<u8>) -> ()`
 
 ## `host:clients/read`
 

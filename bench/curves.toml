@@ -95,6 +95,9 @@ default = "linear"
 
 [scenario."core:region-map-clustered"]
 default = "linear"
+# Every player stands in every other's view, so each move goes to every
+# client, as in vanilla (ADR 0172). The spread scenario stays linear.
+packets-out = "quadratic"
 
 [scenario."core:region-map-spread"]
 default = "linear"

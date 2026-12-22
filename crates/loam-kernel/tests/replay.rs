@@ -45,6 +45,7 @@ fn input(op: &Op) -> Input {
         Op::Join(n) => Input::Joined {
             profile: profile(*n),
             connection: request().connection,
+            saved: None,
         },
         Op::Leave(n) => Input::Left {
             uuid: profile(*n).uuid,

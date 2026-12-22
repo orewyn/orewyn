@@ -170,6 +170,22 @@ mod calls {
             Ok(manage::ping(player.to_wit(), id)?)
         }
 
+        /// Sends a custom payload, a plugin message, to a player's client.
+        /// `channel` is `namespace:path`; `data` is at most 32767 bytes.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, the channel is no identifier or the
+        /// data is too long; the error says which.
+        pub fn send_payload(
+            &mut self,
+            player: PlayerHandle,
+            channel: &str,
+            data: &[u8],
+        ) -> Result<(), Error> {
+            Ok(manage::send_payload(player.to_wit(), channel, data)?)
+        }
+
         /// A player's game mode.
         ///
         /// # Errors

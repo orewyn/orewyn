@@ -17,6 +17,13 @@ pub struct WorldInfo {
 pub enum PlayerCommand {
     /// Sends a ping; the client answers with a pong of the same ID.
     Ping(i32),
+    /// A custom payload for the client: a channel and at most 32767 bytes.
+    Payload {
+        /// `namespace:path`.
+        channel: String,
+        /// The bytes of the plugin that sends it.
+        data: Vec<u8>,
+    },
     /// Show another world: the respawn sequence
     /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
@@ -110,6 +117,8 @@ pub enum PlayerCommand {
     OpenMenu(Box<crate::menu::Menu>),
     /// Close this menu, if it is open.
     CloseMenu(crate::menu::MenuId),
+    /// Changes what the client knows about the other players.
+    Others(Vec<crate::tracking::Tracked>),
     /// Shows particles.
     Particle {
         /// A vanilla particle with no options, without `minecraft:`.

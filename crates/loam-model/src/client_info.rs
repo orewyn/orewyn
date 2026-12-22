@@ -64,4 +64,10 @@ pub enum ClientChange {
     Info(ClientInfo),
     /// The client started or stopped flying.
     Flying(bool),
+    /// The client pressed or released the sneak key.
+    Sneaking(bool),
+    /// The client started or stopped sprinting.
+    Sprinting(bool),
+    /// The client started gliding with an elytra.
+    Gliding,
 }

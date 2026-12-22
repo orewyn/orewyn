@@ -175,6 +175,7 @@ pub fn parts_full(
         worlds,
         world_set,
         chunk_worlds: BTreeMap::new(),
+        players: loam_kernel::PlayerSettings::default(),
         graph,
         registry,
         handles,

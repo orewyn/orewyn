@@ -136,6 +136,7 @@ pub fn run(
             recording: None,
             chunk_worlds: std::collections::BTreeMap::new(),
             generators: Vec::new(),
+            players: crate::settings::player_settings(config),
             items: std::sync::Arc::new(
                 crate::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
             ),

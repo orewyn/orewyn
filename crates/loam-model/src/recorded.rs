@@ -23,6 +23,9 @@ pub enum Input {
         profile: PlayerProfile,
         /// How they connected.
         connection: ConnectionInfo,
+        /// What the player store had of them, so a replay needs no store.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        saved: Option<crate::player_data::SavedPlayer>,
     },
     /// A player left.
     Left {
@@ -68,7 +71,8 @@ impl EdgeLink {
             Input::Joined {
                 profile,
                 connection,
-            } => Fed::Commands(self.joined(profile, connection)),
+                saved,
+            } => Fed::Commands(self.joined_with(profile, connection, saved)),
             Input::Left { uuid } => {
                 self.left(uuid);
                 Fed::Nothing

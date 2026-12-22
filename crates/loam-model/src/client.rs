@@ -8,7 +8,8 @@
 use std::fmt::Write as _;
 
 /// A game mode, by its vanilla name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum GameMode {
     /// `survival`.
     Survival,

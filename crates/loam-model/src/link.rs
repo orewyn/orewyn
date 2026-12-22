@@ -3,7 +3,9 @@
 //! The edge never blocks on the kernel: a full queue means the edge answers
 //! with its defaults. The kernel drains the queues once for each tick.
 
-use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, TrySendError, sync_channel};
+mod events;
+
+use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
 
 use tokio::sync::{mpsc, oneshot};
@@ -37,6 +39,9 @@ pub enum EdgeEvent {
         profile: PlayerProfile,
         /// How they connected.
         connection: ConnectionInfo,
+        /// What a replay knows of them; the edge gives `None` and the
+        /// kernel reads its player store.
+        saved: Option<crate::player_data::SavedPlayer>,
         /// Where the kernel sends what the player's client must show.
         commands: mpsc::Sender<PlayerCommand>,
     },
@@ -129,10 +134,22 @@ impl EdgeLink {
         profile: PlayerProfile,
         connection: ConnectionInfo,
     ) -> mpsc::Receiver<PlayerCommand> {
+        self.joined_with(profile, connection, None)
+    }
+
+    /// Like [`EdgeLink::joined`], with saved player data that a recording kept.
+    #[must_use]
+    pub fn joined_with(
+        &self,
+        profile: PlayerProfile,
+        connection: ConnectionInfo,
+        saved: Option<crate::player_data::SavedPlayer>,
+    ) -> mpsc::Receiver<PlayerCommand> {
         let (commands, rx) = mpsc::channel(COMMAND_QUEUE);
         self.presence_event(EdgeEvent::Joined {
             profile,
             connection,
+            saved,
             commands,
         });
         rx
@@ -203,41 +220,4 @@ impl EdgeLink {
             Ok(Err(_)) | Err(_) => busy(),
         }
     }
-}
-
-impl EdgeEvents {
-    /// Up to `max` login events queued since the last call, in order.
-    #[must_use]
-    pub fn drain_login(&self, max: usize) -> Vec<LoginEvent> {
-        drain(&self.login, max)
-    }
-
-    /// Every player event queued since the last call, in order.
-    #[must_use]
-    pub fn drain_presence(&self) -> Vec<EdgeEvent> {
-        drain(&self.presence, usize::MAX)
-    }
-
-    /// Every client action queued since the last call, in order.
-    #[must_use]
-    pub fn drain_actions(&self) -> Vec<Acted> {
-        drain(&self.actions, usize::MAX)
-    }
-
-    /// Up to `max` status events queued since the last call, in order.
-    #[must_use]
-    pub fn drain_status(&self, max: usize) -> Vec<StatusEvent> {
-        drain(&self.status, max)
-    }
-}
-
-fn drain<T>(rx: &Receiver<T>, max: usize) -> Vec<T> {
-    let mut out = Vec::new();
-    while out.len() < max {
-        match rx.try_recv() {
-            Ok(v) => out.push(v),
-            Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
-        }
-    }
-    out
 }

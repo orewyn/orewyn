@@ -1,6 +1,10 @@
 //! The providers of the three world engine contracts that are linked into the server, and the
 //! step that gives each world its providers, seed and settings from the config.
 
+mod set;
+
+pub use set::WorldProviders;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,40 +16,9 @@ use loam_config::Config;
 use loam_edge::RegistrySync;
 use loam_host::WasmGenerator;
 use loam_kernel::{ChunkWorld, Providers, Settings};
-use loam_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage, check_dimension};
+use loam_world::physics::Physics;
+use loam_world::provider::{WorldCtx, WorldGenerator, check_dimension};
 use loam_world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
-
-/// Providers of the world engine contracts, by plugin ID. The server links the first-party ones;
-/// a test adds its own.
-#[derive(Clone, Default)]
-pub struct WorldProviders {
-    pub(crate) generators: BTreeMap<String, Arc<dyn WorldGenerator>>,
-    pub(crate) storages: BTreeMap<String, Arc<dyn WorldStorage>>,
-    pub(crate) lightings: BTreeMap<String, Arc<dyn Lighting>>,
-}
-
-impl WorldProviders {
-    /// Adds a generator that worlds name in `generator`.
-    #[must_use]
-    pub fn generator(mut self, id: &str, g: Arc<dyn WorldGenerator>) -> Self {
-        self.generators.insert(id.to_owned(), g);
-        self
-    }
-
-    /// Adds a storage that worlds name in `storage`.
-    #[must_use]
-    pub fn storage(mut self, id: &str, s: Arc<dyn WorldStorage>) -> Self {
-        self.storages.insert(id.to_owned(), s);
-        self
-    }
-
-    /// Adds a lighting provider that worlds name in `lighting`.
-    #[must_use]
-    pub fn lighting(mut self, id: &str, l: Arc<dyn Lighting>) -> Self {
-        self.lightings.insert(id.to_owned(), l);
-        self
-    }
-}
 
 /// What the config and the providers decided for the worlds.
 pub(crate) struct Chunked {
@@ -53,6 +26,8 @@ pub(crate) struct Chunked {
     pub worlds: BTreeMap<String, ChunkWorld>,
     /// The spawn points that storage or the generator found, for worlds with no `spawn`.
     pub spawns: BTreeMap<String, (f64, f64, f64)>,
+    /// The physics of each world that names one.
+    pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// The block states, for the edge.
     pub blocks: Option<Arc<BlockRegistry>>,
     /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
@@ -102,10 +77,11 @@ pub(crate) fn chunked(
         worlds: BTreeMap::new(),
         spawns: BTreeMap::new(),
         blocks: None,
+        physics: BTreeMap::new(),
         generators: BTreeMap::new(),
     };
     let loads = |w: &loam_config::WorldDef| {
-        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some()
+        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some() || w.physics.is_some()
     };
     if !config.worlds.worlds.iter().any(loads) {
         return Ok(out);
@@ -144,6 +120,10 @@ pub(crate) fn chunked(
         let (world, spawn) = one_world(&shared, p, w, &mut out.generators)?;
         if let Some(spawn) = spawn {
             out.spawns.insert(w.id.clone(), spawn);
+        }
+        if let Some(id) = &w.physics {
+            let physics = pick(&p.physics, &w.id, "physics", id)?;
+            out.physics.insert(w.id.clone(), physics);
         }
         out.worlds.insert(w.id.clone(), world);
     }

@@ -3,6 +3,7 @@
 
 mod phases;
 pub mod pool;
+mod systems;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -21,7 +22,6 @@ use crate::events::wire::{Body, JoinInfo, LoginInfo};
 use crate::events::{Catalog, Origin};
 use crate::handles::SharedHandles;
 use crate::pipeline::Kernel;
-use crate::pipeline::jobs::Job;
 use crate::plugin::{BusMessage, WorldEvent};
 use crate::slot::PluginSlot;
 use crate::stats::KernelStats;
@@ -68,6 +68,14 @@ pub(crate) struct State {
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
     pub pending_joins: Vec<JoinInfo>,
+    /// The rules of players, from the config.
+    pub player_settings: crate::PlayerSettings,
+    /// The moves of each player in this tick.
+    pub moves: crate::movement::Moves,
+    /// The pose of each player.
+    pub bodies: BTreeMap<EntityId, crate::tracking::Body>,
+    /// What each client knows about the other players.
+    pub tracking: crate::tracking::Tracking,
     /// What clients did since the last tick, and who is being set back.
     pub actions: crate::actions::Actions,
     /// Bus messages by plugin, world and region (0 below region scope).
@@ -137,6 +145,8 @@ impl State {
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        self.track_players();
+        self.autosave_players();
         self.periodic_saves();
         self.close_tap();
     }
@@ -205,44 +215,5 @@ impl State {
             });
         }
         first
-    }
-
-    /// Calls each plugin copy that has queries or bus messages, once.
-    fn run_systems(&mut self) {
-        let mut jobs = Vec::new();
-        for i in 0..self.slots.len() {
-            let Some(slot) = self.slots.get(i) else {
-                continue;
-            };
-            if !slot.on {
-                continue;
-            }
-            let key = (
-                slot.manifest.id.to_string(),
-                slot.world.clone().unwrap_or_default(),
-                slot.region.map_or(0, |r| r.0),
-            );
-            let has_queries = !slot.manifest.queries.is_empty();
-            let messages = if slot.world.is_some() {
-                self.inboxes.remove(&key).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            if !has_queries && messages.is_empty() {
-                continue;
-            }
-            jobs.push(Job {
-                slot: i,
-                fill: Box::new(move |input| input.messages = messages),
-            });
-        }
-        for (i, result) in self.run_jobs(jobs) {
-            if let Ok(out) = result {
-                let raised = self.accept(i, out);
-                if !raised.is_empty() {
-                    self.defer_raised(i, raised);
-                }
-            }
-        }
     }
 }

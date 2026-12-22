@@ -110,6 +110,7 @@ fn main() {
             recording: None,
             chunk_worlds: BTreeMap::new(),
             generators: Vec::new(),
+            players: loam_kernel::PlayerSettings::default(),
             items: std::sync::Arc::default(),
         },
     )

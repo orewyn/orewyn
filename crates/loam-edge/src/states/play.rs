@@ -30,6 +30,7 @@ pub(crate) async fn run(
     profile: &Profile,
     mut commands: mpsc::Receiver<PlayerCommand>,
     mut info: ClientInfo,
+    entity_id: i32,
 ) -> Result<(), EdgeError> {
     let _online = ctx.join();
     let mut control = Control::default();
@@ -38,7 +39,7 @@ pub(crate) async fn run(
             "the default world is not configured".into(),
         ));
     };
-    world::join(&mut io, ctx, profile, first).await?;
+    world::join(&mut io, ctx, entity_id, first).await?;
     show_in_tab_list(&mut io, profile).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
@@ -145,6 +146,14 @@ fn incoming(
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));
         }
+        Serverbound::PlayerInput(i) => {
+            ctx.link.client(me, ClientChange::Sneaking(i.input.shift));
+        }
+        Serverbound::PlayerCommand(c) => {
+            if let Some(change) = client_info::command(c.action) {
+                ctx.link.client(me, change);
+            }
+        }
         p => {
             if let Some(action) = interact::action(&p) {
                 acted(ctx, profile, action);
@@ -155,8 +164,8 @@ fn incoming(
     }
 }
 
-/// Tells the kernel where the client says it is. `ponytail:` the position is
-/// trusted; movement validation is 0.2.0 ([ADR 0070](../../../../docs/adr/0070-positions-without-validation.md)).
+/// Tells the kernel where the client says it is. The kernel checks it in worlds
+/// with physics ([ADR 0171](../../../../docs/adr/0171-movement-validation-behind-the-movement-event.md)).
 /// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
 fn moved(
     ctx: &EdgeContext,

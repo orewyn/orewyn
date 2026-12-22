@@ -42,6 +42,13 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
             out.join("reports/block_classes.json").as_os_str(),
         ],
     )?;
+    eprintln!("dumping collision shapes");
+    run_java(
+        java,
+        &classpath,
+        "CollisionReport",
+        &[out.join("reports/collision.json").as_os_str()],
+    )?;
     eprintln!("lighting random worlds with the vanilla engine");
     let scenes = out.join("light-oracle");
     run_java(

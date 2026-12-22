@@ -43,6 +43,8 @@ pub struct KernelParts {
     pub world_set: WorldSet,
     /// The worlds that load chunks, by world ID. Other worlds send no chunks.
     pub chunk_worlds: BTreeMap<String, crate::chunks::ChunkWorld>,
+    /// The rules of players.
+    pub players: crate::PlayerSettings,
     /// Settings.
     pub config: KernelConfig,
     /// The event pipeline.
@@ -121,6 +123,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
             next = now + interval;
         }
     }
+    state.save_players();
     state.flush_chunks();
 }
 
@@ -169,6 +172,10 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         reserved: std::collections::BTreeSet::new(),
         pending_joins: Vec::new(),
         actions: crate::actions::Actions::default(),
+        player_settings: parts.players,
+        bodies: BTreeMap::new(),
+        moves: BTreeMap::new(),
+        tracking: crate::tracking::Tracking::default(),
         rank,
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,

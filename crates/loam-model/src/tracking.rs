@@ -1,0 +1,69 @@
+//! What a client is told about the other players: the tab list, and the
+//! players in view ([ADR 0172](../../docs/adr/0172-player-visibility-and-game-modes.md)).
+
+use uuid::Uuid;
+
+use crate::client::GameMode;
+
+/// What a player is doing with its body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "four independent bits of the client's state"
+)]
+pub struct Stance {
+    /// Holds the sneak key.
+    pub sneaking: bool,
+    /// Sprints.
+    pub sprinting: bool,
+    /// Sprints in water.
+    pub swimming: bool,
+    /// Glides with an elytra.
+    pub gliding: bool,
+}
+
+/// One change of what a client knows about another player. Players are named
+/// by UUID; the edge knows their profiles and entity IDs.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Tracked {
+    /// Add the player to the tab list, or change its game mode there.
+    List {
+        /// Who.
+        uuid: Uuid,
+        /// Its game mode.
+        mode: GameMode,
+    },
+    /// Take the player off the tab list.
+    Unlist(Uuid),
+    /// The player came into view.
+    Spawn {
+        /// Who.
+        uuid: Uuid,
+        /// Where it is.
+        position: [f64; 3],
+        /// `[yaw, pitch]`.
+        rotation: [f32; 2],
+        /// What it does.
+        stance: Stance,
+    },
+    /// A player in view moved or turned.
+    Move {
+        /// Who.
+        uuid: Uuid,
+        /// Where it is.
+        position: [f64; 3],
+        /// `[yaw, pitch]`.
+        rotation: [f32; 2],
+        /// Whether it stands on the ground.
+        on_ground: bool,
+    },
+    /// A player in view changed what it does.
+    Stance {
+        /// Who.
+        uuid: Uuid,
+        /// What it does now.
+        stance: Stance,
+    },
+    /// The player left view.
+    Despawn(Uuid),
+}

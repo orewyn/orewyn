@@ -16,3 +16,5 @@ Since 0.0.5: neutral methods for scripted behaviours, so `loam-bench` never name
 Since 0.0.6: `TestClient::move_to(x, y, z)` sends a position packet.
 
 Since 0.1.0: the client decodes `level_chunk_with_light` into the chunk model and answers each chunk batch. `expect_chunks(ChunkFormat)`, `chunk_positions`, `view_center`, `block_at`, `biome_at`, `light_at` and `wait_for_chunks` read what it holds.
+
+Since 0.2.0: what the client sees of other players (`others_for`), the sneak key, sprint and glide commands, and received custom payloads.

@@ -46,3 +46,9 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 - A plugin returns write columns, one row for each row of the query. The host checks each against the manifest and applies all writes once at the end of the tick, in plugin-ID order. Writing a component that the plugin defines needs nothing more; writing another plugin's component needs `host:components/write:<component>`.
 - A plugin names the entities in a query by handle ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)), so it cannot forge a reference to an entity that it did not receive.
 - Components defined in a manifest must start with the plugin's namespace, and a manifest that reads a component nobody defines is refused.
+
+## Player movement (0.2.0)
+
+The Java client simulates its own movement, and the instance checks it ([ADR 0171](../adr/0171-movement-validation-behind-the-movement-event.md)). Each move packet of a world with physics is checked in the apply phase against the chunks as they are then: its length, and the collision shapes on the way ([ADR 0170](../adr/0170-collision-shapes-and-vanilla-physics.md)). A refused move leaves the position as it was and teleports the client back. A move into a chunk that is not loaded does not count.
+
+`vanilla:physics` collides and steps up with the game's arithmetic. It does not model fluids, climbing, the block effects on movement or elytra flight, so nothing that depends on them is checked beyond speed and collision. Player position, rotation and game mode are saved in the vanilla player data format ([ADR 0173](../adr/0173-player-data-in-the-vanilla-format.md)).

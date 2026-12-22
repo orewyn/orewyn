@@ -25,6 +25,8 @@ pub enum Seen {
     /// A system message, as [`crate::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),
+    /// A custom payload: its channel and its bytes.
+    Payload(String, Vec<u8>),
     /// The action bar, as markup.
     ActionBar(String),
     /// A title: the title and the subtitle, as markup, and the times in ticks.

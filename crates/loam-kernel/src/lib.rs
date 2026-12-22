@@ -18,8 +18,10 @@ pub mod events;
 mod handles;
 mod kernel;
 mod lifecycle;
+mod movement;
 mod partition;
 mod pipeline;
+mod player_settings;
 mod plugin;
 mod plugin_input;
 mod presence;
@@ -27,10 +29,12 @@ mod query;
 pub mod region;
 pub mod reload;
 pub mod replay;
+mod saving;
 mod slot;
 mod stats;
 mod store;
 mod tick;
+mod tracking;
 mod traps;
 mod world_plugin;
 mod worlds;
@@ -45,6 +49,7 @@ pub use handles::{SharedHandles, Target};
 pub use kernel::{Kernel, KernelParts, Recording};
 pub use lifecycle::{ENTERED, LEFT};
 pub use loam_contracts::Registry;
+pub use player_settings::PlayerSettings;
 pub use plugin::{
     BusMessage, ColumnInput, Command, CopyFactory, Hook, PluginFault, PluginInstance, QueryInput,
     ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,

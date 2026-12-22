@@ -9,6 +9,7 @@ mod first_party;
 mod instance;
 pub mod metrics;
 mod operators;
+mod player_store;
 pub mod replay;
 mod seed;
 mod settings;

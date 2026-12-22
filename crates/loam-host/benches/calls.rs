@@ -98,6 +98,7 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host
             recording: None,
             chunk_worlds: BTreeMap::new(),
             generators: Vec::new(),
+            players: loam_kernel::PlayerSettings::default(),
             items: Arc::default(),
         },
     )

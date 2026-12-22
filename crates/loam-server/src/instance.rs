@@ -124,6 +124,7 @@ impl Instance {
                 recording,
                 chunk_worlds: chunked.worlds,
                 generators: chunked.generators.into_values().collect(),
+                players: crate::player_store::settings(config, chunked.physics)?,
                 items: Arc::new(vanilla::items(&config.data_dir)?),
             },
         )?;
@@ -131,7 +132,14 @@ impl Instance {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
         let ctx = Arc::new(EdgeContext::new(
-            crate::settings::edge_settings(config, favicon, worlds, chunked.blocks, operators),
+            crate::settings::edge_settings(
+                config,
+                favicon,
+                worlds,
+                chunked.blocks,
+                operators,
+                vanilla::player_type(&config.data_dir)?,
+            ),
             auth,
             link,
             random_uuid()?,
