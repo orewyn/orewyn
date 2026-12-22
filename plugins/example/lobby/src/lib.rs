@@ -7,9 +7,6 @@
 
 use loam::prelude::*;
 
-const ENTERED: &str = "loam:world/player-entered";
-const LEFT: &str = "loam:world/player-left";
-
 /// "Welcome to <world>. N players here." for each player who enters.
 #[loam::plugin(id = "example:lobby")]
 struct Lobby;

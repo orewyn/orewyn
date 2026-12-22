@@ -24,6 +24,7 @@ A change to Loam is good when all of this holds:
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
+| Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-loam` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0185](../adr/0185-plugin-builds-deny-warnings.md)) |
 | Dependency versions | `cargo xtask check`, step "coding standards" | An external dependency has the same version requirement in every workspace manifest |
 | ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which |
