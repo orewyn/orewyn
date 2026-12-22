@@ -40,6 +40,7 @@ const AIR: u8 = 1;
 const FLUID: u8 = 2;
 
 /// Blocks that hold water or lava in every state, though no property says so.
+#[cfg(feature = "report")]
 const ALWAYS_FLUID: [&str; 7] = [
     "minecraft:bubble_column",
     "minecraft:kelp",
@@ -50,6 +51,7 @@ const ALWAYS_FLUID: [&str; 7] = [
     "minecraft:water",
 ];
 
+#[cfg(feature = "report")]
 fn kind_of(name: &str, state: &StateInfo) -> u8 {
     let air = matches!(
         name,
