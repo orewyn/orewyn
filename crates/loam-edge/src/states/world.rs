@@ -2,16 +2,16 @@
 //! point and the respawn sequence of a world change
 //! ([ADR 0035](../../../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
 
-use loam_auth::session::Profile;
 use loam_model::{Text, WorldInfo};
 use loam_protocol::generated::play::clientbound::{
-    GameEvent, Login, Ping, PlayerPosition, Respawn, SetDefaultSpawnPosition, SystemChat, TabList,
+    CustomPayload, GameEvent, Login, Ping, PlayerPosition, Respawn, SetDefaultSpawnPosition,
+    SystemChat, TabList,
 };
 use loam_protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
 };
 use loam_protocol::{
-    Identifier, Nbt, NbtCompound, Position, PrefixedVec, TextComponent, VarInt, marker,
+    Identifier, Nbt, NbtCompound, Position, PrefixedVec, RestBytes, TextComponent, VarInt, marker,
 };
 
 use super::dimension::dimension_type;
@@ -35,7 +35,7 @@ fn block(v: f64) -> i32 {
     v.floor().clamp(-30_000_000.0, 30_000_000.0) as i32
 }
 
-fn dimension(id: &str) -> Result<Identifier, EdgeError> {
+fn identifier(id: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(id).map_err(|e| setup(&e))
 }
 
@@ -43,7 +43,7 @@ fn spawn_info(ctx: &EdgeContext, world: &WorldInfo) -> Result<PlayerSpawnInfo, E
     let (type_id, sea_level) = dimension_type(ctx, world)?;
     Ok(PlayerSpawnInfo {
         dimension_type: VarInt(type_id),
-        dimension: dimension(&world.id)?,
+        dimension: identifier(&world.id)?,
         game_type: GameType::Spectator,
         previous_game_type: VarInt(0),
         is_flat: false,
@@ -57,7 +57,7 @@ fn spawn_info(ctx: &EdgeContext, world: &WorldInfo) -> Result<PlayerSpawnInfo, E
 pub(crate) async fn join(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
-    _profile: &Profile,
+    entity_id: i32,
     first: &WorldInfo,
 ) -> Result<(), EdgeError> {
     let names = ctx
@@ -65,10 +65,10 @@ pub(crate) async fn join(
         .worlds
         .worlds
         .iter()
-        .map(|w| dimension(&w.id))
+        .map(|w| identifier(&w.id))
         .collect::<Result<Vec<_>, _>>()?;
     io.send(&Login {
-        player_id: ctx.entity_id(),
+        player_id: entity_id,
         hardcore: false,
         levels: PrefixedVec::new(names).map_err(|_| setup(&"levels"))?,
         max_players: VarInt(i32::try_from(ctx.settings.max_players).unwrap_or(i32::MAX)),
@@ -96,7 +96,7 @@ async fn default_spawn(io: &mut Io<marker::Play>, world: &WorldInfo) -> Result<(
     io.send(&SetDefaultSpawnPosition {
         respawn: RespawnData {
             pos: GlobalPos {
-                dimension: dimension(&world.id)?,
+                dimension: identifier(&world.id)?,
                 // ponytail: the block of the spawn point; no terrain reads it before 0.1.0.
                 pos: Position::new(
                     block(world.spawn.0),
@@ -218,6 +218,20 @@ pub(crate) async fn tab_list(
     .await
 }
 
+/// A plugin message.
+pub(crate) async fn payload(
+    io: &mut Io<marker::Play>,
+    channel: &str,
+    data: Vec<u8>,
+) -> Result<(), EdgeError> {
+    io.send(&CustomPayload {
+        channel: identifier(channel)?,
+        data: RestBytes::new(data).map_err(|e| setup(&e))?,
+    })
+    .await
+}
+
+/// A system message, not chat.
 pub(crate) async fn message(io: &mut Io<marker::Play>, text: &Text) -> Result<(), EdgeError> {
     io.send(&SystemChat {
         content: component(text)?,

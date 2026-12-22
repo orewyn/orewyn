@@ -28,6 +28,10 @@ pub struct PipelineSettings<'a> {
     pub chunk_worlds: BTreeMap<String, loam_kernel::ChunkWorld>,
     /// Generators that are WebAssembly plugins: each is bound to its plugin once the plugins load.
     pub generators: Vec<std::sync::Arc<crate::wasm_generator::WasmGenerator>>,
+    /// The settings of the commands and what they act on.
+    pub commands: loam_kernel::CommandEnv,
+    /// The rules of players: game modes and view distance.
+    pub players: loam_kernel::PlayerSettings,
     /// Each item name with its ID, for `host:menus`.
     pub items: std::sync::Arc<BTreeMap<String, i32>>,
 }

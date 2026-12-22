@@ -46,7 +46,7 @@ fn container(input: &mut &[u8], strategy: Strategy) -> Result<PalettedContainer,
     from_wire(strategy, bits, palette, data).map_err(|e| bad(&e.to_string()))
 }
 
-fn light(data: &LightData, sections: usize) -> ChunkLight {
+pub(super) fn light(data: &LightData, sections: usize) -> ChunkLight {
     let layer = |mask: &loam_protocol::BitSet,
                  empty: &loam_protocol::BitSet,
                  updates: &[loam_protocol::PrefixedBytes<2048>]| {

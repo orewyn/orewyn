@@ -158,16 +158,20 @@ fn compile_problems(tag: &str, body: &str) -> Vec<String> {
     problems
 }
 
+/// Regression test: checks in different folders shared one package name, so a check could take
+/// the build of another for its own and pass.
 #[test]
-fn work_folders_that_share_a_target_folder_build_different_packages() {
-    let root = workspace_root();
-    let name = |dir: &str| {
-        let toml = code::manifest_toml(&root, &root.join(dir));
-        toml.lines()
-            .find(|l| l.starts_with("name"))
-            .map(str::to_owned)
-    };
-    assert_ne!(name("target/skills-check-a"), name("target/skills-check-b"));
+fn checks_in_different_folders_do_not_share_a_build() {
+    let target = workspace_root().join("target");
+    let one = code::package_name(&target.join("skills-check-path"));
+    let two = code::package_name(&target.join("skills-check-key"));
+    assert_ne!(one, two);
+}
+
+#[test]
+fn work_folders_that_share_a_target_build_different_packages() {
+    let name = |folder: &str| code::package_name(&workspace_root().join("target").join(folder));
+    assert_ne!(name("skills-check-path"), name("skills-check-key"));
 }
 
 #[test]

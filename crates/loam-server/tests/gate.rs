@@ -90,10 +90,15 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
     // measure again then, and only then.
     let limits = curves(&["core:query-rows"], "linear");
     let mut measured = None;
+    let mut points = String::new();
     for _ in 0..3 {
-        let (_, verdict) = check_scenario(&runner(), &lib, &scenario, &limits, None)
+        let (analysis, verdict) = check_scenario(&runner(), &lib, &scenario, &limits, None)
             .await
             .unwrap();
+        // What was measured, so that a failure says why.
+        for c in analysis.curves.iter().filter(|c| c.metric == "alloc-bytes") {
+            let _ = write!(points, "{:?} {:?}; ", c.points, c.repeat_classes);
+        }
         let decided = verdict.invalid.is_empty();
         measured = Some(verdict);
         if decided {
@@ -110,7 +115,8 @@ async fn a_plugin_with_quadratic_work_fails_the_curve_check_and_the_report_names
         } if metric == "alloc-bytes" => Some((scenario.clone(), metric.clone(), *exponent)),
         _ => None,
     });
-    let (id, metric, exponent) = curve.unwrap_or_else(|| panic!("no curve failure in {verdict:?}"));
+    let (id, metric, exponent) =
+        curve.unwrap_or_else(|| panic!("no curve failure in {verdict:?}; {points}"));
     assert_eq!(id, "core:query-rows");
     assert!(exponent > 1.5, "{metric} {exponent}");
     let text = verdict
@@ -148,7 +154,9 @@ async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
         &curves(&["core:status"], "quadratic"),
         Some(&baseline),
     );
-    assert!(same.passes(), "{:?}", same.failures);
+    // Only failures count: a run is invalid when the machine is too busy to
+    // drive the load, which says nothing about the counters.
+    assert!(same.failures.is_empty(), "{:?}", same.failures);
 }
 
 #[test]

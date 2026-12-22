@@ -4,10 +4,12 @@ mod build;
 mod process;
 mod result;
 mod stage;
+pub mod watch;
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+pub use build::server_binary;
 pub use result::{Line, Parts, RunResult, Window, read_lines, summarize, unix_ms};
 
 use crate::error::BenchError;
@@ -32,7 +34,7 @@ impl Runner {
     ///
     /// Fails if the build fails.
     pub fn new(root: PathBuf, verify_codecs: bool) -> Result<Self, BenchError> {
-        let binary = build::server_binary(&root)?;
+        let binary = server_binary(&root)?;
         Ok(Self::with_binary(root, binary, verify_codecs))
     }
 

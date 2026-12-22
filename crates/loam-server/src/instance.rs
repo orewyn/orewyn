@@ -1,13 +1,14 @@
 //! Starting and stopping an instance.
 
+mod accept;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use loam_auth::session::SessionService;
-use loam_config::{Config, Mode};
-use loam_edge::{Auth, EdgeContext};
+use loam_config::Config;
+use loam_edge::EdgeContext;
 use loam_net::{ConnectionConfig, Limits, Listener};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -34,6 +35,7 @@ pub struct Instance {
     tasks: TaskTracker,
     accept: JoinHandle<()>,
     host: Host,
+    console: loam_model::EdgeLink,
 }
 
 impl Instance {
@@ -88,26 +90,18 @@ impl Instance {
     ) -> anyhow::Result<Self> {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let registries = vanilla::load(&config.data_dir)?;
-        let operators = crate::operators::load(&config.ops_file)?;
+        let access = Arc::new(crate::commands::access(config)?);
         let shutdown = CancellationToken::new();
-        let auth = match config.mode {
-            Mode::Online => Auth::Online(Arc::new(SessionService::new(
-                &config.services_discovery_url,
-                config.session_timeout,
-            )?)),
-            Mode::Offline => {
-                tracing::warn!(
-                    "offline mode: players are not checked; use it only for development"
-                );
-                Auth::Offline
-            }
-        };
+        let auth = accept::auth(config)?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
         let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
         let chunked = world_providers::chunked(config, &registries, providers, TICK)?;
         let worlds = crate::settings::with_spawns(crate::settings::world_set(config), &chunked);
+        let mut commands = crate::commands::env(config, Arc::clone(&access));
+        commands.seeds = chunked.seeds;
+        let spawns = commands.spawns.clone();
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -124,14 +118,25 @@ impl Instance {
                 recording,
                 chunk_worlds: chunked.worlds,
                 generators: chunked.generators.into_values().collect(),
+                commands,
+                players: crate::player_store::settings(config, chunked.physics)?,
                 items: Arc::new(vanilla::items(&config.data_dir)?),
             },
         )?;
         for (plugin, why) in &host.report().disabled {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
+        let console = link.clone();
         let ctx = Arc::new(EdgeContext::new(
-            crate::settings::edge_settings(config, favicon, worlds, chunked.blocks, operators),
+            crate::settings::edge_settings(
+                config,
+                favicon,
+                worlds,
+                chunked.blocks,
+                access,
+                spawns,
+                vanilla::player_type(&config.data_dir)?,
+            ),
             auth,
             link,
             random_uuid()?,
@@ -147,7 +152,7 @@ impl Instance {
             .with_context(|| format!("binding {}", config.bind))?;
         let addr = listener.local_addr()?;
         let tasks = TaskTracker::new();
-        let accept = tokio::spawn(accept_loop(listener, ctx, tasks.clone()));
+        let accept = tokio::spawn(accept::run(listener, ctx, tasks.clone()));
         tracing::info!(%addr, "listening");
         Ok(Self {
             addr,
@@ -155,7 +160,13 @@ impl Instance {
             tasks,
             accept,
             host,
+            console,
         })
+    }
+
+    /// Runs a command line at operator level 4, as standard input does.
+    pub fn command(&self, line: &str) {
+        self.console.console(line.to_owned());
     }
 
     /// Runs the checks of the start that need no port: the dependency graph
@@ -202,30 +213,6 @@ impl Instance {
             tracing::warn!("some connections did not close within {SHUTDOWN_GRACE:?}");
         }
         self.host.shutdown();
-    }
-}
-
-async fn accept_loop(listener: Listener, ctx: Arc<EdgeContext>, tasks: TaskTracker) {
-    loop {
-        let accepted = tokio::select! {
-            a = listener.accept() => a,
-            () = ctx.shutdown.cancelled() => return,
-        };
-        match accepted {
-            Ok((conn, permit, admission)) => {
-                let ctx = Arc::clone(&ctx);
-                tasks.spawn(async move {
-                    loam_edge::serve(conn, admission, ctx).await;
-                    drop(permit);
-                });
-            }
-            Err(e) => {
-                // Accept fails on resource exhaustion (such as too many
-                // open files); back off instead of spinning.
-                tracing::warn!("accept failed: {e}");
-                tokio::time::sleep(Duration::from_millis(100)).await;
-            }
-        }
     }
 }
 

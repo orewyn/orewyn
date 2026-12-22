@@ -9,11 +9,11 @@
 //! lists them. Nothing it writes is committed (ADR 0012).
 
 mod dimension;
-mod pack;
+pub mod pack;
 mod plan;
 mod record;
 mod run;
-mod server;
+pub(crate) mod server;
 mod verify;
 
 use std::fs;
@@ -156,7 +156,7 @@ fn record_one(
 }
 
 /// The data pack format of the version, from `version.json`.
-fn data_format(vanilla: &std::path::Path) -> Result<u64> {
+pub fn data_format(vanilla: &std::path::Path) -> Result<u64> {
     let text = fs::read_to_string(vanilla.join("version.json")).context(
         "data/vanilla/<version>/version.json is missing: run `cargo xtask extract-data`",
     )?;
@@ -167,7 +167,7 @@ fn data_format(vanilla: &std::path::Path) -> Result<u64> {
 }
 
 /// The release that `schema/java/version.toml` targets.
-fn target_version(root: &std::path::Path) -> Result<String> {
+pub(crate) fn target_version(root: &std::path::Path) -> Result<String> {
     let text = fs::read_to_string(root.join("schema/java/version.toml"))?;
     let value: toml::Value = toml::from_str(&text)?;
     value

@@ -25,12 +25,16 @@ spawn = [0.5, 100.0, 0.5]
   | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
   | `lighting` | A plugin ID that provides `loam:lighting/api`. Empty: full sky light, no block light. |
+  | `physics` | A plugin ID that provides `loam:physics/api`, normally `vanilla:physics`. Empty: the instance trusts the positions that clients send. |
+  | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
   | `path` | The settings that storage gets, for example the folder of an Anvil world. |
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
 
-- A world with a `generator`, `storage` or `lighting` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of the three stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
-- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does; features (trees, ores, plants) are not in yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla: a chunk takes about 40 ms of one core, so a large new area takes a few seconds to fill in (see [performance](../design/performance.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
+- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of them stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
+- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does; features (trees, ores, plants) are not in yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla: a chunk takes about 25 ms of one core, so a large new area takes a few seconds to fill in (see [performance](../design/performance.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
+- A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)).
+- When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
 - With no world table the instance has one world, `loam:world`, the vanilla world above. For a void world write `[worlds."loam:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
@@ -113,3 +117,59 @@ permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/m
 ```
 
 A player who joins is greeted with the world and the number of players in it. Two players who join go to a temporary world `example:match-1`, where the lobby copy greets them again. The world unloads when both have left.
+
+## Slime worlds
+
+`slime:storage` keeps a whole world in one file, for minigame maps from Paper servers. `path` is the file; a file that does not exist is created at the first save.
+
+```toml
+[worlds."loam:arena"]
+storage  = "slime:storage"
+lighting = "vanilla:lighting"
+path     = "maps/arena.slime"
+spawn    = [0.5, 64.0, 0.5]
+```
+
+- Loam reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Loam's (26.4.1) needs the upgrade provider, which has no fixers yet, so it is refused too. This includes maps from current AdvancedSlimePaper builds for 26.3.
+- The file does not keep the seed or spawn point, so set `spawn`.
+- The whole world is in memory and every save rewrites the file: use it for small maps.
+- Not yet checked against files of AdvancedSlimePaper, in either direction ([ADR 0192](../adr/0192-the-slime-format.md)). Keep a copy of the original map.
+- Convert with `loam-server convert --from vanilla:anvil world --to slime:storage arena.slime`, or the other way round. Entities, block entities, POI and scheduled ticks come along.
+
+## Polar worlds
+
+`polar:storage` keeps a whole world in one [Polar](https://github.com/hollow-cube/polar) file. It suits small worlds such as lobbies and arenas: the world is in memory while it runs, and every save writes the whole file.
+
+```toml
+[worlds."loam:lobby"]
+storage = "polar:storage"
+path    = "worlds/lobby.polar"
+spawn   = [0.5, 64.0, 0.5]
+```
+
+- A file that does not exist is an empty world. The first save creates it.
+- A Polar file has no seed and no spawn point. Set `spawn`, or name a generator that finds one.
+- A chunk that the file does not hold comes from the `generator`, as with Anvil.
+- Files of Polar versions 1 to 8 are read. Files written by Minecraft 26.4 and 26.4.1 load; older data needs upgrade fixers that are not in yet, and is refused.
+- The dimension type must have the same height as the file.
+- Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
+- Templates from a Polar file arrive with the templates of milestone 0.1.3.
+
+## Convert a world
+
+`loam-server convert` copies the chunks of one world from one storage provider to another. Stop the cluster first, or the copy misses what it saves later.
+
+```sh
+loam-server convert --from vanilla:anvil world --to vanilla:anvil world-copy
+```
+
+`--from` and `--to` each take a storage ID and the `path` of the world. `--dimension` picks the dimension type (default `minecraft:overworld`), and `--config` names the config file that says where the extracted data is. The command reports the chunks that it wrote and anything the target format cannot hold. If it stops, run it again: chunks that the target has already are skipped.
+
+To and from Polar:
+
+```sh
+loam-server convert --from vanilla:anvil world --to polar:storage lobby.polar
+loam-server convert --from polar:storage lobby.polar --to vanilla:anvil world
+```
+
+A conversion into a whole-world format that stops starts again from the first chunk. Entities, which Anvil keeps in separate files that Loam does not read yet, and the seed and spawn point do not go into a Polar file.

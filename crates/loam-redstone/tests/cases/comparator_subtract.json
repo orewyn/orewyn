@@ -1,0 +1,34 @@
+{
+"ticks": 30,
+"blocks": [
+ {"at": [-1, 100, 287], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 288], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 289], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 290], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 291], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 292], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 293], "state": "minecraft:stone", "count": 14},
+ {"at": [1, 101, 288], "state": "minecraft:comparator[facing=west,mode=subtract]"},
+ {"at": [2, 101, 288], "state": "minecraft:redstone_wire"},
+ {"at": [3, 101, 288], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 288], "state": "minecraft:redstone_wire"},
+ {"at": [1, 101, 289], "state": "minecraft:redstone_wire", "toward": "south", "count": 4},
+ {"at": [0, 101, 292], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 0, "do": "set", "at": [-1, 101, 288], "state": "minecraft:redstone_block"},
+ {"tick": 5, "do": "set", "at": [1, 101, 293], "state": "minecraft:redstone_block"},
+ {"tick": 10, "do": "set", "at": [0, 101, 289], "state": "minecraft:redstone_block"},
+ {"tick": 15, "do": "break", "at": [0, 101, 289]},
+ {"tick": 16, "do": "break", "at": [1, 101, 293]},
+ {"tick": 22, "do": "break", "at": [-1, 101, 288]}
+],
+"watch": [
+ {"state": [1, 101, 288]},
+ {"state": [2, 101, 288]},
+ {"state": [3, 101, 288]},
+ {"state": [0, 101, 288]},
+ {"state": [1, 101, 289]},
+ {"output": [1, 101, 288]}
+]
+}

@@ -1,5 +1,5 @@
 //! What a plugin can read and change about a player's client: the game mode
-//! and the abilities ([ADR 0102](../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+//! and the abilities ([ADR 0111](../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 //!
 //! Host contracts carry no records or floats yet, so both cross a contract
 //! as `key=value` lines. `ponytail:` text instead of records. Upgrade path:
@@ -8,7 +8,8 @@
 use std::fmt::Write as _;
 
 /// A game mode, by its vanilla name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum GameMode {
     /// `survival`.
     Survival,

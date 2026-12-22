@@ -88,6 +88,11 @@ impl Worlds {
         self.push(by, Op::Client { entity, op })
     }
 
+    /// The client row of a player entity.
+    pub(crate) fn client_of(&self, entity: EntityId) -> Option<ClientRow> {
+        self.dir.read().ok()?.player_client.get(&entity).cloned()
+    }
+
     /// Sets a player's client row, when the kernel applies a change.
     pub(crate) fn set_client(&self, entity: EntityId, f: impl FnOnce(&mut ClientRow)) {
         if let Ok(mut d) = self.dir.write()

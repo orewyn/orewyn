@@ -53,6 +53,9 @@ impl State {
             tracing::error!(target: "loam::alert", "the reload was rolled back and nothing changed: {why}");
         }
         self.stats.pace().reloaded(&outcome);
+        if outcome.is_ok() {
+            self.publish_commands();
+        }
         let _ = reply.send(outcome);
         true
     }

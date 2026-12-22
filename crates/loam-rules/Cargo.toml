@@ -1,0 +1,15 @@
+[package]
+name = "loam-rules"
+description = "The vanilla rules of a world: game rules, weather, sleeping and the world border."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+loam-vanilla-gen = { path = "../loam-vanilla-gen" }
+
+[lints]
+workspace = true

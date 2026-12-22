@@ -83,7 +83,7 @@ impl WorldChunks {
     }
 
     /// The chunks around `pos`, if all are there at `needs` or higher.
-    fn neighbours(
+    pub(super) fn neighbours(
         &self,
         pos: ChunkPos,
         radius: u8,
