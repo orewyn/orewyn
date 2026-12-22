@@ -264,29 +264,65 @@ The tick, the memory and the start meet the target of twice vanilla's efficiency
 
 ### `vanilla:overworld` (0.1.0)
 
-Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla-gen chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test vanilla_world light_cost -- --ignored --nocapture`:
+Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test chunk_cost -- --ignored --nocapture`:
 
 | Unit cost | Value |
 |---|---|
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | 23 to 27 ms; 33 to 40 ms in the same session with the sky sampled (step 3 of the [speed design](terrain-generation-speed.md)) |
 | The same on 4 workers | about 10 to 13 ms a chunk of wall time |
-| Memory allocated for one chunk | 10 MB in 2,900 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla-gen --test terrain_cost` |
+| Memory allocated for one chunk | 10 MB in 2,900 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla --test terrain_cost` |
 | Instructions for one chunk, terrain only (the five chunks of `terrain_cost`, callgrind) | about 145 M; 195 M before carver source biomes were cached and neighbours' biomes were sampled only where a chunk reads them |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p loam-vanilla --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
-| Light for one chunk of generated terrain (3 by 3 chunks read) | about 4 ms |
+| Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** `reference/JavaBench.java` in `loam-vanilla-gen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 27 ms and 10 MB). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 8 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
+**Against vanilla.** `reference/JavaBench.java` in `loam_vanilla::worldgen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 27 ms and 10 MB). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 8 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
 
 ```sh
 CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
-javac -cp "$CP" -d /tmp/jb crates/loam-vanilla-gen/reference/JavaBench.java
+javac -cp "$CP" -d /tmp/jb crates/loam-vanilla/reference/JavaBench.java
 java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 ```
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
 **Features in the served world.** A chunk is now decorated too. In a forest near the spawn of seed 12345 one core takes about 240 ms for each chunk (8 by 8 chunks, release build, a busy 4-core machine), against about 40 ms for the terrain alone: each request decorates the 9 chunks around it to keep one, and keeps up to 192 undecorated chunks (about 80 MB) so that their terrain is computed once. This is far from the 2x target. The next steps are to replay what each chunk's decoration wrote instead of decorating 9 times, and to let the kernel hold the neighbouring `carvers` chunks.
+
+### Lighting, chunk packets and region files
+
+Measured in December 2026 on one core of a 4-core container, on 36 chunks of seed 1 terrain with no features, release build. Java is the 26.4.1 classes on JDK 25, JIT warm, on the same bytes.
+
+| Work for one chunk | Loam | Java | Loam before |
+|---|---|---|---|
+| Initial light | 0.05 to 0.10 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
+| Build and serialise the chunk packet (36 to 45 kB; 57 kB with the open sky) | 0.009 to 0.011 ms | not measured | 0.29 ms |
+| Frame and compress it, once | 0.17 to 0.29 ms (libdeflate) | 0.39 to 0.98 ms (`Deflater`), for each player | 0.33 ms, for each player |
+| Compressed bytes on the wire | 1,971 to 4,505 | 1,994 to 4,486 | 2,121 |
+| The same chunk for each further player | copy and encrypt | the compression again | everything again |
+| NBT bytes to tree | 0.05 ms | 0.07 ms | 0.05 ms |
+| Tree to chunk model | 0.06 ms | not measured | 0.56 ms |
+| Inflate from the region file | 0.05 ms | 0.10 ms | 0.04 ms |
+| Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
+| Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
+
+Light depends on the terrain, so it is measured on three places of seed 1 ([ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. `LOAM_CHUNK_DUMP=<directory>` makes `light_cost` write the terrain for `crates/loam-vanilla/reference/LightBench.java`, which is run as `JavaBench` above with `<directory>/<place>.bin 60 [together]`.
+
+| Light for one chunk | Loam | Vanilla, one run | Vanilla, one at a time | Loam before ADR 0261 |
+|---|---|---|---|---|
+| Ocean | 0.052 ms | 0.318 ms | 0.664 ms | 0.185 ms |
+| Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
+| Coast | 0.100 ms | 0.190 ms | 0.317 ms | 0.268 ms |
+
+The chunk packet is measured on the same three places with `packet_cost` ([ADR 0262](../adr/0262-the-chunk-packet-leaves-out-the-open-sky.md)); `LOAM_PACKET_DUMP=<directory>` writes the packets for `crates/loam-net/reference/DeflateBench.java` (`java DeflateBench.java <directory>/<place>.packets 200`).
+
+| Chunk packet | Ocean | Land | Coast |
+|---|---|---|---|
+| Build | 0.009 ms | 0.009 ms | 0.011 ms |
+| Frame and compress, once for all players | 0.167 ms | 0.228 ms | 0.292 ms |
+| Vanilla `Deflater`, for each player | 0.385 ms | 0.583 ms | 0.984 ms |
+
+**Light on land is 1.4 times faster than the vanilla engine's best case, not 2 times.** Each chunk is lit with its eight neighbours, so each chunk section's masks are written by nine lightings and light is spread around the surface of nine chunks to keep one; the vanilla engine lights each chunk once. Open: lighting a strip of chunks in one grid (4 chunk areas for each chunk of a strip of 6, instead of 9), which needs the kernel to hand over the chunks of a tick together.
 
 ### `vanilla:nether` (0.1.1)
 
@@ -296,7 +332,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 |---|---|
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, one core | about 13 ms |
 | First chunk of a worker, with its generator built | about 19 ms |
-| Block light for one chunk of generated terrain (3 by 3 chunks read; no sky light) | about 4 ms |
+| Block light for one chunk of generated terrain (3 by 3 chunks read; no sky light) | about 4 ms when this was measured, before [ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md); not measured again |
 
 `world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown). `cargo run --profile bench -p loam-bench -- run world:explore-nether`:
 
@@ -307,7 +343,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | Bytes to the client for each player | about 135 KB over the run |
 | Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
 
-The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). At the gate sizes (1 to 4 players, short runs) no metric grows faster than linearly, so `bench/curves.toml` expects `linear`. The cause of the long ticks has not been measured.
+The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). At the gate sizes (1 to 4 players, short runs) the median tick is a step since light costs 0.1 ms for a chunk ([ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md)): 0.04 ms with one player, 16 ms with two, 30 ms with four, with 25 ms of CPU for each player and tick where it was 61 ms. A tick with chunks to make lasts one wave of generation, and from two players on more than half of the ticks have one; before, the median was that long at every size and read as constant. `bench/curves.toml` therefore expects `quadratic` for the median tick, as for `world:explore`, and `linear` for the rest. Open: a tick that does not wait for a wave.
 
 ## Against the vanilla server
 
@@ -335,7 +371,7 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 ### Structures (0.1.5, in progress)
 
 Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
-Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla-gen locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
+Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
 
 | Unit cost | Before | Now |
 |---|---|---|

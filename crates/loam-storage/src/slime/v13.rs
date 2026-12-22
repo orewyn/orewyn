@@ -1,6 +1,6 @@
 //! Version 13: a byte of world flags follows the world version.
 
-use loam_anvil::ChunkCodec;
+use crate::anvil::ChunkCodec;
 
 use super::Slime;
 use super::chunk::read_body;

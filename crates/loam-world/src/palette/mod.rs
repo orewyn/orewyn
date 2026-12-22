@@ -3,6 +3,9 @@
 //! The rules follow vanilla, so the edge can copy a container to the wire as it is.
 
 use crate::prelude::*;
+mod bulk;
+mod count;
+mod first_seen;
 mod strategy;
 mod wire;
 

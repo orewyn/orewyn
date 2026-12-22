@@ -13,3 +13,5 @@ Status: superseded by [0150](0150-libdeflate-and-batched-writes.md) for the mech
 ## Consequences
 
 A compressed packet allocates no compressor. The bytes on the wire are the same. The compressors use about 350 KB for each core. A thread that finds every compressor busy waits for one. Decompression still makes a decompressor for each packet; serverbound packets above the threshold are rare.
+
+Since [ADR 0150](0150-libdeflate-and-batched-writes.md) the compressors are libdeflate's, kept the same way: one for each core, made at the first use. The decompressor is one for each thread; its state is a few kilobytes.

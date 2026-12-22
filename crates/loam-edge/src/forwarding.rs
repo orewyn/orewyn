@@ -26,7 +26,7 @@ use loam_protocol::generated::types::GameProfile;
 use loam_protocol::{BoundedString, Decode, DecodeError, Encode, VarInt};
 use sha2::Sha256;
 
-pub use loam_auth::session::{Profile, ProfileProperty};
+pub use loam_net::auth::session::{Profile, ProfileProperty};
 
 /// The channel of the login plugin request.
 pub const CHANNEL: &str = "velocity:player_info";

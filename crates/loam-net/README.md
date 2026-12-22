@@ -9,8 +9,22 @@ Public API:
 - `frame::encode`, `frame::encode_into`, `frame::decode`: framing as pure functions.
 - `NetError`.
 
-Must not depend on: `loam-protocol` packet types, `loam-edge`, `loam-auth`.
+Must not depend on: `loam-protocol` packet types, `loam-edge`. Only the module `auth` knows who a player is: no other module of this crate uses it, and it uses none of them (`cargo xtask check`, step "layering").
 
 Since 0.0.5: `counters::snapshot()` gives packets and bytes in and out, per-thread counters summed on read. They count only with the `metrics` cargo feature ([ADR 0062](../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
 
-Since 0.1.0: zlib through libdeflate with one compressor for each thread, and batched writes ([ADR 0150](../../docs/adr/0150-libdeflate-and-batched-writes.md)). `cargo bench -p loam-net` measures framing.
+Since 0.1.0: zlib through libdeflate with one compressor for each thread, and batched writes ([ADR 0150](../../docs/adr/0150-libdeflate-and-batched-writes.md)). `cargo bench -p loam-net` measures framing. `reference/DeflateBench.java` compresses chunk packets as the vanilla server does, for the comparison in the [performance design](../../docs/design/performance.md).
+
+## `auth`
+
+Purpose: authenticate a Java Edition player. Holds the login key exchange of 26.4 ([ADR 0018](../../docs/adr/0018-login-key-exchange.md)) and the Mojang session check, and returns a neutral profile.
+
+Public API:
+
+- `exchange::KeyPair::generate()` and `agree(side, own_name, peer, common)`: the X25519 exchange. The `Session` it returns gives `integrity_digest()`, `verify_integrity()`, `server_id()` and `stream_keys(side)`.
+- `session::SessionService::new(discovery_url, timeout)` and `has_joined(name, server_id)`: `Ok(Some(Profile))` for a verified player, `Ok(None)` for a refused one, `Err` when the services are down. An answer is read up to 256 KiB, and a discovery document read over `https` cannot name an `http` endpoint ([security standards](../../docs/design/security.md)).
+- `offline_uuid(name)`: the UUID vanilla uses in offline mode.
+
+Tests check the exchange against vectors from vanilla's own classes.
+
+Must not depend on: `loam-protocol`, `loam-edge`, or any Java packet type.

@@ -138,3 +138,52 @@ fn a_block_palette_has_at_least_four_bits() {
         other => panic!("{other:?}"),
     }
 }
+
+proptest! {
+    /// Counting a word at a time agrees with reading each entry, whatever palette the
+    /// container has and whichever values are wanted.
+    #[test]
+    fn counting_agrees_with_reading_each_entry(
+        writes in proptest::collection::vec((0usize..4096, 0u32..600), 0..900),
+        modulus in 1u32..7,
+    ) {
+        let mut c = PalettedContainer::filled(Strategy::Blocks { global_bits: 15 }, 0);
+        for (i, v) in writes {
+            c.set(i, v);
+        }
+        let wanted = |v: u32| v.is_multiple_of(modulus);
+        let read = (0..c.len()).filter(|i| wanted(c.get(*i))).count();
+        prop_assert_eq!(c.count(wanted), read);
+    }
+
+    /// `set_all` is `set` for every entry in order: the same palette, kind and storage.
+    #[test]
+    fn writing_all_entries_at_once_is_writing_each(
+        first in 0u32..40,
+        distinct in 1u32..700,
+        runs in prop::collection::vec((0u32..700, 1usize..40), 1..500),
+        biomes in any::<bool>(),
+    ) {
+        let strategy = if biomes { BIOMES } else { BLOCKS };
+        let mut values = Vec::with_capacity(4096);
+        for (value, length) in runs.iter().cycle() {
+            let value = if biomes { value % distinct % 64 } else { value % distinct };
+            values.extend(std::iter::repeat_n(value, *length));
+            if values.len() >= 4096 {
+                break;
+            }
+        }
+        values.truncate(4096);
+        let mut each = PalettedContainer::filled(strategy, first);
+        for (i, v) in values.iter().enumerate() {
+            each.set(i, *v);
+        }
+        let mut all = PalettedContainer::filled(strategy, first);
+        all.set_all(&values);
+        prop_assert_eq!(&all, &each);
+        // A container that already has a palette takes the same path as `set`.
+        let mut again = each.clone();
+        again.set_all(&values);
+        prop_assert_eq!(&again, &each);
+    }
+}

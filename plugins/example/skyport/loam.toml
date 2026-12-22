@@ -1,0 +1,12 @@
+# The island: a steampunk skyport above the void, built block by block with `loam::kit`.
+# A world picks it with `generator = "example:skyport"`.
+[[plugin]]
+id = "example:skyport"
+version = "0.1.0"
+kind = "foundation"
+
+[plugin.provides]
+"loam:world-gen/api" = "0.1"
+
+[plugin.permissions]
+request = ["host:blocks/read"]

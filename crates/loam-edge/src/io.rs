@@ -9,6 +9,16 @@ use loam_protocol::{DecodeResult, Packet, read_varint, write_varint};
 
 use crate::error::EdgeError;
 
+/// The most capacity the packet buffer keeps: one large packet must not stay allocated for the
+/// life of the connection.
+const KEEP_PAYLOAD: usize = 64 * 1024;
+
+/// Writes a packet's ID and body to `out`.
+pub(crate) fn payload_into<P: Packet>(out: &mut Vec<u8>, packet: &P) {
+    write_varint(out, P::ID);
+    packet.encode(out);
+}
+
 /// A clientbound packet of state `S`, encoded and compressed once for every
 /// client that gets the same bytes.
 pub(crate) struct Framed<S> {
@@ -38,8 +48,7 @@ impl<S> std::fmt::Debug for Framed<S> {
 /// The packet ID and the body of `packet`.
 fn payload<P: Packet>(packet: &P) -> Vec<u8> {
     let mut payload = Vec::with_capacity(64);
-    write_varint(&mut payload, P::ID);
-    packet.encode(&mut payload);
+    payload_into(&mut payload, packet);
     payload
 }
 
@@ -47,14 +56,38 @@ fn payload<P: Packet>(packet: &P) -> Vec<u8> {
 /// of state `S`, so the compiler rejects a packet sent in the wrong state.
 pub struct Io<S> {
     conn: Connection,
+    /// The packet being encoded, kept so that sending allocates nothing.
+    payload: Vec<u8>,
     state: PhantomData<S>,
 }
 
+/// The longest frame a client may send in each state
+/// ([ADR 0152](../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
+/// A frame's length is the client's claim, and the connection makes room
+/// for it, so a state whose packets are short accepts only short frames.
+pub(crate) mod frame_limit {
+    /// Handshake, status and login: the longest packet that the edge reads
+    /// is a stored cookie of 5,120 bytes.
+    pub(crate) const BEFORE_CONFIGURATION: usize = 8 * 1024;
+    /// Configuration: the longest is a custom payload of 32,767 bytes.
+    pub(crate) const CONFIGURATION: usize = 64 * 1024;
+    /// Play: the limit of the protocol.
+    pub(crate) const PLAY: usize = loam_net::MAX_FRAME;
+}
+
+impl Io<loam_protocol::marker::Handshake> {
+    /// Wraps a connection that was just accepted.
+    pub(crate) fn accepted(mut conn: Connection) -> Self {
+        conn.set_frame_limit(frame_limit::BEFORE_CONFIGURATION);
+        Self::new(conn)
+    }
+}
+
 impl<S> Io<S> {
-    /// Wraps a connection in state `S`.
-    pub(crate) const fn new(conn: Connection) -> Self {
+    const fn new(conn: Connection) -> Self {
         Self {
             conn,
+            payload: Vec::new(),
             state: PhantomData,
         }
     }
@@ -64,7 +97,32 @@ impl<S> Io<S> {
     where
         P: Packet<StateMarker = S, DirectionMarker = Clientbound>,
     {
-        self.conn.write_frame(&payload(packet)).await?;
+        self.queue(packet);
+        self.flush().await
+    }
+
+    /// Frames a packet of this state for the next [`Io::flush`], so that several packets
+    /// leave in one write.
+    pub(crate) fn queue<P>(&mut self, packet: &P)
+    where
+        P: Packet<StateMarker = S, DirectionMarker = Clientbound>,
+    {
+        self.payload.clear();
+        payload_into(&mut self.payload, packet);
+        self.conn.queue_frame(&self.payload);
+        if self.payload.capacity() > KEEP_PAYLOAD {
+            self.payload = Vec::new();
+        }
+    }
+
+    /// Queues a frame that was built for many clients, with this connection's compression.
+    pub(crate) fn queue_frame(&mut self, frame: &[u8]) {
+        self.conn.queue_encoded(frame);
+    }
+
+    /// Writes the queued packets.
+    pub(crate) async fn flush(&mut self) -> Result<(), EdgeError> {
+        self.conn.flush().await?;
         Ok(())
     }
 
@@ -126,8 +184,9 @@ impl<S> Io<S> {
         self.conn.enable_encryption(keys);
     }
 
-    /// Moves to the next state.
-    pub(crate) fn into_state<T>(self) -> Io<T> {
+    /// Moves to the next state, whose frames may have up to `frame_limit` bytes.
+    pub(crate) fn into_state<T>(mut self, frame_limit: usize) -> Io<T> {
+        self.conn.set_frame_limit(frame_limit);
         Io::new(self.conn)
     }
 

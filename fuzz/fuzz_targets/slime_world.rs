@@ -3,9 +3,9 @@
 use std::sync::{Arc, LazyLock};
 
 use libfuzzer_sys::fuzz_target;
-use loam_anvil::{ChunkCodec, Registries};
+use loam_storage::anvil::{ChunkCodec, Registries};
 use loam_storage::{Slime, WorldFile as _, zstd};
-use loam_upgrade::VanillaUpgrade;
+use loam_storage::upgrade::VanillaUpgrade;
 use loam_world::{BiomeRegistry, BlockRegistry, Dimension, DimensionType};
 
 const VERSION: i32 = 5141;

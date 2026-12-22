@@ -19,6 +19,7 @@ Design topics:
 - [edge.md](design/edge.md): edge, adapters, and the Java state machine
 - [protocol.md](design/protocol.md): primitive types, limits, schema and codegen
 - [plugins.md](design/plugins.md): plugins, contracts, hot reload, SDKs
+- [database.md](design/database.md): the shared database of the plugins, namespaces and migrations
 - [sdk-kit.md](design/sdk-kit.md): the SDK helpers (shapes, particles, text to blocks, formatting, cooldowns, schematics): survey, licences, plan
 - [scopes.md](design/scopes.md): scopes, parallelism, regions (built in 0.0.6)
 - [events.md](design/events.md): the event pipeline
@@ -34,6 +35,7 @@ Design topics:
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate
 - [terrain-generation-speed.md](design/terrain-generation-speed.md): the floor of vanilla terrain generation and the ranked plan to 1 ms a chunk
 - [anticheat.md](design/anticheat.md): the anti-cheat plugins, cheat patterns and the host features they need
+- [ai.md](design/ai.md): mob AI; pathfinding so far
 
 - [testing.md](design/testing.md): the testing diamond
 - [technology.md](design/technology.md): technology choices and licence

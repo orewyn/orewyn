@@ -25,7 +25,7 @@ pub(crate) fn access(config: &Config) -> anyhow::Result<Access> {
 
 /// The command settings of an instance.
 pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
-    let offline: fn(&str) -> uuid::Uuid = loam_auth::offline_uuid;
+    let offline: fn(&str) -> uuid::Uuid = loam_net::auth::offline_uuid;
     CommandEnv {
         disabled: config.commands.disabled.iter().cloned().collect(),
         permissions: config.commands.permissions.clone(),

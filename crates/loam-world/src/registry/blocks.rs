@@ -32,6 +32,37 @@ pub struct BlockRegistry {
     by_name: BTreeMap<String, u32>,
     states: Vec<StateInfo>,
     by_block: Vec<Vec<u32>>,
+    /// The [`AIR`] and [`FLUID`] bits of each state, so that asking costs one read.
+    kinds: Vec<u8>,
+}
+
+const AIR: u8 = 1;
+const FLUID: u8 = 2;
+
+/// Blocks that hold water or lava in every state, though no property says so.
+#[cfg(feature = "report")]
+const ALWAYS_FLUID: [&str; 7] = [
+    "minecraft:bubble_column",
+    "minecraft:kelp",
+    "minecraft:kelp_plant",
+    "minecraft:lava",
+    "minecraft:seagrass",
+    "minecraft:tall_seagrass",
+    "minecraft:water",
+];
+
+#[cfg(feature = "report")]
+fn kind_of(name: &str, state: &StateInfo) -> u8 {
+    let air = matches!(
+        name,
+        "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
+    );
+    let waterlogged = state
+        .properties
+        .iter()
+        .any(|(k, v)| k == "waterlogged" && v == "true");
+    let fluid = waterlogged || ALWAYS_FLUID.contains(&name);
+    (u8::from(air) * AIR) | (u8::from(fluid) * FLUID)
 }
 
 impl BlockRegistry {
@@ -64,11 +95,16 @@ impl BlockRegistry {
             .enumerate()
             .map(|(i, n)| (n.clone(), u32::try_from(i).unwrap_or(0)))
             .collect();
+        let kinds = states
+            .iter()
+            .map(|s| kind_of(&names[s.block as usize], s))
+            .collect();
         Ok(Self {
             names,
             by_name,
             states,
             by_block,
+            kinds,
         })
     }
 
@@ -110,6 +146,26 @@ impl BlockRegistry {
         })
     }
 
+    /// As [`Self::state_id`], but as vanilla reads a stored state: a property that is not
+    /// given keeps the default of the block, and one that the block lacks is ignored.
+    #[must_use]
+    pub fn state_id_or_default(&self, name: &str, properties: &[(&str, &str)]) -> Option<u32> {
+        let default = self.state_id(name, &[])?;
+        let merged: Vec<(&str, &str)> = self
+            .state(default)?
+            .properties
+            .iter()
+            .map(|(key, value)| {
+                let given = properties.iter().find(|(k, _)| k == key);
+                (key.as_str(), given.map_or(value.as_str(), |(_, v)| *v))
+            })
+            .collect();
+        if merged.is_empty() {
+            return Some(default);
+        }
+        self.state_id(name, &merged)
+    }
+
     /// The state with this ID.
     #[must_use]
     pub fn state(&self, id: u32) -> Option<&StateInfo> {
@@ -126,31 +182,17 @@ impl BlockRegistry {
     /// Whether a state is air: `air`, `cave_air` or `void_air`.
     #[must_use]
     pub fn is_air(&self, id: u32) -> bool {
-        matches!(
-            self.block_name(id),
-            Some("minecraft:air" | "minecraft:cave_air" | "minecraft:void_air")
-        )
+        self.kind(id) & AIR != 0
     }
 
     /// Whether a state holds water or lava (vanilla's `!getFluidState().isEmpty()`): the
     /// liquids, the blocks that only exist in water, and every waterlogged state.
     #[must_use]
-    pub fn holds_fluid(&self, id: u32) -> bool {
-        matches!(
-            self.block_name(id),
-            Some(
-                "minecraft:water"
-                    | "minecraft:lava"
-                    | "minecraft:bubble_column"
-                    | "minecraft:kelp"
-                    | "minecraft:kelp_plant"
-                    | "minecraft:seagrass"
-                    | "minecraft:tall_seagrass"
-            )
-        ) || self.state(id).is_some_and(|s| {
-            s.properties
-                .iter()
-                .any(|(k, v)| k == "waterlogged" && v == "true")
-        })
+    pub fn is_fluid(&self, id: u32) -> bool {
+        self.kind(id) & FLUID != 0
+    }
+
+    fn kind(&self, id: u32) -> u8 {
+        self.kinds.get(id as usize).copied().unwrap_or(0)
     }
 }

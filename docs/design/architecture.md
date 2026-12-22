@@ -39,15 +39,14 @@ In 0.0.1 there is one game instance with the edge inside it, one variant (Java 2
 loam-server ──> loam-config
      │    └───> loam-net
      └────────> loam-edge ──> loam-protocol (Java packets, generated)
-                     ├──────> loam-net
-                     └──────> loam-auth
+                     └──────> loam-net (and its module auth)
 loam-testclient ──> loam-protocol, loam-net
 xtask ──> loam-config, loam-protocol (docs); schema/java (codegen)
 ```
 
 - `loam-protocol` knows Java packets. It has no I/O.
 - `loam-net` moves frames of bytes. It knows Java framing, compression and encryption, but no packet types.
-- `loam-auth` checks a player with the session server and returns a neutral profile.
+- `loam_net::auth` checks a player with the session server and returns a neutral profile. It was the crate `loam-auth` until [ADR 0222](../adr/0222-fewer-crates.md).
 - `loam-edge` is the Java adapter: the state machine for one connection, on top of `loam-net` and `loam-protocol`.
 - `loam-config` parses the TOML config into typed values.
 - `loam-server` is the instance binary. It wires config, listener and edge together, and handles shutdown.
@@ -68,7 +67,7 @@ loam-guest (generated bindings; plugins under plugins/ depend on it)
 - `loam-plugin` parses manifests, resolves toggles and the dependency graph.
 - `loam-host` is the only crate that uses Wasmtime.
 - `loam-contracts` holds the generated contract traits and the registry.
-- The layering rules are checked by `cargo xtask check` ([ADR 0024](../adr/0024-plugin-host-crate-layout.md)).
+- The layering rules are checked by `cargo xtask check` ([ADR 0024](../adr/0024-plugin-host-crate-layout.md)), between crates and between the modules that share a crate ([ADR 0222](../adr/0222-fewer-crates.md)).
 
 ## Data flow for one connection
 

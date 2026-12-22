@@ -12,6 +12,7 @@ use crate::cargo_loam::deny_warnings;
 const EXAMPLES: &[(&str, &str)] = &[
     ("plugins/example/flat", "loam-example-flat"),
     ("plugins/example/mob-arena", "loam-example-mob-arena"),
+    ("plugins/example/skyport", "loam-example-skyport"),
 ];
 
 /// Runs `cargo loam test` in each example that has a `tests` directory. The `cargo-loam`

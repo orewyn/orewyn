@@ -9,9 +9,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use common::vanilla;
-use loam_light::{LightProps, VanillaLighting};
-use loam_vanilla_gen::provider::VanillaGenerator;
-use loam_vanilla_gen::stem::Stem;
+use loam_vanilla::light::{LightProps, VanillaLighting};
+use loam_vanilla::worldgen::provider::VanillaGenerator;
+use loam_vanilla::worldgen::stem::Stem;
 use loam_world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator};
 use loam_world::{Chunk, ChunkPos, Formats, Strategy};
 

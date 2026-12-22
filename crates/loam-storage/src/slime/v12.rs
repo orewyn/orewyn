@@ -2,7 +2,7 @@
 //! history of the format description says only that 13 added "additional world data"; no file of
 //! this version was checked.
 
-use loam_anvil::ChunkCodec;
+use crate::anvil::ChunkCodec;
 
 use super::Slime;
 use super::chunk::read_body;
