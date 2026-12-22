@@ -3,6 +3,7 @@
 
 mod end;
 mod parameters;
+mod search;
 mod temperature;
 mod tree;
 mod zoom;
@@ -17,6 +18,7 @@ pub use end::{
     THE_END,
 };
 pub use parameters::{Parameter, ParameterPoint, TargetPoint, quantize};
+pub use search::SearchMemory;
 pub use temperature::BiomeTemperature;
-pub use tree::{BiomeSource, SearchMemory};
+pub use tree::BiomeSource;
 pub use zoom::{ChunkBiomes, obfuscate_seed};

@@ -153,6 +153,12 @@ pub trait WorldStorage: Send + Sync {
         Vec::new()
     }
 
+    /// What the open `world` holds outside its chunks, which a conversion therefore does not
+    /// carry over, for the report of the converter. The default holds nothing.
+    fn unconverted(&self, _world: &str) -> Vec<&'static str> {
+        Vec::new()
+    }
+
     /// Whether one `save` should carry the whole world, because the format rewrites one file.
     /// A region format takes the chunks of one region at a time.
     fn saves_whole(&self) -> bool {

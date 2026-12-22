@@ -11,7 +11,7 @@ What it handles:
 - Chunks of 256 sectors or more in the external `c.<x>.<z>.mcc` file, as vanilla does.
 - Writes go to free sectors first, then one header entry swaps to them, then the old sectors are freed. A crash leaves the old chunk or the new one, never a half-written chunk ([ADR 0102](../../docs/adr/0102-the-anvil-crate-and-the-region-write-order.md)).
 - A header entry that points outside the file is an error for that chunk only.
-- `AnvilStorage` carries the entities and POI of a chunk (`entities/` and `poi/` region files) in `Chunk::opaque`, under `ENTITIES_KEY` and `POI_KEY`, and writes them back ([ADR 0162](../../docs/adr/0162-the-slime-format.md)).
+- `AnvilStorage` carries the entities and POI of a chunk (`entities/` and `poi/` region files) in `Chunk::opaque`, under `ENTITIES_KEY` and `POI_KEY`, and writes them back ([ADR 0192](../../docs/adr/0192-the-slime-format.md)).
 
 World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzip NBT, the spawn is `Data.spawn.pos`), `data/minecraft/world_gen_settings.dat` (the seed), `session.lock` and `dimensions/<namespace>/<path>/region/r.<x>.<z>.mca` for each dimension. Palette entries are a bare block name, `{"": name}` or `{id, properties}`; biomes are stored for each block ([ADR 0119](../../docs/adr/0119-biomes-are-stored-for-each-block.md)).
 

@@ -21,7 +21,7 @@ loam-plugin = { path = "../crates/loam-plugin" }
 loam-protocol = { path = "../crates/loam-protocol" }
 loam-storage = { path = "../crates/loam-storage" }
 loam-upgrade = { path = "../crates/loam-upgrade" }
-loam-world = { path = "../crates/loam-world" }
+loam-world = { path = "../crates/loam-world", features = ["report"] }
 uuid = "1"
 
 # Not part of the main workspace: it builds on nightly with cargo-fuzz.
@@ -184,6 +184,13 @@ bench = false
 [[bin]]
 name = "slime_world"
 path = "fuzz_targets/slime_world.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "polar_file"
+path = "fuzz_targets/polar_file.rs"
 test = false
 doc = false
 bench = false

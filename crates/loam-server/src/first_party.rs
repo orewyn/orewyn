@@ -12,7 +12,8 @@ use crate::world_providers::WorldProviders;
 
 const ANVIL: &str = "vanilla:anvil";
 const SLIME: &str = "slime:storage";
-const STORAGES: [&str; 2] = [ANVIL, SLIME];
+const POLAR: &str = "polar:storage";
+const STORAGES: [&str; 3] = [ANVIL, POLAR, SLIME];
 
 /// Adds the first-party providers that a world names and the caller did not give.
 pub(crate) fn add(
@@ -73,7 +74,7 @@ fn overworld(
     }
 }
 
-/// The storage providers, for worlds that name one in `storage`.
+/// The first-party storage providers that worlds name in `storage`.
 fn storages(
     p: &mut WorldProviders,
     config: &Config,
@@ -87,10 +88,8 @@ fn storages(
             .iter()
             .any(|w| w.storage.as_deref() == Some(id));
         if wants && !p.storages.contains_key(id) {
-            p.storages.insert(
-                id.to_owned(),
-                storage(id, &config.data_dir, blocks, biomes)?,
-            );
+            let storage = storage(id, &config.data_dir, blocks, biomes)?;
+            p.storages.insert(id.to_owned(), storage);
         }
     }
     Ok(())
@@ -107,22 +106,26 @@ pub(crate) fn storage(
         STORAGES.contains(&id),
         "no storage provider has the ID `{id}`"
     );
-    let codec = loam_anvil::ChunkCodec {
+    let version = data_version(data_dir)?;
+    let upgrader = Arc::new(loam_upgrade::VanillaUpgrade::new(version));
+    let codec = || loam_anvil::ChunkCodec {
         registries: loam_anvil::Registries {
             blocks: blocks.clone(),
             biomes: biomes.clone(),
         },
         dimension: Dimension::OVERWORLD,
-        data_version: data_version(data_dir)?,
+        data_version: version,
     };
     Ok(match id {
         SLIME => {
-            let upgrader = Arc::new(loam_upgrade::VanillaUpgrade::new(codec.data_version));
-            Arc::new(loam_storage::WholeWorld::new(loam_storage::Slime::new(
-                codec, upgrader,
-            )))
+            let slime = loam_storage::Slime::new(codec(), upgrader);
+            Arc::new(loam_storage::WholeWorld::new(slime))
         }
-        _ => Arc::new(loam_anvil::AnvilStorage::new(codec)),
+        POLAR => {
+            let polar = loam_storage::Polar::new(blocks.clone(), biomes.clone(), version, upgrader);
+            Arc::new(loam_storage::WholeWorld::new(polar))
+        }
+        _ => Arc::new(loam_anvil::AnvilStorage::new(codec())),
     })
 }
 

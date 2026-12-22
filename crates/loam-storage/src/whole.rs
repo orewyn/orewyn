@@ -169,6 +169,13 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
         self.format.losses(chunk)
     }
 
+    fn unconverted(&self, world: &str) -> Vec<&'static str> {
+        match self.world(world) {
+            Ok(open) if !lock(&open).image.user.is_empty() => vec!["world user data"],
+            _ => Vec::new(),
+        }
+    }
+
     fn saves_whole(&self) -> bool {
         true
     }

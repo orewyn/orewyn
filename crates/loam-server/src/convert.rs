@@ -1,16 +1,19 @@
 //! `loam-server convert`: copies one world from one storage format to another.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use anyhow::{Context as _, ensure};
 use loam_config::Config;
 use loam_storage::{ConvertReport, Progress};
 use loam_world::DimensionType;
+use loam_world::codec::WorldMeta;
+use loam_world::provider::WorldStorage;
 
 use crate::world_providers::biome_registry;
 
-/// The world ID that both storages open.
-const WORLD: &str = "loam:convert";
+/// The world ID that [`open`] gives a world.
+pub const WORLD: &str = "loam:convert";
 
 /// One end of a conversion.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,20 +41,8 @@ pub fn convert(
         !same_path(&from.path, &to.path),
         "the source and the target are the same path"
     );
-    let data = &config.data_dir;
-    let blocks = crate::vanilla::read_blocks(data)?;
-    let biomes = biome_registry(&crate::vanilla::load(data)?);
-    let dimension: DimensionType = crate::vanilla::read_dimension_type(data, dimension)?;
-    let source = crate::first_party::storage(&from.storage, data, &blocks, &biomes)?;
-    let target = crate::first_party::storage(&to.storage, data, &blocks, &biomes)?;
-    let meta = source
-        .open(WORLD, &from.path, &dimension)
-        .map_err(anyhow::Error::msg)
-        .with_context(|| format!("opening {}", from.path))?;
-    target
-        .open(WORLD, &to.path, &dimension)
-        .map_err(anyhow::Error::msg)
-        .with_context(|| format!("opening {}", to.path))?;
+    let (source, meta) = open(config, from, dimension)?;
+    let (target, _) = open(config, to, dimension)?;
     if let Some(seed) = meta.seed {
         target
             .world_ready(WORLD, seed, meta.spawn)
@@ -61,6 +52,29 @@ pub fn convert(
     source.close(WORLD).map_err(anyhow::Error::msg)?;
     target.close(WORLD).map_err(anyhow::Error::msg)?;
     Ok(report)
+}
+
+/// Opens one end: its storage provider with the world at its path, and what the storage knows
+/// about the world. The world ID is the one that [`loam_storage::convert()`] is given.
+///
+/// # Errors
+///
+/// Fails if the data is not extracted, the provider does not exist or the world does not open.
+pub fn open(
+    config: &Config,
+    end: &End,
+    dimension: &str,
+) -> anyhow::Result<(Arc<dyn WorldStorage>, WorldMeta)> {
+    let data = &config.data_dir;
+    let blocks = crate::vanilla::read_blocks(data)?;
+    let biomes = biome_registry(&crate::vanilla::load(data)?);
+    let dimension: DimensionType = crate::vanilla::read_dimension_type(data, dimension)?;
+    let storage = crate::first_party::storage(&end.storage, data, &blocks, &biomes)?;
+    let meta = storage
+        .open(WORLD, &end.path, &dimension)
+        .map_err(anyhow::Error::msg)
+        .with_context(|| format!("opening {}", end.path))?;
+    Ok((storage, meta))
 }
 
 fn same_path(a: &str, b: &str) -> bool {

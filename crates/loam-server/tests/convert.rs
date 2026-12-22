@@ -17,6 +17,7 @@ use loam_world::DimensionType;
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
 const ANVIL: &str = "vanilla:anvil";
 const SLIME: &str = "slime:storage";
+const POLAR: &str = "polar:storage";
 
 fn config(storage: &str, path: &Path, generator: &str) -> Config {
     let text = format!(
@@ -110,4 +111,14 @@ async fn anvil_to_slime() {
 #[tokio::test]
 async fn slime_to_anvil() {
     round_trip((SLIME, "from.slime"), (ANVIL, "to")).await;
+}
+
+#[tokio::test]
+async fn anvil_to_polar() {
+    round_trip((ANVIL, "from"), (POLAR, "to.polar")).await;
+}
+
+#[tokio::test]
+async fn polar_to_anvil() {
+    round_trip((POLAR, "from.polar"), (ANVIL, "to")).await;
 }

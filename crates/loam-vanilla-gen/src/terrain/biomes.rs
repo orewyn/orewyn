@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::TerrainGenerator;
-use super::bound::Bound;
 use crate::biome::{ChunkBiomes, SearchMemory, TargetPoint, obfuscate_seed};
+use crate::density::Sampler;
 use crate::state::Anchors;
 use crate::volume::Volume;
 
@@ -71,16 +71,12 @@ impl TerrainGenerator {
         let rows = (anchors.height / 4) as usize;
         let mut volume = Volume::new([4, rows, 4], [cx * 16, anchors.min_y, cz * 16]);
         (volume.step_x, volume.step_y, volume.step_z) = (4, 4, 4);
-        let values: Vec<Vec<f32>> = self
-            .climate
-            .0
-            .iter()
-            .map(|sampler| Bound::sample_volume(sampler, &volume))
-            .collect();
+        let values = Sampler::sample_volumes(&self.climate.0, &volume);
+        let mut last = SearchMemory::default();
         (0..volume.size())
             .map(|i| {
                 let target = TargetPoint::from_floats([0, 1, 2, 3, 4, 5].map(|k| values[k][i]));
-                Arc::from(self.biome_source.find(target, &mut SearchMemory::default()))
+                Arc::clone(self.biome_source.find_near(target, &mut last))
             })
             .collect()
     }

@@ -888,7 +888,6 @@ dependencies = [
  "loam-plugin",
  "loam-protocol",
  "loam-storage",
- "loam-upgrade",
  "loam-world",
  "uuid",
 ]
@@ -960,9 +959,7 @@ dependencies = [
 name = "loam-storage"
 version = "0.0.1"
 dependencies = [
- "loam-anvil",
  "loam-protocol",
- "loam-upgrade",
  "loam-world",
  "thiserror",
  "zstd",
@@ -979,16 +976,6 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tokio",
-]
-
-[[package]]
-name = "loam-upgrade"
-version = "0.0.1"
-dependencies = [
- "loam-protocol",
- "loam-world",
- "serde_json",
- "thiserror",
 ]
 
 [[package]]
