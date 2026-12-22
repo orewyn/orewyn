@@ -50,6 +50,10 @@ fn coordinate(v: &Value, anchors: Anchors) -> Result<i32, DataError> {
 }
 
 impl Gradient {
+    pub(super) fn varies_along_y(&self) -> bool {
+        self.axis == 1
+    }
+
     /// Reads a `gradient` function.
     pub(super) fn parse(v: &Value, anchors: Anchors) -> Result<Self, DataError> {
         let get = |key: &str| {

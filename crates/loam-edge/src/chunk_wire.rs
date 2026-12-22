@@ -104,8 +104,10 @@ fn light_part(
     Ok((mask(set)?, mask(empty)?, data))
 }
 
-fn light_data(light: &ChunkLight) -> Result<LightData, EdgeError> {
-    let (sky, sky_empty, sky_data) = light_part(&light.sky)?;
+/// A dimension without sky light sends neither sky mask, as the vanilla server does.
+fn light_data(light: &ChunkLight, sky_light: bool) -> Result<LightData, EdgeError> {
+    let sky_layer: &[SectionLight] = if sky_light { &light.sky } else { &[] };
+    let (sky, sky_empty, sky_data) = light_part(sky_layer)?;
     let (block, block_empty, block_data) = light_part(&light.block)?;
     let list = |v| PrefixedVec::new(v).map_err(|_| bad("light sections"));
     Ok(LightData {
@@ -157,6 +159,6 @@ pub fn level_chunk(
             sections: PrefixedBytes::new(sections).map_err(|_| bad("sections"))?,
             block_entities: PrefixedVec::empty(),
         },
-        light: light_data(&chunk.light)?,
+        light: light_data(&chunk.light, chunk.dimension.sky_light)?,
     })
 }
