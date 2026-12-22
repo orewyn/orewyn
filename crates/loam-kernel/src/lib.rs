@@ -18,6 +18,7 @@ pub mod events;
 mod handles;
 mod kernel;
 mod lifecycle;
+mod pace;
 mod partition;
 mod pipeline;
 mod plugin;
@@ -45,6 +46,7 @@ pub use handles::{SharedHandles, Target};
 pub use kernel::{Kernel, KernelParts, Recording};
 pub use lifecycle::{ENTERED, LEFT};
 pub use loam_contracts::Registry;
+pub use pace::Pace;
 pub use plugin::{
     BusMessage, ColumnInput, Command, CopyFactory, Hook, PluginFault, PluginInstance, QueryInput,
     ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,
