@@ -1,0 +1,4 @@
+#!/bin/sh
+# Every push passes every check: the fast checks, the tests, the templates and
+# the bench gate. Needs data/vanilla (`cargo xtask extract-data`).
+exec cargo xtask check
