@@ -2,16 +2,24 @@
 //! that generate whole areas.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::decorate::Decorator;
 use super::library::Library;
 use super::region::{ChunkData, Region, Shared};
 use super::registry::{State, StateRegistry};
+use crate::biome::ChunkBiomes;
 use crate::data::{DataError, WorldgenData};
 use crate::stem::Stem;
-use crate::terrain::TerrainGenerator;
+use crate::terrain::{ChunkBuffer, TerrainGenerator};
+
+pub mod alone;
+
+/// The library of each data directory: the block states, the tags and the features read so
+/// far depend only on the files, so the worlds of every worker and seed share them
+/// ([ADR 0222](../../../../docs/adr/0222-tables-are-shared-and-chunks-are-packed.md)).
+static LIBRARIES: crate::shared::Shared<PathBuf, Library> = crate::shared::Shared::new();
 
 /// Terrain chunks and the decoration written into them.
 pub struct FeatureWorld {
@@ -37,11 +45,11 @@ impl FeatureWorld {
     /// # Errors
     /// When the data is missing or malformed.
     pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
-        let shared = Arc::new(Shared::load(vanilla_dir)?);
-        let lib = Arc::new(Library::new(
-            Arc::clone(&shared),
-            WorldgenData::new(vanilla_dir),
-        ));
+        let lib = LIBRARIES.get(&vanilla_dir.to_path_buf(), || {
+            let shared = Arc::new(Shared::load(vanilla_dir)?);
+            Ok::<_, DataError>(Library::new(shared, WorldgenData::new(vanilla_dir)))
+        })?;
+        let shared = Arc::clone(&lib.shared);
         let terrain = TerrainGenerator::for_stem(vanilla_dir, stem, seed)?;
         Ok(Self {
             decorator: Decorator::new(terrain.possible_biomes(), lib, seed)?,
@@ -50,6 +58,12 @@ impl FeatureWorld {
             biomes: BTreeMap::new(),
             decorated: BTreeSet::new(),
         })
+    }
+
+    /// The chunks that the last call worked on.
+    #[must_use]
+    pub fn region(&self) -> &Region {
+        &self.region
     }
 
     /// The decorator.
@@ -62,8 +76,29 @@ impl FeatureWorld {
         if self.region.chunk(pos).is_some() {
             return Ok(());
         }
-        let buffer = self.terrain.generate(pos.0, pos.1)?;
-        let biomes = Arc::new(self.terrain.chunk_biomes(pos.0, pos.1));
+        let (buffer, biomes) = self.terrain.generate_with_biomes(pos.0, pos.1)?;
+        self.insert_terrain(pos, &buffer, biomes);
+        Ok(())
+    }
+
+    fn insert_terrain(&mut self, pos: (i32, i32), buffer: &ChunkBuffer, biomes: Arc<ChunkBiomes>) {
+        let chunk = self.undecorated(pos, buffer, biomes);
+        self.insert_chunk(pos, chunk);
+    }
+
+    fn insert_chunk(&mut self, pos: (i32, i32), chunk: ChunkData) {
+        self.biomes.insert(pos, chunk.biomes().distinct());
+        self.region.insert(pos, chunk);
+    }
+
+    /// The terrain of the chunk at `pos` as decoration reads and writes it.
+    #[must_use]
+    pub fn undecorated(
+        &self,
+        pos: (i32, i32),
+        buffer: &ChunkBuffer,
+        biomes: Arc<ChunkBiomes>,
+    ) -> ChunkData {
         let registry = &self.region.shared.registry;
         let mut states: Vec<State> = Vec::new();
         let air = registry.default_state("minecraft:air").unwrap_or(0);
@@ -75,9 +110,13 @@ impl FeatureWorld {
                 }
             }
         }
-        self.biomes.insert(pos, biomes.distinct());
-        self.region.insert(pos, ChunkData::new(states, biomes));
-        Ok(())
+        ChunkData::new(states, biomes)
+    }
+
+    /// The terrain generator under the decoration.
+    #[must_use]
+    pub fn terrain(&self) -> &TerrainGenerator {
+        &self.terrain
     }
 
     /// Generates and decorates chunk `(cx, cz)` and everything it needs: the terrain of the 5 by 5

@@ -1,5 +1,6 @@
 //! Network NBT: binary named tags, with a nameless root.
 
+mod compound;
 mod mutf8;
 mod named;
 mod owned;
@@ -152,42 +153,6 @@ impl NbtList {
     #[must_use]
     pub fn items(&self) -> &[Nbt] {
         &self.items
-    }
-}
-
-impl NbtCompound {
-    /// An empty compound.
-    #[must_use]
-    pub const fn new() -> Self {
-        Self(Vec::new())
-    }
-
-    /// Sets `name` to `value`, replacing an earlier value with that name.
-    pub fn insert(&mut self, name: impl Into<String>, value: Nbt) {
-        let name = name.into();
-        if let Some(slot) = self.0.iter_mut().find(|(n, _)| *n == name) {
-            slot.1 = value;
-        } else {
-            self.0.push((name, value));
-        }
-    }
-
-    /// Builder form of [`Self::insert`].
-    #[must_use]
-    pub fn with(mut self, name: impl Into<String>, value: Nbt) -> Self {
-        self.insert(name, value);
-        self
-    }
-
-    /// The value with this name.
-    #[must_use]
-    pub fn get(&self, name: &str) -> Option<&Nbt> {
-        self.0.iter().find(|(n, _)| n == name).map(|(_, v)| v)
-    }
-
-    /// The entries in order.
-    pub fn iter(&self) -> impl Iterator<Item = (&str, &Nbt)> {
-        self.0.iter().map(|(n, v)| (n.as_str(), v))
     }
 }
 

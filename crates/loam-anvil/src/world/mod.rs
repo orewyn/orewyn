@@ -81,6 +81,27 @@ impl WorldFolder {
         Ok(Regions::new(self.dimension_dir(id)?.join(part), true))
     }
 
+    /// The entity files of a dimension (`entities/`), like [`Self::dimension`].
+    ///
+    /// # Errors
+    ///
+    /// Fails if `id` is not a dimension ID.
+    pub fn entities(&self, id: &str, create: bool) -> Result<Regions, AnvilError> {
+        Ok(Regions::new(
+            self.dimension_dir(id)?.join("entities"),
+            create,
+        ))
+    }
+
+    /// The point of interest files of a dimension (`poi/`), like [`Self::dimension`].
+    ///
+    /// # Errors
+    ///
+    /// Fails if `id` is not a dimension ID.
+    pub fn poi(&self, id: &str, create: bool) -> Result<Regions, AnvilError> {
+        Ok(Regions::new(self.dimension_dir(id)?.join("poi"), create))
+    }
+
     /// Reads `level.dat`: gzip-compressed NBT.
     ///
     /// # Errors

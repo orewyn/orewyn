@@ -27,6 +27,7 @@ mod replay;
 mod skills;
 mod standards;
 mod templates;
+mod upgrades;
 
 use std::path::PathBuf;
 
@@ -59,6 +60,7 @@ tasks:
       --dimension <name>  overworld (default) or nether
       --set <name>        terrain or features (default: both)
       --seed <n>          one seed instead of the three fixed ones
+      --entities          record entity and POI files instead, and reopen Loam's rewrite in vanilla
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
@@ -68,6 +70,10 @@ tasks:
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
+  reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/
+      --accept-eula       accept the Minecraft EULA (required)
+      --version <id>      one old version instead of the fixed list
+      --java <path>       a Java to try before the ones found on this machine
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
       --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
@@ -93,6 +99,7 @@ fn main() -> Result<()> {
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "parity" => parity::run(rest),
+        "reference-upgrades" => upgrades::run(rest),
         "bench" => bench::run(rest),
         "compare" => compare::run(rest),
         "replay" => replay::run(rest),

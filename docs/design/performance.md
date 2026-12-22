@@ -32,7 +32,7 @@ Memory rules:
 - Keep light data only where it is not trivial.
 - Do not make one object for each block. Keep components in dense arrays.
 - Set a memory quota for each plugin.
-- Read data that depends only on the vanilla files once for the process, share it between worlds and workers, and store it in the form that is used. Read a report with a typed deserialiser, never as a JSON tree of the whole file ([ADR 0218](../adr/0218-tables-are-shared-and-chunks-are-packed.md)).
+- Read data that depends only on the vanilla files once for the process, share it between worlds and workers, and store it in the form that is used. Read a report with a typed deserialiser, never as a JSON tree of the whole file ([ADR 0222](../adr/0222-tables-are-shared-and-chunks-are-packed.md)).
 - Keep a chunk packed: no palette entry that nothing uses.
 - A memory figure that matters has a budget in `crates/loam-server/tests/memory_cost.rs`, counted by the allocator.
 
@@ -239,16 +239,16 @@ Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view 
 | CPU with 9 players who stand still | 89 ms/s | 3 ms/s | 30 |
 | Median tick | 1.7 ms | 0.1 ms | 17 |
 | 99th percentile tick | 2.9 ms | 1.0 ms | 2.8 |
-| Peak memory | 803 MiB | 249 MiB; 87 MiB since [ADR 0218](../adr/0218-tables-are-shared-and-chunks-are-packed.md) | 3.2; 9.2 |
-| Start on a saved world | 10.6 s | 0.2 s; 0.085 s since ADR 0218 | 49; 125 |
+| Peak memory | 803 MiB | 249 MiB; 87 MiB since [ADR 0222](../adr/0222-tables-are-shared-and-chunks-are-packed.md) | 3.2; 9.2 |
+| Start on a saved world | 10.6 s | 0.2 s; 0.085 s since ADR 0222 | 49; 125 |
 | CPU for each chunk of the first view | 73 ms | 92 ms | 0.8 |
 | CPU for each chunk while flying | 44 ms | 91 ms | 0.5 |
 
-The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR 0218" are Loam alone under the same load; vanilla was not run again.
+The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR 0222" are Loam alone under the same load; vanilla was not run again.
 
 ### Memory (0.1.0)
 
-What [ADR 0218](../adr/0218-tables-are-shared-and-chunks-are-packed.md) changed. Release build, system allocator, 4 cores, the default vanilla world with seed 1, view distance 8. "Resident" is the peak resident size of the process; "in use" is what the allocator has handed out (`malloc_stats`).
+What [ADR 0222](../adr/0222-tables-are-shared-and-chunks-are-packed.md) changed. Release build, system allocator, 4 cores, the default vanilla world with seed 1, view distance 8. "Resident" is the peak resident size of the process; "in use" is what the allocator has handed out (`malloc_stats`).
 
 | Load | Before | After |
 |---|---|---|
@@ -266,8 +266,8 @@ The figures that the gate holds (`cargo test --release -p loam-server --test mem
 | What | Before | After | Budget |
 |---|---|---|---|
 | Block registry and light table | 12.4 MB, and the instance held the registry three times | 2.4 MB, once | 2.7 MB |
-| The first generator of a seed | 6.1 MB | 4.6 MB with structures (4.2 MB before them) | 5.0 MB |
-| The generator of one more worker, caches empty | 5.9 MB | 0.64 MB with structures (0.4 MB before them) | 0.75 MB |
+| The first generator of a seed | 6.1 MB | 9.4 MB with structures and features (4.2 MB before them): features keep a second table of the block states, 4.8 MB, which the next step is to read from the block registry | 9.8 MB |
+| The generator of one more worker, caches empty | 5.9 MB | 0.85 MB with structures and features (0.4 MB before them; 5.4 MB with features until their library was shared) | 0.95 MB |
 | A full biome grid cache, for each worker | 12.6 MB | 0.8 MB | |
 | A generated and lit overworld chunk | 50 KB | 30 KB | 33 KB |
 
@@ -320,7 +320,9 @@ javac -cp "$CP" -d /tmp/jb crates/loam-vanilla-gen/reference/JavaBench.java
 java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 ```
 
-Not measured: save time for each chunk, the peak memory of either side, and features.
+Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
+
+**Features in the served world.** A chunk is now decorated too. In a forest near the spawn of seed 12345 one core takes about 240 ms for each chunk (8 by 8 chunks, release build, a busy 4-core machine), against about 40 ms for the terrain alone: each request decorates the 9 chunks around it to keep one, and keeps up to 192 undecorated chunks (about 80 MB) so that their terrain is computed once. This is far from the 2x target. The next steps are to replay what each chunk's decoration wrote instead of decorating 9 times, and to let the kernel hold the neighbouring `carvers` chunks.
 
 ### `vanilla:nether` (0.1.1)
 
@@ -383,6 +385,6 @@ Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chun
 
 The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times Loam's time. It is not the same on every search: 40 of the 340 are slower in Loam, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and Loam moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
 
-Where the time went and what changed ([ADR 0218](../adr/0215-a-structure-search-asks-for-a-start-point.md)): a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
+Where the time went and what changed ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)): a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
 
 Still open: a terrain height costs 0.7 ms (0.5 ms density, 0.2 ms the aquifer's surface levels), which is the rest of the cost of a search and of a start. Each worker computes its own starts (`ponytail:` share them between workers). Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java for chunks.

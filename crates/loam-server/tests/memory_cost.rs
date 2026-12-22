@@ -1,6 +1,6 @@
 //! The memory gate: the bytes that stay allocated for the vanilla tables, for the generator of
 //! each worker and for each loaded chunk, against a budget
-//! ([ADR 0218](../../../docs/adr/0218-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
+//! ([ADR 0222](../../../docs/adr/0222-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
 //! by the allocator, so they do not depend on the machine or its load. When a change lowers a
 //! figure, lower its budget.
 //!
@@ -26,11 +26,14 @@ static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 /// The block states and the light properties of every state. One copy of the states took
 /// 12.4 MB, and the instance held three.
 const TABLES: usize = 2_700_000;
-/// The first generator of a seed, with the tables that all generators share. It took 6.1 MB.
-const FIRST_GENERATOR: usize = 5_000_000;
+/// The first generator of a seed, with the tables that all generators share. It took 6.1 MB
+/// before features; the block states and tags that features read are 4.8 MB of it now.
+// ponytail: features keep their own table of the block states. Upgrade path: read them from
+// the block registry of the instance, which holds the same states.
+const FIRST_GENERATOR: usize = 9_800_000;
 /// The generator of one more worker, with nothing in its caches. It took 5.9 MB before the
-/// tables were shared.
-const NEXT_GENERATOR: usize = 750_000;
+/// tables were shared, and 5.4 MB with features before their library was.
+const NEXT_GENERATOR: usize = 950_000;
 /// One generated and lit chunk of the overworld, as the kernel keeps it. It took 50 KB before
 /// the kernel packed what a generator returns.
 const CHUNK: usize = 33_000;

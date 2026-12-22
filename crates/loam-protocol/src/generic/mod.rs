@@ -7,7 +7,7 @@ mod prefixed;
 pub use lists::{Chained, Masked, MaskedVec, Terminated};
 pub use prefixed::{Delimited, LengthPrefixed, TaggedUnion};
 
-use crate::codec::{Decode, Encode, read_len, read_varint, write_len, write_varint};
+use crate::codec::{Decode, Encode, read_len, read_varint, reserve_for, write_len, write_varint};
 use crate::error::{DecodeError, DecodeResult};
 use crate::types::{DEFAULT_ARRAY_MAX, Identifier};
 
@@ -169,11 +169,11 @@ impl<A: Decode, R: Decode> Decode for Patch<A, R> {
     fn decode(input: &mut &[u8]) -> DecodeResult<Self> {
         let added_len = read_len(input, PATCH_MAX, 0, "patch additions")?;
         let removed_len = read_len(input, PATCH_MAX, 0, "patch removals")?;
-        let mut added = Vec::with_capacity(added_len.min(input.len()));
+        let mut added = Vec::with_capacity(reserve_for(added_len, input.len()));
         for _ in 0..added_len {
             added.push(A::decode(input)?);
         }
-        let mut removed = Vec::with_capacity(removed_len.min(input.len()));
+        let mut removed = Vec::with_capacity(reserve_for(removed_len, input.len()));
         for _ in 0..removed_len {
             removed.push(R::decode(input)?);
         }

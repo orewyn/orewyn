@@ -1,6 +1,6 @@
 # loam-anvil
 
-Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) and the chunk NBT inside them. It is the storage half of `vanilla:anvil` (milestone 0.1.0, track C).
+Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) the chunk NBT inside them, and the entity and point of interest files. It is the storage half of `vanilla:anvil` (milestone 0.1.0, track C).
 
 Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`; a dimension keeps at most 64 region files open and closes the one used longest ago), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `loam-world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` provider of `loam:world-storage/api`).
 
@@ -16,7 +16,9 @@ What it handles:
 
 World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzip NBT, the spawn is `Data.spawn.pos`), `data/minecraft/world_gen_settings.dat` (the seed), `session.lock` and `dimensions/<namespace>/<path>/region/r.<x>.<z>.mca` for each dimension. Palette entries are a bare block name, `{"": name}` or `{id, properties}`; biomes are stored for each block ([ADR 0119](../../docs/adr/0119-biomes-are-stored-for-each-block.md)).
 
-`session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and Loam exclude each other. A world that already has a seed is never rewritten; Loam writes `level.dat` and the seed only for a world it creates. A chunk or `level.dat` with another `DataVersion` stops the world with a message that names 0.1.4.
+`session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and Loam exclude each other. A world that already has a seed is never rewritten; Loam writes `level.dat` and the seed only for a world it creates. With `AnvilStorage::with_upgrade` a world or chunk of an older `DataVersion` is upgraded, after a backup ([ADR 0145](../../docs/adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)); without it, or for a newer one, the world stops with a message that names 0.1.4.
+
+Entity and POI files ([ADR 0221](../../docs/adr/0221-entity-and-poi-files-and-the-coverage-table.md)): `WorldFolder::entities` and `WorldFolder::poi` open `dimensions/<namespace>/<path>/entities/` and `poi/`. `EntityChunk::load`/`save` and `PoiChunk::load`/`save` read and write one chunk; a chunk with no entities is removed. Unknown entities and fields are written back unchanged. `PoiIndex` holds loaded chunks: `add`, `remove`, `get`, `claim`, `release`, `take`, the queries `in_square`, `in_range` and `nearest`, and `take_dirty` for saving. Nothing uses these from the kernel yet, and `vanilla:anvil` does not load or save them.
 
 Depends on `loam-rules` for the state it saves and on `loam-protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
 

@@ -24,22 +24,27 @@ pub fn run(java: &str, jar: &Path, output: &Path) -> Result<()> {
 }
 
 pub fn check_java(java: &str, required: u32) -> Result<()> {
-    let output = Command::new(java)
-        .arg("-version")
-        .output()
-        .with_context(|| format!("could not run {java}; install Java {required} or pass --java"))?;
-    let text = String::from_utf8_lossy(&output.stderr);
-    let major = text
-        .split('"')
-        .nth(1)
-        .and_then(|v| v.split('.').next())
-        .and_then(|v| v.parse::<u32>().ok())
-        .with_context(|| format!("could not read the version of {java}: {text}"))?;
+    let major =
+        java_major(java).with_context(|| format!("install Java {required} or pass --java"))?;
     ensure!(
         major >= required,
         "the data generator needs Java {required}, but {java} is Java {major}"
     );
     Ok(())
+}
+
+/// The major version that `java -version` reports.
+pub fn java_major(java: &str) -> Result<u32> {
+    let output = Command::new(java)
+        .arg("-version")
+        .output()
+        .with_context(|| format!("could not run {java}"))?;
+    let text = String::from_utf8_lossy(&output.stderr);
+    text.split('"')
+        .nth(1)
+        .and_then(|v| v.split('.').next())
+        .and_then(|v| v.parse::<u32>().ok())
+        .with_context(|| format!("could not read the version of {java}: {text}"))
 }
 
 /// Reads `version.json` from the outer server jar with the `jar` tool's

@@ -14,7 +14,7 @@ use crate::registry::report::Report;
 /// The properties of a block state as name and value, sorted by name. States with equal
 /// properties share one list, and every name and value is stored once: the report has 37,840
 /// states, 6,496 distinct lists and 238 distinct texts
-/// ([ADR 0218](../../../../docs/adr/0218-tables-are-shared-and-chunks-are-packed.md)).
+/// ([ADR 0222](../../../../docs/adr/0222-tables-are-shared-and-chunks-are-packed.md)).
 pub type Properties = Arc<[(Arc<str>, Arc<str>)]>;
 
 /// One block state.
@@ -127,6 +127,25 @@ impl BlockRegistry {
                 s.properties.len() == want.len() && s.pairs().eq(want.iter().copied())
             }
         })
+    }
+
+    /// As [`Self::state_id`], but as vanilla reads a stored state: a property that is not
+    /// given keeps the default of the block, and one that the block lacks is ignored.
+    #[must_use]
+    pub fn state_id_or_default(&self, name: &str, properties: &[(&str, &str)]) -> Option<u32> {
+        let default = self.state_id(name, &[])?;
+        let merged: Vec<(&str, &str)> = self
+            .state(default)?
+            .pairs()
+            .map(|(key, value)| {
+                let given = properties.iter().find(|(k, _)| *k == key);
+                (key, given.map_or(value, |(_, v)| *v))
+            })
+            .collect();
+        if merged.is_empty() {
+            return Some(default);
+        }
+        self.state_id(name, &merged)
     }
 
     /// The state with this ID.

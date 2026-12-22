@@ -54,6 +54,10 @@ Not built: block entities of placed or written blocks, drops, tools, the off han
 
 A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. A plugin has one copy, so pool jobs queue on it; `example:flat` is the reference.
 
+## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
+
+Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `loam-anvil` reads and writes both. An entity keeps every field that Loam does not type, so saving never drops data. A point of interest has a type, a block and free tickets; `loam_anvil::poi::PoiIndex` answers queries over loaded chunks and claims and releases tickets. The entity framework (0.3.0) and the region ownership of the index (0.3.7) are not built yet.
+
 ## World storage
 
 World storage is an exclusive slot for each world. The default foundation is vanilla:anvil.
@@ -68,7 +72,13 @@ World storage is an exclusive slot for each world. The default foundation is van
 | Database | Chunks in a database | Sharding | After v1 |
 
 - The core chunk model is independent of format. Storage foundations convert to and from it.
-- A separate world-upgrade foundation upgrades old Anvil chunk data (by DataVersion) before load. Anvil support does not include upgrades.
+- A separate world-upgrade foundation upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
+
+## The upgrade foundation (0.1.4)
+
+`loam:world-upgrade/api` is a shared engine contract ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). `vanilla:upgrade` is the crate `loam-upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that Loam writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-loam.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
+
+`vanilla:anvil` calls it when it opens an older world (`level.dat` and the folder layout) and when it loads an older chunk. As vanilla does on load, it then makes the biomes of each block from the 4x4x4 biomes and the world seed, builds missing heightmaps, and has the chunk lit again. Originals are kept in a backup ([ADR 0145](../adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)). The known differences from vanilla are in [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 
@@ -105,7 +115,7 @@ Game rules, weather, sleeping and the world border: [world-rules.md](world-rules
 1. **Starts.** `loam_vanilla_gen::structure::WorldStructures` answers which structures start in a chunk: the placements of all structure sets (random spread, concentric rings, exclusion zones, frequency reducers), the weighted choice within a set, the generation point of each overworld type and the biome test there. Jigsaw structures are assembled into pieces; mineshafts have piece boxes ([ADR 0167](../adr/0167-structure-starts-and-templates.md)).
 2. **Terrain adaptation.** The starts up to 8 chunks away that reach a chunk shape its noise step (`beard_thin`, `beard_box`, `bury`, `encapsulate`).
 3. **Chunk data.** `structures.starts` and `structures.References` are written for jigsaw structures ([ADR 0168](../adr/0168-structure-data-in-chunks-and-the-lookup.md)).
-4. **Lookup.** `WorldStructures::nearest` is vanilla's `/locate` search. It asks each candidate chunk only whether the structure can start there, and rules most chunks out by their climate without a terrain height ([ADR 0218](../adr/0215-a-structure-search-asks-for-a-start-point.md)). Plugins cannot call it yet.
+4. **Lookup.** `WorldStructures::nearest` is vanilla's `/locate` search. It asks each candidate chunk only whether the structure can start there, and rules most chunks out by their climate without a terrain height ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)). Plugins cannot call it yet.
 
 The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Not done: block placement and processors, pieces of the other structure types (strongholds, temples, ships, fortresses and so on), so those neither save data nor shape the terrain, and the Nether and End structures.
 
