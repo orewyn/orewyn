@@ -30,6 +30,8 @@ members = [
     "crates/loam-guest",
     "crates/loam-witgen",
     "crates/loam-kit",
+    "crates/loam-db-wire",
+    "crates/loam-db",
     "crates/loam-redstone",
     "crates/loam-sdk",
     "crates/loam-sdk-macros",

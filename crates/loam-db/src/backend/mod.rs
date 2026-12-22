@@ -1,0 +1,137 @@
+//! One pool of one database. The three drivers share no useful trait for
+//! dynamic rows, so the code they have in common is written once, as a macro.
+
+mod mysql;
+mod postgres;
+mod sqlite;
+
+use loam_db_wire::{Output, Statement, Value};
+
+use crate::error::Error;
+use crate::namespace::Namespace;
+use crate::service::Limits;
+use crate::url::Kind;
+
+/// The connections to one schema of one database.
+pub(crate) enum Pool {
+    Sqlite(sqlx::SqlitePool),
+    MySql(sqlx::MySqlPool),
+    Postgres(sqlx::PgPool),
+}
+
+impl Pool {
+    pub(crate) async fn open(
+        url: &str,
+        kind: Kind,
+        schema: Option<&str>,
+        limits: &Limits,
+    ) -> Result<Self, Error> {
+        Ok(match kind {
+            Kind::Sqlite => Self::Sqlite(sqlite::open(url, schema, limits).await?),
+            Kind::MySql => Self::MySql(mysql::open(url, schema, limits).await?),
+            Kind::Postgres => Self::Postgres(postgres::open(url, schema, limits).await?),
+        })
+    }
+
+    /// Runs the statements in one transaction.
+    pub(crate) async fn batch(
+        &self,
+        ns: &Namespace,
+        statements: Vec<Statement>,
+        limits: &Limits,
+    ) -> Result<Vec<Output>, Error> {
+        match self {
+            Self::Sqlite(p) => sqlite::batch(p, ns, statements, limits).await,
+            Self::MySql(p) => mysql::batch(p, ns, statements, limits).await,
+            Self::Postgres(p) => postgres::batch(p, ns, statements, limits).await,
+        }
+    }
+}
+
+/// What one reply may still hold.
+struct Budget<'a> {
+    limits: &'a Limits,
+    rows: usize,
+    bytes: usize,
+}
+
+impl Budget<'_> {
+    fn add(&mut self, row: &[Value]) -> Result<(), Error> {
+        self.rows += 1;
+        self.bytes += row
+            .iter()
+            .map(|v| match v {
+                Value::Text(t) => t.len() + 8,
+                Value::Bytes(b) => b.len() + 8,
+                _ => 8,
+            })
+            .sum::<usize>();
+        if self.rows > self.limits.rows {
+            return Err(Error::TooLarge("rows"));
+        }
+        if self.bytes > self.limits.bytes {
+            return Err(Error::TooLarge("bytes"));
+        }
+        Ok(())
+    }
+}
+
+/// The body of a backend's `batch`: binds, runs, reads and checks each
+/// statement, then commits. `$begin` opens the transaction, `$bind` adds one
+/// parameter and `$value` reads one column.
+macro_rules! run_batch {
+    ($pool:ident, $ns:ident, $statements:ident, $limits:ident, $kind:expr, $persistent:expr,
+     $begin:expr, $bind:ident, $value:ident) => {{
+        use futures_util::TryStreamExt as _;
+        use sqlx::{Column as _, Either, Executor as _, Row as _};
+
+        let mut tx = $begin.await?;
+        let mut budget = $crate::backend::Budget {
+            limits: $limits,
+            rows: 0,
+            bytes: 0,
+        };
+        let mut outputs = Vec::with_capacity($statements.len());
+        for (index, statement) in $statements.into_iter().enumerate() {
+            let sql = $crate::rewrite::rewrite(&statement.sql, $ns, $kind)?;
+            let mut query = sqlx::query(sqlx::AssertSqlSafe(sql)).persistent($persistent);
+            for param in statement.params {
+                query = $bind(query, param);
+            }
+            let mut output = loam_db_wire::Output::default();
+            {
+                let mut stream = (&mut *tx).fetch_many(query);
+                while let Some(step) = stream.try_next().await? {
+                    match step {
+                        Either::Left(done) => output.affected += done.rows_affected(),
+                        Either::Right(row) => {
+                            if output.columns.is_empty() {
+                                let names = row.columns().iter().map(|c| c.name().to_owned());
+                                output.columns = names.collect();
+                            }
+                            let values = (0..row.len())
+                                .map(|i| $value(&row, i))
+                                .collect::<Result<Vec<_>, _>>()?;
+                            budget.add(&values)?;
+                            output.rows.push(values);
+                        }
+                    }
+                }
+            }
+            if let Some(expected) = statement.expect
+                && expected != output.affected
+            {
+                let changed = output.affected;
+                return Err(Error::Expected {
+                    index,
+                    expected,
+                    changed,
+                });
+            }
+            outputs.push(output);
+        }
+        tx.commit().await?;
+        Ok(outputs)
+    }};
+}
+use run_batch;
