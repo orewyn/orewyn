@@ -164,3 +164,27 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
 The vanilla server on the same machine, JIT warm, one core, with the 26.4.1 `ChunkTerrainBuilder` filling a chunk with the density, the aquifer, the two ore veins and stone only (no surface rules, biomes, carvers or light): about 6 ms a chunk (42 ms for the first round). That is a lower bound for vanilla's own work, and Loam's number covers more, so the comparison is not exact. It shows the gap that matters: **`vanilla:overworld` is far above the target "no slower than vanilla per chunk on one core"**, about 30 times the vanilla fill. The cost is in the density functions: Loam's `sample_volume` takes 1.3 µs a point and vanilla's batch path about 60 ns. The provider and the server add little. The first thing to do is an evaluator that works on flat arrays with the 2D caches that vanilla's `NoiseChunk` keeps (`ponytail:` the tree is walked for each point today); then the biome grids (climate functions of 4 by 96 by 4 quarts for 9 chunks) can share the same evaluator. Not measured: save time for each chunk, and the vanilla server's time for the whole `noise` to `carvers` status.
+
+## Against the vanilla server
+
+The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. `cargo xtask compare` measures it ([guide](../guides/benchmarks.md#compare-with-the-vanilla-server), [ADR 0189](../adr/0189-comparing-with-the-vanilla-server.md)).
+
+Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 with a 2 GiB heap limit, view distance 8, the server on 3 cores and the players on 1. Both make `vanilla:overworld` terrain without features. A ratio is vanilla divided by Loam, so above 1 Loam is better.
+
+| What | Vanilla | Loam | Ratio |
+|---|---|---|---|
+| Start, empty world | 10.5 s | 0.24 s | 44x |
+| Start, saved world | 7.0 s | 0.24 s | 29x |
+| Peak memory | 833 MiB | 308 MiB | 2.7x |
+| 99th percentile tick, 9 idle players | 3.8 ms | 1.4 ms | 2.7x |
+| Idle CPU, 9 players | 88 ms/s | 49 ms/s | 1.8x |
+| Median tick, 9 idle players | 1.5 ms | 0.90 ms | 1.7x |
+| Join a made world | 1.00 s | 0.88 s | 1.1x |
+| CPU for each new chunk, at join | 50 ms | 365 ms | 0.14x |
+| Join an empty world, whole view | 6.1 s | 47 s | 0.13x |
+| Catch up after flying 512 blocks | 6.7 s | 47 s | 0.14x |
+| CPU for each new chunk, in flight | 30 ms | 424 ms | 0.07x |
+
+- **Chunk generation misses the target by far:** Loam uses 7 to 14 times vanilla's CPU for a chunk. Everything that waits for new chunks is as much slower. The cause and the first steps are under [`vanilla:overworld`](#vanillaoverworld-010).
+- Start time, memory and tick times are over the target or near it, but they compare a server that does less: Loam has no entities, block ticks or features yet. Expect these ratios to fall as those land.
+- The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.

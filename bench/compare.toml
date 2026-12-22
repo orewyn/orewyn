@@ -3,3 +3,17 @@ target = 2.0
 stretch = 5.0
 
 [floors]
+# Each floor is about 70 % of the worst round measured when it was set (3 rounds, 4 cores,
+# docs/design/performance.md). A floor below the target records a gap, not an acceptance.
+cold-start-s = 5.0
+warm-start-s = 20.0
+idle-cpu-ms-per-s = 1.2
+peak-rss-mib = 2.0
+tick-p50-ms = 1.0
+tick-p99-ms = 1.0
+warm-join-s = 0.65
+first-view-s = 0.06
+full-view-s = 0.08
+flight-s = 0.09
+view-cpu-ms-per-chunk = 0.09
+flight-cpu-ms-per-chunk = 0.05
