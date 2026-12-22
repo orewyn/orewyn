@@ -24,6 +24,7 @@ Design topics:
 - [redstone.md](design/redstone.md): the parity redstone engine, its host and what is verified
 - [data-model.md](design/data-model.md): data model, data access, determinism
 - [worlds.md](design/worlds.md): world storage and sharding
+- [world-rules.md](design/world-rules.md): game rules, weather, sleeping and the world border
 - [progress.md](design/progress.md): advancements and statistics
 - [loot.md](design/loot.md): the vanilla loot table engine (0.5.0, in progress)
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy

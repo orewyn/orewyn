@@ -62,7 +62,7 @@ pub const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-const FORBIDDEN: [(&str, &[&str]); 18] = [
+const FORBIDDEN: [(&str, &[&str]); 19] = [
     // The loot engine serves the kernel, rewards and commands, so it knows none of
     // them ([ADR 0170](../../../docs/adr/0170-the-loot-crate-and-its-item-stack.md)).
     (
@@ -104,6 +104,11 @@ const FORBIDDEN: [(&str, &[&str]); 18] = [
     ("loam-host", &["loam-protocol", "loam-edge"]),
     ("loam-contracts", &["loam-protocol"]),
     ("loam-config", &["loam-protocol", "wasmtime"]),
+    // World rules are pure state and decisions ([ADR 0185](../../../docs/adr/0185-the-world-rules-crate.md)).
+    (
+        "loam-rules",
+        &["loam-protocol", "loam-edge", "loam-kernel", "wasmtime"],
+    ),
     ("loam-net", &["loam-edge", "loam-auth"]),
     ("loam-auth", &["loam-edge"]),
     (

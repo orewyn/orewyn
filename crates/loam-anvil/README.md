@@ -2,7 +2,7 @@
 
 Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) and the chunk NBT inside them. It is the storage half of `vanilla:anvil` (milestone 0.1.0, track C).
 
-Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`), `ChunkCodec` and `Registries` (chunk NBT to the `loam-world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` provider of `loam:world-storage/api`).
+Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `loam-world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` provider of `loam:world-storage/api`).
 
 What it handles:
 
@@ -16,6 +16,6 @@ World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzi
 
 `session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and Loam exclude each other. A world that already has a seed is never rewritten; Loam writes `level.dat` and the seed only for a world it creates. A chunk or `level.dat` with another `DataVersion` stops the world with a message that names 0.1.4.
 
-Depends on `loam-protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
+Depends on `loam-rules` for the state it saves and on `loam-protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
 
 Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz target `anvil_region` in `fuzz/`.

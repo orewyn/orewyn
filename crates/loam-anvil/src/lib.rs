@@ -12,6 +12,7 @@ mod level;
 mod lock;
 mod lz4;
 mod region;
+mod saved;
 mod storage;
 mod world;
 
