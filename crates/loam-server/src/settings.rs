@@ -35,6 +35,8 @@ pub(crate) fn edge_settings(
         favicon,
         max_players: config.max_players,
         handshake_timeout: config.login_timeout,
+        pre_play_timeout: config.pre_play_timeout,
+        max_packets_per_second: config.max_packets_per_second,
         compression: match config.compression {
             Compression::Off => None,
             Compression::Threshold(t) => Some(t),

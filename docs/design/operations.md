@@ -15,6 +15,8 @@
 
 ## Security
 
+The threat model, the rules and the check behind each rule are in [security.md](security.md). The points below are the cluster's part of it.
+
 - Game instances accept links only from proxy instances of the same cluster. Links use mTLS with cluster certificates.
 - The proxy signs each player identity. The signature includes a nonce and a timestamp. Game instances refuse a repeated or old signature.
 - Velocity-compatible forwarding to external instances uses a shared secret.

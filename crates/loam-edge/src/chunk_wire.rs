@@ -78,6 +78,13 @@ fn counts(section: &ChunkSection, reg: Option<&BlockRegistry>) -> (i16, i16) {
     (solid, fluids)
 }
 
+/// Sets the bit of section `i` in a mask that has a bit for each section.
+fn mark(mask: &mut [u8], i: usize, bit: u8) {
+    if let Some(byte) = mask.get_mut(i / 8) {
+        *byte |= bit;
+    }
+}
+
 fn light_part(
     layer: &[SectionLight],
 ) -> Result<(BitSet, BitSet, Vec<PrefixedBytes<2048>>), EdgeError> {
@@ -91,13 +98,13 @@ fn light_part(
         let bytes = match s {
             SectionLight::Unlit => continue,
             SectionLight::Uniform(0) => {
-                empty[i / 8] |= bit;
+                mark(&mut empty, i, bit);
                 continue;
             }
             SectionLight::Uniform(l) => vec![(*l & 15) | ((*l & 15) << 4); 2048],
             SectionLight::Data(d) => d.to_vec(),
         };
-        set[i / 8] |= bit;
+        mark(&mut set, i, bit);
         data.push(PrefixedBytes::new(bytes).map_err(|_| bad("light bytes"))?);
     }
     let mask = |b| BitSet::from_bytes(b).map_err(|_| bad("light mask"));

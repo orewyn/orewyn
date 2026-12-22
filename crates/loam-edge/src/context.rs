@@ -23,6 +23,10 @@ pub struct EdgeSettings {
     pub max_players: u32,
     /// How long the edge waits for each packet before play.
     pub handshake_timeout: Duration,
+    /// How long a client has in total to reach play after it connects.
+    pub pre_play_timeout: Duration,
+    /// The packets a second that a client in play may send on average.
+    pub max_packets_per_second: u32,
     /// Compress packets of at least this many bytes; `None` for no compression.
     pub compression: Option<u32>,
     /// Accept clients that arrive by a transfer.
@@ -75,6 +79,8 @@ pub struct EdgeContext {
     pub session_id: Uuid,
     /// The registry and tag packets of the configuration state.
     pub(crate) sync: SyncPackets,
+    /// The connection of each player in play.
+    pub(crate) sessions: crate::sessions::Sessions,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -103,6 +109,7 @@ impl EdgeContext {
             link,
             session_id,
             sync: SyncPackets::build(registries)?,
+            sessions: crate::sessions::Sessions::default(),
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             shutdown,

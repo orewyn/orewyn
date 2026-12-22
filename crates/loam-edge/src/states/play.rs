@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use loam_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, PlayerCommand};
 
+use crate::rate::PacketBudget;
 use crate::states::client_info;
 use crate::states::control::Control;
 use crate::states::interact;
@@ -22,15 +23,27 @@ use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::world;
 
+/// What ends a connection in play from the outside.
+pub(crate) struct End {
+    /// What the kernel wants the client to show. Closed when the kernel drops the player.
+    pub commands: mpsc::Receiver<PlayerCommand>,
+    /// Cancelled when the player logs in again on another connection.
+    pub replaced: tokio_util::sync::CancellationToken,
+}
+
 /// Puts the player in the world and keeps the connection alive until the
 /// client leaves, stops answering, or the instance shuts down.
 pub(crate) async fn run(
     mut io: Io<marker::Play>,
     ctx: &EdgeContext,
     profile: &Profile,
-    mut commands: mpsc::Receiver<PlayerCommand>,
+    end: End,
     mut info: ClientInfo,
 ) -> Result<(), EdgeError> {
+    let End {
+        mut commands,
+        replaced,
+    } = end;
     let _online = ctx.join();
     let mut control = Control::default();
     let Some(first) = ctx.settings.worlds.default_world() else {
@@ -46,14 +59,21 @@ pub(crate) async fn run(
     let mut pending: Option<(i64, Instant)> = None;
     let mut chunk_tick = tokio::time::interval(std::time::Duration::from_millis(50));
     let start = Instant::now();
+    let mut budget = PacketBudget::new(s.max_packets_per_second, start);
     loop {
         tokio::select! {
             () = ctx.shutdown.cancelled() => {
                 disconnect(&mut io, "multiplayer.disconnect.server_shutdown").await;
                 return Err(EdgeError::Shutdown);
             }
-            command = commands.recv() => if let Some(c) = command {
-                control.run(&mut io, ctx, profile.id, c).await?;
+            () = replaced.cancelled() => {
+                disconnect(&mut io, "multiplayer.disconnect.duplicate_login").await;
+                return Err(EdgeError::Refused("logged in from another connection".into()));
+            }
+            command = commands.recv() => match command {
+                Some(c) => control.run(&mut io, ctx, profile.id, c).await?,
+                // A closed queue never waits: without this the loop would spin.
+                None => return Err(EdgeError::Dropped),
             },
             _ = chunk_tick.tick() => control.pump(&mut io, ctx).await?,
             _ = ticker.tick() => {
@@ -70,6 +90,10 @@ pub(crate) async fn run(
             }
             packet = io.recv(s.keep_alive_timeout, "a play packet", Serverbound::decode) => {
                 let packet = packet?;
+                if !budget.take(Instant::now()) {
+                    disconnect(&mut io, "disconnect.spam").await;
+                    return Err(EdgeError::Flood { per_second: s.max_packets_per_second });
+                }
                 // The answer makes the client drop the block change it predicted:
                 // no client changes a block yet.
                 if let Some(sequence) = interact::sequence(&packet) {
@@ -139,8 +163,12 @@ fn incoming(
         }
         Serverbound::MovePlayerStatusOnly(p) => moved(ctx, profile, None, None, &p.flags),
         Serverbound::ClientInformation(c) => {
+            // Only a change goes to the kernel: the same settings again cost nothing.
+            let before = info.clone();
             client_info::options(info, &c.information);
-            ctx.link.client(me, ClientChange::Info(info.clone()));
+            if *info != before {
+                ctx.link.client(me, ClientChange::Info(info.clone()));
+            }
         }
         Serverbound::PlayerAbilities(a) => {
             ctx.link.client(me, ClientChange::Flying(a.flags & 2 != 0));

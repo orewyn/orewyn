@@ -74,6 +74,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 
 - A change to the SDK, `cargo-loam`, the templates, the manifest, WIT contracts or the SDK guides updates the affected skills in the same commit. `cargo xtask skills` names them.
 - Principles and engineering rules: [docs/design/principles.md](docs/design/principles.md). Coding standards, with the check behind each rule: [docs/design/coding-standards.md](docs/design/coding-standards.md). Read both before you write code.
+- Security standards, with the threat model and the check behind each rule: [docs/design/security.md](docs/design/security.md). A change that adds a packet handler, a host import, a file reader, a listener, a queue or a config key answers its six questions, and a default that weakens security needs an ADR.
 - An `#[allow]` needs `reason = "..."`. A new lint goes into `[workspace.lints]` of the root `Cargo.toml` and into the coding standards in the same commit; a crate never states its own lint table ([ADR 0126](docs/adr/0126-coding-standards-and-their-guardrails.md)).
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
 - Never edit `crates/loam-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
@@ -100,6 +101,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 | Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/0000-template.md); take the next free number, `cargo xtask check` refuses a number used twice |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
+| How to report a flaw | `SECURITY.md` |
 | Generated reference | `docs/reference/` (via `cargo xtask docs`) |
 | Terms | `docs/glossary.md` |
 | Crate purpose and API | `crates/<crate>/README.md` |

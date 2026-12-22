@@ -1,12 +1,14 @@
 //! The Loam config file: TOML, parsed once into typed settings.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+#![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 mod create;
 mod events;
 mod file;
 mod keys;
 mod limits;
+mod network;
 mod plugin_values;
 mod plugins;
 mod regions;

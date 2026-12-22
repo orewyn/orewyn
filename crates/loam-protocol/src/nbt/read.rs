@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 use super::mutf8::read_mutf8;
 use super::{MAX_DEPTH, Nbt, NbtCompound, NbtList, tag};
-use crate::codec::{Decode, take};
+use crate::codec::{Decode, reserve_for, take};
 use crate::error::{DecodeError, DecodeErrorKind, DecodeResult};
 
 /// A list or compound that is being read.
@@ -132,7 +132,7 @@ fn start(id: u8, input: &mut &[u8]) -> DecodeResult<Started> {
                     "non-empty list of end tags",
                 ));
             }
-            let items = Vec::with_capacity(len.min(input.len()));
+            let items = Vec::with_capacity(reserve_for(len, input.len()));
             return Ok(Started::Opened(Open::List {
                 element,
                 remaining: len,

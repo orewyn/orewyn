@@ -73,3 +73,30 @@ pub fn encode_to_vec<T: Encode + ?Sized>(value: &T) -> Vec<u8> {
     value.encode(&mut out);
     out
 }
+
+/// The most items a decoder reserves room for before it has read them.
+pub(crate) const MAX_RESERVED_ITEMS: usize = 1024;
+
+/// The capacity to start a list with, given the count the peer claims and
+/// the bytes that are left.
+///
+/// A count is the peer's claim: an item can be many times larger in memory
+/// than on the wire, so room for `count` items is a multiple of the packet
+/// size. A decoder reserves at most [`MAX_RESERVED_ITEMS`] and grows the
+/// list as items arrive, so memory follows the bytes that were really sent.
+#[must_use]
+pub(crate) fn reserve_for(count: usize, remaining: usize) -> usize {
+    count.min(remaining).min(MAX_RESERVED_ITEMS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MAX_RESERVED_ITEMS, reserve_for};
+
+    #[test]
+    fn a_claimed_count_never_reserves_more_than_the_cap() {
+        assert_eq!(reserve_for(3, 100), 3);
+        assert_eq!(reserve_for(100, 3), 3);
+        assert_eq!(reserve_for(usize::MAX, 8 * 1024 * 1024), MAX_RESERVED_ITEMS);
+    }
+}

@@ -2,6 +2,7 @@
 //! online or offline check, compression, and `login_finished`.
 
 mod online;
+mod slot;
 
 use loam_auth::session::Profile;
 use loam_model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile};
@@ -25,22 +26,26 @@ use crate::text::{component, plain, translate};
 /// Flag of `login_finished`: turn on compression.
 const OPTION_COMPRESSION: i8 = 2;
 
+pub(crate) use slot::LoginSlot;
+
 /// A player who finished login.
-pub(crate) struct LoggedIn {
+pub(crate) struct LoggedIn<'a> {
     /// The connection, now in the configuration state.
     pub io: Io<marker::Configuration>,
     /// Who the player is.
     pub profile: Profile,
+    /// The player's place until play.
+    pub slot: LoginSlot<'a>,
 }
 
 /// Runs the login from the handshake to `login_acknowledged`.
-pub(crate) async fn run(
+pub(crate) async fn run<'a>(
     mut io: Io<marker::Login>,
     hello: &Intention,
     connection: ConnectionInfo,
     admission: Admission,
-    ctx: &EdgeContext,
-) -> Result<LoggedIn, EdgeError> {
+    ctx: &'a EdgeContext,
+) -> Result<LoggedIn<'a>, EdgeError> {
     if let Some(reason) = refusal(hello, admission, ctx) {
         return Err(disconnect(&mut io, reason).await);
     }
@@ -74,12 +79,9 @@ pub(crate) async fn run(
         tracing::info!(name = %profile.name, "login refused: {}", reason.to_plain());
         return Err(disconnect(&mut io, component(&reason)).await);
     }
-    let id = profile.id;
-    let result = finish(io, profile, ctx).await;
-    if result.is_err() {
-        ctx.link.left(id);
-    }
-    result
+    let slot = LoginSlot::new(&ctx.link, profile.id);
+    let (io, profile) = finish(io, profile, ctx).await?;
+    Ok(LoggedIn { io, profile, slot })
 }
 
 /// Why the client may not log in, checked before hello as vanilla does.
@@ -120,7 +122,7 @@ async fn finish(
     mut io: Io<marker::Login>,
     profile: Profile,
     ctx: &EdgeContext,
-) -> Result<LoggedIn, EdgeError> {
+) -> Result<(Io<marker::Configuration>, Profile), EdgeError> {
     let threshold = ctx.settings.compression;
     if let Some(t) = threshold {
         let threshold = VarInt(i32::try_from(t).unwrap_or(i32::MAX));
@@ -156,10 +158,7 @@ async fn finish(
     if let Some(t) = threshold {
         io.enable_compression(usize::try_from(t).unwrap_or(usize::MAX));
     }
-    Ok(LoggedIn {
-        io: io.into_state(),
-        profile,
-    })
+    Ok((io.into_state(), profile))
 }
 
 /// The profile in packet form. Values over a limit are cut, which only

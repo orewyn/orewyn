@@ -124,6 +124,10 @@ type Senders = Vec<(String, mpsc::UnboundedSender<Action>)>;
 type Players = Vec<tokio::task::JoinHandle<Result<(), String>>>;
 
 /// Starts the simulated players, each with its own persona.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the scenario is the only sender and its length is fixed, so the queue has a bound"
+)]
 fn spawn_players(plan: &Plan, addr: std::net::SocketAddr, shared: &Shared) -> (Senders, Players) {
     let mut senders = Vec::new();
     let mut tasks = Vec::new();
