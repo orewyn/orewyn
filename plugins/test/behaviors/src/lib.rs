@@ -106,9 +106,10 @@ impl Guest for Behaviors {
     }
 }
 
-/// Bytes of output for each pair of rows, so that the pairs outweigh the cost of each row by
-/// enough that the fitted exponent stays in the quadratic band when a run is slow.
-const PAIR_BYTES: usize = 8192;
+/// Bytes of output for each pair of rows, so that the pairs outweigh the cost of each row (the
+/// join of a player) even in a run with few ticks: the fitted exponent stays well over the 1.7
+/// at which the gate calls a curve quadratic.
+const PAIR_BYTES: usize = 16384;
 
 impl State {
     fn run(&mut self, input: &TickInput) -> Result<TickOutput, String> {
