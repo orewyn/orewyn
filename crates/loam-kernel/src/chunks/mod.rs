@@ -11,6 +11,7 @@ mod edit;
 mod jobs;
 mod load;
 mod plan;
+mod relight;
 mod save;
 mod state;
 mod stream;
@@ -18,6 +19,7 @@ mod stream;
 mod tests;
 mod world;
 
+pub(crate) use relight::Relit;
 pub use state::ChunkWorld;
 pub(crate) use state::build;
 pub(crate) use stream::Stream;

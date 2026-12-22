@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use loam_protocol::generated::play::Clientbound;
 use loam_protocol::generated::play::serverbound::ChunkBatchReceived;
-use loam_world::{Chunk, ChunkPos, Dimension, DimensionType};
+use loam_world::{Chunk, ChunkPos, Dimension, DimensionType, SectionLight};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
@@ -66,6 +66,15 @@ impl View {
     }
 }
 
+/// Takes the light sections that an update holds.
+fn merge(old: &mut [SectionLight], new: Vec<SectionLight>) {
+    for (old, new) in old.iter_mut().zip(new) {
+        if new != SectionLight::Unlit {
+            *old = new;
+        }
+    }
+}
+
 impl TestClient {
     /// Sets how chunk bytes are read: the registry sizes and the height of the world.
     pub fn expect_chunks(&mut self, format: ChunkFormat) {
@@ -99,6 +108,14 @@ impl TestClient {
                     chunks_per_tick: 25.0,
                 })
                 .await?;
+            }
+            Clientbound::LightUpdate(p) => {
+                let pos = ChunkPos { x: p.x.0, z: p.z.0 };
+                if let Some(chunk) = self.view.chunks.get_mut(&pos) {
+                    let new = decode::light(&p.light, chunk.sections.len());
+                    merge(&mut chunk.light.sky, new.sky);
+                    merge(&mut chunk.light.block, new.block);
+                }
             }
             _ => self.view.update(packet),
         }

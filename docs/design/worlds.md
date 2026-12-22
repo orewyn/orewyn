@@ -27,7 +27,7 @@ A world names its provider of each in its config ([guide](../guides/worlds.md)).
 
 ## Lighting (0.1.0)
 
-`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. There are no updates after a block change until 0.2.1.
+`vanilla:lighting` is the crate `loam-light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it. After a block change the chunks within 15 blocks are lit again, at most 9 a tick for each world, and the clients get the light sections that differ ([ADR 0162](../adr/0162-light-updates-relight-chunks.md)).
 
 ## Block changes (0.2.1)
 
@@ -35,7 +35,9 @@ A client digs and places in creative and survival mode (config key `game-mode`; 
 
 What a block does is the job of its behaviour provider ([ADR 0160](../adr/0160-the-block-behaviour-contract.md)); `vanilla:blocks` is the crate `loam-blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
 
-Not built: block entities of placed blocks, drops, tools, the off hand.
+Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and tick ([ADR 0163](../adr/0163-plugin-block-writes-are-bounded-batches.md)).
+
+Not built: block entities of placed or written blocks, drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 

@@ -77,8 +77,7 @@ impl State {
         tracing::info!(world = %info.id, persistent, "world loaded");
     }
 
-    /// Unloads a temporary world: players go to the default world first,
-    /// then its copies end, then the world goes.
+    /// Unloads a temporary world: its players leave, its copies end, it goes.
     pub(crate) fn unload_world(&mut self, id: &str) {
         let default = self.worlds.default_world().to_owned();
         for entity in self.worlds.players_in(id) {
@@ -116,8 +115,7 @@ impl State {
         self.raise(ENTERED, player, &world, "");
     }
 
-    /// The region that a message to `(world, key)` reaches: the key itself,
-    /// or the region that absorbed it in a merge, as of this tick.
+    /// The region that a message to `(world, key)` reaches, after this tick's merges.
     pub(crate) fn absorbed_into(&self, world: &str, key: u64) -> u64 {
         let mut at = key;
         while let Some(next) = self.absorbed.get(&(world.to_owned(), at)) {
@@ -197,8 +195,7 @@ impl State {
         sent
     }
 
-    /// Applies what plugins asked for in this tick, then delivers the bus
-    /// messages to the copies for the next tick.
+    /// Applies what plugins asked for, then delivers the bus messages for the next tick.
     pub(crate) fn apply_requests(&mut self) {
         let (ops, mut bus) = self.worlds.take();
         for op in ops {
@@ -216,6 +213,9 @@ impl State {
                     }
                 }
                 Op::Move { entity, world } => self.move_player(entity, &world),
+                Op::SetBlocks(world, blocks, updates) => {
+                    self.write_blocks(&world, &blocks, updates);
+                }
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {
                         self.send_command(entity, PlayerCommand::Message(text));

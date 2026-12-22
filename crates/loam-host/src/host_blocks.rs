@@ -1,8 +1,8 @@
-//! The host contract `host:blocks/read`: blocks, biomes and heights of loaded chunks.
-//! A call never loads a chunk and answers from the chunks as the phase began.
+//! The host contracts `host:blocks/read` and `write`: blocks, biomes and heights of loaded
+//! chunks. A call never loads a chunk; reads answer from the chunks as the phase began.
 
 use loam_contracts::{ContractError, Handle, Value};
-use loam_kernel::Worlds;
+use loam_kernel::{Sender, Worlds};
 use loam_world::HeightmapKind;
 
 /// The answer for a position in a chunk that is not loaded.
@@ -84,4 +84,22 @@ pub(crate) fn call(
             "{f}: the arguments do not match the contract"
         ))),
     }
+}
+
+/// Answers `host:blocks/write.set`.
+pub(crate) fn write(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    world: Handle,
+    bytes: &[u8],
+    updates: bool,
+) -> Result<Value, ContractError> {
+    let blocks = ints::<4>(bytes)?
+        .into_iter()
+        .map(|[x, y, z, state]| ([x, y, z], state.cast_unsigned()))
+        .collect();
+    worlds
+        .set_blocks(by, world, blocks, updates)
+        .map(|()| Value::Unit)
+        .map_err(failed)
 }

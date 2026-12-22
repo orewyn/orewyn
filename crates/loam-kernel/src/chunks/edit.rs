@@ -106,6 +106,7 @@ impl WorldChunks {
         }
         update_heights(chunk, [x, y, z], &kinds, &found);
         entry.version += 1;
+        self.mark_relight([x, y, z], old, state);
         Some(old)
     }
 

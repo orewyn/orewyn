@@ -10,7 +10,7 @@ Loam is at milestone **0.0.1**. A vanilla Java Edition **26.4.1** client (protoc
 - log in, in online mode (Mojang session check, encryption) or offline mode;
 - join the default world, a vanilla overworld (terrain, caves and biomes for the seed; no trees or other features yet, and slow to generate) saved as Anvil in `worlds/world`, or a void world that the config names, and stay connected.
 
-There is no gameplay yet: no blocks, no entities, no plugins. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+There is little gameplay yet: in creative and survival mode (config key `game-mode`) players break and place blocks, with vanilla placement and neighbour rules; there are no entities or items. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
 Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come blocks and players, entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 

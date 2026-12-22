@@ -187,6 +187,18 @@ impl State {
         }
     }
 
+    /// Sets the blocks that a plugin asked for.
+    pub(crate) fn write_blocks(&mut self, world: &str, blocks: &[(Pos, u32)], updates: bool) {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+        let mut editor = write::Editor { chunks, changed };
+        for (pos, state) in blocks {
+            editor.set(*pos, *state, updates);
+        }
+    }
+
     /// Whether the player is close enough to the block and its game mode lets it build.
     /// Returns whether it builds in creative mode.
     fn may_build(&mut self, player: EntityId, [x, y, z]: Pos) -> Result<bool, String> {

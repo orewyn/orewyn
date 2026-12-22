@@ -14,6 +14,12 @@ Version 0.1.0; implemented by the host.
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
 
+## `host:blocks/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
+
 ## `host:bus/send`
 
 Version 0.3.0; implemented by the host.

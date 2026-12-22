@@ -79,6 +79,8 @@ pub struct WorldChunks {
     pub(super) settings: Settings,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
     pub(super) tick: u64,
+    /// Chunks whose light a block change may have changed.
+    pub(super) relight: std::collections::BTreeSet<ChunkPos>,
 }
 
 impl WorldChunks {
@@ -97,6 +99,7 @@ impl WorldChunks {
             settings,
             entries: BTreeMap::new(),
             tick: 0,
+            relight: std::collections::BTreeSet::new(),
         }
     }
 
