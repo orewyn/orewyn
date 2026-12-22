@@ -147,6 +147,13 @@ impl WorldStorage for AnvilStorage {
         Ok(out)
     }
 
+    fn chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {
+        let open = self.world(world)?;
+        let mut open = lock(&open);
+        let found = open.regions.chunks().map_err(|e| e.to_string())?;
+        Ok(found.into_iter().map(|(x, z)| ChunkPos { x, z }).collect())
+    }
+
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
         let mut open = lock(&open);

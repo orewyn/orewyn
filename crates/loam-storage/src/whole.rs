@@ -1,0 +1,180 @@
+//! Storage for formats that keep a whole world in one file: the file is loaded into memory when
+//! the world opens and written whole when chunks are saved. A format implements [`WorldFile`];
+//! [`WholeWorld`] makes a [`WorldStorage`] of it.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use loam_world::codec::WorldMeta;
+use loam_world::provider::WorldStorage;
+use loam_world::{Chunk, ChunkPos, DimensionType};
+
+use crate::file::write_atomic;
+
+/// The content of one world file.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WorldImage {
+    /// The chunks, by position.
+    pub chunks: BTreeMap<ChunkPos, Chunk>,
+    /// Data of the whole world that Loam does not understand, written back unchanged.
+    pub user: Vec<u8>,
+    /// The seed and spawn point, for a format that keeps them.
+    pub meta: WorldMeta,
+}
+
+/// One whole-world format.
+pub trait WorldFile: Send + Sync {
+    /// Reads a file. `dimension` is the dimension type of the world.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the file is invalid, newer than this reader, or does not fit the
+    /// dimension.
+    fn decode(&self, bytes: &[u8], dimension: &DimensionType) -> Result<WorldImage, String>;
+
+    /// Writes a file.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the format cannot hold the world.
+    fn encode(&self, image: &WorldImage, dimension: &DimensionType) -> Result<Vec<u8>, String>;
+
+    /// What `encode` drops of `chunk`, as [`WorldStorage::losses`].
+    fn losses(&self, _chunk: &Chunk) -> Vec<&'static str> {
+        Vec::new()
+    }
+
+    /// Whether the format keeps the seed and spawn point of [`WorldImage::meta`].
+    fn keeps_meta(&self) -> bool {
+        false
+    }
+}
+
+struct Open {
+    path: PathBuf,
+    dimension: DimensionType,
+    image: WorldImage,
+}
+
+/// A [`WorldStorage`] over a [`WorldFile`]. The `path` setting of a world is the file; a file
+/// that does not exist is an empty world, which the first save creates.
+///
+/// `ponytail:` every save writes the whole file, and the whole world stays in memory. These
+/// formats are for small worlds; a large world belongs in a region format.
+pub struct WholeWorld<F> {
+    format: F,
+    worlds: Mutex<BTreeMap<String, Arc<Mutex<Open>>>>,
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    // A panic in another thread leaves the data as it was written: carry on.
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl<F: WorldFile> WholeWorld<F> {
+    /// A storage of `format`.
+    #[must_use]
+    pub fn new(format: F) -> Self {
+        Self {
+            format,
+            worlds: Mutex::new(BTreeMap::new()),
+        }
+    }
+
+    fn world(&self, id: &str) -> Result<Arc<Mutex<Open>>, String> {
+        lock(&self.worlds)
+            .get(id)
+            .cloned()
+            .ok_or_else(|| format!("world `{id}` is not open"))
+    }
+
+    fn write(&self, open: &Open) -> Result<(), String> {
+        let bytes = self.format.encode(&open.image, &open.dimension)?;
+        write_atomic(&open.path, &bytes).map_err(|e| format!("{}: {e}", open.path.display()))
+    }
+}
+
+impl<F: WorldFile> WorldStorage for WholeWorld<F> {
+    fn open(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        if settings.is_empty() {
+            return Err("the world has no `path` setting".into());
+        }
+        let path = PathBuf::from(settings);
+        let image = match std::fs::read(&path) {
+            Ok(bytes) => self
+                .format
+                .decode(&bytes, dimension)
+                .map_err(|e| format!("{}: {e}", path.display()))?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => WorldImage::default(),
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        let meta = image.meta;
+        let open = Open {
+            path,
+            dimension: dimension.clone(),
+            image,
+        };
+        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
+        Ok(meta)
+    }
+
+    fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
+        let open = self.world(world)?;
+        let open = lock(&open);
+        Ok(chunks
+            .iter()
+            .map(|p| open.image.chunks.get(p).cloned())
+            .collect())
+    }
+
+    fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
+        let open = self.world(world)?;
+        let mut open = lock(&open);
+        for chunk in chunks {
+            open.image.chunks.insert(chunk.pos, chunk.clone());
+        }
+        self.write(&open)
+    }
+
+    fn world_ready(
+        &self,
+        world: &str,
+        seed: i64,
+        spawn: Option<(i32, i32, i32)>,
+    ) -> Result<(), String> {
+        let open = self.world(world)?;
+        let mut open = lock(&open);
+        if self.format.keeps_meta() && open.image.meta.seed.is_none() {
+            open.image.meta = WorldMeta {
+                seed: Some(seed),
+                spawn,
+            };
+        }
+        Ok(())
+    }
+
+    fn chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {
+        let open = self.world(world)?;
+        let open = lock(&open);
+        Ok(open.image.chunks.keys().copied().collect())
+    }
+
+    fn losses(&self, chunk: &Chunk) -> Vec<&'static str> {
+        self.format.losses(chunk)
+    }
+
+    fn saves_whole(&self) -> bool {
+        true
+    }
+
+    fn close(&self, world: &str) -> Result<(), String> {
+        lock(&self.worlds).remove(world);
+        Ok(())
+    }
+}

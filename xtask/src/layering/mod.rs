@@ -14,8 +14,10 @@ use serde_json::Value;
 use crate::workspace_root;
 
 /// Crates that may depend on `loam-protocol`, directly or not.
-const PROTOCOL_USERS: [&str; 8] = [
+const PROTOCOL_USERS: [&str; 9] = [
     "loam-anvil",
+    // NBT only, for the world formats.
+    "loam-storage",
     // NBT only.
     "loam-upgrade",
     "loam-protocol",
