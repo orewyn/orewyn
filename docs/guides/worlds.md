@@ -47,7 +47,20 @@ spawn = [0.5, 100.0, 0.5]
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Loam leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/loam-anvil/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Loam leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/loam-storage/README.md).
+## Open a world of an older version
+
+Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
+
+To upgrade every chunk ahead of time, stop the instance and run:
+
+```sh
+loam-server upgrade --config loam.toml --world loam:world
+```
+
+The log shows the progress. A second run changes nothing.
+
+The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>/`. Copy them back to undo the upgrade. With `keep-upgrade-backup = false` in `[worlds]`, the command removes the backup when the whole world is done. Entity, POI and player data move to their new places but are not upgraded yet.
 
 ## Move players
 
@@ -92,7 +105,7 @@ To turn a vanilla generator off, set `"vanilla:nether" = false` in `[plugins]`, 
 
 ## Add an End world
 
-A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. `vanilla:end` makes the terrain and biomes of the vanilla End for the seed: the main island, the ring of void and the outer islands. Spikes, chorus plants and the other features are not in yet.
+A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. `vanilla:end` makes the vanilla End for the seed: the main island with its obsidian spikes, the ring of void, and the outer islands with their chorus plants. There is no dragon fight yet, so there are no end crystals and no exit portal.
 
 ```toml
 [worlds."loam:world_the_end"]

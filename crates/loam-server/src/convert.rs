@@ -69,7 +69,7 @@ pub fn open(
     let blocks = crate::vanilla::read_blocks(data)?;
     let biomes = biome_registry(&crate::vanilla::load(data)?);
     let dimension: DimensionType = crate::vanilla::read_dimension_type(data, dimension)?;
-    let storage = crate::first_party::storage(&end.storage, data, &blocks, &biomes)?;
+    let storage = crate::first_party::storage(&end.storage, data, &blocks, &biomes, true)?;
     let meta = storage
         .open(WORLD, &end.path, &dimension)
         .map_err(anyhow::Error::msg)

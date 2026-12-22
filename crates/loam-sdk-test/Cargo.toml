@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-loam-auth = { path = "../loam-auth" }
+loam-net = { path = "../loam-net" }
 loam-config = { path = "../loam-config" }
 loam-kernel = { path = "../loam-kernel" }
 loam-model = { path = "../loam-model" }
