@@ -7,7 +7,6 @@ use crate::data::DataError;
 use crate::density::compile;
 use crate::state::RandomState;
 use crate::terrain::Block;
-use crate::volume::Volume;
 
 /// A block state JSON: a name, or an object with `Name` and `Properties`.
 fn block_state(v: &Value) -> Option<Block> {
@@ -29,11 +28,11 @@ fn block_state(v: &Value) -> Option<Block> {
 }
 
 impl OreVeinRule {
-    /// Reads an `ore_vein` rule. `volume` is the chunk's volume.
+    /// Reads an `ore_vein` rule.
     ///
     /// # Errors
     /// When a field is missing or a density function cannot be compiled.
-    pub fn from_json(state: &RandomState, json: &Value, volume: Volume) -> Result<Self, DataError> {
+    pub fn from_json(state: &RandomState, json: &Value) -> Result<Self, DataError> {
         let bad = |key: &str| DataError::invalid(format!("ore_vein: bad `{key}`"));
         let block = |key: &str| json.get(key).and_then(block_state).ok_or_else(|| bad(key));
         let function = |key: &str| compile(state, json.get(key).ok_or_else(|| bad(key))?);
@@ -50,7 +49,6 @@ impl OreVeinRule {
             richness: function("richness")?,
             filler_gap: function("filler_gap")?,
             random: state.random_factory("minecraft:ore"),
-            volume,
         })
     }
 }

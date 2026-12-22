@@ -43,13 +43,13 @@ pub trait ConditionEvaluator {
 }
 
 /// A rule that compiles into an evaluator.
-pub trait MaterialRule {
+pub trait MaterialRule: Send + Sync {
     /// Compiles against the chunk's context.
     fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator>;
 }
 
 /// A condition that compiles into an evaluator.
-pub trait MaterialCondition {
+pub trait MaterialCondition: Send + Sync {
     /// Compiles against the chunk's context.
     fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn ConditionEvaluator>;
 }

@@ -5,7 +5,6 @@ use super::{MaterialContext, MaterialRule, RuleEvaluator};
 use crate::density::Sampler;
 use crate::random::{PositionalFactory, RandomSource, XoroshiroFactory};
 use crate::terrain::Block;
-use crate::volume::Volume;
 
 /// `OreVeinRule`.
 pub struct OreVeinRule {
@@ -25,9 +24,6 @@ pub struct OreVeinRule {
     pub filler_gap: Sampler,
     /// The factory of `minecraft:ore`.
     pub random: XoroshiroFactory,
-    /// The chunk's volume, whose cells `density` and `richness` are sampled over when a
-    /// block asks.
-    pub volume: Volume,
 }
 
 struct Evaluator {
@@ -42,14 +38,16 @@ struct Evaluator {
 }
 
 impl MaterialRule for OreVeinRule {
-    fn compile(&self, _ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator> {
+    fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator> {
+        // `density` and `richness` are sampled over the cells of the chunk, when a block asks.
+        let chunk = ctx.chunk();
         Box::new(Evaluator {
             rule: self.ore_block,
             raw: self.raw_ore_block,
             filler: self.filler_block,
             raw_chance: self.raw_ore_chance,
-            density: Cells::new(self.density.clone(), self.volume).skipping_non_positive(),
-            richness: Cells::new(self.richness.clone(), self.volume),
+            density: Cells::new(self.density.clone(), chunk).skipping_non_positive(),
+            richness: Cells::new(self.richness.clone(), chunk),
             gap: self.filler_gap.clone(),
             random: self.random,
         })

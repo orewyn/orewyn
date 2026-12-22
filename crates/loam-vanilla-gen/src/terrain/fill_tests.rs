@@ -65,7 +65,7 @@ fn filled_chunks_match_vanilla() {
         let mut noise = NoiseChunk::new(volume, &final_density, aquifer);
         let ore = |name: &str| -> Box<dyn MaterialRule> {
             let json = data.read("material_rule", name).expect("rule");
-            Box::new(OreVeinRule::from_json(&state, &json, volume).expect("ore"))
+            Box::new(OreVeinRule::from_json(&state, &json).expect("ore"))
         };
         let tree = SequenceRule(vec![
             ore("overworld/copper_ore_vein"),
@@ -73,6 +73,7 @@ fn filled_chunks_match_vanilla() {
             Box::new(BlockRule(Block::new("minecraft:stone"))),
         ]);
         let mut ctx = MaterialContext::new();
+        ctx.set_chunk(volume);
         let mut rules = tree.compile(&mut ctx);
         let mut chunk = ChunkBuffer::new(-64, 384);
         let mut got = String::new();
