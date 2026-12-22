@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use loam_protocol::generated::play::Clientbound;
 use loam_protocol::generated::play::serverbound::ChunkBatchReceived;
-use loam_world::{Chunk, ChunkPos, Dimension, DimensionType, SectionLight};
+use loam_world::{Chunk, ChunkPos, Dimension, SectionLight};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
@@ -57,11 +57,7 @@ impl View {
             .and_then(|i| self.dimension_types.get(i))
             .cloned()
             .unwrap_or_default();
-        self.format.dimension = if name == DimensionType::THE_NETHER {
-            Dimension::NETHER
-        } else {
-            Dimension::OVERWORLD
-        };
+        self.format.dimension = Dimension::vanilla(&name);
         self.dimension_type = name;
     }
 }

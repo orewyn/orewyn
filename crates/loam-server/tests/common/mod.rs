@@ -27,6 +27,7 @@ pub async fn start(toml: &str) -> Instance {
 
 pub mod building;
 pub mod clients;
+pub mod dimensions;
 pub mod edit;
 pub mod flat;
 pub mod foundation;

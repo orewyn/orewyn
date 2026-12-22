@@ -136,6 +136,8 @@ impl State {
             .and_then(|w| self.worlds.row(w))
             .map_or((0.5, 64.0, 0.5), |r| r.spawn);
         self.set_position(entity, crate::partition::Position::at(spawn));
+        // The world may be another one, at the same coordinates.
+        self.parts.touch();
     }
 
     /// Takes a leaving player out of its world.

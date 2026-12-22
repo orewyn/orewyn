@@ -31,7 +31,8 @@ pub(crate) struct Control {
     ordered: u32,
     pub(super) mode: GameMode,
     pub(super) abilities: Abilities,
-    chunks: ChunkOut,
+    /// The chunks on their way to the client.
+    pub chunks: ChunkOut,
     /// The boss bars the client shows.
     bars: std::collections::BTreeSet<Uuid>,
     /// The sidebar and the teams.
@@ -46,20 +47,6 @@ impl Control {
     /// Whether a move packet from the client counts.
     pub(crate) const fn takes_moves(&self) -> bool {
         self.awaiting.is_none()
-    }
-
-    /// Once a tick: sends the next batch of chunks, if the client is ready.
-    pub(crate) async fn pump(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-    ) -> Result<(), EdgeError> {
-        self.chunks.pump(io, ctx).await
-    }
-
-    /// The client took a batch and says how many chunks a tick it can take.
-    pub(crate) fn batch_received(&mut self, rate: f32) {
-        self.chunks.acked(rate);
     }
 
     /// The client confirmed a teleport. For the last one that the kernel

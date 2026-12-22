@@ -44,8 +44,7 @@ impl State {
             |w| self.handles.ensure_world(w),
         );
         let _ = self.store.set(entity, POSITION, &position.row(world));
-        self.parts.positions.insert(entity, position);
-        self.parts.touch();
+        self.parts.place(entity, position);
     }
 
     /// Brings the region maps up to date and logs what changed.

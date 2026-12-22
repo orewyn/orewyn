@@ -1,6 +1,5 @@
 //! Loading from storage, generation steps and lighting, as pool jobs.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use loam_world::provider::{NeighbourRef, WorldCtx};
@@ -111,63 +110,47 @@ impl WorldChunks {
         Some(out)
     }
 
+    /// The step that the chunk at `pos` can take now, if its neighbours are there.
+    fn job(&self, pos: ChunkPos) -> Option<Job> {
+        let center = self.entries.get(&pos)?.chunk.as_ref()?;
+        let action = self.action(center.status);
+        let (radius, needs) = match action {
+            Action::Step(s) => (s.radius, s.needs),
+            Action::Light => (1, self.pipeline.generated()),
+            Action::Finish => (0, Status::Empty),
+        };
+        Some(Job {
+            pos,
+            action,
+            nbrs: self.neighbours(pos, radius, needs)?,
+            center: Arc::clone(center),
+            result: None,
+        })
+    }
+
     /// Runs one step for each chunk that is ready, nearest to a player first, within the budget
     /// of the tick, and applies the results in position order.
-    pub(super) fn advance(
-        &mut self,
-        pool: &Pool,
-        need: &BTreeMap<ChunkPos, Status>,
-        viewers: &[ChunkPos],
-    ) {
-        let mut jobs: Vec<(i64, Job)> = Vec::new();
-        for (pos, want) in need {
-            let Some(e) = self.entries.get(pos).filter(|e| e.loaded && !e.failed) else {
-                continue;
-            };
-            let Some(center) = e.chunk.as_ref().filter(|c| c.status < *want) else {
-                continue;
-            };
-            let action = self.action(center.status);
-            let (radius, needs) = match action {
-                Action::Step(s) => (s.radius, s.needs),
-                Action::Light => (1, self.pipeline.generated()),
-                Action::Finish => (0, Status::Empty),
-            };
-            let Some(nbrs) = self.neighbours(*pos, radius, needs) else {
-                continue;
-            };
-            let near = viewers
-                .iter()
-                .map(|v| {
-                    let (dx, dz) = (i64::from(v.x - pos.x), i64::from(v.z - pos.z));
-                    dx * dx + dz * dz
-                })
-                .min()
-                .unwrap_or(0);
-            let center = Arc::clone(center);
-            jobs.push((
-                near,
-                Job {
-                    pos: *pos,
-                    action,
-                    center,
-                    nbrs,
-                    result: None,
-                },
-            ));
+    pub(super) fn advance(&mut self, pool: &Pool) {
+        if self.behind.is_empty() {
+            return;
         }
-        jobs.sort_by_key(|(near, j)| (*near, j.pos));
-        let done = self.run_waves(pool, jobs.into_iter().map(|(_, j)| j).collect());
+        let done = self.run_waves(pool);
         self.apply(done);
     }
 
-    fn run_waves(&self, pool: &Pool, jobs: Vec<Job>) -> Vec<Job> {
+    /// Runs the ready steps in waves until the budget is spent. A wave is only put together when
+    /// it runs, so a long queue costs what the tick gets through. Results wait for the last
+    /// wave: every step reads the chunks as they were before the tick.
+    fn run_waves(&self, pool: &Pool) -> Vec<Job> {
         let started = crate::replay::clock::now();
         let wave = pool.workers().saturating_mul(2).max(1);
-        let mut done = Vec::with_capacity(jobs.len());
-        let mut queue = jobs.into_iter().peekable();
-        while queue.peek().is_some() {
-            let mut batch: Vec<Job> = queue.by_ref().take(wave).collect();
+        let mut done = Vec::new();
+        let mut ready = self.behind.iter().filter_map(|(_, pos)| self.job(*pos));
+        loop {
+            let mut batch: Vec<Job> = ready.by_ref().take(wave).collect();
+            if batch.is_empty() {
+                break;
+            }
             pool.map(&mut batch, |j| run(j, &self.ctx, &self.providers));
             done.append(&mut batch);
             if self
@@ -198,6 +181,7 @@ impl WorldChunks {
                 }
                 None => {}
             }
+            self.changed(job.pos);
         }
     }
 }

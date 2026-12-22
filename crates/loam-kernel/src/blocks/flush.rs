@@ -1,6 +1,7 @@
 //! The end of a tick: what changed goes to the clients, then the acknowledgements.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use loam_model::{ChunkChange, PlayerCommand};
 use loam_world::ChunkPos;
@@ -44,7 +45,6 @@ impl State {
             if changed.is_empty() && relit.is_empty() {
                 continue;
             }
-            self.worlds.publish_chunks(&world, chunks.full_chunks());
             let messages: Vec<(ChunkPos, ChunkChange)> = by_chunk(changed, &relit)
                 .into_iter()
                 .filter_map(|(pos, (blocks, sky_light, block_light))| {
@@ -58,6 +58,8 @@ impl State {
                     Some((pos, change))
                 })
                 .collect();
+            let now = messages.iter().map(|(_, c)| Arc::clone(&c.chunk));
+            self.worlds.publish_chunks(&world, now, &[]);
             for (pos, change) in messages {
                 self.tell_viewers(&world, pos, &change);
             }

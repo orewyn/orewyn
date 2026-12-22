@@ -48,6 +48,8 @@ pub(crate) struct State {
     pub worlds: Arc<Worlds>,
     /// The pool that runs the lanes of a phase.
     pub pool: pool::Pool,
+    /// What a lane costs, which decides whether the pool is worth waking.
+    pub pace: pool::Pace,
     /// The group of each plugin that can reach others through contracts.
     pub components: BTreeMap<PluginId, usize>,
     /// Regions that merged away, by world and key, and the region that took them.
@@ -150,8 +152,8 @@ impl State {
             })
             .collect();
         self.tick_clocks();
-        self.tick_chunks();
-        self.stream_chunks();
+        let changed = self.tick_chunks();
+        self.stream_chunks(&changed);
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
