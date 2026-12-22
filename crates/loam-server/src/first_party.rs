@@ -24,6 +24,11 @@ pub(crate) fn add(
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     storages(p, config, blocks, biomes)?;
+    // `vanilla:blocks`, the block behaviour of every world that loads chunks.
+    let dir = config.data_dir.join(loam_edge::VERSION_NAME);
+    p.blocks
+        .push(Arc::new(loam_blocks::VanillaBlocks::load(&dir)?));
+    physics(p, config, blocks)?;
     overworld(p, config, blocks, biomes);
     let wants = config
         .worlds
@@ -129,8 +134,31 @@ pub(crate) fn storage(
     })
 }
 
-/// The `DataVersion` of the extracted data.
-fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
+/// `vanilla:physics`, for worlds that name it in `physics`.
+fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> anyhow::Result<()> {
+    const PHYSICS: &str = "vanilla:physics";
+    let wants = config
+        .worlds
+        .worlds
+        .iter()
+        .any(|w| w.physics.as_deref() == Some(PHYSICS));
+    if !wants || p.physics.contains_key(PHYSICS) {
+        return Ok(());
+    }
+    let path = config
+        .data_dir
+        .join(loam_edge::VERSION_NAME)
+        .join("reports/collision.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let physics = loam_physics::VanillaPhysics::from_report(&text, blocks)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+    p.physics.insert(PHYSICS.to_owned(), Arc::new(physics));
+    Ok(())
+}
+
+/// The `DataVersion` of the release that the vanilla data is of.
+pub(crate) fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
     let path = data_dir.join(loam_edge::VERSION_NAME).join("version.json");
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;

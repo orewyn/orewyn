@@ -14,6 +14,7 @@ mod driver;
 mod error;
 mod io;
 mod registries;
+mod roster;
 mod states;
 mod text;
 

@@ -58,3 +58,22 @@ async fn a_pong_is_an_event_that_is_ordered_after_earlier_moves() {
         instance.shutdown().await;
     }
 }
+
+#[tokio::test]
+async fn a_plugin_sends_a_payload_and_is_told_why_one_is_refused() {
+    let instance = plugins::start(&only("test:payloads", ""), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let got = seen(&mut ann, 1000).await;
+    assert!(
+        got.contains(&Seen::Payload("acme:hello".into(), b"hi".to_vec())),
+        "{got:?}"
+    );
+    let told: Vec<&Seen> = got
+        .iter()
+        .filter(|s| matches!(s, Seen::Message(_)))
+        .collect();
+    assert_eq!(told.len(), 2, "{got:?}");
+    assert!(format!("{told:?}").contains("at most 32767 bytes, not 32768"));
+    assert!(format!("{told:?}").contains("is not a `namespace:path`"));
+    instance.shutdown().await;
+}
