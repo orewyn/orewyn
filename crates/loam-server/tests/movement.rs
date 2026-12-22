@@ -116,6 +116,20 @@ fn teleport(s: &Seen) -> bool {
     matches!(s, Seen::Teleport { .. })
 }
 
+/// Walks to one point and repeats the move until the plugin says it applied.
+async fn step(client: &mut TestClient, to: [f64; 3]) {
+    let applied = Seen::Message(format!("moved {} {} {} ground true", to[0], to[1], to[2]));
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    loop {
+        let got = walk(client, &[to]).await;
+        if got.contains(&applied) {
+            return;
+        }
+        setbacks(client, &got).await;
+        assert!(tokio::time::Instant::now() < deadline, "{got:?}");
+    }
+}
+
 /// The setbacks among what a client saw, confirmed.
 async fn setbacks(client: &mut TestClient, seen: &[Seen]) -> Vec<(f64, f64, f64)> {
     let mut at = Vec::new();
@@ -184,10 +198,12 @@ async fn a_plugin_sees_a_refused_move_and_a_cancelled_one_is_set_back_once() {
         "{got:?}"
     );
     // Cancelled by the plugin: it is past x = 50, though the blocks allow it.
-    let path: Vec<[f64; 3]> = (1..=7)
-        .map(|i| [0.5 + f64::from(i) * 8.0, 66.0, 0.5])
-        .collect();
-    let got = walk_until(&mut ann, &path, teleport).await;
+    // Each step before it is repeated until it applies: a move into blocks
+    // that are still loading is held, and the next one would then be too far.
+    for i in 1..=6 {
+        step(&mut ann, [0.5 + f64::from(i) * 8.0, 66.0, 0.5]).await;
+    }
+    let got = walk_until(&mut ann, &[[56.5, 66.0, 0.5]], teleport).await;
     assert_eq!(
         setbacks(&mut ann, &got).await,
         [(48.5, 66.0, 0.5)],
