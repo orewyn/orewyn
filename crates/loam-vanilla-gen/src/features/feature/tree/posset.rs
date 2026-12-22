@@ -1,23 +1,13 @@
-//! A `HashSet<BlockPos>` that iterates in the order of Java's `HashSet`.
+//! A `HashSet<BlockPos>` that iterates in the order of Java's `HashSet` ([`java_set_order`]).
 //!
 //! The tree feature hands its sets to the decorators as lists sorted by Y, and `List.sort` is
 //! stable, so blocks of one Y keep the order in which the Java `HashSet` iterated them. The
-//! decorators draw random numbers along that order. The order follows from `BlockPos.hashCode`,
-//! the table size and the order of insertion (a bucket keeps its entries in insertion order, also
-//! across a resize).
-//! ponytail: a bucket of eight or more entries is a tree in Java, which iterates in another order.
-//! Upgrade path: port `TreeNode` ordering if a tree ever puts eight blocks into one bucket.
+//! decorators draw random numbers along that order.
 
 use std::collections::BTreeSet;
 
+use crate::features::java_set::java_set_order;
 use crate::features::pos::Pos;
-
-/// `BlockPos.hashCode`.
-fn hash(p: Pos) -> i32 {
-    p[1].wrapping_add(p[2].wrapping_mul(31))
-        .wrapping_mul(31)
-        .wrapping_add(p[0])
-}
 
 /// Positions in insertion order, with the iteration order of a Java `HashSet`.
 #[derive(Default)]
@@ -49,21 +39,7 @@ impl PosSet {
     /// The positions in the order that iterating a Java `HashSet` gives.
     #[must_use]
     pub fn java_order(&self) -> Vec<Pos> {
-        let mut table = 16usize;
-        while self.order.len() * 4 > table * 3 {
-            table *= 2;
-        }
-        let mut keyed: Vec<(usize, usize, Pos)> = self
-            .order
-            .iter()
-            .enumerate()
-            .map(|(i, p)| {
-                let h = hash(*p) as u32;
-                (((h ^ (h >> 16)) as usize) & (table - 1), i, *p)
-            })
-            .collect();
-        keyed.sort_by_key(|k| (k.0, k.1));
-        keyed.into_iter().map(|k| k.2).collect()
+        java_set_order(&self.order)
     }
 
     /// Like `java_order`, then sorted by Y with a stable sort, as `TreeDecorator.Context` does.
