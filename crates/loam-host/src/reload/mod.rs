@@ -35,6 +35,7 @@ pub(crate) struct Context {
     pub(crate) config_path: Option<PathBuf>,
     pub(crate) events: loam_config::EventSettings,
     pub(crate) tx: ReloadSender,
+    pub(crate) database: Arc<crate::db::PluginDb>,
     /// What the files looked like before the plugins were read.
     pub(crate) initial: watch::Fingerprint,
 }
