@@ -1,9 +1,11 @@
 //! The script: what happens at each step, and the reload.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use loam_server::Instance;
 use tokio::sync::mpsc;
 
-use crate::client::{Command, Seen2, push, status};
+use crate::client::{Seen2, Sent, push, status};
 use crate::clock::Grid;
 use crate::config::ScopeKind;
 use crate::package::{self, Staged};
@@ -12,7 +14,7 @@ use crate::wait;
 
 /// Sends the `actions` of step `step` to the player `who`.
 pub fn script_step(
-    senders: &[(String, mpsc::UnboundedSender<Command>)],
+    senders: &[(String, mpsc::UnboundedSender<Sent>)],
     step: u64,
     who: &str,
     actions: &[Action],
@@ -38,7 +40,8 @@ pub struct Steps<'a> {
     pub plan: &'a Plan,
     pub staged: &'a Staged,
     pub scope: ScopeKind,
-    pub senders: &'a [(String, mpsc::UnboundedSender<Command>)],
+    pub senders: &'a [(String, mpsc::UnboundedSender<Sent>)],
+    pub step: &'a AtomicU64,
     pub log: &'a Seen2,
     pub grid: Grid,
 }
@@ -52,6 +55,7 @@ impl Steps<'_> {
         }
         for s in 1..=self.plan.steps {
             wait::until("the next step", || stats.ticks() >= self.grid.before(s)).await?;
+            self.step.store(s, Ordering::Relaxed);
             for (_, what) in self.plan.script.iter().filter(|(at, _)| *at == s) {
                 match what {
                     Scripted::Act(who, action) => {
@@ -102,8 +106,9 @@ impl Steps<'_> {
 mod tests {
     use super::*;
 
+    /// A player can read an action after the clock has moved on; the step travels with it.
     #[test]
-    fn a_command_carries_the_step_that_scripts_it() {
+    fn an_action_carries_the_step_that_asked_for_it() {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let senders = [("alice".to_owned(), tx)];
         script_step(&senders, 2, "alice", &[Action::ObserveBlock(1, 2, 3)]);

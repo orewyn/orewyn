@@ -55,6 +55,7 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         .await
         .map_err(|e| format!("the instance did not start: {e:#}"))?;
     let shared = Shared {
+        step: Arc::default(),
         log: Seen2::default(),
         grid: Arc::default(),
         logged_in: Arc::default(),
@@ -81,6 +82,7 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         staged,
         scope,
         senders: &players.senders,
+        step: &shared.step,
         log: &shared.log,
         grid: players.grid,
     };

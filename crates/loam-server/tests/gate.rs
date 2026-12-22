@@ -4,13 +4,18 @@
 //! process, as the gate does, so they need the `metrics` feature for the
 //! counters (`cargo test --all-features`).
 #![cfg(feature = "metrics")]
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "tests fail loudly"
+)]
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use loam_bench::analysis::analyse;
+use loam_bench::analysis::{Analysis, analyse};
 use loam_bench::baseline::unit_costs;
 use loam_bench::curves_file::Curves;
 use loam_bench::gate::{Finding, evaluate};
@@ -24,6 +29,20 @@ use tokio::sync::Mutex;
 /// Every test here measures the machine, so they take turns: side by side, their instances
 /// and swarms slow each other down, and the runs become invalid.
 static MACHINE: Mutex<()> = Mutex::const_new(());
+
+/// Measures until the measurement is valid. A machine that other work keeps busy gives an
+/// invalid one, which the gate leaves undecided, so it says nothing about the build under test.
+async fn valid(runner: &Runner, lib: &Library, scenario: &Scenario) -> Analysis {
+    let mut why = Vec::new();
+    for _ in 0..5 {
+        let a = analyse(scenario, &measure(runner, lib, scenario).await.unwrap());
+        if a.invalid.is_empty() {
+            return a;
+        }
+        why = a.invalid;
+    }
+    panic!("no valid measurement in 5 attempts: {why:?}");
+}
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -110,16 +129,10 @@ async fn an_instance_that_answers_each_status_twice_fails_the_counter_check() {
     let _machine = MACHINE.lock().await;
     let lib = Library::load(&root()).unwrap();
     let scenario = gate_scenario(&lib, "core:status");
-    let normal = analyse(
-        &scenario,
-        &measure(&runner(), &lib, &scenario).await.unwrap(),
-    );
+    let normal = valid(&runner(), &lib, &scenario).await;
     let baseline = unit_costs(&normal);
     let doubled = runner().env("LOAM_TEST_DOUBLE_STATUS", "1");
-    let worse = analyse(
-        &scenario,
-        &measure(&doubled, &lib, &scenario).await.unwrap(),
-    );
+    let worse = valid(&doubled, &lib, &scenario).await;
     let verdict = evaluate(
         &worse,
         &curves(&["core:status"], "quadratic"),
