@@ -49,6 +49,7 @@ async fn main() -> anyhow::Result<()> {
         config.replay.record = true;
         config.replay.path.clone_from(path);
     }
+    let signals = Signals::catch()?;
     let instance = Instance::start(&config).await?;
     let metrics_stop = tokio_util::sync::CancellationToken::new();
     let metrics = args
@@ -64,7 +65,7 @@ async fn main() -> anyhow::Result<()> {
         })
         .transpose()
         .context("opening the metrics file")?;
-    wait_for_signal().await?;
+    signals.wait().await?;
     // The last line counts the run, not the shutdown.
     metrics_stop.cancel();
     if let Some(m) = metrics {
@@ -183,19 +184,45 @@ fn load_config(path: Option<PathBuf>) -> anyhow::Result<Config> {
     Ok(config)
 }
 
+/// The signals that stop the instance. They are caught from the moment this is made, so it is
+/// made before the port opens: a signal right after that must still shut down gracefully.
 #[cfg(unix)]
-async fn wait_for_signal() -> anyhow::Result<()> {
-    use tokio::signal::unix::{SignalKind, signal};
-    let mut term = signal(SignalKind::terminate())?;
-    tokio::select! {
-        r = tokio::signal::ctrl_c() => r?,
-        _ = term.recv() => {}
-    }
-    Ok(())
+struct Signals {
+    interrupt: tokio::signal::unix::Signal,
+    terminate: tokio::signal::unix::Signal,
 }
 
+#[cfg(unix)]
+impl Signals {
+    fn catch() -> std::io::Result<Self> {
+        use tokio::signal::unix::{SignalKind, signal};
+        Ok(Self {
+            interrupt: signal(SignalKind::interrupt())?,
+            terminate: signal(SignalKind::terminate())?,
+        })
+    }
+
+    async fn wait(mut self) -> anyhow::Result<()> {
+        tokio::select! {
+            _ = self.interrupt.recv() => {}
+            _ = self.terminate.recv() => {}
+        }
+        Ok(())
+    }
+}
+
+/// Elsewhere only Ctrl-C stops the instance.
 #[cfg(not(unix))]
-async fn wait_for_signal() -> anyhow::Result<()> {
-    tokio::signal::ctrl_c().await?;
-    Ok(())
+struct Signals;
+
+#[cfg(not(unix))]
+impl Signals {
+    fn catch() -> std::io::Result<Self> {
+        Ok(Self)
+    }
+
+    async fn wait(self) -> anyhow::Result<()> {
+        tokio::signal::ctrl_c().await?;
+        Ok(())
+    }
 }
