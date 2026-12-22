@@ -26,6 +26,7 @@ Design topics:
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate
+- [terrain-generation-speed.md](design/terrain-generation-speed.md): the floor of vanilla terrain generation and the ranked plan to 1 ms a chunk
 
 - [testing.md](design/testing.md): the testing diamond
 - [technology.md](design/technology.md): technology choices and licence

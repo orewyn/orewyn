@@ -1,6 +1,6 @@
 # 0115. Chunk loading: tickets, statuses and pool jobs
 
-Status: accepted
+Status: accepted (how the kernel finds the work of a tick is changed by [0160](0160-ticks-cost-what-changed.md))
 
 ## Context
 

@@ -4,17 +4,19 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::{Ctx, Feature};
+use super::Ctx;
 use crate::data::DataError;
 use crate::features::library::{Library, PlacedFeature};
 use crate::features::placed::place_placed;
-use crate::features::provider::bad;
+use crate::features::provider::{Weighted, bad};
 use crate::random::RandomSource;
 
 /// A selector of placed features.
 pub enum Select {
     /// `random_selector`: the first feature whose chance the draw beats, else the default.
     Random(Vec<(f32, Arc<PlacedFeature>)>, Arc<PlacedFeature>),
+    /// `weighted_random_selector`.
+    Weighted(Weighted<Arc<PlacedFeature>>),
     /// `simple_random_selector`.
     Simple(Vec<Arc<PlacedFeature>>),
     /// `random_boolean_selector`: true, false.
@@ -44,6 +46,14 @@ impl Select {
                 }
                 Self::Random(features, lib.placed_from(&v["default"])?)
             }
+            "weighted_random_selector" => {
+                let mut features = Vec::new();
+                for f in v["features"].as_array().into_iter().flatten() {
+                    let weight = f["weight"].as_i64().unwrap_or(1) as i32;
+                    features.push((lib.placed_from(&f["data"])?, weight));
+                }
+                Self::Weighted(Weighted::new(features))
+            }
             "simple_random_selector" => Self::Simple(list(lib, &v["features"])?),
             "random_boolean_selector" => Self::Boolean(
                 lib.placed_from(&v["feature_true"])?,
@@ -64,6 +74,9 @@ impl Select {
                 }
                 place_placed(ctx, default, origin, None)
             }
+            Self::Weighted(features) => features
+                .pick(ctx.random)
+                .is_some_and(|f| place_placed(ctx, f, origin, None)),
             Self::Simple(features) => {
                 let i = ctx.random.next_int_bounded(features.len() as i32) as usize;
                 place_placed(ctx, &features[i], origin, None)
@@ -90,6 +103,3 @@ impl Select {
         }
     }
 }
-
-#[allow(dead_code, reason = "keeps the Feature import used for the doc links")]
-fn _uses(_: &Feature) {}

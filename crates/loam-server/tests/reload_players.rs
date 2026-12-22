@@ -85,15 +85,12 @@ async fn pings_around_the_swap_are_each_answered_once() {
     run.shutdown().await;
 }
 
-/// The longest reload that the config allows, so a busy machine rolls back as few as possible.
-const WIDE_BUDGET: &str = "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nbudget-ms = 49\n";
-
 #[tokio::test]
 async fn no_tick_is_missed_during_a_reload_with_a_megabyte_of_state() {
     common::logs::capture();
     let id = "test:reload/ballast-1048576";
     let dir = stage(&[("loam_test_reload_counter_v1", &[manifest(id)])]);
-    let mut run = reload::start(dir, WIDE_BUDGET).await;
+    let mut run = reload::start(dir, "").await;
     let _ann = join(&run).await;
     run.wait_for("v1 frame").await;
     let stats = run.instance.kernel_stats();

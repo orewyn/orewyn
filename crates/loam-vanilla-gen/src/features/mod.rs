@@ -7,6 +7,7 @@
 )]
 
 mod blockset;
+mod column_scan;
 mod decorate;
 pub mod feature;
 mod heightmap;
