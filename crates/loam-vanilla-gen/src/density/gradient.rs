@@ -2,8 +2,10 @@
 
 use serde_json::Value;
 
+use super::interval::Interval;
 use crate::data::DataError;
 use crate::state::Anchors;
+use crate::volume::Volume;
 
 /// How the gradient continues outside its coordinates.
 #[derive(Clone, Copy, Debug)]
@@ -50,6 +52,18 @@ fn coordinate(v: &Value, anchors: Anchors) -> Result<i32, DataError> {
 }
 
 impl Gradient {
+    /// The range over the box `cell`. A gradient that does not tile is monotonic, so its
+    /// ends bound it.
+    pub(super) fn bounds(&self, cell: &Volume) -> Interval {
+        if !matches!(self.tiling, Tiling::ClampToEdge) {
+            return Interval::ALL;
+        }
+        let at = |x: usize, y: usize, z: usize| {
+            Interval::point(self.sample(cell.block_x(x), cell.block_y(y), cell.block_z(z)))
+        };
+        at(0, 0, 0).union(at(cell.size_x - 1, cell.size_y - 1, cell.size_z - 1))
+    }
+
     pub(super) fn varies_along_y(&self) -> bool {
         self.axis == 1
     }

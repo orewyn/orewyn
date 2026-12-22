@@ -1,0 +1,8 @@
+//! `minecraft:tame_animal`. Facts: `entity`, `player`.
+
+use crate::trigger::{Field, Kind, Spec};
+
+pub(crate) const SPEC: Spec = Spec {
+    fields: &[Field::new("entity", &["entity"], Kind::Condition)],
+    subject: &["entity", "type"],
+};

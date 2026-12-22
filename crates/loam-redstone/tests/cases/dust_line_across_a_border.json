@@ -1,0 +1,28 @@
+{
+"ticks": 8,
+"blocks": [
+ {"at": [-1, 100, -1], "state": "minecraft:stone", "count": 30},
+ {"at": [-1, 100, 0], "state": "minecraft:stone", "count": 30},
+ {"at": [-1, 100, 1], "state": "minecraft:stone", "count": 30},
+ {"at": [-1, 100, 2], "state": "minecraft:stone", "count": 30},
+ {"at": [-1, 100, 3], "state": "minecraft:stone", "count": 30},
+ {"at": [6, 101, 0], "state": "minecraft:lever[face=floor,facing=north]"},
+ {"at": [7, 101, 0], "state": "minecraft:redstone_wire", "count": 18},
+ {"at": [25, 101, 0], "state": "minecraft:redstone_lamp"}
+],
+"actions": [
+ {"tick": 0, "do": "use", "at": [6, 101, 0]},
+ {"tick": 3, "do": "use", "at": [6, 101, 0]}
+],
+"watch": [
+ {"state": [7, 101, 0]},
+ {"state": [8, 101, 0]},
+ {"state": [15, 101, 0]},
+ {"state": [16, 101, 0]},
+ {"state": [17, 101, 0]},
+ {"state": [21, 101, 0]},
+ {"state": [22, 101, 0]},
+ {"state": [24, 101, 0]},
+ {"state": [25, 101, 0]}
+]
+}

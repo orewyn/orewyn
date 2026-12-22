@@ -72,7 +72,7 @@ impl MaterialSystem {
         let len = BAND_COUNT as i32;
         // Java's `%` keeps the sign of the dividend; the sum below is never negative for
         // vanilla's noise range, and `rem_euclid` matches it there.
-        self.clay_bands[((y + offset + len).rem_euclid(len)) as usize].clone()
+        self.clay_bands[((y + offset + len).rem_euclid(len)) as usize]
     }
 
     /// The positional factory that the surface rules draw from (the root factory of the world).
@@ -127,7 +127,7 @@ fn make_bands<R: RandomSource>(
         let start = random.next_int_bounded(BAND_COUNT as i32) as usize;
         for p in 0..width {
             if start + p < BAND_COUNT {
-                bands[start + p] = state.clone();
+                bands[start + p] = *state;
             }
         }
     }

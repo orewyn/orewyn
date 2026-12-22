@@ -11,9 +11,10 @@ publish.workspace = true
 [features]
 default = ["report"]
 # Reads the vanilla block report (`BlockRegistry::from_report`). A guest plugin leaves it off.
-report = ["dep:serde_json"]
+report = ["dep:serde", "dep:serde_json"]
 
 [dependencies]
+serde = { version = "1.0.230", features = ["derive"], optional = true }
 serde_json = { version = "1.0.157", optional = true }
 thiserror = { version = "2.0.21", default-features = false }
 

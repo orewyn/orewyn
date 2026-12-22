@@ -15,12 +15,8 @@ const LOAD_BATCH: usize = 16;
 impl WorldChunks {
     /// Loads the chunks that entered memory: from storage, or empty with no storage.
     pub(super) fn load(&mut self, pool: &Pool) {
-        let pending: Vec<ChunkPos> = self
-            .entries
-            .iter()
-            .filter(|(_, e)| !e.loaded)
-            .map(|(p, _)| *p)
-            .collect();
+        let mut pending = std::mem::take(&mut self.unloaded);
+        pending.sort_unstable();
         if pending.is_empty() {
             return;
         }
@@ -67,5 +63,6 @@ impl WorldChunks {
             e.failed = chunk.is_none();
             e.chunk = chunk.map(Arc::new);
         }
+        self.changed(pos);
     }
 }

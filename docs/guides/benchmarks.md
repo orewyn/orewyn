@@ -38,9 +38,32 @@ cargo run --profile bench -p loam-bench -- run core:connections [--sizes 16,32] 
 
 Each table has one row for each metric: the class of the growth curve (constant or logarithmic, linear, quadratic, or "unclear" with the nearest class), the exponent `b` of `log(cost) = a + b·log(size)`, R², and the unit cost. The cost at a size is the median over the repeats minus the cost at size 0 (the instance with the load of the scenario's fixed groups), so a fixed cost does not hide a curve. Counters of a scenario with `per-tick = true` are per tick. JSON with every run is in `target/loam-bench/reports/`. The hash of each size's schedule is printed: two runs with equal hashes sent the same schedule.
 
+## Compare with the vanilla server
+
+```
+cargo xtask extract-data                 # once; needs Java 25+ and network
+cargo xtask compare --accept-eula        # pass --java <path> or set JAVA if `java` is older
+```
+
+`--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the local servers of the run. Each round starts vanilla, then Loam, and both do the same things: start on an empty world, take one player who waits for the view, let that player fly 512 blocks into new terrain, take eight more players, idle, stop and start again. Three rounds take about 15 minutes on 4 cores. Close other programs: the run does not detect a busy machine.
+
+| Metric | What it is |
+|---|---|
+| `cold-start-s`, `warm-start-s` | Process start to the first status answer, on an empty and on a saved world |
+| `first-view-s` | Join until every chunk within view distance minus 2 has arrived |
+| `full-view-s` | Join until the last chunk of the view has arrived |
+| `flight-s` | Take-off until the chunks around the destination have arrived |
+| `view-cpu-ms-per-chunk`, `flight-cpu-ms-per-chunk` | CPU time of the whole process for each chunk the player received |
+| `warm-join-s` | Median time for a later player to get the chunks of a made world |
+| `idle-cpu-ms-per-s`, `tick-p50-ms`, `tick-p99-ms` | Nine players standing still for 10 seconds. Vanilla's ticks come from `tick query` |
+| `peak-rss-mib` | The largest resident memory of the process |
+| `view-chunks`, `flight-chunks` | Chunks received; not compared, because the two sides send different shapes |
+
+A ratio is vanilla's median divided by Loam's, so above 1 Loam is better. `bench/compare.toml` holds the target, the stretch and the floors; raise a floor when Loam gets faster. The samples are in `target/loam-bench/reports/compare.json`. Options: `--rounds`, `--view-distance`, `--players`, `--flight-ticks`, `--heap`, `--server-cores`, `--player-cores`, `--no-pin`, `--require-target`. The comparison is not part of `cargo xtask check` ([ADR 0189](../adr/0189-comparing-with-the-vanilla-server.md)).
+
 ## Write a scenario and a behaviour
 
-A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test or example packages: the test plugin `loam-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`.
+A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test or example packages: the test plugin `loam-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`. Each run starts with the plugin cache off, so every size compiles its plugins and the baseline is like the others.
 
 Choose `gate-sizes` so that the stressor is at work in most ticks at every size. The tick metrics are medians: when fewer than half the ticks hold the stressor, the median tick measures how close the busy share is to a half, and the curve looks steeper than it is and changes class from run to run. `core:login-events` had this at 2, 4 and 8 players of `churn`, which logs in once in 21 ticks; its gate sizes are 16, 32 and 64.
 

@@ -1,0 +1,75 @@
+//! `world_border.dat` of a dimension.
+
+use std::path::PathBuf;
+
+use loam_protocol::Nbt;
+use loam_rules::border::{Border, BorderSettings};
+
+use super::{DATA, Fields, read_data, write_data};
+use crate::error::AnvilError;
+use crate::world::WorldFolder;
+
+impl WorldFolder {
+    fn border_path(&self, dimension: &str) -> Result<PathBuf, AnvilError> {
+        Ok(self
+            .dimension_dir(dimension)?
+            .join(DATA)
+            .join("world_border.dat"))
+    }
+
+    /// The world border of a dimension, or `None` if it has no file.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the ID or the file is not valid.
+    pub fn read_world_border(&self, dimension: &str) -> Result<Option<Border>, AnvilError> {
+        let path = self.border_path(dimension)?;
+        let Some(data) = read_data(&path)? else {
+            return Ok(None);
+        };
+        let f = Fields {
+            path: &path,
+            data: &data,
+        };
+        let settings = BorderSettings {
+            center_x: f.double("center_x")?,
+            center_z: f.double("center_z")?,
+            damage_per_block: f.double("damage_per_block")?,
+            safe_zone: f.double("safe_zone")?,
+            warning_blocks: f.int("warning_blocks")?,
+            warning_time: f.int("warning_time")?,
+            size: f.double("size")?,
+            lerp_time: f.long("lerp_time")?,
+            lerp_target: f.double("lerp_target")?,
+        };
+        Border::from_settings(&settings)
+            .map(Some)
+            .map_err(|e| AnvilError::corrupt(path.display().to_string(), e.to_string()))
+    }
+
+    /// Writes the world border of a dimension.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the ID is not valid or the file cannot be read or written.
+    pub fn write_world_border(
+        &self,
+        dimension: &str,
+        border: &Border,
+        data_version: i32,
+    ) -> Result<(), AnvilError> {
+        let s = border.settings();
+        let values = vec![
+            ("center_x", Nbt::Double(s.center_x)),
+            ("center_z", Nbt::Double(s.center_z)),
+            ("damage_per_block", Nbt::Double(s.damage_per_block)),
+            ("safe_zone", Nbt::Double(s.safe_zone)),
+            ("warning_blocks", Nbt::Int(s.warning_blocks)),
+            ("warning_time", Nbt::Int(s.warning_time)),
+            ("size", Nbt::Double(s.size)),
+            ("lerp_time", Nbt::Long(s.lerp_time)),
+            ("lerp_target", Nbt::Double(s.lerp_target)),
+        ];
+        write_data(&self.border_path(dimension)?, data_version, values)
+    }
+}

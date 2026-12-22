@@ -1,12 +1,19 @@
 //! The providers that the server links in.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Context as _;
 use loam_config::Config;
+use loam_world::provider::WorldStorage;
 use loam_world::{BiomeRegistry, BlockRegistry, Dimension};
 
 use crate::world_providers::WorldProviders;
+
+const ANVIL: &str = "vanilla:anvil";
+const SLIME: &str = "slime:storage";
+const POLAR: &str = "polar:storage";
+const STORAGES: [&str; 3] = [ANVIL, POLAR, SLIME];
 
 /// Adds the first-party providers that a world names and the caller did not give.
 pub(crate) fn add(
@@ -16,7 +23,7 @@ pub(crate) fn add(
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
-    anvil(p, config, blocks, biomes)?;
+    storages(p, config, blocks, biomes)?;
     overworld(p, config, blocks, biomes);
     let wants = config
         .worlds
@@ -67,45 +74,70 @@ fn overworld(
     }
 }
 
-/// `vanilla:anvil`, for worlds that name it in `storage`.
-fn anvil(
+/// The first-party storage providers that worlds name in `storage`.
+fn storages(
     p: &mut WorldProviders,
     config: &Config,
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
-    const ANVIL: &str = "vanilla:anvil";
-    let wants = config
-        .worlds
-        .worlds
-        .iter()
-        .any(|w| w.storage.as_deref() == Some(ANVIL));
-    if !wants || p.storages.contains_key(ANVIL) {
-        return Ok(());
+    for id in STORAGES {
+        let wants = config
+            .worlds
+            .worlds
+            .iter()
+            .any(|w| w.storage.as_deref() == Some(id));
+        if wants && !p.storages.contains_key(id) {
+            let storage = storage(id, &config.data_dir, blocks, biomes)?;
+            p.storages.insert(id.to_owned(), storage);
+        }
     }
-    let path = config
-        .data_dir
-        .join(loam_edge::VERSION_NAME)
-        .join("version.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    let info: serde_json::Value =
-        serde_json::from_str(&text).with_context(|| path.display().to_string())?;
-    let data_version = info["world_version"]
-        .as_i64()
-        .and_then(|v| i32::try_from(v).ok())
-        .with_context(|| format!("{} has no `world_version`", path.display()))?;
-    let codec = loam_anvil::ChunkCodec {
+    Ok(())
+}
+
+/// The first-party storage provider `id`, for worlds and for the converter.
+pub(crate) fn storage(
+    id: &str,
+    data_dir: &Path,
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+) -> anyhow::Result<Arc<dyn WorldStorage>> {
+    anyhow::ensure!(
+        STORAGES.contains(&id),
+        "no storage provider has the ID `{id}`"
+    );
+    let version = data_version(data_dir)?;
+    let upgrader = Arc::new(loam_upgrade::VanillaUpgrade::new(version));
+    let codec = || loam_anvil::ChunkCodec {
         registries: loam_anvil::Registries {
             blocks: blocks.clone(),
             biomes: biomes.clone(),
         },
         dimension: Dimension::OVERWORLD,
-        data_version,
+        data_version: version,
     };
-    p.storages.insert(
-        ANVIL.to_owned(),
-        Arc::new(loam_anvil::AnvilStorage::new(codec)),
-    );
-    Ok(())
+    Ok(match id {
+        SLIME => {
+            let slime = loam_storage::Slime::new(codec(), upgrader);
+            Arc::new(loam_storage::WholeWorld::new(slime))
+        }
+        POLAR => {
+            let polar = loam_storage::Polar::new(blocks.clone(), biomes.clone(), version, upgrader);
+            Arc::new(loam_storage::WholeWorld::new(polar))
+        }
+        _ => Arc::new(loam_anvil::AnvilStorage::new(codec())),
+    })
+}
+
+/// The `DataVersion` of the extracted data.
+fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
+    let path = data_dir.join(loam_edge::VERSION_NAME).join("version.json");
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let info: serde_json::Value =
+        serde_json::from_str(&text).with_context(|| path.display().to_string())?;
+    info["world_version"]
+        .as_i64()
+        .and_then(|v| i32::try_from(v).ok())
+        .with_context(|| format!("{} has no `world_version`", path.display()))
 }

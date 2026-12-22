@@ -111,13 +111,7 @@ pub(crate) fn chunked(
         return Ok(out);
     }
     let blocks = Arc::new(read_blocks(&config.data_dir)?);
-    let names = sync
-        .registries
-        .iter()
-        .find(|(n, _)| n == "minecraft:worldgen/biome")
-        .map(|(_, e)| e.clone())
-        .unwrap_or_default();
-    let biomes = BiomeRegistry::new(names);
+    let biomes = biome_registry(sync);
     let mut p = p.clone();
     crate::first_party::add(&mut p, config, &blocks, &biomes)?;
     let p = &p;
@@ -149,6 +143,17 @@ pub(crate) fn chunked(
     }
     out.blocks = Some(blocks);
     Ok(out)
+}
+
+/// The biomes, in the order of the registry that clients get.
+pub(crate) fn biome_registry(sync: &RegistrySync) -> BiomeRegistry {
+    let names = sync
+        .registries
+        .iter()
+        .find(|(n, _)| n == "minecraft:worldgen/biome")
+        .map(|(_, e)| e.clone())
+        .unwrap_or_default();
+    BiomeRegistry::new(names)
 }
 
 struct Shared<'a> {

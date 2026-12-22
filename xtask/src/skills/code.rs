@@ -182,19 +182,30 @@ pub(super) fn package_name(dir: &Path) -> String {
     folder.replace(|c: char| !c.is_ascii_alphanumeric(), "-")
 }
 
-fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
+/// Writes the package that holds the blocks, named after its folder: all work folders share
+/// one target folder, where packages with one name share one freshness record.
+fn write_project(root: &Path, dir: &Path, source: &str) -> Result<()> {
     fs::create_dir_all(dir.join("src"))?;
-    let name = package_name(dir);
     fs::write(
         dir.join("Cargo.toml"),
         format!(
-            "[package]\nname = \"{name}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
+            "[package]\nname = \"{}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
              [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
+            package_name(dir),
             root.join("crates/loam-sdk").display()
         ),
     )?;
     let _ = fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"));
-    fs::write(dir.join("src/lib.rs"), &src.source)?;
+    fs::write(dir.join("src/lib.rs"), source)?;
+    Ok(())
+}
+
+fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
+    write_project(root, dir, &src.source)?;
+    cargo_check(root, dir, src, problems)
+}
+
+fn cargo_check(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Result<()> {
     let out = Command::new(env!("CARGO"))
         .current_dir(dir)
         .args(["check", "--quiet", "--message-format", "short"])
@@ -228,3 +239,6 @@ fn compile(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -> Re
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

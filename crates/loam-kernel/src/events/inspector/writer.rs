@@ -6,8 +6,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{SyncSender, sync_channel};
 
-use serde_json::{Value, json};
+use serde_json::json;
 
+use super::line::Line;
 use super::{FORMAT, InspectorSettings};
 
 /// Starts the writer. `None` if the file cannot be opened.
@@ -15,7 +16,7 @@ pub(super) fn spawn(
     settings: &InspectorSettings,
     dropped: Arc<AtomicU64>,
     capacity: usize,
-) -> Option<SyncSender<Value>> {
+) -> Option<SyncSender<Line>> {
     let dir = settings.path.parent().filter(|d| !d.as_os_str().is_empty());
     if let Some((dir, e)) = dir.and_then(|d| std::fs::create_dir_all(d).err().map(|e| (d, e))) {
         tracing::error!("the inspector cannot create {}: {e}", dir.display());
@@ -32,7 +33,7 @@ pub(super) fn spawn(
             return None;
         }
     };
-    let (tx, rx) = sync_channel::<Value>(capacity);
+    let (tx, rx) = sync_channel::<Line>(capacity);
     let cap = settings.max_mib.saturating_mul(1 << 20);
     let spawned = crate::tick::pool::spawn_thread("loam-inspector", move || {
         let mut out = BufWriter::new(file);
@@ -41,7 +42,7 @@ pub(super) fn spawn(
         let mut reported = 0u64;
         while let Ok(first) = rx.recv() {
             for line in std::iter::once(first).chain(rx.try_iter()) {
-                let text = line.to_string();
+                let text = line.json().to_string();
                 if written + text.len() as u64 > cap {
                     if !std::mem::replace(&mut full, true) {
                         tracing::warn!("the inspector file reached `max-mib`; it writes no more");

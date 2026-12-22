@@ -1,0 +1,39 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"facts": {
+ "minecraft:comparator[facing=west,mode=compare,powered=false]": {"conductor":false,"sturdy":4161},
+ "minecraft:comparator[facing=west,mode=compare,powered=true]": {"conductor":false,"sturdy":4161},
+ "minecraft:composter[level=3]": {"conductor":false,"sturdy":253949,"analog":3},
+ "minecraft:composter[level=5]": {"conductor":false,"sturdy":253949,"analog":5},
+ "minecraft:composter[level=8]": {"conductor":false,"sturdy":253949,"analog":8},
+ "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]": {"conductor":false,"sturdy":0},
+ "minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]": {"conductor":false,"sturdy":0},
+ "minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]": {"conductor":false,"sturdy":0},
+ "minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]": {"conductor":false,"sturdy":0},
+ "minecraft:stone": {"conductor":true,"sturdy":262143}
+},
+"ticks": [
+ ["minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]",0,0],
+ ["minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",5,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",5,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",5,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",5,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",5,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",5,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",5,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3],
+ ["minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]","minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",8,3]
+]
+}

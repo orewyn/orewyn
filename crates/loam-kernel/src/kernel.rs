@@ -165,6 +165,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     });
     let mut st = State {
         pool,
+        pace: crate::tick::pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
         catalog,

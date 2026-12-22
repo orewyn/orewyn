@@ -13,6 +13,8 @@ The roadmap asked for a growth-curve gate in CI. The owner replaced CI with comm
 - An exponent between two bands ("unclear") votes for the lower class. The windows of the gate are short, so a time, CPU or memory fit is noisy and its exponent can land near 1.6 for a linear cost; the counters (packets, bytes, allocations) are exact, never unclear, and catch real growth. A first run that finds a curve above its class repeats three times and the majority decides.
 - A run that is invalid because the swarm is the bottleneck is reported as invalid and does not count as a pass or a fail.
 - A run in which the instance trapped a plugin is invalid for the same reason. Without this, a plugin that passed the wall-clock hard deadline on a busy machine was disabled, and the run measured it as free: the quadratic curve test then saw no growth.
+- The test of the curve check (quadratic work fails the gate) makes its plugin's output grow with the square of the rows and asserts on `alloc-bytes`. A time curve depends on the speed of the machine: work that was long enough to show in it passed the hard deadline on a slow one.
+- A run keeps no plugin cache. A shared cache made only the first run after a plugin rebuild compile; that run is the baseline, so the cost above it came out negative and no curve was found.
 - The gate takes at most 90 seconds on the owner's machine, excluding the build. It uses `gate-sizes` and short runs. If the budget cannot be met, the work stops and reports options; the gate does not move out of the check on its own.
 
 ## Consequences
