@@ -18,6 +18,7 @@ pub mod item;
 mod link;
 mod login;
 mod menu;
+pub mod metrics;
 mod player_data;
 mod png;
 mod profile;

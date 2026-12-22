@@ -34,15 +34,19 @@ impl Recorder {
         let ended = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&ended);
         let writer = crate::tick::pool::spawn_thread("loam-replay-writer", move || {
-            for record in rx {
-                if let Err(e) = write_record(&mut sink, &record) {
-                    tracing::error!("the replay recording stopped: {e}");
-                    flag.store(true, Ordering::Relaxed);
-                    return;
+            while let Ok(first) = rx.recv() {
+                // Write what is queued, then flush, so that the file is
+                // whole up to the last tick when a crash report copies it.
+                for record in std::iter::once(first).chain(rx.try_iter()) {
+                    if let Err(e) = write_record(&mut sink, &record) {
+                        tracing::error!("the replay recording stopped: {e}");
+                        flag.store(true, Ordering::Relaxed);
+                        return;
+                    }
                 }
-            }
-            if let Err(e) = sink.flush() {
-                tracing::error!("the replay recording could not be flushed: {e}");
+                if let Err(e) = sink.flush() {
+                    tracing::error!("the replay recording could not be flushed: {e}");
+                }
             }
         })?;
         Ok(Self {

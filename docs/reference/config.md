@@ -31,6 +31,7 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |
 | `white-list` | `false` | Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops. |
 | `enforce-secure-chat` | `false` | Require signed chat. Loam sends chat as unsigned messages, so `true` is refused at start. |
+| `crash-report-dir` | `"crash-reports"` | Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay. |
 | `commands.disabled` | `[]` | Built-in commands that are turned off, by name, such as `["seed", "me"]`. |
 | `commands.permissions` | `{}` | The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `"acme:arena/admin" = 3`. |
 | `forwarding.mode` | `"none"` | `"velocity"` accepts players only from a Velocity proxy with modern forwarding: the proxy checks them and sends their address, UUID, name and skin, and a login without a valid signed answer is refused. `online-mode` then has no effect, and `max-connections-per-address` is not applied, because every player comes from the proxy's address. `"none"` lets players connect directly. Read at start. |
@@ -77,3 +78,10 @@ The instance reads `loam.toml` (or the file given with `--config`). Every key is
 | `database.url-env` | `""` | An environment variable that holds the URL, so the config file holds no password. Empty uses `database.url`. |
 | `database.max-connections` | `8` | Most connections for each schema. |
 | `database.timeout-ms` | `10000` | Milliseconds one request may take; migrations may take ten times as long. |
+| `metrics.enabled` | `false` | Serve the metrics in the Prometheus text format at `http://<bind>:<port>/metrics`. There is no password: keep it on localhost or behind a firewall. See `docs/reference/metrics.md`. |
+| `metrics.bind` | `"127.0.0.1"` | IP address of the metrics endpoint. |
+| `metrics.port` | `9225` | TCP port of the metrics endpoint. |
+| `rcon.enabled` | `false` | Accept RCON clients (the vanilla protocol). RCON is not encrypted: keep it on localhost or use a tunnel. |
+| `rcon.bind` | `"127.0.0.1"` | IP address of RCON. |
+| `rcon.port` | `25575` | TCP port of RCON (vanilla: 25575). |
+| `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, and is redacted from logs and crash reports. |

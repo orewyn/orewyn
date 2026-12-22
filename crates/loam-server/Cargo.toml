@@ -33,7 +33,8 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 stats_alloc = { version = "0.1.10", optional = true }
 thiserror = "2.0.21"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "signal", "time"] }
+toml = "1.2.3"
+tokio = { version = "1.54.2", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tokio-util = { version = "0.7.18", features = ["rt"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
@@ -45,7 +46,7 @@ loam-testclient = { path = "../loam-testclient" }
 loam-protocol = { path = "../loam-protocol" }
 loam-contracts = { path = "../loam-contracts" }
 serde_json = "1.0.157"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "sync"] }
+tokio = { version = "1.54.2", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync"] }
 loam-bench = { path = "../loam-bench" }
 stats_alloc = "0.1.10"
 

@@ -1887,6 +1887,7 @@ version = "0.0.1"
 dependencies = [
  "loam-guest",
  "loam-kit",
+ "loam-sdk",
  "loam-sdk-macros",
  "loam-world",
  "proptest",
@@ -1950,6 +1951,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "tokio-util",
+ "toml",
  "tracing",
  "tracing-subscriber",
  "uuid",

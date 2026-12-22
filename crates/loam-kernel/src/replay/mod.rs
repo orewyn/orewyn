@@ -9,6 +9,7 @@
 pub mod clock;
 pub mod file;
 mod recorder;
+mod rewrite;
 mod stepper;
 mod tap;
 
@@ -16,5 +17,6 @@ pub use file::{
     Header, ReloadFile, ReloadRecord, ReplayError, ReplayFile, TickRecord, read, write_header,
 };
 pub use recorder::{MemorySink, Recorder, RecordingRequest};
+pub use rewrite::rewrite;
 pub use stepper::Stepper;
 pub(crate) use tap::Tap;
