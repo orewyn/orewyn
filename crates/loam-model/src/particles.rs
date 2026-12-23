@@ -1,5 +1,5 @@
 //! A batch of particles with options, and its wire form
-//! ([ADR 0450](../../../docs/adr/0450-particle-batches.md)).
+//! ([ADR 0460](../../../docs/adr/0460-particle-batches.md)).
 
 /// The most particles in one batch.
 pub const MAX_DOTS: usize = 2048;

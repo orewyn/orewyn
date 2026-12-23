@@ -1,5 +1,5 @@
 //! Particles for a client: one kind spread around a point, or a batch with
-//! options ([ADR 0450](../../../../docs/adr/0450-particle-batches.md)).
+//! options ([ADR 0460](../../../../docs/adr/0460-particle-batches.md)).
 
 use loam_model::particles::{ParticleBatch, ParticleData, ParticleDot, ParticleStyle};
 use loam_protocol::generated::play::clientbound::LevelParticles;
