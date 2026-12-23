@@ -8,7 +8,7 @@ A benchmark that runs the swarm and the instance in one process measures both. C
 
 ## Decision
 
-- The runner starts the real `loam-server` binary as a child process, built with `cargo build --profile bench -p loam-server --features metrics` (for the gate `--profile gate`, [ADR 0284](0284-the-gate-measures-a-lighter-build.md)), with a generated config on a free port.
+- The runner starts the real `loam-server` binary as a child process, built with `cargo build --profile bench -p loam-server --features metrics` (for the gate `--profile gate`, [ADR 0285](0285-the-gate-measures-a-lighter-build.md)), with a generated config on a free port.
 - The operating system reports the CPU time and the peak resident memory of the child (`sysinfo`).
 - The instance writes tick durations and counters with `--metrics-out <file>`, one JSON line each second ([ADR 0062](0062-metrics-feature-and-counting-allocator.md)). `ponytail:` a file, not an endpoint; 0.7.0 adds the metrics endpoint and this flag reads from it.
 - The runner stops the instance with SIGTERM and checks that it exits with status 0.
