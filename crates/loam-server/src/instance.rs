@@ -108,7 +108,7 @@ impl Instance {
         let mut commands = crate::commands::env(config, Arc::clone(&access));
         commands.seeds = chunked.seeds;
         let spawns = commands.spawns.clone();
-        let database = crate::settings::database(config, link.clone())?;
+        let services = crate::settings::services(config, &link)?;
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -129,7 +129,7 @@ impl Instance {
                 commands,
                 players: crate::player_store::settings(config, chunked.physics, &items)?,
                 items: Arc::clone(&items),
-                database,
+                services,
             },
         )?;
         for (plugin, why) in &host.report().disabled {

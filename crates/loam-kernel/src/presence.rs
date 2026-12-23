@@ -2,7 +2,7 @@
 
 use crate::plugin::BusMessage;
 use loam_model::{
-    ClientChange, ConnectionInfo, DatabaseReply, EdgeEvent, Input, PlayerCommand, PlayerProfile,
+    ClientChange, ConnectionInfo, EdgeEvent, HostReply, Input, PlayerCommand, PlayerProfile,
     SavedPlayer,
 };
 
@@ -69,7 +69,15 @@ impl State {
                         self.apply_change(entity, change);
                     }
                 }
-                EdgeEvent::Database(reply) => self.database_reply(reply),
+                EdgeEvent::Database(reply) => {
+                    self.note(|| Input::Database(reply.clone()));
+                    self.host_reply(crate::DATABASE_SENDER, *reply);
+                }
+                EdgeEvent::Located(reply) => {
+                    self.note(|| Input::Located(reply.clone()));
+                    self.worlds.end_search(&reply.plugin);
+                    self.host_reply(crate::STRUCTURES_SENDER, *reply);
+                }
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
                     self.reserved.remove(&uuid);
@@ -83,10 +91,9 @@ impl State {
         }
     }
 
-    /// Puts the answer of the database into the inbox of the copy that asked,
-    /// as a message from [`crate::DATABASE_SENDER`].
-    fn database_reply(&mut self, reply: Box<DatabaseReply>) {
-        self.note(|| Input::Database(reply.clone()));
+    /// Puts the answer of a host service into the inbox of the copy that asked,
+    /// as a message from `sender`.
+    fn host_reply(&mut self, sender: &str, reply: HostReply) {
         let region = self.absorbed_into(&reply.world, reply.region);
         let live = self.slots.iter().any(|s| {
             s.on && s.id().as_str() == reply.plugin
@@ -94,14 +101,14 @@ impl State {
                 && s.region.map_or(0, |r| r.0) == region
         });
         if !live {
-            tracing::warn!(plugin = %reply.plugin, "a database reply was dropped: the copy that asked is gone");
+            tracing::warn!(plugin = %reply.plugin, "a reply of {sender} was dropped: the copy that asked is gone");
             return;
         }
         self.inboxes
             .entry((reply.plugin, reply.world, region))
             .or_default()
             .push(BusMessage {
-                from: crate::DATABASE_SENDER.to_owned(),
+                from: sender.to_owned(),
                 from_region: None,
                 seq: reply.ticket,
                 payload: reply.bytes,

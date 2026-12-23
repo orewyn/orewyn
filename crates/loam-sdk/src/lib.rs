@@ -19,6 +19,7 @@
 //! | [`cmd`] | Commands: `#[loam::command]`, typed arguments, replies |
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
+//! | [`structures`] | Finding structures |
 //! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
@@ -75,6 +76,7 @@ pub mod random;
 pub mod rt;
 mod scope;
 pub mod settings;
+pub mod structures;
 pub mod temporary;
 pub mod text;
 #[doc(hidden)]

@@ -7,10 +7,10 @@ use uuid::Uuid;
 
 use crate::action::Acted;
 use crate::client_info::ClientChange;
-use crate::database::DatabaseReply;
 use crate::link::{EdgeLink, LoginEvent, StatusEvent};
 use crate::login::{LoginDecision, LoginRequest};
 use crate::profile::{ConnectionInfo, PlayerProfile};
+use crate::reply::HostReply;
 use crate::status::{StatusDecision, StatusRequest};
 use crate::world::PlayerCommand;
 
@@ -49,7 +49,9 @@ pub enum Input {
     /// A status request waited for decisions.
     Status(StatusRequest),
     /// The database answered a plugin; a replay needs no database.
-    Database(Box<DatabaseReply>),
+    Database(Box<HostReply>),
+    /// A structure search of a plugin ended; a replay searches nothing.
+    Located(Box<HostReply>),
 }
 
 /// What the edge side keeps after it fed one [`Input`]: the places where the
@@ -99,6 +101,12 @@ impl EdgeLink {
             Input::Database(reply) => {
                 if self.database(reply).is_err() {
                     tracing::warn!("a replayed database reply found the queue full");
+                }
+                Fed::Nothing
+            }
+            Input::Located(reply) => {
+                if self.located(reply).is_err() {
+                    tracing::warn!("a replayed structure search found the queue full");
                 }
                 Fed::Nothing
             }

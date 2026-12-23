@@ -95,7 +95,7 @@ fn run(dir: &std::path::Path, n: usize) {
         events,
         Duration::from_millis(50),
         loam_host::PipelineSettings {
-            database: std::sync::Arc::default(),
+            services: std::sync::Arc::default(),
             max_players: 20,
             events: &loam_config::EventSettings::default(),
             regions: loam_config::RegionSettings {

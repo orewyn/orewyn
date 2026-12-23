@@ -1,0 +1,19 @@
+package host:structures@0.1.0;
+
+/// Finds structures, as `/locate structure` and eyes of ender do. Needs the permission
+/// `host:structures/read`.
+///
+/// loam:contract host
+interface query {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Asks for the nearest start of `structure` (`namespace:name`) from a position, searching
+  /// `radius` placement cells in each direction; strongholds ignore the radius. The position
+  /// is three little-endian `s32` (x, y, z), 12 bytes. The radius is at most 100 and x and z
+  /// are within the world border of 30 000 000.
+  ///
+  /// The search runs beside the tick. The call returns a ticket, and the answer arrives in a
+  /// later tick as a bus message from `host:structures` whose sequence number is the ticket. A
+  /// plugin has at most 4 searches open. A decide handler cannot call it.
+  nearest: func(target: world-handle, structure: string, position: list<u8>, radius: u32) -> result<u64, string>;
+}

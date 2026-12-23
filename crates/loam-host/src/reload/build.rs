@@ -116,7 +116,7 @@ fn compile_set(
         worlds: &ctx.worlds,
         max_rounds: ctx.max_rounds,
         state_max: ctx.settings.state_max_bytes,
-        database: &ctx.database,
+        services: &ctx.services,
     };
     let mut compiled: BTreeMap<String, Component> = BTreeMap::new();
     let mut changes = Vec::new();

@@ -17,6 +17,7 @@ pub mod host_menus_write;
 pub mod host_players_message;
 pub mod host_scope_region_hooks;
 pub mod host_settings_read;
+pub mod host_structures_query;
 pub mod host_templates_write;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
@@ -44,6 +45,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_players_message::INFO,
     host_scope_region_hooks::INFO,
     host_settings_read::INFO,
+    host_structures_query::INFO,
     host_templates_write::INFO,
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
@@ -84,6 +86,7 @@ pub fn provide_dynamic(
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)
         }
         "host:settings/read" => host_settings_read::provide_dynamic(reg, plugin, provider),
+        "host:structures/query" => host_structures_query::provide_dynamic(reg, plugin, provider),
         "host:templates/write" => host_templates_write::provide_dynamic(reg, plugin, provider),
         "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
         "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),

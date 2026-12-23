@@ -16,6 +16,9 @@ impl State {
             return;
         }
         if let Some(chunks) = self.templates.chunks_for(&info.id, from) {
+            if let Some(searchable) = chunks.searchable() {
+                self.worlds.publish_generator(searchable);
+            }
             self.chunks.insert(info.id.clone(), chunks);
         }
         self.load_world(info, false);
@@ -25,6 +28,7 @@ impl State {
     pub(crate) fn unload_chunks(&mut self, id: &str) {
         self.chunks.remove(id);
         self.worlds.drop_chunks(id);
+        self.worlds.drop_generator(id);
         self.blocks.changed.remove(id);
     }
 

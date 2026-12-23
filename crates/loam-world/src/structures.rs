@@ -3,6 +3,56 @@
 
 use crate::prelude::{String, Vec};
 
+/// The answer of a structure search: the position, `None` when there is none in reach, or why
+/// the search did not run.
+pub type Located = Result<Option<[i32; 3]>, String>;
+
+/// The bytes of a [`Located`] on its way from the host to a plugin: a tag (0 none, 1 found,
+/// 2 error), then three little-endian `i32` or the message.
+#[must_use]
+pub fn encode_located(answer: &Located) -> Vec<u8> {
+    match answer {
+        Ok(None) => [0].into(),
+        Ok(Some(at)) => core::iter::once(1)
+            .chain(at.iter().flat_map(|v| v.to_le_bytes()))
+            .collect(),
+        Err(why) => core::iter::once(2).chain(why.bytes()).collect(),
+    }
+}
+
+/// The answer that `bytes` hold; `None` when they are not one.
+#[must_use]
+pub fn decode_located(bytes: &[u8]) -> Option<Located> {
+    let (tag, rest) = bytes.split_first()?;
+    match tag {
+        0 if rest.is_empty() => Some(Ok(None)),
+        1 => {
+            let (words, tail) = rest.as_chunks::<4>();
+            match (words, tail) {
+                ([x, y, z], []) => Some(Ok(Some([*x, *y, *z].map(i32::from_le_bytes)))),
+                _ => None,
+            }
+        }
+        2 => core::str::from_utf8(rest).ok().map(|s| Err(s.into())),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode_located, encode_located};
+
+    #[test]
+    fn a_located_answer_survives_its_bytes() {
+        for answer in [Ok(None), Ok(Some([-30_000_000, 0, 7])), Err("no".into())] {
+            assert_eq!(decode_located(&encode_located(&answer)), Some(answer));
+        }
+        for bad in [&[][..], &[0, 1], &[1, 2, 3], &[9]] {
+            assert_eq!(decode_located(bad), None);
+        }
+    }
+}
+
 /// What vanilla keeps under a chunk's `structures` key.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ChunkStructures {
