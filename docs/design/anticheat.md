@@ -97,3 +97,4 @@ These were reported while building the first version. They belong on the critica
 3. Alerts to operators instead of the flagged player.
 4. Ask the host for the blocks and the collision of all moves of a batch in one call, if the cost of the calls matters with many players.
 5. Tell the prediction about each push that the host learns to send: knockback, effects, attributes, vehicles.
+6. The learned layer, for cheats whose every action is legal: [anticheat-learning.md](anticheat-learning.md) ([ADR 0470](../adr/0470-a-self-learning-anti-cheat.md)).

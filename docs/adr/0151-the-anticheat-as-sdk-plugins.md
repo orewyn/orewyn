@@ -1,6 +1,6 @@
 # 0151. The anti-cheat as SDK plugins
 
-Status: accepted
+Status: accepted; the split into three packages is replaced by [0470](0470-a-self-learning-anti-cheat.md)
 
 ## Context
 
