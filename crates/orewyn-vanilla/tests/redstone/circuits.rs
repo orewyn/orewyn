@@ -6,7 +6,7 @@
 use crate::common;
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use orewyn_vanilla::redstone::{Host, offset, signal::Wires};
@@ -91,6 +91,11 @@ fn run(registry: &Rc<BlockRegistry>, case: &Value, recording: &Value) -> Option<
             }
             w.step();
         }
+        assert_eq!(
+            want.as_array().map(Vec::len),
+            Some(watch.len()),
+            "a stale recording"
+        );
         for (i, item) in watch.iter().enumerate() {
             let got = observe(&w, item);
             if got != want[i] {
@@ -104,9 +109,27 @@ fn run(registry: &Rc<BlockRegistry>, case: &Value, recording: &Value) -> Option<
     None
 }
 
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/redstone")
+}
+
+fn read(path: &Path) -> Value {
+    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    serde_json::from_str(&text).unwrap()
+}
+
+#[test]
+fn a_case_fails_when_one_output_differs_on_one_tick() {
+    let case = read(&root().join("cases/repeater_delays.json"));
+    let mut recording = read(&root().join("recordings/repeater_delays.json"));
+    recording["ticks"][7][3] = "another state".into();
+    let difference = run(&Rc::new(registry()), &case, &recording).unwrap();
+    assert!(difference.starts_with("tick 7, "), "{difference}");
+}
+
 #[test]
 fn every_case_matches_vanilla() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/redstone");
+    let root = root();
     let mut paths: Vec<PathBuf> = fs::read_dir(root.join("cases"))
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -114,10 +137,6 @@ fn every_case_matches_vanilla() {
     paths.sort();
     assert!(!paths.is_empty());
     let registry = Rc::new(registry());
-    let read = |p: &PathBuf| -> Value {
-        serde_json::from_str(&fs::read_to_string(p).unwrap_or_else(|e| panic!("{p:?}: {e}")))
-            .unwrap()
-    };
     let failures: Vec<String> = paths
         .iter()
         .filter_map(|path| {

@@ -35,6 +35,6 @@ Open an issue from a template in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLAT
 | Internal | Task | `internal` | None |
 | Decision | Decision | | |
 
-- An issue carries exactly one of these labels and the milestone of its version.
+- An issue carries exactly one of these labels and the milestone that names the goal it serves. A milestone never names a version.
 - Add `breaking` to a pull request when a user must change something to upgrade. An issue takes it only when the break is the point of the issue.
 - A Decision holds a question that stops work. Mark the issues that wait for it as blocked by it.
