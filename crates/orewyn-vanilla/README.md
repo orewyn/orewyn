@@ -97,6 +97,8 @@ Public API:
 
 Adding a family: implement `family::Family` in a module under `src/blocks/families/`, add its Java class to `families::TABLE`, and update the rows of `src/blocks/coverage.txt`.
 
+Blocks that fall (`families/falling.rs`) fall, land, turn into concrete and crack as in vanilla. A block that breaks on landing drops nothing yet, and scaffolding is not extended by placing against it.
+
 Known differences from vanilla: walls treat every sturdy face as full cover; rails do not turn into corners; a chest does not join a second chest; only full cubes are refused where a player stands.
 
 Data: `cargo xtask extract-data` writes `reports/behaviour.json`.

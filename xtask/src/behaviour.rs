@@ -29,6 +29,11 @@ pub fn run(args: &[String]) -> Result<()> {
     )
 }
 
+/// Records falling blocks (ADR 0630).
+pub fn falling(args: &[String]) -> Result<()> {
+    record(args, "BehaviourOracle", &["crates/orewyn/tests/falling"])
+}
+
 /// Records the walks of a vanilla player.
 pub fn movement(args: &[String]) -> Result<()> {
     let dir = flag_value(args, "--dir")

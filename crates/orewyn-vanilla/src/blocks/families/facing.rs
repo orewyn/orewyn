@@ -1,6 +1,10 @@
 //! Blocks that turn in their own way.
 
 use crate::worldgen::features::State;
+use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
+
+use crate::blocks::families::falling;
+use crate::blocks::level::World;
 use orewyn_world::behaviour::{Pos, Side};
 
 use crate::blocks::family::{Family, Place};
@@ -43,6 +47,14 @@ impl Family for Observer {
 pub(crate) struct Anvil;
 
 impl Family for Anvil {
+    fn tick_after_update(&self, _: &World<'_>, _: Pos, _: State) -> Option<(u32, TickPriority)> {
+        Some((2, TickPriority::Normal))
+    }
+
+    fn scheduled_tick(&self, w: &World<'_>, pos: Pos, _: State, _: &mut TickRandom) -> Reaction {
+        falling::fall_if_free(w, pos)
+    }
+
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         turned(cx, look::clockwise(cx.look()))
     }

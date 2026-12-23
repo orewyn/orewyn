@@ -3,6 +3,7 @@
 use crate::prelude::*;
 use alloc::collections::BTreeMap;
 
+use crate::SavedFall;
 use crate::dimension::Dimension;
 use crate::heightmap::Heightmaps;
 use crate::light::ChunkLight;
@@ -52,6 +53,9 @@ pub struct Chunk {
     /// Scheduled ticks. While a chunk is loaded in a running world, the kernel's queue holds
     /// them, and writes them here when it saves the chunk.
     pub ticks: ChunkTicks,
+    /// The falling blocks among its entities. `None` leaves the entities as `opaque` holds
+    /// them; a running world states the list, empty when the last one has landed.
+    pub falling: Option<Vec<SavedFall>>,
     /// Data that orewyn does not understand (unknown NBT keys, upgrade data),
     /// as an NBT compound that storage writes back unchanged. Empty for none.
     pub opaque: Vec<u8>,
@@ -81,6 +85,7 @@ impl Chunk {
             light: ChunkLight::unlit(n),
             block_entities: BTreeMap::new(),
             ticks: ChunkTicks::default(),
+            falling: None,
             opaque: Vec::new(),
             formats,
         }

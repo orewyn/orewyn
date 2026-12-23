@@ -31,6 +31,7 @@ mod crash;
 mod day_cycle;
 mod end_world;
 mod examples;
+mod falling;
 mod fire;
 mod forwarding;
 mod game_master_blocks;

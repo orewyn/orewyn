@@ -6,7 +6,8 @@ use std::sync::Arc;
 use orewyn_world::ChunkPos;
 use orewyn_world::provider::WorldCtx;
 
-use super::world::{Providers, Report, Settings, WorldChunks};
+use super::Providers;
+use super::world::{Report, Settings, WorldChunks};
 use crate::tick::State;
 
 /// What changed in a tick, by world.

@@ -37,7 +37,10 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
 
 /// Whether a host contract function only reads. Decide may call these.
 #[must_use]
-pub fn read_only(contract: &str, _function: &str) -> bool {
+pub fn read_only(contract: &str, function: &str) -> bool {
+    if (contract, function) == ("host:blocks/read", "fetch") {
+        return false;
+    }
     matches!(
         contract,
         "host:log/log"
@@ -126,6 +129,9 @@ pub fn call(
         }
         ("host:blocks/read", "state-name", [Value::U32(id)]) => {
             worlds.state_name(*id).map(Value::Str).map_err(failed)
+        }
+        ("host:blocks/read", "fetch", [Value::Handle(w), Value::Bytes(b)]) => {
+            crate::host_blocks::fetch(worlds, &by, *w, b)
         }
         ("host:blocks/read", f, [Value::Handle(w), rest @ ..]) => {
             crate::host_blocks::call(worlds, f, *w, rest)

@@ -11,8 +11,6 @@ use std::collections::BTreeMap;
 use orewyn_model::{GameMode, PlayerCommand, Stance, Tracked};
 use uuid::Uuid;
 
-use orewyn_world::physics::BlockReader as _;
-
 use crate::partition::Position;
 use crate::store::EntityId;
 use crate::tick::State;
@@ -33,6 +31,7 @@ struct View {
     listed_at: u64,
     shown: BTreeMap<EntityId, Shown>,
     npcs: crate::npcs::Shown,
+    falls: crate::falling::Shown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -151,20 +150,6 @@ fn follow(view: &mut View, visible: &[&Player], out: &mut Vec<Tracked>) {
 }
 
 impl State {
-    /// Sprinting with the feet in water is swimming.
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "a block coordinate; saturates"
-    )]
-    fn swims(&self, player: EntityId, p: &Position) -> bool {
-        self.physics_of(player).is_some_and(|physics| {
-            let [x, y, z] = p.block().map(|v| v.floor() as i32);
-            self.loaded(player)
-                .block(x, y, z)
-                .is_some_and(|s| physics.is_water(s))
-        })
-    }
-
     /// Tells a player's own client its stance. The client starts and keeps a
     /// glide by itself, so only this ends one.
     pub(crate) fn resend_stance(&mut self, player: EntityId) {
@@ -173,20 +158,6 @@ impl State {
         if let Some((&uuid, _)) = uuid {
             let change = Tracked::Stance { uuid, stance };
             self.send_command(player, PlayerCommand::Others(vec![change]));
-        }
-    }
-
-    fn update_swimming(&mut self) {
-        let swimming: Vec<(EntityId, bool)> = self
-            .bodies
-            .iter()
-            .filter_map(|(&e, body)| {
-                let p = self.parts.positions.get(&e)?;
-                Some((e, body.stance.sprinting && self.swims(e, p)))
-            })
-            .collect();
-        for (entity, swims) in swimming {
-            self.body(entity).stance.swimming = swims;
         }
     }
 
@@ -235,6 +206,7 @@ impl State {
                 view.world.clone_from(&me.world);
                 view.shown.clear();
                 view.npcs.clear();
+                view.falls.clear();
             }
             let mut out = Vec::new();
             relist(view, me.entity, &self.tracking, &mut out);
@@ -249,6 +221,7 @@ impl State {
             follow(view, &visible, &mut out);
             let (world, at) = (&me.world, &me.position);
             self.npcs.follow(&mut view.npcs, world, at, range, &mut out);
+            self.follow_falls(me.entity, &mut view.falls, (world, at), range, &mut out);
             if !out.is_empty() {
                 commands.push((me.entity, PlayerCommand::Others(out)));
             }

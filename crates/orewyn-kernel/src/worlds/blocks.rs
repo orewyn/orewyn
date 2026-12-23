@@ -91,34 +91,53 @@ impl Worlds {
         }
     }
 
-    fn with_chunk<T>(
+    /// The chunk that a plugin reads at a chunk position: the loaded one, else the fetched one.
+    pub(super) fn with_chunk<T>(
+        &self,
+        world: &str,
+        at: ChunkPos,
+        f: impl FnOnce(&Chunk) -> Option<T>,
+    ) -> Option<T> {
+        let s = self.chunks.read().ok()?;
+        if let Some(chunk) = s.get(world).and_then(|w| w.get(&at)) {
+            return f(chunk);
+        }
+        drop(s);
+        f(self.fetched.read().ok()?.get(world)?.get(&at)?)
+    }
+
+    fn at_block<T>(
         &self,
         world: &str,
         x: i32,
         z: i32,
         f: impl FnOnce(&Chunk) -> Option<T>,
     ) -> Option<T> {
-        let s = self.chunks.read().ok()?;
-        f(s.get(world)?.get(&ChunkPos::of_block(x, z))?)
+        self.with_chunk(world, ChunkPos::of_block(x, z), f)
     }
 
-    /// The block state at each position, `None` where the chunk is not loaded. Never loads.
+    /// The block state at each position, `None` where the chunk is neither loaded nor fetched.
     #[must_use]
     pub fn blocks_at(&self, world: &str, at: &[[i32; 3]]) -> Vec<Option<u32>> {
-        let Ok(chunks) = self.chunks.read() else {
+        let (Ok(chunks), Ok(fetched)) = (self.chunks.read(), self.fetched.read()) else {
             return vec![None; at.len()];
         };
-        let blocks = Published::of(&chunks, world);
+        let loaded = Published::of(&chunks, world);
+        let brought = Published::of(&fetched, world);
         at.iter()
-            .map(|[x, y, z]| blocks.block(*x, *y, *z))
+            .map(|[x, y, z]| {
+                loaded
+                    .block(*x, *y, *z)
+                    .or_else(|| brought.block(*x, *y, *z))
+            })
             .collect()
     }
 
-    /// The biome at each position, `None` where the chunk is not loaded.
+    /// The biome at each position, `None` where the chunk is neither loaded nor fetched.
     #[must_use]
     pub fn biomes_at(&self, world: &str, at: &[[i32; 3]]) -> Vec<Option<u32>> {
         at.iter()
-            .map(|[x, y, z]| self.with_chunk(world, *x, *z, |c| c.biome(*x, *y, *z)))
+            .map(|[x, y, z]| self.at_block(world, *x, *z, |c| c.biome(*x, *y, *z)))
             .collect()
     }
 
@@ -133,7 +152,7 @@ impl Worlds {
     ) -> Vec<Option<i32>> {
         at.iter()
             .map(|[x, z]| {
-                self.with_chunk(world, *x, *z, |c| {
+                self.at_block(world, *x, *z, |c| {
                     let v = c.heightmaps.get(
                         kind,
                         usize::try_from(x & 15).ok()?,

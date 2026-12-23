@@ -12,18 +12,20 @@ mod families;
 mod family;
 mod level;
 mod look;
+mod ticking;
 
 use std::path::Path;
 
 use crate::worldgen::features::flag;
 use orewyn_world::BiomeRegistry;
 use orewyn_world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Fall, Held, ItemUse, Landing, Placed, Placement, Pos,
+    Side, Traits, Used,
 };
 use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
 pub use data::{Data, LoadError};
-use families::growth::{self, Cx, Dice, Trees};
+use families::growth::{self, Dice, Trees};
 use family::family;
 use level::World;
 
@@ -63,47 +65,6 @@ impl VanillaBlocks {
             data: &self.data,
             view,
         }
-    }
-
-    /// The growth rules of a state, and what they read.
-    fn growth<'a>(
-        &'a self,
-        view: &'a dyn BlockView,
-        pos: Pos,
-        state: u32,
-    ) -> Option<(&'static dyn growth::Growth, Cx<'a>)> {
-        if state as usize >= self.data.states.len() {
-            return None;
-        }
-        let w = self.world(view);
-        let rules = growth::rules(&w, state)?;
-        let cx = Cx {
-            w,
-            trees: &self.trees,
-            pos,
-            state,
-        };
-        Some((rules, cx))
-    }
-    /// Bone meal on the clicked block.
-    fn bone_meal(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {
-        let Some((pos, ..)) = used.clicked else {
-            return Used::NotMine;
-        };
-        let state = view.state(pos).unwrap_or(self.data.air);
-        if state as usize >= self.data.states.len() {
-            return Used::NotMine;
-        }
-        let cx = Cx {
-            w: self.world(view),
-            trees: &self.trees,
-            pos,
-            state,
-        };
-        growth::bonemeal(cx, &mut Dice(random)).map_or(Used::NotMine, |reaction| Used::Done {
-            reaction,
-            held: Held::UseOne,
-        })
     }
 }
 
@@ -222,6 +183,21 @@ impl BlockBehaviour for VanillaBlocks {
             return self.bone_meal(view, used, random);
         }
         families::fire::ignite::use_item(&self.world(view), used)
+    }
+
+    fn land(&self, view: &dyn BlockView, fall: &Fall, random: &mut TickRandom) -> Landing {
+        families::falling::land(&self.world(view), fall, random)
+    }
+
+    fn slows_fall(&self, state: u32) -> Option<f64> {
+        if state as usize >= self.data.states.len() {
+            return None;
+        }
+        match self.data.states.name(state) {
+            "minecraft:cobweb" => Some(0.05),
+            "minecraft:powder_snow" => Some(1.5),
+            _ => None,
+        }
     }
 
     fn traits(&self, state: u32) -> Traits {

@@ -55,6 +55,8 @@ pub struct EdgeSettings {
     pub spawns: orewyn_model::Spawns,
     /// The entity type ID of a player, from the vanilla registry report.
     pub player_type: i32,
+    /// The entity type ID of a falling block, from the same report.
+    pub falling_block_type: i32,
 }
 
 /// How players are checked.

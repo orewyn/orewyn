@@ -8,12 +8,15 @@
 //! order, so the chunks are the same on one worker and on sixteen.
 
 mod copy;
+mod daylight;
 mod edit;
 mod factory;
 mod jobs;
 mod load;
 mod plan;
 mod portals;
+mod providers;
+mod read;
 mod relight;
 mod save;
 mod state;
@@ -26,9 +29,10 @@ mod world;
 
 pub use factory::{CopyRequest, TemplateWorlds};
 pub(crate) use portals::NETHER_PORTAL;
+pub use providers::Providers;
 pub(crate) use relight::Relit;
 pub use state::ChunkWorld;
 pub(crate) use state::build;
 pub(crate) use stream::Stream;
 pub use template::{Template, storage_key};
-pub use world::{Providers, Report, Settings, WorldChunks};
+pub use world::{Report, Settings, WorldChunks};

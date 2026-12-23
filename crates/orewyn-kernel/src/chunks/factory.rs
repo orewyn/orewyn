@@ -5,10 +5,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_world::behaviour::BlockBehaviour;
+use orewyn_world::physics::Physics;
 use orewyn_world::provider::{Lighting, WorldCtx, WorldGenerator};
 
+use super::Providers;
 use super::template::Template;
-use super::world::{Providers, Settings, WorldChunks};
+use super::world::{Settings, WorldChunks};
 use crate::tick::pool::Pool;
 use crate::worlds::Catalog;
 
@@ -36,6 +38,8 @@ pub struct TemplateWorlds {
     pub settings: Option<Settings>,
     /// The block behaviour of the worlds that load chunks.
     pub blocks: Vec<Arc<dyn BlockBehaviour>>,
+    /// The physics of temporary worlds.
+    pub physics: Option<Arc<dyn Physics>>,
     /// The most chunks that a template can have.
     pub max_chunks: usize,
 }
@@ -63,6 +67,7 @@ impl TemplateWorlds {
             storage: None,
             lighting: self.lighting.clone().filter(|_| generator.is_some()),
             blocks: self.blocks.clone(),
+            physics: self.physics.clone(),
         };
         let chunks = WorldChunks::new(ctx, providers, settings);
         Some(match template {

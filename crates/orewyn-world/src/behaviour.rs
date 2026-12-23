@@ -6,10 +6,14 @@
 
 use crate::ticks::{Reaction, TickPriority, TickRandom};
 
+mod fall;
 mod placement;
+mod traits;
 mod use_item;
 
+pub use fall::{Fall, Landing};
 pub use placement::{Placed, Placement};
+pub use traits::Traits;
 pub use use_item::{BlockUse, Held, ItemUse, Used};
 
 /// A block position `[x, y, z]`.
@@ -99,29 +103,6 @@ pub trait BlockView {
     fn biome(&self, _pos: Pos) -> Option<u32> {
         None
     }
-}
-
-/// What the kernel needs to know about a block state.
-#[derive(Debug, Clone, Copy, PartialEq)]
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "independent facts of a block state"
-)]
-pub struct Traits {
-    /// Vanilla's destroy speed; negative for a block that cannot be broken.
-    pub hardness: f32,
-    /// Whether vanilla needs the right tool to harvest it, which makes the empty hand slower.
-    pub needs_tool: bool,
-    /// Whether it fills its whole block, so a player cannot stand in it.
-    pub full_cube: bool,
-    /// Blocks motion, for the ocean floor heightmap.
-    pub blocks_motion: bool,
-    /// Holds a fluid.
-    pub fluid: bool,
-    /// Is leaves.
-    pub leaves: bool,
-    /// Another block can be placed into it, as into air or tall grass.
-    pub replaceable: bool,
 }
 
 /// The typed form of `orewyn:block-behaviour/api`.
@@ -243,6 +224,18 @@ pub trait BlockBehaviour: Send + Sync {
         _random: &mut TickRandom,
     ) -> Reaction {
         Reaction::default()
+    }
+
+    /// A falling block of this provider has moved: vanilla's `FallingBlockEntity.tick` after
+    /// the move.
+    fn land(&self, _view: &dyn BlockView, _fall: &Fall, _random: &mut TickRandom) -> Landing {
+        Landing::Fly
+    }
+
+    /// The part of its speed that a falling block keeps in the block `state`, such as a
+    /// cobweb; `None` where nothing holds it.
+    fn slows_fall(&self, _state: u32) -> Option<f64> {
+        None
     }
 
     /// What the kernel needs to know about a state that this provider claims.

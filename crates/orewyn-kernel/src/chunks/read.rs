@@ -1,0 +1,60 @@
+//! Reading chunks without loading them into the world.
+
+use std::sync::Arc;
+
+use orewyn_world::provider::WorldStorage;
+use orewyn_world::{Chunk, ChunkPos, Status};
+
+use super::world::WorldChunks;
+use crate::tick::pool::Pool;
+
+type Found = Result<Vec<Option<Arc<Chunk>>>, String>;
+
+impl WorldChunks {
+    /// The `full` chunk at each position: the loaded one, else the template's in a copy, else
+    /// the stored one. `None` for a chunk that none of them has. Nothing is generated, nothing
+    /// enters the world, and nothing is saved.
+    ///
+    /// # Errors
+    ///
+    /// A chunk that storage cannot read.
+    pub fn read_stored(&self, pool: &Pool, at: &[ChunkPos]) -> Found {
+        let mut out: Vec<_> = at.iter().map(|p| self.full(*p)).collect();
+        let missing: Vec<ChunkPos> = at
+            .iter()
+            .zip(&out)
+            .filter_map(|(p, c)| c.is_none().then_some(*p))
+            .collect();
+        if missing.is_empty() {
+            return Ok(out);
+        }
+        let template = self.template.as_ref();
+        let storage = self.providers.storage.as_ref();
+        let world = self.ctx.world.as_str();
+        let mut job = [None];
+        pool.map(&mut job, |slot| {
+            *slot = Some(match (template, storage) {
+                (Some(template), _) => template.chunks(&missing),
+                (None, Some(storage)) => stored(storage.as_ref(), world, &missing),
+                (None, None) => Ok(vec![None; missing.len()]),
+            });
+        });
+        let [done] = job;
+        let mut found = done.ok_or("the read did not run")??.into_iter();
+        for slot in out.iter_mut().filter(|c| c.is_none()) {
+            *slot = found.next().flatten();
+        }
+        Ok(out)
+    }
+}
+
+fn stored(storage: &dyn WorldStorage, world: &str, at: &[ChunkPos]) -> Found {
+    let chunks = storage.load(world, at)?;
+    if chunks.len() != at.len() {
+        return Err("storage answered with the wrong number of chunks".to_owned());
+    }
+    Ok(chunks
+        .into_iter()
+        .map(|c| c.filter(|c| c.status == Status::Full).map(Arc::new))
+        .collect())
+}

@@ -160,6 +160,8 @@ fn run_systems(
             if let Some(request) = crate::http::incoming(m.seq, &m.payload) {
                 inst.http(ctx, &request);
             }
+        } else if m.from_world == crate::blocks::SENDER {
+            inst.fetched(ctx, &crate::blocks::reply(m.seq, &m.payload));
         } else {
             inst.message(ctx, &m);
         }
