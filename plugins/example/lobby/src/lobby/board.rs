@@ -27,10 +27,13 @@ const GREETINGS: [(&str, &str); 9] = [
 ];
 
 /// Sets each position to `lit` or, where the value is false, to `dark`.
-fn write(ctx: &mut Ctx, blocks: BTreeMap<BlockPos, bool>, lit: &str, dark: &str) {
-    let Some(world) = ctx.scope().world_handle() else {
-        return;
-    };
+fn write(
+    ctx: &mut Ctx,
+    world: WorldHandle,
+    blocks: BTreeMap<BlockPos, bool>,
+    lit: &str,
+    dark: &str,
+) {
     let (Ok(lit), Ok(dark)) = (ctx.block_state(lit), ctx.block_state(dark)) else {
         return;
     };
@@ -57,7 +60,7 @@ fn lettered(
 }
 
 /// The countdown on the dock's clock.
-pub fn countdown(ctx: &mut Ctx, seconds: u64) {
+pub fn countdown(ctx: &mut Ctx, world: WorldHandle, seconds: u64) {
     let low_right = CLOCK.offset(0, -7, 1 - CLOCK_WIDTH);
     let blocks = lettered(
         [CLOCK, low_right],
@@ -68,6 +71,7 @@ pub fn countdown(ctx: &mut Ctx, seconds: u64) {
     );
     write(
         ctx,
+        world,
         blocks,
         "minecraft:sea_lantern",
         "minecraft:deepslate_tiles",
@@ -76,7 +80,7 @@ pub fn countdown(ctx: &mut Ctx, seconds: u64) {
 
 /// The greeting number `turn`, in the middle of the billboard. The reader looks south, so
 /// their left is the east, and the text faces north.
-pub fn greet(ctx: &mut Ctx, turn: u64) {
+pub fn greet(ctx: &mut Ctx, world: WorldHandle, turn: u64) {
     let index = usize::try_from(turn).unwrap_or(0) % GREETINGS.len();
     let Some((text, lit)) = GREETINGS.get(index) else {
         return;
@@ -94,5 +98,5 @@ pub fn greet(ctx: &mut Ctx, turn: u64) {
         Facing::North,
         Spacing::Proportional,
     );
-    write(ctx, blocks, lit, "minecraft:air");
+    write(ctx, world, blocks, lit, "minecraft:air");
 }
