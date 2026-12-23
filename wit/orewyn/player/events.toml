@@ -77,6 +77,12 @@ timeout = "open"
 [event."orewyn:player/use-item"]
 world = true
 
+[event."orewyn:player/use-item".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 [event."orewyn:player/held-slot"]
 world = true
 

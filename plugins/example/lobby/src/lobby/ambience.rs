@@ -33,11 +33,7 @@ fn smoke() -> Vec<Layer> {
         .filter_map(|&(base, height)| {
             let top = base.offset(0, i32::try_from(height).unwrap_or(0) + 1, 0);
             let helix = patterns::helix(Vec3::default(), 0.7, 3.0, 1.5, 8).ok()?;
-            Some(
-                part(helix, "cloud", 0)
-                    .shifted(top.center())
-                    .spin(UP, 0.4),
-            )
+            Some(part(helix, "cloud", 0).shifted(top.center()).spin(UP, 0.4))
         })
         .collect()
 }

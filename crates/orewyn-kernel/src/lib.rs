@@ -22,6 +22,7 @@ mod copy_ops;
 pub mod entity_tracking;
 mod event_settings;
 pub mod events;
+mod falling;
 pub mod grid;
 mod handles;
 mod inventory;

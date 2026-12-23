@@ -284,7 +284,11 @@ react = true
 react = true
 
 [plugin.events."orewyn:player/use-item"]
+sets = ["cancel"]
 react = true
+
+[plugin.events."orewyn:block/flow"]
+sets = ["cancel"]
 
 [plugin.events."orewyn:player/held-slot"]
 react = true

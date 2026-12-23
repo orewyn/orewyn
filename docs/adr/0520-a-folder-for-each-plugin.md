@@ -1,4 +1,4 @@
-# 0500. A folder for each plugin
+# 0520. A folder for each plugin
 
 Status: accepted
 

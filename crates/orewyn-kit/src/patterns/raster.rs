@@ -4,7 +4,7 @@
 use alloc::vec::Vec;
 
 use super::{TooMany, limit};
-use crate::blocktext::{self, Spacing};
+use crate::blocktext::{Font, Spacing};
 use crate::geom::Vec3;
 
 #[allow(clippy::cast_precision_loss, reason = "a picture is small")]
@@ -20,9 +20,10 @@ fn place(pixels: &[(usize, usize)], pixel: f64) -> Vec<Vec3> {
 /// The lit pixels of `message` in the 8×8 font, `pixel` blocks apart.
 ///
 /// # Errors
-/// [`TooMany`] when the message is longer than [`blocktext::MAX_CHARS`].
+/// [`TooMany`] when the message is longer than [`crate::blocktext::MAX_CHARS`].
 pub fn text(message: &str, pixel: f64) -> Result<Vec<Vec3>, TooMany> {
-    let lit = blocktext::pixels(message, Spacing::Proportional)
+    let lit = Font::classic()
+        .pixels(message, Spacing::Proportional)
         .map_err(|_| TooMany { points: usize::MAX })?;
     let lit: Vec<(usize, usize)> = lit
         .into_iter()
