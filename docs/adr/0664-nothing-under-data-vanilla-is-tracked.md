@@ -1,4 +1,4 @@
-# 0661. Track nothing under data/vanilla
+# 0664. Track nothing under data/vanilla
 
 Status: accepted (changes the file layout of [0003](0003-licence.md) and [0012](0012-vanilla-data-not-committed.md))
 
