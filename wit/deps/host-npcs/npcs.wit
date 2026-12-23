@@ -1,0 +1,22 @@
+package host:npcs@0.1.0;
+
+/// Spawns player NPCs: player entities that no client controls. Needs the
+/// permission `host:npcs/write`. Each call applies after the plugin calls of
+/// this tick, in the order asked. An NPC is named by the plugin, the world
+/// and a number; it stays until it is removed, its world unloads or its
+/// plugin is disabled.
+///
+/// loam:contract host
+interface write {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Spawns the NPC with this number in a world, or changes it. `name` is
+  /// the name above its head, 1 to 16 characters. `pose` is `x y z yaw pitch`,
+  /// then `sneaking` when it sneaks. `skin` is the `textures` property of a game
+  /// profile as its value, a space and its signature; empty gives a default
+  /// skin. `skin-parts` holds the bits of the visible skin layers.
+  spawn: func(target: world-handle, npc: u32, name: string, pose: string, skin: string, skin-parts: u8) -> result<_, string>;
+
+  /// Removes the NPC with this number. Does nothing when there is none.
+  remove: func(target: world-handle, npc: u32) -> result<_, string>;
+}

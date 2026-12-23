@@ -71,6 +71,7 @@ pub mod hooks;
 pub mod manifest;
 pub mod menus;
 pub mod messages;
+mod npcs;
 pub mod plugin;
 pub mod random;
 pub mod rt;

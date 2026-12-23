@@ -87,6 +87,13 @@ Version 0.1.0; implemented by the host.
 - `open(player: Handle, menu: u32, rows: u8, title: Vec<u8>, items: Vec<u8>) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
 
+## `host:npcs/write`
+
+Version 0.1.0; implemented by the host.
+
+- `spawn(target: Handle, npc: u32, name: String, pose: String, skin: String, skin_parts: u8) -> ()`
+- `remove(target: Handle, npc: u32) -> ()`
+
 ## `host:players/message`
 
 Version 0.3.0; implemented by the host.

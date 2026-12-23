@@ -102,6 +102,8 @@ impl State {
             w != id
         });
         self.worlds.remove_world(id);
+        self.npcs.unload(id);
+        self.worlds.forget_npcs(|k| k.world == id);
         self.unload_chunks(id);
         self.store.touch_layout();
         tracing::info!(world = id, "world unloaded");

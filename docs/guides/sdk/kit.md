@@ -150,6 +150,28 @@ impl Abilities {
 
 Both live in the plugin's memory. Call `prune(now)` now and then so that players who left do not pile up, and write `Cooldowns::iter` in a save hook and `Cooldowns::insert` in the restore hook if cooldowns must survive a reload ([reload](reload.md)).
 
+## Player NPCs
+
+`loam::kit::npc::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `loam.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.
+
+```rust
+use loam::kit::geom::Vec3;
+use loam::kit::npc::Npc;
+use loam::prelude::*;
+
+/// A guide who looks at a player.
+fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Error> {
+    let guide = Npc::new("Guide", Vec3::new(2.5, 64.0, 0.5)).looking_at(player_eyes);
+    ctx.spawn_npc(world, 1, &guide)
+}
+# let _ = guide;
+```
+
+- Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. A plugin has no network, so put both strings in the plugin or in its settings.
+- A player sees the NPCs of its world within the view distance. They are not in the tab list.
+- `ctx.remove_npc(world, number)` takes one away. They also go when the world unloads or the plugin is disabled.
+- A click on an NPC reaches no plugin yet.
+
 ## Formatted text
 
 `loam::text` builds the SDK's `Text` from the formats plugin authors write in configs and messages. Colours are the sixteen names or hex (`#ff8800`).

@@ -38,6 +38,7 @@ Licences were read from each project's repository or crates.io page on 2026-12-2
 | `kit::shapes` | Block positions of a cuboid, its walls or its edges, a sphere, a cylinder, a circle and a line, filled or hollow, in a fixed order, capped at `shapes::MAX_BLOCKS` | Built |
 | `kit::patterns` | Points for particle effects: curves, surfaces, solids, text and character art | Built |
 | `kit::fx` | Animated particle effects: layers, keyframes, gradients, particle options, a stage that runs them, presets ([ADR 0480](../adr/0480-particle-batches.md), [guide](../guides/sdk/effects.md)) | Built |
+| `kit::npc` | A player NPC as data: name, place, skin, pose; the SDK spawns it with `ctx.spawn_npc` ([ADR 0485](../adr/0485-player-npcs.md)) | Built |
 | `kit::blocktext` | Text to blocks: a string drawn with the 8×8 font, proportional spacing, a scale, on a vertical or horizontal plane facing a direction | Built |
 | `text::mini`, `text::legacy`, `text::gradient` | Parse MiniMessage-style tags and `&` codes into `Text`; colour a text with a gradient | Built |
 | `kit::cooldowns` | `Cooldowns<K>`: per-key cooldowns in ticks from `Ctx::tick`, and `RateLimit<K>`: at most N uses in a window of ticks, both savable in a save hook | Built |

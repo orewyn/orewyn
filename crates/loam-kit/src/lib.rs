@@ -9,6 +9,7 @@
 //! |---|---|
 //! | [`blueprint`] | A build as data, to bake a world into a plugin |
 //! | [`geom`] | `BlockPos`, `Vec3`, `Facing` |
+//! | [`npc`] | A player NPC as data: name, skin, place, pose |
 //! | [`shapes`] | Block positions of cuboids, spheres, cylinders, circles and lines |
 //! | [`patterns`] | Points for particle effects: circles, helices, lines, spheres, polygons |
 //! | [`schematic`] | Read Sponge schematics (`.schem`, versions 2 and 3) |
@@ -36,6 +37,7 @@ pub mod cooldowns;
 pub mod fx;
 pub mod geom;
 mod hash;
+pub mod npc;
 pub mod patterns;
 pub mod schematic;
 pub mod shapes;
