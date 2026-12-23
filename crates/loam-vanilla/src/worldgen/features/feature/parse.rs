@@ -4,8 +4,8 @@ use serde_json::Value;
 
 use super::{
     Feature, bamboo, blob, column, crevasse, disk, end_platform, end_spike, fossil, geode, iceberg,
-    lake, magma, multiface, mushroom, nether, ore, patch, root, sculk, select, simple, speleothem,
-    spike, spring, template, tree,
+    lake, magma, multiface, mushroom, nether, ore, patch, pile, root, sculk, select, simple,
+    speleothem, spike, spring, template, tree,
 };
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::library::Library;
@@ -29,6 +29,7 @@ impl Feature {
             | "sequence"
             | "overlay" => Self::Select(select::Select::parse(lib, ty, v)?),
             "disk" => Self::Disk(disk::Disk::parse(lib, v)?),
+            "block_pile" => Self::Pile(pile::BlockPile::parse(lib, v)?),
             "block_column" => Self::Column(column::Column::parse(lib, v)?),
             "block_blob" => Self::Blob(blob::Blob::parse(lib, v)?),
             "spring_feature" => Self::Spring(spring::Spring::parse(lib, v)?),

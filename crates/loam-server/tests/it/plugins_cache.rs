@@ -7,7 +7,6 @@ use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::Instant;
 
 use common::plugins::{self, Dir, pings, stage};
 use loam_testclient::TestClient;
@@ -53,14 +52,14 @@ fn files(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// The log says what was compiled. Start times are not compared: compiling the test plugin takes
+/// less than the noise of a loaded machine.
 #[tokio::test]
-async fn the_second_start_compiles_nothing_and_is_faster() {
+async fn the_second_start_compiles_nothing() {
     common::logs::capture();
     let cache = cache_dir();
     let dir = motd_dir(&cache);
-    let t = Instant::now();
     let first = plugins::start(&dir, "").await;
-    let cold = t.elapsed();
     assert!(motd_text(&first).await.contains("from a plugin"));
     first.shutdown().await;
     assert_eq!(lines_for(&cache, "compiled and cached"), 1);
@@ -69,9 +68,7 @@ async fn the_second_start_compiles_nothing_and_is_faster() {
         "the cache holds the machine code"
     );
 
-    let t = Instant::now();
     let second = plugins::start(&dir, "").await;
-    let warm = t.elapsed();
     assert!(motd_text(&second).await.contains("from a plugin"));
     second.shutdown().await;
     assert_eq!(
@@ -80,7 +77,6 @@ async fn the_second_start_compiles_nothing_and_is_faster() {
         "the second start reads the cache"
     );
     assert_eq!(lines_for(&cache, "compiled and cached"), 1);
-    assert!(warm < cold, "warm {warm:?} should be under cold {cold:?}");
     let _ = std::fs::remove_dir_all(&cache);
 }
 

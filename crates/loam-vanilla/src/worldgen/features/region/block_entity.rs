@@ -4,6 +4,8 @@ use loam_world::{Compound, Tag};
 
 use super::{ChunkData, Region};
 
+mod load;
+
 /// The keys of a saved block entity that name it and place it, which a template cannot change.
 const FIXED: [&str; 4] = ["id", "x", "y", "z"];
 
@@ -43,17 +45,13 @@ impl Region {
             .get_mut(&[x, y, z])
     }
 
-    /// `loadWithComponents`: lays the keys of `data`, such as the NBT of a template block, over
-    /// the block entity at a position. False when the block there has none.
+    /// `loadWithComponents`: loads `data`, such as the NBT of a template block, into the block
+    /// entity at a position. False when the block there has none.
     pub fn load_block_entity(&mut self, x: i32, y: i32, z: i32, data: &Compound) -> bool {
         let Some(entity) = self.block_entity_mut(x, y, z) else {
             return false;
         };
-        for (key, value) in data {
-            if !FIXED.contains(&key.as_str()) {
-                entity.insert(key.clone(), value.clone());
-            }
-        }
+        load::load(entity, data, &FIXED);
         true
     }
 
