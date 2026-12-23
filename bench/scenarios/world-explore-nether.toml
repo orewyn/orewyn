@@ -7,10 +7,13 @@ unit = "player"
 seed = 1
 sizes = [1, 2, 4, 8, 16]
 gate-sizes = [1, 2, 4]
-warmup-ticks = 20
+# The first chunk of each pool worker loads the Nether data, in one tick of about a second. The
+# warm-up lasts 3 s, so that this tick is never in the measured window: with a short warm-up it was
+# at some sizes and not at others, and the p99 curve read as quadratic.
+warmup-ticks = 60
 ticks = 80
 repeats = 3
-gate-warmup-ticks = 5
+gate-warmup-ticks = 60
 gate-ticks = 20
 
 [instance]

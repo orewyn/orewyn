@@ -6,7 +6,7 @@ use std::path::Path;
 
 use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
 use super::material::{BlockRule, MaterialContext, MaterialRule, OreVeinRule, SequenceRule};
-use super::{Block, ChunkBuffer, NoiseChunk, fill_column};
+use super::{Block, ChunkBuffer, NoiseChunk, NoiseColumn, fill_column};
 use crate::worldgen::data::WorldgenData;
 use crate::worldgen::density::compile;
 use crate::worldgen::state::{Anchors, RandomState};
@@ -14,7 +14,7 @@ use crate::worldgen::volume::Volume;
 
 const REFERENCE: &str = include_str!("../../../reference/chunk_fill.txt");
 
-fn code(block: &Block) -> char {
+fn code(block: Block) -> char {
     match block.as_str() {
         "minecraft:air" => 'a',
         "minecraft:water" => 'w',
@@ -79,7 +79,8 @@ fn filled_chunks_match_vanilla() {
         let mut got = String::new();
         for x in 0..16 {
             for z in 0..16 {
-                let column = noise.prepare_column(x, z);
+                let mut column = NoiseColumn::new(volume.min_y, volume.size_y);
+                noise.prepare_column(x, z, &mut column);
                 let (bx, bz) = (volume.block_x(x), volume.block_z(z));
                 fill_column(
                     &mut chunk,
@@ -93,7 +94,7 @@ fn filled_chunks_match_vanilla() {
                 );
                 let (mut prev, mut run) = (' ', 0);
                 for y in -64..320 {
-                    let c = code(&chunk.get(bx, y, bz));
+                    let c = code(chunk.get(bx, y, bz));
                     if c == prev {
                         run += 1;
                     } else {

@@ -3,23 +3,23 @@
 use crate::worldgen::random::RandomSource;
 
 /// `GradientNoise.GRADIENT`: the 16 gradient vectors.
-const GRADIENT: [[i8; 3]; 16] = [
-    [1, 1, 0],
-    [-1, 1, 0],
-    [1, -1, 0],
-    [-1, -1, 0],
-    [1, 0, 1],
-    [-1, 0, 1],
-    [1, 0, -1],
-    [-1, 0, -1],
-    [0, 1, 1],
-    [0, -1, 1],
-    [0, 1, -1],
-    [0, -1, -1],
-    [1, 1, 0],
-    [0, -1, 1],
-    [-1, 1, 0],
-    [0, -1, -1],
+const GRADIENT: [[f32; 3]; 16] = [
+    [1.0, 1.0, 0.0],
+    [-1.0, 1.0, 0.0],
+    [1.0, -1.0, 0.0],
+    [-1.0, -1.0, 0.0],
+    [1.0, 0.0, 1.0],
+    [-1.0, 0.0, 1.0],
+    [1.0, 0.0, -1.0],
+    [-1.0, 0.0, -1.0],
+    [0.0, 1.0, 1.0],
+    [0.0, -1.0, 1.0],
+    [0.0, 1.0, -1.0],
+    [0.0, -1.0, -1.0],
+    [1.0, 1.0, 0.0],
+    [0.0, -1.0, 1.0],
+    [-1.0, 1.0, 0.0],
+    [0.0, -1.0, -1.0],
 ];
 
 /// The state that Perlin and simplex noise share.
@@ -60,19 +60,19 @@ impl GradientNoise {
     }
 
     /// `GRADIENT[index]`.
-    pub(super) fn gradient(index: i32) -> [i8; 3] {
+    pub(super) fn gradient(index: i32) -> [f32; 3] {
         GRADIENT[index as usize]
     }
 
     /// `permuteToGrad(x)`: the gradient vector for `x`.
-    pub(super) fn permute_to_grad(&self, x: i32) -> [i8; 3] {
+    pub(super) fn permute_to_grad(&self, x: i32) -> [f32; 3] {
         GRADIENT[(self.permute(x) & 15) as usize]
     }
 
     /// `gradDot(hash, x, y, z)` on floats.
     pub(super) fn grad_dot(hash: i32, x: f32, y: f32, z: f32) -> f32 {
         let g = GRADIENT[(hash & 15) as usize];
-        f32::from(g[0]) * x + f32::from(g[1]) * y + f32::from(g[2]) * z
+        g[0] * x + g[1] * y + g[2] * z
     }
 
     /// `wrap(x)`: keeps large coordinates exact by wrapping them every 2^25 blocks.

@@ -97,13 +97,13 @@ pub fn set_large_feature_seed(random: &mut LegacyRandom, seed: i64, chunk_x: i32
 /// lists them (vanilla looks the biome up at the quart position of the chunk's lowest
 /// corner, at Y 0). `min_y` and `max_y` are the generated height range of the chunk.
 /// `protected_top` is 7 for a chunk generated now and 0 for one that is being upgraded.
-pub fn generate_carving_mask<'a>(
+pub fn generate_carving_mask<'a, C: IntoIterator<Item = &'a Carver>>(
     seed: i64,
     chunk: ChunkPos,
     context: Anchors,
     (min_y, max_y): (i32, i32),
     protected_top: i32,
-    mut carvers_of: impl FnMut(ChunkPos) -> Vec<&'a Carver>,
+    mut carvers_of: impl FnMut(ChunkPos) -> C,
 ) -> Option<CarvingMask> {
     let mask_min = context.min_y.max(min_y) + 1;
     let mask_max = (context.min_y + context.height - 1).min(max_y) - protected_top;

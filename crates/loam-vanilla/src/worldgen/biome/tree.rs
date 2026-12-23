@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use super::column::Depths;
 use super::parameters::{Parameter, ParameterPoint};
 use crate::worldgen::data::DataError;
 
@@ -45,6 +46,7 @@ pub struct BiomeSource {
     pub(super) nodes: Vec<Node>,
     pub(super) root: usize,
     pub(super) biomes: Vec<Arc<str>>,
+    pub(super) depths: Depths,
 }
 
 impl BiomeSource {
@@ -71,6 +73,7 @@ impl BiomeSource {
         let nodes = reachable(nodes, root);
         Ok(Self {
             root: nodes.len().saturating_sub(1),
+            depths: Depths::of(&nodes),
             nodes,
             biomes: entries.iter().map(|(b, _)| Arc::from(b.as_str())).collect(),
         })

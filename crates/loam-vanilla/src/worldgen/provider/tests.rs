@@ -13,6 +13,7 @@ use super::VanillaGenerator;
 use crate::worldgen::stem::Stem;
 
 mod features;
+mod order;
 mod reference;
 
 fn setup() -> Option<(VanillaGenerator, Arc<BlockRegistry>, BiomeRegistry)> {

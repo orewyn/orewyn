@@ -11,6 +11,12 @@ mod bounds_boxes;
 mod bounds_ops;
 #[cfg(test)]
 mod bounds_tests;
+mod cell_eval;
+mod cell_interpolate;
+mod cell_volume;
+mod cells;
+#[cfg(test)]
+mod cells_tests;
 mod compile;
 mod compile_more;
 mod compile_ops;
@@ -38,5 +44,6 @@ mod terrain_tests;
 mod tests;
 
 pub use bounds::Bounds;
+pub use cells::{CellDensity, Density};
 pub use compile::{compile, compile_all};
 pub use sampler::{Sampler, Session};
