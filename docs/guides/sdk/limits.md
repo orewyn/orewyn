@@ -29,4 +29,4 @@ memory-mib = 128         # 1 to 4096
 - A harness step is three server ticks; there is no finer control.
 - Contracts defined by a plugin are registered as exclusive and show no description in the host's catalogue ([ADR 0094](../../adr/0094-dynamic-contracts-in-the-host.md)).
 - Only Rust has an SDK. The [contracts](contracts.md) are WIT, so other languages can use them with their own bindings.
-- The first-party test plugins (`plugins/test/*`) stay on the raw `orewyn-guest` bindings: they exist to test the host below the SDK. The anti-cheat and the templates use the SDK.
+- The first-party test plugins (`plugins/test/*`) stay on the raw `orewyn-guest` bindings: they exist to test the host below the SDK. The templates and [assay](https://github.com/orewyn/assay) use the SDK.
