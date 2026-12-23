@@ -37,6 +37,8 @@ pub struct NoiseBasedAquifer {
     pub(super) picker: Box<dyn FluidPicker>,
     schedule: bool,
     skip_sampling_above_y: i32,
+    /// From this Y up a gap is air, with nothing to look up: most of a chunk is sky.
+    air_from_y: i32,
     min_grid: [i32; 3],
     grid_size_x: i32,
     grid_size_z: i32,
@@ -94,6 +96,7 @@ impl NoiseBasedAquifer {
             picker,
             schedule: false,
             skip_sampling_above_y: 0,
+            air_from_y: i32::MAX,
             min_grid,
             grid_size_x,
             grid_size_z,
@@ -109,6 +112,7 @@ impl NoiseBasedAquifer {
         let adjusted = max_surface + 8;
         let skip_grid_y = grid_y(adjusted + 12) + 1;
         me.skip_sampling_above_y = from_grid_y(skip_grid_y, 11) - 1;
+        me.air_from_y = me.picker.air_from_y().max(me.skip_sampling_above_y + 1);
         me
     }
 
@@ -137,12 +141,16 @@ impl NoiseBasedAquifer {
             self.schedule = false;
             return Cell::Solid;
         }
+        if by >= self.air_from_y {
+            self.schedule = false;
+            return Cell::Block(Block::air());
+        }
         let global = self.picker.compute_fluid(bx, by, bz);
         if by > self.skip_sampling_above_y {
             self.schedule = false;
             return Cell::Block(global.at(by));
         }
-        if global.at(by).is("minecraft:lava") {
+        if global.at(by).is_lava() {
             self.schedule = false;
             return Cell::Block(Block::lava());
         }
