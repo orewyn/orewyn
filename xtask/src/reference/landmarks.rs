@@ -1,6 +1,6 @@
-//! The structures that the `structures` set of the overworld records besides the common chunks,
-//! which hold almost none: the nearest to the origin of each kind whose blocks Loam builds, for
-//! each seed. A new kind adds its positions here.
+//! The structures that the `structures` sets record besides the common chunks, which hold
+//! almost none: the nearest to the origin of each kind whose blocks Loam builds, for each
+//! dimension and seed. A new kind adds its positions here.
 
 use super::plan::Batch;
 
@@ -55,15 +55,35 @@ const STARTS: [(i64, [(i32, i32); 9]); 3] = [
     ),
 ];
 
-/// The batches around the structures of `seed`; none for a seed that is not listed.
-pub fn batches(seed: i64) -> Vec<Batch> {
-    STARTS
+/// How far around its start chunk a Nether complex is recorded: a fortress reaches 112 blocks.
+const NETHER_RADIUS: i32 = 6;
+
+/// The start chunks of the Nether by seed: the fortress, the bastion remnant and the nether
+/// fossil nearest to the origin.
+const NETHER_STARTS: [(i64, [(i32, i32); 3]); 3] = [
+    (12_345, [(7, 42), (12, 20), (-22, 6)]),
+    (-7_788_990_011, [(-21, -10), (4, 21), (-6, -2)]),
+    (424_242_424_242, [(-22, -17), (11, 5), (4, -4)]),
+];
+
+/// The batches around the structures of `seed` in a dimension; none for a seed that is not
+/// listed.
+pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
+    match dimension {
+        "minecraft:overworld" => around(&STARTS, seed, RADIUS),
+        "minecraft:the_nether" => around(&NETHER_STARTS, seed, NETHER_RADIUS),
+        _ => Vec::new(),
+    }
+}
+
+fn around<const N: usize>(table: &[(i64, [(i32, i32); N])], seed: i64, radius: i32) -> Vec<Batch> {
+    table
         .iter()
         .filter(|(listed, _)| *listed == seed)
         .flat_map(|(_, starts)| starts)
         .map(|&(x, z)| Batch {
-            min: (x - RADIUS, z - RADIUS),
-            max: (x + RADIUS, z + RADIUS),
+            min: (x - radius, z - radius),
+            max: (x + radius, z + radius),
         })
         .collect()
 }
@@ -76,8 +96,14 @@ mod tests {
     #[test]
     fn every_reference_seed_has_its_structures() {
         for seed in SEEDS {
-            assert_eq!(batches(seed).len(), 9, "seed {seed}");
+            assert_eq!(batches("minecraft:overworld", seed).len(), 9, "seed {seed}");
+            assert_eq!(
+                batches("minecraft:the_nether", seed).len(),
+                3,
+                "seed {seed}"
+            );
         }
-        assert!(batches(1).is_empty());
+        assert!(batches("minecraft:overworld", 1).is_empty());
+        assert!(batches("minecraft:the_end", SEEDS[0]).is_empty());
     }
 }

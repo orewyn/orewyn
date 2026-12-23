@@ -62,9 +62,10 @@ pub fn vanilla_references(chunk: &NbtCompound, id: &str) -> BTreeSet<(i32, i32)>
     }
 }
 
-/// Compares what Loam would save for the jigsaw starts of a chunk with vanilla's NBT, piece
-/// for piece. `liquid_settings` is not written. Returns how many starts it compared.
-pub fn same_jigsaw_starts(
+/// Compares what Loam would save for the starts of a chunk with vanilla's NBT, piece for
+/// piece. `liquid_settings` is not written, and `Chest` and `Mob` say whether vanilla has
+/// placed the block since. Returns how many starts it compared.
+pub fn same_saved_starts(
     structures: &WorldStructures,
     own: &[std::rc::Rc<Start>],
     chunk: &NbtCompound,
@@ -101,7 +102,7 @@ fn difference(want: &Nbt, got: &Nbt) -> Option<String> {
         (Nbt::Compound(a), Nbt::Compound(b)) => {
             let keys: BTreeSet<&str> = a.iter().chain(b.iter()).map(|(k, _)| k).collect();
             keys.into_iter()
-                .filter(|&k| k != "liquid_settings")
+                .filter(|&k| !["liquid_settings", "Chest", "Mob"].contains(&k))
                 .find_map(|k| match (a.get(k), b.get(k)) {
                     (Some(a), Some(b)) => difference(a, b).map(|d| format!("{k}.{d}")),
                     (a, b) => Some(format!("{k}: {a:?} != {b:?}")),

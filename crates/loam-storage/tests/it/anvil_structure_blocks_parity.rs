@@ -1,0 +1,160 @@
+//! The blocks of structures against the chunks the vanilla server wrote with structures
+//! (`cargo xtask reference-chunks --set structures`): every block and block entity inside the box
+//! of a piece, in a world decorated in the order that vanilla recorded. Without a recording the
+//! test says so and passes. `LOAM_PARITY_ALL=1` compares every chunk with such a piece, which
+//! needs `--release`; the default takes the first four of each structure and seed.
+#![allow(
+    missing_docs,
+    clippy::unwrap_used,
+    clippy::cast_possible_truncation,
+    reason = "a test file"
+)]
+
+use std::path::Path;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use loam_storage::anvil::WorldFolder;
+use loam_vanilla::worldgen::features::FeatureWorld;
+use loam_vanilla::worldgen::stem::Stem;
+use loam_vanilla::worldgen::structure::{BBox, Catalog, WorldStructures};
+
+use crate::parity::{Case, case, read_json, vanilla_dir};
+use crate::replay::{Plan, Pos, order, pair};
+use crate::structure_blocks::{Tally, compare, compare_entities};
+
+/// The boxes of the pieces that reach the chunk, of the structures whose ID starts with
+/// `kind`.
+fn piece_boxes(
+    structures: &WorldStructures,
+    world: &FeatureWorld,
+    chunk: Pos,
+    kind: &str,
+) -> Vec<BBox> {
+    let near = structures.references(world.terrain(), chunk).unwrap();
+    near.iter()
+        .filter(|s| {
+            structures.catalog().structures[s.structure]
+                .id
+                .starts_with(kind)
+        })
+        .flat_map(|s| s.piece_boxes().collect::<Vec<_>>())
+        .filter(|b| b.meets_chunk(chunk.0, chunk.1, 0))
+        .collect()
+}
+
+/// Replays the recording up to the first `limit` chunks of each kind.
+fn compare_seed(
+    case: &Case,
+    dir: &Path,
+    catalog: &Arc<Catalog>,
+    recording: &Path,
+    (kinds, limit): (&[&str], usize),
+    tally: &mut Tally,
+) {
+    let manifest = read_json(&recording.join("manifest.json"));
+    let Ok(file) = std::fs::read_to_string(recording.join("order.txt")) else {
+        case.missing("the recording has no order.txt: it is older than the replay");
+        return;
+    };
+    let structures = Rc::new(WorldStructures::new(Arc::clone(catalog)));
+    let seed = manifest["seed"].as_i64().unwrap();
+    let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
+    world.set_structures(Rc::clone(&structures));
+    let targets: Vec<Pos> = manifest["targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(pair)
+        .collect();
+    for kind in kinds {
+        let mine: Vec<Pos> = targets
+            .iter()
+            .copied()
+            .filter(|&at| !piece_boxes(&structures, &world, at, kind).is_empty())
+            .take(limit)
+            .collect();
+        assert!(
+            !mine.is_empty(),
+            "the recording of seed {seed} holds no {kind}: record it again"
+        );
+        let plan = Plan::new(&order(&file, case.stem.dimension_type), &mine);
+        let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
+        world.set_structures(Rc::clone(&structures));
+        let mut regions = WorldFolder::new(recording)
+            .dimension(case.stem.dimension_type, false)
+            .unwrap();
+        plan.run(&mut world, |world, (x, z)| {
+            let nbt = regions.read_nbt(x, z).unwrap().unwrap();
+            let want = case.codec.decode(&nbt).unwrap();
+            let boxes = piece_boxes(&structures, world, (x, z), kind);
+            compare(case, world, &want, (x, z), &boxes, tally);
+            compare_entities(world, &want, &boxes, tally);
+        });
+    }
+}
+
+/// Compares the structures of `kinds` in the recordings of a dimension.
+fn check(stem: Stem, kinds: &[&str]) {
+    let Some(dir) = vanilla_dir() else {
+        eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
+        return;
+    };
+    let case = case(&dir, stem, "structures");
+    let seeds = case.recorded_seeds();
+    if seeds.is_empty() {
+        return;
+    }
+    let limit = std::env::var("LOAM_PARITY_LIMIT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or_else(|| {
+            if std::env::var_os("LOAM_PARITY_ALL").is_some() {
+                usize::MAX
+            } else {
+                4
+            }
+        });
+    let catalog = Arc::new(Catalog::load(&dir).unwrap());
+    let mut tally = Tally::default();
+    for seed in &seeds {
+        compare_seed(&case, &dir, &catalog, seed, (kinds, limit), &mut tally);
+    }
+    let mut top: Vec<_> = tally.kinds.iter().collect();
+    top.sort_by_key(|(_, n)| std::cmp::Reverse(**n));
+    for ((mine, theirs), n) in top.iter().take(25) {
+        eprintln!("{n:7} {mine} (mine) vs {theirs} (vanilla)");
+    }
+    let wrong: usize = tally.kinds.values().sum();
+    for line in tally.wrong_entities.iter().take(20) {
+        eprintln!("{line}");
+    }
+    eprintln!(
+        "{} structure chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
+        tally.chunks,
+        tally.blocks,
+        tally.unsupported_plants,
+        tally.entities,
+        tally.wrong_entities.len()
+    );
+    assert!(tally.chunks > 0, "no structure chunk was compared");
+    assert_eq!(wrong, 0);
+    assert!(tally.wrong_entities.is_empty());
+}
+
+#[test]
+fn villages_match_the_reference_chunks() {
+    check(Stem::OVERWORLD, &["minecraft:village_"]);
+}
+
+#[test]
+fn nether_structures_match_the_reference_chunks() {
+    check(
+        Stem::NETHER,
+        &[
+            "minecraft:fortress",
+            "minecraft:bastion_remnant",
+            "minecraft:nether_fossil",
+        ],
+    );
+}
