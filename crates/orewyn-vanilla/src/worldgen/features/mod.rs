@@ -36,6 +36,7 @@ mod world;
 pub use decorate::Decorator;
 pub use heightmap::Heightmap;
 pub use library::Library;
+pub(crate) use placed::place_placed;
 pub use predicate::Dir;
 pub use region::{ChunkChanges, ChunkData, PackedChunk, Region, Shared};
 pub use registry::{State, StateRegistry, flag};

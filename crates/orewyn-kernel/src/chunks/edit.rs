@@ -27,6 +27,22 @@ impl BlockView for WorldChunks {
             .then(|| chunk.block(x, y, z))
             .flatten()
     }
+
+    fn light(&self, [x, y, z]: Pos) -> Option<(u8, u8)> {
+        let chunk = self.full(ChunkPos::of_block(x, z))?;
+        let sky = chunk.light_at(true, x, y, z);
+        let block = chunk.light_at(false, x, y, z);
+        (sky.is_some() || block.is_some())
+            .then(|| (sky.unwrap_or_default(), block.unwrap_or_default()))
+    }
+
+    fn sky_darken(&self) -> u8 {
+        self.sky_darken
+    }
+
+    fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
+        self.full(ChunkPos::of_block(x, z))?.biome(x, y, z)
+    }
 }
 
 /// Whether a block of a state counts for the heightmap.
@@ -43,7 +59,46 @@ fn counts(kind: HeightmapKind, air: bool, t: Option<Traits>) -> bool {
     }
 }
 
+/// How much the sky light is dimmed at a time of day: the `sky_light_level` track of vanilla's
+/// `day` timeline, which multiplies 15 by 1 in the day and by 4 / 15 at night.
+fn darkening(day_time: u64) -> u8 {
+    const DUSK: (u64, u64) = (11_867, 13_670);
+    const DAWN: (u64, u64) = (22_330, 24_133);
+    const NIGHT: f32 = 4.0;
+    let mut at = day_time % 24_000;
+    if at < 133 {
+        at += 24_000;
+    }
+    let between = |(from, to): (u64, u64), a: f32, b: f32| {
+        let part = u16::try_from(at - from).map_or(0.0, f32::from);
+        let whole = u16::try_from(to - from).map_or(1.0, f32::from);
+        a + (b - a) * part / whole
+    };
+    let level = match at {
+        t if t < DUSK.0 => 15.0,
+        t if t < DUSK.1 => between(DUSK, 15.0, NIGHT),
+        t if t < DAWN.0 => NIGHT,
+        _ => between(DAWN, NIGHT, 15.0),
+    };
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "vanilla's cast of a float from 0 to 11"
+    )]
+    let darken = (15.0 - level) as u8;
+    darken
+}
+
 impl WorldChunks {
+    /// Sets the time of day that light is read at.
+    pub(crate) fn set_day_time(&mut self, day_time: u64) {
+        // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
+        // does not know its dimension type here. Upgrade path: the timeline of the type.
+        if self.settings.dimension.sky_light {
+            self.sky_darken = darkening(day_time);
+        }
+    }
+
     /// The state ID of air.
     pub(crate) fn air(&self) -> u32 {
         self.settings.air
@@ -182,5 +237,24 @@ fn update_heights(
             *value = top.map_or(0, |t| u16::try_from(t - min + 1).unwrap_or(0));
         }
         chunk.heightmaps.set_map(*kind, map);
+    }
+}
+
+#[cfg(test)]
+mod darkening_tests {
+    use super::darkening;
+
+    /// The values of vanilla's `day` timeline.
+    #[test]
+    fn the_sky_is_dimmed_at_night() {
+        for (time, want) in [
+            (0, 0),
+            (6000, 0),
+            (12_769, 5),
+            (18_000, 11),
+            (24_000 + 6000, 0),
+        ] {
+            assert_eq!(darkening(time), want, "{time}");
+        }
     }
 }

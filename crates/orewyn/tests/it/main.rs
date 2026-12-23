@@ -12,6 +12,7 @@ mod anvil_light;
 mod anvil_world;
 mod block_entities;
 mod block_ticks;
+mod block_uses;
 mod blocks;
 mod blocks_light;
 mod chat;

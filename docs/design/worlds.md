@@ -52,7 +52,7 @@ Not built: block entities of placed or written blocks, drops, tools, the off han
 Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks.
 
 - Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in orewyn.
-- Fluid ticks are loaded and saved, and run once fluids exist.
+- Fluid ticks run after block ticks, from their own queue. A tick or a use of an item can set blocks, ask for more ticks, let blocks fall and offer changes that plugins cancel ([ADR 0510](../adr/0510-block-events-and-fluid-ticks.md)).
 - Random ticks pick `tick.random-tick-speed` positions in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
 - A block behaviour provider says which of its blocks want ticks and what a tick does.
 - `vanilla:blocks` grows and decays ([ADR 0530](../adr/0530-growth-and-decay.md)): crops, stems, saplings and propagules (with the tree features of world generation), sugar cane, cactus, bamboo, kelp and vines, berries, cocoa and nether wart, farmland moisture, grass, mycelium, nylium and mushrooms, leaf decay, ice and snow melting, copper ageing, amethyst, and the cracking of eggs. Not yet: hatching, the loot of decayed leaves, and rain on farmland.

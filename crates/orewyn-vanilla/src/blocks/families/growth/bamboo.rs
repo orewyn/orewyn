@@ -51,7 +51,7 @@ impl Growth for Stalk {
 }
 
 /// `growBamboo`: a new top, and the leaves move up with it.
-fn grow(cx: Cx<'_>, dice: &mut Dice<'_>, height: u32) -> Reaction {
+pub(super) fn grow(cx: Cx<'_>, dice: &mut Dice<'_>, height: u32) -> Reaction {
     let one: Pos = Side::Down.from(cx.pos);
     let two = Side::Down.from(one);
     let below = cx.at(one);

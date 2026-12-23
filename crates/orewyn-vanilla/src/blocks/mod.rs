@@ -15,7 +15,9 @@ mod look;
 
 use std::path::Path;
 
-use orewyn_world::behaviour::{BlockBehaviour, BlockView, Placed, Placement, Pos, Side, Traits};
+use orewyn_world::behaviour::{
+    BlockBehaviour, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+};
 use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
 pub use data::{Data, LoadError};
@@ -130,6 +132,26 @@ impl BlockBehaviour for VanillaBlocks {
         self.growth(view, pos, state)
             .map(|(rules, cx)| rules.scheduled(cx, &mut Dice(random)))
             .unwrap_or_default()
+    }
+
+    fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {
+        let Some((pos, ..)) = used.clicked else {
+            return Used::NotMine;
+        };
+        let state = view.state(pos).unwrap_or(self.data.air);
+        if used.item != "minecraft:bone_meal" || state as usize >= self.data.states.len() {
+            return Used::NotMine;
+        }
+        let cx = Cx {
+            w: self.world(view),
+            trees: &self.trees,
+            pos,
+            state,
+        };
+        growth::bonemeal(cx, &mut Dice(random)).map_or(Used::NotMine, |reaction| Used::Done {
+            reaction,
+            held: Held::UseOne,
+        })
     }
 
     fn ticks_randomly(&self, state: u32) -> bool {

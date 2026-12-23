@@ -51,7 +51,7 @@ pub(super) fn grows(cx: Cx<'_>, dice: &mut Dice<'_>) -> bool {
 }
 
 /// The age at which a crop stops.
-fn max_age(cx: Cx<'_>) -> u32 {
+pub(super) fn max_age(cx: Cx<'_>) -> u32 {
     match cx.w.name(cx.state) {
         "minecraft:beetroots" => 3,
         "minecraft:torchflower_crop" => 2,

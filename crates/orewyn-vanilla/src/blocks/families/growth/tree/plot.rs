@@ -113,29 +113,25 @@ fn left(cx: Cx<'_>, state: State) -> State {
     }
 }
 
-/// Places the feature at `origin` with the saplings gone. Returns the blocks to set, the full
-/// blocks first so that what hangs on them stays; nothing when the tree has no room.
-pub(super) fn grow(
+/// Runs `place` on a copy of the world around `origin`, with the blocks of `cleared` gone.
+/// Returns the blocks to set, the full blocks first so that what hangs on them stays; nothing
+/// when `place` did nothing or a block fell outside the world.
+pub(crate) fn run(
     cx: Cx<'_>,
     library: &Library,
-    feature: &str,
     origin: Pos,
-    saplings: &[Pos],
+    cleared: &[Pos],
     seed: i64,
+    place: impl FnOnce(&mut Ctx) -> bool,
 ) -> Vec<(Pos, State)> {
-    let name = serde_json::Value::String(format!("minecraft:{feature}"));
-    // A test grows each kind of tree, so a feature that cannot be read does not get this far.
-    let Ok(feature) = library.configured_from(&name) else {
-        return Vec::new();
-    };
-    let mut plot = Plot::copy(cx, library, origin, saplings);
+    let mut plot = Plot::copy(cx, library, origin, cleared);
     let mut random = WorldgenRandom::new(seed);
     let mut ctx = Ctx {
         region: &mut plot.region,
         random: &mut random,
         lib: library,
     };
-    if !feature.place(&mut ctx, origin) {
+    if !place(&mut ctx) {
         return Vec::new();
     }
     let mut blocks = plot.changes(cx).unwrap_or_default();
@@ -144,4 +140,23 @@ pub(super) fn grow(
         (!full, pos[1])
     });
     blocks
+}
+
+/// [`run`] for one feature of the data, such as `oak`, placed at `origin`.
+pub(crate) fn feature(
+    cx: Cx<'_>,
+    library: &Library,
+    name: &str,
+    origin: Pos,
+    cleared: &[Pos],
+    seed: i64,
+) -> Vec<(Pos, State)> {
+    let name = serde_json::Value::String(format!("minecraft:{name}"));
+    // A test grows each kind of tree, so a feature that cannot be read does not get this far.
+    let Ok(found) = library.configured_from(&name) else {
+        return Vec::new();
+    };
+    run(cx, library, origin, cleared, seed, |ctx| {
+        found.place(ctx, origin)
+    })
 }

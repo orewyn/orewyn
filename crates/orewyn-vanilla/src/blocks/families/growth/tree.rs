@@ -1,6 +1,6 @@
 //! Saplings and propagules grow the tree features of world generation in the running world.
 
-mod plot;
+pub(super) mod plot;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -13,7 +13,7 @@ use crate::worldgen::data::DataError;
 use crate::worldgen::features::Library;
 
 /// The tree features of world generation.
-pub(crate) struct Trees(Arc<Library>);
+pub(crate) struct Trees(pub(super) Arc<Library>);
 
 impl Trees {
     /// The library of the data directory, which world generation shares.
@@ -122,7 +122,7 @@ fn grow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
         (feature, vec![cx.pos], cx.pos)
     };
     let seed = dice.0.next_u64().cast_signed();
-    let blocks = plot::grow(cx, &cx.trees.0, feature, origin, &saplings, seed);
+    let blocks = plot::feature(cx, &cx.trees.0, feature, origin, &saplings, seed);
     if blocks.is_empty() {
         Reaction::default()
     } else {
@@ -131,7 +131,7 @@ fn grow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
 }
 
 /// `advanceTree`: the first time the sapling only gets ready.
-fn advance(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
+pub(super) fn advance(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
     if cx.w.prop(cx.state, "stage") == "0" {
         set(vec![(cx.pos, cx.w.with(cx.state, "stage", "1"))])
     } else {

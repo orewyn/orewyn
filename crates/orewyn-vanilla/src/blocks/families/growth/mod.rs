@@ -11,6 +11,7 @@ use crate::blocks::level::World;
 use crate::worldgen::features::State;
 
 mod bamboo;
+mod bonemeal;
 mod column;
 mod copper;
 mod crop;
@@ -25,6 +26,7 @@ mod stem;
 mod tree;
 mod vine;
 
+pub(crate) use bonemeal::bonemeal;
 pub(crate) use cx::{Cx, Dice};
 pub(crate) use decay::leaf_distance;
 pub(crate) use tree::Trees;
