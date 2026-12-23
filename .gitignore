@@ -8,20 +8,9 @@
 /orewyn.toml
 /.cache
 # Mojang data is never committed (ADR 0012).
-/data/vanilla/*
-!/data/vanilla/NOTICE
-!/data/vanilla/README.md
+/data/vanilla/
 /plugins/**/target
 .play/
 cache/
 /logs
 /crash-reports
-
-# What an example instance writes (see examples/README.md).
-/examples/*/worlds/
-/examples/*/plugins/
-/examples/*/logs/
-/examples/*/replays/
-/examples/*/ops.json
-/examples/*/whitelist.json
-/examples/*/banned-*.json

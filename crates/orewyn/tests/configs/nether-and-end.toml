@@ -1,6 +1,5 @@
 # The three vanilla dimensions in one save.
 motd = "orewyn with three dimensions"
-data-dir = "../../data/vanilla"
 
 [worlds]
 default = "orewyn:world"
