@@ -17,6 +17,7 @@ mod error;
 pub mod forwarding;
 mod frame_cache;
 mod io;
+mod join;
 mod rate;
 mod registries;
 mod roster;
@@ -30,6 +31,7 @@ pub use components::ComponentCodec;
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;
+pub use join::CodeOfConduct;
 pub use registries::RegistrySync;
 
 /// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.

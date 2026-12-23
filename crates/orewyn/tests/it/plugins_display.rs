@@ -151,7 +151,7 @@ async fn a_plugin_shows_particles_and_a_count_too_high_is_refused() {
                     1
                 ),
                 Seen::Particles("Flame".into(), (2.5, 66.0, 2.5), (0.0, 0.5, 0.0), 0),
-                Seen::Message("refused: this instance has no block registry".into()),
+                Seen::Message("refused: no block state 4294967295".into()),
             ],
             "at scope {scope:?}"
         );

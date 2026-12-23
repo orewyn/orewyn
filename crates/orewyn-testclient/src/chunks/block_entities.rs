@@ -3,9 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_protocol::generated::play::clientbound::LevelChunkWithLight;
+use orewyn_protocol::generated::play::clientbound::{BlockEntityData, LevelChunkWithLight};
 use orewyn_protocol::{Nbt, NbtCompound, encode_to_vec};
-use orewyn_world::{BlockEntity, BlockPos, ChunkPos};
+use orewyn_world::{BlockEntity, BlockPos, Chunk, ChunkPos};
 
 use crate::client::TestClient;
 
@@ -19,14 +19,35 @@ pub(super) fn decode(p: &LevelChunkWithLight) -> BTreeMap<BlockPos, BlockEntity>
                 y: i32::from(sent.y),
                 z: p.z * 16 + i32::from(sent.packed_xz & 15),
             };
-            let mut held = NbtCompound::new().with("type", Nbt::Int(sent.block_entity_type.0));
-            if let Some(data) = &sent.data.0 {
-                held.insert("data", data.clone());
-            }
-            let nbt = encode_to_vec(&held);
-            (pos, BlockEntity { pos, nbt })
+            (
+                pos,
+                held(pos, sent.block_entity_type.0, sent.data.0.clone()),
+            )
         })
         .collect()
+}
+
+fn held(pos: BlockPos, kind: i32, data: Option<Nbt>) -> BlockEntity {
+    let mut held = NbtCompound::new().with("type", Nbt::Int(kind));
+    if let Some(data) = data {
+        held.insert("data", data);
+    }
+    let nbt = encode_to_vec(&held);
+    BlockEntity { pos, nbt }
+}
+
+/// Keeps what a `BlockEntityData` packet says about a chunk that the client has.
+pub(crate) fn apply(chunks: &mut BTreeMap<ChunkPos, Chunk>, p: &BlockEntityData) {
+    let pos = BlockPos {
+        x: p.pos.x(),
+        y: p.pos.y(),
+        z: p.pos.z(),
+    };
+    if let Some(chunk) = chunks.get_mut(&ChunkPos::of_block(pos.x, pos.z)) {
+        let data = p.data.iter().next().map(|_| Nbt::Compound(p.data.clone()));
+        let entity = held(pos, p.block_entity_type.0, data);
+        chunk.block_entities.insert(pos, entity);
+    }
 }
 
 impl TestClient {

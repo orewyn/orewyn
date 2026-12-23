@@ -7,7 +7,7 @@ use orewyn_protocol::generated::types::{UntrustedComponentPatch, UntrustedItemSt
 use orewyn_protocol::{Patch, Position, VarInt};
 use orewyn_world::ChunkPos;
 
-use crate::chunks::View;
+use crate::chunks::{View, block_entities};
 use crate::client::TestClient;
 use crate::error::ClientError;
 
@@ -61,6 +61,7 @@ impl View {
                 let at = [u.pos.x(), u.pos.y(), u.pos.z()];
                 self.set(at, u.block_state.0.cast_unsigned());
             }
+            Clientbound::BlockEntityData(p) => block_entities::apply(&mut self.chunks, p),
             Clientbound::SectionBlocksUpdate(u) => {
                 // x in bits 42 to 63, z in bits 20 to 41, y in bits 0 to 19, each signed.
                 let p = u.section_pos;
