@@ -84,12 +84,12 @@ const WIDE_RADIUS: i32 = 7;
 /// How far around its start chunk a Nether complex is recorded: a fortress reaches 112 blocks.
 const NETHER_RADIUS: i32 = 6;
 
-/// The start chunks of the Nether by seed: the fortress, the bastion remnant and the nether
-/// fossil nearest to the origin.
-const NETHER_STARTS: [(i64, [(i32, i32); 3]); 3] = [
-    (12_345, [(7, 42), (12, 20), (-22, 6)]),
-    (-7_788_990_011, [(-21, -10), (4, 21), (-6, -2)]),
-    (424_242_424_242, [(-22, -17), (11, 5), (4, -4)]),
+/// The start chunks of the Nether by seed: the fortress, the bastion remnant, the nether
+/// fossil and the ruined portal nearest to the origin.
+const NETHER_STARTS: [(i64, [(i32, i32); 4]); 3] = [
+    (12_345, [(7, 42), (12, 20), (-22, 6), (1, 0)]),
+    (-7_788_990_011, [(-21, -10), (4, 21), (-6, -2), (-17, 0)]),
+    (424_242_424_242, [(-22, -17), (11, 5), (4, -4), (18, 9)]),
 ];
 
 /// The batches around the structures of `seed` in a dimension; none for a seed that is not
@@ -147,7 +147,7 @@ mod tests {
             );
             assert_eq!(
                 batches("minecraft:the_nether", seed).len(),
-                3,
+                4,
                 "seed {seed}"
             );
             assert_eq!(batches("minecraft:the_end", seed).len(), 1, "seed {seed}");

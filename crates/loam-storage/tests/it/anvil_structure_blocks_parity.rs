@@ -231,6 +231,13 @@ fn nether_structures_match_the_reference_chunks() {
             Group::boxed(&["minecraft:fortress"]),
             Group::boxed(&["minecraft:bastion_remnant"]),
             Group::boxed(&["minecraft:nether_fossil"]),
+            // As in the overworld, netherrack and magma grow around a ruined portal.
+            Group {
+                below: 12,
+                beside: 14,
+                grows: &["minecraft:netherrack", "minecraft:magma_block"],
+                ..Group::boxed(&["minecraft:ruined_portal"])
+            },
         ],
     );
 }
