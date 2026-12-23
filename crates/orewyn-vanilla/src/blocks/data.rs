@@ -1,6 +1,6 @@
 //! The reports and tags that the rules read.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use crate::blocks::families::ByState;
@@ -24,8 +24,8 @@ pub enum LoadError {
     Reports(#[from] crate::worldgen::data::DataError),
 }
 
-/// Hardness and tool need of one state.
-type Row = (f32, bool);
+/// Hardness, tool need and whether lava lights it, of one state.
+type Row = (f32, bool, bool);
 
 /// Everything `vanilla:blocks` reads.
 pub struct Data {
@@ -33,6 +33,14 @@ pub struct Data {
     pub(crate) blocks: Tags,
     pub(crate) fluids: Tags,
     rows: Vec<Row>,
+    /// The odds of each block that fire can catch: `(catch, burn)`.
+    pub(crate) flammable: BTreeMap<String, (u32, u32)>,
+    /// The blocks that fire burns on for ever, by dimension type: a tag name.
+    pub(crate) infiniburn: BTreeMap<String, String>,
+    /// The names of the biomes in which fire burns out faster.
+    pub(crate) humid_biomes: BTreeSet<String>,
+    /// By biome ID, whether it is one of them; set by `VanillaBlocks::with_biomes`.
+    pub(crate) humid: Vec<bool>,
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
@@ -79,14 +87,23 @@ impl Data {
             blocks: Tags::load(vanilla_dir, "block"),
             fluids: Tags::load(vanilla_dir, "fluid"),
             rows,
+            flammable: flammable(&doc).ok_or_else(|| bad("no `flammable`"))?,
+            infiniburn: infiniburn(vanilla_dir),
+            humid_biomes: humid_biomes(vanilla_dir),
+            humid: Vec::new(),
             items,
             air,
         })
     }
 
+    /// Whether lava can set fire beside a block of this state.
+    pub(crate) fn lava_lights(&self, state: u32) -> bool {
+        self.rows.get(state as usize).is_some_and(|r| r.2)
+    }
+
     pub(crate) fn traits(&self, state: u32) -> Traits {
         let at = state as usize;
-        let Some((hardness, needs_tool)) = self.rows.get(at).copied() else {
+        let Some((hardness, needs_tool, _)) = self.rows.get(at).copied() else {
             return Traits {
                 hardness: -1.0,
                 needs_tool: false,
@@ -121,7 +138,44 @@ fn row(v: &Value) -> Row {
         reason = "vanilla's hardness is a float"
     )]
     let hardness = v[0].as_f64().unwrap_or(-1.0) as f32;
-    (hardness, v[1] == 1)
+    (hardness, v[1] == 1, v[2] == 1)
+}
+
+fn flammable(doc: &Value) -> Option<BTreeMap<String, (u32, u32)>> {
+    let odds = |v: &Value| u32::try_from(v.as_u64().unwrap_or(0)).unwrap_or(0);
+    let rows = doc["flammable"].as_object()?;
+    Some(
+        rows.iter()
+            .map(|(name, v)| (name.clone(), (odds(&v[0]), odds(&v[1]))))
+            .collect(),
+    )
+}
+
+fn humid_biomes(vanilla_dir: &Path) -> BTreeSet<String> {
+    json_files(&vanilla_dir.join("data/minecraft/worldgen/biome"))
+        .filter(|(_, doc)| doc["attributes"]["minecraft:gameplay/increased_fire_burnout"] == true)
+        .map(|(id, _)| id)
+        .collect()
+}
+
+/// The documents of a folder of vanilla data, by ID.
+fn json_files(dir: &Path) -> impl Iterator<Item = (String, Value)> {
+    let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    files.filter_map(|file| {
+        let id = file.path().file_stem()?.to_str()?.to_owned();
+        let doc = serde_json::from_slice(&std::fs::read(file.path()).ok()?).ok()?;
+        Some((format!("minecraft:{id}"), doc))
+    })
+}
+
+/// The `infiniburn` tag of each vanilla dimension type, without its namespace.
+fn infiniburn(vanilla_dir: &Path) -> BTreeMap<String, String> {
+    json_files(&vanilla_dir.join("data/minecraft/dimension_type"))
+        .filter_map(|(id, doc)| {
+            let tag = doc["infiniburn"].as_str()?.strip_prefix("#minecraft:")?;
+            Some((id, tag.to_owned()))
+        })
+        .collect()
 }
 
 fn names(v: &Value) -> Vec<String> {

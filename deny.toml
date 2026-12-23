@@ -22,6 +22,10 @@ allow = [
   "CDLA-Permissive-2.0",
 ]
 
+# The crates of this repository are not published.
+[licenses.private]
+ignore = true
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
@@ -30,3 +34,4 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+allow-git = ["https://github.com/orewyn/satchel"]

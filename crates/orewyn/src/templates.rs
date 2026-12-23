@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use orewyn_kernel::{Settings, Template, TemplateWorlds};
-use orewyn_world::{Dimension, DimensionType};
+use orewyn_world::DimensionType;
 
 use crate::vanilla::read_dimension_type;
 use crate::world_providers::{Shared, WorldProviders};
@@ -21,7 +21,7 @@ pub(crate) fn open(sh: &Shared<'_>, providers: &WorldProviders) -> anyhow::Resul
     let mut out = TemplateWorlds {
         generators: providers.generators.clone(),
         lighting: providers.lightings.get("vanilla:lighting").cloned(),
-        settings: Some(settings(sh, dimension.extent)?),
+        settings: Some(settings(sh, &dimension)?),
         blocks: providers.blocks.clone(),
         max_chunks: t.max_chunks,
         ..TemplateWorlds::default()
@@ -51,14 +51,15 @@ pub(crate) fn open(sh: &Shared<'_>, providers: &WorldProviders) -> anyhow::Resul
 }
 
 /// How the chunks of a world load, from the `[worlds]` table.
-pub(crate) fn settings(sh: &Shared<'_>, dimension: Dimension) -> anyhow::Result<Settings> {
+pub(crate) fn settings(sh: &Shared<'_>, dimension: &DimensionType) -> anyhow::Result<Settings> {
     let worlds = &sh.config.worlds;
     let air = sh
         .blocks
         .state_id("minecraft:air", &[])
         .context("the block report has no `minecraft:air`")?;
     Ok(Settings {
-        dimension,
+        dimension: dimension.extent,
+        dimension_type: dimension.id.clone(),
         formats: sh.formats,
         air,
         blocks: Some(Arc::clone(sh.blocks)),

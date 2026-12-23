@@ -10,7 +10,7 @@ Thank you for helping orewyn grow.
 
 ## Making a change
 
-1. Run `cargo xtask check --changed` once. It installs the git hooks, which check what you changed: the fast checks before each commit, its tests before each push.
+1. Run `sh tools/sha256-cargo.sh` once, then `cargo xtask check --changed`. It installs the git hooks, which check what you changed: the fast checks before each commit, its tests before each push.
 2. Make the change. Packet changes go into `schema/java/`, followed by `cargo xtask codegen`. Never edit generated code.
 3. Update the docs in the same commit when behaviour changes. Record decisions as ADRs in `docs/adr/`.
 4. Run `cargo xtask check --changed`. The pre-push hook runs it too. Tests need the vanilla data below and [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`).

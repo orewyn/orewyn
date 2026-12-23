@@ -48,7 +48,7 @@ to give that memory back: about half the resident size, for about a tenth more C
 
 ## Plugins
 
-`cargo xtask plugins` builds the example plugins into `plugins/target/packages/`. Copy the `orewyn_example_*.wasm` files into a `plugins` folder next to `orewyn.toml`, and take the settings from the [example-plugins configuration](../../examples/example-plugins/). See the [plugin guide](plugins.md).
+A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Make one with [`cargo orewyn new`](sdk/getting-started.md), or add the [anti-cheat](../../plugins/anticheat/README.md). See the [plugin guide](plugins.md).
 
 ## What works
 
@@ -62,7 +62,7 @@ to give that memory back: about half the resident size, for about a tenth more C
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
 - A survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, crafting, furnaces and tools.
 - Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
-- Plugins: the example plugins start and change the server list, and reload while the instance runs.
+- Plugins: they load from the plugin folder, change what players see, and reload while the instance runs.
 
 ## What does not work
 
