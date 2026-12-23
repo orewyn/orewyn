@@ -25,6 +25,8 @@ Add `localhost:25565`, or the machine's address, in the client's multiplayer scr
 
 ## Settings that matter first
 
+The [configure guide](configure.md) covers the rest.
+
 | Key | Default | Note |
 |---|---|---|
 | `online-mode` | `true` | Mojang checks each player. `false` lets anyone join under any name: use it only on a machine that nobody else can reach. |
@@ -60,7 +62,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Temporary worlds made from templates, and worlds in the Polar or Slime format.
 - Walking in survival mode (the default world), with other players visible; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
-- A survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, crafting (also dyeing and other special recipes), stonecutter, cartography copies, furnaces, campfires and tools.
+- A survival inventory, chests, barrels, hoppers, dispensers, shulker boxes (which keep their contents when broken), crafting (also dyeing and other special recipes), stonecutter, cartography copies, furnaces, campfires and tools.
 - Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
 - Plugins: they load from the plugin folder, change what players see, and reload while the instance runs.
 

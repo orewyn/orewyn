@@ -1,0 +1,24 @@
+package host:images@0.1.0;
+
+/// Renders a picture of a world, as a camera sees it, to a PNG. Needs the permission
+/// `host:images/render`.
+///
+/// orewyn:contract host
+interface render {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Asks for a picture. `view` is 56 bytes, all little-endian: the camera position as three
+  /// `f64` (x, y, z); `yaw` and `pitch` as `f32` degrees, as a player's; `zoom` as `f32`;
+  /// `distance` as `f32` blocks; `width` and `height` as `u32` pixels; `cut` as `s32`, the
+  /// highest y that is drawn; and the projection as `u32`, 0 perspective (`zoom` is the
+  /// vertical field of view, 10 to 120 degrees) or 1 orthographic (`zoom` is the height of
+  /// the picture in blocks, 1 to 512). A side is at most 1024 pixels and the distance at most
+  /// 256. `cut` of the largest `s32` cuts nothing.
+  ///
+  /// The call takes the loaded chunks as the phase began and loads none; what is not loaded
+  /// shows as sky. The render runs beside the tick. The call returns a ticket, and the
+  /// picture arrives in a later tick as a bus message from `host:images` whose sequence
+  /// number is the ticket. A plugin has at most 2 renders open. A decide handler cannot
+  /// call it.
+  render: func(target: world-handle, view: list<u8>) -> result<u64, string>;
+}

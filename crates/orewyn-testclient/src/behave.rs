@@ -32,13 +32,14 @@ pub struct Pumped {
 }
 
 /// The names `send_named` knows.
-pub const SEND_NAMES: [&str; 6] = [
+pub const SEND_NAMES: [&str; 7] = [
     "client-tick-end",
     "move-pos",
     "move-pos-rot",
     "move-rot",
     "stale-keep-alive",
     "inventory-click",
+    "chat",
 ];
 
 impl TestClient {
@@ -171,6 +172,7 @@ impl TestClient {
                 let id = i64::try_from(seed >> 1).unwrap_or(0);
                 self.send_packet(&KeepAlive { id }).await
             }
+            "chat" => self.say("hello from the swarm").await,
             "inventory-click" => {
                 // A left click on a slot of the main inventory or hotbar.
                 let slot = 9 + i16::try_from(seed % 36).unwrap_or(0);

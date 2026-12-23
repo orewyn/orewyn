@@ -1,11 +1,11 @@
-//! The day cycle: each world's clocks run one tick for each tick, players
-//! hear of them every second and when they enter a world, and worlds with a
-//! folder keep them ([ADR 0207](../../../docs/adr/0207-world-time.md)).
+//! The day cycle: each clock runs one tick for each tick, players hear of
+//! their world's every second and when they enter it, and saved worlds keep
+//! it ([ADR 0590](../../../docs/adr/0590-world-time-in-vanillas-files.md)).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_model::PlayerCommand;
-use orewyn_model::time::{WorldTime, read_time, write_time};
+use orewyn_model::time::WorldTime;
 
 use crate::store::EntityId;
 use crate::tick::State;
@@ -18,18 +18,22 @@ const SAVE_EVERY: u64 = 6000;
 /// The clocks of the worlds.
 #[derive(Debug, Default)]
 pub(crate) struct Clocks {
+    /// By the ID of the clock: a world's own, or the one it shares.
     times: BTreeMap<String, WorldTime>,
     /// The world whose time each player was last told.
     shown: BTreeMap<EntityId, String>,
 }
 
 impl State {
-    /// Advances every world's clocks and tells the players who need it.
+    /// Advances every clock once and tells the players who need it.
     pub(crate) fn tick_clocks(&mut self) {
+        let mut ticked = BTreeSet::new();
         for world in self.worlds.list() {
+            let id = self.clock_id(&world);
             let time = self.time_of(&world);
-            time.game += 1;
-            time.day += 1;
+            if ticked.insert(id) {
+                time.tick();
+            }
             let day = time.day;
             self.worlds.set_day_time(&world, day);
         }
@@ -41,8 +45,13 @@ impl State {
             .map(|(p, w)| (*p, w.clone()))
             .collect();
         for (player, world) in due {
-            let WorldTime { game, day } = *self.time_of(&world);
-            self.send_unrecorded(player, PlayerCommand::Time { game, day });
+            let time = *self.time_of(&world);
+            let command = PlayerCommand::Time {
+                game: time.game,
+                day: time.day,
+                rate: time.shown_rate(),
+            };
+            self.send_unrecorded(player, command);
             self.clocks.shown.insert(player, world);
         }
         if self.tick.is_multiple_of(SAVE_EVERY) {
@@ -50,36 +59,41 @@ impl State {
         }
     }
 
-    /// The clocks of a world, read from its folder the first time.
+    fn clock_id(&self, world: &str) -> String {
+        let slot = self.commands.clocks.get(world);
+        slot.map_or_else(|| world.to_owned(), |s| s.id.clone())
+    }
+
+    /// The clock of a world, read from its save the first time.
     pub(crate) fn time_of(&mut self, world: &str) -> &mut WorldTime {
-        let folder = self.commands.time_folders.get(world);
-        self.clocks
-            .times
-            .entry(world.to_owned())
-            .or_insert_with(|| {
-                folder
-                    .map(|f| read_time(f, world))
-                    .transpose()
-                    .unwrap_or_else(|e| {
-                        tracing::warn!("the time of `{world}` was not read: {e}");
-                        None
-                    })
-                    .unwrap_or_default()
-            })
+        let id = self.clock_id(world);
+        let slot = self.commands.clocks.get(world);
+        self.clocks.times.entry(id).or_insert_with(|| {
+            slot.map(|s| s.saved.read())
+                .transpose()
+                .unwrap_or_else(|e| {
+                    tracing::warn!("the time of `{world}` was not read: {e}");
+                    None
+                })
+                .flatten()
+                .unwrap_or_default()
+        })
     }
 
     /// Sets the time of day of a world; every player hears it at once.
     pub(crate) fn set_day_time(&mut self, world: &str, day: u64) {
-        self.time_of(world).day = day;
+        let time = self.time_of(world);
+        (time.day, time.partial) = (day, 0.0);
         self.clocks.shown.clear();
     }
 
-    /// Writes the time of each world that has a folder.
+    /// Writes each clock that has a save.
     pub(crate) fn save_clocks(&self) {
-        for (world, folder) in &self.commands.time_folders {
-            if !self.commands.read_only_worlds.contains(world)
-                && let Some(time) = self.clocks.times.get(world)
-                && let Err(e) = write_time(folder, world, *time)
+        let mut written = BTreeSet::new();
+        for (world, slot) in &self.commands.clocks {
+            if let Some(time) = self.clocks.times.get(&slot.id)
+                && written.insert(&slot.id)
+                && let Err(e) = slot.saved.write(*time)
             {
                 tracing::warn!("the time of `{world}` was not saved: {e}");
             }

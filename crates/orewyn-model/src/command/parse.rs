@@ -26,6 +26,11 @@ fn kind(text: &str) -> Result<ArgKind, &'static str> {
         "player" => ArgKind::Player,
         "players" => ArgKind::Players,
         "position" => ArgKind::Position,
+        "block_pos" => ArgKind::BlockPos,
+        "block" => ArgKind::Block,
+        "block_predicate" => ArgKind::BlockPredicate,
+        "structure" => ArgKind::Structure,
+        "biome" => ArgKind::Biome,
         "int" => ArgKind::Int {
             min: i32::MIN,
             max: i32::MAX,

@@ -48,6 +48,7 @@ mod world;
 
 pub use beard::{Beardifier, Rigid};
 pub use data::{Adaptation, Catalog, StructureDef, StructureSet};
+pub(crate) use data::{biome_tag, registry_tag};
 pub use geom::{BBox, Direction, Mirror, Pos, Rotation};
 pub use heights::Surface;
 pub use jigsaw::{Junction, Piece};

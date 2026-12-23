@@ -2,7 +2,7 @@
 
 use orewyn_model::command::{CommandSpec, parse_syntax};
 
-use super::{Run, info, items, lists, moderation, players, talk, world};
+use super::{Run, blocks, info, items, lists, locate, moderation, players, talk, world};
 
 /// One built-in command.
 pub(super) struct Builtin {
@@ -75,6 +75,21 @@ builtins! {
         "<targets:players>",
         "<targets:players> <item:word>",
         "<targets:players> <item:word> <count:int(0..6400)>"
+    ];
+    "setblock" [] 2 blocks::set_block, "Changes a block", [
+        "<pos:block_pos> <block:block>",
+        "<pos:block_pos> <block:block> <mode:destroy|keep|replace|strict>"
+    ];
+    "fill" [] 2 blocks::fill, "Changes a box of blocks", [
+        "<from:block_pos> <to:block_pos> <block:block>",
+        "<from:block_pos> <to:block_pos> <block:block> <mode:destroy|hollow|keep|outline|strict>",
+        "<from:block_pos> <to:block_pos> <block:block> replace",
+        "<from:block_pos> <to:block_pos> <block:block> replace <filter:block_predicate>",
+        "<from:block_pos> <to:block_pos> <block:block> replace <filter:block_predicate> <mode:destroy|hollow|outline|strict>"
+    ];
+    "locate" [] 2 locate::locate, "Finds the nearest structure or biome", [
+        "structure <structure:structure>",
+        "biome <biome:biome>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [

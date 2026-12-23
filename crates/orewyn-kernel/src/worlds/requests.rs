@@ -5,9 +5,6 @@ use orewyn_model::Text;
 
 use super::{Op, Queue, Sender, Sent, Worlds, lock_err};
 
-/// The most structure searches that one plugin has open.
-pub const MAX_SEARCHES: u32 = 4;
-
 impl Worlds {
     pub(super) fn push(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
@@ -141,35 +138,7 @@ impl Worlds {
         Ok(Self::ticket_locked(&mut q, by))
     }
 
-    /// The ticket of a structure search, which stays open until its answer
-    /// comes back. The kernel counts, not the host: a replay gives each call
-    /// the same answer without searching.
-    ///
-    /// # Errors
-    ///
-    /// When the plugin has [`MAX_SEARCHES`] searches open.
-    pub fn search_ticket(&self, by: &Sender<'_>) -> Result<u64, String> {
-        let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let open = q.searches.entry(by.plugin.to_owned()).or_default();
-        if *open >= MAX_SEARCHES {
-            return Err(format!(
-                "a plugin has at most {MAX_SEARCHES} structure searches open"
-            ));
-        }
-        *open += 1;
-        Ok(Self::ticket_locked(&mut q, by))
-    }
-
-    /// The answer of one search of `plugin` arrived.
-    pub(crate) fn end_search(&self, plugin: &str) {
-        if let Ok(mut q) = self.queue.lock()
-            && let Some(open) = q.searches.get_mut(plugin)
-        {
-            *open = open.saturating_sub(1);
-        }
-    }
-
-    fn ticket_locked(q: &mut Queue, by: &Sender<'_>) -> u64 {
+    pub(super) fn ticket_locked(q: &mut Queue, by: &Sender<'_>) -> u64 {
         let key = (
             by.plugin.to_owned(),
             by.world.unwrap_or_default().to_owned(),

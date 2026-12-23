@@ -2,14 +2,6 @@ use orewyn_model::command::RESERVED;
 
 use super::builtin::ALL;
 
-/// The vanilla commands that milestone 0.2.4 lists and orewyn does not have
-/// yet, with the milestone that brings what each acts on.
-const LATER: [(&str, &str); 3] = [
-    ("setblock", "0.2.1"),
-    ("fill", "0.2.1"),
-    ("locate", "0.1.5"),
-];
-
 /// The list of milestone 0.2.4.
 const LISTED: [&str; 24] = [
     "help",
@@ -47,10 +39,8 @@ fn the_table_parses_and_its_names_are_reserved_for_plugins() {
 }
 
 #[test]
-fn every_listed_command_is_built_in_or_names_its_milestone() {
+fn every_listed_command_is_built_in() {
     for name in LISTED {
-        let built_in = ALL.iter().any(|b| b.spec().is_called(name));
-        let later = LATER.iter().any(|(n, _)| *n == name);
-        assert!(built_in != later, "{name}");
+        assert!(ALL.iter().any(|b| b.spec().is_called(name)), "{name}");
     }
 }

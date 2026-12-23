@@ -21,6 +21,12 @@ memory = 200.0
 [scenario."core:bus-messages"]
 default = "linear"
 
+[scenario."core:chat-fanout"]
+default = "linear"
+# The players join at one spot, so each is shown to all the others (ADR 0200).
+packets-out = "quadratic"
+bytes-out = "quadratic"
+
 [scenario."core:connections"]
 default = "linear"
 

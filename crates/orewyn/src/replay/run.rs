@@ -140,8 +140,7 @@ fn start(
             services: std::sync::Arc::default(),
             // A replay writes no list and no time.
             commands: orewyn_kernel::CommandEnv {
-                time_folders: std::collections::BTreeMap::new(),
-                read_only_worlds: std::collections::BTreeSet::new(),
+                clocks: std::collections::BTreeMap::new(),
                 seeds: chunked.seeds,
                 ..crate::commands::env(
                     config,

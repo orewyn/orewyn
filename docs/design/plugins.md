@@ -38,7 +38,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - 0.0.12 adds the interaction and payload events of a client ([ADR 0127](../adr/0127-interaction-and-payload-events.md), [events](events.md#interaction-and-payload-events)).
 - 0.2.2 adds `orewyn:player/container-click` for clicks in the player's inventory and in containers, which a plugin can cancel; `container-open`, `container-craft` and `container-drag` are cancellable and `container-close` is react only ([ADR 0571](../adr/0571-screen-events-of-the-kernel.md)).
 - 0.2.4 adds chat and commands: the events `orewyn:player/chat` ([ADR 0204](../adr/0204-unsigned-chat.md)) and `orewyn:player/command`, plugin commands declared in code with `#[orewyn::command]` ([ADR 0280](../adr/0280-commands-are-declared-in-code.md)), named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR 0206](../adr/0206-one-command-registry.md)).
-- 0.2.4 adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0207](../adr/0207-world-time.md)).
+- 0.2.4 adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0590](../adr/0590-world-time-in-vanillas-files.md)).
 - 0.0.11 adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
 - `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::satchel::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).

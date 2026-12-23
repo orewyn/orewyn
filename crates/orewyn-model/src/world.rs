@@ -56,6 +56,8 @@ pub enum PlayerCommand {
         game: u64,
         /// The time of day, counted over all days.
         day: u64,
+        /// Ticks of day time for each tick, 0 when the clock is paused.
+        rate: f32,
     },
     /// Sends a ping; the client answers with a pong of the same ID.
     Ping(i32),

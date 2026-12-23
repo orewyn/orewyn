@@ -6,17 +6,17 @@ use super::world::WorldStructures;
 use crate::worldgen::data::DataError;
 use crate::worldgen::terrain::TerrainGenerator;
 
-/// The nearest position found so far, with its squared distance.
-type Best = Option<(i128, [i32; 3])>;
+/// The nearest position found so far: its squared distance, itself and its structure.
+type Best = Option<(i128, [i32; 3], usize)>;
 
 fn distance(a: [i32; 3], b: [i32; 3]) -> i128 {
     a.iter().zip(b).map(|(a, b)| i128::from(a - b).pow(2)).sum()
 }
 
-fn keep(best: &mut Best, from: [i32; 3], at: [i32; 3]) {
+fn keep(best: &mut Best, from: [i32; 3], at: [i32; 3], wanted: usize) {
     let d = distance(from, at);
-    if best.is_none_or(|(old, _)| d < old) {
-        *best = Some((d, at));
+    if best.is_none_or(|(old, ..)| d < old) {
+        *best = Some((d, at, wanted));
     }
 }
 
@@ -34,15 +34,31 @@ impl WorldStructures {
         from: [i32; 3],
         radius: i32,
     ) -> Result<Option<[i32; 3]>, DataError> {
+        let found = self.nearest_of(terrain, &[structure], from, radius)?;
+        Ok(found.map(|(_, at)| at))
+    }
+
+    /// [`Self::nearest`] over several structures, as a tag means: also which one was found.
+    ///
+    /// # Errors
+    /// When the data is malformed.
+    pub fn nearest_of(
+        &self,
+        terrain: &TerrainGenerator,
+        structures: &[&str],
+        from: [i32; 3],
+        radius: i32,
+    ) -> Result<Option<(&str, [i32; 3])>, DataError> {
         let catalog = self.catalog();
-        let Some(wanted) = catalog.structure(structure) else {
-            return Ok(None);
-        };
+        let wanted: Vec<usize> = structures
+            .iter()
+            .filter_map(|s| catalog.structure(s))
+            .collect();
         let holds = |set: &usize| {
             catalog.sets[*set]
                 .structures
                 .iter()
-                .any(|(s, _)| *s == wanted)
+                .any(|(s, _)| wanted.contains(s))
         };
         // A set that the dimension cannot have is not searched, so no ring positions are made.
         let sets = (0..catalog.sets.len()).filter(holds);
@@ -50,19 +66,21 @@ impl WorldStructures {
         let mut best = None;
         for &set in &sets {
             if matches!(catalog.sets[set].placement.grid, Grid::Rings { .. }) {
-                self.nearest_ring(terrain, (set, wanted), from, &mut best)?;
+                for &one in &wanted {
+                    self.nearest_ring(terrain, (set, one), from, &mut best)?;
+                }
             }
         }
         for r in 0..=radius {
             let mut found = false;
             for &set in &sets {
-                found |= self.nearest_on_edge(terrain, (set, wanted), from, r, &mut best)?;
+                found |= self.nearest_on_edge(terrain, (set, &wanted), from, r, &mut best)?;
             }
             if found {
                 break;
             }
         }
-        Ok(best.map(|(_, at)| at))
+        Ok(best.map(|(_, at, s)| (catalog.structures[s].id.as_str(), at)))
     }
 
     /// The nearest ring position that starts `wanted`; the first of equally near ones.
@@ -110,6 +128,7 @@ impl WorldStructures {
                 best,
                 from,
                 [x * 16 + offset[0], offset[1], z * 16 + offset[2]],
+                wanted,
             );
         }
         Ok(())
@@ -119,7 +138,7 @@ impl WorldStructures {
     fn nearest_on_edge(
         &self,
         terrain: &TerrainGenerator,
-        (set, wanted): (usize, usize),
+        (set, wanted): (usize, &[usize]),
         from: [i32; 3],
         r: i32,
         best: &mut Best,
@@ -142,10 +161,13 @@ impl WorldStructures {
                 let cell = (origin.0 + spacing * x, origin.1 + spacing * z);
                 let chunk =
                     potential_chunk(terrain.seed(), p.salt, (spacing, separation, spread), cell);
-                if self.starts_with(terrain, set, wanted, chunk)? {
-                    let [ox, oy, oz] = p.locate_offset;
-                    keep(best, from, [chunk.0 * 16 + ox, oy, chunk.1 * 16 + oz]);
-                    return Ok(true);
+                for &one in wanted {
+                    if self.starts_with(terrain, set, one, chunk)? {
+                        let [ox, oy, oz] = p.locate_offset;
+                        let at = [chunk.0 * 16 + ox, oy, chunk.1 * 16 + oz];
+                        keep(best, from, at, one);
+                        return Ok(true);
+                    }
                 }
             }
         }

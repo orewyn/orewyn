@@ -4,5 +4,6 @@
 mod common;
 mod faults;
 mod harness;
+mod images;
 mod structures;
 mod timing;
