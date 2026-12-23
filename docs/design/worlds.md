@@ -41,6 +41,8 @@ A generator gives each block that has a block entity vanilla's data for a new on
 
 A client digs and places in creative and survival mode (the `game-mode` key of its world; the default world is survival, and a world with no key leaves players as spectators). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
 
+Command, structure, jigsaw and test blocks are placed and broken only by a creative player of operator level 2 or more, as in vanilla; plugins write them freely.
+
 What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); `vanilla:blocks` is the module `orewyn_vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
 
 Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and tick ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).

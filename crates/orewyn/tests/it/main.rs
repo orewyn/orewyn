@@ -37,6 +37,7 @@ mod example_lobby_npcs;
 mod example_lucky_block;
 mod examples;
 mod forwarding;
+mod game_master_blocks;
 mod gate;
 mod hostile;
 mod items;
