@@ -1,6 +1,9 @@
 //! Multi-noise biome placement: the climate parameters of each biome and the search tree
 //! that finds the biome nearest to a climate sample.
 
+mod column;
+#[cfg(test)]
+mod column_tests;
 mod end;
 mod filter;
 mod parameters;

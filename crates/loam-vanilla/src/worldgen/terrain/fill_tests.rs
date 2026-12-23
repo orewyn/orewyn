@@ -14,7 +14,7 @@ use crate::worldgen::volume::Volume;
 
 const REFERENCE: &str = include_str!("../../../reference/chunk_fill.txt");
 
-fn code(block: &Block) -> char {
+fn code(block: Block) -> char {
     match block.as_str() {
         "minecraft:air" => 'a',
         "minecraft:water" => 'w',
@@ -93,7 +93,7 @@ fn filled_chunks_match_vanilla() {
                 );
                 let (mut prev, mut run) = (' ', 0);
                 for y in -64..320 {
-                    let c = code(&chunk.get(bx, y, bz));
+                    let c = code(chunk.get(bx, y, bz));
                     if c == prev {
                         run += 1;
                     } else {

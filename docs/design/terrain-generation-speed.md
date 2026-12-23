@@ -1,6 +1,6 @@
 # Terrain generation speed
 
-How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: what was measured, where the floor is, and the work in order of value. The decision is [ADR 0149](../adr/0149-prune-by-bounds-then-vectorise-terrain-noise.md). Status: design, nothing here is built yet.
+How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: what was measured, where the floor is, and the work in order of value. The decision is [ADR 0149](../adr/0149-prune-by-bounds-then-vectorise-terrain-noise.md). Status: steps 0 to 3 and 6 are built, step 2 only in part (block states are interned references, not numbers, and the rule tree is not flat). Steps 4, 5, 7 and 8 are open. The measurements below are those the design started from; today's are in [performance](performance.md#vanillaoverworld-010).
 
 "Terrain" means what the generator does in one step today: biomes, density, aquifers, ore veins, surface rules and carvers. It does not include features or light.
 
@@ -117,7 +117,7 @@ Steps 1 and 2 bring Loam level with Java. Step 4 passes the minimum and step 6 t
 ### 0. Measure in the gate
 
 - A benchmark of the terrain step over a fixed set of chunks, with instructions, allocations and bytes for each chunk. Gate on instructions and allocations, which do not depend on the machine's load. Report the time.
-- Keep the Java program in `crates/loam-vanilla/reference/`, so that the ratio can be measured again.
+- Keep the Java program in `crates/loam-vanilla/reference/`, so that the ratio can be measured again. Its counterpart is the ignored test `terrain_time`, which fills the same chunks.
 
 ### 1. Ore veins on demand
 
@@ -163,6 +163,8 @@ Keep density at the cell corners. Fill a cell whose sign is known as a block of 
 - A flat scan of the table cost about 0.4 ms a chunk, so use the tree for the column search too.
 - Cache the carver biome of each source chunk. It is found 289 times for each chunk today, and neighbours ask for the same ones.
 - Skip the block biome jitter where all biomes around a position are equal. A fifth to two fifths of the sampled chunks have one biome.
+
+Built as [ADR 0360](../adr/0360-biomes-of-a-column-are-searched-once.md), which also gives the tie rule: the biome before wins, as in vanilla. The search went from about 23 million instructions a chunk to about 4 million.
 
 ### 7. Aquifer in batches
 

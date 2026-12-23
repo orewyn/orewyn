@@ -1,7 +1,7 @@
 //! `ChunkTerrainBuilder.fillChunk`: every column of a chunk, with the surface extensions.
 
 use super::buffer::ChunkBuffer;
-use super::builder::{fill_column, has_fluid};
+use super::builder::fill_column;
 use super::material::{MaterialContext, RuleEvaluator, SurfaceEnv};
 use super::surface::{BlockColumn, SurfaceExtensions};
 use super::{Block, NoiseChunk};
@@ -26,7 +26,7 @@ impl BlockColumn for Column<'_> {
             .carving
             .is_some_and(|m| m.is_carved(self.x & 15, y, self.z & 15));
         if y >= min && y <= max && !carved {
-            if has_fluid(&block) {
+            if block.has_fluid() {
                 self.chunk.mark(self.x, y, self.z);
             }
             self.chunk.set(self.x, y, self.z, block);

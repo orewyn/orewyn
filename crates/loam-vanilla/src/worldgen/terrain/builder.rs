@@ -6,16 +6,9 @@ use super::material::{MaterialContext, RuleEvaluator};
 use super::{Block, Cell, NoiseColumn};
 use crate::worldgen::carver::CarvingMask;
 
-/// Whether a block holds a fluid (vanilla's `!getFluidState().isEmpty()`).
-pub(super) fn has_fluid(block: &Block) -> bool {
-    block.is("minecraft:water")
-        || block.is("minecraft:lava")
-        || block.as_str().contains("waterlogged=true")
-}
-
 /// `block.is(BlockTags.UNCARVABLE)`.
 // ponytail: the tag is bedrock only in 26.4.1. Upgrade path: read `tags/block/uncarvable.json`.
-fn uncarvable(block: &Block) -> bool {
+fn uncarvable(block: Block) -> bool {
     block.is("minecraft:bedrock")
 }
 
@@ -73,7 +66,7 @@ pub fn fill_column(
             let below = y - next_ceiling + 1;
             ctx.update_y(solid_above, below, fluid_height, block_y);
             let mut block = rules.try_apply(ctx, block_x, block_y, block_z);
-            if carved && !block.as_ref().is_some_and(uncarvable) {
+            if carved && !block.as_ref().is_some_and(|b| uncarvable(*b)) {
                 match aquifer.compute_substance(block_x, block_y, block_z, 0.0) {
                     c if c.is_plain_air() => {
                         carved_top |= solid_above == 1;
@@ -98,7 +91,7 @@ pub fn fill_column(
                 carved_top = false;
             }
             if let Some(b) = block {
-                if has_fluid(&b) {
+                if b.has_fluid() {
                     chunk.mark(block_x, block_y, block_z);
                 }
                 chunk.set(block_x, block_y, block_z, b);

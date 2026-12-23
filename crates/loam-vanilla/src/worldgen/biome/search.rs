@@ -22,14 +22,40 @@ impl BiomeSource {
         self.search(&target, bound, memory)
     }
 
-    /// Like [`Self::find`] with an empty memory, and faster when `hint` is near the answer,
-    /// as the previous position of a grid is: the hint only prunes the search, so it never
-    /// changes the biome.
+    /// The biome of [`Self::nearest`]: [`Self::find`] with an empty memory, and faster when
+    /// `hint` is near the answer.
     pub fn find_near(&self, target: TargetPoint, hint: &mut SearchMemory) -> &Arc<str> {
+        self.biome_of(self.nearest(target, hint).0)
+    }
+
+    /// The first of the nearest leaves in tree order, and its distance. It is faster when
+    /// `hint` is near the answer, as the previous position of a grid is: the hint only
+    /// prunes the search, so it never changes the leaf.
+    pub(super) fn nearest(&self, target: TargetPoint, hint: &mut SearchMemory) -> (usize, i64) {
         let target = target.array();
         let bound = self.bound_of(hint, &target).saturating_add(1);
         hint.0 = None;
-        self.search(&target, bound, hint)
+        self.search(&target, bound, hint);
+        (hint.0.unwrap_or(self.root), self.bound_of(hint, &target))
+    }
+
+    /// `leaf`, or `last` when it is as near to `target` as `distance`, which is that of
+    /// `leaf`: vanilla starts each search from the leaf of the search before, which then
+    /// wins an exact tie.
+    pub(super) fn prefer(
+        &self,
+        last: Option<usize>,
+        (leaf, distance): (usize, i64),
+        target: TargetPoint,
+    ) -> usize {
+        let near = |l: usize| {
+            let space = &self.nodes[l];
+            space.distance_below(&target.array(), distance.saturating_add(1))
+        };
+        match last {
+            Some(last) if last != leaf && near(last).is_some() => last,
+            _ => leaf,
+        }
     }
 
     fn bound_of(&self, memory: &SearchMemory, target: &[i64; 7]) -> i64 {
@@ -43,7 +69,12 @@ impl BiomeSource {
     /// and leaves it in `memory`.
     fn search(&self, target: &[i64; 7], mut bound: i64, memory: &mut SearchMemory) -> &Arc<str> {
         self.visit(self.root, target, &mut bound, &mut memory.0);
-        match &self.nodes[memory.0.unwrap_or(self.root)] {
+        self.biome_of(memory.0.unwrap_or(self.root))
+    }
+
+    /// The biome of a leaf.
+    pub(super) fn biome_of(&self, leaf: usize) -> &Arc<str> {
+        match &self.nodes[leaf] {
             Node::Leaf { value, .. } => &self.biomes[*value],
             // A source has at least one entry, so a search always ends at a leaf.
             Node::Sub { .. } => &self.biomes[0],
