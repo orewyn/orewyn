@@ -35,6 +35,7 @@ pub mod foundation;
 pub mod inventory;
 pub mod lists;
 pub mod logs;
+pub mod management;
 pub mod manifests;
 pub mod movement;
 pub mod natives;

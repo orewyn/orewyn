@@ -65,6 +65,19 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         components: &str,
     ) -> Option<ItemStack>;
 
+    /// The data tag that a command writes, such as `{Lock:"key"}`, in the stored form.
+    ///
+    /// # Errors
+    ///
+    /// The text is not one NBT compound, or is over the limits of NBT from the network.
+    fn data_from_text(&self, text: &str) -> Result<Vec<u8>, String>;
+
+    /// The block entity of a type that holds the data of a command and nothing else.
+    fn with_data(&self, block_entity: &str, data: &[u8]) -> Vec<u8>;
+
+    /// Whether a block entity holds all that the data of a command's filter names.
+    fn holds_data(&self, block_entity: &[u8], data: &[u8]) -> bool;
+
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
 

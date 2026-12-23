@@ -3,7 +3,6 @@
 //! A wrong password closes the connection, and five of them from one address
 //! refuse it for five minutes.
 
-mod guard;
 mod protocol;
 
 use std::io;
@@ -17,7 +16,7 @@ use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use guard::Guard;
+use crate::guard::{Guard, same};
 use protocol::{COMMAND, LOGIN, RESPONSE};
 
 /// Most RCON connections at once.
@@ -126,10 +125,4 @@ impl Rcon {
         }
         Ok(())
     }
-}
-
-/// Compares without stopping at the first difference, so that the time does
-/// not tell how much of a password was right. The length is not hidden.
-fn same(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).fold(0, |d, (x, y)| d | (x ^ y)) == 0
 }

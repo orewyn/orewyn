@@ -4,6 +4,7 @@
 //!
 //! An item that the data does not have is left out, with a warning.
 
+use super::block_data;
 use orewyn_model::item::{ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable};
 use orewyn_protocol::{Encode, Nbt, NbtCompound, NbtList};
 
@@ -143,6 +144,18 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         Ok(out)
+    }
+
+    fn data_from_text(&self, text: &str) -> Result<Vec<u8>, String> {
+        block_data::from_text(text)
+    }
+
+    fn with_data(&self, block_entity: &str, data: &[u8]) -> Vec<u8> {
+        block_data::block_entity(block_entity, data)
+    }
+
+    fn holds_data(&self, block_entity: &[u8], data: &[u8]) -> bool {
+        block_data::matches(block_entity, data)
     }
 
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData {

@@ -29,6 +29,6 @@ About 110 candidate lints were measured against the code. Those with no hits, or
 - A branch that rebases onto this change can fail clippy where it passed before. The usual causes are an `#[allow]` without `reason`, `.clone()` on an `Arc` (write `Arc::clone(&x)`), an `as` cast to a trait object (use a typed binding), and a function call inside `unwrap_or` or `map_or` (use the `_else` form).
 - A new lint is added in one place and reaches every crate, including the two that cannot inherit it.
 - The standards file must change in the same commit as a lint or a check.
-- A thread that adds an ADR takes the next free number when it commits, and renumbers when the check finds a clash after a rebase.
+- A thread that adds an ADR takes the next free number when it commits, and renumbers when the check finds a clash after a rebase. Replaced by [ADR i0473](i0473-adr-numbers-come-from-issues.md).
 - Dependency versions are still repeated in each manifest. Moving them to `[workspace.dependencies]` is the upgrade path.
 - `plugins/`, `templates/` and `fuzz/` are separate workspaces and are not yet held to this table.

@@ -62,6 +62,13 @@ pub enum EdgeEvent {
         /// input, which reads the log.
         answer: Option<oneshot::Sender<String>>,
     },
+    /// A call of a management client.
+    Manage {
+        /// What it asks.
+        call: crate::management::ManagementCall,
+        /// Where the kernel sends the result.
+        answer: oneshot::Sender<crate::management::ManagementReply>,
+    },
     /// The console asks what may complete its line. Not an input of a tick:
     /// it changes nothing, so a replay does not hold it.
     Complete {

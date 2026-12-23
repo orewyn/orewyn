@@ -45,7 +45,7 @@ A plugin can roll one itself.
 
 ## Containers
 
-A container block entity with `LootTable` and `LootTableSeed` is filled when a player first opens it, as vanilla's `unpackLootTable` does: the two keys go, the roll is spread over the empty slots and the chunk saves the items ([ADR 0720](../adr/0720-a-container-rolls-its-loot-when-it-is-opened.md)). Both halves of a large chest are filled. A spectator opens no container, so fills none.
+A container block entity with `LootTable` and `LootTableSeed` is filled when a player first opens it, as vanilla's `unpackLootTable` does: the two keys go, the roll is spread over the empty slots and the chunk saves the items ([ADR i0461](../adr/i0461-a-container-rolls-its-loot-when-it-is-opened.md)). Both halves of a large chest are filled. A spectator opens no container, so fills none.
 
 Blocks, mobs and fishing roll nothing yet: they wait for item entities and mobs.
 

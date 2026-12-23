@@ -1,4 +1,4 @@
-# 0720. A container rolls its loot when a player opens it
+# i0461. A container rolls its loot when a player opens it
 
 Status: accepted
 
