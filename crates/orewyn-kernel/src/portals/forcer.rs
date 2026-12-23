@@ -65,7 +65,9 @@ impl Frame {
 fn spiral([x, _, z]: Pos) -> impl Iterator<Item = [i32; 2]> {
     const LEGS: [[i32; 2]; 4] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
     // Leg `n` of the spiral is `n / 2 + 1` long.
-    let steps = (0..4 * REACH).flat_map(|leg| {
+    // The square is complete part of the way along leg `4 * REACH`.
+    let side = usize::try_from(2 * REACH + 1).unwrap_or(0);
+    let steps = (0..=4 * REACH).flat_map(|leg| {
         let step = LEGS[usize::try_from(leg % 4).unwrap_or(0)];
         std::iter::repeat_n(step, usize::try_from(leg / 2 + 1).unwrap_or(0))
     });
@@ -73,7 +75,7 @@ fn spiral([x, _, z]: Pos) -> impl Iterator<Item = [i32; 2]> {
         *at = [at[0] + step[0], at[1] + step[1]];
         Some(*at)
     });
-    std::iter::once([x, z]).chain(walk)
+    std::iter::once([x, z]).chain(walk).take(side * side)
 }
 
 /// The places in one column where a portal can stand: the bottom of each run of free blocks
