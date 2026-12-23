@@ -144,6 +144,14 @@ async fn a_plugin_shows_particles_and_a_count_too_high_is_refused() {
             [
                 Seen::Particles("Flame".into(), (1.5, 65.0, 2.5), (0.5, 1.0, 0.5), 20),
                 Seen::Message("refused: at most 1000 particles a call, not 5000".into()),
+                Seen::Particles(
+                    "Dust { color: 16711680, scale: 2.0 }".into(),
+                    (1.5, 66.0, 2.5),
+                    (0.0, 0.0, 0.0),
+                    1
+                ),
+                Seen::Particles("Flame".into(), (2.5, 66.0, 2.5), (0.0, 0.5, 0.0), 0),
+                Seen::Message("refused: this instance has no block registry".into()),
             ],
             "at scope {scope:?}"
         );
