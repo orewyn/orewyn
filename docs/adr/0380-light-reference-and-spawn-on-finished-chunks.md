@@ -10,7 +10,7 @@ Separately, the world spawn search read terrain without features. Vanilla reads 
 
 ## Decision
 
-- `cargo xtask reference-chunks --relight` makes a `light` set from the `features` set: the light is removed from a copy, the vanilla server loads it with the ticks frozen, lights it again from the final blocks and saves it. The light parity check compares every chunk of this set and skips none.
+- `cargo xtask reference-chunks --set light` (part of a run without `--set`) makes a `light` set from the `features` set: the light is removed from a copy, the vanilla server loads it with the ticks frozen, lights it again from the final blocks and saves it. The light parity check compares every chunk of this set and skips none.
 - The spawn search reads decorated chunks, except under a ceiling, where vanilla has no world spawn and Loam looks for a floor in the bare terrain.
 - A client test serves the recorded world without its light in all three dimensions and expects the recorded blocks, biomes and light exactly, and the recorded spawn.
 

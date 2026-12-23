@@ -6,12 +6,14 @@
 //! with `generate-structures=false` (`true` for the `structures` set): once loading the chunks in order, once in
 //! the reverse order. The first run is kept as a world folder. Chunks that
 //! differ between the runs depend on vanilla's load order, and the manifest
-//! lists them. Nothing it writes is committed (ADR 0012). `--entities` records
+//! lists them. A Java agent writes the order in which the first run decorated its chunks into
+//! `order.txt`, which the features parity check replays (`order.rs`). Nothing it writes is committed (ADR 0012). `--entities` records
 //! entity and POI files instead (`entities.rs`).
 
 mod dimension;
 mod entities;
 mod entity_commands;
+mod order;
 pub mod pack;
 mod plan;
 mod record;
@@ -57,13 +59,6 @@ pub fn run(args: &[String]) -> Result<()> {
             .join(format!("reference-{version}-entities"));
         return entities::run(&java, &jar, &scratch, &vanilla.join("reference-entities"));
     }
-    if args.iter().any(|a| a == "--relight") {
-        let scratch = root
-            .join(".cache")
-            .join(format!("reference-{version}-relight"));
-        let reference = dimension.reference_dir(&vanilla);
-        return relight::run(&java, &jar, &scratch, &reference, dimension);
-    }
     if let Some(world) = flag_value(args, "--verify") {
         let scratch = root
             .join(".cache")
@@ -71,9 +66,27 @@ pub fn run(args: &[String]) -> Result<()> {
         let world = std::path::Path::new(world);
         return verify::run(&java, &jar, &scratch, world, dimension);
     }
+    // The light set is made from the features set, not generated.
+    let relight = || {
+        let scratch = root
+            .join(".cache")
+            .join(format!("reference-{version}-relight"));
+        relight::run(
+            &java,
+            &jar,
+            &scratch,
+            &dimension.reference_dir(&vanilla),
+            dimension,
+        )
+    };
+    let set = flag_value(args, "--set");
+    if set == Some("light") {
+        return relight();
+    }
     let (sets, seeds) = selection(args)?;
     let quick = args.iter().any(|a| a == "--quick");
     let data_format = data_format(&vanilla)?;
+    let agent = order::build_agent(&java, &root.join(".cache/decoration-agent"))?;
     let base = Config {
         java,
         jar,
@@ -83,6 +96,7 @@ pub fn run(args: &[String]) -> Result<()> {
         dimension,
         vanilla_data: vanilla.join("data"),
         data_format,
+        agent,
     };
     for set in sets {
         for seed in &seeds {
@@ -103,6 +117,9 @@ pub fn run(args: &[String]) -> Result<()> {
             record_one(&forward, &reverse, &vanilla, &version, quick)?;
         }
     }
+    if set.is_none() {
+        relight()?;
+    }
     Ok(())
 }
 
@@ -115,7 +132,7 @@ fn selection(args: &[String]) -> Result<(Vec<Set>, Vec<i64>)> {
                 .into_iter()
                 .find(|s| s.name() == name)
                 .with_context(|| {
-                    format!("unknown set {name:?}: terrain, features or structures")
+                    format!("unknown set {name:?}: terrain, features, structures or light")
                 })?,
         ],
     };
@@ -150,6 +167,7 @@ fn record_one(
         .reference_dir(vanilla)
         .join(forward.set.name())
         .join(forward.seed.to_string());
+    let order = order::read(&forward.order_file(), forward.dimension.id)?;
     let outcome = record::record(
         &forward.world(),
         &reverse.world(),
@@ -157,6 +175,7 @@ fn record_one(
         &batches,
         forward.dimension,
     )?;
+    fs::copy(forward.order_file(), out.join(order::ORDER_FILE))?;
     record::write_manifest(
         &out,
         &record::Manifest {
@@ -171,10 +190,11 @@ fn record_one(
         },
     )?;
     eprintln!(
-        "wrote {}: {} target chunks, {} stored, {} depend on the load order",
+        "wrote {}: {} target chunks, {} stored, {} decorated, {} depend on the load order",
         out.display(),
         outcome.targets,
         outcome.stored,
+        order.len(),
         outcome.order_dependent.len()
     );
     Ok(())

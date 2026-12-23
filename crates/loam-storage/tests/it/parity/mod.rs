@@ -31,6 +31,8 @@ pub struct Case {
     pub stem: Stem,
     /// `reference/<dimension>`, which holds the `terrain` and `features` sets.
     pub recordings: PathBuf,
+    /// The name of the reference set.
+    set: String,
     pub codec: ChunkCodec,
     generator: VanillaGenerator,
 }
@@ -68,6 +70,7 @@ pub fn case(dir: &Path, stem: Stem, set: &str) -> Case {
         name,
         stem,
         recordings: dir.join("reference").join(folder).join(set),
+        set: set.to_owned(),
         codec: ChunkCodec {
             registries: Registries { blocks, biomes },
             dimension: stem.dimension,
@@ -78,6 +81,37 @@ pub fn case(dir: &Path, stem: Stem, set: &str) -> Case {
 }
 
 impl Case {
+    /// The folders of the recorded seeds of this dimension and set, sorted. Without a recording
+    /// it says so and returns none, unless `LOAM_PARITY_REQUIRE` is set, which the commit check
+    /// does: then it fails with the command that records them.
+    pub fn recorded_seeds(&self) -> Vec<PathBuf> {
+        let mut seeds: Vec<PathBuf> = std::fs::read_dir(&self.recordings)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.join("manifest.json").exists())
+            .collect();
+        seeds.sort();
+        if seeds.is_empty() {
+            self.missing("no recording");
+        }
+        seeds
+    }
+
+    /// Says that the recording of this case cannot be used, and fails if it is required.
+    pub fn missing(&self, why: &str) {
+        let message = format!(
+            "{}: {why}; record it with `cargo xtask reference-chunks --accept-eula --set {} --dimension {}` (add `--quick` for the small set that the commit check samples)",
+            self.name, self.set, self.name
+        );
+        assert!(
+            std::env::var_os("LOAM_PARITY_REQUIRE").is_none(),
+            "{message}"
+        );
+        eprintln!("skipped: {message}");
+    }
+
     pub fn generate(&self, seed: i64, x: i32, z: i32) -> Chunk {
         let registries = &self.codec.registries;
         let formats = Formats {

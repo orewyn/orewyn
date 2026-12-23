@@ -1,4 +1,4 @@
-//! `cargo xtask reference-chunks --relight [--dimension nether]`: record the `light` sets.
+//! `cargo xtask reference-chunks --set light [--dimension nether]`: record the `light` sets.
 //!
 //! The light that vanilla stores while it generates can be older than the blocks: a feature of a
 //! later chunk places leaves next to a chunk that is already lit, and the stored light stays. So

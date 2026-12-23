@@ -26,7 +26,8 @@ const COMMIT_TYPES: [&str; 11] = [
 pub fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let fast = args.iter().any(|a| a == "--fast");
-    let scope = if args.iter().any(|a| a == "--changed") {
+    let changed = args.iter().any(|a| a == "--changed");
+    let scope = if changed {
         affected::since_main(&root)?
     } else {
         Selection::full()
@@ -38,7 +39,8 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     static_checks(&root, &scope)?;
     if !fast {
-        slow_checks(&root, &scope)?;
+        // Only the full check on main needs the parity recordings.
+        slow_checks(&root, &scope, !changed)?;
     }
     eprintln!("all checks passed");
     Ok(())
@@ -65,7 +67,7 @@ fn static_checks(root: &Path, scope: &Selection) -> Result<()> {
 }
 
 /// The steps that build and run: plugins, tests, templates, skills, the gate.
-fn slow_checks(root: &Path, scope: &Selection) -> Result<()> {
+fn slow_checks(root: &Path, scope: &Selection, full: bool) -> Result<()> {
     if scope.steps.contains(&Step::Plugins) {
         step(root, "plugins build", &["xtask", "plugins"])?;
     }
@@ -73,7 +75,9 @@ fn slow_checks(root: &Path, scope: &Selection) -> Result<()> {
         // nextest runs every test binary at once; it does not run doc tests.
         let mut args = vec!["nextest", "run", "--all-features", "--no-tests=pass"];
         args.extend(packages);
-        step(root, "tests", &args)?;
+        // The parity tests sample a few chunks; a missing recording fails the full check.
+        let require = [("LOAM_PARITY_REQUIRE", "1")];
+        step_with(root, "tests", &args, if full { &require } else { &[] })?;
     }
     if let Some(packages) = scope.doc_packages() {
         let mut args = vec!["test", "--all-features", "--doc"];
@@ -98,10 +102,15 @@ fn slow_checks(root: &Path, scope: &Selection) -> Result<()> {
 }
 
 fn step(root: &Path, name: &str, cargo_args: &[&str]) -> Result<()> {
+    step_with(root, name, cargo_args, &[])
+}
+
+fn step_with(root: &Path, name: &str, cargo_args: &[&str], env: &[(&str, &str)]) -> Result<()> {
     eprintln!("check: {name}");
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
         .args(cargo_args)
+        .envs(env.iter().copied())
         .status()
         .with_context(|| format!("running {name}"))?;
     ensure!(

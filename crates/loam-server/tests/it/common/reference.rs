@@ -48,7 +48,8 @@ pub fn find(dimension_type: &'static str, set: &str) -> Vec<Reference> {
         };
         let how = format!(
             "no {}: record it with `cargo xtask reference-chunks --accept-eula --set features \
-             --dimension {name}` and then `--relight --dimension {name}`",
+             --dimension {name}` and then `--set light --dimension {name}` (add `--quick` to the \
+             first for a small set)",
             sets.display()
         );
         assert!(std::env::var_os("LOAM_PARITY_REQUIRE").is_none(), "{how}");
