@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A `cargo xtask check` from a clean checkout took about 48 minutes on a 4-core machine and needed more than 60 GB, so it also failed on full disks. The time went to:
+A `cargo xtask check` from a clean checkout on a 4-core machine needed more than 60 GB, so it failed on full disks, after 45 minutes and before its last step. A whole run would have taken about 55 minutes. The time went to:
 
 - Running the tests, 19 minutes: `cargo test` runs one test binary after the other, over 200 of them, and many tests mostly wait.
 - Building the plugin crates, 15 minutes: templates, example plugins and skill examples each resolved their own dependency versions, into three target folders, so the engine was compiled again and again, with full debug info.
@@ -22,6 +22,7 @@ Nothing that was checked is checked less. The change is in how it is built and r
 
 ## Consequences
 
+- The same run takes 35 minutes and 17 GB. Of that, the tests take 10 minutes (compiling included), the bench gate 11 (7 of them its release build) and the templates 6.
 - A developer installs nextest once.
 - A change to `Cargo.lock` is followed by `cargo xtask sync-locks`.
 - A test that depends on another test of its file running in the same process no longer works: nextest gives each test its own process.
