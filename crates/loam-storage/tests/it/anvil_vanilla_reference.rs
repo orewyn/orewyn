@@ -3,6 +3,8 @@
 //! recording needs Java 25 and takes minutes.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use crate::common::recordings;
+
 use std::path::{Path, PathBuf};
 
 use loam_storage::anvil::{ChunkCodec, Registries, WorldFolder};
@@ -116,9 +118,9 @@ fn every_vanilla_reference_chunk_survives_the_model() {
     for (folder, id, dimension) in DIMENSIONS {
         let seeds = recordings(&dir.join("reference").join(folder));
         if seeds.is_empty() {
-            eprintln!(
-                "skipped: no {id} reference chunks (run `cargo xtask reference-chunks --accept-eula --quick`)"
-            );
+            recordings::skip(&format!(
+                "no {id} reference chunks (run `cargo xtask reference-chunks --accept-eula --quick`)"
+            ));
             continue;
         }
         let codec = ChunkCodec {

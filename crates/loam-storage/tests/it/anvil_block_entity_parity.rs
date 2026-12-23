@@ -9,6 +9,7 @@
     reason = "a test file"
 )]
 
+use crate::common::recordings;
 use crate::parity;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -123,10 +124,10 @@ fn check(stem: Stem) {
     };
     let case = case(&dir, stem, "features");
     let Ok(seeds) = std::fs::read_dir(&case.recordings) else {
-        eprintln!(
-            "skipped: no {name} features reference (run `cargo xtask reference-chunks --accept-eula --set features --dimension {name}`)",
+        recordings::skip(&format!(
+            "no {name} features reference (run `cargo xtask reference-chunks --accept-eula --set features --dimension {name}`)",
             name = case.name
-        );
+        ));
         return;
     };
     let limit = if std::env::var_os("LOAM_PARITY_ALL").is_some() {

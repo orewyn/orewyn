@@ -19,6 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::common::recordings;
 use crate::structure_nbt::{mine, same_jigsaw_starts, vanilla_references, vanilla_starts};
 use loam_protocol::Nbt;
 use loam_storage::anvil::WorldFolder;
@@ -185,9 +186,9 @@ fn structures_match_the_reference_chunks() {
             continue;
         }
         let Ok(seeds) = std::fs::read_dir(dir.join("reference").join(reference)) else {
-            eprintln!(
-                "skipped {name}: no structures reference (run `cargo xtask reference-chunks --accept-eula --set structures --dimension {name}`)"
-            );
+            recordings::skip(&format!(
+                "no {name} structures reference (run `cargo xtask reference-chunks --accept-eula --set structures --dimension {name}`)"
+            ));
             continue;
         };
         for seed_dir in seeds.flatten() {

@@ -9,6 +9,8 @@
     reason = "a test file"
 )]
 
+use crate::common::recordings;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -32,8 +34,8 @@ fn recording() -> Option<(WorldFolder, PathBuf)> {
         .map(|e| e.path())
         .find(|p| p.join("reference-entities").is_dir());
     if version.is_none() {
-        eprintln!(
-            "skipped: no entity reference (run `cargo xtask reference-chunks --accept-eula --entities`)"
+        recordings::skip(
+            "no entity reference (run `cargo xtask reference-chunks --accept-eula --entities`)",
         );
     }
     let version = version?;

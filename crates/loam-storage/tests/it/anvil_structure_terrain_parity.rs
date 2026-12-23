@@ -2,7 +2,8 @@
 //! blocks and have a structure to adapt to. Vanilla has placed pieces and features in them, so
 //! only the blocks that the beardifier changes are compared, outside the boxes of the pieces.
 //! Blocks that the feature step writes over stone (ores, stone blobs, lush cave ground and
-//! water) are left out. Without a recording the test says so and passes.
+//! water) are left out. Without a recording the test says so and passes, unless
+//! `LOAM_PARITY_REQUIRE` is set.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
@@ -11,7 +12,7 @@
     reason = "a test file"
 )]
 
-use crate::common;
+use crate::common::{self, recordings};
 
 use std::sync::Arc;
 
@@ -52,8 +53,8 @@ fn adapted_terrain_matches_the_reference_chunks() {
         return;
     };
     let Ok(seeds) = std::fs::read_dir(dir.join("reference/structures")) else {
-        eprintln!(
-            "skipped: no structures reference (run `cargo xtask reference-chunks --accept-eula --set structures`)"
+        recordings::skip(
+            "no structures reference (run `cargo xtask reference-chunks --accept-eula --set structures`)",
         );
         return;
     };

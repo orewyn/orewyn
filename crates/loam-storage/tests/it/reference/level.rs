@@ -3,12 +3,14 @@
 
 use std::path::Path;
 
+use crate::common::recordings;
+
 use loam_protocol::{Nbt, NbtCompound};
 use loam_storage::anvil::read_gzip_nbt;
 use loam_storage::upgrade::VanillaUpgrade;
 use loam_world::provider::UPGRADE_LEVEL;
 
-use super::{diff, references, report};
+use super::{diff, report};
 
 /// The keys of the upgraded `Data` that vanilla moves to a file of its own.
 const MOVED: [(&str, &str); 5] = [
@@ -87,7 +89,7 @@ fn compare(world: &Path, out: &mut Vec<String>) {
 
 #[test]
 fn upgraded_level_dat_equals_vanillas() {
-    for world in references() {
+    for world in recordings::upgrades() {
         let mut out = Vec::new();
         compare(&world, &mut out);
         report(&world, &out);
