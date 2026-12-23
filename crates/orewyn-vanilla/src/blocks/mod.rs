@@ -15,9 +15,13 @@ mod look;
 
 use std::path::Path;
 
-use orewyn_world::behaviour::{BlockBehaviour, BlockView, Placed, Placement, Pos, Side, Traits};
+use orewyn_world::behaviour::{
+    BlockBehaviour, BlockView, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+};
+use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
 pub use data::{Data, LoadError};
+use families::fluid;
 use family::family;
 use level::World;
 
@@ -84,12 +88,106 @@ impl BlockBehaviour for VanillaBlocks {
         next
     }
 
+    fn on_place(&self, view: &dyn BlockView, pos: Pos, state: u32) -> Vec<(Pos, u32)> {
+        self.changed(view, pos, state, true)
+    }
+
+    fn neighbour_changed(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        _source: Pos,
+    ) -> Vec<(Pos, u32)> {
+        self.changed(view, pos, state, false)
+    }
+
+    fn tick_after_update(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+    ) -> Option<(u32, TickPriority)> {
+        self.known(state)
+            .then(|| fluid::bubble_tick_after_update(&self.world(view), pos, state))?
+    }
+
+    fn scheduled_tick(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        if !self.known(state) {
+            return Reaction::default();
+        }
+        fluid::bubble_tick(&self.world(view), pos, state)
+    }
+
+    fn fluid_of(&self, state: u32) -> Option<&'static str> {
+        if !self.known(state) {
+            return None;
+        }
+        // The fluid of a state does not depend on the world.
+        let nowhere = Nowhere;
+        fluid::Fluid::of(&self.world(&nowhere), state).map(fluid::Fluid::id)
+    }
+
+    fn fluid_tick_after_update(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+    ) -> Option<(u32, TickPriority)> {
+        self.known(state)
+            .then(|| fluid::tick_after_update(&self.world(view), pos, state))?
+    }
+
+    fn fluid_tick(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        if !self.known(state) {
+            return Reaction::default();
+        }
+        fluid::tick(&self.world(view), pos, state)
+    }
+
+    fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, _random: &mut TickRandom) -> Used {
+        fluid::use_item(&self.world(view), used)
+    }
+
     fn traits(&self, state: u32) -> Traits {
         self.data.traits(state)
     }
 }
 
+/// A view with no blocks, for what only a state says.
+struct Nowhere;
+
+impl BlockView for Nowhere {
+    fn state(&self, _pos: Pos) -> Option<u32> {
+        None
+    }
+}
+
 impl VanillaBlocks {
+    /// Whether the registry has the state.
+    fn known(&self, state: u32) -> bool {
+        (state as usize) < self.data.states.len()
+    }
+
+    fn changed(&self, view: &dyn BlockView, pos: Pos, state: u32, placed: bool) -> Vec<(Pos, u32)> {
+        if !self.known(state) {
+            return Vec::new();
+        }
+        fluid::changed(&self.world(view), pos, state, placed)
+    }
+
     /// The family of a block, as `coverage.txt` names it: the Java class that picks its rules,
     /// or `plain`. `None` for an unknown block.
     #[must_use]

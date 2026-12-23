@@ -58,7 +58,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in orewyn.
 - Fluid ticks run after block ticks, from their own queue. A tick or a use of an item can set blocks, ask for more ticks, let blocks fall and offer changes that plugins cancel ([ADR 0510](../adr/0510-block-events-and-fluid-ticks.md)).
 - Random ticks pick `tick.random-tick-speed` positions in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
-- A block behaviour provider says which of its blocks want ticks and what a tick does. `vanilla:blocks` has none yet.
+- A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks`, water and lava flow, mix and waterlog, buckets fill and empty, sponges soak up water and bubble columns form, as in vanilla ([ADR 0511](../adr/0511-vanilla-water-and-lava.md)). Random ticks do nothing yet.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 

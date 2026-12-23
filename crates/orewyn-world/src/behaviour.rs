@@ -4,13 +4,16 @@
 //! for the blocks it claims. The kernel owns the changes; a provider only reads the world through
 //! [`BlockView`] and returns states. The first-party provider is `vanilla:blocks` (`orewyn_vanilla::blocks`).
 
+use crate::prelude::*;
 use crate::ticks::{Reaction, TickPriority, TickRandom};
 
 mod placement;
 mod use_item;
+mod view;
 
 pub use placement::{Placed, Placement};
 pub use use_item::{BlockUse, Held, ItemUse, Used};
+pub use view::BlockView;
 
 /// A block position `[x, y, z]`.
 pub type Pos = [i32; 3];
@@ -75,27 +78,6 @@ impl Side {
     }
 }
 
-/// What a provider reads of the world.
-pub trait BlockView {
-    /// The block state at a position, or `None` outside the loaded, buildable world.
-    fn state(&self, pos: Pos) -> Option<u32>;
-
-    /// The stored sky light and block light at a position, or `None` where neither is known.
-    fn light(&self, _pos: Pos) -> Option<(u8, u8)> {
-        None
-    }
-
-    /// How much the time of day darkens the sky light, 0 to 11.
-    fn sky_darken(&self) -> u8 {
-        0
-    }
-
-    /// The biome ID at a position, or `None` outside the loaded world.
-    fn biome(&self, _pos: Pos) -> Option<u32> {
-        None
-    }
-}
-
 /// What the kernel needs to know about a block state.
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[allow(
@@ -136,16 +118,23 @@ pub trait BlockBehaviour: Send + Sync {
         neighbour: u32,
     ) -> u32;
 
-    /// Vanilla's `neighborChanged`, after a neighbour at `source` changed. Returns the new state
-    /// of the block at `pos`, if it changes. Fluids and redstone plug in here.
+    /// Vanilla's `onPlace`, after the block at `pos` was set. Returns the blocks to set at
+    /// once, in order: lava that lands next to water turns to stone, and a sponge takes up
+    /// the water around it.
+    fn on_place(&self, _view: &dyn BlockView, _pos: Pos, _state: u32) -> Vec<(Pos, u32)> {
+        Vec::new()
+    }
+
+    /// Vanilla's `neighborChanged`, after a neighbour at `source` changed. Returns the blocks to set,
+    /// in order. Fluids and redstone plug in here.
     fn neighbour_changed(
         &self,
         _view: &dyn BlockView,
         _pos: Pos,
         _state: u32,
         _source: Pos,
-    ) -> Option<u32> {
-        None
+    ) -> Vec<(Pos, u32)> {
+        Vec::new()
     }
 
     /// Vanilla's `onPlace` and the scheduling that follows a neighbour change: called for a

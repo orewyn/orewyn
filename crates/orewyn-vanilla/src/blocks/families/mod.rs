@@ -8,6 +8,7 @@ mod connect;
 mod door;
 mod double;
 mod facing;
+pub(crate) mod fluid;
 mod gate;
 mod grass;
 mod hanging;

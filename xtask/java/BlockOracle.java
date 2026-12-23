@@ -192,10 +192,24 @@ final class BlockOracle {
                 new BlockHitResult(cursor(step, against, face), face, against, false));
     }
 
+    /** A use of an item in the air, at what the player looks at. */
+    private void useInAir(JsonObject step) {
+        ItemStack stack = new ItemStack(
+                BuiltInRegistries.ITEM.getValue(Identifier.parse(step.get("item").getAsString())));
+        stand(number(step, "yaw"), number(step, "pitch"));
+        player.setShiftKeyDown(false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.gameMode.useItem(player, oracle.level, stack, InteractionHand.MAIN_HAND);
+    }
+
     private JsonElement play(JsonObject step) throws InterruptedException {
         switch (step.get("do").getAsString()) {
             case "use" -> oracle.run(() -> {
                 use(step);
+                return null;
+            });
+            case "air" -> oracle.run(() -> {
+                useInAir(step);
                 return null;
             });
             case "break" -> oracle.run(() -> {

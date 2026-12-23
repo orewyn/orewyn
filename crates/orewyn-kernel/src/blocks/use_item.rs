@@ -104,6 +104,11 @@ impl State {
         let Some(item) = self.hotbar_item(player, hotbar) else {
             return Ok(false);
         };
+        // Vanilla's `block_interaction_range` without modifiers.
+        let reach = match self.game_mode(player) {
+            GameMode::Creative => 5.0,
+            _ => 4.5,
+        };
         let at = self
             .parts
             .positions
@@ -111,6 +116,7 @@ impl State {
             .ok_or("the player is nowhere")?;
         let used = ItemUse {
             item: &item,
+            reach,
             clicked: clicked.map(|(block, face, cursor)| (block, place::side(face), cursor)),
             eyes: [at.x, at.y + EYES, at.z],
             yaw,

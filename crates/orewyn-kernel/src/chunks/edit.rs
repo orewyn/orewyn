@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use orewyn_world::behaviour::{BlockView, Pos, Traits};
-use orewyn_world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
+use orewyn_world::{BlockPos, Chunk, ChunkPos, Dimension, HeightmapKind, Status};
 
 use super::world::WorldChunks;
 
@@ -42,6 +42,12 @@ impl BlockView for WorldChunks {
 
     fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
         self.full(ChunkPos::of_block(x, z))?.biome(x, y, z)
+    }
+
+    // ponytail: the Nether's extent stands for the environment attributes of a dimension type;
+    // read `fast_lava` and `water_evaporates` from it once a custom dimension needs them.
+    fn ultrawarm(&self) -> bool {
+        self.settings.dimension == Dimension::NETHER
     }
 }
 

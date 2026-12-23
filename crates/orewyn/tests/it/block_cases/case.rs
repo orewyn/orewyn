@@ -25,6 +25,12 @@ pub struct Use {
 
 pub enum Step {
     Use(Use),
+    /// A use of an item in the air, at what the player looks at, such as of a bucket.
+    Air {
+        item: String,
+        yaw: f32,
+        pitch: f32,
+    },
     Break(Pos),
     /// So many ticks of scheduled block ticks.
     Ticks(u64),
@@ -115,6 +121,11 @@ fn step(v: &Value) -> Step {
                 sneak: v["sneak"] == true,
             })
         }
+        "air" => Step::Air {
+            item: text(&v["item"]),
+            yaw: number(&v["yaw"]),
+            pitch: number(&v["pitch"]),
+        },
         "break" => Step::Break(pos(&v["at"])),
         "step" => Step::Ticks(count("ticks")),
         "random" => Step::Random {
@@ -167,7 +178,7 @@ impl Case {
         let named = self.steps.iter().filter_map(|(s, _)| match s {
             Step::Use(u) => Some(u.against),
             Step::Break(at) | Step::Random { at, .. } => Some(*at),
-            Step::Ticks(_) => None,
+            Step::Ticks(_) | Step::Air { .. } => None,
         });
         let all: Vec<Pos> = self.setup.iter().map(|(p, _)| *p).chain(named).collect();
         let low = [0, 1, 2].map(|i| all.iter().map(|p| p[i]).min().unwrap() - 2);

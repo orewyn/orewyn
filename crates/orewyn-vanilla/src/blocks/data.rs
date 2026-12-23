@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use crate::blocks::families::ByState;
+use crate::blocks::families::fluid::Holds;
+use crate::physics::{Shapes, state_shapes};
 use crate::worldgen::features::{StateRegistry, Tags, flag};
 use orewyn_world::behaviour::Traits;
 use serde_json::Value;
@@ -33,6 +35,10 @@ pub struct Data {
     pub(crate) blocks: Tags,
     pub(crate) fluids: Tags,
     rows: Vec<Row>,
+    /// The collision boxes, which fluids flow past.
+    pub(crate) shapes: Shapes,
+    /// Which fluids each state holds.
+    pub(crate) holds: Holds,
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
@@ -73,10 +79,18 @@ impl Data {
         let air = states
             .default_state("minecraft:air")
             .ok_or_else(|| bad("no air"))?;
+        let path = vanilla_dir.join("reports/collision.json");
+        let shapes = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| state_shapes(&text).map_err(|e| e.to_string()))
+            .map_err(|reason| LoadError::File { path, reason })?;
+        let blocks = Tags::load(vanilla_dir, "block");
         Ok(Self {
             families: ByState::new(&states),
+            holds: Holds::new(&states, &blocks),
+            shapes,
             states,
-            blocks: Tags::load(vanilla_dir, "block"),
+            blocks,
             fluids: Tags::load(vanilla_dir, "fluid"),
             rows,
             items,

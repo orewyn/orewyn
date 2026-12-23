@@ -26,9 +26,56 @@ struct Report {
 /// The collision shapes of every block state.
 #[derive(Debug)]
 pub struct VanillaPhysics {
+    shapes: Shapes,
+    water: Vec<bool>,
+}
+
+/// Reads `reports/collision.json`: the boxes of each block state at the origin of its block.
+pub(crate) fn state_shapes(json: &str) -> Result<Shapes, PhysicsError> {
+    let report: Report = serde_json::from_str(json)?;
+    if let Some(state) = report.states.iter().position(|s| *s >= report.shapes.len()) {
+        return Err(PhysicsError::NoShape(state));
+    }
+    let shapes = report
+        .shapes
+        .iter()
+        .map(|boxes| {
+            boxes
+                .iter()
+                .map(|&[x0, y0, z0, x1, y1, z1]| Aabb {
+                    min: [x0, y0, z0],
+                    max: [x1, y1, z1],
+                })
+                .collect()
+        })
+        .collect();
+    Ok(Shapes {
+        shapes,
+        states: report.states,
+    })
+}
+
+/// The collision boxes of the block states, deduplicated as the report has them.
+#[derive(Debug)]
+pub(crate) struct Shapes {
     shapes: Vec<Vec<Aabb>>,
     states: Vec<usize>,
-    water: Vec<bool>,
+}
+
+impl Shapes {
+    /// The boxes of a state, at the origin of its block; none for an unknown state.
+    pub(crate) fn of(&self, state: u32) -> &[Aabb] {
+        usize::try_from(state)
+            .ok()
+            .and_then(|s| self.states.get(s))
+            .and_then(|s| self.shapes.get(*s))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// The number of states.
+    pub(crate) fn len(&self) -> usize {
+        self.states.len()
+    }
 }
 
 impl VanillaPhysics {
@@ -38,40 +85,16 @@ impl VanillaPhysics {
     ///
     /// The report is malformed.
     pub fn from_report(json: &str, blocks: &BlockRegistry) -> Result<Self, PhysicsError> {
-        let report: Report = serde_json::from_str(json)?;
-        if let Some(state) = report.states.iter().position(|s| *s >= report.shapes.len()) {
-            return Err(PhysicsError::NoShape(state));
-        }
-        let shapes = report
-            .shapes
-            .iter()
-            .map(|boxes| {
-                boxes
-                    .iter()
-                    .map(|&[x0, y0, z0, x1, y1, z1]| Aabb {
-                        min: [x0, y0, z0],
-                        max: [x1, y1, z1],
-                    })
-                    .collect()
-            })
-            .collect();
-        let water = (0..report.states.len())
+        let shapes = state_shapes(json)?;
+        let water = (0..shapes.len())
             .map(|id| u32::try_from(id).is_ok_and(|id| holds_water(blocks, id)))
             .collect();
-        Ok(Self {
-            shapes,
-            states: report.states,
-            water,
-        })
+        Ok(Self { shapes, water })
     }
 
     /// The boxes of a state, at the origin of its block.
     fn shape(&self, state: u32) -> &[Aabb] {
-        usize::try_from(state)
-            .ok()
-            .and_then(|s| self.states.get(s))
-            .and_then(|s| self.shapes.get(*s))
-            .map_or(&[], Vec::as_slice)
+        self.shapes.of(state)
     }
 }
 

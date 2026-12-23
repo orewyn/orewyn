@@ -100,6 +100,7 @@ pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
         }
         match step {
             Step::Use(u) => player.use_on(u).await,
+            Step::Air { item, yaw, pitch } => player.use_air(item, (*yaw, *pitch)).await,
             Step::Break(at) => {
                 player.sequence += 1;
                 let start = PlayerActionKind::StartDestroyBlock;

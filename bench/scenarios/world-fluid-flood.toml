@@ -1,0 +1,40 @@
+format = 1
+id = "world:fluid-flood"
+# A plugin pours `size` water sources on a flat floor, 16 blocks apart, and takes them away
+# again, so that every tick runs fluid ticks. One player at spawn keeps the chunks ticking.
+stressor = "water sources"
+unit = "source"
+seed = 1
+sizes = [4, 8, 16, 32, 64]
+gate-sizes = [8, 16, 32]
+warmup-ticks = 100
+ticks = 160
+repeats = 3
+gate-warmup-ticks = 80
+gate-ticks = 80
+gate-repeats = 1
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "orewyn:world"
+view-distance = 10
+[worlds."orewyn:world"]
+spawn = [0.5, 64.0, 0.5]
+generator = "example:flat"
+'''
+
+[[instance.plugins]]
+package = "orewyn-example-flat"
+id = "example:flat"
+
+[[instance.plugins]]
+package = "orewyn-test-flood"
+id = "test:flood"
+config = 'settings = { sources = "{size}" }'
+
+[[group]]
+count = 1
+arrive = { pattern = "at-once" }
+behaviour = "idle"

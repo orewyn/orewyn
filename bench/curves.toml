@@ -153,3 +153,6 @@ default = "linear"
 
 [scenario."world:template-copies"]
 default = "linear"
+
+[scenario."world:fluid-flood"]
+default = "linear"
