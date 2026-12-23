@@ -5,19 +5,22 @@ use std::sync::{Arc, Mutex};
 
 use loam_config::PluginLimits;
 use loam_contracts::Registry;
-use loam_contracts::generated::{CONTRACTS, provide_dynamic};
 use loam_kernel::{PluginSlot, ScopeContext, WorldPlugin, Worlds};
 use loam_plugin::Manifest;
 use wasmtime::component::Component;
 
-use crate::cell::{Cell, Routes, WasmProvider};
+use crate::cell::{Cell, Routes};
 use crate::copy::Shared;
 use crate::engine::HostEngine;
 use crate::factory::{Started, WasmFactory};
 use crate::linker;
 use crate::placement::Placement;
-use crate::routed::RoutedProvider;
 use crate::wasm_plugin::WasmPlugin;
+
+mod provide;
+
+pub(crate) use provide::Provider;
+use provide::{own_copy, provide_all};
 
 /// Whether the component exports the merge and split hooks.
 pub(crate) fn has_region_hooks(engine: &HostEngine, component: &Component) -> bool {
@@ -29,85 +32,6 @@ fn has_hooks(engine: &HostEngine, component: &Component) -> bool {
         .component_type()
         .exports(engine.engine())
         .any(|(name, _)| name.split('@').next() == Some(crate::cell::HOOKS))
-}
-
-/// Registers each contract that the plugin provides: a provider that calls the
-/// one instance, or one that routes by handle to the copies.
-fn provide_all(
-    manifest: &Manifest,
-    registry: &Arc<Registry>,
-    worlds: &Arc<Worlds>,
-    cell: Option<&Arc<Mutex<Cell>>>,
-    (scope, routes): (loam_plugin::Scope, &Arc<Routes>),
-) -> Result<(), String> {
-    for contract in manifest.provides.keys() {
-        let known = CONTRACTS.iter().find(|c| c.id == contract);
-        // A contract that the plugin defines in its own WIT has the version of the manifest.
-        let version = known.map_or_else(
-            || {
-                manifest
-                    .provides
-                    .get(contract)
-                    .map_or_else(String::new, ToString::to_string)
-            },
-            |c| c.version.to_owned(),
-        );
-        let provider: Arc<dyn loam_contracts::DynContract> = match cell {
-            Some(cell) => Arc::new(WasmProvider {
-                cell: Arc::clone(cell),
-                spares: Arc::clone(
-                    &cell
-                        .lock()
-                        .map_err(|_| "the plugin lock is poisoned".to_owned())?
-                        .spares,
-                ),
-                contract: contract.clone(),
-                version,
-            }),
-            None => Arc::new(RoutedProvider {
-                region: scope == loam_plugin::Scope::Region,
-                routes: Arc::clone(routes),
-                worlds: Arc::clone(worlds),
-                contract: contract.clone(),
-                version,
-            }),
-        };
-        let plugin = manifest.id.to_string();
-        if known.is_some() {
-            provide_dynamic(registry, contract, &plugin, provider)
-        } else {
-            registry.insert_plugin_defined(contract, &plugin, provider)
-        }
-        .map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-/// What a reload needs to register the contracts of a plugin again.
-#[derive(Clone)]
-pub(crate) struct Provider {
-    pub(crate) cell: Option<Arc<Mutex<Cell>>>,
-    pub(crate) routes: Arc<Routes>,
-    pub(crate) scope: loam_plugin::Scope,
-}
-
-impl Provider {
-    /// Registers the contracts of `manifest`, after removing those of its plugin.
-    pub(crate) fn register(
-        &self,
-        manifest: &Manifest,
-        registry: &Arc<Registry>,
-        worlds: &Arc<Worlds>,
-    ) -> Result<(), String> {
-        registry.remove_plugin(&manifest.id.to_string());
-        provide_all(
-            manifest,
-            registry,
-            worlds,
-            self.cell.as_ref(),
-            (self.scope, &self.routes),
-        )
-    }
 }
 
 /// A started WebAssembly plugin and the handle to register its contracts.
@@ -198,12 +122,15 @@ pub(crate) fn wasm(
             ScopeContext::instance(),
         )?)))
     };
+    let own = own_copy(&shared, manifest, scope)?.map(|c| Arc::new(Mutex::new(c)));
     let provider = Provider {
         cell: cell.clone(),
         routes: Arc::clone(&routes),
         scope,
+        own,
+        next_own: None,
     };
-    provide_all(manifest, registry, worlds, cell.as_ref(), (scope, &routes))?;
+    provide_all(manifest, registry, worlds, &provider)?;
     let started = match (cell, placement) {
         (Some(cell), p) => {
             let mut slot = PluginSlot::new(

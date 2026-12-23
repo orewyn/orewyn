@@ -116,4 +116,19 @@ fn a_generate_call_that_finds_the_copy_busy_runs_on_a_spare_with_the_same_bytes(
     let closed = provider.call("generate", generate_args(&world));
     assert!(closed.is_err(), "no spare after the plugin is off");
     drop(held);
+
+    // The reload of a world-scope generator puts a new cell in place of its own copy
+    // (ADR 0351). A provider that a world holds must see the spares of the new code.
+    let mut cell = provider.cell.lock().expect("the cell");
+    let next = Cell::new(
+        Arc::clone(&cell.shared),
+        Arc::default(),
+        cell.context.clone(),
+    );
+    cell.replace(next.expect("starts"));
+    assert!(Arc::ptr_eq(&cell.spares, &provider.spares));
+    let after = provider
+        .call("generate", generate_args(&world))
+        .expect("a spare of the new copy answers");
+    assert_eq!(after, free);
 }

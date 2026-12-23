@@ -57,6 +57,17 @@ impl Cell {
         })
     }
 
+    /// Takes the place of this cell with the code of a reload. The spares stay the same
+    /// object, so a provider that a world already holds does not answer from the old code.
+    pub(crate) fn replace(&mut self, mut next: Self) {
+        next.spares = Arc::clone(&self.spares);
+        match next.copy.as_mut() {
+            Some(copy) => next.spares.follow(copy),
+            None => next.spares.close(),
+        }
+        *self = next;
+    }
+
     /// After a trap the old memory is gone: start a fresh copy and run `init`,
     /// then restore the last good save
     /// ([ADR 0079](../../docs/adr/0079-periodic-saves-for-trap-recovery.md)).
