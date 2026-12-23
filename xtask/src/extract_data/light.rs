@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
+use loam_protocol::NbtCompound;
 
 use crate::workspace_root;
 
@@ -36,6 +37,14 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
             out.join("reports/block_classes.json").as_os_str(),
         ],
     )?;
+    eprintln!("dumping new block entities");
+    run_java(
+        java,
+        &classpath,
+        "BlockEntityReport",
+        &[out.join("reports/block_entities.nbt").as_os_str()],
+    )?;
+    block_entities_json(&out.join("reports"))?;
     eprintln!("dumping block hardness and the blocks that items place");
     let report = out.join("reports/behaviour.json");
     run_java(java, &classpath, "BehaviourReport", &[report.as_os_str()])?;
@@ -59,6 +68,18 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
             ORACLE_DARK_SCENES.as_ref(),
         ],
     )
+}
+
+/// Rewrites `block_entities.nbt` as typed JSON, which the generator reads without an NBT
+/// reader.
+fn block_entities_json(reports: &Path) -> Result<()> {
+    let nbt = reports.join("block_entities.nbt");
+    let bytes = std::fs::read(&nbt).with_context(|| format!("reading {}", nbt.display()))?;
+    let root = NbtCompound::decode_stored(&mut bytes.as_slice())?;
+    let json = serde_json::to_string(&super::typed::entries(&root))?;
+    std::fs::write(reports.join("block_entities.json"), json)?;
+    std::fs::remove_file(nbt)?;
+    Ok(())
 }
 
 /// The server's own classes and libraries, as the data generator unpacked them into `cache`.

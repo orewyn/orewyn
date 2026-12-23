@@ -1,8 +1,8 @@
 //! The git hooks in `.githooks/` and how they are installed
 //! ([ADR 0147](../../docs/adr/0147-hooks-install-themselves.md)).
 //!
-//! `pre-commit` runs `cargo xtask check --fast`, `pre-push` runs the full
-//! `cargo xtask check`, `commit-msg` runs `cargo xtask commit-msg`. Git uses
+//! `pre-commit` runs `cargo xtask check --changed --fast`, `pre-push` runs
+//! `cargo xtask check --changed`, `commit-msg` runs `cargo xtask commit-msg`. Git uses
 //! them once `core.hooksPath` points at `.githooks`, which a fresh clone does
 //! not do, so `cargo xtask check` sets it on every run.
 

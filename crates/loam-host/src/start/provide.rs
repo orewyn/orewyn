@@ -54,6 +54,12 @@ pub(super) fn provide_all(
         let provider: Arc<dyn loam_contracts::DynContract> = match from.cell.as_ref().or(own) {
             Some(cell) => Arc::new(WasmProvider {
                 cell: Arc::clone(cell),
+                spares: Arc::clone(
+                    &cell
+                        .lock()
+                        .map_err(|_| "the plugin lock is poisoned".to_owned())?
+                        .spares,
+                ),
                 contract: contract.clone(),
                 version,
             }),
@@ -117,7 +123,9 @@ impl Provider {
         registry.remove_plugin(&manifest.id.to_string());
         let next = self.next_own.as_ref().and_then(|n| n.lock().ok()?.take());
         if let (Some(next), Some(own)) = (next, &self.own) {
-            *own.lock().map_err(|_| "the generator's copy is poisoned")? = next;
+            own.lock()
+                .map_err(|_| "the generator's copy is poisoned")?
+                .replace(next);
         }
         provide_all(manifest, registry, worlds, self)
     }

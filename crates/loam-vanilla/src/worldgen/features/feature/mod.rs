@@ -134,7 +134,7 @@ pub enum Feature {
     /// `end_island`.
     EndIsland,
     /// `end_gateway`.
-    EndGateway,
+    EndGateway(end_gateway::EndGateway),
     /// `end_spike`.
     EndSpike(end_spike::EndSpike),
     /// `end_platform`.
@@ -186,7 +186,7 @@ impl Feature {
             Self::Nether(f) => f.place(ctx, origin),
             Self::ChorusPlant => chorus::place(ctx, origin),
             Self::EndIsland => end_island::place(ctx, origin),
-            Self::EndGateway => end_gateway::place(ctx, origin),
+            Self::EndGateway(f) => f.place(ctx, origin),
             Self::EndSpike(s) => s.place(ctx, origin),
             Self::EndPlatform(p) => p.place(ctx, origin),
             Self::Tree(t) => t.place(ctx, origin),
