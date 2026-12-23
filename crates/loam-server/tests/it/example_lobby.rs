@@ -5,12 +5,11 @@
 
 use crate::common;
 
-use common::lobby::{arrive, start, start_with, start_without_island};
+use common::lobby::{arrive, greeting, lit_on_clock, start, start_with, start_without_island};
 use common::templates::make_template;
 use common::worlds::seen;
+use loam_testclient::Seen;
 use loam_testclient::protocol::generated::types::BlockFace;
-use loam_testclient::{Seen, TestClient};
-use loam_world::BlockRegistry;
 
 /// The blocks that the kit built: `(position, block name)`.
 const SIGHTS: [([i32; 3], &str); 6] = [
@@ -23,18 +22,7 @@ const SIGHTS: [([i32; 3], &str); 6] = [
 ];
 
 /// What the lobby tells a player when the island is not there.
-const MISSING: &str = "generator = \"example:lobby-island\"";
-
-/// The lit blocks of the departure clock at the airship dock.
-fn lit_on_clock(client: &TestClient, registry: &BlockRegistry) -> usize {
-    (105..=112)
-        .flat_map(|y| (-7..=8).map(move |z| [-29, y, z]))
-        .filter(|[x, y, z]| {
-            let state = client.block_at(*x, *y, *z).unwrap_or(0);
-            registry.block_name(state) == Some("minecraft:sea_lantern")
-        })
-        .count()
-}
+const MISSING: &str = "generator = \"example:lobby\"";
 
 #[tokio::test]
 async fn the_island_is_built_and_greets_the_player() {
@@ -79,17 +67,6 @@ async fn the_island_is_built_and_greets_the_player() {
     assert!(has(|s| matches!(s, Seen::BossBar { .. })), "{got:?}");
     assert!(has(|s| matches!(s, Seen::Particles(..))), "{got:?}");
     instance.shutdown().await;
-}
-
-/// The lit blocks of the greeting on the billboard south of the island.
-fn greeting(client: &TestClient, registry: &BlockRegistry) -> Vec<[i32; 3]> {
-    (108..=115)
-        .flat_map(|y| (-27..=26).map(move |x| [x, y, 46]))
-        .filter(|[x, y, z]| {
-            let state = client.block_at(*x, *y, *z).unwrap_or(0);
-            !matches!(registry.block_name(state), Some("minecraft:air") | None)
-        })
-        .collect()
 }
 
 #[tokio::test]

@@ -71,20 +71,7 @@ pub fn run(args: &[String]) -> Result<()> {
             &["xtask", "skills-examples"],
         )?;
         // The growth-curve gate ([ADR 0058](../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
-        step(
-            &root,
-            "bench gate",
-            &[
-                "run",
-                "--quiet",
-                "--profile",
-                "bench",
-                "--package",
-                "loam-bench",
-                "--",
-                "gate",
-            ],
-        )?;
+        step(&root, "bench gate", &["xtask", "bench", "--gate"])?;
     }
     eprintln!("all checks passed");
     Ok(())

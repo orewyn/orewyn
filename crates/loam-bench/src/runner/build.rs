@@ -1,9 +1,29 @@
-//! Building the instance binary: the `bench` profile with the `metrics` feature.
+//! Building the instance binary with the `metrics` feature.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::error::BenchError;
+
+/// How the instance binary is built
+/// ([ADR 0285](../../../../docs/adr/0285-the-gate-measures-a-lighter-build.md)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Build {
+    /// As shipped: for the numbers of a full run and the comparison with vanilla.
+    Shipped,
+    /// Without link-time optimisation: for the gate, which compares Loam with itself.
+    Gate,
+}
+
+impl Build {
+    /// The Cargo profile.
+    const fn profile(self) -> &'static str {
+        match self {
+            Self::Shipped => "bench",
+            Self::Gate => "gate",
+        }
+    }
+}
 
 /// The path of the `loam-server` binary built for benchmarks. The
 /// environment variable `LOAM_SERVER_BIN` names a binary to use instead.
@@ -11,7 +31,7 @@ use crate::error::BenchError;
 /// # Errors
 ///
 /// Fails if the build fails.
-pub fn server_binary(root: &Path) -> Result<PathBuf, BenchError> {
+pub fn server_binary(root: &Path, build: Build) -> Result<PathBuf, BenchError> {
     if let Some(path) = std::env::var_os("LOAM_SERVER_BIN") {
         return Ok(PathBuf::from(path));
     }
@@ -20,7 +40,7 @@ pub fn server_binary(root: &Path) -> Result<PathBuf, BenchError> {
         .args([
             "build",
             "--profile",
-            "bench",
+            build.profile(),
             "-p",
             "loam-server",
             "--features",

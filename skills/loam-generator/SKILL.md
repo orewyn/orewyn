@@ -42,7 +42,7 @@ impl Flat {
 
 - `dimension_types` returns the IDs that the generator fills, one on each line (`minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`). A world with another `type` stops the start. Read the height from `chunk.dimension` (`min_y`, `height`, `sky_light`); the Nether and the End start at y 0.
 - A plan lists steps with the neighbour radius each reads; the kernel loads those neighbours and the generator never asks for a chunk. A flat world needs radius 0.
-- A plugin has one copy, so chunks come one at a time; a heavy generator is native.
+- A generator has one copy, so chunks come one at a time; a heavy generator is native. At world scope that copy is separate from the per-world ones and shares no memory with them.
 - The spawn point of a plugin generator is not asked before the plugins load: set `spawn` in the config.
 - A world that names a generator no plugin provides stops the start.
 

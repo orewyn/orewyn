@@ -13,7 +13,7 @@ use anyhow::{Context as _, bail};
 use loam_bench::baseline::{Baseline, fingerprint};
 use loam_bench::curves_file::Curves;
 use loam_bench::library::{Library, find_root};
-use loam_bench::runner::Runner;
+use loam_bench::runner::{Build, Runner};
 use loam_bench::{analysis, gate_run, report, suite};
 
 const USAGE: &str = "usage: loam-bench <command>
@@ -22,7 +22,7 @@ const USAGE: &str = "usage: loam-bench <command>
   gate                           the commit gate: curves, codecs and baseline margins
   full [--accept]                every scenario at its full sizes; --accept writes the baseline
   run <scenario|all> [options]   run a scenario and print its growth curves
-      --gate                     the gate sizes and short runs
+      --gate                     the gate sizes, short runs and the build of the gate
       --sizes 8,16,32            these sizes instead of the scenario's
       --repeats <n>              runs of each size
       --verify-codecs            check that each packet encodes again unchanged
@@ -64,10 +64,13 @@ async fn run(root: &std::path::Path, lib: &Library, args: &[String]) -> anyhow::
     } else {
         vec![target]
     };
-    let runner = Runner::new(root.to_owned(), args.iter().any(|a| a == "--verify-codecs"))?;
+    let gate = args.iter().any(|a| a == "--gate");
+    let build = if gate { Build::Gate } else { Build::Shipped };
+    let verify = args.iter().any(|a| a == "--verify-codecs");
+    let runner = Runner::new(root.to_owned(), build, verify)?;
     for id in ids {
         let mut scenario = lib.scenario(id)?.clone();
-        if args.iter().any(|a| a == "--gate") {
+        if gate {
             scenario = scenario.for_gate();
         }
         if let Some(sizes) = flag("--sizes") {
@@ -86,7 +89,7 @@ async fn run(root: &std::path::Path, lib: &Library, args: &[String]) -> anyhow::
 
 async fn gate(root: &std::path::Path, lib: &Library) -> anyhow::Result<()> {
     let curves = Curves::load(&root.join("bench/curves.toml"))?;
-    let runner = Runner::new(root.to_owned(), true)?;
+    let runner = Runner::new(root.to_owned(), Build::Gate, true)?;
     let baseline = Baseline::load(root, &fingerprint())?;
     let run = gate_run::run_gate(&runner, lib, &curves, baseline.as_ref()).await?;
     for a in &run.analyses {
@@ -115,8 +118,11 @@ async fn gate(root: &std::path::Path, lib: &Library) -> anyhow::Result<()> {
 }
 
 async fn full(root: &std::path::Path, lib: &Library, accept: bool) -> anyhow::Result<()> {
-    let runner = Runner::new(root.to_owned(), true)?;
-    let (baseline, analyses) = gate_run::run_full(&runner, lib, accept).await?;
+    let runner = Runner::new(root.to_owned(), Build::Shipped, true)?;
+    let gate = accept
+        .then(|| Runner::new(root.to_owned(), Build::Gate, true))
+        .transpose()?;
+    let (baseline, analyses) = gate_run::run_full(&runner, lib, gate.as_ref()).await?;
     for a in &analyses {
         println!("{}", report::table(a));
     }
