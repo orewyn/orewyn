@@ -60,5 +60,5 @@ pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
-pub use tracking::{Stance, Tracked};
+pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
 pub use world::{ChunkChange, PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};

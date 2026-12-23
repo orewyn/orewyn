@@ -41,6 +41,7 @@ mod fluids;
 mod forwarding;
 mod game_master_blocks;
 mod game_rules;
+mod gestures;
 mod gate;
 mod growth;
 mod hostile;

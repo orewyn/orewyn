@@ -18,6 +18,7 @@ pub(crate) mod control;
 mod dimension;
 pub(crate) mod display;
 mod entity;
+mod gestures;
 pub(crate) mod handshake;
 mod inbound;
 mod interact;

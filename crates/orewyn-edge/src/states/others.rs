@@ -12,6 +12,7 @@ use orewyn_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry
 use orewyn_protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
 
 use super::entity::{Added, add, add_player, data, object_id, update_frames};
+use super::gestures;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
@@ -22,6 +23,8 @@ pub(crate) struct Others {
     listed: BTreeSet<Uuid>,
     /// The entities that the client shows: by kernel ID, its own ID and UUID.
     shown: BTreeMap<u64, (i32, Uuid)>,
+    /// The entities that mine, by kernel ID: the client's ID, to end their cracks with.
+    mining: BTreeMap<u64, i32>,
     /// The NPCs that have a profile on the client.
     pub(super) npcs: BTreeSet<Uuid>,
 }
@@ -39,6 +42,7 @@ impl Others {
     /// The client forgot every entity: it got a respawn.
     pub(crate) fn respawned(&mut self) {
         self.shown.clear();
+        self.mining.clear();
     }
 
     pub(crate) async fn apply(
@@ -67,6 +71,28 @@ impl Others {
                     if let Some(member) = ctx.roster.get(uuid) {
                         io.send(&data(member.entity_id, &stance.metadata())?)
                             .await?;
+                    }
+                }
+                Tracked::Equipment { id, slots } => {
+                    if let Some(&(id, _)) = self.shown.get(&id) {
+                        gestures::equip(io, ctx, id, &slots).await?;
+                    }
+                }
+                Tracked::Swing { id, hand } => {
+                    if let Some(&(id, _)) = self.shown.get(&id) {
+                        gestures::swing(io, id, hand).await?;
+                    }
+                }
+                Tracked::Cracks { id, block, stage } => {
+                    let client = match stage {
+                        Some(_) => self.shown.get(&id).map(|&(client, _)| client),
+                        None => self.mining.remove(&id),
+                    };
+                    if let Some(client) = client {
+                        if stage.is_some() {
+                            self.mining.insert(id, client);
+                        }
+                        gestures::cracks(io, client, block, stage).await?;
                     }
                 }
                 Tracked::Despawn(id) => self.despawn(io, id).await?,

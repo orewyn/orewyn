@@ -48,6 +48,7 @@ impl State {
                 || self.open_container(player, used.block)
                 || self.click_block(player, used, hotbar)?)
         {
+            self.swing(player, used.hand);
             return Ok(());
         }
         let Some(held) = held else {
@@ -62,6 +63,7 @@ impl State {
         let (yaw, pitch) = (at.yaw, at.pitch);
         let clicked = Some((used.block, used.face, used.cursor));
         if self.use_held(player, hotbar, clicked, (yaw, pitch))? {
+            self.swing(player, used.hand);
             return Ok(());
         }
         let placement = Placement {
@@ -81,6 +83,7 @@ impl State {
         self.may_use_game_master(player, &placed, None)?;
         self.put(player, &states)?;
         self.fill_placed(player, &states, &held);
+        self.swing(player, used.hand);
         if !creative {
             self.inventory(player).use_one(hotbar);
             self.show_window(player);

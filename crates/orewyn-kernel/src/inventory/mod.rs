@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_model::item::{ContainerData, ItemData, ItemStack};
-use orewyn_model::{ClientAction, CreativeItem, PlayerCommand, SavedItems};
+use orewyn_model::{ClientAction, CreativeItem, EquipmentSlot, PlayerCommand, SavedItems};
 use orewyn_world::behaviour::Pos;
 
 use crate::store::EntityId;
@@ -72,6 +72,19 @@ impl Default for Inventory {
 impl Inventory {
     pub(crate) fn held(&self) -> Option<&ItemStack> {
         self.own.get(HOTBAR + usize::from(self.selected))?.as_ref()
+    }
+
+    /// What others see in a slot of the body.
+    pub(crate) fn shown(&self, slot: EquipmentSlot) -> Option<&ItemStack> {
+        let at = match slot {
+            EquipmentSlot::MainHand => return self.held(),
+            EquipmentSlot::OffHand => OFF_HAND,
+            EquipmentSlot::Head => WORN.start,
+            EquipmentSlot::Chest => WORN.start + 1,
+            EquipmentSlot::Legs => WORN.start + 2,
+            EquipmentSlot::Feet => WORN.start + 3,
+        };
+        self.own.get(at)?.as_ref()
     }
 
     fn saved(&self) -> SavedItems {

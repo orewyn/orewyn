@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_model::{ClientAction, Input, Movement};
+use orewyn_model::{ClientAction, Hand, Input, Movement};
 
 use crate::blocks::uses_item;
 use crate::store::EntityId;
@@ -130,6 +130,8 @@ impl State {
                 }
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
+            } else if action == ClientAction::Swing {
+                self.swing(player, Hand::Main);
             } else if let ClientAction::Chat(message) = action {
                 self.chat_now(player, &message);
             } else if let ClientAction::Command(line) = action {

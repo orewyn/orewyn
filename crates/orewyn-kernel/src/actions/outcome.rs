@@ -1,6 +1,6 @@
 //! What becomes of a watched action: its event, and what a decision on it does.
 
-use orewyn_model::ClientAction;
+use orewyn_model::{ClientAction, Hand};
 
 use crate::events::chain::New;
 use crate::events::wire::{Body, ClientEvent};
@@ -52,6 +52,10 @@ impl State {
                 | ClientAction::ContainerClose(_)
         ) {
             self.screen_action(player, &e.action);
+            return Ok(());
+        }
+        if e.action == ClientAction::Swing {
+            self.swing(player, Hand::Main);
             return Ok(());
         }
         let ClientAction::Move(m) = e.action else {

@@ -5,7 +5,7 @@ use std::time::Duration;
 use orewyn_protocol::generated::play::Clientbound;
 use orewyn_protocol::generated::play::serverbound::{KeepAlive, PlayerCommand, PlayerInput};
 use orewyn_protocol::generated::types::{
-    EntityDataValue, PlayerCommandKind, PlayerInputFlags, PositionPath,
+    EntityDataValue, InteractionHand, ItemStack, PlayerCommandKind, PlayerInputFlags, PositionPath,
 };
 use orewyn_protocol::{Uuid, VarInt};
 
@@ -61,6 +61,30 @@ pub enum Other {
         flags: i8,
         /// The vanilla pose number: 0 standing, 1 fall flying, 3 swimming, 5 crouching.
         pose: u8,
+    },
+    /// What an entity holds and wears: by equipment slot, 0 main hand to 5 head, the item's
+    /// registry ID, or `None` for an empty slot.
+    Equipped {
+        /// The entity ID.
+        id: i32,
+        /// The slots.
+        slots: Vec<(u8, Option<i32>)>,
+    },
+    /// An entity swung an arm.
+    Swung {
+        /// The entity ID.
+        id: i32,
+        /// Whether it was the off hand.
+        off_hand: bool,
+    },
+    /// The cracks of a block that an entity mines.
+    Cracked {
+        /// The entity ID.
+        id: i32,
+        /// The block.
+        block: [i32; 3],
+        /// 0 to 9, or a higher number that takes them away.
+        stage: u8,
     },
     /// Entities went away.
     Removed(Vec<i32>),
@@ -145,6 +169,26 @@ fn other(packet: &Clientbound) -> Option<Other> {
         Clientbound::SetPassengers(p) => Other::Passengers {
             vehicle: p.vehicle.0,
             riders: p.passengers.iter().map(|v| v.0).collect(),
+        },
+        Clientbound::SetEquipment(e) => {
+            let item = |stack: &ItemStack| match stack {
+                ItemStack::Stack { item, .. } => Some(item.0),
+                ItemStack::Empty | _ => None,
+            };
+            let slots = e.slots.items().iter();
+            Other::Equipped {
+                id: e.entity.0,
+                slots: slots.map(|(slot, stack)| (*slot, item(stack))).collect(),
+            }
+        }
+        Clientbound::SwingAnimation(s) => Other::Swung {
+            id: s.entity.0,
+            off_hand: s.hand == InteractionHand::OffHand,
+        },
+        Clientbound::BlockDestruction(d) => Other::Cracked {
+            id: d.id.0,
+            block: [d.pos.x(), d.pos.y(), d.pos.z()],
+            stage: d.progress,
         },
         _ => return None,
     })
