@@ -11,22 +11,22 @@ pub mod arena;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use loam::kit::blueprint::Blueprint;
-use loam::world::host::types::handles::WorldHandle;
+use orewyn::kit::blueprint::Blueprint;
+use orewyn::world::host::types::handles::WorldHandle;
 
-#[loam::plugin]
+#[orewyn::plugin]
 pub struct MobArena {
     /// Built when the first chunk is asked for.
     blueprint: Option<Blueprint>,
 }
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl MobArena {}
 
-#[loam::provides("loam:world-gen/api@0.1")]
+#[orewyn::provides("orewyn:world-gen/api@0.1")]
 impl MobArena {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
-        Ok(loam::baked::statuses())
+        Ok(orewyn::baked::statuses())
     }
 
     fn generate(
@@ -38,14 +38,14 @@ impl MobArena {
         _neighbours: Vec<u8>,
     ) -> Result<Vec<u8>, String> {
         let arena = self.blueprint.get_or_insert_with(arena::build);
-        loam::baked::generate(arena, &chunk, status)
+        orewyn::baked::generate(arena, &chunk, status)
     }
 
     fn dimension_types(&mut self, _world: WorldHandle) -> Result<String, String> {
-        Ok(loam::baked::DIMENSION_TYPES.into())
+        Ok(orewyn::baked::DIMENSION_TYPES.into())
     }
 
     fn spawn(&mut self, _world: WorldHandle, _seed: i64) -> Result<Vec<u8>, String> {
-        Ok(loam::baked::spawn(arena::LOBBY))
+        Ok(orewyn::baked::spawn(arena::LOBBY))
     }
 }

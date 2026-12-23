@@ -27,10 +27,10 @@ The same list orders the steps of a text pipeline, such as the tab list header, 
 
 ## Read a conflict report
 
-An instance that has conflicts does not start. The log (and `loam-server --check-plugins`, which prints the same report and exits without starting) lists each conflict once:
+An instance that has conflicts does not start. The log (and `orewyn --check-plugins`, which prints the same report and exits without starting) lists each conflict once:
 
 ```
-error: conflict: test:c/a, test:c/b all use `set` on `motd` of loam:status/ping in the gameplay band.
+error: conflict: test:c/a, test:c/b all use `set` on `motd` of orewyn:status/ping in the gameplay band.
     fix: add them to `events.rank` (the first wins), or move one to another band with `band = "..."` in its [plugins."id"] table
 ```
 
@@ -38,7 +38,7 @@ It names the event, the field, the kind, the band and every plugin. Apply either
 
 ## Login and join
 
-`loam:player/login` can be cancelled with a reason; a cancel in the protection band is lifted only by an Allow in the admin band. If a plugin that checks logins fails or times out, logins are refused until you turn the plugin off, and the refusal says which plugin it was. `loam:player/join` has the pipeline fields `tab-header` and `tab-footer`.
+`orewyn:player/login` can be cancelled with a reason; a cancel in the protection band is lifted only by an Allow in the admin band. If a plugin that checks logins fails or times out, logins are refused until you turn the plugin off, and the refusal says which plugin it was. `orewyn:player/join` has the pipeline fields `tab-header` and `tab-footer`.
 
 ## The inspector
 

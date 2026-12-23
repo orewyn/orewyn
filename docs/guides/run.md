@@ -1,4 +1,4 @@
-# Run Loam
+# Run orewyn
 
 This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a vanilla overworld with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. There are no mobs, dropped items, health or damage yet.
 
@@ -12,14 +12,14 @@ This guide takes a fresh clone to a running instance that a Minecraft client can
 ## Build, fetch the data, run
 
 ```sh
-git clone https://github.com/ImTomEddy/loam.git
-cd loam
+git clone https://github.com/orewyn/orewyn.git
+cd orewyn
 cargo build --release
 cargo xtask extract-data          # add --java <path> if `java` is older than 25
-./target/release/loam-server
+./target/release/orewyn
 ```
 
-The first start writes `loam.toml` with every key at its default and a comment on each ([reference](../reference/config.md)). Run it from the repository root, or set `data-dir` to the `data/vanilla` folder.
+The first start writes `orewyn.toml` with every key at its default and a comment on each ([reference](../reference/config.md)). Run it from the repository root, or set `data-dir` to the `data/vanilla` folder.
 
 Add `localhost:25565`, or the machine's address, in the client's multiplayer screen. Stop with Ctrl+C: the world saves, and connected players see "Server closed".
 
@@ -32,7 +32,7 @@ Add `localhost:25565`, or the machine's address, in the client's multiplayer scr
 | `port`, `bind` | `25565`, `0.0.0.0` | |
 | `worlds.view-distance` | `10` | Lower it on a small machine: new terrain loads faster. |
 
-The default world is a vanilla overworld in `worlds/world`, with a random seed that the world keeps. To open a world that vanilla 26.4.1 saved, copy it first and point `path` at the copy ([worlds](worlds.md)). Loam writes to the folder that it opens.
+The default world is a vanilla overworld in `worlds/world`, with a random seed that the world keeps. To open a world that vanilla 26.4.1 saved, copy it first and point `path` at the copy ([worlds](worlds.md)). orewyn writes to the folder that it opens.
 
 Other setups to copy are in [examples/](../../examples/).
 
@@ -41,14 +41,14 @@ Other setups to copy are in [examples/](../../examples/).
 An instance with the default world uses about 30 MB before a player joins, and about 90 MB with a few players at view distance 8. Most of the difference is not the chunks (30 KB each) but memory that chunk generation frees and the system allocator keeps. On Linux with glibc, start the instance with
 
 ```sh
-MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 ./target/release/loam-server
+MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 ./target/release/orewyn
 ```
 
 to give that memory back: about half the resident size, for about a tenth more CPU while new terrain generates ([measurements](../design/performance.md#memory-010)).
 
 ## Plugins
 
-`cargo xtask plugins` builds the example plugins into `plugins/target/packages/`. Copy the `loam_example_*.wasm` files into a `plugins` folder next to `loam.toml`, and take the settings from the [example-plugins configuration](../../examples/example-plugins/). See the [plugin guide](plugins.md).
+`cargo xtask plugins` builds the example plugins into `plugins/target/packages/`. Copy the `orewyn_example_*.wasm` files into a `plugins` folder next to `orewyn.toml`, and take the settings from the [example-plugins configuration](../../examples/example-plugins/). See the [plugin guide](plugins.md).
 
 ## What works
 
@@ -76,7 +76,7 @@ to give that memory back: about half the resident size, for about a tenth more C
 
 ## Check with a real client
 
-Every test so far uses Loam's own test client, which shares Loam's packet definitions. These packets were compared with the vanilla server, but nobody has yet joined with the Minecraft client. Before you show it to anyone:
+Every test so far uses orewyn's own test client, which shares orewyn's packet definitions. These packets were compared with the vanilla server, but nobody has yet joined with the Minecraft client. Before you show it to anyone:
 
 1. The server list shows the entry and a ping.
 2. You join with a real account in online mode.

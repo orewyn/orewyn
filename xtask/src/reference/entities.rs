@@ -1,7 +1,7 @@
 //! `reference-chunks --entities`: entity and POI files written by the vanilla
 //! server, into `data/vanilla/<version>/reference-entities/`.
 //!
-//! It then rewrites every file of that world with Loam's codecs and starts the
+//! It then rewrites every file of that world with orewyn's codecs and starts the
 //! vanilla server on the result: the server must report nothing and save the
 //! same entity types and points of interest.
 
@@ -10,9 +10,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
-use loam_storage::anvil::WorldFolder;
-use loam_storage::anvil::entity::{Entity, EntityChunk};
-use loam_storage::anvil::poi::{PoiChunk, PoiRecord};
+use orewyn_storage::anvil::WorldFolder;
+use orewyn_storage::anvil::entity::{Entity, EntityChunk};
+use orewyn_storage::anvil::poi::{PoiChunk, PoiRecord};
 
 use super::entity_commands::{CHUNKS, COMMANDS};
 use super::server::Server;
@@ -60,16 +60,16 @@ pub fn run(java: &str, jar: &Path, scratch: &Path, out: &Path) -> Result<()> {
     let problems = session(java, jar, scratch, &[])?;
     ensure!(
         problems.is_empty(),
-        "vanilla reported problems with the files Loam rewrote:\n{}",
+        "vanilla reported problems with the files orewyn rewrote:\n{}",
         problems.join("\n")
     );
     let reopened = contents(&folder, false)?;
     ensure!(
         recorded == reopened,
-        "vanilla saved other contents after Loam rewrote the files:\n{recorded:?}\n{reopened:?}"
+        "vanilla saved other contents after orewyn rewrote the files:\n{recorded:?}\n{reopened:?}"
     );
     eprintln!(
-        "wrote {}: {} entities, {} points of interest; vanilla reopened Loam's rewrite",
+        "wrote {}: {} entities, {} points of interest; vanilla reopened orewyn's rewrite",
         out.display(),
         recorded.0.len(),
         recorded.1.len()
@@ -96,7 +96,7 @@ fn session(java: &str, jar: &Path, dir: &Path, commands: &[&str]) -> Result<Vec<
     Ok(problems)
 }
 
-/// Reads every entity and POI chunk, and with `rewrite` writes each back through Loam.
+/// Reads every entity and POI chunk, and with `rewrite` writes each back through orewyn.
 fn contents(folder: &WorldFolder, rewrite: bool) -> Result<Contents> {
     let (mut types, mut points) = (Vec::new(), Vec::new());
     let mut entities = folder.entities(OVERWORLD, false)?;

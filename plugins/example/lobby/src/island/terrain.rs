@@ -2,8 +2,8 @@
 
 use alloc::string::String;
 
-use loam::kit::geom::BlockPos;
-use loam::kit::shapes::{self, Fill};
+use orewyn::kit::geom::BlockPos;
+use orewyn::kit::shapes::{self, Fill};
 
 use super::brush::{CHAIN, HANGING, at, hash, leaves, log, mix};
 use super::model::Model;

@@ -1,7 +1,7 @@
-# Built by `cargo loam build` (see `cargo xtask plugins`), because its map generator implements an
+# Built by `cargo orewyn build` (see `cargo xtask plugins`), because its map generator implements an
 # engine contract.
 [package]
-name = "loam-example-bedwars"
+name = "orewyn-example-bedwars"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -12,10 +12,10 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 libm = "0.2"
-loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["world-plugin"] }
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["world-plugin"] }
 
 [dev-dependencies]
-loam-sdk-test = { path = "../../../crates/loam-sdk-test" }
+orewyn-sdk-test = { path = "../../../crates/orewyn-sdk-test" }
 
 [workspace]
 

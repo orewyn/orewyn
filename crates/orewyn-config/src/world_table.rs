@@ -1,0 +1,192 @@
+//! `[worlds."namespace:name"]`: one persistent world as written, and checked.
+
+use serde::{Deserialize, Serialize};
+
+use crate::settings::ConfigError;
+use crate::worlds::{bad, valid_world_id};
+
+/// `[worlds."namespace:name"]`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct WorldTable {
+    /// Where a player appears: x, y, z. Missing: the generator finds it, or `0.5, 64, 0.5`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spawn: Option<[f64; 3]>,
+    /// The dimension type: one of [`DIMENSION_TYPES`].
+    #[serde(rename = "type")]
+    pub dimension: String,
+    /// The seed: an integer, or text that is hashed as vanilla does. Empty: random, kept by storage.
+    pub seed: String,
+    /// The plugin that provides `orewyn:world-gen/api` for this world. Empty: a void world. The world that an instance gets when it configures none uses `vanilla:overworld`.
+    pub generator: String,
+    /// The plugin that provides `orewyn:world-storage/api`. Empty: chunks stay in memory.
+    pub storage: String,
+    /// The plugin that provides `orewyn:lighting/api`. Empty: full sky light and no block light.
+    pub lighting: String,
+    /// The plugin that provides `orewyn:physics/api`. Empty: moves are trusted.
+    pub physics: String,
+    /// The storage settings, for example the folder of an Anvil world.
+    pub path: String,
+    /// The game mode of players in this world: `survival`, `creative`, `adventure` or `spectator`. Empty: players keep their game mode and join as spectators.
+    #[serde(rename = "game-mode")]
+    pub game_mode: String,
+    /// Whether the generator places structures (vanilla's `generate-structures`).
+    pub structures: bool,
+    /// The stored world is read and never written; changes are lost when the instance stops.
+    #[serde(rename = "read-only")]
+    pub read_only: bool,
+}
+
+/// The default dimension type.
+pub const OVERWORLD: &str = "minecraft:overworld";
+
+/// The dimension types that a world can have.
+pub const DIMENSION_TYPES: [&str; 3] = [OVERWORLD, "minecraft:the_nether", "minecraft:the_end"];
+
+/// The game modes that `game-mode` can name.
+pub const GAME_MODES: [&str; 4] = ["survival", "creative", "adventure", "spectator"];
+
+/// The spawn point of a world with no `spawn` setting and no generator.
+pub const FALLBACK_SPAWN: (f64, f64, f64) = (0.5, 64.0, 0.5);
+
+impl Default for WorldTable {
+    fn default() -> Self {
+        Self {
+            spawn: None,
+            dimension: OVERWORLD.to_owned(),
+            seed: String::new(),
+            generator: String::new(),
+            storage: String::new(),
+            lighting: String::new(),
+            physics: String::new(),
+            path: String::new(),
+            game_mode: String::new(),
+            structures: true,
+            read_only: false,
+        }
+    }
+}
+
+impl WorldTable {
+    /// The world of an instance that configures none: the vanilla overworld, saved as Anvil
+    /// under `worlds/world`, with vanilla light ([ADR 0125](../../../docs/adr/0125-the-vanilla-overworld-provider.md)).
+    /// A world that the config writes keeps its keys as written, so an empty table is a void world.
+    #[must_use]
+    pub fn vanilla() -> Self {
+        Self {
+            generator: "vanilla:overworld".to_owned(),
+            storage: "vanilla:anvil".to_owned(),
+            lighting: "vanilla:lighting".to_owned(),
+            physics: "vanilla:physics".to_owned(),
+            path: "worlds/world".to_owned(),
+            game_mode: "survival".to_owned(),
+            ..Self::default()
+        }
+    }
+}
+
+/// One persistent world, checked.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorldDef {
+    /// The world ID.
+    pub id: String,
+    /// The spawn point; [`FALLBACK_SPAWN`] when none is set.
+    pub spawn: (f64, f64, f64),
+    /// Whether the config sets the spawn point. When not, a generator or storage may find one.
+    pub spawn_set: bool,
+    /// The dimension type.
+    pub dimension: String,
+    /// The seed as written: an integer, text, or empty for a random one.
+    pub seed: String,
+    /// The generator plugin, if the world has one.
+    pub generator: Option<String>,
+    /// The storage plugin, if the world has one.
+    pub storage: Option<String>,
+    /// The lighting plugin, if the world has one.
+    pub lighting: Option<String>,
+    /// The physics plugin, if the world checks moves.
+    pub physics: Option<String>,
+    /// The storage settings.
+    pub path: String,
+    /// The game mode that the world gives its players, if it sets one.
+    pub game_mode: Option<String>,
+    /// Whether the generator places structures.
+    pub structures: bool,
+    /// Whether the stored world is never written.
+    pub read_only: bool,
+}
+
+pub(crate) fn plugin_id(
+    table: &'static str,
+    id: &str,
+    key: &str,
+    value: &str,
+) -> Result<Option<String>, ConfigError> {
+    if value.is_empty() {
+        return Ok(None);
+    }
+    if valid_world_id(value) {
+        Ok(Some(value.to_owned()))
+    } else {
+        Err(ConfigError::Value {
+            key: table,
+            reason: format!(
+                "`{id}` has `{key} = \"{value}\"`, which is not a plugin ID (`vendor:name`)"
+            ),
+        })
+    }
+}
+
+/// Checks one world table.
+pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> {
+    if !valid_world_id(&id) {
+        return Err(bad(format!("`{id}` is not a world ID (`namespace:name`)")));
+    }
+    if id.starts_with("minecraft:") {
+        return Err(bad(format!(
+            "`{id}` uses the reserved namespace `minecraft`"
+        )));
+    }
+    if t.spawn.iter().flatten().any(|v| !v.is_finite()) {
+        return Err(bad(format!(
+            "`{id}` has a spawn point that is not a number"
+        )));
+    }
+    if !DIMENSION_TYPES.contains(&t.dimension.as_str()) {
+        return Err(bad(format!(
+            "`{id}` has `type = \"{}\"`; the types are {}",
+            t.dimension,
+            DIMENSION_TYPES.join(", ")
+        )));
+    }
+    let game_mode = match t.game_mode.as_str() {
+        "" => None,
+        name if GAME_MODES.contains(&name) => Some(name.to_owned()),
+        name => {
+            return Err(bad(format!(
+                "`{id}` has `game-mode = \"{name}\"`; the modes are {}",
+                GAME_MODES.join(", ")
+            )));
+        }
+    };
+    let storage = plugin_id("worlds", &id, "storage", &t.storage)?;
+    if storage.is_some() && t.path.is_empty() {
+        return Err(bad(format!("`{id}` has a `storage` but no `path` to open")));
+    }
+    let spawn = t.spawn.map_or(FALLBACK_SPAWN, |s| (s[0], s[1], s[2]));
+    Ok(WorldDef {
+        generator: plugin_id("worlds", &id, "generator", &t.generator)?,
+        lighting: plugin_id("worlds", &id, "lighting", &t.lighting)?,
+        physics: plugin_id("worlds", &id, "physics", &t.physics)?,
+        spawn_set: t.spawn.is_some(),
+        dimension: t.dimension,
+        seed: t.seed,
+        path: t.path,
+        structures: t.structures,
+        read_only: t.read_only,
+        storage,
+        spawn,
+        game_mode,
+        id,
+    })
+}

@@ -4,7 +4,7 @@
 
 ## The status ping
 
-`loam:status/ping` is raised when a client asks for the server list ([ADR 0030](../adr/0030-status-event-path.md), [ADR 0032](../adr/0032-status-event-fields.md)). Since 0.0.4 it runs through the whole pipeline. `sample` is a set-operations field: plugins add and remove lines ([ADR 0052](../adr/0052-the-sample-merge-rule.md)). `online` and `max` also accept Modify.
+`orewyn:status/ping` is raised when a client asks for the server list ([ADR 0030](../adr/0030-status-event-path.md), [ADR 0032](../adr/0032-status-event-fields.md)). Since 0.0.4 it runs through the whole pipeline. `sample` is a set-operations field: plugins add and remove lines ([ADR 0052](../adr/0052-the-sample-merge-rule.md)). `online` and `max` also accept Modify.
 
 - The edge sends a request to the kernel with the client's protocol, host name, port and address, the online count and the defaults. The kernel batches requests, up to 256 in each tick.
 - A plugin that subscribes gets all pings of the tick in one call and returns one decision for each. A decision sets some of: `motd`, `version-name`, `protocol`, `online`, `max`, `sample`, `favicon`.
@@ -14,7 +14,7 @@
 
 ## Interaction and payload events
 
-Since 0.0.12 a plugin sees what a client does with its hands and channels, in the order of the client's packets (`seq`): `loam:player/swing`, `dig` (start, abort, finish), `use-on-block` (how a client places a block), `use-item`, `held-slot` and `payload` ([ADR 0127](../adr/0127-interaction-and-payload-events.md)). A plugin can cancel `dig` and `use-on-block`. A dig or a placement that nothing cancels changes the world in the Apply state ([worlds](worlds.md#block-changes-021)). The client gets the changed blocks and then the acknowledgement at the end of the tick; a cancelled one gets the true blocks back ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)).
+Since 0.0.12 a plugin sees what a client does with its hands and channels, in the order of the client's packets (`seq`): `orewyn:player/swing`, `dig` (start, abort, finish), `use-on-block` (how a client places a block), `use-item`, `held-slot` and `payload` ([ADR 0127](../adr/0127-interaction-and-payload-events.md)). A plugin can cancel `dig` and `use-on-block`. A dig or a placement that nothing cancels changes the world in the Apply state ([worlds](worlds.md#block-changes-021)). The client gets the changed blocks and then the acknowledgement at the end of the tick; a cancelled one gets the true blocks back ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)).
 
 ## Event pipeline
 

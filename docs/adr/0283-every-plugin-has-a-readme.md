@@ -5,12 +5,12 @@ Status: accepted
 ## Context
 
 How to configure a plugin was spread over the guides, the example configs, comments in
-`loam.toml` and the source. Some plugins had it nowhere.
+`orewyn.toml` and the source. Some plugins had it nowhere.
 
 ## Decision
 
 Each package of `plugins/example/` and `plugins/anticheat/` has a `README.md` next to its
-`loam.toml`, written for the person who runs an instance: install, permissions, configuration and
+`orewyn.toml`, written for the person who runs an instance: install, permissions, configuration and
 settings. `cargo xtask check` fails when the file is missing or does not name each plugin ID of
 the package. The test plugins of `plugins/test/` are fixtures of the host and are left out.
 

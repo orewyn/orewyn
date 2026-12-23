@@ -1,6 +1,6 @@
 # Security policy
 
-Loam is a Minecraft server platform. It is before its first release: use the latest commit of `main`, and expect no security fixes for older commits.
+orewyn is a Minecraft server platform. It is before its first release: use the latest commit of `main`, and expect no security fixes for older commits.
 
 ## Report a flaw
 
@@ -16,10 +16,10 @@ You get an answer within 7 days. A confirmed flaw gets a regression test and a f
 - A network client that crashes the instance, makes it use memory or CPU without a bound, reads or changes another player's state, or logs in as another player while `online-mode` is on.
 - A plugin that leaves its sandbox, uses a host import that was not approved, or goes past its time and memory limits.
 - A world file, plugin package, replay or config that makes the instance panic, read outside its folders or use memory without a bound.
-- A dependency with a known advisory that Loam's use of it reaches.
+- A dependency with a known advisory that orewyn's use of it reaches.
 
-Not a flaw in Loam: what an admin can do with the config or the files of the instance, what a native foundation does (it is not sandboxed), and `online-mode = false` (players are not checked).
+Not a flaw in orewyn: what an admin can do with the config or the files of the instance, what a native foundation does (it is not sandboxed), and `online-mode = false` (players are not checked).
 
-## How Loam is built to be safe
+## How orewyn is built to be safe
 
 The threat model, the rules, the check behind each rule and the secure defaults are in [docs/design/security.md](docs/design/security.md).

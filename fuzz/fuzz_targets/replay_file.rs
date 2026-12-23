@@ -3,12 +3,12 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use loam_kernel::replay::read;
+use orewyn_kernel::replay::read;
 
 fuzz_target!(|data: &[u8]| {
     let Ok(file) = read(data) else { return };
     let mut out = Vec::new();
-    let Ok(()) = loam_kernel::replay::write_header(&mut out, &file.header) else {
+    let Ok(()) = orewyn_kernel::replay::write_header(&mut out, &file.header) else {
         return;
     };
     assert!(read(&out).is_ok_and(|f| f.header == file.header && f.ticks.is_empty()));

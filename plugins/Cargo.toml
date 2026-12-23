@@ -1,5 +1,5 @@
 # The plugins of 0.0.2 live outside the main workspace: they build for
-# wasm32-wasip2 with `cargo xtask plugins`, and depend on loam-guest only.
+# wasm32-wasip2 with `cargo xtask plugins`, and depend on orewyn-guest only.
 [workspace]
 resolver = "3"
 members = ["test/clients", "test/harness", "test/harness-faults", "test/worlds", "test/regions", "test/region-hooks", "test/region-caller", "test/world-api-provider", "test/world-api-caller", "test/unroutable", "test/behaviors", "test/database", "test/reload-counter/v1", "test/reload-counter/v2", "test/reload-plain/v1", "test/reload-components/v1", "test/reload-components/v2", "test/reload-plain/v2", "test/greeter-provider", "test/greeter-consumer", "test/templates", "test/saves", "test/structures", "example/status", "example/lucky-block"]

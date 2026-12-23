@@ -7,7 +7,7 @@ This guide is for admins. Proxy mode is not built yet (milestone 0.6.0): today a
 Each instance of a cluster has a name (1 to 63 of `a-z`, `0-9` and `-`), a role (proxy or game) and a certificate. One command makes the cluster CA, if the folder has none, and the certificates:
 
 ```sh
-loam-server certs cluster-certs --proxy proxy-1 --game game-1 --game game-2
+orewyn certs cluster-certs --proxy proxy-1 --game game-1 --game game-2
 ```
 
 | File | What it is | Where it goes |

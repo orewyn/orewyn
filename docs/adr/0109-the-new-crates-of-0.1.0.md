@@ -10,14 +10,14 @@ Status: accepted
 
 | Crate | Purpose | Depends on |
 |---|---|---|
-| `loam-world` | The chunk model, the registries, the byte formats of the contracts and the typed provider traits | nothing of Loam |
-| `loam-vanilla-gen` | `vanilla:overworld` | `loam-world` |
-| `loam-anvil` | `vanilla:anvil` and the region file format | `loam-world` |
-| `loam-light` | `vanilla:lighting` | `loam-world` |
+| `orewyn-world` | The chunk model, the registries, the byte formats of the contracts and the typed provider traits | nothing of orewyn |
+| `orewyn-vanilla-gen` | `vanilla:overworld` | `orewyn-world` |
+| `orewyn-anvil` | `vanilla:anvil` and the region file format | `orewyn-world` |
+| `orewyn-light` | `vanilla:lighting` | `orewyn-world` |
 | `plugins/example/flat` | `example:flat`, a WebAssembly generator on the SDK | the SDK |
 
-- The three native crates depend on `loam-world` and on no other new crate. `loam-server` links them. The kernel depends on `loam-world` and on the traits, not on the providers.
-- `loam-world` may not reach `loam-protocol` or Wasmtime. The layering check enforces it. The SDK may use `loam-world` for the byte formats, because it has no I/O and builds for WebAssembly.
+- The three native crates depend on `orewyn-world` and on no other new crate. `orewyn` links them. The kernel depends on `orewyn-world` and on the traits, not on the providers.
+- `orewyn-world` may not reach `orewyn-protocol` or Wasmtime. The layering check enforces it. The SDK may use `orewyn-world` for the byte formats, because it has no I/O and builds for WebAssembly.
 
 ## Consequences
 

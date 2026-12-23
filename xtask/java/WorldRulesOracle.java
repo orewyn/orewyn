@@ -23,7 +23,7 @@ import net.minecraft.world.level.gamerules.GameRuleMap;
 import net.minecraft.world.level.saveddata.WeatherData;
 
 /**
- * Records what the vanilla classes say about the world rules of Loam (ADR 0133):
+ * Records what the vanilla classes say about the world rules of orewyn (ADR 0133):
  * the game rules, the sleeping count, the world border over ticks and the NBT
  * of the three saved files. Writes one text file for each into the folder given.
  *
@@ -32,7 +32,7 @@ import net.minecraft.world.level.saveddata.WeatherData;
  *
  * <pre>
  * java -cp ".cache/versions/26.4.1/server-26.4.1.jar:$(find .cache/libraries -name '*.jar' | paste -sd:)" \
- *     xtask/java/WorldRulesOracle.java crates/loam-vanilla/tests/rules/data
+ *     xtask/java/WorldRulesOracle.java crates/orewyn-vanilla/tests/rules/data
  * </pre>
  */
 public class WorldRulesOracle {

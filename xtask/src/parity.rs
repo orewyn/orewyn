@@ -1,4 +1,4 @@
-//! `cargo xtask parity`: the parity tests of `loam_storage::anvil` in a release build, for one
+//! `cargo xtask parity`: the parity tests of `orewyn_storage::anvil` in a release build, for one
 //! dimension or all and one reference set or all, over a sample or every recorded chunk.
 
 use std::process::Command;
@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::{flag_value, workspace_root};
 
-/// The test modules of each `--set`, in the `it` binary of `loam-storage`. Without the flag all but `structures` run, which needs a recording
+/// The test modules of each `--set`, in the `it` binary of `orewyn-storage`. Without the flag all but `structures` run, which needs a recording
 /// of its own.
 const SETS: [(&str, &[&str]); 4] = [
     ("terrain", &["anvil_terrain_parity"]),
@@ -41,7 +41,7 @@ pub fn run(args: &[String]) -> Result<()> {
         "test",
         "--release",
         "-p",
-        "loam-storage",
+        "orewyn-storage",
         "--test",
         "it",
         "--",
@@ -58,13 +58,13 @@ pub fn run(args: &[String]) -> Result<()> {
         if !["overworld", "nether", "end"].contains(&dimension) {
             bail!("unknown dimension {dimension:?}: overworld, nether or end");
         }
-        test.env("LOAM_PARITY_DIMENSION", dimension);
+        test.env("OREWYN_PARITY_DIMENSION", dimension);
     }
     if quick {
-        test.env("LOAM_PARITY_REQUIRE", "1");
+        test.env("OREWYN_PARITY_REQUIRE", "1");
     }
     if full {
-        test.env("LOAM_PARITY_ALL", "1");
+        test.env("OREWYN_PARITY_ALL", "1");
     }
     let status = test.status().context("running cargo test")?;
     if !status.success() {

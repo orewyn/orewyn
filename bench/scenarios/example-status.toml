@@ -16,7 +16,7 @@ gate-ticks = 8
 config = "bench/instances/void.toml"
 
 [[instance.plugins]]
-package = "loam-example-status"
+package = "orewyn-example-status"
 id = "example:status"
 
 [[group]]

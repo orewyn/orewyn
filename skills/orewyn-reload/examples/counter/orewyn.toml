@@ -1,0 +1,11 @@
+[[plugin]]
+id = "acme:counter"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.events."orewyn:status/ping"]
+sets = ["motd"]
+
+# State that lives in a component needs no hooks; the host keeps it.
+[plugin.components."acme:counter/total"]
+size = 8

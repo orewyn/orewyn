@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 /// The pack's folder name; the server property names it as `file/<name>`.
-pub const NAME: &str = "loam_terrain";
+pub const NAME: &str = "orewyn_terrain";
 
 /// Writes the pack into `<world>/datapacks/` from the biomes in `data/`.
 pub fn write(world: &Path, vanilla_data: &Path, data_format: u64) -> Result<()> {
@@ -18,7 +18,7 @@ pub fn write(world: &Path, vanilla_data: &Path, data_format: u64) -> Result<()> 
     fs::write(
         pack.join("pack.mcmeta"),
         json!({"pack": {
-            "description": "Loam reference chunks: no features",
+            "description": "orewyn reference chunks: no features",
             "min_format": data_format,
             "max_format": data_format,
         }})
@@ -48,7 +48,7 @@ mod tests {
 
     #[test]
     fn every_step_of_every_biome_is_emptied_and_carvers_stay() {
-        let dir = std::env::temp_dir().join(format!("loam-pack-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("orewyn-pack-test-{}", std::process::id()));
         let data = dir.join("data");
         fs::create_dir_all(data.join("minecraft/worldgen/biome")).unwrap();
         fs::write(

@@ -18,19 +18,19 @@ How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: wh
 
 ## What was measured
 
-Machine: 4 vCPU Intel Xeon at 2.1 GHz with AVX-512, shared cloud host. Times vary by about 30% between runs, so instruction counts (callgrind) are the more reliable comparison. Loam is the code of PR 17 (ADR 0148). Seed 1, the same five areas of 8 by 8 chunks for Loam and Java.
+Machine: 4 vCPU Intel Xeon at 2.1 GHz with AVX-512, shared cloud host. Times vary by about 30% between runs, so instruction counts (callgrind) are the more reliable comparison. orewyn is the code of PR 17 (ADR 0148). Seed 1, the same five areas of 8 by 8 chunks for orewyn and Java.
 
-| One core, per chunk | Loam (PR 17) | Vanilla 26.4.1, warm JIT |
+| One core, per chunk | orewyn (PR 17) | Vanilla 26.4.1, warm JIT |
 |---|---|---|
 | Time | 26 to 40 ms | 11 to 17 ms, usually 12 to 14 |
 | Memory allocated | 46 to 49 MB in 81,000 to 101,000 calls | 1.2 to 1.4 MB |
 | 4 workers, wall time | about 15 ms | about 4.5 to 5.3 ms |
 
-The older figure of 6 ms for vanilla is its fill with ore veins and stone only. The figure here also has the biomes, the carvers and the full surface rules, which is what Loam's figure has. It calls the server's own classes and excludes chunk scheduling, structures, features and light. The two programs match in work, not in every detail: Java's also writes its palettes, and Loam's stops at its own buffer, before the conversion to the chunk model.
+The older figure of 6 ms for vanilla is its fill with ore veins and stone only. The figure here also has the biomes, the carvers and the full surface rules, which is what orewyn's figure has. It calls the server's own classes and excludes chunk scheduling, structures, features and light. The two programs match in work, not in every detail: Java's also writes its palettes, and orewyn's stops at its own buffer, before the conversion to the chunk model.
 
 Vanilla's time splits into about 4.4 ms density and column tops, 4.8 ms fill, 0.7 to 1.2 ms block biomes, 0.4 to 1 ms noise biomes and 0.5 ms carvers.
 
-### Where Loam's time goes
+### Where orewyn's time goes
 
 257 million instructions a chunk. The times are the share of 27 ms.
 
@@ -112,12 +112,12 @@ The "after" column is a rough estimate of the running total on AVX2. Each step i
 | 7 | Aquifer in batches | 1.8 ms | medium |
 | 8 | Fill by runs, cached tunnels, share chunk edges | 1.1 to 1.5 ms | medium |
 
-Steps 1 and 2 bring Loam level with Java. Step 4 passes the minimum and step 6 the goal.
+Steps 1 and 2 bring orewyn level with Java. Step 4 passes the minimum and step 6 the goal.
 
 ### 0. Measure in the gate
 
 - A benchmark of the terrain step over a fixed set of chunks, with instructions, allocations and bytes for each chunk. Gate on instructions and allocations, which do not depend on the machine's load. Report the time.
-- Keep the Java program in `crates/loam-vanilla/reference/`, so that the ratio can be measured again. Its counterpart is the ignored test `terrain_time`, which fills the same chunks.
+- Keep the Java program in `crates/orewyn-vanilla/reference/`, so that the ratio can be measured again. Its counterpart is the ignored test `terrain_time`, which fills the same chunks.
 
 ### 1. Ore veins on demand
 
@@ -188,7 +188,7 @@ Of this, [ADR 0363](../adr/0363-compile-the-surface-rules-for-what-a-chunk-holds
 
 ## Memory and cores
 
-- The 46 to 49 MB allocated for each chunk, about 38 times vanilla's, is the likeliest reason that Loam scales worse: with 4 workers each chunk costs a worker about 60 ms instead of 30 to 45. Vanilla goes from about 13 to 17 ms of CPU. Step 2 removes most of it. This cause was not measured separately.
+- The 46 to 49 MB allocated for each chunk, about 38 times vanilla's, is the likeliest reason that orewyn scales worse: with 4 workers each chunk costs a worker about 60 ms instead of 30 to 45. Vanilla goes from about 13 to 17 ms of CPU. Step 2 removes most of it. This cause was not measured separately.
 - Parallelism stays as it is: one job for each chunk, one generator for each worker, no shared locks. It improves wall time, not cost, so it does not count towards the targets.
 - Caches shared by neighbours need a size limit, and must never change a result.
 
@@ -200,7 +200,7 @@ Of this, [ADR 0363](../adr/0363-compile-the-surface-rules-for-what-a-chunk-holds
 | Fused multiply-add, or approximate noise | Changes blocks. |
 | GPU | Exact floats are hard to guarantee across drivers, many hosts have none, and the scalar half stays. |
 | Build only for newer CPUs (`x86-64-v3`) | Measured about 20% faster on PR 17's code for no work, but it drops older CPUs and gives little once step 4 picks the version at start. |
-| Copy another project's code | The licences do not fit Loam's MIT licence, see below. |
+| Copy another project's code | The licences do not fit orewyn's MIT licence, see below. |
 
 ## Other projects
 
@@ -221,7 +221,7 @@ The figures above stop at the terrain's own buffer. A world also pays for the co
 
 - 11 M instructions are about 1.2 ms, so the conversion alone is still above the stretch target. Its rows in the floor table (0.05 ms for block biomes, part of 0.25 ms for the fill) hold only when the fill hands over state IDs in runs and the provider never visits a block by itself.
 - Of the 11 M, about 1.6 M read the buffer one block at a time, 3 M build palettes and pack them, and 2 M find block biomes in chunks with more than one biome.
-- The gate of the provider is `cargo test -p loam-vanilla --test provider_cost`.
+- The gate of the provider is `cargo test -p orewyn-vanilla --test provider_cost`.
 
 ## How a step is accepted
 

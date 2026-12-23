@@ -1,25 +1,25 @@
 //! The smallest useful plugin: it sets the MOTD of the server list.
 //!
 //! - one event handler with a Set decision (`ping`),
-//! - one shared component (`acme:template/seen`, in `loam.toml`),
+//! - one shared component (`acme:template/seen`, in `orewyn.toml`),
 //! - one query (`players`) and a system that writes the component.
 #![no_std]
 #![forbid(unsafe_code)]
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 const SEEN: &str = "acme:template/seen";
 
 /// The plugin. Its state lives in this struct; it must be `Default`.
-#[loam::plugin]
+#[orewyn::plugin]
 struct Template {
     pings: u32,
 }
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl Template {
     /// Every server list request asks the plugins for a MOTD.
-    #[loam::on("loam:status/ping")]
+    #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
         self.pings += 1;
         let seen: u32 = ctx
@@ -29,7 +29,7 @@ impl Template {
     }
 
     /// A system: it runs each tick that has no events to decide.
-    #[loam::tick]
+    #[orewyn::tick]
     fn count_visits(&mut self, ctx: &mut Ctx) {
         // New players start at 1, players that have the component go up by 1.
         let fresh = ctx.query("fresh").map_or(0, |q| q.rows());

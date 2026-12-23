@@ -1,3 +1,3 @@
 #![no_main]
 
-loam_fuzz::packet_target!(loam_protocol::generated::play::Clientbound);
+orewyn_fuzz::packet_target!(orewyn_protocol::generated::play::Clientbound);

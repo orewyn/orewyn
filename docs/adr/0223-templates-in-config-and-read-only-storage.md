@@ -9,7 +9,7 @@ Milestone 0.1.3 creates temporary worlds from templates: Anvil worlds that many 
 ## Decision
 
 - A template is declared by the admin, in `[templates."namespace:name"]` with `storage`, `path` and `preload`. `templates.max-chunks` (default 4096) limits each template. A plugin does not declare templates.
-- A template opens through `loam:world-storage/api` 0.2.0: `open` has a read-only flag, and `stored` lists the chunks. A provider that cannot open read-only refuses, and the start stops. `vanilla:anvil` opened read-only creates no folder or file, takes no `session.lock` and refuses saves.
+- A template opens through `orewyn:world-storage/api` 0.2.0: `open` has a read-only flag, and `stored` lists the chunks. A provider that cannot open read-only refuses, and the start stops. `vanilla:anvil` opened read-only creates no folder or file, takes no `session.lock` and refuses saves.
 - A read-only open never upgrades: a template that an older version saved is refused, because upgrading writes the files. Load it once as a world to upgrade it.
 - The size limit counts the stored chunks, without decoding them. A template over the limit stops the start, with its size and the limit.
 - A stored chunk below status `full` (the proto-chunks at the edge of a vanilla world) is not part of the template. A `full` chunk with no light gets full sky light.
