@@ -1,5 +1,5 @@
 //! The player NPCs that plugins spawn, and who sees them
-//! ([ADR 0450](../../../docs/adr/0450-player-npcs.md)).
+//! ([ADR 0460](../../../docs/adr/0460-player-npcs.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

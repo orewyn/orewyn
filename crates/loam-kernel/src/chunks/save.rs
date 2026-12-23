@@ -42,6 +42,9 @@ impl WorldChunks {
 
     /// Marks the chunks whose ticks wait as changed: their delays count from the save.
     fn touch_waiting(&mut self, chunks: &[ChunkPos]) {
+        if self.settings.read_only {
+            return;
+        }
         for &pos in chunks {
             if self.has_waiting_ticks(pos) {
                 self.touch(pos);
@@ -55,6 +58,9 @@ impl WorldChunks {
         let Some(storage) = self.providers.storage.clone() else {
             return;
         };
+        if self.settings.read_only {
+            return;
+        }
         let snapshot = self.dirty(only);
         // A format that rewrites one file takes them all at once.
         let size = if storage.saves_whole() {
@@ -109,10 +115,11 @@ impl WorldChunks {
         self.touch_waiting(&gone);
         self.save(pool, Some(&gone));
         for pos in gone {
+            let unsaved = self.never_saves() || self.entries.get(&pos).is_some_and(|e| e.failed);
             let clean = self
                 .entries
                 .get(&pos)
-                .is_some_and(|e| self.template.is_some() || e.failed || e.version == e.saved);
+                .is_some_and(|e| unsaved || e.version == e.saved);
             if !clean {
                 // The save failed: it is tried again in the next tick.
                 self.leaving.insert((self.tick, pos));
@@ -125,6 +132,11 @@ impl WorldChunks {
         }
     }
 
+    /// A copy or a read-only world: no change of a chunk ever reaches storage.
+    fn never_saves(&self) -> bool {
+        self.template.is_some() || self.settings.read_only
+    }
+
     /// Takes the chunks that nobody has wanted for the unload delay, in position order. A chunk
     /// that got a viewer meanwhile is no longer leaving.
     fn due(&mut self) -> Vec<ChunkPos> {
@@ -135,8 +147,8 @@ impl WorldChunks {
                 break;
             }
             let left = self.entries.get(&pos).is_some_and(|e| {
-                // A copy has no storage: a changed block exists only here.
-                let kept = self.template.is_some() && e.written;
+                // In a copy or a read-only world a change exists only here.
+                let kept = self.never_saves() && e.written;
                 !kept && e.wants.status().is_none() && e.leaves_at <= due
             });
             if left {

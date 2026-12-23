@@ -77,7 +77,8 @@ impl State {
     /// Writes the time of each world that has a folder.
     pub(crate) fn save_clocks(&self) {
         for (world, folder) in &self.commands.time_folders {
-            if let Some(time) = self.clocks.times.get(world)
+            if !self.commands.read_only_worlds.contains(world)
+                && let Some(time) = self.clocks.times.get(world)
                 && let Err(e) = write_time(folder, world, *time)
             {
                 tracing::warn!("the time of `{world}` was not saved: {e}");

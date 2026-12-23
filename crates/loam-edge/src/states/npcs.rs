@@ -1,5 +1,5 @@
 //! Showing an NPC: a profile that is not in the tab list, then a player entity
-//! ([ADR 0450](../../../../docs/adr/0450-player-npcs.md)).
+//! ([ADR 0460](../../../../docs/adr/0460-player-npcs.md)).
 
 use loam_model::{NpcLook, Stance};
 use loam_protocol::generated::play::clientbound::{PlayerInfoRemove, PlayerInfoUpdate};

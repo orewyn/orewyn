@@ -1,4 +1,5 @@
 mod mock;
+mod read_only;
 mod tickets;
 
 use std::sync::Arc;
@@ -28,6 +29,7 @@ fn settings() -> Settings {
         view_distance: 1,
         unload_delay: 5,
         save_interval: 0,
+        read_only: false,
         job_budget: None,
     }
 }

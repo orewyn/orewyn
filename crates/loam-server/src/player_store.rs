@@ -70,11 +70,17 @@ fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn P
     let Some(world) = folder else {
         return Ok(None);
     };
-    Ok(Some(Arc::new(AnvilPlayers {
+    let store: Arc<dyn PlayerStore> = Arc::new(AnvilPlayers {
         folder: WorldFolder::new(&world.path),
         data_version: crate::first_party::data_version(&config.data_dir)?,
         items: Arc::clone(items),
-    })))
+    });
+    // A read-only world gives its players back as it holds them and keeps nothing new.
+    Ok(Some(if world.read_only {
+        crate::replay::detached::players(store)
+    } else {
+        store
+    }))
 }
 
 /// The rules of players for the kernel: the game modes of the config, the

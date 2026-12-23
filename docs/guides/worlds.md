@@ -30,6 +30,7 @@ spawn = [0.5, 100.0, 0.5]
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
   | `path` | The settings that storage gets, for example the folder of an Anvil world. |
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
+  | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
 
 - A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of them stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
 - `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; jigsaw structures, strongholds and mineshafts place their blocks, and the other structures do not yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in, and the first join of a new world waits a few seconds. Which of two features wins at a chunk border depends only on the seed and the place, not on how the world was explored ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed, which looks at the finished chunk, so it can be on top of a tree.
@@ -42,6 +43,27 @@ spawn = [0.5, 100.0, 0.5]
 - `default` must name a configured world. It can stay empty when only one world is configured.
 - The config is refused if it lists more than `max` worlds. The join packet lists the persistent worlds as dimension names.
 - Worlds from the config are persistent. A plugin with `host:worlds/manage` creates temporary worlds and unloads them; it cannot unload a persistent world or the default world. Unloading a world first moves its players to the default world.
+
+## Read-only worlds
+
+```toml
+[worlds."loam:lobby"]
+storage   = "vanilla:anvil"
+path      = "worlds/lobby"
+read-only = true
+```
+
+Players and plugins change a read-only world as any other, but nothing of it is ever written to disk. The changes are gone when the instance stops.
+
+- The world must exist. Nothing is created, so a wrong `path` stops the start. With a `generator`, chunks that the save does not hold are generated and not saved.
+- Changed chunks stay in memory until the instance stops, so memory grows with what players change. Unchanged chunks unload as usual.
+- The storage takes no session lock. `vanilla:anvil`, `slime:storage` and `polar:storage` open read-only; a storage that cannot stops the start.
+- A world of an older version is refused, because upgrading would write it. `loam-server upgrade` refuses a read-only world too.
+- A world with no stored seed gets a new random one at each start, so set `seed` if it has a generator.
+- When the default world is read-only, players return with what its folder holds for them, and nothing new about them is kept.
+- The time of day starts each time from what the folder holds.
+- Worlds that share a `path` are all read-only or none is.
+- Plugin state and the plugin database are not part of a world and are still written.
 
 ## Entity and point of interest files
 
@@ -218,7 +240,7 @@ spawn   = [0.5, 64.0, 0.5]
 - Files of Polar versions 1 to 8 are read. Data written by an older Minecraft, back to 1.18, is upgraded as it is read.
 - The dimension type must have the same height as the file.
 - Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
-- A Polar file cannot be a template yet: only `vanilla:anvil` opens read-only.
+- A Polar file can be a template.
 
 ## Convert a world
 

@@ -20,6 +20,8 @@ pub struct CommandEnv {
     pub spawns: Spawns,
     /// The folder of each world that is saved, where its time is kept.
     pub time_folders: BTreeMap<String, std::path::PathBuf>,
+    /// The worlds whose time is read from their folder and never written back.
+    pub read_only_worlds: BTreeSet<String>,
     /// The seed of each world that has one.
     pub seeds: BTreeMap<String, i64>,
     /// The ID of a player who has never joined, in offline mode. In online

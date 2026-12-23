@@ -61,6 +61,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - Players hold tickets for the square of `worlds.view-distance` chunks around them. The kernel expands tickets into the chunks that generation steps read, from the generator's plan.
 - Loading, generation, lighting and saving are pool jobs. A chunk takes at most one step a tick, nearest to a player first, within `worlds.job-share` of the tick. Results are applied in chunk position order, so the result does not depend on the worker count.
 - A chunk is read from storage first and generated from the status it has. A chunk with no ticket for `worlds.unload-delay` ticks is saved if it changed and unloaded. Saves run every `worlds.save-interval` ticks and at shutdown.
+- A world with `read-only = true` is opened through `open-read-only` and never saved. A chunk that changed stays in memory until the instance stops; the others unload as usual ([ADR 0450](../adr/0450-read-only-worlds.md)).
 - The kernel counts the tickets of each chunk and queues the chunks that have work, so a tick costs what changed and not what is loaded. The queries and the client streams get only the chunks that became ready or unloaded ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)).
 
 ### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))

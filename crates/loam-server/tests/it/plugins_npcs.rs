@@ -1,5 +1,5 @@
 //! `host:npcs`: a plugin spawns a player NPC, moves it, renames it and removes
-//! it (ADR 0450).
+//! it (ADR 0460).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
