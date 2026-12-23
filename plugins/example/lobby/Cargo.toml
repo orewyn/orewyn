@@ -16,7 +16,8 @@ loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-featur
 [workspace]
 
 [profile.release]
-opt-level = "s"
+# The generator has 20 ms for each chunk, so speed matters more than size.
+opt-level = 3
 panic = "abort"
 lto = true
 codegen-units = 1
