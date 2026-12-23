@@ -15,9 +15,9 @@ use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
 /// Allocations for one chunk.
-const ALLOCATIONS: usize = 3_100;
+const ALLOCATIONS: usize = 2_100;
 /// Bytes allocated for one chunk, freed or not.
-const BYTES: usize = 9_500_000;
+const BYTES: usize = 9_000_000;
 
 #[test]
 fn a_chunk_stays_within_its_allocation_budget() {
