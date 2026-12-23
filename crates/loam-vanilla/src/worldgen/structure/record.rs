@@ -48,7 +48,7 @@ pub fn chunk_structures(
 }
 
 /// The saved form of a jigsaw piece.
-pub(super) fn jigsaw(p: &Piece) -> JigsawPiece {
+pub(crate) fn jigsaw(p: &Piece) -> JigsawPiece {
     let ([x0, y0, z0], [x1, y1, z1]) = (p.bbox.min, p.bbox.max);
     JigsawPiece {
         bounding_box: [x0, y0, z0, x1, y1, z1],

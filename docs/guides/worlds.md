@@ -24,7 +24,7 @@ spawn = [0.5, 100.0, 0.5]
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
-  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; their blocks are not placed yet. |
+  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; villages and the other jigsaw structures place their blocks, the rest do not yet. |
   | `lighting` | A plugin ID that provides `loam:lighting/api`. Empty: full sky light, no block light. |
   | `physics` | A plugin ID that provides `loam:physics/api`, normally `vanilla:physics`. Empty: the instance trusts the positions that clients send. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |

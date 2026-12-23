@@ -8,7 +8,9 @@ use crate::worldgen::features::heightmap::Heightmap;
 use crate::worldgen::features::library::Library;
 use crate::worldgen::features::provider::bad;
 use crate::worldgen::features::registry::flag;
-use crate::worldgen::features::template::{Placement, Processor, Template, place};
+use crate::worldgen::features::template::{
+    Placement, Processor, Template, parse_processors, place,
+};
 use crate::worldgen::random::RandomSource;
 use crate::worldgen::structure::Rotation;
 
@@ -38,8 +40,8 @@ impl Fossil {
         }
         Ok(Self {
             pairs: bases.into_iter().zip(overlays).collect(),
-            skeleton_processors: Processor::list(lib, &v["fossil_processors"])?,
-            overlay_processors: Processor::list(lib, &v["overlay_processors"])?,
+            skeleton_processors: parse_processors(lib, &v["fossil_processors"])?,
+            overlay_processors: parse_processors(lib, &v["overlay_processors"])?,
             max_empty_corners: v["max_empty_corners_allowed"]
                 .as_u64()
                 .ok_or_else(|| bad("max_empty_corners_allowed"))?
@@ -84,9 +86,8 @@ impl Fossil {
             (overlay, &self.overlay_processors),
         ] {
             let placement = Placement {
-                rotation,
                 bounds,
-                processors,
+                ..Placement::new(rotation, processors)
             };
             place(ctx, template, at, &placement);
         }
