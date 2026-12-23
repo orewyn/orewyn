@@ -16,6 +16,7 @@ mod campfire;
 pub(crate) mod click;
 mod clicking;
 pub(crate) mod container;
+mod equip;
 mod furnace;
 mod give;
 mod hand;
