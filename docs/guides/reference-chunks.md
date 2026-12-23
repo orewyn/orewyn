@@ -82,13 +82,20 @@ Until features are complete, a chunk fails only when it differs by more than the
 
 Without a recording the test says so and passes.
 
-### Where the Nether stands
+### Where the features stand
 
-With `LOAM_PARITY_ALL=1`, 1,406 Nether chunks of three seeds are compared and 1,858 are skipped for load order. 1,341 of the compared chunks are exact and 65 differ, in 4,557 blocks. The check therefore fails with `LOAM_PARITY_ALL=1`; the default sample of two chunks of each seed passes.
+With `LOAM_PARITY_ALL=1` on the three seeds, one recording of 2026-12-23:
 
-A feature that crosses a chunk border sees what the neighbours have already written, so the result depends on the order in which the chunks were decorated. Two recordings do not catch every chunk that depends on it. Generating each of the 65 chunks on its own with other orders of the 3 by 3 decoration (8 fixed and 21 shuffled ones) gave the recorded blocks for 45 of them. The other 20 are not explained: no order tried matches them, and they may hold a real difference.
+| Dimension | Compared | Skipped for load order | Chunks that differ | Blocks that differ |
+|---|---|---|---|---|
+| Overworld | 369 | 2,895 | 87 | 6,523 |
+| Nether | 1,398 | 1,866 | 64 | 3,971 |
 
-The overworld comparison fails for now: trees, fallen trees, crevasses and templates are not ported, and `LOAM_PARITY_ALL=1` stops at the `volume_match` block predicate.
+The default sample of two chunks of each seed has no difference. The numbers change from recording to recording, because vanilla's load order does.
+
+The differences come from the order of decoration. Six overworld and twelve Nether chunks, among them the worst of each, were traced in the server: every block that each feature of each decoration wrote, replayed in the server's order, was the same in Loam ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)). A feature that crosses a chunk border sees what the neighbours have already written, and two recordings do not catch every chunk that depends on that.
+
+Run `cargo xtask extract-data` again if your extract is older than 2026-12-23: its block flags mark no lava, and generation refuses them.
 
 The test `anvil_vanilla_reference` of `loam-storage` also reads the recorded chunks into the chunk model, writes them and reads them again. It takes 256 chunks of each recording, or all of them with `LOAM_PARITY_ALL=1` and `--release`.
 

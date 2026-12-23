@@ -7,7 +7,8 @@ use std::sync::Arc;
 
 use super::decorate::Decorator;
 use super::library::Library;
-use super::region::{ChunkData, Region, Shared};
+use super::promote::promote;
+use super::region::{ChunkData, LEVEL_RANDOM, Region, Shared};
 use super::registry::{State, StateRegistry};
 use crate::worldgen::biome::ChunkBiomes;
 use crate::worldgen::data::{DataError, WorldgenData};
@@ -52,9 +53,11 @@ impl FeatureWorld {
         })?;
         let shared = Arc::clone(&lib.shared);
         let terrain = TerrainGenerator::for_stem(vanilla_dir, stem, seed)?;
+        let mut region = Region::new(shared, seed, stem.dimension, terrain.anchors());
+        region.set_level_random(terrain.random_factory(LEVEL_RANDOM));
         Ok(Self {
             decorator: Decorator::new(terrain.possible_biomes(), lib, seed)?,
-            region: Region::new(shared, seed, stem.dimension, terrain.anchors()),
+            region,
             terrain,
             biomes: BTreeMap::new(),
             decorated: BTreeSet::new(),
@@ -171,6 +174,8 @@ impl FeatureWorld {
                 self.decorated.insert(pos);
             }
         }
+        // Every chunk that writes into this one has decorated, so it is promoted to full.
+        promote(&mut self.region, (cx, cz));
         Ok(())
     }
 

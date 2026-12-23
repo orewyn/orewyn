@@ -1,4 +1,5 @@
-//! Which heightmaps follow a write during decoration.
+//! Which heightmaps follow a write during decoration, what the block flags say about fluids and
+//! what a promoted chunk does with its marked blocks.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -8,18 +9,21 @@ use loam_world::Dimension;
 use super::{ChunkData, Region, Shared};
 use crate::worldgen::biome::ChunkBiomes;
 use crate::worldgen::features::heightmap::Heightmap;
+use crate::worldgen::features::promote::promote;
+use crate::worldgen::features::registry::flag;
 use crate::worldgen::state::Anchors;
 
-/// `ChunkStatus.TERRAIN` and later keep the final heightmaps, not the `_WG` ones.
-#[test]
-fn a_write_moves_the_final_heightmaps_and_not_the_worldgen_ones() {
+fn shared() -> Option<Arc<Shared>> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     if !dir.exists() {
         eprintln!("data/vanilla/26.4.1 is missing: run `cargo xtask extract-data`");
-        return;
+        return None;
     }
-    let shared = Arc::new(Shared::load(&dir).unwrap());
-    let stone = shared.registry.default_state("minecraft:stone").unwrap();
+    Some(Arc::new(Shared::load(&dir).unwrap()))
+}
+
+/// A region of one chunk of air.
+fn air_region(shared: Arc<Shared>) -> Region {
     let extent = Dimension::OVERWORLD;
     let biomes = ChunkBiomes::new((0, 0), (extent.min_y, extent.height), 0, |_, _, _| {
         Arc::from("minecraft:plains")
@@ -28,10 +32,55 @@ fn a_write_moves_the_final_heightmaps_and_not_the_worldgen_ones() {
     let states = vec![air; extent.height as usize * 256];
     let mut region = Region::new(shared, 0, extent, Anchors::OVERWORLD);
     region.insert((0, 0), ChunkData::new(states, Arc::new(biomes)));
+    region
+}
+
+/// `ChunkStatus.TERRAIN` and later keep the final heightmaps, not the `_WG` ones.
+#[test]
+fn a_write_moves_the_final_heightmaps_and_not_the_worldgen_ones() {
+    let Some(shared) = shared() else { return };
+    let stone = shared.registry.default_state("minecraft:stone").unwrap();
+    let extent = Dimension::OVERWORLD;
+    let mut region = air_region(shared);
     let floor = region.height(Heightmap::OceanFloor, 0, 0);
     assert!(region.set(0, 70, 0, stone));
     assert_eq!(floor, extent.min_y);
     assert_eq!(region.height(Heightmap::OceanFloor, 0, 0), 71);
     assert_eq!(region.height(Heightmap::OceanFloorWg, 0, 0), extent.min_y);
     assert_eq!(region.height(Heightmap::WorldSurfaceWg, 0, 0), extent.min_y);
+}
+
+/// The extracted flags once marked no fluid as lava, so features took lava for water.
+#[test]
+fn lava_is_flagged_as_lava_and_water_is_not() {
+    let Some(shared) = shared() else { return };
+    let registry = &shared.registry;
+    let state = |name: &str| registry.default_state(name).unwrap();
+    for (name, lava) in [("minecraft:lava", true), ("minecraft:water", false)] {
+        assert!(registry.has(state(name), flag::FLUID), "{name}");
+        assert_eq!(registry.has(state(name), flag::LAVA), lava, "{name}");
+    }
+    let flowing = registry.with(state("minecraft:lava"), "level", "3");
+    assert!(registry.has(flowing, flag::LAVA));
+}
+
+/// `updateFromNeighbourShapes` of the marked blocks: a plant without soil breaks, one on soil
+/// stays, and a block that was not marked is left alone.
+#[test]
+fn a_promoted_chunk_updates_only_its_marked_blocks() {
+    let Some(shared) = shared() else { return };
+    let registry = |name: &str| shared.registry.default_state(name).unwrap();
+    let [air, grass, dirt] =
+        ["minecraft:air", "minecraft:short_grass", "minecraft:dirt"].map(registry);
+    let mut region = air_region(Arc::clone(&shared));
+    region.set(2, 70, 0, dirt);
+    for x in 0..3 {
+        region.set(x, 71, 0, grass);
+    }
+    region.mark(0, 71, 0);
+    region.mark(2, 71, 0);
+    promote(&mut region, (0, 0));
+    assert_eq!(region.get(0, 71, 0), air);
+    assert_eq!(region.get(1, 71, 0), grass);
+    assert_eq!(region.get(2, 71, 0), grass);
 }

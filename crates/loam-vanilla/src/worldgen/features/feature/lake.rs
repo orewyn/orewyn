@@ -5,7 +5,7 @@ use serde_json::Value;
 mod shape;
 
 use self::shape::Shape;
-use super::Ctx;
+use super::{Ctx, snow};
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::library::Library;
 use crate::worldgen::features::predicate::BlockPredicate;
@@ -46,8 +46,7 @@ impl Lake {
         }
         self.hollow(ctx, &shape, origin, fluid);
         self.line(ctx, &shape, origin);
-        // ponytail: water lakes in cold biomes do not freeze yet. Upgrade path: port
-        // `Biome.shouldFreeze` with `freeze_top_layer`.
+        self.freeze(ctx, origin, fluid);
         true
     }
 
@@ -86,6 +85,25 @@ impl Lake {
                 ctx.region.set(pos[0], pos[1], pos[2], state);
                 if top {
                     ctx.region.mark_above(pos);
+                }
+            }
+        }
+    }
+
+    /// Ice on the surface of a water lake in a cold biome.
+    fn freeze(&self, ctx: &mut Ctx, origin: [i32; 3], fluid: State) {
+        let registry = &ctx.region.shared.registry;
+        if !registry.has(fluid, flag::FLUID) || registry.has(fluid, flag::LAVA) {
+            return;
+        }
+        let Some(ice) = registry.default_state("minecraft:ice") else {
+            return;
+        };
+        for dx in 0..16 {
+            for dz in 0..16 {
+                let pos = [origin[0] + dx, origin[1] + 4, origin[2] + dz];
+                if snow::should_freeze(ctx, pos) && self.can_hollow.test(ctx.region, pos) {
+                    ctx.region.set(pos[0], pos[1], pos[2], ice);
                 }
             }
         }
