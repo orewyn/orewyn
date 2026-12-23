@@ -141,6 +141,7 @@ impl WorldChunks {
             .block_entities
             .insert(pos, loam_world::BlockEntity { pos, nbt });
         entry.version += 1;
+        entry.written = true;
     }
 
     /// The y of the first block below `pos` in its column that counts for `kind`.

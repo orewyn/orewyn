@@ -16,6 +16,23 @@ pub fn compound<'a>(c: &'a NbtCompound, key: &str) -> Option<&'a NbtCompound> {
     c.get(key).and_then(Nbt::as_compound)
 }
 
+/// Whether the pieces of the structure find their height when a chunk is decorated (ADR 0440).
+/// The recorded chunks are decorated and the computed starts are not, so their heights are
+/// left out; `anvil_structure_blocks_parity` compares the blocks where they end up.
+fn settles_later(id: &str) -> bool {
+    ["ocean_ruin_", "shipwreck", "buried_treasure"]
+        .iter()
+        .any(|name| id.trim_start_matches("minecraft:").starts_with(name))
+}
+
+/// The box of a piece without its heights, where they come later.
+fn level(id: &str, mut b: Vec<i32>) -> Vec<i32> {
+    if settles_later(id) && b.len() == 6 {
+        (b[1], b[4]) = (0, 0);
+    }
+    b
+}
+
 pub fn vanilla_starts(chunk: &NbtCompound, laid_out: &BTreeSet<String>) -> Starts {
     let starts = compound(chunk, "structures").and_then(|s| compound(s, "starts"));
     let mut out = Starts::new();
@@ -30,7 +47,7 @@ pub fn vanilla_starts(chunk: &NbtCompound, laid_out: &BTreeSet<String>) -> Start
         {
             for piece in children.items() {
                 if let Some(Nbt::IntArray(b)) = piece.as_compound().unwrap().get("BB") {
-                    boxes.push(b.clone());
+                    boxes.push(level(id, b.clone()));
                 }
             }
         }
@@ -51,7 +68,7 @@ pub fn mine(
             let boxes = s
                 .piece_boxes()
                 .filter(|_| laid_out.contains(&id))
-                .map(|b| b.min.iter().chain(&b.max).copied().collect())
+                .map(|b| level(&id, b.min.iter().chain(&b.max).copied().collect()))
                 .collect();
             (id, boxes)
         })
@@ -90,7 +107,7 @@ pub fn same_saved_starts(
         compared += 1;
         let found = theirs
             .and_then(|t| t.get(id))
-            .map(|want| difference(want, start));
+            .map(|want| difference(want, start, settles_later(id)));
         if found != Some(None) {
             let found = found
                 .flatten()
@@ -102,16 +119,21 @@ pub fn same_saved_starts(
 }
 
 /// The first place where two NBT values differ, leaving out what Loam does not write.
-fn difference(want: &Nbt, got: &Nbt) -> Option<String> {
+fn difference(want: &Nbt, got: &Nbt, later: bool) -> Option<String> {
     match (want, got) {
+        (Nbt::IntArray(a), Nbt::IntArray(b)) if later => {
+            let flat = |b: &Vec<i32>| level("shipwreck", b.clone());
+            (flat(a) != flat(b)).then(|| format!("{a:?} != {b:?}"))
+        }
         (Nbt::Compound(a), Nbt::Compound(b)) => {
             let keys: BTreeSet<&str> = a.iter().chain(b.iter()).map(|(k, _)| k).collect();
             keys.into_iter()
                 // `hps`, `Chest` and `Mob` say what was placed when the chunk was saved
                 // (ADR 0410).
                 .filter(|&k| !matches!(k, "liquid_settings" | "hps" | "Chest" | "Mob"))
+                .filter(|&k| !(later && matches!(k, "TPY" | "height_adjusted")))
                 .find_map(|k| match (a.get(k), b.get(k)) {
-                    (Some(a), Some(b)) => difference(a, b).map(|d| format!("{k}.{d}")),
+                    (Some(a), Some(b)) => difference(a, b, later).map(|d| format!("{k}.{d}")),
                     (a, b) => Some(format!("{k}: {a:?} != {b:?}")),
                 })
         }
@@ -120,7 +142,7 @@ fn difference(want: &Nbt, got: &Nbt) -> Option<String> {
             .iter()
             .zip(b.items())
             .enumerate()
-            .find_map(|(i, (a, b))| difference(a, b).map(|d| format!("{i}.{d}"))),
+            .find_map(|(i, (a, b))| difference(a, b, later).map(|d| format!("{i}.{d}"))),
         (a, b) => (a != b).then(|| format!("{a:?} != {b:?}")),
     }
 }

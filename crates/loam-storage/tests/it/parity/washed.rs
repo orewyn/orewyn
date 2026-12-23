@@ -5,12 +5,13 @@ use loam_world::{Chunk, ChunkPos};
 use super::Case;
 
 /// The blocks without collision that generation places and a fluid breaks when it flows in.
-const WASHABLE: [&str; 9] = [
+const WASHABLE: [&str; 10] = [
     "minecraft:short_grass",
     "minecraft:tall_grass",
     "minecraft:fern",
     "minecraft:wildflowers",
     "minecraft:moss_carpet",
+    "minecraft:gray_carpet",
     "minecraft:azalea",
     "minecraft:flowering_azalea",
     "minecraft:cave_vines",

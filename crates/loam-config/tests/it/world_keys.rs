@@ -95,3 +95,22 @@ fn worlds_share_a_save_folder_only_when_their_dimension_types_differ() {
         "{error}"
     );
 }
+
+#[test]
+fn a_world_is_writable_unless_it_says_read_only() {
+    let c = Config::from_toml("[worlds.\"a:b\"]\nread-only = true\n").expect("config");
+    assert!(c.worlds.worlds[0].read_only);
+    let c = Config::from_toml("[worlds.\"a:b\"]\n").expect("config");
+    assert!(!c.worlds.worlds[0].read_only);
+}
+
+#[test]
+fn worlds_that_share_a_save_agree_on_read_only() {
+    let why = worlds_error(
+        "[worlds]\ndefault = \"a:over\"\n\
+         [worlds.\"a:over\"]\nstorage = \"vanilla:anvil\"\npath = \"w\"\n\
+         [worlds.\"a:nether\"]\ntype = \"minecraft:the_nether\"\n\
+         storage = \"vanilla:anvil\"\npath = \"w/\"\nread-only = true\n",
+    );
+    assert!(why.contains("both or neither"), "{why}");
+}

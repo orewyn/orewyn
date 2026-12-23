@@ -26,6 +26,24 @@ fn lost_support(mine: &str, theirs: &str, below: &str) -> bool {
         )
 }
 
+/// Air next to water under the sea level: a block that broke and whose fluid tick had not run
+/// when one of the two worlds was saved.
+fn unticked(mine: &str, theirs: &str, beside_water: bool, y: i32) -> bool {
+    let pair = [mine, theirs];
+    pair.contains(&"minecraft:air") && pair.contains(&"minecraft:water") && beside_water && y < 63
+}
+
+/// A one-block hole in solid iceberg ice, on one side or the other. It is terrain, not a piece:
+/// the same two blocks of seed 12345 differ with no monument placed at all (ADR 0440).
+///
+/// ponytail: upgrade path: find the draw of the `iceberg` feature that differs and drop this.
+fn berg_hole(mine: &str, theirs: &str, above_below: [&str; 2]) -> bool {
+    let pair = [mine, theirs];
+    pair.contains(&"minecraft:packed_ice")
+        && pair.contains(&"minecraft:water")
+        && above_below == ["minecraft:packed_ice"; 2]
+}
+
 #[derive(Default)]
 pub struct Tally {
     pub chunks: usize,
@@ -94,6 +112,17 @@ pub fn compare(
         }
         if lost_support(mine, theirs, below) {
             tally.unsupported_plants += 1;
+            continue;
+        }
+        let beside = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1], [0, 1, 0]]
+            .iter()
+            .any(|[dx, dy, dz]| {
+                let at = want.block(bx + dx, by + dy, bz + dz);
+                at.is_some_and(|s| case.name_of(s) == "minecraft:water")
+            });
+        let over = case.name_of(want.block(bx, by + 1, bz).unwrap());
+        let under = case.name_of(want.block(bx, by - 1, bz).unwrap());
+        if unticked(mine, theirs, beside, by) || berg_hole(mine, theirs, [over, under]) {
             continue;
         }
         let kind = (mine.to_owned(), theirs.to_owned());

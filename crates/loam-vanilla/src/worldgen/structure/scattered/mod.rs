@@ -15,8 +15,10 @@ use loam_world::structures::SavedPiece;
 use loam_world::{Compound, Tag};
 
 use super::coded::{Frame, Painter};
-use super::generate::Made;
+use super::context::Context;
+use super::generate::{Made, on_top, single_piece};
 use super::geom::{BBox, Direction, Pos};
+use super::heights::Surface;
 use super::piece::{Site, StructurePiece};
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::ChunkData;
@@ -109,18 +111,29 @@ impl<L: Layout + Default> StructurePiece for Scattered<L> {
     }
 }
 
-/// The start of a swamp hut in `chunk`.
-pub(super) fn swamp_hut(random: &mut impl RandomSource, chunk: (i32, i32)) -> Made {
-    Made::of(Rc::new(Scattered::<SwampHut>::new(random, chunk)))
+/// The start of the swamp hut, desert pyramid or jungle temple `kind` in `chunk`, if it can
+/// be there.
+pub(super) fn start(
+    ctx: &Context<'_>,
+    kind: &str,
+    random: &mut impl RandomSource,
+    chunk: (i32, i32),
+) -> Option<Made> {
+    let point = match kind {
+        "swamp_hut" => on_top(ctx, chunk, Surface::World),
+        "desert_pyramid" => single_piece(ctx, chunk, (21, 21)),
+        _ => single_piece(ctx, chunk, (12, 15)),
+    };
+    point.filter(|&p| ctx.biome_allows(p))?;
+    Some(match kind {
+        "swamp_hut" => Made::of(Rc::new(Scattered::<SwampHut>::new(random, chunk))),
+        "desert_pyramid" => desert_pyramid(random, chunk),
+        _ => Made::of(Rc::new(Scattered::<JungleTemple>::new(random, chunk))),
+    })
 }
 
-/// The start of a jungle temple in `chunk`.
-pub(super) fn jungle_temple(random: &mut impl RandomSource, chunk: (i32, i32)) -> Made {
-    Made::of(Rc::new(Scattered::<JungleTemple>::new(random, chunk)))
-}
-
-/// The start of a desert pyramid in `chunk`.
-pub(super) fn desert_pyramid(random: &mut impl RandomSource, chunk: (i32, i32)) -> Made {
+/// A desert pyramid also lays its suspicious sand after the piece is placed.
+fn desert_pyramid(random: &mut impl RandomSource, chunk: (i32, i32)) -> Made {
     let piece = Rc::new(Scattered::<DesertPyramid>::new(random, chunk));
     let after: Rc<Scattered<DesertPyramid>> = Rc::clone(&piece);
     Made {

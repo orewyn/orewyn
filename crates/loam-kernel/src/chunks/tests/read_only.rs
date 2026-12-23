@@ -1,0 +1,50 @@
+//! A read-only world: nothing is saved, and what changed stays in memory.
+
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+
+use loam_world::ChunkPos;
+
+use super::mock::{Memory, Test};
+use super::{origin, providers, run, settings, world};
+use crate::tick::pool::Pool;
+
+const AT: [i32; 3] = [1, -40, 1];
+
+const REPORT: &str = r#"{
+  "minecraft:air": {"states": [{"id": 0, "default": true}]},
+  "minecraft:stone": {"states": [{"id": 1, "default": true}]}
+}"#;
+
+#[test]
+fn a_read_only_world_saves_nothing_and_keeps_only_changed_chunks() {
+    let (generator, mem) = (
+        Arc::new(Test { calls: 0.into() }),
+        Arc::new(Memory::default()),
+    );
+    let mut s = settings();
+    s.read_only = true;
+    s.save_interval = 1;
+    s.blocks = loam_world::BlockRegistry::from_report(REPORT)
+        .ok()
+        .map(Arc::new);
+    let mut w = world(providers(&generator, &mem), s);
+    let pool = Pool::single();
+    run(&mut w, &pool, &origin(), 12);
+    assert!(w.set_block(AT, 1).is_some());
+    // A block entity changes in another chunk, with no block change.
+    w.set_block_entity([17, -40, 1], vec![1]);
+
+    let far = [ChunkPos { x: 100, z: 100 }];
+    run(&mut w, &pool, &far, 12);
+    w.flush(&pool);
+
+    assert_eq!(mem.saves.load(Ordering::Relaxed), 0);
+    let kept = w.get(ChunkPos { x: 0, z: 0 });
+    assert_eq!(kept.and_then(|c| c.block(AT[0], AT[1], AT[2])), Some(1));
+    assert!(w.block_entity([17, -40, 1]).is_some());
+    assert!(
+        w.get(ChunkPos { x: -1, z: -1 }).is_none(),
+        "an unchanged chunk unloads"
+    );
+}

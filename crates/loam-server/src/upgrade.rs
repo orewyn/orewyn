@@ -20,8 +20,8 @@ pub struct Upgraded {
 ///
 /// # Errors
 ///
-/// Fails if the config has no such world, the world does not use `vanilla:anvil`, or a
-/// file or chunk cannot be upgraded.
+/// Fails if the config has no such world, the world is read-only or does not use
+/// `vanilla:anvil`, or a file or chunk cannot be upgraded.
 pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
     let world = config
         .worlds
@@ -31,6 +31,9 @@ pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
         .with_context(|| format!("the config has no world `{id}`"))?;
     if world.storage.as_deref() != Some("vanilla:anvil") {
         bail!("world `{id}` does not use `storage = \"vanilla:anvil\"`");
+    }
+    if world.read_only {
+        bail!("world `{id}` is `read-only`: an upgrade would write it");
     }
     let sync = vanilla::load(&config.data_dir)?;
     let (blocks, biomes) = vanilla::registries(&config.data_dir, &sync)?;

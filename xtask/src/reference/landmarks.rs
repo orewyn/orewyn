@@ -10,9 +10,10 @@ use super::plan::Batch;
 const RADIUS: i32 = 4;
 
 /// The start chunks by seed: the villages (plains, desert, savanna, snowy, taiga), the pillager
-/// outpost, the ancient city, the trail ruins, the trial chambers, the stronghold and the
-/// mineshaft, as `WorldStructures::nearest` finds them.
-const STARTS: [(i64, [(i32, i32); 11]); 3] = [
+/// outpost, the ancient city, the trail ruins, the trial chambers, the stronghold, the
+/// mineshaft, the ocean monument, the cold and warm ocean ruins, the shipwreck, the beached
+/// shipwreck and the buried treasure, as `WorldStructures::nearest` finds them.
+const STARTS: [(i64, [(i32, i32); 17]); 3] = [
     (
         12_345,
         [
@@ -27,6 +28,12 @@ const STARTS: [(i64, [(i32, i32); 11]); 3] = [
             (0, 14),
             (-35, -103),
             (-4, 1),
+            (110, -85),
+            (7, 5),
+            (-109, 91),
+            (11, 10),
+            (-143, 91),
+            (47, 25),
         ],
     ),
     (
@@ -43,6 +50,12 @@ const STARTS: [(i64, [(i32, i32); 11]); 3] = [
             (10, 1),
             (33, 91),
             (-1, 1),
+            (-26, 81),
+            (-69, 69),
+            (-50, -12),
+            (37, -39),
+            (-42, -21),
+            (-55, 11),
         ],
     ),
     (
@@ -59,6 +72,12 @@ const STARTS: [(i64, [(i32, i32); 11]); 3] = [
             (2, 16),
             (31, 127),
             (-2, 3),
+            (39, -19),
+            (-11, -30),
+            (67, 3),
+            (4, -16),
+            (85, 51),
+            (27, 4),
         ],
     ),
 ];
@@ -92,6 +111,39 @@ const NETHER_STARTS: [(i64, [(i32, i32); 4]); 3] = [
     (424_242_424_242, [(-22, -17), (11, 5), (4, -4), (18, 9)]),
 ];
 
+/// A camp is small, so less is recorded around it.
+const CAMP_RADIUS: i32 = 2;
+
+/// One abandoned camp of each of the 18 kinds, on the seed whose nearest one is closest to
+/// the origin, in the order of the structure set.
+const CAMPS: [(i64, &[(i32, i32)]); 3] = [
+    (
+        12_345,
+        &[
+            (-343, -17),
+            (-201, -121),
+            (41, 45),
+            (-11, 130),
+            (39, -28),
+            (-290, -290),
+        ],
+    ),
+    (-7_788_990_011, &[(195, 4), (-34, 12), (53, -13), (-20, 47)]),
+    (
+        424_242_424_242,
+        &[
+            (44, 50),
+            (10, -51),
+            (21, -106),
+            (-100, -63),
+            (21, 22),
+            (-120, 42),
+            (-93, 102),
+            (-13, 80),
+        ],
+    ),
+];
+
 /// The batches around the structures of `seed` in a dimension; none for a seed that is not
 /// listed.
 pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
@@ -100,6 +152,7 @@ pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
             let mut out = around(&STARTS, seed, RADIUS);
             out.extend(wide(&MANSIONS, seed));
             out.extend(scattered::batches(seed));
+            out.extend(around_each(&CAMPS, seed, CAMP_RADIUS));
             out
         }
         "minecraft:the_nether" => around(&NETHER_STARTS, seed, NETHER_RADIUS),
@@ -132,6 +185,15 @@ fn around<const N: usize>(table: &[(i64, [(i32, i32); N])], seed: i64, radius: i
         .collect()
 }
 
+fn around_each(table: &[(i64, &[(i32, i32)])], seed: i64, radius: i32) -> Vec<Batch> {
+    table
+        .iter()
+        .filter(|(listed, _)| *listed == seed)
+        .flat_map(|(_, starts)| starts.iter())
+        .map(|&at| square(at, radius))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::plan::SEEDS;
@@ -139,12 +201,10 @@ mod tests {
 
     #[test]
     fn every_reference_seed_has_its_structures() {
+        // Seventeen starts, a mansion, ten small structures and the camps of the seed.
+        let counts = SEEDS.map(|seed| batches("minecraft:overworld", seed).len());
+        assert_eq!(counts, [28 + 6, 28 + 4, 28 + 8]);
         for seed in SEEDS {
-            assert_eq!(
-                batches("minecraft:overworld", seed).len(),
-                22,
-                "seed {seed}"
-            );
             assert_eq!(
                 batches("minecraft:the_nether", seed).len(),
                 4,

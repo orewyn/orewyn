@@ -5,6 +5,7 @@
 mod beard;
 #[cfg(test)]
 mod beard_tests;
+mod buried_treasure;
 pub mod coded;
 mod context;
 mod corner;
@@ -24,6 +25,8 @@ mod locate;
 mod locate_tests;
 mod mansion;
 mod mineshaft;
+mod monument;
+mod ocean;
 pub mod piece;
 mod placement;
 mod placing;

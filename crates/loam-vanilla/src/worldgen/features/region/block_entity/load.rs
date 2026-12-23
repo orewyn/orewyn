@@ -32,6 +32,19 @@ fn plain_text(tag: &mut Tag) {
     }
 }
 
+/// The fields of a vault's `config` that hold `VaultConfig.DEFAULT`.
+fn drop_vault_defaults(config: &mut Compound) {
+    let reward = "minecraft:chests/trial_chambers/reward";
+    if matches!(config.get("loot_table"), Some(Tag::String(table)) if table == reward) {
+        config.remove("loot_table");
+    }
+    for (key, fallback) in [("activation_range", 4.0), ("deactivation_range", 4.5)] {
+        if matches!(config.get(key), Some(Tag::Double(d)) if (d - fallback).abs() < f64::EPSILON) {
+            config.remove(key);
+        }
+    }
+}
+
 /// Lays `data` over `entity`, which is new, keeping the types of the fields it has, and then
 /// applies what the classes do while loading and saving.
 pub(super) fn load(entity: &mut Compound, data: &Compound, skip: &[&str]) {
@@ -63,6 +76,10 @@ pub(super) fn load(entity: &mut Compound, data: &Compound, skip: &[&str]) {
     // `BannerBlockEntity.saveAdditional` omits an empty list of patterns.
     if matches!(entity.get("patterns"), Some(Tag::List(l)) if l.is_empty()) {
         entity.remove("patterns");
+    }
+    // `VaultConfig.CODEC` omits a field that equals the default.
+    if let Some(Tag::Compound(config)) = entity.get_mut("config") {
+        drop_vault_defaults(config);
     }
     for side in ["front_text", "back_text"] {
         if let Some(Tag::Compound(text)) = entity.get_mut(side) {
@@ -112,6 +129,26 @@ mod tests {
         assert_eq!(entity.get("total_brew_time"), Some(&Tag::Int(400)));
         assert!(entity.contains_key("Items"));
         assert!(!entity.contains_key("LootTableSeed") && !entity.contains_key("patterns"));
+    }
+
+    #[test]
+    fn a_vault_omits_the_config_that_is_the_default() {
+        let config = compound(&[
+            (
+                "loot_table",
+                Tag::String("minecraft:chests/trial_chambers/reward".into()),
+            ),
+            ("activation_range", Tag::Double(4.0)),
+            ("deactivation_range", Tag::Double(5.0)),
+        ]);
+        let mut entity = compound(&[("config", Tag::Compound(compound(&[])))]);
+        load(
+            &mut entity,
+            &compound(&[("config", Tag::Compound(config))]),
+            &[],
+        );
+        let want = Tag::Compound(compound(&[("deactivation_range", Tag::Double(5.0))]));
+        assert_eq!(entity.get("config"), Some(&want));
     }
 
     #[test]
