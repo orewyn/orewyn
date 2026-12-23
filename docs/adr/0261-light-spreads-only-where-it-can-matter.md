@@ -5,7 +5,7 @@ Date: 2026-12-22
 
 ## Context
 
-[ADR 0260](0260-light-spreads-on-bit-masks.md) put light on bit masks and reported 0.15 ms for a chunk against 0.33 ms for the vanilla engine. That was measured on one place, which is open ocean. On land the same engine took 0.23 ms and the vanilla engine 0.12 to 0.16 ms: Loam was slower. The owner asks for at least twice the efficiency of the vanilla server.
+[ADR 0260](0260-light-spreads-on-bit-masks.md) put light on bit masks and reported 0.15 ms for a chunk against 0.33 ms for the vanilla engine. That was measured on one place, which is open ocean. On land the same engine took 0.23 ms and the vanilla engine 0.12 to 0.16 ms: orewyn was slower. The owner asks for at least twice the efficiency of the vanilla server.
 
 A profile showed where the time went. 58 % wrote the masks of every chunk section of all nine chunks, though light reads few of them. The rest allocated and cleared some twenty arrays of 65 kB for each chunk, spread light at depths that no light reaches, and spread it through all of the eight neighbours, though the chunk that is lit is the only one whose light is kept.
 
@@ -18,7 +18,7 @@ A profile showed where the time went. 58 % wrote the masks of every chunk sectio
 - **Arrays that stay.** A thread keeps its row arrays between chunks (`scratch`). Who gives one back clears the rows that it wrote.
 - **Whole rows.** A row of 16 blocks that are all the same, as most rows of stone and of air are, costs one comparison. A chunk section of air is known by its words, not block by block: a generator leaves the blocks it replaced in the palette, so the palette alone does not say.
 - Finding the blocks of each palette index in turn, in place of the table for mixed rows, was measured and is slower.
-- The measurement is `light_cost` in `crates/loam-server/tests/chunk_cost.rs`, on three places of seed 1: ocean, land and coast. `crates/loam-vanilla/reference/LightBench.java` lights the same chunks with the vanilla engine.
+- The measurement is `light_cost` in `crates/orewyn/tests/chunk_cost.rs`, on three places of seed 1: ocean, land and coast. `crates/orewyn-vanilla/reference/LightBench.java` lights the same chunks with the vanilla engine.
 
 ## Consequences
 
@@ -30,7 +30,7 @@ One core, for each chunk, terrain without features. The vanilla engine is given 
 | Land | 0.231 ms | 0.091 ms | 0.124 ms | 0.158 ms |
 | Coast | 0.268 ms | 0.100 ms | 0.190 ms | 0.317 ms |
 
-- Ocean is 6 times faster than the vanilla engine's best case and coast 1.9 times. **Land is 1.4 times faster, 1.7 times against one chunk at a time: the target of 2 is not met there.** The vanilla figures are flattered a little: it lights 64 chunks of which the 28 at the edge have fewer neighbours, and Loam is measured on the 36 inner ones.
+- Ocean is 6 times faster than the vanilla engine's best case and coast 1.9 times. **Land is 1.4 times faster, 1.7 times against one chunk at a time: the target of 2 is not met there.** The vanilla figures are flattered a little: it lights 64 chunks of which the 28 at the edge have fewer neighbours, and orewyn is measured on the 36 inner ones.
 - What is left on land is the cost of lighting one chunk with eight neighbours: 45 % still writes masks of neighbour chunk sections, which each of nine lightings writes again, and the rest spreads light around the surface of nine chunks to keep one. The vanilla engine lights each chunk once. The next step is to light a strip of chunks in one grid, which needs the kernel to hand over the chunks of a tick together; a strip of 6 chunks would cost 4 chunk areas for each chunk instead of 9.
 - `tests/terrain.rs` compares the engine with the one that works a cell at a time on worlds with surfaces at different heights, shafts with covered pits, tunnels and lamps. A band that ends two blocks early, or a reach that is two steps short, fails it.
 - A thread that lights chunks keeps up to 16 row arrays, about 1 MB for a world of 384 blocks.

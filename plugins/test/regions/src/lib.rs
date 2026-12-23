@@ -3,13 +3,13 @@
 #![no_std]
 extern crate alloc;
 
-use loam_guest::world_plugin as g;
+use orewyn_guest::world_plugin as g;
 
 include!("logic.rs");
 
 struct Regions;
 
-impl g::exports::loam::plugin::entry::Guest for Regions {
+impl g::exports::orewyn::plugin::entry::Guest for Regions {
     fn init(id: String) -> Result<Requirements, String> {
         init(id)
     }
@@ -23,4 +23,4 @@ impl g::exports::loam::plugin::entry::Guest for Regions {
     }
 }
 
-loam_guest::world_plugin::export!(Regions with_types_in loam_guest::world_plugin);
+orewyn_guest::world_plugin::export!(Regions with_types_in orewyn_guest::world_plugin);

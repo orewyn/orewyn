@@ -3,7 +3,7 @@
 Holds each move of a player against what the vanilla client can do, and refuses the impossible
 ones. It catches flying, hovering, speed, high jumps, walking on water and teleport hacks,
 impossible pitch and aimbots, moves cheaters back and kicks repeat offenders. Part of the
-[Loam anti-cheat](../README.md), which explains how each check works and when it is wrong.
+[orewyn anti-cheat](../README.md), which explains how each check works and when it is wrong.
 
 | Plugin ID | Runs on | Permissions |
 |---|---|---|
@@ -11,11 +11,11 @@ impossible pitch and aimbots, moves cheaters back and kicks repeat offenders. Pa
 
 ## Install
 
-[Install `cargo loam`](../../../docs/guides/sdk/getting-started.md) once, then in this folder:
+[Install `cargo orewyn`](../../../docs/guides/sdk/getting-started.md) once, then in this folder:
 
 ```sh
-cargo loam build --release
-cp target/loam/loam-anticheat-movement.wasm /path/to/instance/plugins/
+cargo orewyn build --release
+cp target/orewyn/orewyn-anticheat-movement.wasm /path/to/instance/plugins/
 ```
 
 ## Configure
@@ -24,7 +24,7 @@ The plugin checks the worlds in `worlds`. **Without it, only the default world i
 
 ```toml
 [plugins."anticheat:movement"]
-worlds = ["loam:*"]       # every world whose name starts with loam:
+worlds = ["orewyn:*"]       # every world whose name starts with orewyn:
 # scope = "world"         # one copy in each world, in place of one for the instance
 # Only needed with `approve-all-permissions = false`.
 permissions = { approved = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage", "host:blocks/read", "host:worlds/read", "host:settings/read"] }

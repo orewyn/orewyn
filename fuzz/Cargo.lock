@@ -928,13 +928,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
-name = "loam-bench"
+name = "orewyn-bench"
 version = "0.0.1"
 dependencies = [
  "anyhow",
- "loam-model",
- "loam-plugin",
- "loam-testclient",
+ "orewyn-model",
+ "orewyn-plugin",
+ "orewyn-testclient",
  "rlimit",
  "serde",
  "serde_json",
@@ -945,32 +945,32 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-config"
+name = "orewyn-config"
 version = "0.0.1"
 dependencies = [
- "loam-model",
+ "orewyn-model",
  "serde",
  "thiserror",
  "toml",
 ]
 
 [[package]]
-name = "loam-contracts"
+name = "orewyn-contracts"
 version = "0.0.1"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
-name = "loam-edge"
+name = "orewyn-edge"
 version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "hmac",
- "loam-model",
- "loam-net",
- "loam-protocol",
- "loam-world",
+ "orewyn-model",
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-world",
  "serde_json",
  "sha2",
  "thiserror",
@@ -980,34 +980,34 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-fuzz"
+name = "orewyn-fuzz"
 version = "0.0.0"
 dependencies = [
  "bytes",
  "libfuzzer-sys",
- "loam-bench",
- "loam-config",
- "loam-contracts",
- "loam-edge",
- "loam-kernel",
- "loam-link",
- "loam-model",
- "loam-plugin",
- "loam-protocol",
- "loam-storage",
- "loam-world",
+ "orewyn-bench",
+ "orewyn-config",
+ "orewyn-contracts",
+ "orewyn-edge",
+ "orewyn-kernel",
+ "orewyn-link",
+ "orewyn-model",
+ "orewyn-plugin",
+ "orewyn-protocol",
+ "orewyn-storage",
+ "orewyn-world",
  "uuid",
 ]
 
 [[package]]
-name = "loam-kernel"
+name = "orewyn-kernel"
 version = "0.0.1"
 dependencies = [
  "libm",
- "loam-contracts",
- "loam-model",
- "loam-plugin",
- "loam-world",
+ "orewyn-contracts",
+ "orewyn-model",
+ "orewyn-plugin",
+ "orewyn-world",
  "rayon",
  "serde",
  "serde_json",
@@ -1018,7 +1018,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-link"
+name = "orewyn-link"
 version = "0.0.1"
 dependencies = [
  "aws-lc-rs",
@@ -1035,10 +1035,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-model"
+name = "orewyn-model"
 version = "0.0.1"
 dependencies = [
- "loam-world",
+ "orewyn-world",
  "serde",
  "serde_json",
  "thiserror",
@@ -1048,7 +1048,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-net"
+name = "orewyn-net"
 version = "0.0.1"
 dependencies = [
  "aes",
@@ -1071,10 +1071,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-plugin"
+name = "orewyn-plugin"
 version = "0.0.1"
 dependencies = [
- "loam-model",
+ "orewyn-model",
  "semver",
  "serde",
  "thiserror",
@@ -1083,7 +1083,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-protocol"
+name = "orewyn-protocol"
 version = "0.0.1"
 dependencies = [
  "serde_json",
@@ -1092,13 +1092,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-storage"
+name = "orewyn-storage"
 version = "0.0.1"
 dependencies = [
  "flate2",
- "loam-protocol",
- "loam-vanilla",
- "loam-world",
+ "orewyn-protocol",
+ "orewyn-vanilla",
+ "orewyn-world",
  "lz4_flex",
  "rustix",
  "serde_json",
@@ -1108,22 +1108,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-testclient"
+name = "orewyn-testclient"
 version = "0.0.1"
 dependencies = [
- "loam-net",
- "loam-protocol",
- "loam-world",
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-world",
  "serde_json",
  "thiserror",
  "tokio",
 ]
 
 [[package]]
-name = "loam-vanilla"
+name = "orewyn-vanilla"
 version = "0.0.1"
 dependencies = [
- "loam-world",
+ "orewyn-world",
  "md-5",
  "serde",
  "serde_json",
@@ -1132,7 +1132,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "loam-world"
+name = "orewyn-world"
 version = "0.0.1"
 dependencies = [
  "serde",

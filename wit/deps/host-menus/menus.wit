@@ -4,7 +4,7 @@ package host:menus@0.1.0;
 /// cannot take. Needs the permission `host:menus/write`. Each call applies
 /// after the plugin calls of this tick, in the order asked.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface write {
   use host:types/handles@0.2.0.{player-handle};
 

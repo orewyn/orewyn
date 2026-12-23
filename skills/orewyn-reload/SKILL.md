@@ -1,0 +1,42 @@
+---
+name: orewyn-reload
+description: Use when an orewyn plugin must keep its state across a hot reload or a trap: save and restore hooks, component versions, migrations and periodic saves.
+---
+Preview: this API changes before 0.7.3.
+
+# Keep state across a reload or a trap
+
+The host reloads a plugin between two ticks when its package changes. A trap restarts it. Memory state is lost unless the plugin saves it.
+
+## Steps
+
+1. Put state in a component when you can: the host keeps it and no hook is needed.
+2. For memory state, write `#[orewyn::save]` and `#[orewyn::restore]`, and set `features = ["scoped-plugin"]` on `orewyn` in `Cargo.toml` (the hooks exist only in that world).
+3. If you change a component's layout, raise its `version` and name the old versions in `migrates-from`.
+4. Test with `.reload_at(step)`.
+
+```rust,ignore
+// skills/orewyn-reload/examples/counter/src/lib.rs
+#[orewyn::save]
+fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
+```
+
+`save` runs before a reload and at intervals, so a trap restores the last good state. `restore` gets the entries (`StateEntry::instance(bytes)` for the whole instance; copies at world or region scope save their own share). Read bytes defensively: an entry from an older version may be shorter.
+
+```toml manifest
+[[plugin]]
+id = "acme:counter"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.components."acme:counter/total"]
+size = 8
+version = 2
+migrates-from = [1]
+```
+
+A component that an old version defined and the new one does not is listed in `dropped-components`.
+
+## Does not cover
+
+Scopes: `orewyn-scopes`. Tests: `orewyn-testing`. Docs: [reload guide](../../docs/guides/sdk/reload.md).

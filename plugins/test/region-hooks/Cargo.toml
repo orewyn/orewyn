@@ -1,5 +1,5 @@
 [package]
-name = "loam-test-region-hooks"
+name = "orewyn-test-region-hooks"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-loam-guest = { path = "../../../crates/loam-guest", features = ["runtime", "region-plugin"] }
+orewyn-guest = { path = "../../../crates/orewyn-guest", features = ["runtime", "region-plugin"] }
 
 [lints]
 workspace = true

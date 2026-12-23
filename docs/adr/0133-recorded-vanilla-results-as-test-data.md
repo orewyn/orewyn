@@ -8,7 +8,7 @@ Status: accepted (narrows the reach of 0012)
 
 ## Decision
 
-- Commit what a recorder observed for a test case that Loam built: block states by tick, positions of a movement trace, and similar results.
+- Commit what a recorder observed for a test case that orewyn built: block states by tick, positions of a movement trace, and similar results.
 - Do not commit Mojang's files or what is close to a copy of them: the jar, the data generator's output, reference chunks, captured packets. ADR 0012 still covers these.
 - Each committed result names the Java version and the command that recorded it.
 

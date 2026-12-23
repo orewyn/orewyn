@@ -3,7 +3,7 @@
 
 use alloc::string::String;
 
-use loam::kit::geom::BlockPos;
+use orewyn::kit::geom::BlockPos;
 
 use super::brush::{at, lamp_post, mix, slab, stairs};
 use super::model::Model;

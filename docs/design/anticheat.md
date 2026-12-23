@@ -10,7 +10,7 @@ Stop cheats at the source: refuse the action before it changes the world, not pu
 
 | Layer | Where | Runs on | Blocks by |
 |---|---|---|---|
-| Login gate | `loam:player/login` | proxy or game | Cancelling the login |
+| Login gate | `orewyn:player/login` | proxy or game | Cancelling the login |
 | Client checks | client info (brand, channels, settings) | proxy or game | Kicking on the first tick in play (exists) |
 | Movement | each movement packet | game | Cancelling the move, which sets the player back, and kicking (exists) |
 | Interaction | attack, use, dig, place, slot | game | Cancelling the action (dig and use-on-block events exist, not used yet; attack needs 0.3.1) |
@@ -20,7 +20,7 @@ The login gate, the client checks, the movement checks and the statistics on aim
 
 ## What current cheat clients do, and what catches it
 
-The open-source anti-cheats (Grim, NoCheatPlus, Vulcan's public docs, Sonar for bots) agree on these patterns. Each row names what the host must offer before Loam can check it.
+The open-source anti-cheats (Grim, NoCheatPlus, Vulcan's public docs, Sonar for bots) agree on these patterns. Each row names what the host must offer before orewyn can check it.
 
 | Pattern | Clients and modules | Check | Needs |
 |---|---|---|---|
@@ -36,13 +36,13 @@ The open-source anti-cheats (Grim, NoCheatPlus, Vulcan's public docs, Sonar for 
 | Full speed where vanilla is slow | No slow, sneak speed | A tighter bound from the held item and the pose | The use of an item (0.2.2); `ctx.stance` exists |
 | Long reach | Reach | Distance from eye to the target's hit box, at the target's position the client saw | Attack event, entity positions (0.3.0, 0.3.1), latency |
 | Multi-target and through-wall hits | Kill aura | Hit angle, line of sight, targets per tick | Attack event, ray casts (0.3.1) |
-| Click patterns | Autoclicker | Clicks per second, spread and kurtosis of the intervals | Ready to build: `loam:player/swing` with `seq` |
+| Click patterns | Autoclicker | Clicks per second, spread and kurtosis of the intervals | Ready to build: `orewyn:player/swing` with `seq` |
 | Fast or impossible building | Scaffold, fast place, nuker, fast break | Placement against look direction, break time against the tool | Block changes (0.2.1), held item (0.2.2); the dig and use-on-block events exist |
 | Inventory while moving | Inventory move, auto armour | Clicks while the inventory is closed | Container events (0.2.2) |
 
 ## How the prediction works
 
-`anticheat:movement` keeps, for each player, the position and what the last move leaves of its speed. For each `loam:player/move` it asks which moves the vanilla client can make from there ([ADR 0460](../adr/0460-predictive-movement-checks.md)). It reads only what the instance knows: blocks (`ctx.blocks`), collision (`ctx.collide`), and whether the player glides (`ctx.stance`).
+`anticheat:movement` keeps, for each player, the position and what the last move leaves of its speed. For each `orewyn:player/move` it asks which moves the vanilla client can make from there ([ADR 0460](../adr/0460-predictive-movement-checks.md)). It reads only what the instance knows: blocks (`ctx.blocks`), collision (`ctx.collide`), and whether the player glides (`ctx.stance`).
 
 | Part | Rule | Compared |
 |---|---|---|
@@ -63,7 +63,7 @@ Three things look like a cheat and are not, so the plugin knows them:
 - **A block that the instance does not have yet.** A client stands on a block in the tick in which it places it. A move that did not fit is judged again in the next tick, and if it fits then, the debt is taken back.
 - **A block that the client does not know to be gone.** If the last good move no longer fits, the blocks changed, and a wrong height is forgiven for one round trip (`latency-cap-ms` at most).
 
-The modules in `plugins/anticheat/movement/src/predict` know nothing of the host. The courses in `crates/loam-server/tests/movement` are walks of the vanilla player, and every one of their moves has to fit with no allowance.
+The modules in `plugins/anticheat/movement/src/predict` know nothing of the host. The courses in `crates/orewyn/tests/movement` are walks of the vanilla player, and every one of their moves has to fit with no allowance.
 
 ### What it costs
 
@@ -71,14 +71,14 @@ About 9 µs for each judged move, measured in a whole instance ([figures](perfor
 
 ## Latency
 
-A real player is behind by their round trip. Grim-style anti-cheats send a ping (or transaction) with each world change and accept the client's actions against the state it had seen when it answered. Without it every threshold must be loose. `ctx.latency` gives the round trip, and `ctx.ping` with `loam:player/pong` lets a plugin bracket a change ([ADR 0132](../adr/0132-client-events.md)). The movement checks use only the round trip so far, to forgive changed blocks and to widen the distance limit.
+A real player is behind by their round trip. Grim-style anti-cheats send a ping (or transaction) with each world change and accept the client's actions against the state it had seen when it answered. Without it every threshold must be loose. `ctx.latency` gives the round trip, and `ctx.ping` with `orewyn:player/pong` lets a plugin bracket a change ([ADR 0132](../adr/0132-client-events.md)). The movement checks use only the round trip so far, to forgive changed blocks and to widen the distance limit.
 
 ## Host and SDK gaps
 
 These were reported while building the first version. They belong on the critical path, not in the anti-cheat.
 
 1. Done: kick, setback, game mode and abilities (`host:clients`, ADR 0111). Effects are still missing.
-2. Done: a cancellable event for each movement packet (`loam:player/move`, ADR 0132). The movement checks judge each move, and tell a move of the client from one of the host.
+2. Done: a cancellable event for each movement packet (`orewyn:player/move`, ADR 0132). The movement checks judge each move, and tell a move of the client from one of the host.
 3. Done: client info (brand, registered channels, settings) and the keep-alive round trip (`ctx.client_info`, `ctx.latency`).
 4. Done: a ping and its answer (`ctx.ping`, ADR 0132).
 5. Done: arm swing, dig, place, held slot and payload events ([ADR 0127](../adr/0127-interaction-and-payload-events.md)). Attack and use entity are missing (0.3.1).
@@ -88,12 +88,12 @@ These were reported while building the first version. They belong on the critica
 9. A package with several plugins must request, for each plugin, every permission that any of them imports.
 
 10. Done: collision and the pose of a player for plugins (`ctx.collide`, `ctx.stance`, ADR 0460).
-11. An arrival time on `loam:player/move`, for the timer check.
+11. An arrival time on `orewyn:player/move`, for the timer check.
 
 ## Next steps
 
 1. The timer check, with the arrival time: one move for each 50 ms, with credit for a late connection.
-2. Click patterns from `loam:player/swing`.
+2. Click patterns from `orewyn:player/swing`.
 3. Alerts to operators instead of the flagged player.
 4. Ask the host for the blocks and the collision of all moves of a batch in one call, if the cost of the calls matters with many players.
 5. Tell the prediction about each push that the host learns to send: knockback, effects, attributes, vehicles.

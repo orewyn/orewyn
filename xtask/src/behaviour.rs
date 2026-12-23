@@ -1,4 +1,4 @@
-//! `cargo xtask behaviour-record`: run the circuit cases of `loam_vanilla::redstone` in the vanilla
+//! `cargo xtask behaviour-record`: run the circuit cases of `orewyn_vanilla::redstone` in the vanilla
 //! server and commit what each watched block shows on each tick (ADR 0133).
 //! `cargo xtask movement-record` does the same for the movement cases of the anti-cheat (ADR 0460).
 
@@ -22,19 +22,15 @@ pub fn run(args: &[String]) -> Result<()> {
         args,
         "BehaviourOracle",
         &[
-            "crates/loam-vanilla/tests/redstone",
-            "crates/loam-vanilla/tests/blocks",
+            "crates/orewyn-vanilla/tests/redstone",
+            "crates/orewyn-vanilla/tests/blocks",
         ],
     )
 }
 
 /// Records the walks of a vanilla player.
 pub fn movement(args: &[String]) -> Result<()> {
-    record(
-        args,
-        "MovementOracle",
-        &["crates/loam-server/tests/movement"],
-    )
+    record(args, "MovementOracle", &["crates/orewyn/tests/movement"])
 }
 
 /// Runs an oracle of `xtask/java` on test directories: it plays the `cases` of each and writes

@@ -7,12 +7,12 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[package.metadata.loam]
-# The WIT that `cargo loam build` turns into bindings.
+[package.metadata.orewyn]
+# The WIT that `cargo orewyn build` turns into bindings.
 wit = ["../wit"]
 
 [dependencies]
-loam.workspace = true
+orewyn.workspace = true
 
 [dev-dependencies]
-loam-sdk-test.workspace = true
+orewyn-sdk-test.workspace = true

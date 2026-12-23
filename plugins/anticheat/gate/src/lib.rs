@@ -1,4 +1,4 @@
-//! The login gate of the Loam anti-cheat: `anticheat:gate` decides each
+//! The login gate of the orewyn anti-cheat: `anticheat:gate` decides each
 //! login, on a game instance or a proxy. The rules are in [`gate`], as plain
 //! code; this file only joins them to the host.
 #![no_std]
@@ -8,7 +8,7 @@ extern crate alloc;
 
 pub mod gate;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 /// The limits from the plugin's settings; a key that is not set, or does
 /// not parse, keeps its default.
@@ -24,15 +24,15 @@ fn limits(ctx: &Ctx) -> gate::Limits {
 }
 
 /// Refuses logins from bursts and floods.
-#[loam::plugin(id = "anticheat:gate")]
+#[orewyn::plugin(id = "anticheat:gate")]
 #[derive(Default)]
 struct Gate {
     gate: gate::Gate,
 }
 
-#[loam::handlers(id = "anticheat:gate")]
+#[orewyn::handlers(id = "anticheat:gate")]
 impl Gate {
-    #[loam::on("loam:player/login")]
+    #[orewyn::on("orewyn:player/login")]
     fn login(&mut self, ctx: &mut Ctx, ev: &PlayerLogin) -> Decisions<PlayerLogin> {
         self.gate.limits = limits(ctx);
         match self.gate.admit(ctx.tick(), &ev.remote_ip, &ev.name) {

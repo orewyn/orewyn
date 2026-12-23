@@ -4,5 +4,5 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let _ = loam_plugin::manifests_from_wasm(data);
+    let _ = orewyn_plugin::manifests_from_wasm(data);
 });

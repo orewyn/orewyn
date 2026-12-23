@@ -1,14 +1,14 @@
-# Loam behind a Velocity proxy
+# orewyn behind a Velocity proxy
 
-A Loam instance can accept players from [Velocity](https://docs.papermc.io/velocity/) with its "modern" player information forwarding. The proxy checks each player and tells the instance their address, UUID, name and skin ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
+An orewyn instance can accept players from [Velocity](https://docs.papermc.io/velocity/) with its "modern" player information forwarding. The proxy checks each player and tells the instance their address, UUID, name and skin ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
 
-The proxy must speak the same Java version as Loam. Loam's payload code is tested against its own writer only, not yet against a running Velocity.
+The proxy must speak the same Java version as orewyn. orewyn's payload code is tested against its own writer only, not yet against a running Velocity.
 
 ## Set up
 
 1. In `velocity.toml`, set `player-info-forwarding-mode = "modern"`, add the instance under `[servers]` and name it in `try`.
-2. Give the instance the secret in Velocity's `forwarding.secret`. Copy the file, or set the environment variable `LOAM_FORWARDING_SECRET`, which wins over the file.
-3. In `loam.toml`:
+2. Give the instance the secret in Velocity's `forwarding.secret`. Copy the file, or set the environment variable `OREWYN_FORWARDING_SECRET`, which wins over the file.
+3. In `orewyn.toml`:
 
    ```toml
    bind = "127.0.0.1"   # or a private network address

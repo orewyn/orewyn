@@ -14,7 +14,7 @@ Status: accepted (changes [ADR 0147](0147-hooks-install-themselves.md) and [ADR 
   - `plugins/`, `examples/`, `templates/`, `skills/`, `docs/guides/`: the crates whose code names the folder;
   - other documents and agent files: no crate;
   - any other path, such as `Cargo.lock`: every crate, the templates and the skill examples.
-- The templates and skill examples run when the plugin author's surface changes (the SDK crates, `cargo-loam`, the contracts, the templates, the skills). The bench gate runs when `bench/` or `loam-bench` changes. The static checks always run.
+- The templates and skill examples run when the plugin author's surface changes (the SDK crates, `cargo-orewyn`, the contracts, the templates, the skills). The bench gate runs when `bench/` or `orewyn-bench` changes. The static checks always run.
 - Which crates read which folder comes from the source files, so there is no table to keep up to date; a test names the readers that must be found.
 - The hooks use `--changed`: `pre-commit` with `--fast`, `pre-push` without.
 - One thread runs `cargo xtask check` on the latest main, again after each new commit. When it fails, `cargo xtask main red <reason>` opens an issue labelled `main-broken`, and another thread fixes main. `cargo xtask main green` closes it.
@@ -22,6 +22,6 @@ Status: accepted (changes [ADR 0147](0147-hooks-install-themselves.md) and [ADR 
 
 ## Consequences
 
-- Most pushes take minutes. A change to a low crate such as `loam-protocol` still tests most of the workspace.
+- Most pushes take minutes. A change to a low crate such as `orewyn-protocol` still tests most of the workspace.
 - Main can fail: a break that only shows across a boundary the paths do not see, two changes that are fine alone, or a slower curve. The full check finds it after the merge, and merges wait for the fix.
 - The pause binds agent sessions and whoever uses `cargo xtask merge`. A person can still merge on GitHub.

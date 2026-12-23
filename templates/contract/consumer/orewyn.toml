@@ -1,0 +1,20 @@
+[[plugin]]
+id = "acme:template-consumer"
+version = "0.1.0"
+kind = "extension"
+
+# `optional`: the plugin loads when the provider is missing or off, and
+# every call then returns an error. Use `requires` when it cannot work without it.
+[plugin.optional]
+"acme:template/greeter" = "^1"
+
+[plugin.events."orewyn:status/ping"]
+sets = ["motd"]
+
+# A system (`#[orewyn::tick]`) runs only for a plugin that declares a query. This one
+# reads nothing from it; the query is what makes the host call the system.
+[plugin.permissions]
+request = ["host:players/read"]
+
+[plugin.queries.players]
+read = ["host:player/profile"]

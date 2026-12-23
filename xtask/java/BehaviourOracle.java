@@ -44,7 +44,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Runs Loam's circuit cases in a vanilla server with the tick frozen, steps it one tick at a
+ * Runs orewyn's circuit cases in a vanilla server with the tick frozen, steps it one tick at a
  * time and writes what each watched block shows. Run by {@code cargo xtask behaviour-record}.
  *
  * <p>Arguments: the directory of the circuit cases, the directory of the block cases (played by

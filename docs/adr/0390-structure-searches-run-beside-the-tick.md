@@ -8,8 +8,8 @@ Milestone 0.1.5 asks for `nearest(world, structure, position, radius)` as a host
 
 ## Decision
 
-- `host:structures/query.nearest` (permission `host:structures/read`) checks the arguments and returns a ticket. One thread of the instance runs the searches in order, with its own generator, and the answer reaches the copy that asked in a later tick as a message from `host:structures`, the way a database reply does ([ADR 0241](0241-the-database-is-a-host-service.md)). The SDK gives `ctx.locate_structure` and `#[loam::located]`. The answer is an input of the tick, so a replay records it and searches nothing.
-- The search is `WorldGenerator::locate_structure`, so the host knows no vanilla type and another generator can offer its own structures. The default says that the generator has none. A generator by a plugin has none: the contract `loam:world-gen/api` has no search.
+- `host:structures/query.nearest` (permission `host:structures/read`) checks the arguments and returns a ticket. One thread of the instance runs the searches in order, with its own generator, and the answer reaches the copy that asked in a later tick as a message from `host:structures`, the way a database reply does ([ADR 0241](0241-the-database-is-a-host-service.md)). The SDK gives `ctx.locate_structure` and `#[orewyn::located]`. The answer is an input of the tick, so a replay records it and searches nothing.
+- The search is `WorldGenerator::locate_structure`, so the host knows no vanilla type and another generator can offer its own structures. The default says that the generator has none. A generator by a plugin has none: the contract `orewyn:world-gen/api` has no search.
 - The work limit: the radius is at most 100 placement cells (the radius of `/locate`), x and z are within the world border, a structure ID is at most 256 bytes, and a plugin has at most 4 searches open. The kernel counts them and not the host, so a replay answers each call as the recorded run did.
 
 The six questions of the [security standards](../design/security.md#before-you-merge-a-change):

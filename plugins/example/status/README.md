@@ -18,7 +18,7 @@ From the repository root:
 
 ```sh
 cargo xtask plugins
-cp plugins/target/packages/loam_example_status.wasm /path/to/instance/plugins/
+cp plugins/target/packages/orewyn_example_status.wasm /path/to/instance/plugins/
 ```
 
 ## Configure

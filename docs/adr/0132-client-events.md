@@ -8,12 +8,12 @@ The anti-cheat must see what each client does, packet by packet, and stop it at 
 
 ## Decision
 
-- The edge puts every client action on one bounded queue, in packet order, as `loam_model::ClientAction`. A new event adds a variant, an `events.toml` entry, a WIT case and an SDK type; queueing, raising and ordering are shared.
+- The edge puts every client action on one bounded queue, in packet order, as `orewyn_model::ClientAction`. A new event adds a variant, an `events.toml` entry, a WIT case and an SDK type; queueing, raising and ordering are shared.
 - Every client event has the same body, `client-event {player, seq, action}`. Events of one type reach a plugin in one batch, so `seq` is what orders a move against a pong.
 - An action raises an event only when a plugin subscribes to it. Otherwise moves apply as before: the last one of a tick wins.
-- With a subscriber, each move packet is its own `loam:player/move` event. The position changes when the event applies. A Cancel teleports the client back to the kernel's position, and the player's moves do not count until the client confirms it. Moves of the same tick behind the cancelled one are refused.
+- With a subscriber, each move packet is its own `orewyn:player/move` event. The position changes when the event applies. A Cancel teleports the client back to the kernel's position, and the player's moves do not count until the client confirms it. Moves of the same tick behind the cancelled one are refused.
 - The kernel counts the teleports it orders, and the edge reports the count that the client confirmed. This also stops moves that were already queued from undoing a `host:clients` teleport ([ADR 0111](0111-host-clients-and-the-setback-rule.md)).
-- `ctx.ping(player, number)` sends the protocol's ping. The pong raises `loam:player/pong` in the same stream as the moves, so a plugin can bracket a change: what arrives before the pong was done before the client saw the change.
+- `ctx.ping(player, number)` sends the protocol's ping. The pong raises `orewyn:player/pong` in the same stream as the moves, so a plugin can bracket a change: what arrives before the pong was done before the client saw the change.
 - A move event times out open: a slow plugin must not freeze every player.
 
 ## Consequences

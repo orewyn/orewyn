@@ -1,7 +1,7 @@
-# Built by `cargo loam build` (see `cargo xtask plugins`), because the island generator
+# Built by `cargo orewyn build` (see `cargo xtask plugins`), because the island generator
 # implements an engine contract.
 [package]
-name = "loam-example-lobby"
+name = "orewyn-example-lobby"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -11,7 +11,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["world-plugin"] }
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["world-plugin"] }
 
 [workspace]
 

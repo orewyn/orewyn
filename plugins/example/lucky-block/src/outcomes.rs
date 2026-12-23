@@ -1,6 +1,6 @@
 //! What can come out of a lucky block.
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 /// One result of opening a lucky block.
 #[derive(Debug, Clone, Copy)]

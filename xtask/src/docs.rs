@@ -51,10 +51,10 @@ fn index() -> String {
 
 /// Every contract of `wit/`: the ones that plugins can provide or call.
 fn contracts() -> Result<String> {
-    use loam_witgen::model::{self, Kind};
+    use orewyn_witgen::model::{self, Kind};
     let wit = model::load(&workspace_root().join("wit"))?;
     let mut out = format!(
-        "{HEADER}# Contracts\n\nThe contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `loam.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.\n"
+        "{HEADER}# Contracts\n\nThe contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `orewyn.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.\n"
     );
     for c in &wit.contracts {
         let kind = match c.kind {
@@ -107,11 +107,11 @@ fn packets() -> Result<String> {
 
 fn config() -> String {
     let mut out = format!(
-        "{HEADER}# Config keys\n\nThe instance reads `loam.toml` (or the file given with `--config`). \
+        "{HEADER}# Config keys\n\nThe instance reads `orewyn.toml` (or the file given with `--config`). \
          Every key is optional. A key such as `plugins.dir` is the key `dir` of the table `[plugins]`.\n\n| Key | Default | What it does |\n|---|---|---|\n"
     );
-    for key in loam_config::KEYS.iter().copied().flatten() {
-        let default = loam_config::default_of(key.name).unwrap_or_default();
+    for key in orewyn_config::KEYS.iter().copied().flatten() {
+        let default = orewyn_config::default_of(key.name).unwrap_or_default();
         let _ = writeln!(out, "| `{}` | `{default}` | {} |", key.name, key.doc);
     }
     out
@@ -122,7 +122,7 @@ fn metrics() -> String {
     let mut out = format!(
         "{HEADER}# Metrics\n\nServed at `/metrics` in the Prometheus text format when `metrics.enabled` is true. `--metrics-out` writes the same source as JSON lines.\n\n| Name | Type | Label | What it is |\n|---|---|---|---|\n"
     );
-    for m in loam_model::metrics::ALL {
+    for m in orewyn_model::metrics::ALL {
         let label = m.label.map_or_else(String::new, |l| format!("`{l}`"));
         let note = if m.needs_feature {
             " Only in a build with the `metrics` feature."
