@@ -41,7 +41,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Security | lints, `crates/orewyn-config/tests/it/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
-| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks before each commit, the checks of what changed before each push ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
+| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
 | Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | No merge while the full check fails on main, but for its fix ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
 
 ## Lint exceptions
