@@ -4,7 +4,8 @@ use loam_world::physics::{Aabb, BlockReader, Physics};
 use crate::physics::VanillaPhysics;
 
 /// State 0 is air, 1 a full block, 2 a bottom slab.
-const REPORT: &str = r#"{"shapes":[[],[[0,0,0,1,1,1]],[[0,0,0,1,0.5,1]]],"states":[0,1,2]}"#;
+const REPORT: &str =
+    r#"{"shapes":[[],[[0,0,0,1,1,1]],[[0,0,0,1,0.5,1]]],"states":[0,1,2],"factors":{}}"#;
 
 /// A floor at y = -1 and one block of the given state at (2, 0, 0).
 struct Floor(u32);

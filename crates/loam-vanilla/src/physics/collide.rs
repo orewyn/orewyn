@@ -5,6 +5,9 @@ use loam_world::physics::{Aabb, BlockReader};
 
 use crate::physics::VanillaPhysics;
 
+mod context;
+pub(crate) use self::context::Who;
+
 /// The slack of vanilla's shape collision.
 pub(crate) const EPSILON: f64 = 1.0e-7;
 
@@ -85,9 +88,14 @@ fn horizontal([x, _, z]: [f64; 3]) -> f64 {
 }
 
 impl VanillaPhysics {
-    /// The boxes of each block that `area` can touch. The block below counts
-    /// too: a fence is one and a half blocks tall.
-    pub(crate) fn around(&self, blocks: &dyn BlockReader, area: Aabb) -> Vec<Vec<Aabb>> {
+    /// The boxes of each block that `area` can touch, with the block. The block
+    /// below counts too: a fence is one and a half blocks tall.
+    pub(crate) fn around(
+        &self,
+        blocks: &dyn BlockReader,
+        area: Aabb,
+        who: Option<Who>,
+    ) -> Vec<([i32; 3], Vec<Aabb>)> {
         let range = |a: usize, below: i32| {
             let lo = floor(at(area.min, a) - EPSILON).saturating_sub(below);
             let hi = floor(at(area.max, a) + EPSILON);
@@ -97,10 +105,14 @@ impl VanillaPhysics {
         for y in range(1, 1) {
             for z in range(2, 0) {
                 for x in range(0, 0) {
-                    let shape = blocks.block(x, y, z).map_or(&[][..], |s| self.shape(s));
+                    let Some(state) = blocks.block(x, y, z) else {
+                        continue;
+                    };
+                    let shape = self.shape_for(state, y, who);
                     if !shape.is_empty() {
                         let origin = [f64::from(x), f64::from(y), f64::from(z)];
-                        out.push(shape.iter().map(|b| b.moved(origin)).collect());
+                        let moved = shape.iter().map(|b| b.moved(origin)).collect();
+                        out.push(([x, y, z], moved));
                     }
                 }
             }
@@ -108,8 +120,16 @@ impl VanillaPhysics {
         out
     }
 
-    fn boxes(&self, blocks: &dyn BlockReader, area: Aabb) -> Vec<Aabb> {
-        self.around(blocks, area).concat()
+    /// Whether no block shape shares volume with `body`.
+    pub(crate) fn no_collision(
+        &self,
+        blocks: &dyn BlockReader,
+        body: Aabb,
+        who: Option<Who>,
+    ) -> bool {
+        self.around(blocks, body, who)
+            .iter()
+            .all(|(_, block)| !block.iter().any(|b| b.intersects(&body)))
     }
 
     /// The motion after collision, stepping up when vanilla would.
@@ -118,15 +138,21 @@ impl VanillaPhysics {
         blocks: &dyn BlockReader,
         body: Aabb,
         motion: [f64; 3],
-        step: f64,
-        on_ground: bool,
+        step: f32,
+        (on_ground, who): (bool, Option<Who>),
     ) -> [f64; 3] {
-        let flat = slide(&self.boxes(blocks, body.expanded(motion)), body, motion);
+        let boxes = |area| {
+            let found = self.around(blocks, area, who);
+            found.into_iter().map(|(_, b)| b).collect::<Vec<_>>()
+        };
+        let near = boxes(body.expanded(motion)).concat();
+        let flat = slide(&near, body, motion);
         let [mx, my, mz] = motion;
         let [fx, fy, fz] = flat;
-        let blocked = |wanted: f64, got: f64| (wanted - got).abs() > EPSILON;
-        let lands = blocked(my, fy) && my < 0.0;
-        if step <= 0.0 || !(lands || on_ground) || !(blocked(mx, fx) || blocked(mz, fz)) {
+        // Vanilla compares these exactly.
+        let same = |a: f64, b: f64| a.to_bits() == b.to_bits();
+        let lands = !same(my, fy) && my < 0.0;
+        if step <= 0.0 || !(lands || on_ground) || (same(mx, fx) && same(mz, fz)) {
             return flat;
         }
         let base = if lands {
@@ -134,28 +160,52 @@ impl VanillaPhysics {
         } else {
             body
         };
-        let mut area = base.expanded([mx, step, mz]);
+        let mut area = base.expanded([mx, f64::from(step), mz]);
         if !lands {
-            area = area.expanded([0.0, -1.0e-5, 0.0]);
+            area = area.expanded([0.0, -f64::from(1.0e-5_f32), 0.0]);
         }
-        let boxes = self.boxes(blocks, area);
-        // The heights at which some box begins or ends, lowest first.
-        let mut heights: Vec<f64> = boxes
-            .iter()
-            .flat_map(|b| [at(b.min, 1), at(b.max, 1)])
-            .map(|y| y - at(base.min, 1))
-            .filter(|h| *h >= 0.0 && *h <= step + EPSILON)
-            .collect();
-        heights.sort_by(f64::total_cmp);
-        heights.dedup();
+        let shapes = boxes(area);
+        let heights = step_heights(&shapes, at(base.min, 1), step, fy);
+        let all = shapes.concat();
         for h in heights {
-            let [x, y, z] = slide(&boxes, base, [mx, h, mz]);
+            let [x, y, z] = slide(&all, base, [mx, f64::from(h), mz]);
             if horizontal([x, y, z]) > horizontal(flat) {
                 return [x, y - (at(body.min, 1) - at(base.min, 1)), z];
             }
         }
         flat
     }
+}
+
+/// The heights to try to step up to, lowest first: where a box of a block
+/// begins or ends, in the `f32` of vanilla.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::float_cmp,
+    reason = "vanilla compares floats"
+)]
+fn step_heights(shapes: &[Vec<Aabb>], feet: f64, step: f32, fallen: f64) -> Vec<f32> {
+    let mut heights = Vec::new();
+    for shape in shapes {
+        let mut ys: Vec<f64> = shape
+            .iter()
+            .flat_map(|b| [at(b.min, 1), at(b.max, 1)])
+            .collect();
+        ys.sort_by(f64::total_cmp);
+        for y in ys {
+            let h = (y - feet) as f32;
+            if h < 0.0 || h == fallen as f32 {
+                continue;
+            }
+            if h > step {
+                break;
+            }
+            heights.push(h);
+        }
+    }
+    heights.sort_by(f32::total_cmp);
+    heights.dedup();
+    heights
 }
 
 #[cfg(test)]

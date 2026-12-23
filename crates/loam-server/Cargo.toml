@@ -45,7 +45,8 @@ tempfile = "3"
 loam-testclient = { path = "../loam-testclient" }
 loam-protocol = { path = "../loam-protocol" }
 loam-contracts = { path = "../loam-contracts" }
-serde_json = "1.0.157"
+# Recorded positions are read back to the last bit.
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 tokio = { version = "1.54.2", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync"] }
 loam-bench = { path = "../loam-bench" }
 stats_alloc = "0.1.10"
