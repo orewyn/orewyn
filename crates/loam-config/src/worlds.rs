@@ -95,12 +95,23 @@ pub fn valid_world_id(id: &str) -> bool {
     })
 }
 
-/// Two worlds may share a save folder only when their dimension types differ.
+/// Two worlds may share a save folder only when their dimension types differ, and only when
+/// both or neither are read-only: the parts that they share would be written otherwise.
 fn one_world_per_dimension(worlds: &[WorldDef]) -> Result<(), ConfigError> {
     let mut seen = BTreeMap::new();
+    let mut access = BTreeMap::new();
     for w in worlds {
         let Some(storage) = &w.storage else { continue };
         let path: std::path::PathBuf = std::path::Path::new(&w.path).components().collect();
+        let (first, read_only) = *access
+            .entry((storage, path.clone()))
+            .or_insert((&w.id, w.read_only));
+        if read_only != w.read_only {
+            return Err(bad(format!(
+                "`{first}` and `{}` have the same `path`, so both or neither must be `read-only`",
+                w.id
+            )));
+        }
         if let Some(other) = seen.insert((storage, path, &w.dimension), &w.id) {
             return Err(bad(format!(
                 "`{other}` and `{}` have the same `path` and the same `type`",
