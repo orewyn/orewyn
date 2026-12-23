@@ -8,7 +8,7 @@ use orewyn_kernel::events::wire::{
 use orewyn_model::SampleEntry;
 use uuid::Uuid;
 
-use super::client::{block_to_wit, client_to_wit};
+use super::client::{block_to_wit, client_to_wit, portal_to_wit};
 use super::{request_to_wit, sample_to_wit, text_from_wit, text_to_wit};
 use crate::bindings::host::types::handles::PlayerHandle;
 use crate::bindings::orewyn::player::events as pe;
@@ -71,6 +71,7 @@ fn body_to_wit(b: &Body) -> wit::Body {
         }),
         Body::Client(c) => wit::Body::Client(client_to_wit(c)),
         Body::Block(b) => wit::Body::Block(block_to_wit(b)),
+        Body::Portal(p) => wit::Body::Portal(portal_to_wit(p)),
         Body::Custom(p) => wit::Body::Custom(p.clone()),
         // A world event reaches plugins as a `world-event`, not as a body.
         Body::World(_) => wit::Body::Custom(Vec::new()),

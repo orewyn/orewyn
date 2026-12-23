@@ -33,6 +33,9 @@ fn of(core: &Core) -> Defaults {
                 v.sample.iter().cloned().map(Datum::Entry).collect(),
             );
         }
+        Body::Portal(p) => {
+            d.one.insert("to".to_owned(), Datum::Str(p.to.clone()));
+        }
         Body::Join(_) => {
             for f in ["tab-header", "tab-footer"] {
                 d.one.insert(f.to_owned(), Datum::Text(Text::default()));

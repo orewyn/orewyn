@@ -2,7 +2,6 @@
 //! stood there, then the portal back is found or built and the player moved.
 
 use orewyn_world::behaviour::{BlockView, Pos};
-use orewyn_world::game_rules::ALLOW_ENTERING_NETHER_USING_PORTALS;
 use orewyn_world::poi::poi_type;
 use orewyn_world::{ChunkPos, Dimension};
 
@@ -65,14 +64,14 @@ fn scaled([x, y, z]: [f64; 3], from: Dimension, to: Dimension) -> Pos {
 }
 
 impl State {
-    /// Starts the way through a portal of `kind` at `block`. A world with no linked world
-    /// leads nowhere.
-    pub(super) fn depart(&mut self, player: EntityId, kind: Kind, block: Pos) {
-        let Some((travel, home)) = self.plan(player, kind, block) else {
+    /// Starts the way through a portal of `kind` at `block` to the world `to`.
+    pub(super) fn depart(&mut self, player: EntityId, kind: Kind, block: Pos, to: &str) {
+        let Some((travel, home)) = self.plan(player, kind, block, to) else {
             return;
         };
         if home {
-            // The way back from the End leads to the spawn point, which needs no search.
+            // An end portal to any world but an End leads to its spawn point, which needs no
+            // search.
             self.move_player(player, &travel.to);
             self.portals.visits.entry(player).or_default().cooldown = super::COOLDOWN;
         } else {
@@ -80,25 +79,17 @@ impl State {
         }
     }
 
-    fn plan(&mut self, player: EntityId, kind: Kind, block: Pos) -> Option<(Travel, bool)> {
-        let world = self.members.get(&player)?;
-        let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
-        let chunks = self.chunks.get(world)?;
-        let links = chunks.links();
-        let to = match kind {
-            Kind::Nether => links.nether.clone(),
-            Kind::End => links.end.clone(),
-        }?;
-        let dimension = self.chunks.get(&to)?.dimension();
-        if dimension == Dimension::NETHER && !rules.bool(ALLOW_ENTERING_NETHER_USING_PORTALS) {
-            return None;
-        }
+    fn plan(
+        &mut self,
+        player: EntityId,
+        kind: Kind,
+        block: Pos,
+        to: &str,
+    ) -> Option<(Travel, bool)> {
+        let chunks = self.chunks.get(self.members.get(&player)?)?;
+        let dimension = self.chunks.get(to)?.dimension();
         let (journey, ideal, home) = match kind {
-            Kind::End => (
-                Journey::End,
-                END_SPAWN,
-                chunks.dimension() == Dimension::END,
-            ),
+            Kind::End => (Journey::End, END_SPAWN, dimension != Dimension::END),
             Kind::Nether => {
                 let at = *self.parts.positions.get(&player)?;
                 let entry = Entry::new(chunks, block, at)?;
@@ -107,7 +98,7 @@ impl State {
             }
         };
         let travel = Travel {
-            to,
+            to: to.to_owned(),
             journey,
             ideal,
             focus: ideal,

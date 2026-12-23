@@ -217,6 +217,8 @@ nether = "orewyn:hell"   # a world with type = "minecraft:the_nether"
 end    = "orewyn:void"   # a world with type = "minecraft:the_end"
 ```
 
+A plugin can stop a travel or send the player to another world ([portal travel](sdk/events.md#portal-travel)).
+
 A named world wins over the shared folder, and its portals lead back to the overworld that names it. Only an overworld can have these keys, and two overworlds cannot name the same world. A world without a linked world has portals that lead nowhere.
 
 - A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
