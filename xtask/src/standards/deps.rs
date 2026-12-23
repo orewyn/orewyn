@@ -1,103 +1,60 @@
-//! An external dependency has one version requirement in the whole workspace.
-//!
-//! Two crates that ask for different versions of one dependency drift apart
-//! and can compile it twice.
-// ponytail: the versions are still repeated in each manifest. Upgrade path:
-// move them to `[workspace.dependencies]` and require `workspace = true`.
+//! A dependency is stated once, in `[workspace.dependencies]`, and every crate
+//! takes it with `workspace = true`. A version written in a crate drifts from
+//! the others and can compile a dependency twice. Path dependencies between
+//! members may be written directly.
 
-use std::collections::BTreeMap;
-use std::path::Path;
-
-use anyhow::Result;
 use toml::{Table, Value};
-
-use super::lints::{members, read};
 
 const SECTIONS: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
 
-pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
-    let workspace = read(&root.join("Cargo.toml"))?;
-    let mut manifests = Vec::new();
-    for member in members(&workspace)? {
-        manifests.push((
-            member.to_owned(),
-            read(&root.join(member).join("Cargo.toml"))?,
-        ));
-    }
-    problems.extend(version_problems(&manifests));
-    Ok(())
-}
-
-/// One problem for each dependency that has more than one version requirement.
-fn version_problems(manifests: &[(String, Table)]) -> Vec<String> {
-    // dependency -> version requirement -> the members that state it
-    let mut seen: BTreeMap<&str, BTreeMap<&str, Vec<&str>>> = BTreeMap::new();
-    for (member, manifest) in manifests {
-        let tables = SECTIONS
-            .iter()
-            .filter_map(|s| manifest.get(*s).and_then(Value::as_table));
-        for (name, spec) in tables.flatten() {
-            if let Some(version) = version_of(spec) {
-                let members = seen.entry(name).or_default().entry(version).or_default();
-                members.push(member);
-            }
-        }
-    }
-    seen.iter()
-        .filter(|(_, versions)| versions.len() > 1)
-        .map(|(name, versions)| {
-            let stated: Vec<String> = versions
-                .iter()
-                .map(|(version, members)| format!("\"{version}\" in {}", members.join(", ")))
-                .collect();
+/// One problem for each dependency of `member` that states its own source.
+pub(super) fn problems(member: &str, manifest: &Table) -> Vec<String> {
+    let targets = manifest
+        .get("target")
+        .and_then(Value::as_table)
+        .into_iter()
+        .flat_map(Table::iter)
+        .filter_map(|(_, target)| target.as_table());
+    std::iter::once(manifest)
+        .chain(targets)
+        .flat_map(|table| SECTIONS.iter().filter_map(|s| table.get(*s)?.as_table()))
+        .flat_map(Table::iter)
+        .filter(|(_, spec)| !is_shared(spec))
+        .map(|(name, _)| {
             format!(
-                "dependency {name} has more than one version: {}",
-                stated.join("; ")
+                "{member}: take {name} from [workspace.dependencies] with `{name}.workspace = true`"
             )
         })
         .collect()
 }
 
-/// The version requirement of a registry dependency; `None` for a path one.
-fn version_of(spec: &Value) -> Option<&str> {
-    match spec {
-        Value::String(version) => Some(version),
-        Value::Table(table) => table.get("version").and_then(Value::as_str),
-        _ => None,
-    }
+fn is_shared(spec: &Value) -> bool {
+    spec.get("workspace").and_then(Value::as_bool) == Some(true) || spec.get("path").is_some()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn manifest(member: &str, text: &str) -> (String, Table) {
-        (member.to_owned(), toml::from_str(text).unwrap())
+    fn found(manifest: &str) -> usize {
+        problems("a", &toml::from_str(manifest).unwrap()).len()
     }
 
     #[test]
-    fn one_version_everywhere_passes() {
-        let all = [
-            manifest(
-                "a",
-                "[dependencies]\nserde = \"1.0.2\"\nb = { path = \"../b\" }",
-            ),
-            manifest(
-                "b",
-                "[dev-dependencies]\nserde = { version = \"1.0.2\", features = [\"derive\"] }",
-            ),
-        ];
-        assert!(version_problems(&all).is_empty());
+    fn workspace_and_path_dependencies_pass() {
+        assert_eq!(
+            found("[dependencies]\nserde.workspace = true\nb = { path = \"../b\" }"),
+            0
+        );
     }
 
     #[test]
-    fn two_versions_of_one_dependency_are_a_problem() {
-        let all = [
-            manifest("a", "[dependencies]\nserde = \"1.0.2\""),
-            manifest("b", "[build-dependencies]\nserde = \"1.0.1\""),
-        ];
-        let found = version_problems(&all);
-        assert_eq!(found.len(), 1);
-        assert!(found[0].contains("\"1.0.1\" in b"), "{found:?}");
+    fn a_version_in_a_crate_is_a_problem() {
+        assert_eq!(found("[dependencies]\nserde = \"1\""), 1);
+        assert_eq!(found("[dev-dependencies]\nserde = { version = \"1\" }"), 1);
+        assert_eq!(
+            found("[target.'cfg(unix)'.dependencies]\nlibc = \"0.2\""),
+            1
+        );
     }
 }

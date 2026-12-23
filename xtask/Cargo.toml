@@ -8,19 +8,19 @@ license.workspace = true
 publish = false
 
 [dependencies]
-anyhow = "1.0.105"
-flate2 = "1.1.11"
+anyhow = { workspace = true }
+flate2 = { workspace = true }
 orewyn-storage = { path = "../crates/orewyn-storage" }
 orewyn-config = { path = "../crates/orewyn-config" }
 orewyn-model = { path = "../crates/orewyn-model" }
 orewyn-plugin = { path = "../crates/orewyn-plugin" }
 orewyn-protocol = { path = "../crates/orewyn-protocol" }
 orewyn-witgen = { path = "../crates/orewyn-witgen" }
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = { version = "1.0.157", features = ["preserve_order"] }
-sha1 = "0.11.0"
-toml = "1.2.3"
-ureq = "3.6.0"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+sha1 = { workspace = true }
+toml = { workspace = true }
+ureq = { workspace = true }
 
 [lints]
 workspace = true

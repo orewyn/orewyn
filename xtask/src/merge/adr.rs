@@ -14,11 +14,11 @@ pub(super) fn free_numbers(number: u64) -> Result<()> {
         "--jq",
         r#".[] | select(.status == "added") | .filename"#,
     ])?;
-    let main = gh(&[
+    let main = or_no_files(gh(&[
         "repos/{owner}/{repo}/contents/docs/adr?ref=main",
         "--jq",
         ".[].path",
-    ])?;
+    ]))?;
     let taken = clashes(&added, &main);
     ensure!(
         taken.is_empty(),
@@ -26,6 +26,15 @@ pub(super) fn free_numbers(number: u64) -> Result<()> {
         taken.join(", ")
     );
     Ok(())
+}
+
+/// A main without `docs/adr/` has no ADRs: GitHub answers 404 for the folder,
+/// as on the first pull request of a new repository.
+fn or_no_files(listing: Result<String>) -> Result<String> {
+    match listing {
+        Err(e) if e.to_string().contains("(HTTP 404)") => Ok(String::new()),
+        other => other,
+    }
 }
 
 /// The paths in `added` that share an ADR number with another file of `main`.
@@ -50,7 +59,17 @@ fn number(path: &str) -> Option<&str> {
 
 #[cfg(test)]
 mod tests {
+    use anyhow::anyhow;
+
     use super::*;
+
+    #[test]
+    fn a_main_without_an_adr_folder_has_no_adrs() {
+        let missing = Err(anyhow!("gh api failed: gh: Not Found (HTTP 404)"));
+        assert_eq!(or_no_files(missing).unwrap(), "");
+        let refused = Err(anyhow!("gh api failed: gh: Bad credentials (HTTP 401)"));
+        assert!(or_no_files(refused).is_err());
+    }
 
     #[test]
     fn a_number_that_main_uses_clashes() {

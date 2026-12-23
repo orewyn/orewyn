@@ -8,6 +8,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
+use crate::workspace;
+
 /// The top-level folders that tests or builds of a crate can read.
 pub(super) const INPUT_DIRS: [&str; 8] = [
     "bench",
@@ -40,29 +42,18 @@ pub(super) type Graph = BTreeMap<String, Member>;
 
 /// Reads the members of the workspace at `root`.
 pub(super) fn load(root: &Path) -> Result<Graph> {
-    let manifest = table(&root.join("Cargo.toml"))?;
-    let members = manifest
-        .get("workspace")
-        .and_then(|w| w.get("members"))
-        .and_then(toml::Value::as_array)
-        .context("Cargo.toml has no workspace members")?;
     let mut graph = Graph::new();
-    for path in members.iter().filter_map(toml::Value::as_str) {
-        let dir = root.join(path);
+    for found in workspace::members(root)? {
+        let dir = root.join(&found.dir);
         let doc = table(&dir.join("Cargo.toml"))?;
-        let name = doc
-            .get("package")
-            .and_then(|p| p.get("name"))
-            .and_then(toml::Value::as_str)
-            .with_context(|| format!("{path} has no package name"))?;
         let mut member = Member {
-            dir: format!("{path}/"),
-            lib: dir.join("src/lib.rs").exists(),
+            dir: found.dir,
+            lib: found.lib,
             ..Member::default()
         };
         dependencies(&doc, &mut member);
         scan(&dir, &mut member.reads)?;
-        graph.insert(name.to_owned(), member);
+        graph.insert(found.name, member);
     }
     Ok(graph)
 }
