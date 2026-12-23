@@ -3,7 +3,7 @@
 
 use alloc::string::{String, ToString};
 
-use loam::kit::blocktext::{self, Spacing};
+use loam::kit::blocktext::{Font, Spacing};
 use loam::kit::geom::Facing;
 use loam::kit::shapes::{self, Fill};
 
@@ -14,12 +14,14 @@ use crate::layout::{GREETING, GREETING_WIDTH};
 /// The name, in letters that glow.
 fn name(m: &mut Model) -> Result<(), String> {
     let text = "LOAM";
-    let width = blocktext::width(text, Spacing::Proportional).map_err(|e| e.to_string())?;
+    let width = Font::classic()
+        .width(text, Spacing::Proportional)
+        .map_err(|e| e.to_string())?;
     let width = i32::try_from(width).unwrap_or(0);
     // The reader looks south, so their left is the east.
     let top_left = at(width - width / 2 - 1, GREETING.y + 11, GREETING.z);
     m.shape(
-        blocktext::render(text, top_left, Facing::North, 1, Spacing::Proportional),
+        Font::classic().render(text, top_left, Facing::North, 1, Spacing::Proportional),
         "minecraft:pearlescent_froglight[axis=y]",
     )
 }
