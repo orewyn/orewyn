@@ -1,5 +1,5 @@
 [package]
-name = "orewyn-anticheat-movement"
+name = "orewyn-anticheat"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -13,10 +13,10 @@ crate-type = ["cdylib", "rlib"]
 [workspace]
 
 [dependencies]
-orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["scoped-plugin"] }
+orewyn = { package = "orewyn-sdk", path = "../../crates/orewyn-sdk", default-features = false, features = ["scoped-plugin"] }
 
 [dev-dependencies]
-orewyn-sdk-test = { path = "../../../crates/orewyn-sdk-test" }
+orewyn-sdk-test = { path = "../../crates/orewyn-sdk-test" }
 
 [profile.release]
 opt-level = "s"

@@ -5,8 +5,8 @@ use alloc::collections::BTreeMap;
 
 use orewyn::prelude::*;
 
-use crate::predict::material::Material;
-use crate::predict::{Push, Space};
+use crate::movement::predict::material::Material;
+use crate::movement::predict::{Push, Space};
 
 /// The world around one player, as the host tells it.
 pub(crate) struct Host<'a> {

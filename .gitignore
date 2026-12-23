@@ -14,7 +14,7 @@
 /plugins/**/target
 .play/
 cache/
-/plugins/anticheat/*/target
+/plugins/anticheat/target
 /logs
 /crash-reports
 

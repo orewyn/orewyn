@@ -1703,7 +1703,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-anticheat-gate"
+name = "orewyn-anticheat"
 version = "0.1.0"
 dependencies = [
  "orewyn-sdk",
