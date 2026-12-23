@@ -22,3 +22,13 @@ The default `PathWorld::collides` treats every collision shape as full width. It
 `cargo bench -p orewyn-kernel --bench path`, walkers on a 128 by 128 field with walls, target 10 blocks away, cache off, on a shared 4-core machine under load: 18 to 35 µs a request (about 29 visited nodes), 0.6 to 1.2 µs a node. The cost grows linearly from 100 to 10,000 requests; the spread between runs is larger than the difference between 1 and 4 workers on that machine. Vanilla was not measured.
 
 A budget of 5,000 nodes a tick is then 3 to 6 ms of one core. The default budget will be chosen with the mob benchmarks.
+
+## Where the code of a mob lives
+
+Not built yet; decided in [ADR 0670](../adr/0670-shared-mob-behaviours-are-a-module-of-the-mob-plugins.md).
+
+| Code | Place |
+|---|---|
+| The mob engine: movement, goals, brains, sensors, paths, spawning | Behind `orewyn::mobs` of the SDK, for every plugin |
+| Behaviours that vanilla mobs share: breeding, growth, taming, following, panic, leashing, anger | The module `behaviour` of `plugins/vanilla/mobs`; it names no mob |
+| One vanilla mob | A module of `plugins/vanilla/mobs`, with its own plugin ID |
