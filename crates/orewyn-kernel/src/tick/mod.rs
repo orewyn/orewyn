@@ -66,6 +66,7 @@ pub(crate) struct State {
     pub templates: crate::chunks::TemplateWorlds,
     /// What each client has been told about, by player.
     pub streams: BTreeMap<EntityId, crate::chunks::Stream>,
+    pub portals: crate::portals::Portals,
     /// Reload sets that wait for the next tick boundary.
     pub reload: Option<crate::reload::ReloadReceiver>,
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
@@ -169,6 +170,7 @@ impl State {
             self.wake_loaded(world, &report.ready);
         }
         self.stream_chunks(&changed);
+        self.tick_portals();
         self.tick_blocks();
         self.start_falls();
         self.tick_furnaces();

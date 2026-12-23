@@ -50,6 +50,7 @@ impl Worlds {
         by: &Sender<'_>,
         player: Handle,
         world: Handle,
+        at: Option<(f64, f64, f64)>,
     ) -> Result<(), String> {
         let entity = self
             .handles
@@ -71,7 +72,8 @@ impl Worlds {
         if !known {
             return Err("unavailable in this world: it is not loaded".to_owned());
         }
-        self.push(by, Op::Move { entity, world: id })
+        let at = at.map(|(x, y, z)| [x, y, z]);
+        self.push(by, Op::Move { entity, world: id, at })
     }
 
     /// Asks to send a system message.

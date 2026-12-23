@@ -15,7 +15,10 @@ mod look;
 
 use std::path::Path;
 
-use orewyn_world::behaviour::{BlockBehaviour, BlockView, Placed, Placement, Pos, Side, Traits};
+use orewyn_world::behaviour::{
+    BlockBehaviour, BlockUse, BlockView, Placed, Placement, Pos, Side, Traits, Used,
+};
+use orewyn_world::ticks::TickRandom;
 
 pub use data::{Data, LoadError};
 use family::family;
@@ -82,6 +85,15 @@ impl BlockBehaviour for VanillaBlocks {
             return w.data.air;
         }
         next
+    }
+
+    fn use_block(
+        &self,
+        view: &dyn BlockView,
+        used: &BlockUse<'_>,
+        _: &mut TickRandom,
+    ) -> Used {
+        families::portal::use_eye(&self.world(view), used)
     }
 
     fn traits(&self, state: u32) -> Traits {

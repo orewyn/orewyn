@@ -203,6 +203,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         chunks: crate::chunks::build(parts.chunk_worlds, &parts.worlds),
         templates: parts.templates,
         streams: BTreeMap::new(),
+        portals: crate::portals::Portals::default(),
         reload: parts.reload,
         commands: parts.commands,
         addresses: BTreeMap::new(),

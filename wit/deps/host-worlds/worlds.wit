@@ -55,4 +55,8 @@ interface manage {
 
   /// Moves a player to a world. The client shows it after this tick.
   move-player: func(player: player-handle, target: world-handle) -> result<_, string>;
+
+  /// Moves a player to a position `x y z` of a world, which may be the one the
+  /// player is in. The player keeps looking the same way.
+  move-player-to: func(player: player-handle, target: world-handle, position: string) -> result<_, string>;
 }

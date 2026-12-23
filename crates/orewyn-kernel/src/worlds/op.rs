@@ -47,6 +47,8 @@ pub enum Op {
         entity: EntityId,
         /// The world ID.
         world: String,
+        /// Where in it; `None` for the spawn point.
+        at: Option<[f64; 3]>,
     },
     /// A system message for a player.
     Message {

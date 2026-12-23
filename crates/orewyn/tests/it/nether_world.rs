@@ -100,6 +100,35 @@ async fn a_plugin_moves_a_player_into_the_nether() {
     instance.shutdown().await;
 }
 
+/// A plugin moves the player to a position of another world.
+#[tokio::test]
+async fn a_plugin_moves_a_player_to_a_position_of_another_world() {
+    let dir = stage(&[(
+        "orewyn_test_worlds",
+        &[world("test:world-placer-arena", "extension", &[], "")],
+    )]);
+    let text = plugins::config_text(
+        &dir,
+        "[worlds]\nview-distance = 2\ndefault = \"orewyn:lobby\"\n\
+         [worlds.\"orewyn:lobby\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 64.0, 0.5]\n\
+         [worlds.\"orewyn:arena\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 100.0, 0.5]\n",
+    );
+    let config = Config::from_toml(&text).expect("test config");
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers())
+        .await
+        .expect("instance starts");
+    let (mut client, _) = join(&instance, "Ann").await;
+    let got = common::worlds::seen(&mut client, 3000).await;
+    assert!(
+        got.iter().any(|s| matches!(
+            s,
+            orewyn_testclient::Seen::Teleport { position, .. } if *position == (3.5, 80.0, 4.5)
+        )),
+        "{got:?}"
+    );
+    instance.shutdown().await;
+}
+
 /// The overworld and the Nether of one save folder, both saved and both read again.
 #[tokio::test]
 async fn the_overworld_and_the_nether_share_a_save_folder() {

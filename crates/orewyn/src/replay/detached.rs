@@ -50,6 +50,15 @@ impl WorldStorage for DetachedWorlds {
         self.inner.load(world, chunks)
     }
 
+    fn portals(&self, world: &str, chunks: &[ChunkPos]) -> Option<Result<Vec<[i32; 3]>, String>> {
+        let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
+        if absent.contains(world) {
+            return Some(Ok(Vec::new()));
+        }
+        drop(absent);
+        self.inner.portals(world, chunks)
+    }
+
     fn save(&self, _world: &str, _chunks: &[Chunk]) -> Result<(), String> {
         Ok(())
     }

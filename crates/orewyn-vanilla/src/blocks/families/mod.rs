@@ -14,6 +14,7 @@ mod hanging;
 mod multiface;
 mod plain;
 mod plant;
+pub(crate) mod portal;
 mod slab;
 mod stack;
 mod stairs;
@@ -82,6 +83,8 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("AbstractCrystalClusterBlock", &facing::Clicked),
     ("ShulkerBoxBlock", &facing::Clicked),
     ("CampfireBlock", &facing::Campfire),
+    ("NetherPortalBlock", &portal::NetherPortal),
+    ("EndPortalFrameBlock", &portal::EndPortalFrame),
 ];
 
 /// The row of [`TABLE`] of each state, or its length for a plain block: the classes of a block

@@ -103,6 +103,7 @@ impl BlockBehaviour for Fluids {
             blocks_motion: true,
             fluid: false,
             leaves: false,
+            replaceable: false,
         }
     }
 }

@@ -148,6 +148,12 @@ pub trait WorldStorage: Send + Sync {
     /// Returns a message if a chunk cannot be read, for example one of another `DataVersion`.
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String>;
 
+    /// The Nether portal blocks of stored chunks, from the storage's index of them. `None`
+    /// when it keeps none: the caller then loads the chunks and looks at their blocks.
+    fn portals(&self, _world: &str, _chunks: &[ChunkPos]) -> Option<Result<Vec<[i32; 3]>, String>> {
+        None
+    }
+
     /// Saves chunks.
     ///
     /// # Errors

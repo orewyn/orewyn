@@ -150,6 +150,7 @@ impl State {
             self.raise(LEFT, player, &world, "");
         }
         self.worlds.forget(entity);
+        self.portals.forget(entity);
         self.parts.touch();
     }
 
@@ -180,6 +181,7 @@ impl State {
             return;
         }
         self.close_screen(entity, true);
+        self.portals.forget(entity);
         let player = self.handles.ensure(entity);
         self.raise(LEFT, player, &from, to);
         self.enter_world(entity, to);

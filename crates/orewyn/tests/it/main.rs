@@ -50,6 +50,7 @@ mod nether_vanilla_save;
 mod nether_world;
 mod operations;
 mod play;
+mod portals;
 mod players;
 mod plugins_blocks;
 mod plugins_cache;
