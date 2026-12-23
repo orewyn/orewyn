@@ -6,7 +6,7 @@
 cargo xtask extract-data
 ```
 
-The task needs Java 25 or newer and network access. It downloads the official server jar, checks its SHA-1, runs the vanilla data generator and writes `data/vanilla/<version>/`, with a `NOTICE` beside it that says the data is Mojang's. See [ADR 0012](../adr/0012-vanilla-data-not-committed.md) and [ADR 0661](../adr/0661-nothing-under-data-vanilla-is-tracked.md).
+The task needs Java 25 or newer and network access. It downloads the official server jar, checks its SHA-1, runs the vanilla data generator and writes `data/vanilla/<version>/`, with a `NOTICE` beside it that says the data is Mojang's. See [ADR 0012](../adr/0012-vanilla-data-not-committed.md) and [ADR 0664](../adr/0664-nothing-under-data-vanilla-is-tracked.md).
 
 ## Structure templates
 

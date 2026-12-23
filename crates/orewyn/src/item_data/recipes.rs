@@ -19,6 +19,9 @@ const LATER: [(&str, &str); 3] = [
     ("minecraft:smithing_trim", "0.5.0"),
 ];
 
+/// The folders of recipes that are not read, with the milestone that builds each.
+const LATER_FOLDERS: [(&str, &str); 1] = [("brewing", "0.5.0")];
+
 pub(super) struct Reader<'a> {
     pub(super) items: &'a ItemTable,
     tags: &'a Tags,
@@ -144,6 +147,14 @@ pub(super) fn load(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Re
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", dir.display()))?
         .map(|e| Ok(e?.path()))
         .collect::<anyhow::Result<Vec<_>>>()?;
+    for folder in files.iter().filter(|f| f.is_dir()) {
+        let name = folder.file_name().and_then(|n| n.to_str());
+        anyhow::ensure!(
+            LATER_FOLDERS.iter().any(|(later, _)| name == Some(later)),
+            "{}: a folder of recipes that is neither read nor listed",
+            folder.display()
+        );
+    }
     files.retain(|f| f.extension().is_some_and(|e| e == "json"));
     // The order of the names, so that two recipes of one pattern always give the same one.
     files.sort();

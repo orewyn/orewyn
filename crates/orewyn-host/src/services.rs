@@ -8,9 +8,11 @@ use crate::db::PluginDb;
 use crate::locate::Locator;
 use crate::render::Renderer;
 
-/// The database, the structure search and the renderer of an instance.
+/// The database, the structure search, the renderer and the facts of an instance.
 #[derive(Default)]
 pub struct HostServices {
+    /// `host:instance`: players join without an account.
+    pub offline_mode: bool,
     /// `host:database`.
     pub database: PluginDb,
     /// `host:structures`.

@@ -28,10 +28,11 @@ fn every_recipe_type_is_built_or_listed() {
     let count = |kind: &str| {
         let dir = version.join("data/minecraft/recipe");
         let files = std::fs::read_dir(dir).unwrap();
+        let files = files.map(|f| f.unwrap().path()).filter(|p| p.is_file());
         let typed = |path: std::path::PathBuf| {
             json(&path).unwrap().get("type").and_then(Value::as_str) == Some(kind)
         };
-        files.filter(|f| typed(f.as_ref().unwrap().path())).count()
+        files.filter(|p| typed(p.clone())).count()
     };
     assert_eq!(recipes.cutting.len(), count("minecraft:stonecutting"));
     assert_eq!(recipes.shaped.len(), count("minecraft:crafting_shaped"));

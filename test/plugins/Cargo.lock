@@ -234,6 +234,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-instance"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-region-caller"
 version = "0.0.2"
 dependencies = [

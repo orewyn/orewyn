@@ -111,6 +111,35 @@ fn check(stem: Stem) {
         .finish(&case);
 }
 
+/// Vanilla ticks the fluids of a chunk when it promotes it, and a flow breaks leaf litter that
+/// generation placed, as it did on seed 424242424242.
+#[test]
+fn a_flow_over_leaf_litter_is_not_a_generation_difference() {
+    let Some(dir) = vanilla_dir() else {
+        eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
+        return;
+    };
+    let case = case(&dir, Stem::OVERWORLD, "features");
+    let blocks = &case.codec.registries.blocks;
+    let flow = blocks
+        .state_id("minecraft:water", &[("level", "1")])
+        .unwrap();
+    let source = blocks.state_id("minecraft:water", &[]).unwrap();
+    let litter = blocks.state_id("minecraft:leaf_litter", &[]).unwrap();
+    let mut want = case.empty(0, 0);
+    want.set_block(4, 62, 4, source);
+    want.set_block(5, 62, 4, flow);
+    let got = |at: [i32; 3]| {
+        if at == [5, 62, 4] {
+            Some(litter)
+        } else {
+            want.block(at[0], at[1], at[2])
+        }
+    };
+    let found = case.block_differences(&want, ChunkPos { x: 0, z: 0 }, got);
+    assert_eq!(found, (Vec::new(), 1));
+}
+
 #[test]
 fn overworld_features_match_the_reference_chunks() {
     check(Stem::OVERWORLD);
