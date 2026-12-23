@@ -6,7 +6,7 @@ use std::process::Command;
 use crate::error::BenchError;
 
 /// How the instance binary is built
-/// ([ADR 0284](../../../../docs/adr/0284-the-gate-measures-a-lighter-build.md)).
+/// ([ADR 0285](../../../../docs/adr/0285-the-gate-measures-a-lighter-build.md)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Build {
     /// As shipped: for the numbers of a full run and the comparison with vanilla.

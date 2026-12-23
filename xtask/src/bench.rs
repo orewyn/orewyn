@@ -33,7 +33,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 /// Builds the tool and the instance in one Cargo call, so that the crates they
 /// share compile once, and runs the gate
-/// ([ADR 0284](../../docs/adr/0284-the-gate-measures-a-lighter-build.md)).
+/// ([ADR 0285](../../docs/adr/0285-the-gate-measures-a-lighter-build.md)).
 fn gate() -> Result<()> {
     let root = workspace_root();
     let built = Command::new(env!("CARGO"))
