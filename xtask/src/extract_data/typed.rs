@@ -1,7 +1,7 @@
-//! NBT as JSON that keeps the tag types, which `loam_world::Tag::from_json` reads: each value
+//! NBT as JSON that keeps the tag types, which `orewyn_world::Tag::from_json` reads: each value
 //! is an object with its type name as the one key, such as `{"long": 5}`.
 
-use loam_protocol::{Nbt, NbtCompound};
+use orewyn_protocol::{Nbt, NbtCompound};
 use serde_json::{Map, Value, json};
 
 /// One value as typed JSON.

@@ -12,7 +12,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * Writes the behaviour flags of every block state that world generation reads, for Loam's
+ * Writes the behaviour flags of every block state that world generation reads, for orewyn's
  * feature placement: one integer for each state ID, in ID order, and the class chain of each block. Run by `cargo xtask extract-data`; the
  * output is not committed.
  *

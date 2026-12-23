@@ -1,4 +1,4 @@
-//! One plugin with every fault that the harness of `loam-sdk-test` must catch.
+//! One plugin with every fault that the harness of `orewyn-sdk-test` must catch.
 //!
 //! It counts the ticks in which it sees a player, in memory, and tells each
 //! player `seen N` every 5 ticks. The names of the players pick the rest:
@@ -16,7 +16,7 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
 enum Restore {
@@ -26,16 +26,16 @@ enum Restore {
     Fails,
 }
 
-#[loam::plugin]
+#[orewyn::plugin]
 struct Faults {
     seen: u32,
     every: u32,
     restore: Restore,
 }
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl Faults {
-    #[loam::tick]
+    #[orewyn::tick]
     fn count(&mut self, ctx: &mut Ctx) {
         let Some(query) = ctx.query("players") else {
             return;
@@ -48,7 +48,7 @@ impl Faults {
             self.every = 5;
         }
         for row in query.column::<[u8; 32]>("host:player/profile").iter() {
-            match loam::components::padded_str(row.get(16..).unwrap_or_default()) {
+            match orewyn::components::padded_str(row.get(16..).unwrap_or_default()) {
                 "looper" => loop {
                     core::hint::black_box(&mut self.seen);
                 },
@@ -66,14 +66,14 @@ impl Faults {
         }
     }
 
-    #[loam::save]
+    #[orewyn::save]
     fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
         let mut bytes = self.seen.to_le_bytes().to_vec();
         bytes.extend_from_slice(&[self.every as u8, self.restore as u8]);
         Ok(alloc::vec![StateEntry::instance(bytes)])
     }
 
-    #[loam::restore]
+    #[orewyn::restore]
     fn restore(
         &mut self,
         _ctx: &mut Ctx,

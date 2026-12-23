@@ -54,7 +54,7 @@ fn a_file_read_by_tests_selects_only_its_readers() {
 #[test]
 fn a_compiled_input_selects_the_dependents_of_its_readers() {
     assert_eq!(
-        crates(&["wit/loam/a.wit"]),
+        crates(&["wit/orewyn/a.wit"]),
         ["bench", "core", "edge", "server"]
     );
 }

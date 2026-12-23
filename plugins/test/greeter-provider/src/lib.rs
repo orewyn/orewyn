@@ -6,11 +6,11 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use loam_guest::greeter_provider::exports::loam::plugin::entry::{
+use orewyn_guest::greeter_provider::exports::orewyn::plugin::entry::{
     Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::greeter_provider::exports::test::greeter::api::{Guest as Api, PlayerHandle};
-use loam_guest::state::Single;
+use orewyn_guest::greeter_provider::exports::test::greeter::api::{Guest as Api, PlayerHandle};
+use orewyn_guest::state::Single;
 
 static CALLS: Single<u32> = Single::new();
 
@@ -54,4 +54,4 @@ impl Api for Provider {
     }
 }
 
-loam_guest::greeter_provider::export!(Provider with_types_in loam_guest::greeter_provider);
+orewyn_guest::greeter_provider::export!(Provider with_types_in orewyn_guest::greeter_provider);

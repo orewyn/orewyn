@@ -1,0 +1,51 @@
+[package]
+name = "orewyn-kernel"
+description = "The kernel: entity and component store, tick loop, event queue and contract registry."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-contracts = { path = "../orewyn-contracts" }
+orewyn-model = { path = "../orewyn-model" }
+orewyn-plugin = { path = "../orewyn-plugin" }
+orewyn-world = { path = "../orewyn-world" }
+libm = "0.2.16"
+rayon = "=1.12.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["sync"] }
+tracing = "0.1.45"
+uuid = "1.29.3"
+
+[dev-dependencies]
+orewyn-guest = { path = "../orewyn-guest" }
+proptest = "1.12.0"
+tokio = { version = "1.54.2", features = ["macros", "rt", "time"] }
+
+[[bench]]
+name = "columns"
+harness = false
+
+[[bench]]
+name = "events"
+harness = false
+
+[[bench]]
+name = "worlds"
+harness = false
+
+[[bench]]
+name = "path"
+harness = false
+
+[[bench]]
+name = "tracking"
+harness = false
+
+[lints]
+workspace = true

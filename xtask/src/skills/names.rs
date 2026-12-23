@@ -1,4 +1,4 @@
-//! Check 2: every name in the text exists. `loam::` paths, helper attributes, `cargo loam`
+//! Check 2: every name in the text exists. `orewyn::` paths, helper attributes, `cargo orewyn`
 //! commands and flags, event and contract IDs, relative links.
 
 use std::collections::BTreeSet;
@@ -18,16 +18,16 @@ pub struct Known {
 impl Known {
     pub fn read(root: &Path) -> Self {
         let read = |p: &str| fs::read_to_string(root.join(p)).unwrap_or_default();
-        let handlers = read("crates/loam-sdk-macros/src/handlers.rs");
+        let handlers = read("crates/orewyn-sdk-macros/src/handlers.rs");
         let mut attributes: BTreeSet<String> = ["on", "react", "on_world"].map(String::from).into();
         let plain = handlers.split("PLAIN").nth(1).unwrap_or_default();
         let plain = plain.split("];").next().unwrap_or_default();
         attributes.extend(quoted(plain));
-        let lib = read("crates/loam-sdk-macros/src/lib.rs");
+        let lib = read("crates/orewyn-sdk-macros/src/lib.rs");
         for pair in lib.split("pub fn ").skip(1) {
             attributes.extend(pair.split('(').next().map(String::from));
         }
-        let main = read("crates/cargo-loam/src/main.rs");
+        let main = read("crates/cargo-orewyn/src/main.rs");
         let usage = main.split("const USAGE").nth(1).unwrap_or_default();
         let usage = usage.split("\";").next().unwrap_or_default();
         let mut commands = BTreeSet::new();
@@ -40,7 +40,7 @@ impl Known {
                 }
             }
         }
-        let mut ids: BTreeSet<String> = loam_plugin::host_events()
+        let mut ids: BTreeSet<String> = orewyn_plugin::host_events()
             .iter()
             .map(|e| e.id.clone())
             .collect();
@@ -98,18 +98,18 @@ pub fn interfaces(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// The `loam::` paths in a line, without the macro bang.
-pub fn loam_paths(line: &str) -> Vec<String> {
+/// The `orewyn::` paths in a line, without the macro bang.
+pub fn orewyn_paths(line: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut rest = line;
-    while let Some(at) = rest.find("loam::") {
+    while let Some(at) = rest.find("orewyn::") {
         let before = rest[..at].chars().last();
         let tail = &rest[at..];
         let end = tail
             .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))
             .unwrap_or(tail.len());
         let path = tail[..end].trim_end_matches(':');
-        // `loam_sdk_test::` and `my_loam::` are other names.
+        // `orewyn_sdk_test::` and `my_orewyn::` are other names.
         if !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_') {
             out.push(path.to_owned());
         }
@@ -129,7 +129,7 @@ pub fn check(
         let at = |n: usize| format!("skills/{}/{file}:{n}", skill.name);
         for (i, line) in text.lines().enumerate() {
             let n = i + 1;
-            cargo_loam(line, &at(n), known, problems);
+            cargo_orewyn(line, &at(n), known, problems);
             for token in id_tokens(line) {
                 if !known.ids.contains(&token)
                     && !own_ids.contains(&token)
@@ -165,10 +165,10 @@ const PLACEHOLDERS: [&str; 3] = [
     "namespace:package/interface",
 ];
 
-fn cargo_loam(line: &str, at: &str, known: &Known, problems: &mut Vec<String>) {
+fn cargo_orewyn(line: &str, at: &str, known: &Known, problems: &mut Vec<String>) {
     let Some(rest) = line
-        .find("cargo loam ")
-        .map(|i| &line[i + "cargo loam ".len()..])
+        .find("cargo orewyn ")
+        .map(|i| &line[i + "cargo orewyn ".len()..])
     else {
         return;
     };
@@ -180,7 +180,7 @@ fn cargo_loam(line: &str, at: &str, known: &Known, problems: &mut Vec<String>) {
     }
     if !known.commands.contains(command) {
         problems.push(format!(
-            "{at}: `cargo loam {command}` is not a command; the commands are: {}",
+            "{at}: `cargo orewyn {command}` is not a command; the commands are: {}",
             known
                 .commands
                 .iter()
@@ -192,7 +192,7 @@ fn cargo_loam(line: &str, at: &str, known: &Known, problems: &mut Vec<String>) {
     for w in words.filter(|w| w.starts_with("--")) {
         let flag = w.trim_matches(|c: char| !(c.is_ascii_alphanumeric() || c == '-'));
         if !known.flags.contains(flag) {
-            problems.push(format!("{at}: `cargo loam {command}` has no flag `{flag}`; see `crates/cargo-loam/src/main.rs`"));
+            problems.push(format!("{at}: `cargo orewyn {command}` has no flag `{flag}`; see `crates/cargo-orewyn/src/main.rs`"));
         }
     }
 }

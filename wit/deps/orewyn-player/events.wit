@@ -1,0 +1,222 @@
+package orewyn:player@0.1.0;
+
+/// The player events of the edge: what it raises and what plugins decide.
+/// The merge rules of the fields are in `wit/orewyn/player/events.toml`.
+interface events {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Raised after the session check and before login success.
+  record login-request {
+    /// The player's UUID, as text.
+    uuid: string,
+    name: string,
+    client-protocol: s32,
+    /// The host name that the client typed.
+    host: string,
+    port: u16,
+    remote-ip: string,
+    /// Players online or logging in, before this login.
+    online: u32,
+    max: u32,
+  }
+
+  /// Raised when the player enters play.
+  record join-request {
+    player: player-handle,
+    uuid: string,
+    name: string,
+  }
+
+  record position {
+    x: f64,
+    y: f64,
+    z: f64,
+  }
+
+  record rotation {
+    yaw: f32,
+    pitch: f32,
+  }
+
+  /// One movement packet. A packet that only turns has no position, one that
+  /// only moves has no rotation.
+  record movement {
+    position: option<position>,
+    rotation: option<rotation>,
+    on-ground: bool,
+    horizontal-collision: bool,
+  }
+
+  enum hand {
+    main,
+    off,
+  }
+
+  enum block-face {
+    down,
+    up,
+    north,
+    south,
+    west,
+    east,
+  }
+
+  enum dig-stage {
+    /// The client hits the block. In creative mode it is broken at once.
+    start,
+    /// The client stopped before the block broke.
+    abort,
+    /// The client says the block broke.
+    finish,
+  }
+
+  record block-position {
+    x: s32,
+    y: s32,
+    z: s32,
+  }
+
+  record dig {
+    stage: dig-stage,
+    block: block-position,
+    face: block-face,
+  }
+
+  /// The held item used on a block: how a client places one.
+  record use-on-block {
+    hand: hand,
+    block: block-position,
+    face: block-face,
+    /// Where on the block, from its lowest corner.
+    cursor: position,
+    /// The client says its head is inside the block.
+    inside: bool,
+  }
+
+  record use-item {
+    hand: hand,
+    rotation: rotation,
+  }
+
+  record payload {
+    /// `namespace:path`.
+    channel: string,
+    data: list<u8>,
+  }
+
+  /// A click on a slot of a menu of `host:menus`.
+  record menu-click {
+    /// The ID of the plugin that opened the menu.
+    plugin: string,
+    /// The plugin's number for the menu.
+    menu: u32,
+    /// The slot, 0 at the top left.
+    slot: u8,
+    /// The mouse button: 0 left, 1 right.
+    button: u8,
+    shift: bool,
+  }
+
+  /// A menu of `host:menus` that closed: the player closed it, another menu
+  /// took its place or the player changed worlds.
+  record menu-closed {
+    plugin: string,
+    menu: u32,
+  }
+
+  /// How a client clicked on an inventory screen.
+  enum click-mode {
+    pickup,
+    quick-move,
+    /// A number key, or the off hand key.
+    swap,
+    /// The middle button, in creative mode.
+    clone,
+    /// The drop key.
+    throw,
+    /// One step of a drag.
+    quick-craft,
+    /// A double click.
+    pickup-all,
+  }
+
+  /// A click on a slot of the player's inventory or of a container.
+  record container-click {
+    /// The window, 0 for the player's own inventory.
+    window: s32,
+    /// The block of the open container; none for the player's own inventory.
+    block: option<block-position>,
+    /// The slot of the window; -999 is outside of it.
+    slot: s16,
+    /// The button, or what the mode makes of it.
+    button: s8,
+    mode: click-mode,
+  }
+
+  /// The value of an argument of a command.
+  variant command-value {
+    /// A word, a choice or the rest of the line.
+    text(string),
+    int(s32),
+    flag(bool),
+    /// The players that a name or a selector means, at least one.
+    players(list<player-handle>),
+    /// A point, with `~` already counted from the sender.
+    position(tuple<f64, f64, f64>),
+  }
+
+  /// A line that matched a command of a plugin.
+  record command-call {
+    /// The declaration, as the plugin wrote it, such as `warp <place:a|b>`.
+    pattern: string,
+    /// One value for each argument of the declaration, in its order.
+    args: list<command-value>,
+  }
+
+  /// A command that a player typed.
+  record command-event {
+    /// The line without its `/`.
+    line: string,
+    /// Empty for a built-in command.
+    call: option<command-call>,
+  }
+
+  /// Something a client did. Each case is an event of its own.
+  variant client-action {
+    /// `orewyn:player/move`.
+    movement(movement),
+    /// `orewyn:player/pong`: the id of the ping it answers.
+    pong(s32),
+    /// `orewyn:player/swing`: the client swung its arm at nothing.
+    swing,
+    /// `orewyn:player/dig`.
+    dig(dig),
+    /// `orewyn:player/use-on-block`.
+    use-on-block(use-on-block),
+    /// `orewyn:player/use-item`.
+    use-item(use-item),
+    /// `orewyn:player/held-slot`: the hotbar slot, 0 to 8.
+    held-slot(u8),
+    /// `orewyn:player/payload`.
+    payload(payload),
+    /// `orewyn:player/menu-click`.
+    menu-click(menu-click),
+    /// `orewyn:player/menu-closed`.
+    menu-closed(menu-closed),
+    /// `orewyn:player/chat`: the message as the player typed it.
+    chat(string),
+    /// `orewyn:player/command`.
+    command(command-event),
+    /// `orewyn:player/container-click`.
+    container-click(container-click),
+  }
+
+  /// The body of every client event.
+  record client-event {
+    player: player-handle,
+    /// Orders the actions of clients across event types: the events of one
+    /// type come in a batch of their own.
+    seq: u64,
+    action: client-action,
+  }
+}

@@ -97,14 +97,14 @@ fn join(driver: &mut Driver) -> Result<()> {
 fn instance(options: &Options) -> Result<Running> {
     let status = Command::new(env!("CARGO"))
         .current_dir(&options.root)
-        .args(["build", "--release", "-p", "loam-server"])
+        .args(["build", "--release", "-p", "orewyn"])
         .status()?;
     ensure!(status.success(), "the instance did not build");
     let dir = options.out.join("instance");
     fs::create_dir_all(&dir)?;
-    fs::write(dir.join("loam.toml"), config(options))?;
+    fs::write(dir.join("orewyn.toml"), config(options))?;
     let log = fs::File::create(options.out.join("instance.log"))?;
-    let mut child = Command::new(options.root.join("target/release/loam-server"))
+    let mut child = Command::new(options.root.join("target/release/orewyn"))
         .current_dir(&dir)
         .stdin(Stdio::piped())
         .stdout(log.try_clone()?)
@@ -136,7 +136,7 @@ fn config(options: &Options) -> String {
     format!(
         "bind = \"127.0.0.1\"\nport = {PORT}\nonline-mode = false\n\
          data-dir = {data}\n\n\
-         [worlds.\"loam:world\"]\ngenerator = \"vanilla:overworld\"\nseed = \"2024\"\n\
+         [worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\nseed = \"2024\"\n\
          storage = \"vanilla:anvil\"\npath = \"worlds/world\"\nlighting = \"vanilla:lighting\"\n\
          physics = \"vanilla:physics\"\ngame-mode = \"survival\"\n"
     )

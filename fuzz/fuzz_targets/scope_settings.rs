@@ -9,8 +9,8 @@ fuzz_target!(|input: (String, String, String, String)| {
     let (id, scope, pattern, world) = input;
     let scopes = BTreeMap::from([(id.clone(), scope)]);
     let worlds = BTreeMap::from([(id.clone(), vec![pattern.clone()])]);
-    let _ = loam_plugin::ScopeSettings::new(&scopes, &worlds);
-    let _ = loam_plugin::valid_pattern(&pattern);
-    let _ = loam_plugin::world_matches(&pattern, &world);
-    let _ = loam_plugin::Scope::parse(&id);
+    let _ = orewyn_plugin::ScopeSettings::new(&scopes, &worlds);
+    let _ = orewyn_plugin::valid_pattern(&pattern);
+    let _ = orewyn_plugin::world_matches(&pattern, &world);
+    let _ = orewyn_plugin::Scope::parse(&id);
 });

@@ -1,11 +1,11 @@
-//! Developer tasks for Loam. Run with `cargo xtask <task>`.
+//! Developer tasks for orewyn. Run with `cargo xtask <task>`.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod behaviour;
 mod bench;
 mod capture;
-mod cargo_loam;
+mod cargo_orewyn;
 mod check;
 mod client;
 mod codegen;
@@ -51,11 +51,11 @@ tasks:
                           run each target of fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
   commit-msg <file>       check a commit message (the commit-msg hook)
   install-hooks           use the git hooks in .githooks/ (cargo xtask check does this too)
-  codegen [--check]       generate crates/loam-protocol/src/generated/ from schema/java/
+  codegen [--check]       generate crates/orewyn-protocol/src/generated/ from schema/java/
   contracts [--check]     generate contract traits and guest bindings from wit/
   plugins                 build the test and example plugins (wasm32-wasip2) into plugins/target/
   skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change
-  skills-examples         build and test each skill example, and check that cargo loam new installs the skills
+  skills-examples         build and test each skill example, and check that cargo orewyn new installs the skills
   skill-eval <list | setup <task> <dir> | check <task> <dir>>
                           the manual skill evaluation: make the project and prompt of a task, score what an agent did
   docs [--check]          generate docs/reference/
@@ -66,13 +66,13 @@ tasks:
   client-check --accept-eula [options]
                           drive the real Minecraft client on an instance and write a report with screenshots
                           (--java <path>, --out <dir>, --step <name>, --version <id>)
-  compare --accept-eula [options]  Loam against the vanilla server: start, join, chunks, ticks, CPU, memory
+  compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
       --dimension <name>  overworld (default) or nether
       --set <name>        terrain or features (default: both)
       --seed <n>          one seed instead of the three fixed ones
-      --entities          record entity and POI files instead, and reopen Loam's rewrite in vanilla
+      --entities          record entity and POI files instead, and reopen orewyn's rewrite in vanilla
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture

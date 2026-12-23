@@ -8,7 +8,7 @@ The manual skill evaluation of milestone 0.0.9 gives six tasks to two coding age
 
 ## Decision
 
-`cargo xtask skill-eval` holds the six task prompts, makes the starting project of each with `cargo loam new`, and scores a folder afterwards: `cargo loam test` in every project, then criteria on the manifests and tests. Task 1 also gets a hidden test that reads the MOTD with two player counts. The tool starts no agent and calls no model. Tasks 4 and 5 speak of "that plugin", so they start from the `foundation` template and not from the result of task 3.
+`cargo xtask skill-eval` holds the six task prompts, makes the starting project of each with `cargo orewyn new`, and scores a folder afterwards: `cargo orewyn test` in every project, then criteria on the manifests and tests. Task 1 also gets a hidden test that reads the MOTD with two player counts. The tool starts no agent and calls no model. Tasks 4 and 5 speak of "that plugin", so they start from the `foundation` template and not from the result of task 3.
 
 ponytail: apart from the hidden test of task 1, the criteria read what a solution declares, not what it does. Upgrade path: a hidden test for each task whose behaviour can be observed without knowing the agent's names.
 

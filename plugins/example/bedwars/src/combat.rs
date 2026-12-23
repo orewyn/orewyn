@@ -1,7 +1,7 @@
 //! Swings, hits and falls.
 
-use loam::kit::cooldowns::Cooldowns;
-use loam::prelude::*;
+use orewyn::kit::cooldowns::Cooldowns;
+use orewyn::prelude::*;
 
 use crate::game::{Life, Match, Phase};
 use crate::map;

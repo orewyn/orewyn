@@ -1,0 +1,46 @@
+package orewyn:lifecycle@0.1.0;
+
+/// Save and restore of a plugin's memory state, for hot reload and for the
+/// restore after a trap ([ADR 0077](../../../docs/adr/0077-the-lifecycle-contract-and-state-entries.md)).
+/// The bytes are the plugin's own serialisation; the host stores them and
+/// never reads them.
+///
+/// orewyn:contract hook
+interface state {
+  /// A section: 8 by 8 chunks of a world.
+  record world-section {
+    %world: string,
+    x: s32,
+    z: s32,
+  }
+
+  /// Who owns an entry: the whole instance, one world, or one section of a world.
+  variant scope-key {
+    instance,
+    %world(string),
+    section(world-section),
+  }
+
+  record entry {
+    key: scope-key,
+    bytes: list<u8>,
+  }
+
+  /// Called on the live copy, between two ticks, every `save-interval-ticks`
+  /// ticks and before a reload.
+  save: func() -> result<list<entry>, string>;
+
+  /// Called on the new copy after `start`. `from-version` is the version of
+  /// the plugin that saved, so new code can read an old format.
+  restore: func(from-version: string, entries: list<entry>) -> result<_, string>;
+}
+
+/// A migration of the rows of one component to a new layout
+/// ([ADR 0081](../../../docs/adr/0081-migrations-on-column-copies.md)).
+///
+/// orewyn:contract hook
+interface migrate {
+  /// `bytes` holds `rows` rows of the old layout, one after another, in
+  /// entity order. Return `rows` rows of the new layout in the same order.
+  migrate: func(component: string, from-version: u32, rows: u32, bytes: list<u8>) -> result<list<u8>, string>;
+}

@@ -12,4 +12,4 @@ The edge sends nothing of a block entity's data unless its type is listed, and t
 
 ## Consequences
 
-A wrong or missing entry hides data from a client and never leaks it. A trial spawner and a vault build their update data from live state in vanilla; Loam sends what is saved until something runs them.
+A wrong or missing entry hides data from a client and never leaks it. A trial spawner and a vault build their update data from live state in vanilla; orewyn sends what is saved until something runs them.

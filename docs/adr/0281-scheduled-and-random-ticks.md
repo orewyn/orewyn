@@ -14,7 +14,7 @@ Milestone 0.2.3 needs scheduled ticks in vanilla's order, saved in chunk data, a
 - Only chunks within the simulation distance of a player tick.
 - The fluid queue is loaded, kept and saved, and not run: without fluids, running it would only lose the ticks of a vanilla save. The fluids of 0.2.3 run it.
 - Random ticks pick `tick.random-tick-speed` positions (vanilla's default 3) in each chunk section that holds a state that ticks randomly. The positions come from a source seeded with the world seed, the chunk and the tick, so a replay matches. They are not vanilla's positions.
-- `loam:block-behaviour/api` providers answer four new questions: whether a block that was set or told of a neighbour change wants a tick, what a scheduled tick does, which states tick randomly (asked once for each state when the world opens), and what a random tick does. They answer with blocks to set and ticks to schedule.
+- `orewyn:block-behaviour/api` providers answer four new questions: whether a block that was set or told of a neighbour change wants a tick, what a scheduled tick does, which states tick randomly (asked once for each state when the world opens), and what a random tick does. They answer with blocks to set and ticks to schedule.
 - The tick speed is a config key until the game rules of `vanilla:rules` reach a running world.
 
 ## Consequences

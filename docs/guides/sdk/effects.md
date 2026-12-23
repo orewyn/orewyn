@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-`loam::kit::fx` builds animated particle effects, and `ctx.show` puts them on a player's screen. It is part of the [kit](kit.md): computing a frame calls no host, so the same tick gives the same frame on every instance, in tests and in replays.
+`orewyn::kit::fx` builds animated particle effects, and `ctx.show` puts them on a player's screen. It is part of the [kit](kit.md): computing a frame calls no host, so the same tick gives the same frame on every instance, in tests and in replays.
 
 ## The parts
 
@@ -22,9 +22,9 @@ Times are in ticks. Points are relative to the anchor.
 A layer draws its points every tick while it lasts (20 ticks unless you say otherwise). Each modifier returns the layer, so an effect reads as one expression.
 
 ```rust
-use loam::kit::fx::{Anchor, Color, Easing, Effect, Layer, Particle, Track};
-use loam::kit::geom::Vec3;
-use loam::kit::patterns::{self, TooMany};
+use orewyn::kit::fx::{Anchor, Color, Easing, Effect, Layer, Particle, Track};
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::patterns::{self, TooMany};
 
 fn shield() -> Result<Effect, TooMany> {
     let up = Vec3::new(0.0, 1.0, 0.0);
@@ -78,9 +78,9 @@ A name that the client does not know, or that does not take the options given, i
 Keep a `Stage` in your plugin, tick it every tick and show each frame to the players near it:
 
 ```rust
-use loam::kit::fx::{Anchor, Gradient, Stage, presets};
-use loam::kit::geom::Vec3;
-use loam::prelude::*;
+use orewyn::kit::fx::{Anchor, Gradient, Stage, presets};
+use orewyn::kit::geom::Vec3;
+use orewyn::prelude::*;
 
 struct Show {
     stage: Stage,

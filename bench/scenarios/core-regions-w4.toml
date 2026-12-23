@@ -19,7 +19,7 @@ workers = 4
 '''
 
 [[instance.plugins]]
-package = "loam-test-regions"
+package = "orewyn-test-regions"
 id = "test:region-work-250"
 copies = 1
 manifest = '''

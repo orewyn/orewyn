@@ -7,7 +7,7 @@ use anyhow::{Result, bail, ensure};
 
 use crate::workspace_root;
 
-/// Runs `loam-server replay`, passing the arguments on.
+/// Runs `orewyn replay`, passing the arguments on.
 pub fn run(args: &[String]) -> Result<()> {
     let Some((file, rest)) = args.split_first() else {
         bail!("usage: cargo xtask replay <file> [--config <file>] [--full]");
@@ -18,7 +18,7 @@ pub fn run(args: &[String]) -> Result<()> {
             "run",
             "--quiet",
             "--package",
-            "loam-server",
+            "orewyn",
             "--",
             "replay",
             file,

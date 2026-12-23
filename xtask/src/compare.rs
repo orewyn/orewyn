@@ -1,7 +1,7 @@
-//! `cargo xtask compare`: Loam and the vanilla server side by side. It
+//! `cargo xtask compare`: orewyn and the vanilla server side by side. It
 //! writes the folder each vanilla run starts from, with the data pack of the
-//! terrain reference set (Loam does not place features yet), and runs
-//! `loam-bench compare`.
+//! terrain reference set (orewyn does not place features yet), and runs
+//! `orewyn-bench compare`.
 
 use std::fs;
 use std::process::Command;
@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::reference::{data_format, pack, target_version};
 use crate::{flag_value, workspace_root};
 
-/// The settings of the vanilla side; `loam-bench` appends the port, the
+/// The settings of the vanilla side; `orewyn-bench` appends the port, the
 /// seed, the distances and the player limit.
 const PROPERTIES: &str = "online-mode=false
 generate-structures=false
@@ -66,7 +66,7 @@ pub fn run(args: &[String]) -> Result<()> {
         .unwrap_or_else(|| "java".to_owned());
     let status = Command::new(env!("CARGO"))
         .current_dir(&root)
-        .args(["run", "--quiet", "--profile", "bench", "-p", "loam-bench"])
+        .args(["run", "--quiet", "--profile", "bench", "-p", "orewyn-bench"])
         .args(["--", "compare", "--java", &java])
         .arg("--jar")
         .arg(&jar)
@@ -74,7 +74,7 @@ pub fn run(args: &[String]) -> Result<()> {
         .arg(&template)
         .args(args.iter().filter(|a| *a != "--accept-eula"))
         .status()
-        .context("could not run loam-bench")?;
+        .context("could not run orewyn-bench")?;
     ensure!(status.success(), "the comparison failed");
     Ok(())
 }

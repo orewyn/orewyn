@@ -8,11 +8,11 @@ Milestones 0.8.0 to 0.8.2 add the Polar, Slime and Linear formats. They share a 
 
 ## Decision
 
-- The crate `loam-storage` holds the shared parts and the whole-world formats. Linear stays in `loam-anvil`, because it replaces only the region file.
+- The crate `orewyn-storage` holds the shared parts and the whole-world formats. Linear stays in `orewyn-anvil`, because it replaces only the region file.
 - zstd is the `zstd` crate (libzstd). The pure Rust alternative has no encoder that compresses as well.
 - The native trait `WorldStorage` gains `chunks`, `losses` and `saves_whole`, each with a default. The WIT contract does not change, so a storage that is a plugin cannot be converted from.
-- `loam-server convert` copies chunks through the chunk model. One thread reads while another writes, a region at a time. Chunks that the target has are skipped, which is how a stopped run resumes.
-- 0.8.x is built before 0.7.3. It implements the current `loam:world-storage/api`; the conformance suite of 0.7.3 covers these providers when it arrives.
+- `orewyn convert` copies chunks through the chunk model. One thread reads while another writes, a region at a time. Chunks that the target has are skipped, which is how a stopped run resumes.
+- 0.8.x is built before 0.7.3. It implements the current `orewyn:world-storage/api`; the conformance suite of 0.7.3 covers these providers when it arrives.
 
 ## Consequences
 

@@ -2,7 +2,7 @@ package test:engine-collision@1.0.0;
 
 /// A test engine contract: whether a player can stand at a place. Many foundations can provide it.
 ///
-/// loam:contract engine shared
+/// orewyn:contract engine shared
 interface api {
   use host:types/handles@0.2.0.{player-handle};
 

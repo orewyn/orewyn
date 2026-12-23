@@ -4,7 +4,7 @@ Status: accepted; the `incomplete` flag is superseded by [0021](0021-play-wire-s
 
 ## Context
 
-Milestone 0.0.1 asks for a client to join an empty void world and stay connected. The 26.4.1 client shows the "loading terrain" screen until its level-load tracker says the level is ready. The tracker is ready when the chunk under the camera has arrived, when the camera is outside the build height, or when the player is a spectator. Otherwise it waits 30 seconds and gives up. Loam sends no chunks in 0.0.1.
+Milestone 0.0.1 asks for a client to join an empty void world and stay connected. The 26.4.1 client shows the "loading terrain" screen until its level-load tracker says the level is ready. The tracker is ready when the chunk under the camera has arrived, when the camera is outside the build height, or when the player is a spectator. Otherwise it waits 30 seconds and gives up. orewyn sends no chunks in 0.0.1.
 
 The play state has about 210 packets. The join needs 10 of them. Writing the rest is step 7 of the milestone.
 

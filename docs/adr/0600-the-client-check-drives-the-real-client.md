@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Every integration test uses Loam's own test client, which shares Loam's packet definitions and does not predict movement, blocks or containers as the game does. A check with the real 26.4.1 client by hand found two bugs that no test saw. Doing that by hand again for each feature does not happen.
+Every integration test uses orewyn's own test client, which shares orewyn's packet definitions and does not predict movement, blocks or containers as the game does. A check with the real 26.4.1 client by hand found two bugs that no test saw. Doing that by hand again for each feature does not happen.
 
 The client can be driven by sending keyboard and mouse events to its window, or from inside its process. Window events depend on the window's focus, the mouse grab and the speed of the renderer. The 26.x client is not obfuscated, so code inside it can use its classes by name.
 
