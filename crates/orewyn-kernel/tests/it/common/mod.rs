@@ -196,7 +196,7 @@ pub fn parts_full(
     (parts, link)
 }
 
-/// The next command that is not the command tree, which a join sends.
+/// The next command that is not one that a join sends, such as the command tree.
 pub async fn world_change(
     rx: &mut tokio::sync::mpsc::Receiver<orewyn_model::PlayerCommand>,
 ) -> Option<orewyn_model::PlayerCommand> {
@@ -205,7 +205,8 @@ pub async fn world_change(
             Some(
                 orewyn_model::PlayerCommand::CommandTree(_)
                 | orewyn_model::PlayerCommand::OperatorLevel(_)
-                | orewyn_model::PlayerCommand::Time { .. },
+                | orewyn_model::PlayerCommand::Time { .. }
+                | orewyn_model::PlayerCommand::Border(_),
             ) => {}
             other => return other,
         }

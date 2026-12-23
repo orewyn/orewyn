@@ -137,6 +137,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
     state.save_players();
     state.flush_chunks();
     state.save_clocks();
+    state.save_borders();
 }
 
 fn tap(r: Recording) -> crate::replay::Tap {
@@ -216,6 +217,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         locating: None,
         clocks: crate::clock::Clocks::default(),
         rules: crate::rules::WorldRules::default(),
+        borders: crate::border::Borders::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
         inboxes: BTreeMap::new(),

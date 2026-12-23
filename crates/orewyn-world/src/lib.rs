@@ -17,6 +17,7 @@ mod prelude {
 
 pub mod behaviour;
 mod bits;
+pub mod border;
 mod chunk;
 pub mod codec;
 pub mod db;

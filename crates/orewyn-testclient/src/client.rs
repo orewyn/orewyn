@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use orewyn_net::{Connection, ConnectionConfig};
 use orewyn_protocol::generated::handshake::serverbound::Intention;
+use orewyn_protocol::generated::play::clientbound::InitializeBorder;
 use orewyn_protocol::generated::types::Intent;
 use orewyn_protocol::marker::Serverbound;
 use orewyn_protocol::{
@@ -45,6 +46,8 @@ pub struct TestClient {
     pub(crate) tree: Vec<String>,
     /// The last `(game time, day time)`.
     pub(crate) time: Option<(i64, i64)>,
+    /// The last world border.
+    pub(crate) border: Option<InitializeBorder>,
     /// Whether every received frame is checked to encode again unchanged.
     verify: bool,
     /// What the client says about itself in configuration.
@@ -76,6 +79,7 @@ impl TestClient {
             operator_level: None,
             tree: Vec::new(),
             time: None,
+            border: None,
             query_answer: None,
         })
     }

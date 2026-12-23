@@ -120,9 +120,14 @@ impl State {
                 }
                 self.container_click(player, click);
             } else if let ClientAction::Move(m) = action {
-                if self.physics_of(player).is_some() {
+                let checked = self.physics_of(player).is_some()
+                    || m.position.is_some_and(|to| self.leaves_border(player, to));
+                if checked {
                     // Each packet is checked on its own, in order. A refusal
                     // holds the player, so the moves behind it are dropped.
+                    if let Some(before) = last.remove(&player) {
+                        self.apply_movement(player, &before);
+                    }
                     if let Err(why) = self.checked_move(player, &m) {
                         tracing::debug!("a move was refused: {why}");
                     }
