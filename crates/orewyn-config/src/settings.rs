@@ -158,6 +158,13 @@ impl Config {
         Ok(config)
     }
 
+    /// Whether players join without an account: offline mode with no proxy that
+    /// checks them. `online-mode` has no effect behind a proxy.
+    #[must_use]
+    pub fn offline_mode(&self) -> bool {
+        self.mode == Mode::Offline && self.forwarding == crate::Forwarding::None
+    }
+
     /// Parses and checks TOML text.
     ///
     /// # Errors

@@ -1,0 +1,13 @@
+# Puts what `host:instance` says into the MOTD.
+[[plugin]]
+id = "test:instance"
+version = "0.0.2"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[plugin.permissions]
+# `host:blocks/write` only because the SDK imports it into every world plugin (issue #374).
+request = ["host:instance/read", "host:blocks/write"]
+
+[plugin.events."orewyn:status/ping"]
+sets = ["motd"]

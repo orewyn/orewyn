@@ -239,3 +239,13 @@ fn forwarding_is_off_unless_the_mode_says_velocity() {
     assert!(Config::from_toml("[forwarding]\nmode = \"velocity\"\nsecret-file = \"\"\n").is_err());
     assert!(Config::from_toml("[forwarding]\nmode = \"bungeecord\"\n").is_err());
 }
+
+#[test]
+fn offline_mode_means_that_nobody_checks_the_players() {
+    let offline = |text: &str| Config::from_toml(text).unwrap().offline_mode();
+    assert!(!offline(""));
+    assert!(offline("online-mode = false"));
+    assert!(!offline(
+        "online-mode = false\n[forwarding]\nmode = \"velocity\"\nsecret-file = \"proxy.secret\""
+    ));
+}

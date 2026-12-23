@@ -15,6 +15,10 @@ read = ["host:player/profile", "acme:template/seen"]
 write = ["acme:template/seen"]
 ```
 
+## Offline mode
+
+`ctx.offline_mode()` (permission `host:instance/read`, a `world-plugin` or `scoped-plugin` crate) is true when the instance accepts players without an account: `online-mode = false` and no proxy forwards players. Use it to offer a development tool only there.
+
 ## World time
 
 With `host:worlds/read` (a `world-plugin` or `scoped-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
