@@ -3,10 +3,12 @@
 //! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
 
 mod block_arg;
+mod block_data;
 mod blocks;
 mod builtin;
 mod call;
 mod env;
+mod fill;
 mod gamerule;
 mod info;
 mod items;

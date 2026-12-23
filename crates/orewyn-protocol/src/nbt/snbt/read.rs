@@ -1,23 +1,46 @@
-//! NBT written as text. Vanilla saves the `nbt` of a block predicate this way.
+//! Reads a compound from its text.
 
-use std::fmt::Write as _;
+use super::bare;
+use crate::nbt::{MAX_DEPTH, Nbt, NbtCompound, NbtList};
 
-use orewyn_protocol::{Nbt, NbtCompound, NbtList};
+/// Why a text is no compound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ParseError {
+    /// The text stops making sense at this byte.
+    #[error("Invalid NBT at position {0}")]
+    Syntax(usize),
+    /// Lists and compounds nest deeper than [`MAX_DEPTH`], vanilla's limit.
+    #[error("Tried to read NBT tag with too high complexity, depth > {MAX_DEPTH}")]
+    TooDeep,
+}
 
-/// The deepest nesting that is read: a predicate on real block data is far flatter.
-const MAX_DEPTH: u8 = 64;
-
-/// A compound from its text; `None` for text that is not one.
-pub(super) fn parse(text: &str) -> Option<NbtCompound> {
-    let mut reader = Reader { rest: text };
-    let Nbt::Compound(compound) = reader.value(0)? else {
-        return None;
+/// A compound from its text.
+///
+/// # Errors
+///
+/// The text is not one compound, or nests too deeply.
+pub fn parse(text: &str) -> Result<NbtCompound, ParseError> {
+    let mut reader = Reader {
+        rest: text,
+        deep: false,
     };
-    reader.rest.trim().is_empty().then_some(compound)
+    let value = reader.value(0);
+    if let Some(Nbt::Compound(compound)) = value
+        && reader.rest.trim().is_empty()
+    {
+        return Ok(compound);
+    }
+    Err(if reader.deep {
+        ParseError::TooDeep
+    } else {
+        ParseError::Syntax(text.len() - reader.rest.len())
+    })
 }
 
 struct Reader<'a> {
     rest: &'a str,
+    /// Whether the nesting went over the limit.
+    deep: bool,
 }
 
 impl Reader<'_> {
@@ -41,8 +64,10 @@ impl Reader<'_> {
         Some(())
     }
 
-    fn value(&mut self, depth: u8) -> Option<Nbt> {
-        if depth > MAX_DEPTH {
+    fn value(&mut self, depth: usize) -> Option<Nbt> {
+        // The root is at depth 0, so this allows `MAX_DEPTH` levels of nesting.
+        if depth >= MAX_DEPTH && self.rest.trim_start().starts_with(['{', '[']) {
+            self.deep = true;
             return None;
         }
         if self.eat('{') {
@@ -66,7 +91,7 @@ impl Reader<'_> {
         })
     }
 
-    fn list(&mut self, depth: u8) -> Option<Nbt> {
+    fn list(&mut self, depth: usize) -> Option<Nbt> {
         let trimmed = self.rest.trim_start();
         let kind = ["B;", "I;", "L;"]
             .into_iter()
@@ -133,10 +158,6 @@ impl Reader<'_> {
     }
 }
 
-fn bare(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '+')
-}
-
 /// A number by its suffix, `true`, `false`, or else a string.
 fn scalar(word: String) -> Nbt {
     let split = |suffix: char| {
@@ -160,84 +181,4 @@ fn scalar(word: String) -> Nbt {
                 .then(|| word.parse().ok().map(Nbt::Double))?
         })
         .unwrap_or(Nbt::String(word))
-}
-
-/// The text of a tag.
-pub(super) fn write(nbt: &Nbt) -> String {
-    let mut out = String::new();
-    push(&mut out, nbt);
-    out
-}
-
-fn quoted(out: &mut String, s: &str) {
-    out.push('"');
-    for c in s.chars() {
-        if matches!(c, '"' | '\\') {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out.push('"');
-}
-
-fn joined<T>(
-    out: &mut String,
-    items: impl IntoIterator<Item = T>,
-    mut one: impl FnMut(&mut String, T),
-) {
-    for (at, item) in items.into_iter().enumerate() {
-        if at > 0 {
-            out.push(',');
-        }
-        one(out, item);
-    }
-}
-
-fn push(out: &mut String, nbt: &Nbt) {
-    // Writing into a `String` cannot fail.
-    let _ = match nbt {
-        Nbt::Byte(v) => write!(out, "{v}b"),
-        Nbt::Short(v) => write!(out, "{v}s"),
-        Nbt::Int(v) => write!(out, "{v}"),
-        Nbt::Long(v) => write!(out, "{v}L"),
-        Nbt::Float(v) => write!(out, "{v:?}f"),
-        Nbt::Double(v) => write!(out, "{v:?}d"),
-        Nbt::String(s) => {
-            quoted(out, s);
-            Ok(())
-        }
-        Nbt::ByteArray(items) => {
-            out.push_str("[B;");
-            joined(out, items, |o, v| push(o, &Nbt::Byte(*v)));
-            out.write_char(']')
-        }
-        Nbt::IntArray(items) => {
-            out.push_str("[I;");
-            joined(out, items, |o, v| push(o, &Nbt::Int(*v)));
-            out.write_char(']')
-        }
-        Nbt::LongArray(items) => {
-            out.push_str("[L;");
-            joined(out, items, |o, v| push(o, &Nbt::Long(*v)));
-            out.write_char(']')
-        }
-        Nbt::List(list) => {
-            out.push('[');
-            joined(out, list.items(), push);
-            out.write_char(']')
-        }
-        Nbt::Compound(c) => {
-            out.push('{');
-            joined(out, c.iter(), |o, (key, value)| {
-                if !key.is_empty() && key.chars().all(bare) {
-                    o.push_str(key);
-                } else {
-                    quoted(o, key);
-                }
-                o.push(':');
-                push(o, value);
-            });
-            out.write_char('}')
-        }
-    };
 }
