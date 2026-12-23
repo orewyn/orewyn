@@ -44,7 +44,9 @@ impl WorldStructures {
                 .iter()
                 .any(|(s, _)| *s == wanted)
         };
-        let sets: Vec<usize> = (0..catalog.sets.len()).filter(holds).collect();
+        // A set that the dimension cannot have is not searched, so no ring positions are made.
+        let sets = (0..catalog.sets.len()).filter(holds);
+        let sets: Vec<usize> = sets.filter(|&set| self.possible(terrain, set)).collect();
         let mut best = None;
         for &set in &sets {
             if matches!(catalog.sets[set].placement.grid, Grid::Rings { .. }) {

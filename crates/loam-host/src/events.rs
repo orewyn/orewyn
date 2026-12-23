@@ -34,8 +34,8 @@ pub struct PipelineSettings<'a> {
     pub commands: loam_kernel::CommandEnv,
     /// The rules of players: game modes and view distance.
     pub players: loam_kernel::PlayerSettings,
-    /// The way to the database, for `host:database`.
-    pub database: std::sync::Arc<crate::db::PluginDb>,
+    /// The database and the structure search, which answer in a later tick.
+    pub services: std::sync::Arc<crate::HostServices>,
     /// Each item name with its ID, for `host:menus`.
     pub items: std::sync::Arc<BTreeMap<String, i32>>,
 }

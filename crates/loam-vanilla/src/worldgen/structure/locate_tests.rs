@@ -2,13 +2,19 @@
 //! (`execute positioned <x> 64 <z> run locate structure <id>`) in a world with no chunk
 //! generated, as `<x> <z> <id> <x> <z>`, or `<x> <z> <id> -` where it found none.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::{Catalog, WorldStructures};
+use crate::worldgen::stem::Stem;
 use crate::worldgen::terrain::TerrainGenerator;
 
 const REFERENCE: &str = include_str!("../../../reference/locate.txt");
+/// The same for two more seeds, as `<seed> <x> <z> <id> <x> <z>`.
+const SEEDS: &str = include_str!("../../../reference/locate_seeds.txt");
+/// The same in the Nether and the End on seed 12345, as `<dimension> <x> <z> <id> <x> <z>`.
+const DIMS: &str = include_str!("../../../reference/locate_dims.txt");
 /// The search radius of the `/locate` command, in placement cells.
 const RADIUS: i32 = 100;
 
@@ -20,26 +26,39 @@ struct Row<'a> {
     want: Option<(i32, i32)>,
 }
 
+/// The row of `<x> <z> <id> <x> <z>`, recorded as `line`.
+fn row(line: &'static str, text: &'static str) -> Row<'static> {
+    let f: Vec<&str> = text.split(' ').collect();
+    let n = |i: usize| f[i].parse::<i32>().expect("a number");
+    Row {
+        line,
+        from: [n(0), 64, n(1)],
+        id: format!("minecraft:{}", f[2]),
+        want: (f[3] != "-").then(|| (n(3), n(4))),
+    }
+}
+
 fn rows() -> Vec<Row<'static>> {
-    let row = |line: &'static str| {
-        let f: Vec<&str> = line.split(' ').collect();
-        let n = |i: usize| f[i].parse::<i32>().expect("a number");
-        Row {
-            line,
-            from: [n(0), 64, n(1)],
-            id: format!("minecraft:{}", f[2]),
-            want: (f[3] != "-").then(|| (n(3), n(4))),
-        }
-    };
-    REFERENCE.lines().map(row).collect()
+    REFERENCE.lines().map(|line| row(line, line)).collect()
+}
+
+/// The rows of the other seeds, by seed.
+fn seed_rows() -> BTreeMap<i64, Vec<Row<'static>>> {
+    let mut by_seed: BTreeMap<i64, Vec<Row<'static>>> = BTreeMap::new();
+    for line in SEEDS.lines() {
+        let (seed, text) = line.split_once(' ').expect("a seed");
+        let seed = seed.parse().expect("a seed");
+        by_seed.entry(seed).or_default().push(row(line, text));
+    }
+    by_seed
 }
 
 /// Answers each row in a world of its own, as the first search of a server is, and gives
 /// the rows that differ from vanilla and the time of each.
-fn answer(rows: &[Row<'_>]) -> (Vec<String>, Vec<(Duration, String)>) {
+fn answer(stem: Stem, seed: i64, rows: &[Row<'_>]) -> (Vec<String>, Vec<(Duration, String)>) {
     let dir = super::tests::data_dir();
     let catalog = Arc::new(Catalog::load(&dir).expect("catalog"));
-    let terrain = TerrainGenerator::new(&dir, 12_345).expect("terrain");
+    let terrain = TerrainGenerator::for_stem(&dir, stem, seed).expect("terrain");
     let (mut wrong, mut times) = (Vec::new(), Vec::new());
     for row in rows {
         let structures = WorldStructures::new(Arc::clone(&catalog));
@@ -60,8 +79,30 @@ fn answer(rows: &[Row<'_>]) -> (Vec<String>, Vec<(Duration, String)>) {
 fn nearest_matches_locate() {
     let rows = rows();
     assert!(rows.len() > 300, "{}", rows.len());
-    let (wrong, _) = answer(&rows);
+    let (wrong, _) = answer(Stem::OVERWORLD, 12_345, &rows);
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn nearest_matches_locate_on_other_seeds() {
+    let by_seed = seed_rows();
+    assert_eq!(by_seed.len(), 2);
+    for (seed, rows) in by_seed {
+        let (wrong, _) = answer(Stem::OVERWORLD, seed, &rows);
+        assert!(wrong.is_empty(), "seed {seed}: {}", wrong.join("\n"));
+    }
+}
+
+#[test]
+fn nearest_matches_locate_in_the_nether_and_the_end() {
+    for (name, stem) in [("the_nether", Stem::NETHER), ("the_end", Stem::END)] {
+        let prefix = format!("{name} ");
+        let of_dimension = |line: &'static str| Some(row(line, line.strip_prefix(&prefix)?));
+        let rows: Vec<Row<'_>> = DIMS.lines().filter_map(of_dimension).collect();
+        assert!(!rows.is_empty(), "{name}");
+        let (wrong, _) = answer(stem, 12_345, &rows);
+        assert!(wrong.is_empty(), "{name}: {}", wrong.join("\n"));
+    }
 }
 
 /// The time of the searches:
@@ -70,7 +111,7 @@ fn nearest_matches_locate() {
 #[ignore = "a measurement, not a check"]
 fn locate_cost() {
     let rows = rows();
-    let (_, mut times) = answer(&rows);
+    let (_, mut times) = answer(Stem::OVERWORLD, 12_345, &rows);
     times.sort();
     let total: Duration = times.iter().map(|t| t.0).sum();
     eprintln!("{} searches: {total:?} in all", rows.len());

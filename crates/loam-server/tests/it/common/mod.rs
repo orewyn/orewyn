@@ -41,6 +41,7 @@ pub mod movement;
 pub mod natives;
 pub mod plugins;
 pub mod rcon;
+pub mod reference;
 pub mod regions;
 pub mod reload;
 pub mod replays;

@@ -7,6 +7,7 @@
 
 mod convert;
 mod decorated;
+mod locate;
 mod memo;
 mod order;
 mod spawn;
@@ -217,6 +218,16 @@ impl WorldGenerator for VanillaGenerator {
         }
         chunk.status = status;
         Ok(chunk)
+    }
+
+    fn locate_structure(
+        &self,
+        world: &WorldCtx,
+        structure: &str,
+        from: [i32; 3],
+        radius: i32,
+    ) -> Result<Option<[i32; 3]>, String> {
+        self.locate(world, structure, from, radius)
     }
 
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {

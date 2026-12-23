@@ -16,12 +16,12 @@ cargo xtask reference-chunks --accept-eula
 | Option | Meaning |
 |---|---|
 | `--dimension nether` or `end` | Record the Nether or the End instead of the overworld, into `reference/the_nether/<set>/<seed>/` or `reference/the_end/<set>/<seed>/` |
-| `--set terrain` or `--set features` | Record one set (default: both) |
 | `--set terrain`, `--set features` or `--set structures` | Record one set (default: all) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after Loam rewrote them |
 | `--quick` | A small chunk set: enough for the sample of `cargo xtask check`, and to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
+| `--set light` | Make the `light` sets of one dimension from its `features` sets (see [the light parity check](#the-light-parity-check)) |
 | `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of one dimension (`--dimension`, the overworld by default) to load and fail if the log has a warning or error |
 | `--version <id>` | The release (default: the one `schema/java/version.toml` targets) |
 
@@ -112,9 +112,20 @@ The test `anvil_vanilla_reference` of `loam-storage` also reads the recorded chu
 
 ## The light parity check
 
-`cargo test -p loam-storage --test it anvil_light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity` runs it with the terrain and features checks.
+The light that vanilla stores while it generates can be older than the blocks of its chunk: a feature of a later chunk places leaves next to a chunk that is already lit. So the light has a set of its own, `reference/<dimension>/light/<seed>/`, which the vanilla server makes from the `features` set ([ADR 0380](../adr/0380-light-reference-and-spawn-on-finished-chunks.md)):
 
-The load order matters more than the `order_dependent_blocks` list shows: a chunk can be the same in both recorded orders and still differ from a third. When Loam decorated the neighbours in the reverse order, the differences on the three recorded overworld seeds rose from about 4,000 to 89,000 blocks, so Loam's order (x outside, z inside) is the one the recordings follow. A difference that stays under both of Loam's orders is more likely a real one. For single feature types, compare in a synthetic world instead: `crates/loam-vanilla/reference/CarvedFeatureReference.java` runs the server's classes without any order.
+```
+cargo xtask reference-chunks --accept-eula --set features --dimension nether
+cargo xtask reference-chunks --accept-eula --set light --dimension nether
+```
+
+A run without `--set` records the light set too. `--set light` removes the light from a copy of each recorded seed, loads it with the ticks frozen, and saves it again. It takes about a minute a seed.
+
+`cargo test -p loam-storage --test it anvil_light_parity --release -- --nocapture` lights each target of the `light` set with `vanilla:lighting`, from the blocks of the chunk and its eight neighbours, and compares every sky and block light value with vanilla's. No chunk is skipped for the load order; a target whose neighbours are not all `full` is not compared. It takes 16 chunks of each seed; `LOAM_PARITY_ALL=1` takes all.
+
+## The client tests
+
+`crates/loam-server/tests/it/reference_worlds.rs` uses the `light` sets too. In each dimension a test client joins an instance that serves a copy of the recorded world without its light, and must see the recorded blocks, biomes and light exactly. In a world that the instance generates from the recorded seed, it must see the recorded biomes and join at vanilla's world spawn. Without a recording a test says so and passes; with `LOAM_PARITY_REQUIRE=1` it fails.
 
 ## Reference upgrades
 

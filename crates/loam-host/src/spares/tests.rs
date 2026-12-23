@@ -10,7 +10,6 @@ use loam_world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Strategy};
 use wasmtime::component::Component;
 
 use crate::cell::{Cell, WasmProvider};
-use crate::db::PluginDb;
 use crate::engine::HostEngine;
 use crate::start::{Env, code};
 
@@ -44,7 +43,7 @@ fn flat() -> (Arc<WasmProvider>, Value) {
     let blocks = BlockRegistry::from_report(&report).expect("a block report");
     worlds.set_block_registry(Arc::new(blocks));
     let registry = Arc::new(Registry::new(Arc::new(handles)));
-    let database = Arc::new(PluginDb::default());
+    let services = Arc::new(crate::HostServices::default());
     let env = Env {
         engine: &engine,
         limits,
@@ -52,7 +51,7 @@ fn flat() -> (Arc<WasmProvider>, Value) {
         worlds: &worlds,
         max_rounds: 1,
         state_max: 0,
-        database: &database,
+        services: &services,
     };
     let component = Component::new(engine.engine(), &bytes).expect("compiles");
     let shared = code(&env, &component, &manifests[0]).expect("links");

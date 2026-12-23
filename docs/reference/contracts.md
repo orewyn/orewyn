@@ -106,6 +106,12 @@ Version 0.1.0; implemented by the host.
 - `get(key: String) -> String`
 - `keys() -> String`
 
+## `host:structures/query`
+
+Version 0.1.0; implemented by the host.
+
+- `nearest(target: Handle, structure: String, position: Vec<u8>, radius: u32) -> u64`
+
 ## `host:templates/write`
 
 Version 0.1.0; implemented by the host.

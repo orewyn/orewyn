@@ -10,6 +10,9 @@ use anyhow::Result;
 
 use super::lints::{members, read};
 
+/// The one file that may print a skip.
+const HELPER: &str = "tests/it/common/recordings.rs";
+
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     let workspace = read(&root.join("Cargo.toml"))?;
     for member in members(&workspace)? {
@@ -26,7 +29,9 @@ fn scan(root: &Path, dir: &Path, problems: &mut Vec<String>) -> Result<()> {
         let path = entry?.path();
         if path.is_dir() {
             scan(root, &path, problems)?;
-        } else if path.extension().is_some_and(|e| e == "rs") && skips_silently(&read_text(&path)?)
+        } else if path.extension().is_some_and(|e| e == "rs")
+            && !path.ends_with(HELPER)
+            && skips_silently(&fs::read_to_string(&path)?)
         {
             let file = path.strip_prefix(root).unwrap_or(&path);
             problems.push(format!(
@@ -39,16 +44,13 @@ fn scan(root: &Path, dir: &Path, problems: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
-fn read_text(path: &Path) -> Result<String> {
-    Ok(fs::read_to_string(path)?)
-}
-
-/// Whether a print in `source` says that something is skipped for a recording.
+/// Whether `source` prints that it skips for anything but the data of `extract-data`,
+/// which the check itself requires.
 fn skips_silently(source: &str) -> bool {
     ["println!(", "eprintln!("].iter().any(|print| {
         source.split(print).skip(1).any(|rest| {
-            let call = rest.split(");").next().unwrap_or(rest);
-            call.contains("skipped") && (call.contains("reference") || call.contains("recording"))
+            let call = rest.split(");").next().unwrap_or(rest).trim_start();
+            call.starts_with("\"skipped") && !call.contains("cargo xtask extract-data")
         })
     })
 }
@@ -61,12 +63,13 @@ mod tests {
     fn a_printed_skip_for_a_recording_is_a_problem() {
         let skip = "eprintln!(\n    \"skipped: no {name} features reference\"\n);";
         assert!(skips_silently(skip));
-        assert!(skips_silently("println!(\"skipped: no recording\");"));
-        // The data of `extract-data` is a condition of the check itself, and a
-        // count of skipped chunks is a report.
-        assert!(!skips_silently("eprintln!(\"skipped: no data/vanilla\");"));
+        assert!(skips_silently("println!(\"skipped: {how}\");"));
+        // A count of skipped chunks is a report.
         assert!(!skips_silently(
-            "eprintln!(\"{n} skipped for load order\"); // reference"
+            "eprintln!(\"skipped: no data (run `cargo xtask extract-data`)\");"
+        ));
+        assert!(!skips_silently(
+            "eprintln!(\"{n} skipped for load order\");"
         ));
         assert!(!skips_silently(
             "recordings::skip(\"no reference chunks\");"

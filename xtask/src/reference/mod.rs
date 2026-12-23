@@ -17,11 +17,13 @@ mod order;
 pub mod pack;
 mod plan;
 mod record;
+mod relight;
 mod run;
 pub(crate) mod server;
 mod verify;
 
 use std::fs;
+use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 
@@ -62,8 +64,12 @@ pub fn run(args: &[String]) -> Result<()> {
         let scratch = root
             .join(".cache")
             .join(format!("reference-{version}-verify"));
-        let world = std::path::Path::new(world);
+        let world = Path::new(world);
         return verify::run(&java, &jar, &scratch, world, dimension);
+    }
+    let set = flag_value(args, "--set");
+    if set == Some("light") {
+        return light(&root, &version, &java, &jar, dimension);
     }
     let (sets, seeds) = selection(args)?;
     let quick = args.iter().any(|a| a == "--quick");
@@ -99,7 +105,25 @@ pub fn run(args: &[String]) -> Result<()> {
             record_one(&forward, &reverse, &vanilla, &version, quick)?;
         }
     }
+    if set.is_none() {
+        light(&root, &version, &base.java, &base.jar, dimension)?;
+    }
     Ok(())
+}
+
+/// Makes the `light` set of a dimension from its `features` set, which is not generated anew.
+fn light(root: &Path, version: &str, java: &str, jar: &Path, dimension: Dimension) -> Result<()> {
+    let scratch = root
+        .join(".cache")
+        .join(format!("reference-{version}-relight"));
+    let vanilla = root.join("data/vanilla").join(version);
+    relight::run(
+        java,
+        jar,
+        &scratch,
+        &dimension.reference_dir(&vanilla),
+        dimension,
+    )
 }
 
 /// The sets and seeds that the flags pick; all of them without flags.
@@ -111,7 +135,7 @@ fn selection(args: &[String]) -> Result<(Vec<Set>, Vec<i64>)> {
                 .into_iter()
                 .find(|s| s.name() == name)
                 .with_context(|| {
-                    format!("unknown set {name:?}: terrain, features or structures")
+                    format!("unknown set {name:?}: terrain, features, structures or light")
                 })?,
         ],
     };
@@ -125,7 +149,7 @@ fn selection(args: &[String]) -> Result<(Vec<Set>, Vec<i64>)> {
 fn record_one(
     forward: &Config,
     reverse: &Config,
-    vanilla: &std::path::Path,
+    vanilla: &Path,
     version: &str,
     quick: bool,
 ) -> Result<()> {
@@ -180,7 +204,7 @@ fn record_one(
 }
 
 /// The data pack format of the version, from `version.json`.
-pub fn data_format(vanilla: &std::path::Path) -> Result<u64> {
+pub fn data_format(vanilla: &Path) -> Result<u64> {
     let text = fs::read_to_string(vanilla.join("version.json")).context(
         "data/vanilla/<version>/version.json is missing: run `cargo xtask extract-data`",
     )?;
@@ -191,7 +215,7 @@ pub fn data_format(vanilla: &std::path::Path) -> Result<u64> {
 }
 
 /// The release that `schema/java/version.toml` targets.
-pub(crate) fn target_version(root: &std::path::Path) -> Result<String> {
+pub(crate) fn target_version(root: &Path) -> Result<String> {
     let text = fs::read_to_string(root.join("schema/java/version.toml"))?;
     let value: toml::Value = toml::from_str(&text)?;
     value

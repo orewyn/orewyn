@@ -1,9 +1,7 @@
-//! The light parity check: Loam lights the blocks of the reference chunks of the `features`
-//! set, and the result is compared with the light that the vanilla server stored with them.
-//! Chunks whose stored data depends on the load order are skipped and counted: vanilla keeps
-//! the light of before a neighbour wrote a spike into such a chunk. Without a recording the test says so and passes, unless
-//! `LOAM_PARITY_REQUIRE` is set. `LOAM_PARITY_DIMENSION` picks one
-//! dimension.
+//! The light parity check: Loam lights the blocks of the reference chunks of the `light` set,
+//! and the result is compared with the light that the vanilla server computed for the same
+//! blocks (`cargo xtask reference-chunks --set light`). Without a recording the test says so and
+//! passes, unless `LOAM_PARITY_REQUIRE` is set. `LOAM_PARITY_DIMENSION` picks one dimension.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
@@ -41,29 +39,26 @@ fn differences(want: &ChunkLight, got: &ChunkLight) -> usize {
 #[derive(Default)]
 struct Tally {
     chunks: usize,
-    skipped: usize,
     wrong: usize,
 }
 
-/// Lights the targets of each recording of `case`.
-fn compare(case: &Case, lighting: &VanillaLighting, limit: usize) -> Option<Tally> {
-    let seeds = std::fs::read_dir(case.recordings.clone()).ok()?;
+/// Lights up to `limit` targets of each recorded seed of `case`.
+fn compare(case: &Case, lighting: &VanillaLighting, limit: usize) -> Tally {
     let mut tally = Tally::default();
-    for seed_dir in seeds.flatten() {
-        let manifest = parity::read_json(&seed_dir.path().join("manifest.json"));
-        let mut regions = loam_storage::anvil::WorldFolder::new(seed_dir.path())
+    for seed_dir in case.recorded_seeds() {
+        let mut left = limit;
+        let manifest = parity::read_json(&seed_dir.join("manifest.json"));
+        let mut regions = loam_storage::anvil::WorldFolder::new(seed_dir)
             .dimension(case.stem.dimension_type, false)
             .unwrap();
-        for target in manifest["targets"].as_array().unwrap().iter().take(limit) {
+        for target in manifest["targets"].as_array().unwrap() {
+            if left == 0 {
+                break;
+            }
             let (x, z) = (
                 target[0].as_i64().unwrap() as i32,
                 target[1].as_i64().unwrap() as i32,
             );
-            let dependent = manifest["order_dependent"].as_array();
-            if dependent.is_some_and(|d| d.contains(target)) {
-                tally.skipped += 1;
-                continue;
-            }
             let mut read = |dx: i8, dz: i8| -> Option<Chunk> {
                 let nbt = regions
                     .read_nbt(x + i32::from(dx), z + i32::from(dz))
@@ -95,11 +90,12 @@ fn compare(case: &Case, lighting: &VanillaLighting, limit: usize) -> Option<Tall
             if differ > 0 {
                 eprintln!("chunk ({x}, {z}): {differ} light values differ");
             }
+            left -= 1;
             tally.chunks += 1;
             tally.wrong += differ;
         }
     }
-    Some(tally)
+    tally
 }
 
 #[test]
@@ -116,21 +112,18 @@ fn light_matches_the_reference_chunks() {
         16
     };
     let only = std::env::var("LOAM_PARITY_DIMENSION").ok();
-    // ponytail: only the End has been compared. Upgrade path: add the other stems here when
-    // their features sets match.
-    for stem in [Stem::END] {
-        let case = case(&dir, stem, "features");
+    let mut wrong = 0;
+    for stem in [Stem::OVERWORLD, Stem::NETHER, Stem::END] {
+        let case = case(&dir, stem, "light");
         if only.as_deref().is_some_and(|o| o != case.name) {
             continue;
         }
-        let Some(tally) = compare(&case, &lighting, limit) else {
-            case.missing("no recording");
-            continue;
-        };
+        let tally = compare(&case, &lighting, limit);
         eprintln!(
-            "{}: {} chunks lit, {} skipped for load order, {} light values differ",
-            case.name, tally.chunks, tally.skipped, tally.wrong
+            "{}: {} chunks lit, {} light values differ",
+            case.name, tally.chunks, tally.wrong
         );
-        assert_eq!(tally.wrong, 0);
+        wrong += tally.wrong;
     }
+    assert_eq!(wrong, 0);
 }

@@ -45,7 +45,7 @@ impl WorldStructures {
     /// Whether the dimension can give a biome of some structure of set `set`
     /// (`possibleStructureSets`). Vanilla tries no other set there, so a search must not
     /// ask it for ring positions.
-    fn possible(&self, terrain: &TerrainGenerator, set: usize) -> bool {
+    pub(super) fn possible(&self, terrain: &TerrainGenerator, set: usize) -> bool {
         let biomes = terrain.possible_biomes();
         self.catalog.sets.get(set).is_some_and(|s| {
             s.structures.iter().any(|&(structure, _)| {
