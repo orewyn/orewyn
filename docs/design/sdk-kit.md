@@ -21,6 +21,7 @@ Paper and Spigot plugin authors lean on a handful of shared libraries for the wo
 | [Adventure](https://github.com/KyoriPowered/adventure) and MiniMessage | Paper | MIT | Text components; `<red>`, `<bold>`, `<gradient>` tags | `loam::text::mini`, a subset of the tag syntax |
 | Legacy `&` colour codes | Bukkit | n/a (client format) | Config files written as `&aHello &lWorld` | `loam::text::legacy` |
 | [FastBoard](https://github.com/MrMicky-FR/FastBoard) | Bukkit | MIT | Flicker-free sidebar scoreboards | `ctx.sidebar` changes only the lines that changed (0.0.11) |
+| [ParticleSFX](https://github.com/hazeldritch/ParticleSFX) | Bukkit | Not read (ideas only) | Shapes, rotation, particle options, images, text | `kit::patterns` and `kit::fx`; no code ported |
 | [triumph-gui](https://github.com/TriumphTeam/triumph-gui) | Bukkit | MIT | Chest menus with click handlers, pagination | Waits for inventories (0.2.2) |
 | Cooldown maps (hand-written in most plugins) | Any | n/a | Ability and command cooldowns | `kit::cooldowns`, measured in ticks |
 | [font8x8](https://crates.io/crates/font8x8) | Rust | MIT | 8×8 bitmap glyphs for ASCII and Latin-1 | Dependency of `kit::blocktext`: the `classic` font |
@@ -35,9 +36,10 @@ Licences were read from each project's repository or crates.io page on 2026-12-2
 |---|---|---|
 | `kit::geom` | `BlockPos`, `Vec3`, `Facing`: the kit's own neutral position types (the SDK cannot use `loam-world`, which needs `std`) | Built |
 | `kit::shapes` | Block positions of a cuboid, its walls or its edges, a sphere, a cylinder, a circle and a line, filled or hollow, in a fixed order, capped at `shapes::MAX_BLOCKS` | Built |
-| `kit::patterns` | Points for particle effects: circle, helix, line, Fibonacci sphere, regular polygon, rotated by yaw | Built |
+| `kit::patterns` | Points for particle effects: curves, surfaces, solids, text and character art | Built |
+| `kit::fx` | Animated particle effects: layers, keyframes, gradients, particle options, a stage that runs them, presets ([ADR 0480](../adr/0480-particle-batches.md), [guide](../guides/sdk/effects.md)) | Built |
 | `kit::npc` | A player NPC as data: name, place, skin, pose; the SDK spawns it with `ctx.spawn_npc` ([ADR 0485](../adr/0485-player-npcs.md)) | Built |
-| `kit::blocktext` | Text to blocks: a string drawn with one of five fonts or a parsed custom one ([ADR 0480](../adr/0480-block-text-fonts.md)), proportional spacing, a scale, on a vertical or horizontal plane facing a direction | Built |
+| `kit::blocktext` | Text to blocks: a string drawn with one of five fonts or a parsed custom one ([ADR 0500](../adr/0500-block-text-fonts.md)), proportional spacing, a scale, on a vertical or horizontal plane facing a direction | Built |
 | `text::mini`, `text::legacy`, `text::gradient` | Parse MiniMessage-style tags and `&` codes into `Text`; colour a text with a gradient | Built |
 | `kit::cooldowns` | `Cooldowns<K>`: per-key cooldowns in ticks from `Ctx::tick`, and `RateLimit<K>`: at most N uses in a window of ticks, both savable in a save hook | Built |
 | `kit::schematic` | Read a Sponge `.schem`, versions 2 and 3 (gzip, NBT): size, offset, palette, blocks in order | Built |
@@ -51,7 +53,7 @@ Not built in the kit. Each becomes a thin SDK wrapper over the kit when its host
 | Helper | Needs from the host | Roadmap |
 |---|---|---|
 | Place a shape, block text or a schematic | A plugin call that sets blocks, in a bounded batch | 0.2.1: `ctx.set_blocks` exists (at most 32768 a tick); the wrapper over the kit shapes is not built |
-| Particle options and the players near a point | Speed, dust colour and block state; a call for every player within view | After [0.0.11](../milestones/0.0.11.md), which shows particles without options to one player |
+| Players near a point | A call for every player within view | A plugin filters by the positions it knows and calls `ctx.show` for each |
 | Chat with formatting | Chat messages as events, with text components | 0.2.4 (chat) |
 | Menus (triumph-gui) | Open an inventory, click events, cancel | 0.2.2 (inventories) |
 | Holograms | Display entities | 0.3.0 (entities) |

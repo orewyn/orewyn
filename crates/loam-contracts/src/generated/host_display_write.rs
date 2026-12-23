@@ -34,6 +34,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("team", true),
         ("remove-team", true),
         ("particle", true),
+        ("particles", true),
     ],
 };
 
@@ -135,6 +136,12 @@ pub trait DisplayWrite: Send + Sync {
         at: String,
         count: u32,
     ) -> Result<(), ContractError>;
+    /// `particles`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn particles(&self, player: Handle, batch: Vec<u8>) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -243,6 +250,12 @@ impl DisplayWrite for Guard {
         }
         self.inner.particle(player, particle, at, count)
     }
+    fn particles(&self, player: Handle, batch: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.particles(player, batch)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -348,6 +361,13 @@ impl DynContract for Adapter {
                 self.0
                     .particle(player, particle, at, count)
                     .map(Value::from)
+            }
+            "particles" => {
+                let mut a = Args::new("particles", args);
+                let player = a.handle()?;
+                let batch = a.bytes()?;
+                a.done()?;
+                self.0.particles(player, batch).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -473,6 +493,12 @@ impl DisplayWrite for Proxy {
                 Value::from(count),
             ],
         )?)
+    }
+    fn particles(&self, player: Handle, batch: Vec<u8>) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("particles", vec![Value::from(player), Value::from(batch)])?,
+        )
     }
 }
 

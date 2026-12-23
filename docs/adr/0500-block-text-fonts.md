@@ -1,4 +1,4 @@
-# 0480. Block text fonts
+# 0500. Block text fonts
 
 Status: accepted
 

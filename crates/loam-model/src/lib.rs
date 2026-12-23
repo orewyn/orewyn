@@ -19,6 +19,7 @@ mod login;
 mod menu;
 pub mod metrics;
 mod npc;
+pub mod particles;
 mod player_data;
 mod png;
 mod profile;

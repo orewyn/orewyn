@@ -12,7 +12,8 @@ Pure helpers for Loam plugins. The SDK re-exports the crate as `loam::kit`, so p
 | `shapes` | Block positions of cuboids, walls, edges, spheres, cylinders, circles and lines, capped at `MAX_BLOCKS` |
 | `blocktext` | Text to blocks: a string in one of five bitmap fonts (`classic` is the 8×8 of `font8x8`, MIT; `tiny`, `pixel`, `serif` and `banner` are in [`fonts/`](fonts/)) or your own, fixed or proportional, scaled, on a wall or a floor |
 | `cooldowns` | `Cooldowns<K>` and `RateLimit<K>`, in ticks from `ctx.tick()`, savable in a save hook |
-| `patterns` | Points for particle effects: circle, helix, line, Fibonacci sphere, polygon, rotation by yaw, capped at `MAX_POINTS` |
+| `patterns` | Points for particle effects: curves, surfaces, solids, text and character art, capped at `MAX_POINTS` |
+| `fx` | Animated particle effects: `Layer`, `Effect`, `Frame`, `Stage`, gradients, particle options, presets ([guide](../../docs/guides/sdk/effects.md)) |
 
 The example lobby (`plugins/example/lobby`) is a demo of every module.
 

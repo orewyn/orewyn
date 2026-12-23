@@ -55,4 +55,17 @@ interface write {
   /// first). `at` is `x y z dx dy dz`: the centre, and the spread on each
   /// axis in blocks. `count` is at most 1000.
   particle: func(player: player-handle, particle: string, at: string, count: u32) -> result<_, string>;
+
+  /// Shows many particles with options to this player in one call: at most
+  /// 2048, of at most 64 kinds. `batch` is, little-endian: the origin
+  /// (three f64); the number of kinds (u8); each kind as the name's length
+  /// (u8) and the name, a force flag (u8, non-zero shows it from far away),
+  /// an option tag (u8) and its values: 0 none; 1 dust: colour (u32 RGB),
+  /// size (f32, 0.01 to 4); 2 dust transition: two colours, size; 3 tint:
+  /// colour (u32 ARGB); 4 spell: ARGB, strength (f32); 5 block: state ID
+  /// (u32); 6 amount (f32); 7 delay (u32 ticks); 8 trail: target offset from
+  /// the origin (three f32), RGB, life (u32 ticks). Then each particle: its
+  /// kind (u8), its offset from the origin and its velocity (three f32
+  /// each); a velocity of zero keeps the particle's own motion.
+  particles: func(player: player-handle, batch: list<u8>) -> result<_, string>;
 }

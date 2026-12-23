@@ -27,6 +27,7 @@ pub(crate) mod menu;
 mod npcs;
 mod operator;
 pub(crate) mod others;
+pub(crate) mod particles;
 pub(crate) mod play;
 pub(crate) mod status;
 mod time;
