@@ -8,9 +8,10 @@ use super::plan::Batch;
 const RADIUS: i32 = 4;
 
 /// The start chunks by seed: the villages (plains, desert, savanna, snowy, taiga), the pillager
-/// outpost, the ancient city, the trail ruins, the trial chambers, the stronghold and the
-/// mineshaft, as `WorldStructures::nearest` finds them.
-const STARTS: [(i64, [(i32, i32); 11]); 3] = [
+/// outpost, the ancient city, the trail ruins, the trial chambers, the stronghold, the
+/// mineshaft, the ocean monument, the cold and warm ocean ruins, the shipwreck, the beached
+/// shipwreck and the buried treasure, as `WorldStructures::nearest` finds them.
+const STARTS: [(i64, [(i32, i32); 17]); 3] = [
     (
         12_345,
         [
@@ -25,6 +26,12 @@ const STARTS: [(i64, [(i32, i32); 11]); 3] = [
             (0, 14),
             (-35, -103),
             (-4, 1),
+            (110, -85),
+            (7, 5),
+            (-109, 91),
+            (11, 10),
+            (-143, 91),
+            (47, 25),
         ],
     ),
     (
@@ -41,6 +48,12 @@ const STARTS: [(i64, [(i32, i32); 11]); 3] = [
             (10, 1),
             (33, 91),
             (-1, 1),
+            (-26, 81),
+            (-69, 69),
+            (-50, -12),
+            (37, -39),
+            (-42, -21),
+            (-55, 11),
         ],
     ),
     (
@@ -57,6 +70,12 @@ const STARTS: [(i64, [(i32, i32); 11]); 3] = [
             (2, 16),
             (31, 127),
             (-2, 3),
+            (39, -19),
+            (-11, -30),
+            (67, 3),
+            (4, -16),
+            (85, 51),
+            (27, 4),
         ],
     ),
 ];
@@ -179,9 +198,9 @@ mod tests {
 
     #[test]
     fn every_reference_seed_has_its_structures() {
-        // Eleven starts and a mansion, and the camps of the seed.
+        // Seventeen starts and a mansion, and the camps of the seed.
         let counts = SEEDS.map(|seed| batches("minecraft:overworld", seed).len());
-        assert_eq!(counts, [12 + 6, 12 + 4, 12 + 8]);
+        assert_eq!(counts, [18 + 6, 18 + 4, 18 + 8]);
         for seed in SEEDS {
             assert_eq!(
                 batches("minecraft:the_nether", seed).len(),

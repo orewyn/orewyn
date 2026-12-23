@@ -168,6 +168,10 @@ fn overworld_structures_match_the_reference_chunks() {
             &["minecraft:trial_chambers"],
             &["minecraft:abandoned_camp_"],
             &["minecraft:mansion"],
+            &["minecraft:monument"],
+            &["minecraft:ocean_ruin_"],
+            &["minecraft:shipwreck"],
+            &["minecraft:buried_treasure"],
         ],
     );
 }
