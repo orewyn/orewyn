@@ -38,13 +38,14 @@ impl TerrainGenerator {
         let biomes = Arc::new(self.chunk_biomes(cx, cz));
         let lookup = Arc::clone(&biomes);
         let surface = self.chunk_surface_level.clone();
-        let env = Arc::new(SurfaceEnv::new(
+        let env = SurfaceEnv::new(
             Arc::clone(&self.state),
             MaterialSystem::new(&self.state, self.settings.sea_level)?,
             Box::new(move |x, y, z| lookup.biome(x, y, z)),
             Box::new(move |x, z| surface.sample_value(x, 0, z)),
-        ));
-        Ok((env, biomes))
+        )
+        .with_chunk_biomes(biomes.distinct());
+        Ok((Arc::new(env), biomes))
     }
 
     /// The carvers of the biome at a source chunk (its lowest corner, at Y 0).
