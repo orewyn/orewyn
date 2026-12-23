@@ -67,11 +67,7 @@ impl Selection {
         Self {
             crates: None,
             docs: None,
-            steps: BTreeSet::from([
-                Step::Plugins,
-                Step::Templates,
-                Step::SkillExamples,
-            ]),
+            steps: BTreeSet::from([Step::Plugins, Step::Templates, Step::SkillExamples]),
         }
     }
 
