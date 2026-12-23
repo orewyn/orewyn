@@ -10,6 +10,7 @@ use super::heights::Surface;
 use super::jigsaw;
 use super::json::full_id;
 use super::mineshaft;
+use super::ocean;
 use super::piece::{Outline, StructurePiece};
 use super::placement::large_feature_random;
 use crate::worldgen::data::DataError;
@@ -81,15 +82,7 @@ pub(super) fn generate(
             });
             return Ok(made);
         }
-        "ocean_ruin" => on_top(ctx, (cx, cz), Surface::OceanFloor),
-        "shipwreck" => {
-            let surface = if def.json["is_beached"].as_bool() == Some(true) {
-                Surface::World
-            } else {
-                Surface::OceanFloor
-            };
-            on_top(ctx, (cx, cz), surface)
-        }
+        "ocean_ruin" | "shipwreck" => return wet(ctx, def, (cx, cz), &mut random),
         "desert_pyramid" => single_piece(ctx, (cx, cz), (21, 21)),
         "jungle_temple" => single_piece(ctx, (cx, cz), (12, 15)),
         "ocean_monument" => {
@@ -110,6 +103,33 @@ pub(super) fn generate(
     Ok(point.filter(|&p| ctx.biome_allows(p)).map(|point| Made {
         point: Some(point),
         ..Made::default()
+    }))
+}
+
+/// The start of an ocean ruin or a shipwreck.
+fn wet(
+    ctx: &Context<'_>,
+    def: &StructureDef,
+    chunk: (i32, i32),
+    random: &mut LegacyRandom,
+) -> Result<Option<Made>, DataError> {
+    let beached = def.json["is_beached"].as_bool() == Some(true);
+    let surface = if beached {
+        Surface::World
+    } else {
+        Surface::OceanFloor
+    };
+    if on_top(ctx, chunk, surface).is_none_or(|p| !ctx.biome_allows(p)) {
+        return Ok(None);
+    }
+    let pieces = if def.kind == "shipwreck" {
+        ocean::shipwreck(ctx, random, chunk, beached)?
+    } else {
+        ocean::ocean_ruin(ctx, random, chunk, &def.json)?
+    };
+    Ok(Some(Made {
+        pieces,
+        point: None,
     }))
 }
 

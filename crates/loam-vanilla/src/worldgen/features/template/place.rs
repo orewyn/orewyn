@@ -52,6 +52,9 @@ pub(in crate::worldgen::features) fn place(
     let processed = process(ctx, blocks, at, placement);
     let placed = set_blocks(ctx, &processed, placement);
     update_shapes(ctx, &placed);
+    if !placement.known_shape {
+        update_edges(ctx, &placed);
+    }
     true
 }
 
@@ -189,6 +192,19 @@ fn waterlog(ctx: &mut Ctx, [x, y, z]: [i32; 3]) {
         .registry
         .with(state, "waterlogged", "true");
     ctx.region.set(x, y, z, wet);
+}
+
+/// `updateShapeAtEdge` for the double plants of the sea: a half next to the template that has
+/// lost its other half turns back into water.
+///
+/// ponytail: only tall seagrass, the one block that the ocean structures were seen to leave
+/// behind. Upgrade path: the `updateShape` of every block along the edge.
+fn update_edges(ctx: &mut Ctx, placed: &[[i32; 3]]) {
+    for &pos in placed {
+        for dir in SOURCE_ORDER {
+            shapes::orphan(ctx.region, dir.from(pos));
+        }
+    }
 }
 
 /// The neighbour-shape updates that change a block of the feature templates: potent sulfur

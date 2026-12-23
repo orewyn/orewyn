@@ -1,14 +1,16 @@
-//! The blocks of villages against the chunks the vanilla server wrote with structures
+//! The blocks of structure pieces against the chunks the vanilla server wrote with structures
 //! (`cargo xtask reference-chunks --set structures`): every block and block entity inside the box
-//! of a village piece, in a world decorated in the order that vanilla recorded. Without a recording the test
-//! says so and passes. `LOAM_PARITY_ALL=1` compares every village chunk, which needs
-//! `--release`; the default takes the first four of each seed.
+//! of a piece, in a world decorated in the order that vanilla recorded. Without a recording the test
+//! says so and passes. `LOAM_PARITY_ALL=1` compares every such chunk, which needs
+//! `--release`; the default takes the first four of each family of structures and seed.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
     clippy::cast_possible_truncation,
     reason = "a test file"
 )]
+
+mod allowances;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -19,22 +21,19 @@ use loam_storage::anvil::{WorldFolder, block_entity_nbt};
 use loam_vanilla::worldgen::features::FeatureWorld;
 use loam_vanilla::worldgen::structure::{BBox, Catalog, WorldStructures};
 
+use self::allowances::{berg_hole, bubbled, lost_support, unticked};
 use crate::anvil_block_entity_parity::entity;
 use crate::parity::{Case, case, read_json, vanilla_dir};
 use crate::replay::{Plan, Pos, order, pair};
 
-/// Plants that a feature put on ground which a later decoration replaced. Vanilla removes them
-/// in the post-processing of the chunk, which `FeatureWorld` does not run.
-///
-/// ponytail: upgrade path: run the post-processing marks in `FeatureWorld` and drop this.
-fn lost_support(mine: &str, theirs: &str, below: &str) -> bool {
-    theirs == "minecraft:air"
-        && matches!(mine, "minecraft:short_grass" | "minecraft:azure_bluet")
-        && matches!(
-            below,
-            "minecraft:sand" | "minecraft:gravel" | "minecraft:dirt_path"
-        )
-}
+/// The structures whose pieces place their blocks, by the start of their ID.
+const FAMILIES: [&str; 5] = [
+    "minecraft:village_",
+    "minecraft:monument",
+    "minecraft:ocean_ruin_",
+    "minecraft:shipwreck",
+    "minecraft:buried_treasure",
+];
 
 #[derive(Default)]
 struct Tally {
@@ -47,14 +46,18 @@ struct Tally {
     kinds: BTreeMap<(String, String), usize>,
 }
 
-/// The boxes of the village pieces that reach the chunk.
-fn village_boxes(structures: &WorldStructures, world: &FeatureWorld, chunk: Pos) -> Vec<BBox> {
+/// The boxes of the pieces of `families` that reach the chunk.
+fn piece_boxes(
+    structures: &WorldStructures,
+    world: &FeatureWorld,
+    chunk: Pos,
+    families: &[&str],
+) -> Vec<BBox> {
     let near = structures.references(world.terrain(), chunk).unwrap();
     near.iter()
         .filter(|s| {
-            structures.catalog().structures[s.structure]
-                .id
-                .starts_with("minecraft:village_")
+            let id = &structures.catalog().structures[s.structure].id;
+            families.iter().any(|family| id.starts_with(family))
         })
         .flat_map(|s| s.piece_boxes().collect::<Vec<_>>())
         .filter(|b| b.meets_chunk(chunk.0, chunk.1, 0))
@@ -82,6 +85,20 @@ fn compare(
                         let below = case.name_of(world.state(bx, by - 1, bz));
                         if lost_support(mine, theirs, below) {
                             tally.unsupported_plants += 1;
+                            continue;
+                        }
+                        let under = case.name_of(want.block(bx, by - 1, bz).unwrap());
+                        let beside = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1], [0, 1, 0]]
+                            .iter()
+                            .any(|[dx, dy, dz]| {
+                                let at = want.block(bx + dx, by + dy, bz + dz);
+                                at.is_some_and(|s| case.name_of(s) == "minecraft:water")
+                            });
+                        let over = case.name_of(want.block(bx, by + 1, bz).unwrap());
+                        if bubbled(mine, theirs, under)
+                            || unticked(mine, theirs, beside, by)
+                            || berg_hole(mine, theirs, [over, under])
+                        {
                             continue;
                         }
                         let kind = (mine.to_owned(), theirs.to_owned());
@@ -131,7 +148,7 @@ fn compare_entities(
     }
 }
 
-/// Replays the recording up to its first `limit` village chunks.
+/// Replays the recording up to the first `limit` chunks of each family.
 fn compare_seed(
     case: &Case,
     dir: &Path,
@@ -149,14 +166,22 @@ fn compare_seed(
     let seed = manifest["seed"].as_i64().unwrap();
     let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
     world.set_structures(Rc::clone(&structures));
-    let targets: Vec<Pos> = manifest["targets"]
+    let recorded: Vec<Pos> = manifest["targets"]
         .as_array()
         .unwrap()
         .iter()
         .map(pair)
-        .filter(|&at| !village_boxes(&structures, &world, at).is_empty())
-        .take(limit)
         .collect();
+    let mut targets = BTreeSet::new();
+    for family in FAMILIES {
+        targets.extend(
+            recorded
+                .iter()
+                .filter(|&&at| !piece_boxes(&structures, &world, at, &[family]).is_empty())
+                .take(limit),
+        );
+    }
+    let targets: Vec<Pos> = targets.into_iter().collect();
     let plan = Plan::new(&order(&file, case.stem.dimension_type), &targets);
     let mut regions = WorldFolder::new(recording)
         .dimension(case.stem.dimension_type, false)
@@ -164,14 +189,14 @@ fn compare_seed(
     plan.run(&mut world, |world, (x, z)| {
         let nbt = regions.read_nbt(x, z).unwrap().unwrap();
         let want = case.codec.decode(&nbt).unwrap();
-        let boxes = village_boxes(&structures, world, (x, z));
+        let boxes = piece_boxes(&structures, world, (x, z), &FAMILIES);
         compare(case, world, &want, (x, z), &boxes, tally);
         compare_entities(world, &want, &boxes, tally);
     });
 }
 
 #[test]
-fn villages_match_the_reference_chunks() {
+fn pieces_match_the_reference_chunks() {
     let Some(dir) = vanilla_dir() else {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
@@ -210,7 +235,7 @@ fn villages_match_the_reference_chunks() {
         eprintln!("{line}");
     }
     eprintln!(
-        "{} village chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
+        "{} chunks with pieces, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
         tally.chunks,
         tally.blocks,
         tally.unsupported_plants,
@@ -219,7 +244,7 @@ fn villages_match_the_reference_chunks() {
     );
     assert!(
         tally.chunks > 0,
-        "the recording holds no village: record it again"
+        "the recording holds no structure: record it again"
     );
     assert_eq!(wrong, 0);
     assert!(tally.wrong_entities.is_empty());

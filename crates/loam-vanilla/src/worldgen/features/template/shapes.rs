@@ -60,3 +60,24 @@ pub(super) fn spike(region: &Region, pos: [i32; 3], state: State) -> State {
     };
     registry.with(state, "thickness", thickness)
 }
+
+/// `DoublePlantBlock.updateShape` for tall seagrass.
+pub(super) fn orphan(region: &mut Region, [x, y, z]: [i32; 3]) {
+    let registry = &region.shared.registry;
+    let state = region.get(x, y, z);
+    if registry.name(state) != "minecraft:tall_seagrass" {
+        return;
+    }
+    let (other, needs) = match registry.get(state, "half") {
+        Some("lower") => (y + 1, "upper"),
+        _ => (y - 1, "lower"),
+    };
+    let found = region.get(x, other, z);
+    let whole = registry.name(found) == "minecraft:tall_seagrass"
+        && registry.get(found, "half") == Some(needs);
+    if !whole {
+        // Air, as `updateShape` leaves it: the water only returns with a fluid tick.
+        let air = registry.default_state("minecraft:air").unwrap_or(state);
+        region.set(x, y, z, air);
+    }
+}

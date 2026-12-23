@@ -15,6 +15,7 @@ mod java_set;
 pub(crate) mod jigsaw;
 pub mod library;
 mod modifier;
+pub(crate) mod ocean;
 mod placed;
 pub mod pos;
 mod positions;

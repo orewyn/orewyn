@@ -58,13 +58,7 @@ impl Building {
         for room in &rooms {
             room.frame.move_by(offset);
         }
-        let corners = |a: Pos, b: Pos| {
-            let (a, b) = (frame.world(a), frame.world(b));
-            BBox {
-                min: [0, 1, 2].map(|i| a[i].min(b[i])),
-                max: [0, 1, 2].map(|i| a[i].max(b[i])),
-            }
-        };
+        let corners = |a, b| BBox::around(frame.world(a), frame.world(b));
         let wing = random.next_int();
         rooms.push(Room::wing(corners([1, 1, 1], [23, 8, 21]), facing, wing));
         let other = wing.wrapping_add(1);

@@ -27,6 +27,8 @@ pub(in crate::worldgen::features) struct Placement<'a> {
     /// The position that processors compare against.
     pub(in crate::worldgen::features) reference: Pos,
     pub(in crate::worldgen::features) random: PlaceRandom,
+    /// `knownShape`: no block around the template takes a new shape afterwards.
+    pub(in crate::worldgen::features) known_shape: bool,
 }
 
 impl<'a> Placement<'a> {
@@ -45,6 +47,7 @@ impl<'a> Placement<'a> {
             waterlogging: true,
             reference: [0; 3],
             random: PlaceRandom::Decoration,
+            known_shape: true,
         }
     }
 

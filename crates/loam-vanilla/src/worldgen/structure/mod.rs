@@ -22,6 +22,7 @@ mod locate;
 mod locate_tests;
 mod mineshaft;
 mod monument;
+mod ocean;
 pub mod piece;
 mod placement;
 mod placing;
