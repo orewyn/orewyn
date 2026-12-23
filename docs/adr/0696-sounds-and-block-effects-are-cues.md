@@ -1,4 +1,4 @@
-# 0695. Sounds and block effects are cues of a tick
+# 0696. Sounds and block effects are cues of a tick
 
 Status: accepted
 
