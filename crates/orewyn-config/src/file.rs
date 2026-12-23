@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::admin::{MetricsFile, RconFile};
+use crate::http::HttpFile;
 use crate::events::EventsFile;
 use crate::limits::LimitsFile;
 use crate::plugins::PluginsFile;
@@ -98,6 +99,8 @@ pub struct ConfigFile {
     pub metrics: MetricsFile,
     /// Remote console.
     pub rcon: RconFile,
+    /// The HTTP listener of the plugins.
+    pub http: HttpFile,
 }
 
 impl Default for ConfigFile {
@@ -144,6 +147,7 @@ impl Default for ConfigFile {
             tick: crate::regions::TickFile::default(),
             metrics: MetricsFile::default(),
             rcon: RconFile::default(),
+            http: HttpFile::default(),
         }
     }
 }

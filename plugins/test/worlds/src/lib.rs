@@ -142,6 +142,8 @@ impl State {
             other => {
                 if let Some(target) = other.strip_prefix("test:world-mover-") {
                     self.mover(input, target, false);
+                } else if let Some(target) = other.strip_prefix("test:world-placer-") {
+                    place_at(input, target);
                 } else if let Some(target) = other.strip_prefix("test:world-mover2-") {
                     self.mover(input, target, true);
                 }
@@ -367,6 +369,21 @@ impl State {
         for i in done.into_iter().rev() {
             let m = self.matches.remove(i);
             let _ = manage::unload(m.handle);
+        }
+    }
+}
+
+/// Moves a player who joins to a place in `orewyn:<target>`.
+fn place_at(input: &TickInput, target: &str) {
+    for e in input
+        .events
+        .iter()
+        .filter(|e| e.event == ENTERED && e.other_world.is_empty())
+    {
+        let moved = read::lookup(&format!("orewyn:{target}"))
+            .and_then(|w| manage::move_player_to(e.player, w, "3.5 80 4.5"));
+        if let Err(err) = moved {
+            log(3, &format!("move failed: {err}"));
         }
     }
 }

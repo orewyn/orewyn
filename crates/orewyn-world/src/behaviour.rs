@@ -82,7 +82,7 @@ impl Side {
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "four independent facts of a block state"
+    reason = "independent facts of a block state"
 )]
 pub struct Traits {
     /// Vanilla's destroy speed; negative for a block that cannot be broken.
@@ -97,6 +97,8 @@ pub struct Traits {
     pub fluid: bool,
     /// Is leaves.
     pub leaves: bool,
+    /// Another block can be placed into it, as into air or tall grass.
+    pub replaceable: bool,
 }
 
 /// The typed form of `orewyn:block-behaviour/api`.

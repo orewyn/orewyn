@@ -56,13 +56,18 @@ pub fn vanilla_starts(chunk: &NbtCompound, laid_out: &BTreeSet<String>) -> Start
     out
 }
 
-pub fn mine(structures: &WorldStructures, starts: &[std::rc::Rc<Start>]) -> Starts {
+pub fn mine(
+    structures: &WorldStructures,
+    starts: &[std::rc::Rc<Start>],
+    laid_out: &BTreeSet<String>,
+) -> Starts {
     starts
         .iter()
         .map(|s| {
             let id = structures.catalog().structures[s.structure].id.clone();
             let boxes = s
                 .piece_boxes()
+                .filter(|_| laid_out.contains(&id))
                 .map(|b| level(&id, b.min.iter().chain(&b.max).copied().collect()))
                 .collect();
             (id, boxes)

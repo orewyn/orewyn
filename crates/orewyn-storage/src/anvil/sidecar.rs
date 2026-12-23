@@ -3,10 +3,11 @@
 //! own files.
 
 use orewyn_protocol::{Nbt, NbtCompound};
-use orewyn_world::ChunkPos;
+use orewyn_world::{BlockPos, ChunkPos};
 
 use crate::anvil::compression::Compression;
 use crate::anvil::error::AnvilError;
+use crate::anvil::poi::PoiChunk;
 use crate::anvil::world::{Regions, WorldFolder};
 
 /// The key of a chunk's entities: the `Entities` list of an entity chunk.
@@ -61,31 +62,81 @@ impl Sidecars {
         Ok(())
     }
 
-    /// Moves the entities and POI of an encoded chunk to their files.
+    /// Moves the entities and POI of an encoded chunk to their files, with `portals` as the
+    /// chunk's Nether portal points.
     pub(crate) fn split(
         &mut self,
         pos: ChunkPos,
         data_version: i32,
         chunk: &mut NbtCompound,
+        portals: &[BlockPos],
         now: u32,
     ) -> Result<(), AnvilError> {
-        for (regions, from, to) in [
-            (&mut self.entities, ENTITIES_KEY, "Entities"),
-            (&mut self.poi, POI_KEY, "Sections"),
-        ] {
-            let Some(value) = chunk.remove(from) else {
-                continue;
-            };
-            let mut entry = NbtCompound::new()
-                .with("DataVersion", Nbt::Int(data_version))
-                .with(to, value);
-            if to == "Entities" {
-                entry.insert("Position", Nbt::IntArray(vec![pos.x, pos.z]));
-            }
-            let mut bytes = Vec::new();
-            entry.encode_named("", &mut bytes);
-            regions.write_chunk(pos.x, pos.z, &bytes, Compression::Zlib, now)?;
+        if let Some(value) = chunk.remove(ENTITIES_KEY) {
+            let mut entry = entry(data_version, "Entities", value);
+            entry.insert("Position", Nbt::IntArray(vec![pos.x, pos.z]));
+            write(&mut self.entities, pos, &entry, now)?;
+        }
+        let carried = chunk.remove(POI_KEY);
+        let stored = match &carried {
+            Some(value) => Some(entry(data_version, "Sections", value.clone())),
+            // A portal that this run built and broke is only on disk.
+            None => self.poi.read_nbt(pos.x, pos.z)?,
+        };
+        let mut points = match &stored {
+            Some(nbt) => match PoiChunk::decode(nbt, "poi") {
+                Ok(points) if points.data_version == Some(data_version) => points,
+                // What orewyn cannot read, or of another version, is kept as it is.
+                _ => {
+                    if carried.is_some() {
+                        write(&mut self.poi, pos, nbt, now)?;
+                    }
+                    return Ok(());
+                }
+            },
+            None => PoiChunk {
+                data_version: Some(data_version),
+                ..PoiChunk::default()
+            },
+        };
+        if points.set_portals(portals) {
+            write(&mut self.poi, pos, &points.encode(), now)?;
+        } else if let (Some(nbt), true) = (&stored, carried.is_some()) {
+            write(&mut self.poi, pos, nbt, now)?;
         }
         Ok(())
     }
+
+    /// The Nether portal points of a chunk.
+    pub(crate) fn portals(
+        &mut self,
+        pos: ChunkPos,
+        data_version: i32,
+    ) -> Result<Vec<BlockPos>, AnvilError> {
+        let Some(nbt) = self.poi.read_nbt(pos.x, pos.z)? else {
+            return Ok(Vec::new());
+        };
+        let points = PoiChunk::decode(&nbt, "poi")?;
+        if points.data_version != Some(data_version) {
+            return Ok(Vec::new());
+        }
+        Ok(points.portals().collect())
+    }
+}
+
+fn entry(data_version: i32, key: &str, value: Nbt) -> NbtCompound {
+    NbtCompound::new()
+        .with("DataVersion", Nbt::Int(data_version))
+        .with(key, value)
+}
+
+fn write(
+    regions: &mut Regions,
+    pos: ChunkPos,
+    entry: &NbtCompound,
+    now: u32,
+) -> Result<(), AnvilError> {
+    let mut bytes = Vec::new();
+    entry.encode_named("", &mut bytes);
+    regions.write_chunk(pos.x, pos.z, &bytes, Compression::Zlib, now)
 }

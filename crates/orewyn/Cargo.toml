@@ -19,6 +19,9 @@ path = "src/main.rs"
 orewyn-vanilla = { path = "../orewyn-vanilla" }
 anyhow = { workspace = true }
 getrandom = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true, features = ["http1", "server"] }
+hyper-util = { workspace = true, features = ["tokio"] }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-edge = { path = "../orewyn-edge" }
 orewyn-host = { path = "../orewyn-host" }

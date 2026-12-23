@@ -2,6 +2,8 @@
 //! almost none: the nearest to the origin of each kind whose blocks orewyn builds, for each
 //! dimension and seed. A new kind adds its positions here.
 
+mod scattered;
+
 use super::plan::Batch;
 
 /// How far around its start chunk a structure is recorded.
@@ -101,12 +103,12 @@ const WIDE_RADIUS: i32 = 7;
 /// How far around its start chunk a Nether complex is recorded: a fortress reaches 112 blocks.
 const NETHER_RADIUS: i32 = 6;
 
-/// The start chunks of the Nether by seed: the fortress, the bastion remnant and the nether
-/// fossil nearest to the origin.
-const NETHER_STARTS: [(i64, [(i32, i32); 3]); 3] = [
-    (12_345, [(7, 42), (12, 20), (-22, 6)]),
-    (-7_788_990_011, [(-21, -10), (4, 21), (-6, -2)]),
-    (424_242_424_242, [(-22, -17), (11, 5), (4, -4)]),
+/// The start chunks of the Nether by seed: the fortress, the bastion remnant, the nether
+/// fossil and the ruined portal nearest to the origin.
+const NETHER_STARTS: [(i64, [(i32, i32); 4]); 3] = [
+    (12_345, [(7, 42), (12, 20), (-22, 6), (1, 0)]),
+    (-7_788_990_011, [(-21, -10), (4, 21), (-6, -2), (-17, 0)]),
+    (424_242_424_242, [(-22, -17), (11, 5), (4, -4), (18, 9)]),
 ];
 
 /// A camp is small, so less is recorded around it.
@@ -153,6 +155,7 @@ pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
         "minecraft:overworld" => {
             let mut out = around(&STARTS, seed, RADIUS);
             out.extend(around_one(&MANSIONS, seed, WIDE_RADIUS));
+            out.extend(scattered::batches(seed));
             out.extend(around_each(&CAMPS, seed, CAMP_RADIUS));
             // Last, so that the chunks above are generated as they were before it was added.
             out.extend(around_one(&MANGROVE_SWAMP, seed, MANGROVE_RADIUS));
@@ -204,13 +207,14 @@ mod tests {
 
     #[test]
     fn every_reference_seed_has_its_structures() {
-        // Seventeen starts and a mansion, the camps of the seed, and one mangrove swamp.
+        // Seventeen starts, a mansion, ten small structures, the camps of the seed and one
+        // mangrove swamp.
         let counts = SEEDS.map(|seed| batches("minecraft:overworld", seed).len());
-        assert_eq!(counts, [18 + 6, 18 + 4, 18 + 8 + 1]);
+        assert_eq!(counts, [28 + 6, 28 + 4, 28 + 8 + 1]);
         for seed in SEEDS {
             assert_eq!(
                 batches("minecraft:the_nether", seed).len(),
-                3,
+                4,
                 "seed {seed}"
             );
             assert_eq!(batches("minecraft:the_end", seed).len(), 1, "seed {seed}");

@@ -50,6 +50,10 @@ impl Editor<'_> {
                 q.changed(pos);
             }
             self.chunks.tick_after_update(pos);
+            // Vanilla's flags for these: no neighbour is told.
+            for (at, portal) in crate::portals::light::lit(self.chunks, pos) {
+                self.change(at, portal, None);
+            }
         }
         true
     }

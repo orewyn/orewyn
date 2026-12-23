@@ -97,6 +97,8 @@ pub struct Config {
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
     pub rcon: Option<RconSettings>,
+    /// Where the HTTP listener of the plugins listens, when it is on.
+    pub http: Option<SocketAddr>,
     pub forwarding: crate::forwarding::Forwarding,
     pub worlds: WorldSettings,
     pub templates: TemplateSettings,
@@ -227,6 +229,7 @@ impl Config {
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,
+            http: crate::http::settings(&f.http)?,
             forwarding: crate::forwarding::settings(f.forwarding)?,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,

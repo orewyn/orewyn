@@ -330,6 +330,24 @@ What the measurements say:
 
 The work of the host (blocks and collision) was about 2 µs of the 18 µs. The largest part was a dynamic value for each byte of the questions and answers. Every plugin that reads or writes blocks gains from the change. With 1,000 players who all move in a tick the prediction takes about 9 ms of the 50 ms, if the cost stays the same for each move; that is an extrapolation, not a measurement.
 
+### A walking player with vanilla physics (0.2.0)
+
+`world:player-walk`: players who walk in a flat world (`test:flat`), with and without the `physics` line, which turns the movement check of [ADR 0540](../adr/0540-player-movement-in-vanilla-physics.md) on. Release build, 4 shared cores, clients on the same machine, both runs on the same schedules.
+
+CPU for each tick, whole instance:
+
+| Players | With physics | Without |
+|---|---|---|
+| 8 | 1.2 ms | 1.2 ms |
+| 64 | 18.2 ms | 24.5 ms |
+| 256 | 136.7 ms | 138.8 ms |
+| 512 | 141.0 ms | 139.2 ms |
+
+- The fitted cost is 0.33 ms of CPU for each player and tick in both runs, so what the check costs is within the noise of this machine. The fitted tick median differs by 13 µs for each player (186 µs against 173 µs), which is no more reliable.
+- Allocations rise from about 7,560 to 9,090 for each player and tick with physics.
+- From 256 players the machine is saturated: the CPU time stops growing and the tick takes longer than 50 ms at 512, mostly in making and sending chunk packets.
+- ponytail: one move alone is not measured; a `criterion` benchmark of one physics tick would give its cost without the network noise.
+
 ### Temporary worlds from templates (0.1.3)
 
 `world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p orewyn-bench -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):

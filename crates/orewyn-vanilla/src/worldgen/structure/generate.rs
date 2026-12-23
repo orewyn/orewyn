@@ -15,9 +15,10 @@ use super::mineshaft;
 use super::ocean;
 use super::piece::{AfterPlace, StructurePiece};
 use super::placement::large_feature_random;
+use super::scattered;
 use super::stronghold;
+use super::templated;
 use crate::worldgen::data::DataError;
-use crate::worldgen::features::fossil_piece;
 use crate::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 use crate::worldgen::terrain::Cell;
@@ -36,8 +37,18 @@ pub(super) struct Made {
         allow(dead_code, reason = "the piece builders of these types read it")
     )]
     pub(super) point: Option<Pos>,
-    /// What the structure does after its pieces are placed.
+    /// What the structure does once its pieces are placed in a chunk.
     pub(super) after_place: Option<Rc<dyn AfterPlace>>,
+}
+
+impl Made {
+    /// A start of one piece.
+    pub(super) fn of(piece: Rc<dyn StructurePiece>) -> Self {
+        Self {
+            pieces: vec![piece],
+            ..Self::default()
+        }
+    }
 }
 
 /// Tries to start `def` in chunk `(cx, cz)`.
@@ -62,8 +73,7 @@ pub(super) fn generate(
                         })
                     })
                     .collect(),
-                point: None,
-                after_place: None,
+                ..Made::default()
             }));
         }
         "mineshaft" => {
@@ -72,8 +82,7 @@ pub(super) fn generate(
                 .filter(|(point, _)| ctx.biome_allows(*point))
                 .map(|(_, pieces)| Made {
                     pieces,
-                    point: None,
-                    after_place: None,
+                    ..Made::default()
                 });
             return Ok(made);
         }
@@ -86,10 +95,18 @@ pub(super) fn generate(
                     Vec::new()
                 },
                 point: Some(corner),
-                after_place: None,
+                ..Made::default()
             }));
         }
-        "swamp_hut" | "igloo" => on_top(ctx, (cx, cz), Surface::World),
+        "swamp_hut" | "desert_pyramid" | "jungle_temple" => {
+            return Ok(scattered::start(ctx, &def.kind, &mut random, (cx, cz)));
+        }
+        "igloo" => {
+            let made = on_top(ctx, (cx, cz), Surface::World).filter(|&p| ctx.biome_allows(p));
+            return made
+                .map(|_| templated::igloo(ctx, &mut random, (cx, cz)))
+                .transpose();
+        }
         "buried_treasure" => {
             let top = on_top(ctx, (cx, cz), Surface::OceanFloor);
             let made = top.filter(|&p| ctx.biome_allows(p)).map(|_| Made {
@@ -100,8 +117,6 @@ pub(super) fn generate(
             return Ok(made);
         }
         "ocean_ruin" | "shipwreck" => return ocean::start(ctx, def, (cx, cz), &mut random),
-        "desert_pyramid" => single_piece(ctx, (cx, cz), (21, 21)),
-        "jungle_temple" => single_piece(ctx, (cx, cz), (12, 15)),
         "ocean_monument" => {
             let made = monument(ctx, (cx, cz))?.map(|_| Made {
                 pieces: vec![super::monument::building(&mut random, (cx, cz))],
@@ -113,8 +128,8 @@ pub(super) fn generate(
         // An end city has the point of a mansion, in the End.
         "woodland_mansion" | "end_city" => return on_corner(ctx, def, (cx, cz), random),
         "fortress" => return Ok(fortress_start(ctx, random, (cx, cz))),
-        "nether_fossil" => return fossil_start(ctx, &def.json, (cx, cz), random),
-        "ruined_portal" => super::portal::point(ctx, def, (cx, cz), &mut random)?,
+        "nether_fossil" => return templated::fossil(ctx, &def.json, (cx, cz), random),
+        "ruined_portal" => return templated::ruined_portal(ctx, def, (cx, cz), &mut random),
         _ => None,
     };
     Ok(point.filter(|&p| ctx.biome_allows(p)).map(|point| Made {
@@ -131,26 +146,6 @@ fn fortress_start(ctx: &Context<'_>, random: LegacyRandom, (cx, cz): (i32, i32))
         point: Some(point),
         after_place: None,
     })
-}
-
-/// The biome is checked at the point, before the rotation and the template are drawn.
-fn fossil_start(
-    ctx: &Context<'_>,
-    json: &serde_json::Value,
-    chunk: (i32, i32),
-    mut random: LegacyRandom,
-) -> Result<Option<Made>, DataError> {
-    let Some(point) =
-        nether_fossil(ctx, json, chunk, &mut random)?.filter(|&p| ctx.biome_allows(p))
-    else {
-        return Ok(None);
-    };
-    let size = |name: &str| ctx.library.template(name).map(|t| t.size);
-    Ok(Some(Made {
-        pieces: vec![fossil_piece::nether_fossil(&mut random, point, size)?],
-        point: Some(point),
-        after_place: None,
-    }))
 }
 
 /// `onTopOfChunkCenter`, or `None` where no height of the column has a biome of the
@@ -173,7 +168,11 @@ pub(super) fn lowest_y(ctx: &Context<'_>, x: i32, z: i32, (sx, sz): (i32, i32)) 
 }
 
 /// `SinglePieceStructure`: the temples need all corners at sea level or above.
-fn single_piece(ctx: &Context<'_>, (cx, cz): (i32, i32), size: (i32, i32)) -> Option<Pos> {
+pub(super) fn single_piece(
+    ctx: &Context<'_>,
+    (cx, cz): (i32, i32),
+    size: (i32, i32),
+) -> Option<Pos> {
     // The biome first: it is cheaper than the corners, and the answer is the same.
     let top = on_top(ctx, (cx, cz), Surface::World)?;
     (lowest_y(ctx, cx * 16, cz * 16, size) >= SEA_LEVEL).then_some(top)
@@ -201,7 +200,7 @@ fn monument(ctx: &Context<'_>, (cx, cz): (i32, i32)) -> Result<Option<Pos>, Data
 
 /// The point of a nether fossil: down from a drawn height to the first air over solid
 /// ground, above the lava sea.
-fn nether_fossil(
+pub(super) fn nether_fossil(
     ctx: &Context<'_>,
     json: &serde_json::Value,
     (cx, cz): (i32, i32),

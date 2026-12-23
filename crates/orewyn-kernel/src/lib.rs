@@ -37,6 +37,7 @@ mod pipeline;
 mod player_settings;
 mod plugin;
 mod plugin_input;
+mod http;
 mod presence;
 mod query;
 pub mod region;
@@ -55,6 +56,8 @@ mod worlds;
 mod writes;
 
 pub mod players;
+mod portals;
+pub use portals::Links as PortalLinks;
 
 /// The sender of the message that carries a database reply to a copy. No
 /// world has this name: the namespace `host` is not a plugin's.
@@ -62,6 +65,12 @@ pub const DATABASE_SENDER: &str = "host:database";
 
 /// The sender of the message that carries the answer of a structure search.
 pub const STRUCTURES_SENDER: &str = "host:structures";
+
+/// The sender of the message that carries an HTTP request to a plugin.
+pub const HTTP_SENDER: &str = "host:http";
+
+/// The permission of a plugin that serves HTTP.
+pub const HTTP_PERMISSION: &str = "host:http/serve";
 
 pub use worlds::Searchable;
 

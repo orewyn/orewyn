@@ -1,4 +1,5 @@
-//! The data markers of a template, which its structure piece handles after placing it.
+//! The data markers and jigsaw blocks of a template, which its structure piece handles after
+//! placing it.
 
 use orewyn_world::{Compound, Tag};
 
@@ -17,24 +18,53 @@ impl Template {
         at: [i32; 3],
         placement: &Placement,
     ) -> Vec<([i32; 3], String)> {
+        self.special(ctx, at, placement, "minecraft:structure_block")
+            .filter(|(_, nbt)| text(nbt, "mode") == "DATA")
+            .map(|(pos, nbt)| (pos, text(nbt, "metadata")))
+            .collect()
+    }
+
+    /// The jigsaw blocks that the placement puts inside its bounds, with the block each one
+    /// stands for (`final_state`).
+    pub(in crate::worldgen::features) fn final_states(
+        &self,
+        ctx: &Ctx,
+        at: [i32; 3],
+        placement: &Placement,
+    ) -> Vec<([i32; 3], String)> {
+        self.special(ctx, at, placement, "minecraft:jigsaw")
+            .map(|(pos, nbt)| (pos, text(nbt, "final_state")))
+            .collect()
+    }
+
+    /// The blocks of `name` that carry data and land inside the bounds.
+    fn special<'a>(
+        &'a self,
+        ctx: &'a Ctx,
+        at: [i32; 3],
+        placement: &'a Placement<'a>,
+        name: &'static str,
+    ) -> impl Iterator<Item = ([i32; 3], &'a Compound)> {
         let count = self.palettes.len().max(1) as i32;
         let palette = LegacyRandom::new(position_seed(at)).next_int_bounded(count);
         let registry = &ctx.region.shared.registry;
-        let text = |nbt: &Compound, key: &str| match nbt.get(key) {
-            Some(Tag::String(v)) => v.clone(),
-            _ => String::new(),
-        };
         self.palettes
             .get(palette as usize)
             .into_iter()
             .flatten()
-            .filter(|b| registry.name(b.state) == "minecraft:structure_block")
-            .filter_map(|b| {
+            .filter(move |b| registry.name(b.state) == name)
+            .filter_map(move |b| {
                 let turned = placement.transform(b.pos);
                 let pos = [0, 1, 2].map(|i| at[i] + turned[i]);
-                let nbt = b.nbt.as_ref().filter(|n| text(n, "mode") == "DATA")?;
-                placement.allows(pos).then(|| (pos, text(nbt, "metadata")))
+                let nbt = b.nbt.as_deref()?;
+                placement.allows(pos).then_some((pos, nbt))
             })
-            .collect()
+    }
+}
+
+fn text(nbt: &Compound, key: &str) -> String {
+    match nbt.get(key) {
+        Some(Tag::String(v)) => v.clone(),
+        _ => String::new(),
     }
 }

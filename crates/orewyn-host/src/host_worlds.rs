@@ -15,7 +15,7 @@ fn parse_spawn(text: &str) -> Result<Option<(f64, f64, f64)>, ContractError> {
         .collect();
     match n.as_slice() {
         [x, y, z] if text.split_whitespace().count() == 3 => Ok(Some((*x, *y, *z))),
-        _ => Err(failed(format!("spawn `{text}` is not `x y z`"))),
+        _ => Err(failed(format!("`{text}` is not a position `x y z`"))),
     }
 }
 
@@ -60,7 +60,15 @@ pub(crate) fn call(
         ("host:worlds/manage", "unload", [Value::Handle(w)]) => done(worlds.unload(by, *w)),
         ("host:worlds/manage", "reset", [Value::Handle(w)]) => done(worlds.reset(by, *w)),
         ("host:worlds/manage", "move-player", [Value::Handle(p), Value::Handle(w)]) => {
-            done(worlds.move_player(by, *p, *w))
+            done(worlds.move_player(by, *p, *w, None))
+        }
+        (
+            "host:worlds/manage",
+            "move-player-to",
+            [Value::Handle(p), Value::Handle(w), Value::Str(position)],
+        ) => {
+            let at = parse_spawn(position)?.ok_or_else(|| failed("a position is `x y z`"))?;
+            done(worlds.move_player(by, *p, *w, Some(at)))
         }
         (
             "host:templates/write",

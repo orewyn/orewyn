@@ -17,6 +17,7 @@ const PLAIN: [&str; 11] = [
     "message",
     "database",
     "located",
+    "http",
     "start",
     "save",
     "restore",

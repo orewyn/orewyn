@@ -125,6 +125,7 @@ impl Data {
                 blocks_motion: false,
                 fluid: false,
                 leaves: false,
+                replaceable: false,
             };
         };
         let s = &self.states;
@@ -140,6 +141,7 @@ impl Data {
             blocks_motion,
             fluid: s.has(state, flag::FLUID),
             leaves: s.is_class(state, "LeavesBlock"),
+            replaceable: s.has(state, flag::REPLACEABLE),
         }
     }
 }
