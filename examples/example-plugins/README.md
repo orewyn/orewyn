@@ -9,7 +9,6 @@ cargo xtask plugins
 mkdir -p examples/example-plugins/plugins
 cp plugins/target/packages/loam_example_status.wasm examples/example-plugins/plugins/
 cp plugins/target/packages/loam_example_lobby.wasm examples/example-plugins/plugins/
-cp plugins/target/packages/loam_example_skyport.wasm examples/example-plugins/plugins/
 cd examples/example-plugins
 ../../target/release/loam-server
 ```

@@ -26,12 +26,14 @@ A change to Loam is good when all of this holds:
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; the anti-cheat plugins, outside the workspace, repeat all of it; a crate's own `clippy.toml` repeats the root file |
 | Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-loam` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0214](../adr/0214-plugin-builds-deny-warnings.md)) |
 | Dependency versions | `cargo xtask check`, step "coding standards" | An external dependency has the same version requirement in every workspace manifest |
+| Lock files | `cargo xtask check`, step "coding standards" | The lock files under `plugins/` and `skills/` use the versions of the root `Cargo.lock`; `cargo xtask sync-locks` fixes them |
+| Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR 0282](../adr/0282-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `loam-vanilla`, `loam-storage` or `loam-net` may use ([ADR 0222](../adr/0222-fewer-crates.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
-| Security | lints, `crates/loam-config/tests/secure_defaults.rs`, `crates/loam-server/tests/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
+| Security | lints, `crates/loam-config/tests/it/secure_defaults.rs`, `crates/loam-server/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Growth curves | the bench gate | A scenario's cost class does not get worse |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks before each commit, every check before each push ([ADR 0147](../adr/0147-hooks-install-themselves.md)) |

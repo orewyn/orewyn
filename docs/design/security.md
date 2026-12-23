@@ -36,7 +36,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 - **lint** (`disallowed-methods`: `tokio::sync::mpsc::unbounded_channel`): every queue has a bound. A full queue drops, refuses or disconnects; it never waits without a timeout.
 - **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
-- **test** (`crates/loam-server/tests/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
+- **test** (`crates/loam-server/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place.
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
@@ -54,7 +54,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### Plugins
 
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
-- **test** (`plugins_limits.rs`, `crates/loam-kernel/tests/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
+- **test** (`plugins_limits.rs`, `crates/loam-kernel/tests/it/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
@@ -74,7 +74,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 ## Secure defaults
 
-`crates/loam-config/tests/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
+`crates/loam-config/tests/it/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
 
 | Key | Default | Why |
 |---|---|---|
