@@ -48,8 +48,8 @@ impl Baseline {
             eprintln!("baseline {dimension} {seed} {x} {z} {blocks}");
         }
         let recorded = self.counts.get(&(seed, x, z)).copied().unwrap_or(0);
-        // The End is complete: nothing of it may differ.
-        let allowed = if self.strict || dimension == "end" {
+        // The Nether and the End are exact: nothing of them may differ.
+        let allowed = if self.strict || dimension != "overworld" {
             0
         } else {
             recorded + recorded / 10 + SLACK

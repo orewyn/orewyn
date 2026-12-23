@@ -82,13 +82,13 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 | `LOAM_PARITY_STRICT=1` | Fail on any differing block |
 | `LOAM_PARITY_BASELINE=1` | Print the `baseline` lines of `features_parity/baseline.txt` |
 
-Until features are complete, an overworld or Nether chunk fails only when it differs by more than the recorded baseline allows ([ADR 0212](../adr/0212-features-parity-is-a-ratchet.md)). No End block may differ.
+Until the overworld features are complete, an overworld chunk fails only when it differs by more than the recorded baseline allows ([ADR 0212](../adr/0212-features-parity-is-a-ratchet.md)). No Nether or End block may differ.
 
 For single feature types, compare in a synthetic world instead: `crates/loam-vanilla/reference/CarvedFeatureReference.java` runs the server's classes without any order.
 
 ### Where the features stand
 
-PARITY_NUMBERS
+With `LOAM_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), the Nether and the End match vanilla in every block. In the overworld 662 chunks differ, in 319,949 blocks, mostly sculk, moss, clay and cave vines. One cause is known: the block report marks no state as lava, so features take lava for water.
 
 ## The light parity check
 
