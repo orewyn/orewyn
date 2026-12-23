@@ -8,9 +8,9 @@ use orewyn_protocol::generated::play::clientbound::{
     BlockChangedAck, BlockUpdate, LightUpdate, SectionBlocksUpdate,
 };
 use orewyn_protocol::{Position, PrefixedVec, VarInt, VarLong, marker};
-use orewyn_world::{ChunkLight, SectionLight};
+use orewyn_world::{BlockRegistry, ChunkLight, SectionLight};
 
-use crate::chunk_wire::light_data;
+use crate::chunk_wire::{block_entity_update as update, light_data};
 use crate::error::EdgeError;
 use crate::io::Io;
 
@@ -49,6 +49,7 @@ fn section_pos(x: i32, y: i32, z: i32) -> i64 {
 pub(crate) async fn changes(
     io: &mut Io<marker::Play>,
     change: &ChunkChange,
+    reg: Option<&BlockRegistry>,
 ) -> Result<(), EdgeError> {
     let mut sections: BTreeMap<i32, Vec<Block>> = BTreeMap::new();
     for b in &change.blocks {
@@ -72,6 +73,11 @@ pub(crate) async fn changes(
                 .map_err(|_| EdgeError::Setup("section update".into()))?,
         })
         .await?;
+    }
+    for at in &change.entities {
+        if let Some(packet) = update(&change.chunk, reg, *at)? {
+            io.send(&packet).await?;
+        }
     }
     light(io, change).await
 }

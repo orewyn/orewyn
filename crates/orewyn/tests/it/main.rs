@@ -51,6 +51,7 @@ mod operations;
 mod play;
 mod players;
 mod plugins_blocks;
+mod plugins_builds;
 mod plugins_cache;
 mod plugins_clients;
 mod plugins_conflicts;

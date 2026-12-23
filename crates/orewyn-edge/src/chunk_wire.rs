@@ -14,6 +14,7 @@ use orewyn_world::{
 use crate::error::EdgeError;
 
 mod block_entities;
+pub(crate) use block_entities::update as block_entity_update;
 
 /// The heightmaps that the vanilla server sends.
 const SENT: [HeightmapKind; 3] = [
