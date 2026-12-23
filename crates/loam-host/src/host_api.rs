@@ -6,7 +6,7 @@ use loam_contracts::{ContractError, Handle, Value};
 use loam_kernel::{Sender, Worlds};
 use loam_model::Text;
 
-use crate::ctx::Caller;
+use crate::ctx::{Caller, Ctx};
 
 /// The contract that the linker answers with the queue of the plugin.
 pub(crate) const DATABASE: &str = "host:database/query";
@@ -55,6 +55,26 @@ pub(crate) fn bad(function: &str) -> ContractError {
     ContractError::BadCall(format!(
         "{function}: the arguments do not match the contract"
     ))
+}
+
+pub(crate) fn read_only_error(contract: &str, function: &str) -> ContractError {
+    ContractError::Failed(format!(
+        "{contract}.{function} is not read-only; a decide handler cannot call it"
+    ))
+}
+
+/// Answers one call of a host contract, if the handler that runs may make it.
+pub(crate) fn checked(
+    worlds: &Worlds,
+    data: &Ctx,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    if data.deciding && !read_only(contract, function) {
+        return Err(read_only_error(contract, function));
+    }
+    call(worlds, &data.caller, contract, function, args)
 }
 
 /// Answers one call of a host contract.

@@ -1,0 +1,22 @@
+{
+"blocks": [
+ {"at": [-4, 99, -4], "to": [60, 99, 8], "state": "minecraft:stone"}
+],
+"start": [0.5, 100.0, 2.5],
+"keys": [
+ {"ticks": 3, "hold": "", "look": [-90.0, 0.0]},
+ {"ticks": 20, "hold": "forward"},
+ {"ticks": 20, "hold": "forward sprint"},
+ {"ticks": 8, "hold": "forward left sprint"},
+ {"ticks": 8, "hold": "forward right sprint"},
+ {"ticks": 10, "hold": "back"},
+ {"ticks": 10, "hold": "left"},
+ {"ticks": 10, "hold": "right"},
+ {"ticks": 8, "hold": "back left"},
+ {"ticks": 6, "hold": "forward sprint"},
+ {"ticks": 4, "hold": "back"},
+ {"ticks": 6, "hold": "forward sprint", "turn": [14.0, 1.5]},
+ {"ticks": 20, "hold": "forward sprint", "turn": [-7.0, 0.5]},
+ {"ticks": 10, "hold": ""}
+]
+}

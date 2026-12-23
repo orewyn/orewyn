@@ -11,7 +11,7 @@ use loam_kernel::Worlds;
 use loam_plugin::Manifest;
 use wasmtime::Engine;
 use wasmtime::component::types::ComponentItem;
-use wasmtime::component::{Component, Linker, Val};
+use wasmtime::component::{Component, Linker, LinkerInstance, Val};
 
 use crate::ctx::Ctx;
 use crate::host_api::{self, HOST_CONTRACTS};
@@ -66,30 +66,15 @@ pub fn build(
             } else if contract == host_api::STRUCTURES {
                 crate::host_structures::link(&mut def, &f, services, worlds)
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
-                let (worlds, c, fname) = (Arc::clone(worlds), contract.to_owned(), f.clone());
-                def.func_new(&f, move |cx, _, p, r| {
-                    if cx.data().deciding && !host_api::read_only(&c, &fname) {
-                        r[0] = result_val(Err(read_only_error(&c, &fname)));
-                        return Ok(());
-                    }
-                    let args = p
-                        .iter()
-                        .map(to_value)
-                        .collect::<Result<Vec<_>, _>>()
-                        .map_err(ContractError::BadCall);
-                    r[0] =
-                        result_val(args.and_then(|a| {
-                            host_api::call(&worlds, &cx.data().caller, &c, &fname, &a)
-                        }));
-                    Ok(())
-                })
+                crate::host_bytes::link(&mut def, contract, &f, worlds)
+                    .unwrap_or_else(|| link_host(&mut def, contract, &f, worlds))
             } else {
                 let (reg, c, fname) = (Arc::clone(registry), contract.to_owned(), f.clone());
                 let worlds = Arc::clone(worlds);
                 def.func_new(&f, move |mut cx, _, p, r| {
                     let deciding = cx.data().deciding;
                     r[0] = result_val(if deciding && !is_read_only(&c, &fname) {
-                        Err(read_only_error(&c, &fname))
+                        Err(host_api::read_only_error(&c, &fname))
                     } else {
                         call(&reg, &worlds, &mut cx, &c, &fname, p)
                     });
@@ -102,16 +87,29 @@ pub fn build(
     Ok(linker)
 }
 
+/// Defines a function of a host contract, with dynamic values.
+fn link_host(
+    def: &mut LinkerInstance<'_, Ctx>,
+    contract: &str,
+    function: &str,
+    worlds: &Arc<Worlds>,
+) -> wasmtime::Result<()> {
+    let (worlds, c, f) = (Arc::clone(worlds), contract.to_owned(), function.to_owned());
+    def.func_new(function, move |cx, _, p, r| {
+        let args = p
+            .iter()
+            .map(to_value)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(ContractError::BadCall);
+        r[0] = result_val(args.and_then(|a| host_api::checked(&worlds, cx.data(), &c, &f, &a)));
+        Ok(())
+    })
+}
+
 fn is_read_only(contract: &str, function: &str) -> bool {
     loam_plugin::read_only_calls()
         .iter()
         .any(|(c, f)| c == contract && f == function)
-}
-
-fn read_only_error(contract: &str, function: &str) -> ContractError {
-    ContractError::Failed(format!(
-        "{contract}.{function} is not read-only; a decide handler cannot call it"
-    ))
 }
 
 fn allow(manifest: &Manifest, contract: &str, version: &str, import: &str) -> Result<(), String> {

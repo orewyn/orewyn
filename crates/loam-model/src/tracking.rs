@@ -25,6 +25,17 @@ pub struct Stance {
     pub gliding: bool,
 }
 
+impl Stance {
+    /// The stance as `key=value` lines.
+    #[must_use]
+    pub fn to_text(self) -> String {
+        format!(
+            "sneaking={}\nsprinting={}\nswimming={}\ngliding={}",
+            self.sneaking, self.sprinting, self.swimming, self.gliding
+        )
+    }
+}
+
 /// One change of what a client knows about another player. Players are named
 /// by UUID; the edge knows their profiles and entity IDs.
 #[derive(Debug, Clone, PartialEq)]

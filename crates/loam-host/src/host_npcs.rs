@@ -1,5 +1,5 @@
 //! The host contract `host:npcs`: player NPCs
-//! ([ADR 0460](../../../docs/adr/0460-player-npcs.md)). What a plugin gives is
+//! ([ADR 0470](../../../docs/adr/0470-player-npcs.md)). What a plugin gives is
 //! checked here, before it reaches a client.
 
 use std::sync::Arc;

@@ -115,6 +115,7 @@ pub(super) fn load(
         let mut item = ItemKind::plain(name.clone(), *id, max_stack);
         item.max_damage = number(c.get("minecraft:max_damage")).unwrap_or(0);
         item.equip = equip(c);
+        item.glider = c.get("minecraft:glider").is_some();
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
         item.fuel = fuel(c);
         item.remainder = REMAINDERS

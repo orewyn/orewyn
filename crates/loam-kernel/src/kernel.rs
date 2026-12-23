@@ -220,6 +220,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
             .recording
             .map(|r| crate::replay::Tap::new(r.full, Some(r.recorder))),
     };
+    st.worlds.set_physics(st.player_settings.physics.clone());
     st.define_host_components();
     st.publish_plugins();
     for w in &parts.world_set.worlds {

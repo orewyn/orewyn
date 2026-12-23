@@ -5,7 +5,7 @@ sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/t
 
 [fingerprint]
 "crates/loam-plugin/src/manifest/kinds.rs" = "e0917a24baad647b"
-"docs/design/plugins.md" = "2861d3ab8a330a92"
+"docs/design/plugins.md" = "91bd62e7f1969b12"
 "docs/guides/sdk/contracts.md" = "94f17a8067728853"
 "skills/loam-foundation/examples/physics/Cargo.toml" = "8539de1b1f2ed864"
 "skills/loam-foundation/examples/physics/README.md" = "b1cddf1bff713ce4"

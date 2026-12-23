@@ -35,12 +35,45 @@ pub enum HeightKind {
     MotionBlockingNoLeaves = 5,
 }
 
+/// A box that tries to move, for [`Ctx::collide`](crate::Ctx::collide). [`BoxMove::player`] is a
+/// standing player.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BoxMove {
+    /// Where its feet are.
+    pub feet: [f64; 3],
+    /// How far it wants to go.
+    pub motion: [f64; 3],
+    /// The width.
+    pub width: f32,
+    /// The height.
+    pub height: f32,
+    /// The highest step it climbs.
+    pub step: f32,
+    /// Whether it stands on the ground: only then it steps up without falling.
+    pub on_ground: bool,
+}
+
+impl BoxMove {
+    /// The move of a standing player.
+    #[must_use]
+    pub const fn player(feet: [f64; 3], motion: [f64; 3], on_ground: bool) -> Self {
+        Self {
+            feet,
+            motion,
+            width: 0.6,
+            height: 1.8,
+            step: 0.6,
+            on_ground,
+        }
+    }
+}
+
 #[cfg(loam_worlds)]
 mod calls {
     use alloc::string::String;
     use alloc::vec::Vec;
 
-    use super::{BiomeId, BlockState, HeightKind};
+    use super::{BiomeId, BlockState, BoxMove, HeightKind};
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
@@ -110,6 +143,35 @@ mod calls {
             Ok(words(&bytes)
                 .map(|v| (v != NONE).then_some(BlockState(v)))
                 .collect())
+        }
+
+        /// How far boxes get before the blocks stop them, one motion for each move, in order. It is
+        /// the physics that the instance checks players with: y first, then the shorter horizontal
+        /// axis, with a step up. A chunk that is not loaded stops nothing. May run in decide.
+        ///
+        /// # Errors
+        ///
+        /// When the world has no `physics`, a number is not finite, the boxes of the call sweep
+        /// more than 65536 blocks together, the world handle is stale or the permission is missing.
+        pub fn collide(
+            &mut self,
+            world: WorldHandle,
+            moves: &[BoxMove],
+        ) -> Result<Vec<[f64; 3]>, Error> {
+            let mut packed = Vec::with_capacity(moves.len() * 64);
+            for m in moves {
+                for v in m.feet.iter().chain(&m.motion) {
+                    packed.extend_from_slice(&v.to_le_bytes());
+                }
+                for v in [m.width, m.height, m.step] {
+                    packed.extend_from_slice(&v.to_le_bytes());
+                }
+                packed.extend_from_slice(&u32::from(m.on_ground).to_le_bytes());
+            }
+            let bytes = read::collide(world.to_wit(), &packed)?;
+            let (axes, _) = bytes.as_chunks::<8>();
+            let (left, _) = axes.as_chunks::<3>();
+            Ok(left.iter().map(|m| m.map(f64::from_le_bytes)).collect())
         }
 
         /// Sets blocks of loaded chunks at the end of the tick (`host:blocks/write`). With
