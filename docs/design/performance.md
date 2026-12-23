@@ -90,7 +90,7 @@ Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 1
 | `core:login-events` | one login through the event pipeline | 10 µs | 119 µs | 268 KiB | 229 packets | 3,946 |
 | `core:query-rows` | one row in a query | 63 ns | 0.3 µs | | | |
 | `core:worlds` | one world | 0.35 µs | below noise | 34 KiB | 46 B | 313 (22.5 KB allocated) |
-| `example:status` | one ping with the example plugin | 113 µs | 206 µs | 258 KiB | 2.2 KB | 385 |
+| `test:status` | one ping with the status plugin | 113 µs | 206 µs | 258 KiB | 2.2 KB | 385 |
 
 What the first measurements say:
 
@@ -205,7 +205,7 @@ The registry and tag packets of the configuration state are the same bytes for e
 
 ## Worlds (0.1.0)
 
-Four scenarios run a world. `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time) use `example:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player). `world:explore-vanilla` is the same flight on `vanilla:overworld`. `world:save` saves a world with changed chunks ([below](#saving-010)).
+Four scenarios run a world. `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time) use `test:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player). `world:explore-vanilla` is the same flight on `vanilla:overworld`. `world:save` saves a world with changed chunks ([below](#saving-010)).
 
 Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p orewyn-bench -- run world:explore --sizes 1,4,16,64 --repeats 1`):
 
@@ -217,7 +217,7 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 | Memory for each player who joins | about 290 KiB | `world:join-burst`, `peak-rss-kib` |
 | Packets, bytes out while flying | about 170 packets and 39,000 bytes for each player over the 80 ticks | `world:explore` |
 
-Curves: every counter is linear in the players in both `example:flat` scenarios. The median tick of `world:explore` is a step at the gate sizes, because a tick with chunks to make lasts a wave of jobs and the share of such ticks grows with the players, so `bench/curves.toml` expects `quadratic` for that one metric.
+Curves: every counter is linear in the players in both `test:flat` scenarios. The median tick of `world:explore` is a step at the gate sizes, because a tick with chunks to make lasts a wave of jobs and the share of such ticks grows with the players, so `bench/curves.toml` expects `quadratic` for that one metric.
 
 Each pool worker has its own copy of the generator since [ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md). On the same 4-core machine, `world:explore` at 1 to 64 players, one repeat, before and after:
 
@@ -231,7 +231,7 @@ On `vanilla:overworld` (`world:explore-vanilla`, 1 to 8 players, one repeat, sam
 
 ### Saving (0.1.0)
 
-`world:save` keeps `size` chunks of an `example:flat` world changed and saves every 20 ticks as Anvil ([ADR 0401](../adr/0401-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats (`cargo run --profile bench -p orewyn-bench -- run world:save`):
+`world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR 0401](../adr/0401-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats (`cargo run --profile bench -p orewyn-bench -- run world:save`):
 
 | Unit cost for each changed chunk and save | Value |
 |---|---|
@@ -242,7 +242,7 @@ The curve is linear. A save runs inside the tick on the pool, so the tick waits 
 
 ### CPU and memory of the tick (0.1.0)
 
-What [ADR 0160](../adr/0160-ticks-cost-what-changed.md) and [ADR 0161](../adr/0161-contract-calls-with-bytes-are-typed.md) changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `example:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
+What [ADR 0160](../adr/0160-ticks-cost-what-changed.md) and [ADR 0161](../adr/0161-contract-calls-with-bytes-are-typed.md) changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
 
 | Load | CPU before | CPU after | Memory before | Memory after |
 |---|---|---|---|---|

@@ -1,54 +1,46 @@
 //! Each crate links its integration tests into one binary, `tests/it/`.
 //!
 //! Every file at the top of `tests/` is a program of its own, linked with all of
-//! its dependencies: the server crate had 79, which was most of the time and of
-//! the 50 GB that the check needed
-//! ([ADR 0282](../../../docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
-//! And a file in `tests/it/` that no `mod` names is never compiled, so its
-//! tests would be lost without a word.
+//! its dependencies, which costs build time and disk. And a file in `tests/it/`
+//! that no `mod` names is never compiled, so its tests would be lost without a
+//! word.
 
 use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use super::lints::{members, read};
-
-/// The files that need a program of their own, as `(crate, file)`.
+/// The files that need a program of their own, as `(folder, file)`.
 const OWN_BINARY: [(&str, &str); 3] = [
     // Each counts allocations with its own global allocator.
-    ("crates/orewyn", "memory_cost.rs"),
-    ("crates/orewyn-net", "compression_alloc.rs"),
+    ("crates/orewyn/", "memory_cost.rs"),
+    ("crates/orewyn-net/", "compression_alloc.rs"),
     // trybuild.
-    ("crates/orewyn-sdk", "compile_fail.rs"),
+    ("crates/orewyn-sdk/", "compile_fail.rs"),
 ];
 
-pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
-    let workspace = read(&root.join("Cargo.toml"))?;
-    for member in members(&workspace)? {
-        let tests = root.join(member).join("tests");
-        for name in entries(&tests)? {
-            if is_rust(&name) && !OWN_BINARY.contains(&(member, name.as_str())) {
-                problems.push(format!(
-                    "{member}/tests/{name} is a test program of its own; move it to \
-                     tests/it/ and add its `mod` to tests/it/main.rs"
-                ));
-            }
+/// The tests of the member in `dir`, whose `tests/` folder is `tests`.
+pub(super) fn check(dir: &str, tests: &Path, problems: &mut Vec<String>) -> Result<()> {
+    for name in entries(tests)? {
+        if is_rust(&name) && !OWN_BINARY.contains(&(dir, name.as_str())) {
+            problems.push(format!(
+                "{dir}tests/{name} is a test program of its own; move it to tests/it/ and add \
+                 its `mod` to tests/it/main.rs"
+            ));
         }
-        undeclared(&tests.join("it"), member, problems)?;
     }
-    Ok(())
+    undeclared(&tests.join("it"), dir, problems)
 }
 
 /// Every file and folder of `tests/it/` is a module of `main.rs`, or a folder
 /// that one of its files names in a `#[path]`.
-fn undeclared(it: &Path, member: &str, problems: &mut Vec<String>) -> Result<()> {
+fn undeclared(it: &Path, dir: &str, problems: &mut Vec<String>) -> Result<()> {
     let names = entries(it)?;
     if names.is_empty() {
         return Ok(());
     }
     let main = fs::read_to_string(it.join("main.rs"))
-        .with_context(|| format!("{member}/tests/it has no main.rs"))?;
+        .with_context(|| format!("{dir}tests/it has no main.rs"))?;
     let mut all = main.clone();
     for name in names.iter().filter(|n| is_rust(n)) {
         all.push_str(&fs::read_to_string(it.join(name))?);
@@ -60,7 +52,7 @@ fn undeclared(it: &Path, member: &str, problems: &mut Vec<String>) -> Result<()>
         }
         if !declares(&main, module.unwrap_or(name)) && !all.contains(&format!("\"{name}/")) {
             problems.push(format!(
-                "{member}/tests/it/{name} is not compiled: add its `mod` to tests/it/main.rs"
+                "{dir}tests/it/{name} is not compiled: add its `mod` to tests/it/main.rs"
             ));
         }
     }
@@ -102,7 +94,7 @@ mod tests {
         fs::write(dir.join("a.rs"), "#[path = \"helpers/x.rs\"]\nmod x;\n").unwrap_or_default();
         fs::write(dir.join("forgotten.rs"), "").unwrap_or_default();
         let mut problems = Vec::new();
-        let result = undeclared(&dir, "crates/a", &mut problems);
+        let result = undeclared(&dir, "crates/a/", &mut problems);
         fs::remove_dir_all(&dir).unwrap_or_default();
         assert!(result.is_ok());
         assert_eq!(problems.len(), 2, "{problems:?}");

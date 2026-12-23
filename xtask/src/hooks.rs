@@ -1,10 +1,10 @@
-//! The git hooks in `.githooks/` and how they are installed
-//! ([ADR 0147](../../docs/adr/0147-hooks-install-themselves.md)).
+//! The git hooks in `.githooks/` and how they are installed.
 //!
 //! `pre-commit` runs `cargo xtask check --changed --fast` and `commit-msg` runs
 //! `cargo xtask commit-msg`. No hook runs tests
-//! ([ADR 0620](../../docs/adr/0620-no-tests-before-a-push.md)). Git uses them once `core.hooksPath` points at `.githooks`, which a fresh clone does
-//! not do, so `cargo xtask check` sets it on every run.
+//! ([ADR 0621](../../docs/adr/0621-no-tests-before-a-push.md)). Git uses them
+//! once `core.hooksPath` points at `.githooks`, which a fresh clone does not do,
+//! so `cargo xtask check` sets it on every run.
 
 use std::path::Path;
 use std::process::Command;
@@ -17,7 +17,7 @@ use crate::workspace_root;
 const HOOKS_PATH: &str = ".githooks";
 
 /// `cargo xtask install-hooks`: points git at the hooks in `.githooks/`.
-pub fn install() -> Result<()> {
+pub(crate) fn install() -> Result<()> {
     let status = git(&workspace_root())
         .args(["config", "core.hooksPath", HOOKS_PATH])
         .status()?;
@@ -28,7 +28,7 @@ pub fn install() -> Result<()> {
 
 /// Installs the hooks when this checkout does not use them yet. A source tree
 /// that is not a git checkout has no hooks to install.
-pub fn ensure_installed() -> Result<()> {
+pub(crate) fn ensure_installed() -> Result<()> {
     let root = workspace_root();
     let Ok(output) = git(&root).args(["config", "core.hooksPath"]).output() else {
         return Ok(());
