@@ -61,6 +61,8 @@ pub struct Recipes {
     pub shapeless: Vec<Shapeless>,
     /// The cooking recipes by furnace and input.
     pub cooking: BTreeMap<(CookingKind, i32), Cooking>,
+    /// The experience that one use of a cooking recipe is worth, by its name.
+    pub experience: BTreeMap<Arc<str>, f32>,
     /// The stonecutter's recipes, in the order that clients number them.
     pub cutting: Arc<[Cut]>,
     /// The recipes that read components.

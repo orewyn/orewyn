@@ -188,6 +188,8 @@ pub enum PlayerCommand {
     CloseWindow(i32),
     /// Select this hotbar slot, 0 to 8.
     HeldSlot(u8),
+    /// Show this experience bar.
+    Experience(crate::experience::Experience),
     /// Changes what the client knows about the other players.
     Others(Vec<crate::tracking::Tracked>),
     /// Shows many particles with options.

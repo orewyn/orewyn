@@ -12,6 +12,7 @@ mod client;
 mod client_info;
 pub mod command;
 mod entity;
+mod experience;
 mod hash;
 mod http;
 mod interaction;
@@ -43,6 +44,7 @@ pub use client_info::{ClientChange, ClientInfo};
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
 };
+pub use experience::{Experience, points_for_next_level};
 pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};

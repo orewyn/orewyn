@@ -22,6 +22,7 @@ pub(crate) mod handshake;
 mod inbound;
 mod interact;
 mod items;
+mod kick;
 pub(crate) mod login;
 pub(crate) mod menu;
 mod npcs;

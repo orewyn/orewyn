@@ -97,6 +97,11 @@ pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
         }
         Clientbound::ContainerSetData(d) => Seen::ScreenData(d.id, d.value),
         Clientbound::SetHeldSlot(s) => Seen::HeldSlot(s.slot.0),
+        Clientbound::SetExperience(e) => Seen::Experience {
+            progress: e.progress,
+            level: e.level.0,
+            total: e.total.0,
+        },
         _ => return None,
     })
 }

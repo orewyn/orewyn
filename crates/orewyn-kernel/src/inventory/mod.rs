@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_model::item::{ContainerData, ItemData, ItemStack};
-use orewyn_model::{ClientAction, CreativeItem, PlayerCommand, SavedItems};
+use orewyn_model::{
+    ClientAction, CreativeItem, Experience, PlayerCommand, SavedItems, SavedPlayer,
+};
 use orewyn_world::behaviour::Pos;
 
 use crate::store::EntityId;
@@ -17,6 +19,7 @@ pub(crate) mod click;
 mod clicking;
 pub(crate) mod container;
 mod equip;
+mod experience;
 mod furnace;
 mod give;
 mod hand;
@@ -52,6 +55,7 @@ pub(crate) struct Inventory {
     pub drag: click::Drag,
     /// The number of the last container window.
     pub windows: i32,
+    pub experience: Experience,
 }
 
 impl Default for Inventory {
@@ -65,6 +69,7 @@ impl Default for Inventory {
             open: None,
             drag: click::Drag::default(),
             windows: 0,
+            experience: Experience::default(),
         }
     }
 }
@@ -121,8 +126,13 @@ impl State {
         self.inventories.players.entry(player).or_default()
     }
 
-    /// Gives a player who joins what it carried, and shows it.
-    pub(crate) fn join_inventory(&mut self, player: EntityId, saved: Option<&SavedItems>) {
+    /// Gives a player who joins what it carried and its experience, and shows them.
+    pub(crate) fn join_inventory(&mut self, player: EntityId, saved: Option<&SavedPlayer>) {
+        if let Some(experience) = saved.map(|s| s.experience) {
+            self.inventory(player).experience = experience;
+            self.send_experience(player);
+        }
+        let saved = saved.map(|s| &s.items);
         let inventory = self.inventory(player);
         if let Some(saved) = saved {
             inventory.restore(saved);
