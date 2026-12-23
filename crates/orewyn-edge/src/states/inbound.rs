@@ -6,7 +6,6 @@ use std::time::Instant;
 use orewyn_model::{Acted, ClientAction, ClientChange, ClientInfo, Movement};
 use orewyn_net::auth::session::Profile;
 use orewyn_protocol::generated::play::Serverbound;
-use orewyn_protocol::generated::play::clientbound::BlockChangedAck;
 use orewyn_protocol::generated::types::MoveFlags;
 use orewyn_protocol::marker;
 
@@ -30,10 +29,6 @@ pub(super) async fn answer(
     control: &mut Control,
     packet: &Serverbound,
 ) -> Result<Option<&'static str>, EdgeError> {
-    // Using an item in the air changes no block: acknowledge it here.
-    if let Some(sequence) = interact::sequence(packet) {
-        io.send(&BlockChangedAck { sequence }).await?;
-    }
     match gate.screen(packet, operator) {
         Some(Screened::Kick(key)) => return Ok(Some(key)),
         Some(Screened::Act(action)) => acted(ctx, profile, action),

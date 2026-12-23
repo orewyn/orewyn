@@ -3,6 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::block::{BlockFlow, BlockGrow, BlockSpread};
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
 use super::interaction::{
@@ -49,6 +50,12 @@ pub enum Raised {
     PlayerChat(PlayerChat),
     /// A command.
     PlayerCommand(PlayerCommand),
+    /// `orewyn:block/flow`.
+    BlockFlow(BlockFlow),
+    /// `orewyn:block/spread`.
+    BlockSpread(BlockSpread),
+    /// `orewyn:block/grow`.
+    BlockGrow(BlockGrow),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.
