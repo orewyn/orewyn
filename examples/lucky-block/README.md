@@ -13,4 +13,4 @@ cd examples/lucky-block
 ../../target/release/loam-server
 ```
 
-The plugin is [plugins/example/lucky-block](../../plugins/example/lucky-block/src/lib.rs). Its two settings are in the comment at the end of [loam.toml](loam.toml).
+The plugin and its two settings are described in [its README](../../plugins/example/lucky-block/README.md).

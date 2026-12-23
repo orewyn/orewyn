@@ -1,17 +1,17 @@
 //! The generation point of a ruined portal, which draws its template before its height.
 
+use std::rc::Rc;
+
 use serde_json::Value;
 
 use super::context::Context;
 use super::data::StructureDef;
 use super::generate::solid_and_filled;
 use super::geom::{Pos, Rotation};
-use super::heights::{FIRST_FREE, Surface};
+use super::heights::Surface;
 use crate::worldgen::data::DataError;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
-
-/// The lowest Y a portal is pushed down to.
-const MIN_Y: i32 = -64 + 15;
+use crate::worldgen::terrain::NoiseColumn;
 
 fn choose<'a>(setups: &'a [Value], random: &mut LegacyRandom) -> Option<&'a Value> {
     if setups.len() < 2 {
@@ -72,7 +72,10 @@ pub(super) fn point(
     let span = bbox.y_span();
     // The portal ends between `span` under the lowest surface and 8 over the highest, or at
     // a drawn height of 100 at most.
-    let reach = (FIRST_FREE.0 - 1 - span, (FIRST_FREE.1 + 7).max(100));
+    let free = ctx.first_free_range();
+    let reach = (free.0 - 1 - span, (free.1 + 7).max(100));
+    // The lowest Y a portal is pushed down to.
+    let lowest = ctx.level().0 + 15;
     if !ctx.may_allow(cx * 16, cz * 16, reach) {
         return Ok(None);
     }
@@ -89,9 +92,8 @@ pub(super) fn point(
     };
     let mut y = match placement {
         "in_mountain" => between(70, surface_y - span),
-        "underground" => between(MIN_Y, surface_y - span),
+        "underground" => between(lowest, surface_y - span),
         "partly_buried" => surface_y - span + random.next_int_between_inclusive(2, 8),
-        // `in_nether` portals are not in the overworld's biomes.
         "in_nether" if air_pocket => random.next_int_between_inclusive(32, 100),
         "in_nether" if random.next_float() < 0.5 => random.next_int_between_inclusive(27, 29),
         "in_nether" => random.next_int_between_inclusive(29, 100),
@@ -104,8 +106,13 @@ pub(super) fn point(
         (bbox.max[0], bbox.max[2]),
     ];
     let columns = corners.map(|(x, z)| ctx.heights.column(ctx.terrain, x, z));
-    let floor = placement == "on_ocean_floor";
-    while y > MIN_Y {
+    y = settle(&columns, placement == "on_ocean_floor", y, lowest);
+    Ok(Some([cx * 16, y, cz * 16]))
+}
+
+/// `findSuitableY`: down from `y` to where three of the four corners stand on something.
+fn settle(columns: &[Rc<NoiseColumn>; 4], floor: bool, mut y: i32, lowest: i32) -> i32 {
+    while y > lowest {
         let standing = columns.iter().filter(|c| {
             let cell = usize::try_from(y - c.min_block_y)
                 .ok()
@@ -118,5 +125,5 @@ pub(super) fn point(
         }
         y -= 1;
     }
-    Ok(Some([cx * 16, y, cz * 16]))
+    y
 }

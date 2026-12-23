@@ -5,7 +5,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use super::{Local, VanillaGenerator};
-use crate::worldgen::stem::Stem;
 use crate::worldgen::structure::{Beardifier, Catalog, WorldStructures, chunk_structures};
 use crate::worldgen::terrain::TerrainGenerator;
 
@@ -22,18 +21,19 @@ impl VanillaGenerator {
         self.catalog
             .get_or_init(|| {
                 Catalog::load(&self.dir).map(Arc::new).map_err(|e| {
-                    format!("vanilla:overworld: structures: {e} (run `cargo xtask extract-data`)")
+                    let id = self.stem.id;
+                    format!("{id}: structures: {e} (run `cargo xtask extract-data`)")
                 })
             })
             .clone()
     }
 
-    /// The structures of a new worker state; `None` in a world or a dimension without them.
+    /// The structures of a new worker state; `None` in a world without them.
     pub(super) fn structures_of(
         &self,
         wanted: bool,
     ) -> Result<Option<Rc<WorldStructures>>, String> {
-        if !wanted || self.stem.id != Stem::OVERWORLD.id {
+        if !wanted {
             return Ok(None);
         }
         Ok(Some(Rc::new(WorldStructures::new(self.catalog()?))))
@@ -49,7 +49,8 @@ impl VanillaGenerator {
         let Some(structures) = &local.structures else {
             return Ok(Around::default());
         };
-        let failed = |e| format!("vanilla:overworld chunk {} {}: {e}", chunk.0, chunk.1);
+        let id = self.stem.id;
+        let failed = |e| format!("{id} chunk {} {}: {e}", chunk.0, chunk.1);
         let near = structures.references(terrain, chunk).map_err(failed)?;
         let catalog = structures.catalog();
         let saved = match self.encode {

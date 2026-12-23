@@ -13,6 +13,8 @@ const COPPER: Rgb = Rgb(0xc8, 0x6b, 0x3c);
 /// The boss bar of the next airship.
 const BAR: u32 = 1;
 
+/// The seconds that each greeting stays on the billboard.
+const GREETING_SECONDS: u64 = 3;
 /// The ticks between two airships.
 const CYCLE: u64 = seconds(60);
 
@@ -53,7 +55,11 @@ pub fn departure<'a>(ctx: &mut Ctx, players: impl Iterator<Item = &'a PlayerHand
         }
     }
     if anyone {
-        board::show(ctx, seconds_left(tick));
+        board::countdown(ctx, seconds_left(tick));
+        let second = tick / seconds(1);
+        if second % GREETING_SECONDS == 0 {
+            board::greet(ctx, second / GREETING_SECONDS);
+        }
     }
 }
 

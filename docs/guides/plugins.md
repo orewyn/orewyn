@@ -78,6 +78,21 @@ The instance does not start, and names the plugins and the contract, when:
 
 A plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
 
+## The plugins in this repository
+
+Each has a README that shows how to install and configure it.
+
+| Package | What it is |
+|---|---|
+| [status](../../plugins/example/status/README.md) | An animated server list |
+| [lobby](../../plugins/example/lobby/README.md) | A skyport lobby with its island and matches |
+| [flat](../../plugins/example/flat/README.md) | A flat world generator |
+| [skyblock](../../plugins/example/skyblock/README.md) | The SkyBlock islands as a world |
+| [mob-arena](../../plugins/example/mob-arena/README.md) | An arena world |
+| [bedwars](../../plugins/example/bedwars/README.md) | A Bed Wars minigame with its map |
+| [lucky-block](../../plugins/example/lucky-block/README.md) | Lucky blocks |
+| [anti-cheat](../../plugins/anticheat/README.md) | Login gate, client checks and movement checks |
+
 ## Build the test and example plugins
 
 ```sh

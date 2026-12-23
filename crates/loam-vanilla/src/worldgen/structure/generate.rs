@@ -24,6 +24,12 @@ const SEA_LEVEL: i32 = 63;
 pub(super) struct Made {
     /// The pieces, for the types whose layout is ported.
     pub(super) pieces: Vec<Rc<dyn StructurePiece>>,
+    /// The generation point of the types whose pieces are not built.
+    #[cfg_attr(
+        not(test),
+        allow(dead_code, reason = "the piece builders of these types read it")
+    )]
+    pub(super) point: Option<Pos>,
 }
 
 /// Tries to start `def` in chunk `(cx, cz)`.
@@ -42,6 +48,7 @@ pub(super) fn generate(
                     .into_iter()
                     .map(|p| -> Rc<dyn StructurePiece> { Rc::new(p) })
                     .collect(),
+                point: None,
             }));
         }
         "mineshaft" => {
@@ -53,6 +60,7 @@ pub(super) fn generate(
                         .into_iter()
                         .map(|b| -> Rc<dyn StructurePiece> { Rc::new(Outline(b)) })
                         .collect(),
+                    point: None,
                 });
             return Ok(made);
         }
@@ -70,14 +78,18 @@ pub(super) fn generate(
         "desert_pyramid" => single_piece(ctx, (cx, cz), (21, 21)),
         "jungle_temple" => single_piece(ctx, (cx, cz), (12, 15)),
         "ocean_monument" => monument(ctx, (cx, cz))?,
-        "woodland_mansion" => mansion(ctx, (cx, cz), &mut random),
+        // An end city has the point of a mansion, in the End.
+        "woodland_mansion" | "end_city" => on_lowest_corner(ctx, (cx, cz), &mut random),
+        // A fortress picks its height after it is built.
+        "fortress" => Some([cx * 16, 64, cz * 16]),
+        "nether_fossil" => nether_fossil(ctx, &def.json, (cx, cz), &mut random)?,
         "ruined_portal" => super::portal::point(ctx, def, (cx, cz), &mut random)?,
-        // Nether and End structures: their terrain is not ported.
         _ => None,
     };
-    Ok(point
-        .filter(|&p| ctx.biome_allows(p))
-        .map(|_| Made::default()))
+    Ok(point.filter(|&p| ctx.biome_allows(p)).map(|point| Made {
+        point: Some(point),
+        ..Made::default()
+    }))
 }
 
 /// `onTopOfChunkCenter`, or `None` where no height of the column has a biome of the
@@ -125,7 +137,13 @@ fn monument(ctx: &Context<'_>, (cx, cz): (i32, i32)) -> Result<Option<Pos>, Data
     Ok(on_top(ctx, (cx, cz), Surface::OceanFloor))
 }
 
-fn mansion(ctx: &Context<'_>, (cx, cz): (i32, i32), random: &mut LegacyRandom) -> Option<Pos> {
+/// The point of a woodland mansion and of an end city: the lowest corner of a 5 by 5 box
+/// turned by a drawn rotation, from Y 60 up.
+fn on_lowest_corner(
+    ctx: &Context<'_>,
+    (cx, cz): (i32, i32),
+    random: &mut LegacyRandom,
+) -> Option<Pos> {
     let (x, z) = (cx * 16 + 7, cz * 16 + 7);
     let size = match Rotation::ALL[random.next_int_bounded(4) as usize] {
         Rotation::None => (5, 5),
@@ -138,6 +156,36 @@ fn mansion(ctx: &Context<'_>, (cx, cz): (i32, i32), random: &mut LegacyRandom) -
     }
     let y = lowest_y(ctx, x, z, size);
     (y >= 60).then_some([x, y, z])
+}
+
+/// The point of a nether fossil: down from a drawn height to the first air over solid
+/// ground, above the lava sea.
+fn nether_fossil(
+    ctx: &Context<'_>,
+    json: &serde_json::Value,
+    (cx, cz): (i32, i32),
+    random: &mut LegacyRandom,
+) -> Result<Option<Pos>, DataError> {
+    let x = cx * 16 + random.next_int_bounded(16);
+    let z = cz * 16 + random.next_int_bounded(16);
+    let sea = ctx.terrain.anchors().sea_level;
+    let mut y = ctx.sample_height(&json["height"], random)?;
+    // The biome first: it is far cheaper than the column.
+    if !ctx.may_allow(x, z, (sea, y)) {
+        return Ok(None);
+    }
+    let column = ctx.heights.column(ctx.terrain, x, z);
+    let cell = |y: i32| {
+        let index = usize::try_from(y - column.min_block_y).ok();
+        solid_and_filled(index.and_then(|i| column.cells.get(i)))
+    };
+    while y > sea {
+        y -= 1;
+        if !cell(y + 1).1 && cell(y).0 {
+            break;
+        }
+    }
+    Ok((y > sea).then_some([x, y, z]))
 }
 
 /// Whether a base column cell is neither air nor a fluid, and whether it is not air.

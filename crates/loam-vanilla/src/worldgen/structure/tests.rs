@@ -123,8 +123,8 @@ fn describe(world: &World, start: Option<&Start>) -> String {
     id.trim_start_matches("minecraft:").to_owned()
 }
 
-/// A piece as `StructureReference` prints it.
-fn piece_line(p: &Piece) -> String {
+/// A piece as `StructureReference` prints it, without the element's nested detail.
+pub(super) fn piece_line(p: &Piece) -> String {
     let b = p.bbox;
     let element = match &p.element.kind {
         ElementKind::Single { template, legacy } => {
@@ -150,7 +150,7 @@ fn piece_line(p: &Piece) -> String {
 }
 
 /// The first piece of `start` that differs from the ones vanilla printed for it.
-fn piece_mismatch(line: &str, start: &Start, listed: &[&str]) -> Option<String> {
+pub(super) fn piece_mismatch(line: &str, start: &Start, listed: &[&str]) -> Option<String> {
     let built: Vec<String> = start
         .pieces
         .iter()
