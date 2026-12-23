@@ -1,14 +1,10 @@
 //! A replay of a session that loads chunks answers as the session did
 //! ([ADR 0402](../../../docs/adr/0402-replays-run-the-chunk-jobs-that-the-recording-counted.md)).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
-mod common;
-
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use common::plugins::{self, Dir};
+use super::common::plugins::{self, Dir};
 use loam_kernel::replay::{ReplayFile, read};
 use loam_server::replay::run;
 use loam_testclient::{LoginOutcome, TestClient};
