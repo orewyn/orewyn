@@ -39,12 +39,12 @@ const USAGE: &str = "usage: cargo xtask <task>
 tasks:
   check [--changed] [--fast]
                           every check (--changed: only what differs from origin/main, as the git hooks do;
-                          --fast: no tests and no bench gate); installs the git hooks
+                          --fast: no tests); installs the git hooks
   merge <number>          squash merge a pull request, unless main is failing
   main <status | red <reason> | green>
                           say whether main passes the full check; red pauses merges
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
-  bench --gate            only the bench gate of `check`, on its lighter build
+  bench --gate            the bench gate: growth curves and codecs, on a lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)

@@ -50,7 +50,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Task | Command |
 |---|---|
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
-| Check what you changed | `cargo xtask check --changed`, run by the pre-push hook (`--fast`, without tests and the bench gate, by the pre-commit hook) |
+| Check what you changed | `cargo xtask check --changed`, run by the pre-push hook (`--fast`, without tests, by the pre-commit hook) |
 | All checks | `cargo xtask check`, run on the latest main by one thread ([below](#merging-and-main)) |
 | Merge a pull request | `cargo xtask merge <number>` |
 | Build | `cargo build --workspace` |
@@ -70,7 +70,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Licences, advisories (by hand) | `cargo deny check` |
 | Benchmarks (by hand) | `cargo bench -p loam-protocol -p loam-net` |
 | Mutants, coverage (by hand) | `cargo mutants -p loam-protocol`, `cargo llvm-cov nextest --workspace` |
-| Benchmark gate, full suite | `cargo xtask check` runs the gate (`--changed` only after a change to `bench/` or `loam-bench`), `cargo xtask bench --gate` runs it alone; `cargo xtask bench [--accept]` runs every scenario ([guide](docs/guides/benchmarks.md)) |
+| Benchmarks: gate, full suite (by hand) | `cargo xtask bench --gate` checks the growth curves and codecs, `cargo xtask bench [--accept]` runs every scenario; no check or merge depends on either ([guide](docs/guides/benchmarks.md)) |
 | Compare with the vanilla server | `cargo xtask compare --accept-eula` (after `extract-data`; [guide](docs/guides/benchmarks.md#compare-with-the-vanilla-server)) |
 | Replay a recording | `cargo xtask replay <file> [--config loam.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
 | Templates build and pass their tests | `cargo xtask templates` (part of `cargo xtask check` without `--fast`; with `--changed`, after a change to the plugin author's surface) |
@@ -108,7 +108,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 
 ## Merging and main
 
-One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)).
+One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks hold a merge or make main red. Benchmarks never do: the performance goal is measured by hand ([ADR 0480](docs/adr/0480-performance-does-not-block-merges.md)).
 
 - The watching thread runs `cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails: `cargo xtask main red "<what fails, at which commit>"`, then have another thread fix it. Merges are paused until `cargo xtask main green`, after a full check that passes.

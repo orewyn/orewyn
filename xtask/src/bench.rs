@@ -1,5 +1,6 @@
 //! `cargo xtask bench [--accept]`: every scenario at its full sizes.
-//! `cargo xtask bench --gate`: the bench gate of `cargo xtask check`.
+//! `cargo xtask bench --gate`: the bench gate, run by hand
+//! ([ADR 0480](../../docs/adr/0480-performance-does-not-block-merges.md)).
 
 use std::process::Command;
 

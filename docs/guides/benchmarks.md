@@ -6,11 +6,10 @@ This guide is for developers. The benchmark tool `loam-bench` runs simulated pla
 
 ```
 cargo xtask plugins          # once, and after a change to a test plugin
-cargo xtask check            # includes the bench gate, after the tests
-cargo xtask bench --gate     # the gate alone
+cargo xtask bench --gate
 ```
 
-`cargo xtask check --fast` skips the gate, and `--changed` runs it only after a change to `bench/` or `loam-bench` ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)). The gate takes about 85 to 115 seconds on a 4-core machine, without the first build (which takes minutes). It measures a build of its own, the Cargo profile `gate`: optimised like a release, but without link-time optimisation, because linking a release took longer than the measurement ([ADR 0285](../adr/0285-the-gate-measures-a-lighter-build.md)). Its times are about 10 to 20% above those of a release; its counters are the same. For numbers of the shipped binary, run the full suite. The gate fails when:
+The gate is run by hand. No check, hook or merge runs it, so performance never makes main red ([ADR 0480](../adr/0480-performance-does-not-block-merges.md)). Run it after a change to a hot path, and before you claim a change is faster or no slower. The gate takes about 85 to 115 seconds on a 4-core machine, without the first build (which takes minutes). It measures a build of its own, the Cargo profile `gate`: optimised like a release, but without link-time optimisation, because linking a release took longer than the measurement ([ADR 0285](../adr/0285-the-gate-measures-a-lighter-build.md)). Its times are about 10 to 20% above those of a release; its counters are the same. For numbers of the shipped binary, run the full suite. The gate fails when:
 
 1. a curve is in a class above its expected class in `bench/curves.toml` (two of three repeats; a failure of a first run is confirmed with three; an exponent between two bands votes for the lower class, because the short windows of the gate make time fits noisy, and the exact counters catch real growth);
 2. a packet or byte unit cost is over 2% above the baseline;
