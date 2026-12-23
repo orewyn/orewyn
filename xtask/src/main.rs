@@ -23,6 +23,7 @@ mod fuzz;
 mod guides;
 mod hooks;
 mod layering;
+mod locate;
 mod merge;
 mod parity;
 mod plugins;
@@ -44,9 +45,7 @@ tasks:
   check [--changed] [--fast]
                           every check (--changed: only what differs from origin/main, as the git hooks do;
                           --fast: no tests); installs the git hooks
-  merge <number>          squash merge a pull request, unless main is failing
-  main <status | red <reason> | green>
-                          say whether main passes the full check; red pauses merges
+  merge <number>          squash merge a pull request
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
   bench --gate            the bench gate: growth curves and codecs, on a lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
@@ -93,6 +92,9 @@ tasks:
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>      one old version instead of the fixed list
       --java <path>       a Java to try before the ones found on this machine
+  locate-record [options]    ask the vanilla server `locate poi` on the blocks of the locate cases
+      --accept-eula       accept the Minecraft EULA (required)
+      --version <id>, --java <path>  as for capture
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
       --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
@@ -107,7 +109,6 @@ fn main() -> Result<()> {
     match task {
         "check" => check::run(rest),
         "merge" => merge::run(rest),
-        "main" => merge::main_state(rest),
         "commit-msg" => commit_msg::run(rest),
         "install-hooks" => hooks::install(),
         "codegen" => codegen::run(rest),
@@ -119,6 +120,7 @@ fn main() -> Result<()> {
         "behaviour-record" => behaviour::run(rest),
         "movement-record" => behaviour::movement(rest),
         "falling-record" => behaviour::falling(rest),
+        "locate-record" => locate::run(rest),
         "components-record" => components::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),

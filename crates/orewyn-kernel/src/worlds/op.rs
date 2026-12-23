@@ -106,6 +106,8 @@ pub enum Op {
         /// The text.
         text: Text,
     },
+    /// A change of an entity that is no player, falling block or NPC.
+    Entity(crate::entities::EntityOp),
     /// Spawn or change an NPC, or remove it.
     Npc {
         /// Which.

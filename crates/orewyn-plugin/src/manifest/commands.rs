@@ -100,7 +100,7 @@ fn specificity(s: &CommandSyntax) -> (Vec<u8>, &str) {
             K::Int { .. } | K::Bool => 2,
             K::Position | K::BlockPos => 3,
             K::Player | K::Players => 4,
-            K::Word | K::Block | K::BlockPredicate | K::Structure | K::Biome => 5,
+            K::Word | K::Block | K::BlockPredicate | K::Structure | K::Biome | K::Poi => 5,
             K::Text => 6,
         },
     };

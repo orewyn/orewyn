@@ -95,6 +95,9 @@ impl State {
         };
         for (pos, changes) in &blocks {
             let mut data = self.read_container(&open.world, *pos);
+            if matches!(open.kind, Kind::Furnace(_)) {
+                self.pay_if_taken(player, *pos, &mut data, changes);
+            }
             for (i, stack) in changes {
                 data.items.retain(|s| usize::from(s.0) != *i);
                 if let (Ok(i), Some(stack)) = (u8::try_from(*i), stack) {

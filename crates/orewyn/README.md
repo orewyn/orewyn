@@ -14,4 +14,4 @@ Since 0.0.5: `--metrics-out <file>` writes one JSON line each second (tick durat
 
 Since 0.6.0: `orewyn certs <dir> [--proxy <name>]... [--game <name>]... [--days <n>]` makes the certificates of a cluster with `orewyn-link` ([guide](../../docs/guides/clusters.md)).
 
-Since 0.7.0 (in part): the metrics endpoint (`[metrics]`), RCON (`[rcon]`) and crash reports ([operations guide](../../docs/guides/operations.md)). The library has `Instance::metrics_addr`, `rcon_addr`, `CrashReporter`, and `redact`, the one place that removes secrets and addresses.
+Since 0.7.0 (in part): the metrics endpoint (`[metrics]`), RCON (`[rcon]`) and crash reports ([operations guide](../../docs/guides/operations.md)). The library has `Instance::metrics_addr`, `rcon_addr`, `CrashReporter`, and `redact`, the one place that removes secrets and addresses. On a terminal the binary's console is a line editor with history and completion; the library has `Instance::completer` for it.

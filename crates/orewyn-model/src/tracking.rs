@@ -1,12 +1,13 @@
-//! What a client is told about the other players: the tab list, and the
-//! players in view ([ADR 0200](../../docs/adr/0200-player-visibility-and-game-modes.md)).
+//! What a client is told about others: the tab list, and the entities in view
+//! ([ADR 0200](../../docs/adr/0200-player-visibility-and-game-modes.md),
+//! [ADR 0665](../../docs/adr/0665-tracking-in-the-tick.md)).
 
 use std::sync::Arc;
 
 use uuid::Uuid;
 
 use crate::client::GameMode;
-use crate::npc::NpcLook;
+use crate::entity::{EntitySpawn, EntityUpdate, Metadata, MetadataValue, Pose};
 
 /// What a player is doing with its body.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -26,6 +27,28 @@ pub struct Stance {
 }
 
 impl Stance {
+    /// The entity data that shows the stance: the shared flags and the pose.
+    #[must_use]
+    pub fn metadata(self) -> Vec<Metadata> {
+        let flags = i8::from(self.sneaking) << 1
+            | i8::from(self.sprinting) << 3
+            | i8::from(self.swimming) << 4
+            | if self.gliding { i8::MIN } else { 0 };
+        let pose = if self.gliding {
+            Pose::FallFlying
+        } else if self.swimming {
+            Pose::Swimming
+        } else if self.sneaking {
+            Pose::Crouching
+        } else {
+            Pose::Standing
+        };
+        vec![
+            (0, MetadataValue::Byte(flags)),
+            (6, MetadataValue::Pose(pose)),
+        ]
+    }
+
     /// The stance as `key=value` lines.
     #[must_use]
     pub fn to_text(self) -> String {
@@ -36,8 +59,8 @@ impl Stance {
     }
 }
 
-/// One change of what a client knows about another player. Players are named
-/// by UUID; the edge knows their profiles and entity IDs.
+/// One change of what a client knows. The tab list names players by UUID; entities are named
+/// by their stable kernel ID, which the edge maps to the client's.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Tracked {
     /// Add the player to the tab list, or change its game mode there.
@@ -49,62 +72,24 @@ pub enum Tracked {
     },
     /// Take the player off the tab list.
     Unlist(Uuid),
-    /// The player came into view.
-    Spawn {
-        /// Who.
-        uuid: Uuid,
-        /// Where it is.
-        position: [f64; 3],
-        /// `[yaw, pitch]`.
-        rotation: [f32; 2],
-        /// What it does.
-        stance: Stance,
+    /// An entity came into view.
+    Spawn(Box<EntitySpawn>),
+    /// An entity in view changed. Every client that sees it gets the same value.
+    Update(Arc<EntityUpdate>),
+    /// Who rides an entity. It follows the spawns of the same tick.
+    Passengers {
+        /// The entity that is ridden.
+        vehicle: u64,
+        /// Its riders, in seat order; empty when the last one left.
+        riders: Vec<u64>,
     },
-    /// An NPC came into view. It moves, changes its stance and leaves view as
-    /// a player does; it is never in the tab list.
-    SpawnNpc {
-        /// Which NPC.
-        uuid: Uuid,
-        /// What it looks like.
-        look: Arc<NpcLook>,
-        /// Where it is.
-        position: [f64; 3],
-        /// `[yaw, pitch]`.
-        rotation: [f32; 2],
-        /// What it does.
-        stance: Stance,
-    },
-    /// A falling block came into view. The client moves it by itself; it leaves view as a
-    /// player does.
-    SpawnFalling {
-        /// Which one.
-        uuid: Uuid,
-        /// The block state that it shows.
-        state: u32,
-        /// Where it is.
-        position: [f64; 3],
-        /// Blocks per tick.
-        velocity: [f64; 3],
-    },
-    /// A player in view moved or turned.
-    Move {
-        /// Who.
-        uuid: Uuid,
-        /// Where it is.
-        position: [f64; 3],
-        /// `[yaw, pitch]`.
-        rotation: [f32; 2],
-        /// Whether it stands on the ground.
-        on_ground: bool,
-    },
-    /// A player in view changed what it does, or the instance corrects what
-    /// this client's own player does.
+    /// The instance corrects what this client's own player does.
     Stance {
-        /// Who.
+        /// The client's own player.
         uuid: Uuid,
         /// What it does now.
         stance: Stance,
     },
-    /// The player left view.
-    Despawn(Uuid),
+    /// The entity left view.
+    Despawn(u64),
 }

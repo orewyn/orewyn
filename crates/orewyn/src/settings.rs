@@ -52,7 +52,7 @@ pub(crate) fn edge_settings(
     blocks: Option<Arc<orewyn_world::BlockRegistry>>,
     access: Arc<orewyn_model::access::Access>,
     spawns: orewyn_model::Spawns,
-    [player_type, falling_block_type]: [i32; 2],
+    player_type: i32,
 ) -> EdgeSettings {
     EdgeSettings {
         motd: config.motd.clone(),
@@ -82,7 +82,6 @@ pub(crate) fn edge_settings(
         access,
         spawns,
         player_type,
-        falling_block_type,
     }
 }
 

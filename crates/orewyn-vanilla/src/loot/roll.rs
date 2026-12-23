@@ -11,6 +11,13 @@ use crate::loot::item::{Id, ItemStack};
 use crate::loot::random::LootRandom;
 use crate::loot::tables::LootTables;
 
+/// The most pool rolls of one roll of a table, nested tables included. A table
+/// of a plugin can ask for billions; vanilla's ask for a few dozen.
+const MAX_POOL_ROLLS: u32 = 4096;
+
+/// The most items that one produced stack is split from.
+const MAX_STACK_COUNT: i32 = 4096;
+
 /// What conditions and functions see.
 pub(crate) struct Env<'r, 'd> {
     pub(crate) data: &'d LootData,
@@ -60,6 +67,8 @@ pub struct Roller<'t> {
     tables: &'t LootTables,
     /// The candidates of the pools being rolled, outermost first.
     candidates: Vec<Candidate<'t>>,
+    /// Pool rolls that the roll in progress may still make.
+    left: u32,
 }
 
 impl<'t> Roller<'t> {
@@ -67,6 +76,7 @@ impl<'t> Roller<'t> {
         Self {
             tables,
             candidates: Vec::new(),
+            left: MAX_POOL_ROLLS,
         }
     }
 
@@ -89,6 +99,7 @@ impl<'t> Roller<'t> {
             context,
             random,
         };
+        self.left = MAX_POOL_ROLLS;
         self.table(table, &mut env, None, &mut |stack, data| {
             split(stack, data, out);
         });
@@ -128,6 +139,10 @@ impl<'t> Roller<'t> {
         #[expect(clippy::cast_possible_truncation, reason = "Mth.floor")]
         let bonus = (pool.bonus_rolls.get(env.random) * env.context.luck).floor() as i32;
         for _ in 0..rolls.saturating_add(bonus) {
+            let Some(left) = self.left.checked_sub(1) else {
+                return;
+            };
+            self.left = left;
             if let Some(chosen) = self.choose(pool, env) {
                 self.create(chosen, env, &chain, sink);
             }
@@ -197,6 +212,7 @@ fn split(mut stack: ItemStack, data: &LootData, out: &mut Vec<ItemStack>) {
     } else {
         1
     };
+    stack.count = stack.count.min(MAX_STACK_COUNT);
     while stack.count > max {
         let mut part = stack.clone();
         part.count = max;

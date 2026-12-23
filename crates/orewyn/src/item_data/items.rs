@@ -90,6 +90,13 @@ fn equip(components: &Value) -> Option<Equip> {
     })
 }
 
+fn swappable(components: &Value) -> bool {
+    components.get("minecraft:equippable").is_some_and(|e| {
+        // The reports leave out the default.
+        e.get("swappable").and_then(Value::as_bool).unwrap_or(true)
+    })
+}
+
 fn tool(components: &Value, blocks: &Tags) -> anyhow::Result<Option<Tool>> {
     let Some(tool) = components.get("minecraft:tool") else {
         return Ok(None);
@@ -140,6 +147,7 @@ pub(super) fn load(
         let mut item = ItemKind::plain(name.clone(), *id, max_stack);
         item.max_damage = number(c.get("minecraft:max_damage")).unwrap_or(0);
         item.equip = equip(c);
+        item.swappable = swappable(c);
         item.glider = c.get("minecraft:glider").is_some();
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
         item.fuel = fuel(c);

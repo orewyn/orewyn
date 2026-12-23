@@ -6,8 +6,9 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use orewyn_world::codec::WorldMeta;
+use orewyn_world::poi::{Point, points_in};
 use orewyn_world::provider::WorldStorage;
-use orewyn_world::{BlockPos, Chunk, ChunkPos, DimensionType};
+use orewyn_world::{Chunk, ChunkPos, DimensionType};
 
 use crate::anvil::compression::Compression;
 use crate::anvil::container::RegionFormat;
@@ -145,15 +146,18 @@ impl WorldStorage for AnvilStorage {
         Ok(found.into_iter().map(|(x, z)| ChunkPos { x, z }).collect())
     }
 
-    fn portals(&self, world: &str, chunks: &[ChunkPos]) -> Option<Result<Vec<[i32; 3]>, String>> {
+    fn points_of_interest(
+        &self,
+        world: &str,
+        chunks: &[ChunkPos],
+    ) -> Option<Result<Vec<Point>, String>> {
         let found = self.world(world).and_then(|open| {
             let mut open = lock(&open);
             let version = open.codec.data_version;
             let mut found = Vec::new();
             for pos in chunks {
-                let points = open.sidecars.portals(*pos, version);
-                let points = points.map_err(|e| e.to_string())?;
-                found.extend(points.into_iter().map(|p| [p.x, p.y, p.z]));
+                let points = open.sidecars.points(*pos, version);
+                found.extend(points.map_err(|e| e.to_string())?);
             }
             Ok(found)
         });
@@ -183,15 +187,9 @@ impl WorldStorage for AnvilStorage {
             for chunk in batch {
                 let mut nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
                 let version = open.codec.data_version;
-                let names = &open.codec.registries.blocks;
-                let is = |s| names.block_name(s) == Some("minecraft:nether_portal");
-                let portals: Vec<BlockPos> = chunk
-                    .find_blocks(is)
-                    .into_iter()
-                    .map(|[x, y, z]| BlockPos { x, y, z })
-                    .collect();
+                let points = points_in(chunk, &open.codec.registries.blocks, |_| true);
                 open.sidecars
-                    .split(chunk.pos, version, &mut nbt, &portals, now)
+                    .split(chunk.pos, version, &mut nbt, &points, now)
                     .map_err(|e| e.to_string())?;
                 let mut bytes = Vec::new();
                 nbt.encode_named("", &mut bytes);

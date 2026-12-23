@@ -19,6 +19,7 @@ mod commands;
 mod config;
 mod copies;
 mod copy_ops;
+mod entities;
 pub mod entity_tracking;
 mod event_settings;
 pub mod events;
@@ -86,6 +87,7 @@ pub use chunks::{
 };
 pub use commands::CommandEnv;
 pub use config::KernelConfig;
+pub use entities::EntityOp;
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
 pub use kernel::{Kernel, KernelParts, Recording};

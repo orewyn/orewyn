@@ -16,6 +16,7 @@ mod factory;
 mod jobs;
 mod load;
 mod plan;
+mod points;
 mod portals;
 mod providers;
 mod read;

@@ -1,0 +1,396 @@
+{
+ "place": [
+  [
+   4,
+   70,
+   6,
+   "blast_furnace"
+  ],
+  [
+   7,
+   70,
+   11,
+   "smoker"
+  ],
+  [
+   10,
+   70,
+   16,
+   "cartography_table"
+  ],
+  [
+   13,
+   70,
+   6,
+   "brewing_stand"
+  ],
+  [
+   16,
+   70,
+   11,
+   "composter"
+  ],
+  [
+   19,
+   70,
+   16,
+   "barrel"
+  ],
+  [
+   22,
+   70,
+   6,
+   "fletching_table"
+  ],
+  [
+   25,
+   70,
+   11,
+   "water_cauldron"
+  ],
+  [
+   28,
+   70,
+   16,
+   "lectern"
+  ],
+  [
+   31,
+   70,
+   6,
+   "stonecutter"
+  ],
+  [
+   34,
+   70,
+   11,
+   "loom"
+  ],
+  [
+   37,
+   70,
+   16,
+   "smithing_table"
+  ],
+  [
+   40,
+   70,
+   6,
+   "grindstone"
+  ],
+  [
+   2,
+   70,
+   24,
+   "red_bed[part=foot]"
+  ],
+  [
+   2,
+   70,
+   30,
+   "white_bed[part=head]"
+  ],
+  [
+   -4,
+   70,
+   -8,
+   "bell"
+  ],
+  [
+   -8,
+   70,
+   -13,
+   "beehive"
+  ],
+  [
+   -12,
+   70,
+   -18,
+   "bee_nest"
+  ],
+  [
+   -16,
+   70,
+   -8,
+   "nether_portal"
+  ],
+  [
+   -20,
+   70,
+   -13,
+   "lodestone"
+  ],
+  [
+   -24,
+   70,
+   -18,
+   "waxed_oxidized_lightning_rod"
+  ],
+  [
+   -28,
+   70,
+   -8,
+   "test_instance_block"
+  ],
+  [
+   1200,
+   70,
+   150,
+   "loom"
+  ],
+  [
+   1250,
+   70,
+   100,
+   "lectern"
+  ],
+  [
+   1000,
+   200,
+   0,
+   "bell"
+  ]
+ ],
+ "queries": [
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "armorer"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "butcher"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "cartographer"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "cleric"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "farmer"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "fisherman"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "fletcher"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "leatherworker"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "librarian"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "mason"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "shepherd"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "toolsmith"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "weaponsmith"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "home"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "meeting"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "beehive"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "bee_nest"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "nether_portal"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "lodestone"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "lightning_rod"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "test_instance"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "#acquirable_job_site"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "#bee_home"
+  },
+  {
+   "from": [
+    0,
+    70,
+    0
+   ],
+   "type": "#village"
+  },
+  {
+   "from": [
+    1000,
+    70,
+    0
+   ],
+   "type": "shepherd"
+  },
+  {
+   "from": [
+    1000,
+    70,
+    0
+   ],
+   "type": "librarian"
+  },
+  {
+   "from": [
+    1000,
+    70,
+    0
+   ],
+   "type": "meeting"
+  },
+  {
+   "from": [
+    1000,
+    70,
+    0
+   ],
+   "type": "#village"
+  },
+  {
+   "from": [
+    1000,
+    70,
+    0
+   ],
+   "type": "armorer"
+  },
+  {
+   "from": [
+    1000,
+    70,
+    0
+   ],
+   "type": "#bee_home"
+  }
+ ]
+}

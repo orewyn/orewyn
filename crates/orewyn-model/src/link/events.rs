@@ -1,9 +1,31 @@
-//! The kernel's end of the queues.
+//! The kernel's end of the queues, and the events that wait for an answer.
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use super::{EdgeEvent, EdgeEvents, LoginEvent, StatusEvent};
+use tokio::sync::oneshot;
+
+use super::{EdgeEvent, EdgeEvents};
 use crate::action::Acted;
+use crate::login::{LoginDecision, LoginRequest};
+use crate::status::{StatusDecision, StatusRequest};
+
+/// One status request waiting for plugin decisions.
+#[derive(Debug)]
+pub struct StatusEvent {
+    /// The event input.
+    pub request: StatusRequest,
+    /// Where the decisions go. The edge may have stopped waiting.
+    pub reply: oneshot::Sender<StatusDecision>,
+}
+
+/// One login waiting for plugin decisions.
+#[derive(Debug)]
+pub struct LoginEvent {
+    /// The event input.
+    pub request: LoginRequest,
+    /// Where the answer goes. The edge may have stopped waiting.
+    pub reply: oneshot::Sender<LoginDecision>,
+}
 
 impl EdgeEvents {
     /// Up to `max` login events queued since the last call, in order.

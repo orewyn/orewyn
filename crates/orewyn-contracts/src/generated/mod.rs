@@ -16,6 +16,7 @@ pub mod host_http_serve;
 pub mod host_images_render;
 pub mod host_instance_read;
 pub mod host_log_log;
+pub mod host_loot_tables;
 pub mod host_menus_write;
 pub mod host_npcs_write;
 pub mod host_players_message;
@@ -49,6 +50,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_images_render::INFO,
     host_instance_read::INFO,
     host_log_log::INFO,
+    host_loot_tables::INFO,
     host_menus_write::INFO,
     host_npcs_write::INFO,
     host_players_message::INFO,
@@ -93,6 +95,7 @@ pub fn provide_dynamic(
         "host:images/render" => host_images_render::provide_dynamic(reg, plugin, provider),
         "host:instance/read" => host_instance_read::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
+        "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),

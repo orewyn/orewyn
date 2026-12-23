@@ -85,7 +85,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `rcon.enabled` | `false` | Accept RCON clients (the vanilla protocol). RCON is not encrypted: keep it on localhost or use a tunnel. |
 | `rcon.bind` | `"127.0.0.1"` | IP address of RCON. |
 | `rcon.port` | `25575` | TCP port of RCON (vanilla: 25575). |
-| `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, and is redacted from logs and crash reports. |
+| `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, has at least 8 characters, and is redacted from logs and crash reports. |
 | `http.enabled` | `false` | Serve HTTP for the plugins that have the permission `host:http/serve`, at `http://<bind>:<port>/<namespace>/<name>/`. The instance checks no password: each plugin checks its own callers. |
 | `http.bind` | `"127.0.0.1"` | IP address of the HTTP listener. On localhost, only requests whose `Host` is localhost are taken. It has no TLS: put a reverse proxy in front to reach it from other machines. |
 | `http.port` | `8765` | TCP port of the HTTP listener. |

@@ -6,6 +6,9 @@
 mod console;
 mod events;
 
+pub use events::{LoginEvent, StatusEvent};
+
+use crate::command::Suggestions;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
 
@@ -42,7 +45,7 @@ pub enum EdgeEvent {
         connection: ConnectionInfo,
         /// What a replay knows of them; the edge gives `None` and the
         /// kernel reads its player store.
-        saved: Option<crate::player_data::SavedPlayer>,
+        saved: Option<Box<crate::player_data::SavedPlayer>>,
         /// Where the kernel sends what the player's client must show.
         commands: mpsc::Sender<PlayerCommand>,
     },
@@ -59,6 +62,14 @@ pub enum EdgeEvent {
         /// input, which reads the log.
         answer: Option<oneshot::Sender<String>>,
     },
+    /// The console asks what may complete its line. Not an input of a tick:
+    /// it changes nothing, so a replay does not hold it.
+    Complete {
+        /// The line up to the cursor, with or without its `/`.
+        line: String,
+        /// Where the kernel sends the completions.
+        answer: oneshot::Sender<Suggestions>,
+    },
     /// A player's client changed in play.
     Client {
         /// Who.
@@ -74,24 +85,6 @@ pub enum EdgeEvent {
     Rendered(Box<crate::reply::HostReply>),
     /// An HTTP request for a plugin.
     Http(Box<crate::http::HttpCall>),
-}
-
-/// One status request waiting for plugin decisions.
-#[derive(Debug)]
-pub struct StatusEvent {
-    /// The event input.
-    pub request: StatusRequest,
-    /// Where the decisions go. The edge may have stopped waiting.
-    pub reply: oneshot::Sender<StatusDecision>,
-}
-
-/// One login waiting for plugin decisions.
-#[derive(Debug)]
-pub struct LoginEvent {
-    /// The event input.
-    pub request: LoginRequest,
-    /// Where the answer goes. The edge may have stopped waiting.
-    pub reply: oneshot::Sender<LoginDecision>,
 }
 
 /// The least time a login waits for the kernel.
@@ -169,7 +162,7 @@ impl EdgeLink {
         self.presence_event(EdgeEvent::Joined {
             profile,
             connection,
-            saved,
+            saved: saved.map(Box::new),
             commands,
         });
         rx

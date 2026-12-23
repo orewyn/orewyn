@@ -3,6 +3,7 @@
 use orewyn_model::PlayerCommand;
 use orewyn_model::command;
 
+use super::{CONSOLE_LEVEL, builtin};
 use crate::store::EntityId;
 use crate::tick::State;
 
@@ -32,5 +33,16 @@ impl State {
         let specs = self.specs(self.level_of(player));
         let found = command::suggest(&specs, &self.online_names(), line);
         self.send_command(player, PlayerCommand::Suggestions { id, found });
+    }
+
+    /// Completes a console line. Only what the console can run is offered: no
+    /// plugin command, which needs a player, and no `@s` or `@p`, which name
+    /// the sender.
+    pub(crate) fn complete_console(&self, line: &str) -> command::Suggestions {
+        let mut specs = self.specs(CONSOLE_LEVEL);
+        specs.retain(|s| builtin::ALL.iter().any(|b| b.name == s.name));
+        let mut found = command::suggest(&specs, &self.online_names(), line);
+        found.items.retain(|i| i != "@s" && i != "@p");
+        found
     }
 }
