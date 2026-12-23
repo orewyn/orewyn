@@ -37,6 +37,7 @@ mod example_lobby_mountain;
 mod example_lobby_npcs;
 mod example_lucky_block;
 mod examples;
+mod fire;
 mod forwarding;
 mod game_master_blocks;
 mod gate;

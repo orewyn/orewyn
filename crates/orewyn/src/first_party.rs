@@ -29,8 +29,9 @@ pub(crate) fn add(
     storages(p, config, blocks, biomes)?;
     // `vanilla:blocks`, the block behaviour of every world that loads chunks.
     let dir = config.data_dir.join(orewyn_edge::VERSION_NAME);
-    p.blocks
-        .push(Arc::new(orewyn_vanilla::blocks::VanillaBlocks::load(&dir)?));
+    p.blocks.push(Arc::new(
+        orewyn_vanilla::blocks::VanillaBlocks::load(&dir)?.with_biomes(biomes),
+    ));
     physics(p, config, blocks)?;
     worldgen(p, config, blocks, biomes)?;
     let wants = config

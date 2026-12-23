@@ -7,7 +7,7 @@ use crate::common;
 
 use std::sync::Arc;
 
-use common::building::{assert_blocks, joined, providers, state, world};
+use common::building::{assert_blocks, joined, plain, providers, state, world};
 use common::clients::only;
 use common::logs;
 use common::plugins;
@@ -116,15 +116,6 @@ async fn start(config: &Config) -> Instance {
     Instance::start_full(config, Vec::new(), None, &providers)
         .await
         .expect("instance starts")
-}
-
-fn plain(extra: &str) -> Config {
-    logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
-    );
-    Config::from_toml(&text).expect("test config")
 }
 
 /// Waits until the client sees `want` at `at`.
