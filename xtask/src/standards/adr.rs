@@ -1,4 +1,5 @@
-//! ADR files are named `NNNN-title.md` and no two share a number.
+//! ADR files are named `NNNN-title.md` and no two share a number. The file
+//! to copy, `.TEMPLATE.md`, is not an ADR.
 //!
 //! Threads that work at the same time each take "the next number"; without
 //! this check two decisions end up as the same `ADR NNNN`.
@@ -9,11 +10,15 @@ use std::path::Path;
 
 use anyhow::Result;
 
+/// The file that a new ADR starts from.
+const TEMPLATE: &str = ".TEMPLATE.md";
+
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     let mut names = Vec::new();
     for entry in fs::read_dir(root.join("docs/adr"))? {
         names.push(entry?.file_name().to_string_lossy().into_owned());
     }
+    names.retain(|name| name != TEMPLATE);
     names.sort();
     problems.extend(name_problems(&names));
     Ok(())
@@ -62,7 +67,7 @@ mod tests {
 
     #[test]
     fn distinct_numbers_pass() {
-        assert!(problems(&["0000-template.md", "0001-a.md", "0002-b-0.1.0.md"]).is_empty());
+        assert!(problems(&["0001-a.md", "0002-b-0.1.0.md"]).is_empty());
     }
 
     #[test]

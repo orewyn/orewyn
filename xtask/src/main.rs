@@ -9,6 +9,7 @@ mod cargo_orewyn;
 mod check;
 mod client;
 mod codegen;
+mod commit_msg;
 mod compare;
 mod contracts;
 mod docs;
@@ -30,6 +31,7 @@ mod skills;
 mod standards;
 mod templates;
 mod upgrades;
+mod workspace;
 
 use std::path::PathBuf;
 
@@ -102,7 +104,7 @@ fn main() -> Result<()> {
         "check" => check::run(rest),
         "merge" => merge::run(rest),
         "main" => merge::main_state(rest),
-        "commit-msg" => check::commit_msg(rest),
+        "commit-msg" => commit_msg::run(rest),
         "install-hooks" => hooks::install(),
         "codegen" => codegen::run(rest),
         "fuzz" => fuzz::run(rest),

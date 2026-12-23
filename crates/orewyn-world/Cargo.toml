@@ -14,12 +14,12 @@ default = ["report"]
 report = ["dep:serde", "dep:serde_json"]
 
 [dependencies]
-serde = { version = "1.0.230", features = ["derive"], optional = true }
-serde_json = { version = "1.0.157", optional = true }
-thiserror = { version = "2.0.21", default-features = false }
+serde = { workspace = true, features = ["derive"], optional = true }
+serde_json = { workspace = true, optional = true }
+thiserror = { workspace = true }
 
 [dev-dependencies]
-proptest = "1.12.0"
+proptest = { workspace = true }
 
 [lints]
 workspace = true

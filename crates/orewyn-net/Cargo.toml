@@ -9,34 +9,34 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-aes = "0.9.4"
-bytes = "1.12.2"
-cfb8 = "0.9.1"
-getrandom = "0.4.4"
-hkdf = "0.13.0"
-hmac = "0.13.0"
-libdeflater = "1.27.1"
-md-5 = "0.11.0"
-reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "query"] }
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
-sha2 = "0.11.3"
-thiserror = "2.0.21"
-tokio = { version = "1.54.2", features = ["net", "io-util", "time", "sync"] }
-tracing = "0.1.45"
-uuid = "1.29.3"
-x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
+aes = { workspace = true }
+bytes = { workspace = true }
+cfb8 = { workspace = true }
+getrandom = { workspace = true }
+hkdf = { workspace = true }
+hmac = { workspace = true }
+libdeflater = { workspace = true }
+md-5 = { workspace = true }
+reqwest = { workspace = true, features = ["rustls", "json", "query"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true, features = ["default"] }
+tokio = { workspace = true, features = ["net", "io-util", "time", "sync"] }
+tracing = { workspace = true }
+uuid = { workspace = true }
+x25519-dalek = { workspace = true, features = ["static_secrets"] }
 
 [features]
 # Packet and byte counters (ADR 0062). Off in the release binary.
 metrics = []
 
 [dev-dependencies]
-bytes = "1.12.2"
-flate2 = "1.1.11"
-stats_alloc = "0.1.10"
-criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "io-util"] }
+bytes = { workspace = true }
+flate2 = { workspace = true }
+stats_alloc = { workspace = true }
+criterion = { workspace = true, features = ["cargo_bench_support"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util"] }
 
 [[bench]]
 name = "compression"

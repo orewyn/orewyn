@@ -1,0 +1,11 @@
+# Written by copier. `copier update` reads it; do not edit by hand.
+_commit: 01a88a0
+_src_path: /home/user/template
+copyright_year: '2026'
+crate_type: bin
+description: A modular Minecraft server platform in Rust.
+github_owner: orewyn
+kind: core
+license: MIT
+project_name: orewyn
+rust_version: 1.98.0
