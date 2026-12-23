@@ -1,5 +1,5 @@
 //! The console of the instance: command lines typed on standard input, each at
-//! operator level 4 ([ADR 0671](../../../../docs/adr/0672-the-console-is-a-line-editor.md)).
+//! operator level 4 ([ADR 0671](../../../../docs/adr/0690-the-console-is-a-line-editor.md)).
 //! On a terminal it is a line editor with history and Tab completion, and the
 //! log prints above the prompt. A pipe or a file is read line by line.
 

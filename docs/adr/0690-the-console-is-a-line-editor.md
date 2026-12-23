@@ -1,4 +1,4 @@
-# 0672. The console is a line editor
+# 0690. The console is a line editor
 
 Status: accepted
 

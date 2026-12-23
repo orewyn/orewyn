@@ -1,4 +1,4 @@
-# 0673. An RCON password has at least 8 characters
+# 0691. An RCON password has at least 8 characters
 
 Status: accepted
 
