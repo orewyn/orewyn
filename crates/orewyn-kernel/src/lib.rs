@@ -10,6 +10,7 @@
 
 mod actions;
 pub mod blocks;
+mod border;
 mod chat;
 mod chunks;
 mod client_ops;

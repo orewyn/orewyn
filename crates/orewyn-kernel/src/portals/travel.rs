@@ -2,6 +2,7 @@
 //! stood there, then the portal back is found or built and the player moved.
 
 use orewyn_world::behaviour::{BlockView, Pos};
+use orewyn_world::border::Bounds;
 use orewyn_world::poi::poi_type;
 use orewyn_world::{ChunkPos, Dimension};
 
@@ -86,6 +87,8 @@ impl State {
         block: Pos,
         to: &str,
     ) -> Option<(Travel, bool)> {
+        // The portal back is looked for inside the destination's border.
+        let bounds = self.border_of(to).bounds();
         let chunks = self.chunks.get(self.members.get(&player)?)?;
         let dimension = self.chunks.get(to)?.dimension();
         let (journey, ideal, home) = match kind {
@@ -93,7 +96,10 @@ impl State {
             Kind::Nether => {
                 let at = *self.parts.positions.get(&player)?;
                 let entry = Entry::new(chunks, block, at)?;
-                let ideal = scaled([at.x, at.y, at.z], chunks.dimension(), dimension);
+                let [x, y, z] = scaled([at.x, at.y, at.z], chunks.dimension(), dimension);
+                let (cx, cz) = bounds.clamp(f64::from(x), f64::from(z));
+                #[allow(clippy::cast_possible_truncation, reason = "inside the border")]
+                let ideal = [cx.floor() as i32, y, cz.floor() as i32];
                 (Journey::Nether(entry), ideal, false)
             }
         };
@@ -144,6 +150,7 @@ impl State {
     /// Where the traveller arrives and how far it turns; `None` while another part of the
     /// destination has to be loaded, which the travel then awaits.
     fn destination(&mut self, travel: &mut Travel) -> Option<([f64; 3], f32)> {
+        let bounds = self.border_of(&travel.to).bounds();
         let chunks = self.chunks.get_mut(&travel.to)?;
         let changed = self.blocks.changed.entry(travel.to.clone()).or_default();
         let mut editor = Editor { chunks, changed };
@@ -162,7 +169,7 @@ impl State {
                 } else {
                     128
                 };
-                let found = closest(editor.chunks, travel.ideal, radius);
+                let found = closest(editor.chunks, travel.ideal, radius, bounds);
                 let ideal = ChunkPos::of_block(travel.ideal[0], travel.ideal[2]);
                 let focus = ChunkPos::of_block(travel.focus[0], travel.focus[2]);
                 let block = match found {
@@ -187,13 +194,17 @@ impl State {
 
 /// The nearest portal block, and of equally near ones the lowest (vanilla's
 /// `findClosestPortalPosition`).
-fn closest(chunks: &WorldChunks, to: Pos, radius: i32) -> Option<Pos> {
+fn closest(chunks: &WorldChunks, to: Pos, radius: i32, bounds: Bounds) -> Option<Pos> {
     let found = chunks.survey(to, radius, poi_type(NETHER_PORTAL).into_iter().collect())?;
     let found = found.finish().unwrap_or_else(|why| {
         tracing::error!("stored portals were not read: {why}");
         Vec::new()
     });
-    found.into_iter().map(|p| p.pos).min_by_key(|p| {
+    let inside = found
+        .into_iter()
+        .map(|p| p.pos)
+        .filter(|[x, _, z]| bounds.contains(f64::from(*x), f64::from(*z), 0.0));
+    inside.min_by_key(|p| {
         let distance: i64 = p
             .iter()
             .zip(to)

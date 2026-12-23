@@ -224,6 +224,10 @@ A named world wins over the shared folder, and its portals lead back to the over
 - A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
 - An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
 
+## World border
+
+Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
+
 ## A generator that is a plugin
 
 `generator` can also name a plugin that provides `orewyn:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `test/plugins/flat` is the smallest.

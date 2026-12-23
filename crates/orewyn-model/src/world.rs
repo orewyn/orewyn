@@ -50,6 +50,8 @@ pub struct ChunkChange {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// The world border of the player's world, whole, on each change of it.
+    Border(Box<orewyn_world::border::Border>),
     /// The world's age and time of day, in ticks.
     Time {
         /// Ticks that the world has run.
