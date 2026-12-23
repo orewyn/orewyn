@@ -69,6 +69,7 @@ const TABLE: &[(&str, &dyn Growth)] = &[
     ("BambooSaplingBlock", &bamboo::Shoot),
     ("BambooStalkBlock", &bamboo::Stalk),
     ("GrowingPlantHeadBlock", &plants::Head),
+    ("GrowingPlantBodyBlock", &plants::Body),
     ("MangrovePropaguleBlock", &tree::Propagule),
     ("SaplingBlock", &tree::Sapling),
     ("VineBlock", &vine::Vine),
@@ -102,6 +103,7 @@ pub(crate) fn breaks_later(w: &World<'_>, state: State) -> bool {
         "CactusBlock",
         "BambooStalkBlock",
         "FarmlandBlock",
+        "GrowingPlantBlock",
         "PathBlock",
     ]
     .iter()

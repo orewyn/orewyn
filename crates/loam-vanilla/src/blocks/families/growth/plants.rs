@@ -3,11 +3,38 @@
 use loam_world::behaviour::Side;
 use loam_world::ticks::Reaction;
 
-use super::{Cx, Dice, Growth};
+use super::{Cx, Dice, Growth, set};
+use crate::blocks::family::family;
 use crate::blocks::level::World;
 use crate::worldgen::features::State;
 
+/// A tick later when the part no longer holds on: the placement rules of the family know how.
+fn unheld(cx: Cx<'_>) -> Option<u32> {
+    (!family(&cx.w, cx.state).survives(&cx.w, cx.pos, cx.state)).then_some(1)
+}
+
 pub(crate) struct Head;
+
+/// The rest of the plant only breaks when what held it is gone.
+pub(crate) struct Body;
+
+impl Growth for Body {
+    fn ticks(&self, _: &World<'_>, _: State) -> bool {
+        false
+    }
+
+    fn wants_tick(&self, cx: Cx<'_>) -> Option<u32> {
+        unheld(cx)
+    }
+
+    fn scheduled(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
+        if unheld(cx).is_some() {
+            set(vec![(cx.pos, cx.w.data.air)])
+        } else {
+            Reaction::default()
+        }
+    }
+}
 
 impl Growth for Head {
     fn ticks(&self, w: &World<'_>, state: State) -> bool {
@@ -42,5 +69,17 @@ impl Growth for Head {
             head = cx.w.with(head, "berries", berries);
         }
         cx.grow(vec![(place, head)])
+    }
+
+    fn wants_tick(&self, cx: Cx<'_>) -> Option<u32> {
+        unheld(cx)
+    }
+
+    fn scheduled(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
+        if unheld(cx).is_some() {
+            set(vec![(cx.pos, cx.w.data.air)])
+        } else {
+            Reaction::default()
+        }
     }
 }

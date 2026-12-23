@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 
 use loam_vanilla::blocks::VanillaBlocks;
 use loam_vanilla::worldgen::features::StateRegistry;
-use loam_world::behaviour::{BlockBehaviour, BlockView, Pos};
+use loam_world::behaviour::{BlockBehaviour, BlockView, Pos, Side};
 use loam_world::ticks::{Reaction, TickRandom};
 
 /// Where the block that a test ticks stands: on the ground.
@@ -339,4 +339,36 @@ fn a_vine_spreads_along_a_wall() {
             .outcomes(vine, AT)
             .contains(&state("vine[north=true]"))
     );
+}
+
+/// As vanilla: a vine that loses its support breaks in its scheduled tick, not at once.
+#[test]
+fn a_growing_vine_breaks_a_tick_after_its_support() {
+    for vine in ["twisting_vines", "twisting_vines_plant"] {
+        let ground = [AT[0], AT[1] - 1, AT[2]];
+        let world = Flat::new("stone", &[(ground, "air"), (AT, vine)]);
+        let at = state(vine);
+        let kept = RULES
+            .blocks
+            .update_shape(&world, AT, at, Side::Down, state("air"));
+        assert_eq!(kept, at, "{vine}");
+        assert!(RULES.blocks.tick_after_update(&world, AT, at).is_some());
+        let mut random = TickRandom::new(&[0]);
+        let tick = RULES.blocks.scheduled_tick(&world, AT, at, &mut random);
+        assert_eq!(tick.blocks, [(AT, state("air"))], "{vine}");
+    }
+}
+
+#[test]
+fn a_new_head_turns_the_old_one_into_the_plant() {
+    for (vine, side) in [("twisting_vines", Side::Up), ("weeping_vines", Side::Down)] {
+        let head = state(&format!("{vine}[age=3]"));
+        let support = side.opposite().from(AT);
+        let world = Flat::new(
+            "stone",
+            &[(support, "stone"), (AT, vine), (side.from(AT), vine)],
+        );
+        let next = RULES.blocks.update_shape(&world, AT, head, side, head);
+        assert_eq!(next, state(&format!("{vine}_plant")), "{vine}");
+    }
 }

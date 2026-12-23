@@ -87,11 +87,11 @@ fn root(w: &World<'_>, state: State) -> Side {
 
 impl Family for Growing {
     fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, other: State) -> State {
-        let next = held(self, w, pos, state, side == root(w, state));
-        if next == state && side == root(w, state).opposite() {
+        // A part that lost its support stays until its scheduled tick.
+        if side == root(w, state).opposite() {
             turned(w, pos, state, other)
         } else {
-            next
+            state
         }
     }
 
