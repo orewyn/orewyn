@@ -1,6 +1,10 @@
 //! `orewyn:physics/api`: how a box moves through the blocks
 //! ([ADR 0198](../../../docs/adr/0198-collision-shapes-and-vanilla-physics.md)).
 
+mod mover;
+
+pub use mover::{Build, Keys, Mover, Pose};
+
 /// An axis-aligned box in world coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Aabb {
@@ -88,6 +92,10 @@ pub trait Physics: Send + Sync {
 
     /// Whether `to` touches a block shape that `from` did not.
     fn enters(&self, blocks: &dyn BlockReader, from: Aabb, to: Aabb) -> bool;
+
+    /// Moves `body` on by one tick with the keys that are held: fluids,
+    /// climbing, the blocks that change movement, gliding and flight.
+    fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys);
 
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;

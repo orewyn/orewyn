@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use orewyn_world::physics::{BlockReader, Keys};
 use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_world::{BlockRegistry, Chunk, ChunkPos, Status, StatusPlan};
 use serde_json::Value;
@@ -25,6 +26,52 @@ pub struct Trace {
     pub start: [f64; 3],
     /// The recorded ticks.
     pub moves: Vec<Tick>,
+    /// What steered each of those ticks.
+    pub steering: Vec<Steering>,
+    /// The player wears an elytra.
+    pub elytra: bool,
+    /// The player starts in creative flight.
+    pub fly: bool,
+}
+
+/// The keys of one tick and how the player looked in it.
+#[derive(Clone, Copy)]
+pub struct Steering {
+    pub keys: Keys,
+    pub rot: [f32; 2],
+}
+
+/// The keys and looks of a case, tick by tick, as `MovementOracle` holds them.
+#[expect(clippy::cast_possible_truncation, reason = "Java reads a float")]
+fn steering(parts: &Value) -> Vec<Steering> {
+    let mut rot = [0.0_f32; 2];
+    let mut out = Vec::new();
+    for part in parts.as_array().unwrap() {
+        let held: Vec<&str> = part["hold"].as_str().unwrap().split(' ').collect();
+        let on = |key: &str| held.contains(&key);
+        let keys = Keys {
+            forward: on("forward"),
+            back: on("back"),
+            left: on("left"),
+            right: on("right"),
+            jump: on("jump"),
+            sneak: on("sneak"),
+            sprint: on("sprint"),
+            use_item: on("use"),
+        };
+        let pair = |name: &str| part.get(name).map(numbers::<2>);
+        for tick in 0..part["ticks"].as_u64().unwrap() {
+            if let Some([yaw, pitch]) = pair("look").filter(|_| tick == 0) {
+                rot = [yaw as f32, pitch as f32];
+            }
+            if let Some([yaw, pitch]) = pair("turn") {
+                rot[0] += yaw as f32;
+                rot[1] = (rot[1] + pitch as f32).clamp(-90.0, 90.0);
+            }
+            out.push(Steering { keys, rot });
+        }
+    }
+    out
 }
 
 /// Where the vanilla player was after one tick, and what it did.
@@ -134,6 +181,9 @@ impl Trace {
         let recording = read("recordings", name);
         Self {
             blocks,
+            steering: steering(&case["keys"]),
+            elytra: case.get("elytra").is_some(),
+            fly: case.get("fly").is_some(),
             start: numbers(&case["start"]),
             moves: recording["moves"]
                 .as_array()
@@ -142,6 +192,21 @@ impl Trace {
                 .map(tick)
                 .collect(),
         }
+    }
+}
+
+/// The blocks of a trace alone, for physics without an instance.
+pub struct Blocks(BTreeMap<[i32; 3], u32>);
+
+impl Blocks {
+    pub fn of(trace: &Trace) -> Self {
+        Self(trace.blocks.values().flatten().copied().collect())
+    }
+}
+
+impl BlockReader for Blocks {
+    fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
+        self.0.get(&[x, y, z]).copied()
     }
 }
 

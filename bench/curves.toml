@@ -153,3 +153,9 @@ default = "linear"
 
 [scenario."world:template-copies"]
 default = "linear"
+
+[scenario."world:player-walk"]
+default = "linear"
+# The players cross near the spawn point, so each is shown to all the others (ADR 0200).
+packets-out = "quadratic"
+bytes-out = "quadratic"

@@ -2,8 +2,7 @@
 //!
 //! A member inherits `[workspace.lints]`. `orewyn-guest` and `orewyn-sdk` cannot,
 //! because their generated bindings contain unsafe code, so the table of each
-//! must equal the workspace's apart from the lints named in [`OWN_TABLES`]. The
-//! first-party SDK plugins build outside the workspace, so they state it too. A
+//! must equal the workspace's apart from the lints named in [`OWN_TABLES`]. A
 //! crate with its own `clippy.toml` replaces the root file, so it must repeat
 //! every line of it.
 
@@ -14,7 +13,6 @@ use anyhow::{Context, Result};
 use toml::{Table, Value};
 
 use super::read;
-use crate::templates::SDK_PLUGINS;
 use crate::workspace::Member;
 
 /// The members that state their lints themselves, each with the `rust` lints
@@ -34,8 +32,7 @@ pub(super) fn problem(member: &str, manifest: &Table) -> Option<String> {
     (!inherits).then(|| format!("{member}: add `[lints]` with `workspace = true`"))
 }
 
-/// The problems of the members that state their own table, and of the SDK
-/// plugins, which build outside the workspace.
+/// The problems of the members that state their own table.
 pub(super) fn own_tables(
     root: &Path,
     members: &[Member],
@@ -52,12 +49,6 @@ pub(super) fn own_tables(
             let manifest = read(&root.join(&member.dir).join("Cargo.toml"))?;
             problems.extend(table_problem(&member.dir, &manifest, shared, differ));
         }
-    }
-    for plugin in SDK_PLUGINS {
-        let dir = format!("{plugin}/");
-        let manifest = read(&root.join(&dir).join("Cargo.toml"))?;
-        problems.extend(table_problem(&dir, &manifest, shared, &[]));
-        check_clippy_file(root, &dir, problems)?;
     }
     Ok(())
 }

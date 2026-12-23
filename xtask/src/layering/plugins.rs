@@ -3,7 +3,6 @@
 //! and on no other orewyn crate. A template (under `templates/`)
 //! may depend on the SDK crates and on no host crate
 //! ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
-//! So may a first-party SDK plugin (under `plugins/anticheat/`).
 
 use std::fs;
 use std::path::Path;
@@ -75,7 +74,7 @@ fn manifests(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> Result<()> {
 }
 
 /// The folders whose crates are built on the SDK alone.
-const SDK_DIRS: [&str; 2] = ["templates", "plugins/anticheat"];
+const SDK_DIRS: [&str; 1] = ["templates"];
 
 fn templates(root: &Path) -> Result<Vec<String>> {
     let mut found = Vec::new();

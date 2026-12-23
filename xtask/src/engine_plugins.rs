@@ -14,17 +14,14 @@ const FIXTURES: &[(&str, &str)] = &[
     ("plugins/test/islands", "orewyn-test-islands"),
 ];
 
-/// The first-party plugins that an integration test of `orewyn` runs, in the same form.
-const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat", "orewyn-anticheat")];
-
-/// Builds each test fixture and first-party plugin and writes its package to `out`.
+/// Builds each test fixture and writes its package to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
         .args(["build", "--quiet", "-p", "cargo-orewyn"])
         .status()?;
     ensure!(status.success(), "building cargo-orewyn failed");
-    for (dir, name) in FIXTURES.iter().chain(FIRST_PARTY) {
+    for (dir, name) in FIXTURES {
         eprintln!("plugin: {name}");
         let mut command = Command::new(root.join("target/debug/cargo-orewyn"));
         let status = deny_warnings(nested(root, &mut command))

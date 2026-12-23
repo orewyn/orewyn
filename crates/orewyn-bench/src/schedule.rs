@@ -42,6 +42,8 @@ pub enum Action {
         spread: u32,
         /// Blocks to fly along x at each move; 0 for the random walk.
         fly: u32,
+        /// Walk on the floor, out from the spawn point and back.
+        stroll: bool,
     },
 }
 
@@ -150,8 +152,13 @@ fn hash_action(h: &mut StableHasher, a: Action) {
             seed,
             burst,
         } => h.u64(4).u64(packet as u64).u64(seed).u64(u64::from(burst)),
-        Action::Move { seed, spread, fly } => h
-            .u64(5)
+        Action::Move {
+            seed,
+            spread,
+            fly,
+            stroll,
+        } => h
+            .u64(if stroll { 6 } else { 5 })
             .u64(seed)
             .u64(u64::from(spread))
             .u64(u64::from(fly)),
