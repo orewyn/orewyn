@@ -15,6 +15,7 @@ mod entity_commands;
 pub mod pack;
 mod plan;
 mod record;
+mod relight;
 mod run;
 pub(crate) mod server;
 mod verify;
@@ -55,6 +56,13 @@ pub fn run(args: &[String]) -> Result<()> {
             .join(".cache")
             .join(format!("reference-{version}-entities"));
         return entities::run(&java, &jar, &scratch, &vanilla.join("reference-entities"));
+    }
+    if args.iter().any(|a| a == "--relight") {
+        let scratch = root
+            .join(".cache")
+            .join(format!("reference-{version}-relight"));
+        let reference = dimension.reference_dir(&vanilla);
+        return relight::run(&java, &jar, &scratch, &reference, dimension);
     }
     if let Some(world) = flag_value(args, "--verify") {
         let scratch = root
