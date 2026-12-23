@@ -40,6 +40,43 @@ Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <pas
 
 The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes. The config file holds the password: let only the instance's user read it.
 
+## Management protocol
+
+The [Minecraft Server Management Protocol](https://minecraft.wiki/w/Minecraft_Server_Management_Protocol) of vanilla: JSON-RPC 2.0 over WebSocket, for panels and tools. It is off by default.
+
+```toml
+[management]
+enabled = true
+tls-certificate = "management.crt"
+tls-key = "management.key"
+secret-file = "management.secret"
+# bind = "127.0.0.1"
+# port = 25585
+# allowed-origins = ["https://panel.example"]
+```
+
+Make a secret of 40 letters and digits, and a certificate for the name that clients use. A self-signed one for this machine:
+
+```sh
+tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40 > management.secret
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 365 \
+  -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 \
+  -keyout management.key -out management.crt
+chmod 600 management.secret management.key
+```
+
+The secret comes from `OREWYN_MANAGEMENT_SECRET`, `management.secret` or `management.secret-file`, in that order, and the instance does not start without one. orewyn never writes it for you. To use a PKCS12 keystore of a vanilla server, export it with `openssl pkcs12 -in keystore.p12 -clcerts -nokeys -out management.crt` and `openssl pkcs12 -in keystore.p12 -nocerts -noenc -out management.key`.
+
+A client sends `Authorization: Bearer <secret>`. A browser cannot set that header, so it sends `Sec-WebSocket-Protocol: minecraft-v1,<secret>`, and its `Origin` must be in `allowed-origins`. As in vanilla, an empty list lets no browser in, and a bearer client's `Origin` is not checked.
+
+These methods are served; `rpc.discover` returns their schema:
+
+| Method | Result |
+|---|---|
+| `minecraft:server/status` | `started`, the players online and the version |
+
+`minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. Five wrong secrets from one address refuse that address for five minutes. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
+
 ## HTTP of plugins
 
 `[http]` is the listener that hands requests to plugins: [Serve HTTP](plugins.md#serve-http).
@@ -52,4 +89,4 @@ A panic does not always end the process. If ticks stop, restart the instance.
 
 ## What is redacted
 
-The log and crash reports show `<redacted>` for the RCON password and for plugin settings whose names look like secrets, and `<ip>` for every IP address except loopback and unspecified ones. The recording in `replay.path` is not redacted: treat it as private.
+The log and crash reports show `<redacted>` for the RCON password, the management secret and for plugin settings whose names look like secrets, and `<ip>` for every IP address except loopback and unspecified ones. The recording in `replay.path` is not redacted: treat it as private.

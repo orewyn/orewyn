@@ -11,6 +11,7 @@ pub const KEYS: &[&[Key]] = &[
     plugin::KEYS,
     database::KEYS,
     crate::admin::KEYS,
+    crate::management::KEYS,
     crate::http::KEYS,
 ];
 

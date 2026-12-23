@@ -99,6 +99,8 @@ pub struct ConfigFile {
     pub metrics: MetricsFile,
     /// Remote console.
     pub rcon: RconFile,
+    /// The management protocol.
+    pub management: crate::management::ManagementFile,
     /// The HTTP listener of the plugins.
     pub http: HttpFile,
 }
@@ -147,6 +149,7 @@ impl Default for ConfigFile {
             tick: crate::regions::TickFile::default(),
             metrics: MetricsFile::default(),
             rcon: RconFile::default(),
+            management: crate::management::ManagementFile::default(),
             http: HttpFile::default(),
         }
     }

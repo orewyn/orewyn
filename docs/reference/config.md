@@ -86,6 +86,15 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `rcon.bind` | `"127.0.0.1"` | IP address of RCON. |
 | `rcon.port` | `25575` | TCP port of RCON (vanilla: 25575). |
 | `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, has at least 8 characters, and is redacted from logs and crash reports. |
+| `management.enabled` | `false` | Serve the Minecraft Server Management Protocol: JSON-RPC 2.0 over WebSocket (vanilla: `management-server-enabled`). |
+| `management.bind` | `"127.0.0.1"` | IP address of the management protocol (vanilla: `management-server-host`). |
+| `management.port` | `25585` | TCP port of the management protocol (vanilla: `management-server-port`, which defaults to a random port). |
+| `management.secret` | `""` | The secret that a client sends: 40 letters and digits (vanilla: `management-server-secret`). `OREWYN_MANAGEMENT_SECRET` wins over it, and `management.secret-file` is read when both are empty. The instance does not start without a secret. It is redacted from logs and crash reports. |
+| `management.secret-file` | `""` | A file with the secret. |
+| `management.allowed-origins` | `[]` | The `Origin` values that a browser may send with the secret in `Sec-WebSocket-Protocol` (vanilla: `management-server-allowed-origins`). Empty lets no browser in. A client that sends `Authorization: Bearer` is not checked, as in vanilla. |
+| `management.tls` | `true` | Encrypt the connection with TLS (vanilla: `management-server-tls-enabled`). |
+| `management.tls-certificate` | `""` | The certificate chain, a PEM file. Needed when `management.tls` is on. |
+| `management.tls-key` | `""` | The private key of the certificate, a PEM file. |
 | `http.enabled` | `false` | Serve HTTP for the plugins that have the permission `host:http/serve`, at `http://<bind>:<port>/<namespace>/<name>/`. The instance checks no password: each plugin checks its own callers. |
 | `http.bind` | `"127.0.0.1"` | IP address of the HTTP listener. On localhost, only requests whose `Host` is localhost are taken. It has no TLS: put a reverse proxy in front to reach it from other machines. |
 | `http.port` | `8765` | TCP port of the HTTP listener. |

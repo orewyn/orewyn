@@ -17,6 +17,7 @@ orewyn-config = { path = "../crates/orewyn-config" }
 orewyn-contracts = { path = "../crates/orewyn-contracts" }
 orewyn-edge = { path = "../crates/orewyn-edge" }
 orewyn-model = { path = "../crates/orewyn-model" }
+orewyn-net = { path = "../crates/orewyn-net" }
 orewyn-kernel = { path = "../crates/orewyn-kernel" }
 orewyn-link = { path = "../crates/orewyn-link" }
 orewyn-plugin = { path = "../crates/orewyn-plugin" }
@@ -31,6 +32,13 @@ uuid = "1"
 [[bin]]
 name = "anvil_region"
 path = "fuzz_targets/anvil_region.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "management_message"
+path = "fuzz_targets/management_message.rs"
 test = false
 doc = false
 bench = false

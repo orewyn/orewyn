@@ -49,6 +49,8 @@ mod hostile;
 mod items;
 mod locate_poi;
 mod login;
+mod management;
+mod management_access;
 mod movement;
 mod movement_physics;
 mod movement_unloaded;

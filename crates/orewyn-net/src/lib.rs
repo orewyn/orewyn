@@ -1,7 +1,7 @@
 //! Moves frames of bytes between orewyn and a Java Edition client: TCP
 //! listener with connection limits, VarInt length framing, zlib compression
-//! above a threshold, and AES/CFB8 encryption with a key and IV per direction. No packet
-//! types live here.
+//! above a threshold, and AES/CFB8 encryption with a key and IV per direction. It also
+//! reads the JSON-RPC messages of the management protocol. No packet types live here.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![deny(clippy::indexing_slicing)]
@@ -12,6 +12,7 @@ mod connection;
 pub mod counters;
 mod error;
 pub mod frame;
+pub mod jsonrpc;
 mod listener;
 mod varint;
 mod zlib;

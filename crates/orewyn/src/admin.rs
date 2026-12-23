@@ -1,5 +1,5 @@
-//! What listens on the network beside the game: the metrics endpoint, RCON and
-//! the HTTP listener of the plugins. All are off unless the config turns them on.
+//! What listens on the network beside the game: the metrics endpoint, RCON, the
+//! management protocol and the HTTP listener of the plugins. All are off unless the config turns them on.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -12,6 +12,7 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+use crate::management::{self, Management};
 use crate::metrics::{alloc_stats, http};
 use crate::{plugin_http, rcon};
 
@@ -19,6 +20,7 @@ use crate::{plugin_http, rcon};
 pub(crate) struct Listeners {
     metrics: Option<TcpListener>,
     rcon: Option<(TcpListener, String)>,
+    management: Option<(TcpListener, Management)>,
     http: Option<TcpListener>,
 }
 
@@ -26,6 +28,7 @@ pub(crate) struct Listeners {
 pub(crate) struct Admin {
     metrics: Option<SocketAddr>,
     rcon: Option<SocketAddr>,
+    management: Option<SocketAddr>,
     http: Option<SocketAddr>,
     stop: CancellationToken,
     tasks: TaskTracker,
@@ -47,6 +50,13 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
         Some(r) => Some((bind(r.bind, "RCON").await?, r.password.clone())),
         None => None,
     };
+    let management = match &config.management {
+        Some(m) => {
+            let loaded = Management::load(m)?;
+            Some((bind(m.bind, "the management protocol").await?, loaded))
+        }
+        None => None,
+    };
     let http = match config.http {
         Some(addr) => Some(bind(addr, "the HTTP listener").await?),
         None => None,
@@ -54,6 +64,7 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
     Ok(Listeners {
         metrics,
         rcon,
+        management,
         http,
     })
 }
@@ -73,6 +84,22 @@ impl Listeners {
                 listener,
                 stats,
                 alloc_stats(),
+                stop.clone(),
+                tasks.clone(),
+            ));
+        }
+        let management = self
+            .management
+            .as_ref()
+            .and_then(|(l, _)| l.local_addr().ok());
+        if let Some((listener, loaded)) = self.management {
+            if let Some(addr) = management {
+                tracing::info!(%addr, "management protocol listening");
+            }
+            tasks.spawn(management::serve(
+                listener,
+                loaded,
+                console.clone(),
                 stop.clone(),
                 tasks.clone(),
             ));
@@ -104,6 +131,7 @@ impl Listeners {
         Admin {
             metrics,
             rcon,
+            management,
             http,
             stop,
             tasks,
@@ -118,6 +146,10 @@ impl Admin {
 
     pub(crate) const fn rcon_addr(&self) -> Option<SocketAddr> {
         self.rcon
+    }
+
+    pub(crate) const fn management_addr(&self) -> Option<SocketAddr> {
+        self.management
     }
 
     pub(crate) const fn http_addr(&self) -> Option<SocketAddr> {

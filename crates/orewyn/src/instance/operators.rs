@@ -32,6 +32,12 @@ impl Instance {
         self.admin.rcon_addr()
     }
 
+    /// The address of the management protocol, when it is on.
+    #[must_use]
+    pub const fn management_addr(&self) -> Option<SocketAddr> {
+        self.admin.management_addr()
+    }
+
     /// The address of the HTTP listener of the plugins, when the config turns it on.
     #[must_use]
     pub const fn http_addr(&self) -> Option<SocketAddr> {
