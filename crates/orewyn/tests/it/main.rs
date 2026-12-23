@@ -57,6 +57,7 @@ mod nether_cost;
 mod nether_vanilla_save;
 mod nether_world;
 mod operations;
+mod pick_block;
 mod play;
 mod players;
 mod plugins_blocks;

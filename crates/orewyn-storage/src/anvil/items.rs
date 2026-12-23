@@ -176,6 +176,14 @@ impl ContainerFormat for VanillaContainers {
         held::to_item(table, nbt)
     }
 
+    fn picked(&self, table: &ItemTable, nbt: &[u8], keeps: &[(&str, &str)], data: bool) -> Vec<u8> {
+        held::picked(table, nbt, keeps, data)
+    }
+
+    fn enchanted(&self, components: &[u8]) -> bool {
+        held::enchanted(components)
+    }
+
     fn filled_by_item(
         &self,
         table: &ItemTable,

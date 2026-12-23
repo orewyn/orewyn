@@ -110,6 +110,13 @@ pub enum ClientAction {
     /// The drop key with no screen open. The client took the item out on its own, so the
     /// kernel sends the inventory again. Not an event.
     Drop,
+    /// The pick key on a block: select its item, or in creative mode add it.
+    PickBlock {
+        /// The block.
+        pos: [i32; 3],
+        /// Whether a creative client asks for the block entity's data too.
+        data: bool,
+    },
     /// `orewyn:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
     /// `orewyn:player/menu-closed`: the client's menu closed.
@@ -158,7 +165,8 @@ impl ClientAction {
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
             | Self::SwapHands
-            | Self::Drop => None,
+            | Self::Drop
+            | Self::PickBlock { .. } => None,
         }
     }
 
