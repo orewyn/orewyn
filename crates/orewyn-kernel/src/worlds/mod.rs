@@ -115,6 +115,8 @@ pub struct Worlds {
     fetched: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<orewyn_world::BlockRegistry>>>,
+    /// The loot tables that plugins edit and roll.
+    loot: RwLock<Option<std::sync::Arc<dyn orewyn_world::loot::LootBook>>>,
     /// How block entities are stored; unset where no storage does.
     format: RwLock<Option<std::sync::Arc<dyn orewyn_model::item::ContainerFormat>>>,
     /// The templates and generators that temporary worlds can name.
@@ -138,6 +140,19 @@ pub(super) fn lock_err() -> String {
 }
 
 impl Worlds {
+    /// Gives the loot tables that `host:loot` answers with.
+    pub fn set_loot_book(&self, book: std::sync::Arc<dyn orewyn_world::loot::LootBook>) {
+        if let Ok(mut loot) = self.loot.write() {
+            *loot = Some(book);
+        }
+    }
+
+    /// The loot tables, when this instance has them.
+    #[must_use]
+    pub fn loot_book(&self) -> Option<std::sync::Arc<dyn orewyn_world::loot::LootBook>> {
+        self.loot.read().ok().and_then(|l| l.clone())
+    }
+
     /// An empty directory.
     #[must_use]
     pub fn new(handles: SharedHandles, default: String, limits: WorldLimits) -> Self {
@@ -151,6 +166,7 @@ impl Worlds {
             chunks: RwLock::default(),
             fetched: RwLock::default(),
             registry: RwLock::default(),
+            loot: RwLock::default(),
             format: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),

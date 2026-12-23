@@ -220,6 +220,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         rules: crate::rules::WorldRules::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
+        loot_load: true,
         inboxes: BTreeMap::new(),
         trap_totals: BTreeMap::new(),
         tick: 0,

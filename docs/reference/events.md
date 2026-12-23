@@ -30,6 +30,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:loot/load`
+
+Raised with a world: no.
+
+No field: handlers react to it.
+
 ## `orewyn:player/chat`
 
 Raised with a world: yes.

@@ -73,6 +73,7 @@ mod plugins_http;
 mod plugins_interaction;
 mod plugins_islands;
 mod plugins_limits;
+mod plugins_loot;
 mod plugins_menus;
 mod plugins_npcs;
 mod plugins_regions;

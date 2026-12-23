@@ -49,6 +49,17 @@ impl State {
         for (id, world, region, from, entries) in parked {
             self.parked.insert((id, world, region), (from, entries));
         }
+        // The new code edits the loot tables again, without what the old code did.
+        if let Some(book) = self.worlds.loot_book() {
+            for change in &changes {
+                let id = match change {
+                    Change::Replace { manifest, .. } => &manifest.id,
+                    Change::Remove(id) | Change::Rescope { id, .. } | Change::Add { id, .. } => id,
+                };
+                book.forget(id.as_str());
+            }
+            self.loot_load = true;
+        }
         for change in changes {
             match change {
                 Change::Replace {

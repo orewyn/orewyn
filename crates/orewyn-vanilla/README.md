@@ -186,6 +186,8 @@ Public API:
 - `LootContext`, `Entity`, `BlockState`, `LootWorld`: what the caller knows about the cause of the loot, as borrowed data.
 - `LootRandom`, `RandomSequences`: the random source. Pass `LegacyRandom::new(seed)` for a loot seed other than 0, else `sequences.get(table.random_sequence())`.
 - `fill(stacks, free_slots, random)`: where vanilla puts the stacks in a container.
+- `Book`: the tables with the edits of plugins, as `orewyn_world::loot::LootBook` ([ADR 0681](../../docs/adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
+- `LootTables::put` and `remove`: change one table after the load.
 - `ItemStack`, `Components`, `Id`: the neutral result ([ADR 0170](../../docs/adr/0170-the-loot-crate-and-its-item-stack.md)).
 
 Data: `cargo xtask extract-data` writes `data/minecraft/loot_table/`, `predicate/`, `recipe/` and `reports/items/`. A checkout with older data must run it again. Without the loot tables the tests say so and pass.
@@ -224,7 +226,6 @@ Not built yet; each waits for a milestone that is not finished:
 
 - Block drops and entity drops in the kernel (0.2.2 inventories, 0.3.x mobs), and moving the fixed drop, barter and trade lists to tables.
 - Chest loot: keep `LootTable` and `LootTableSeed` of generated chests (0.1.5) and fill on first open with `fill`.
-- The plugin event that adds and changes tables, with its ADR and the `orewyn-extension` skill.
 - Fishing (0.3.0), with `in_open_water` and luck.
 - Saving the random sequences in the world.
 - A `loot` scenario in `bench/` once the kernel rolls tables.

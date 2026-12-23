@@ -28,6 +28,7 @@ mod heightmap;
 pub mod http;
 pub mod images;
 mod light;
+pub mod loot;
 pub mod palette;
 pub mod physics;
 pub mod poi;
