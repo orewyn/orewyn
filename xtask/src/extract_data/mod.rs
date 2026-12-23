@@ -8,6 +8,7 @@ pub(crate) mod light;
 pub(crate) mod mojang;
 mod network;
 mod structures;
+mod typed;
 
 use std::collections::BTreeMap;
 use std::fs;

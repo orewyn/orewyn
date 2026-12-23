@@ -62,7 +62,7 @@ impl Feature {
             "no_op" => Self::NoOp,
             "chorus_plant" => Self::ChorusPlant,
             "end_island" => Self::EndIsland,
-            "end_gateway" => Self::EndGateway,
+            "end_gateway" => Self::EndGateway(super::end_gateway::EndGateway::parse(v)?),
             "end_spike" => Self::EndSpike(end_spike::EndSpike::parse(lib, v)?),
             "end_platform" => Self::EndPlatform(end_platform::EndPlatform::parse(lib)?),
             "fallen_tree" => Self::FallenTree(Box::new(tree::Fallen::parse(lib, v)?)),

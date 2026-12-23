@@ -93,7 +93,8 @@ fn worldgen(
             stem.id.to_owned(),
             Arc::new(
                 VanillaGenerator::for_stem(stem, dir, Arc::clone(blocks), biomes.clone())
-                    .saving_structures(loam_storage::anvil::structures_opaque),
+                    .saving_structures(loam_storage::anvil::structures_opaque)
+                    .saving_block_entities(loam_storage::anvil::block_entity_nbt),
             ),
         );
     }

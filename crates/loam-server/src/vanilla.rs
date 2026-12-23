@@ -147,7 +147,9 @@ pub(crate) fn registries(
     data_dir: &Path,
     sync: &RegistrySync,
 ) -> anyhow::Result<(Arc<BlockRegistry>, BiomeRegistry)> {
-    let blocks = Arc::new(read_blocks(data_dir)?);
+    let block_entity_types = registry_ids(data_dir, "minecraft:block_entity_type")?;
+    let blocks = read_blocks(data_dir)?.with_block_entity_types(block_entity_types);
+    let blocks = Arc::new(blocks);
     let names = sync
         .registries
         .iter()

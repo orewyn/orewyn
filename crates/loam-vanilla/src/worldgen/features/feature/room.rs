@@ -1,5 +1,7 @@
 //! `monster_room`: the dungeon with its spawner and chests.
 
+use loam_world::{Compound, Tag};
+
 use super::Ctx;
 use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::region::Region;
@@ -34,6 +36,23 @@ fn safe_set(ctx: &mut Ctx, [x, y, z]: [i32; 3], state: State) {
     }
 }
 
+/// What a dungeon spawner spawns, the zombie twice as often.
+const MOBS: [&str; 4] = [
+    "minecraft:skeleton",
+    "minecraft:zombie",
+    "minecraft:zombie",
+    "minecraft:spider",
+];
+
+/// `BaseSpawner.setEntityId`.
+fn set_spawner_mob(region: &mut Region, [x, y, z]: [i32; 3], mob: &str) {
+    if let Some(entity) = region.block_entity_mut(x, y, z) {
+        let id = Compound::from([("id".into(), Tag::String(mob.into()))]);
+        let data = Compound::from([("entity".into(), Tag::Compound(id))]);
+        entity.insert("SpawnData".into(), Tag::Compound(data));
+    }
+}
+
 /// The half widths of the room in x and z.
 #[derive(Clone, Copy)]
 struct Size {
@@ -42,8 +61,6 @@ struct Size {
 }
 
 /// `MonsterRoomFeature.place`.
-// ponytail: the spawner's mob and the chests' loot seeds are drawn but not stored. Upgrade path:
-// keep block entity data on the chunk.
 pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     let x = ctx.random.next_int_bounded(2) + 2;
     let z = ctx.random.next_int_bounded(2) + 2;
@@ -57,7 +74,8 @@ pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     }
     let spawner = state_of(ctx, "minecraft:spawner");
     safe_set(ctx, origin, spawner);
-    ctx.random.next_int_bounded(4);
+    let mob = MOBS[ctx.random.next_int_bounded(4) as usize];
+    set_spawner_mob(ctx.region, origin, mob);
     true
 }
 
@@ -125,7 +143,9 @@ fn chest(ctx: &mut Ctx, origin: [i32; 3], size: Size) {
         let state = reorient(ctx, pos);
         safe_set(ctx, pos, state);
         if name_is(ctx, pos, "minecraft:chest") {
-            ctx.random.next_long();
+            let seed = ctx.random.next_long();
+            ctx.region
+                .set_loot(pos, "minecraft:chests/simple_dungeon", seed);
         }
         return;
     }

@@ -3,6 +3,9 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use loam_world::Compound;
+
+mod block_entity;
 mod height;
 mod query;
 mod shared;
@@ -24,6 +27,7 @@ pub struct ChunkData {
     heightmaps: [Option<Vec<i16>>; 6],
     /// Positions of blocks that vanilla marks for post processing, as block coordinates.
     pub post_process: Vec<[i32; 3]>,
+    block_entities: BTreeMap<[i32; 3], Compound>,
 }
 
 impl ChunkData {
@@ -42,6 +46,7 @@ impl ChunkData {
             biomes,
             heightmaps: Default::default(),
             post_process: Vec::new(),
+            block_entities: BTreeMap::new(),
         }
     }
 }
@@ -164,6 +169,7 @@ impl Region {
             return false;
         };
         chunk.states[index(extent.min_y, x, y, z)] = state;
+        chunk.replace_block_entity([x, y, z], shared.registry.new_block_entity(state));
         // Every status from `terrain` on keeps the final heightmaps and not the `_WG` ones
         // (`ChunkStatus.heightmapsAfter`). A map that is not primed yet needs no update.
         for map in [
@@ -232,9 +238,7 @@ impl Region {
             chunk.states[index(min_y, x, y, z)] = state;
         }
     }
-}
 
-impl Region {
     /// Keeps the chunks for which `keep` is true.
     pub fn retain(&mut self, keep: impl Fn((i32, i32)) -> bool) {
         self.chunks.retain(|p, _| keep(*p));

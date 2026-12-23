@@ -1,13 +1,52 @@
 //! `end_gateway`: the gateway block in its bedrock frame.
-//!
-//! ponytail: the region holds no block entities, so the config's `exit` and `exact` are not
-//! written to the gateway. Upgrade path: give `ChunkData` block entities and add the
-//! `TheEndGatewayBlockEntity` exit data here.
+
+use loam_world::Tag;
+use serde_json::Value;
 
 use super::Ctx;
+use crate::worldgen::data::DataError;
 
-/// `EndGatewayFeature.place`.
-pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
+/// `EndGatewayConfiguration`.
+pub struct EndGateway {
+    /// Where the gateway leads, when the config says so.
+    exit: Option<Vec<i32>>,
+    exact: bool,
+}
+
+impl EndGateway {
+    pub(super) fn parse(v: &Value) -> Result<Self, DataError> {
+        let exit = v.get("exit").map(|exit| {
+            let axes = exit.as_array().into_iter().flatten();
+            let axes = axes.filter_map(|a| i32::try_from(a.as_i64()?).ok());
+            axes.collect::<Vec<_>>()
+        });
+        if exit.as_ref().is_some_and(|e| e.len() != 3) {
+            return Err(DataError::invalid("end_gateway exit"));
+        }
+        let exact = v["exact"].as_bool().unwrap_or(false);
+        Ok(Self { exit, exact })
+    }
+}
+
+impl EndGateway {
+    /// `EndGatewayFeature.place`.
+    pub(super) fn place(&self, ctx: &mut Ctx, origin: [i32; 3]) -> bool {
+        if !frame(ctx, origin) {
+            return false;
+        }
+        let [x, y, z] = origin;
+        if let (Some(exit), Some(entity)) = (&self.exit, ctx.region.block_entity_mut(x, y, z)) {
+            entity.insert("exit_portal".into(), Tag::IntArray(exit.clone()));
+            if self.exact {
+                entity.insert("ExactTeleport".into(), Tag::Byte(1));
+            }
+        }
+        true
+    }
+}
+
+/// The gateway block in its bedrock frame.
+fn frame(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     let registry = &ctx.region.shared.registry;
     let (Some(air), Some(bedrock), Some(gateway)) = (
         registry.default_state("minecraft:air"),
