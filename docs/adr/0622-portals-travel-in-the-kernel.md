@@ -11,7 +11,7 @@ A portal joins two worlds. A block behaviour provider sees one world, and the ch
 - The kernel travels: it counts the ticks of a player in a portal, holds the chunks of the destination as if a player stood there, and searches or builds the portal once they are full. Fire that lights a frame is handled where blocks are written, so players, plugins and ticks light portals the same way.
 - The frame rule is in `orewyn-world`, shared with `vanilla:blocks`, which breaks a portal whose frame is broken and fills end portal frames.
 - Worlds with the same `storage` and `path` are linked: they are the dimensions of one vanilla save.
-- The portal index is vanilla's POI files. `vanilla:anvil` writes the Nether portal points of each chunk that it saves and answers `WorldStorage::portals` from them; other points stay as they are. A storage with no index answers by loading the chunks.
+- The portal index is vanilla's POI files. `vanilla:anvil` writes the Nether portal points of each chunk that it saves and answers `WorldStorage::portals` from them; other points stay as they are (since [ADR 0680](0680-locate-poi-searches-the-blocks.md) it writes every point). A storage with no index answers by loading the chunks.
 - `host:worlds/manage` gains `move-player-to`, a move with an arrival position.
 
 ## Consequences

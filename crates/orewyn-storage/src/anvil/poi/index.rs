@@ -3,9 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_world::BlockPos;
+use orewyn_world::poi::poi_type;
 
 use super::chunk::{PoiChunk, PoiRecord, relative};
-use super::types::poi_type;
 
 /// The points of interest of the loaded chunks of one dimension, or one region of it.
 #[derive(Debug, Default)]

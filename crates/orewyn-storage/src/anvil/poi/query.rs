@@ -6,10 +6,10 @@
 //! depend on it. No query allocates.
 
 use orewyn_world::BlockPos;
+use orewyn_world::poi::poi_type;
 
 use super::chunk::PoiRecord;
 use super::index::PoiIndex;
-use super::types::poi_type;
 
 /// Which points a query wants, by their tickets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

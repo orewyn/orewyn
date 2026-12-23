@@ -80,6 +80,8 @@ pub enum ArgKind {
     Structure,
     /// A biome or a biome tag.
     Biome,
+    /// A point of interest type or a tag of them.
+    Poi,
 }
 
 /// One step of a syntax.

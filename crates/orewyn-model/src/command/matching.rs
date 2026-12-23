@@ -59,7 +59,8 @@ pub(super) fn fits(kind: &ArgKind, word: &str) -> bool {
         | ArgKind::Block
         | ArgKind::BlockPredicate
         | ArgKind::Structure
-        | ArgKind::Biome => true,
+        | ArgKind::Biome
+        | ArgKind::Poi => true,
         ArgKind::BlockPos => block_coordinate(word),
         ArgKind::Int { min, max } => word.parse::<i32>().is_ok_and(|v| v >= *min && v <= *max),
         ArgKind::Bool => word == "true" || word == "false",

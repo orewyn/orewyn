@@ -3,7 +3,8 @@
 //! own files.
 
 use orewyn_protocol::{Nbt, NbtCompound};
-use orewyn_world::{BlockPos, ChunkPos};
+use orewyn_world::ChunkPos;
+use orewyn_world::poi::Point;
 
 use crate::anvil::compression::Compression;
 use crate::anvil::error::AnvilError;
@@ -62,14 +63,14 @@ impl Sidecars {
         Ok(())
     }
 
-    /// Moves the entities and POI of an encoded chunk to their files, with `portals` as the
-    /// chunk's Nether portal points.
+    /// Moves the entities and POI of an encoded chunk to their files, with `points` as the
+    /// points of interest that its blocks are.
     pub(crate) fn split(
         &mut self,
         pos: ChunkPos,
         data_version: i32,
         chunk: &mut NbtCompound,
-        portals: &[BlockPos],
+        points: &[Point],
         now: u32,
     ) -> Result<(), AnvilError> {
         if let Some(value) = chunk.remove(ENTITIES_KEY) {
@@ -80,12 +81,12 @@ impl Sidecars {
         let carried = chunk.remove(POI_KEY);
         let stored = match &carried {
             Some(value) => Some(entry(data_version, "Sections", value.clone())),
-            // A portal that this run built and broke is only on disk.
+            // A point that this run made and removed is only on disk.
             None => self.poi.read_nbt(pos.x, pos.z)?,
         };
-        let mut points = match &stored {
+        let mut held = match &stored {
             Some(nbt) => match PoiChunk::decode(nbt, "poi") {
-                Ok(points) if points.data_version == Some(data_version) => points,
+                Ok(held) if held.data_version == Some(data_version) => held,
                 // What orewyn cannot read, or of another version, is kept as it is.
                 _ => {
                     if carried.is_some() {
@@ -99,20 +100,20 @@ impl Sidecars {
                 ..PoiChunk::default()
             },
         };
-        if points.set_portals(portals) {
-            write(&mut self.poi, pos, &points.encode(), now)?;
+        if held.set_points(points) {
+            write(&mut self.poi, pos, &held.encode(), now)?;
         } else if let (Some(nbt), true) = (&stored, carried.is_some()) {
             write(&mut self.poi, pos, nbt, now)?;
         }
         Ok(())
     }
 
-    /// The Nether portal points of a chunk.
-    pub(crate) fn portals(
+    /// The points of interest of a chunk.
+    pub(crate) fn points(
         &mut self,
         pos: ChunkPos,
         data_version: i32,
-    ) -> Result<Vec<BlockPos>, AnvilError> {
+    ) -> Result<Vec<Point>, AnvilError> {
         let Some(nbt) = self.poi.read_nbt(pos.x, pos.z)? else {
             return Ok(Vec::new());
         };
@@ -120,7 +121,7 @@ impl Sidecars {
         if points.data_version != Some(data_version) {
             return Ok(Vec::new());
         }
-        Ok(points.portals().collect())
+        Ok(points.points().collect())
     }
 }
 
