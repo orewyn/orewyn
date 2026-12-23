@@ -1,6 +1,7 @@
 //! Reading and writing one block of the loaded chunks: the only place where the blocks of a
 //! running world change.
 
+use super::daylight::darkening;
 use std::sync::Arc;
 
 use orewyn_world::behaviour::{BlockView, Pos, Traits};
@@ -64,6 +65,15 @@ fn counts(kind: HeightmapKind, air: bool, t: Option<Traits>) -> bool {
 }
 
 impl WorldChunks {
+    /// Sets the time of day that light is read at.
+    pub(crate) fn set_day_time(&mut self, day_time: u64) {
+        // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
+        // does not know its dimension type here. Upgrade path: the timeline of the type.
+        if self.settings.dimension.sky_light {
+            self.sky_darken = darkening(day_time);
+        }
+    }
+
     /// Whether a block height is inside the world.
     pub(crate) fn inside_height(&self, y: i32) -> bool {
         let d = self.settings.dimension;

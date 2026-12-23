@@ -3,6 +3,7 @@
 use crate::worldgen::features::State;
 use orewyn_world::behaviour::{Pos, Side};
 
+use crate::blocks::families::growth;
 use crate::blocks::family::{Family, Place};
 use crate::blocks::level::World;
 
@@ -34,6 +35,43 @@ macro_rules! on_block {
 on_block!(OnFarmland, "minecraft:farmland");
 on_block!(OnSoulSand, "minecraft:soul_sand");
 
+/// The head and body blocks of each growing plant.
+const PARTS: [(&str, &str); 4] = [
+    ("minecraft:kelp", "minecraft:kelp_plant"),
+    ("minecraft:cave_vines", "minecraft:cave_vines_plant"),
+    ("minecraft:twisting_vines", "minecraft:twisting_vines_plant"),
+    ("minecraft:weeping_vines", "minecraft:weeping_vines_plant"),
+];
+
+/// A head with its plant beyond it becomes body; a body that lost what was beyond it becomes
+/// the head, with an age from its place in place of vanilla's random one.
+fn turned(w: &World<'_>, pos: Pos, state: State, beyond: State) -> State {
+    let name = w.name(state);
+    let Some((head, body)) = PARTS.iter().find(|(h, b)| name == *h || name == *b) else {
+        return state;
+    };
+    let other = w.name(beyond);
+    let more = other == *head || other == *body;
+    let block = match (name == *head, more) {
+        (true, true) => body,
+        (false, false) => head,
+        _ => return state,
+    };
+    let Some(mut next) = w.data.states.default_state(block) else {
+        return state;
+    };
+    let berries = w.prop(state, "berries");
+    if !berries.is_empty() {
+        next = w.with(next, "berries", berries);
+    }
+    if !more {
+        let [x, y, z] = pos;
+        let age = x.wrapping_add(y).wrapping_add(z).unsigned_abs() % 25;
+        next = w.with(next, "age", &age.to_string());
+    }
+    next
+}
+
 /// Kelp and the vines that grow in a line: each part holds on to the one it grew from.
 pub(crate) struct Growing;
 
@@ -48,8 +86,13 @@ fn root(w: &World<'_>, state: State) -> Side {
 }
 
 impl Family for Growing {
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        held(self, w, pos, state, side == root(w, state))
+    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, other: State) -> State {
+        // A part that lost its support stays until its scheduled tick.
+        if side == root(w, state).opposite() {
+            turned(w, pos, state, other)
+        } else {
+            state
+        }
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
@@ -79,6 +122,11 @@ pub(crate) struct Leaves;
 
 impl Family for Leaves {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        Some(vec![(cx.pos, cx.w.with(cx.block()?, "persistent", "true"))])
+        let kept = cx.w.with(cx.block()?, "persistent", "true");
+        let distance = growth::leaf_distance(&cx.w, cx.pos);
+        Some(vec![(
+            cx.pos,
+            cx.w.with(kept, "distance", &distance.to_string()),
+        )])
     }
 }
