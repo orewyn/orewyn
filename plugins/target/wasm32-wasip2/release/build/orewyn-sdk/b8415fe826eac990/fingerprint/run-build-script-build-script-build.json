@@ -1,1 +1,0 @@
-{"rustc":2467252760697041086,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[2902508607141438193,"build_script_build",false,13644069022970263622]],"local":[{"RerunIfEnvChanged":{"var":"OREWYN_BASE_WORLD","val":null}},{"RerunIfEnvChanged":{"var":"OREWYN_BINDINGS","val":null}}],"rustflags":["-D","warnings"],"config":0,"compile_kind":0}

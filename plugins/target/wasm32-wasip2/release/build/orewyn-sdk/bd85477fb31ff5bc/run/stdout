@@ -1,4 +1,0 @@
-cargo:rerun-if-env-changed=OREWYN_BASE_WORLD
-cargo:rerun-if-env-changed=OREWYN_BINDINGS
-cargo:rustc-cfg=orewyn_log
-cargo:rustc-cfg=orewyn_worlds
