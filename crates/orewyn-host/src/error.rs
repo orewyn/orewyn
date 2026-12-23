@@ -32,6 +32,14 @@ pub enum BootError {
         /// The second file.
         second: String,
     },
+    /// A file of a plugin's folder cannot be read or is not valid.
+    #[error("plugin folder, {path}: {reason}")]
+    Folder {
+        /// The file or folder.
+        path: String,
+        /// Why.
+        reason: String,
+    },
     /// A key of the plugin config is not a plugin ID.
     #[error("the plugin config: {0}")]
     Config(ManifestError),

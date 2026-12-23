@@ -12,6 +12,7 @@ mod conflicts;
 mod crate_manifest;
 mod error;
 mod events;
+mod files;
 mod graph;
 mod id;
 mod manifest;
@@ -29,6 +30,7 @@ pub use events::{
     DecisionKind, EventDef, FieldDef, FieldType, HOST_COMPONENTS, MergeRule, PLAYERS_READ,
     SIDECARS, Sidecar, Timeout, host_events, parse_sidecar, read_only_calls,
 };
+pub use files::{FILE_PATH_RULE, valid_file_path};
 pub use graph::{ContractCatalog, Disabled, Resolved, resolve};
 pub use id::PluginId;
 pub use manifest::{
