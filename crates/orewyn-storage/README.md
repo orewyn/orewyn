@@ -4,7 +4,7 @@ Purpose: the world formats on disk. Anvil is the module `anvil`; Polar, Slime, t
 
 Public API: `Polar` (`polar:storage`, [ADR 0191](../../docs/adr/0191-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR 0192](../../docs/adr/0192-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (an `orewyn:world-storage/api` provider for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
 
-Depends on `orewyn-world`, `orewyn-model` (item stacks and saved items), `orewyn-protocol` (NBT only) and `orewyn-vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The modules `anvil` and `upgrade` use nothing else of this crate; `cargo xtask check` enforces it.
+Depends on `orewyn-world`, `orewyn-model` (item stacks and saved items), `orewyn-protocol` (NBT only) and `orewyn-vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The module `upgrade` uses nothing else of this crate, and `anvil` only the atomic write and zstd; `cargo xtask check` enforces it.
 
 Tests: unit tests of the Polar and Slime readers and writers, the atomic write, the zstd limit and the converter; `crates/orewyn/tests/it/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`. Slime sizes and times of 1024 chunks: `cargo test --release -p orewyn-storage measure -- --ignored --nocapture`.
 
