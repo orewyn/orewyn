@@ -23,6 +23,8 @@ pub struct Player {
     pub data: std::collections::BTreeMap<i16, i16>,
     /// The level and the points of the last experience bar.
     pub experience: Option<(i32, i32)>,
+    /// How many of each item or orb the client saw picked up.
+    pub collected: Vec<i32>,
     sequence: i32,
 }
 
@@ -44,6 +46,7 @@ impl Player {
             opened: None,
             data: std::collections::BTreeMap::new(),
             experience: None,
+            collected: Vec::new(),
             sequence: 0,
         }
     }
@@ -63,6 +66,7 @@ impl Player {
                     self.data.insert(property, value);
                 }
                 Seen::Experience { level, total, .. } => self.experience = Some((level, total)),
+                Seen::Collected(_, _, amount) => self.collected.push(amount),
                 Seen::Message(m) => messages.push(m),
                 _ => {}
             }

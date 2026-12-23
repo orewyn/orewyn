@@ -21,7 +21,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `me <action>` | 0 | Says what you do |
 | `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message |
 | `say <message>` | 2 | Says something to everyone |
-| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit is not kept |
+| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
 | `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
@@ -51,7 +51,7 @@ A player is named by name, `@s`, `@p` (both the sender) or, where many fit, `@a`
 A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without spaces; what you leave out is the block's default. A filter of `fill` can also be a tag, `#logs`. Modes, limits and answers are vanilla's: `fill` changes at most 32768 blocks, `strict` tells no neighbour, and `destroy` breaks what was there. Where orewyn differs:
 
 - Block data in `{...}` is refused.
-- Nothing drops from a broken block, and a container loses what it held.
+- A broken block drops no item of its own; a container drops what it held.
 - `fill` refuses a box with a chunk that is not loaded, where vanilla loads it.
 
 ## Locate

@@ -126,6 +126,10 @@ pub enum Seen {
     ScreenData(i16, i16),
     /// The instance selected a hotbar slot.
     HeldSlot(i32),
+    /// An item on the ground appears or changes: its entity ID and its stack.
+    ItemEntity(i32, crate::inventory::Stack),
+    /// A pickup: the entity that goes, the player's entity ID and how many.
+    Collected(i32, i32, i32),
     /// The experience bar.
     Experience {
         /// The part of the next level, 0 to 1.

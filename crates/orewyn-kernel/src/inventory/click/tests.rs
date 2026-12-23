@@ -60,6 +60,7 @@ impl Screen {
                 recipes,
                 items,
                 spill: Vec::new(),
+                thrown: Vec::new(),
                 made: None,
                 taken: None,
                 dragged: Vec::new(),
@@ -91,7 +92,8 @@ impl Screen {
 
     fn total(&self, id: i32) -> u32 {
         let held = self.held().into_iter();
-        let spilled = self.board.spill.iter().map(|s| (0, s.kind.id, s.count));
+        let out = self.board.spill.iter().chain(&self.board.thrown);
+        let spilled = out.map(|s| (0, s.kind.id, s.count));
         held.chain(spilled)
             .filter(|h| h.1 == id)
             .map(|h| u32::from(h.2))

@@ -38,7 +38,7 @@ pub(super) fn give(st: &mut State, by: Source, i: &Invocation) {
             let Some(stack) = ItemStack::new(&kind, take) else {
                 break;
             };
-            st.store_or_delete(player, stack);
+            st.store_or_drop(player, stack);
             left -= u32::from(take);
         }
         st.show_window(player);

@@ -2,8 +2,10 @@
 //! ([ADR 0665](../../../../docs/adr/0665-tracking-in-the-tick.md)). Each is a store entity; what
 //! tracking reads of it is kept here.
 //!
-//! `ponytail:` the caller moves them: there is no physics for them yet, and they are not saved
-//! with their chunk. Upgrade path: the item entities, entity files and physics of 0.3.0.
+//! Dropped items and experience orbs move by [`crate::drops`].
+//!
+//! `ponytail:` the caller moves the others, and none is saved with its chunk. Upgrade path:
+//! entity files (issue 191) and the physics of 0.3.0.
 
 mod apply;
 mod grids;
@@ -15,6 +17,7 @@ pub(crate) use grids::Grids;
 use orewyn_model::Metadata;
 use uuid::Uuid;
 
+use crate::drops::Loose;
 use crate::entity_tracking::EntityKind;
 use crate::store::EntityId;
 
@@ -40,6 +43,8 @@ pub(crate) struct Entity {
     pub vehicle: Option<EntityId>,
     /// In seat order.
     pub riders: Vec<EntityId>,
+    /// What moves and picks up an item or an orb that lies loose.
+    pub loose: Option<Loose>,
 }
 
 /// Every such entity, and what changed about the rides.
@@ -49,6 +54,8 @@ pub(crate) struct Entities {
     by_uuid: BTreeMap<Uuid, EntityId>,
     /// The vehicles whose riders changed since the last tracking.
     pub rides_changed: Vec<EntityId>,
+    /// What is kept about the loose items and orbs among them.
+    pub drops: crate::drops::Drops,
 }
 
 impl Entities {

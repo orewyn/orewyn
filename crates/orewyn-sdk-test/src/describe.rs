@@ -125,6 +125,12 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
                 position.0, position.1, position.2, rotation.0, rotation.1
             ),
         ),
+        // Without entity IDs, which differ between scopes.
+        Seen::ItemEntity(_, stack) => (
+            "item-entity",
+            format!("{} of item {}", stack.count, stack.item),
+        ),
+        Seen::Collected(_, _, amount) => ("collected", amount.to_string()),
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),

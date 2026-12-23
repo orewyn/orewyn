@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use crate::item::ItemStack;
 use crate::npc::NpcLook;
 use crate::tracking::Stance;
 
@@ -32,7 +33,7 @@ pub enum Pose {
 }
 
 /// One value of an entity's synchronised data.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum MetadataValue {
     /// A byte, such as a set of flags.
     Byte(i8),
@@ -44,6 +45,8 @@ pub enum MetadataValue {
     Bool(bool),
     /// A pose.
     Pose(Pose),
+    /// The stack of an item on the ground.
+    Item(ItemStack),
 }
 
 /// The index of a value in the data of its entity type, and the value.

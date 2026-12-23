@@ -1,0 +1,224 @@
+//! Items and experience orbs that lie loose in a world
+//! ([ADR 0711](../../../../docs/adr/0711-loose-items-and-orbs.md)). Each is an entity of
+//! [`crate::entities`] with a [`Loose`] part, so clients see it through entity tracking.
+//!
+//! `ponytail:` not saved: a stop loses what lies loose, which vanilla would keep for up to
+//! five minutes. Upgrade path: the entity files of issue 191.
+
+mod merge;
+mod pickup;
+mod step;
+
+use orewyn_model::MetadataValue;
+use orewyn_model::item::ItemStack;
+use orewyn_world::behaviour::Pos;
+use orewyn_world::ticks::TickRandom;
+use uuid::Uuid;
+
+use crate::entities::Entity;
+use crate::entity_tracking::EntityKind;
+use crate::store::EntityId;
+use crate::tick::State;
+
+/// The metadata index of the stack of an item and of the value of an orb.
+const CONTENT: u8 = 8;
+/// Ticks before a player can pick up what a player threw, and what a block dropped.
+const THROWN_DELAY: u32 = 40;
+const BLOCK_DELAY: u32 = 10;
+/// The height of the eyes of a standing player.
+const EYES: f64 = 1.62;
+/// The values that vanilla splits experience into, largest first.
+const ORBS: [u32; 11] = [2477, 1237, 617, 307, 149, 73, 37, 17, 7, 3, 1];
+/// Keeps the random source of drops apart from those of the ticks.
+const SALT: u64 = 0xD809;
+
+/// What a loose entity is.
+#[derive(Debug, Clone)]
+pub(crate) enum Content {
+    Item(ItemStack),
+    Orb(u32),
+}
+
+/// The part of an entity that the kernel moves, and lets players pick up.
+#[derive(Debug, Clone)]
+pub(crate) struct Loose {
+    pub content: Content,
+    /// Ticks that it has been simulated.
+    pub age: u32,
+    /// Ticks until a player can pick it up.
+    pub delay: u32,
+}
+
+/// What the kernel keeps about loose entities between ticks.
+#[derive(Debug, Default)]
+pub(crate) struct Drops {
+    /// How many were made, which numbers them.
+    made: u64,
+    /// The pickups of this tick, for tracking to show.
+    pub collected: Vec<Collected>,
+    /// The tick from which each player takes the next orb.
+    pub orb_after: std::collections::BTreeMap<EntityId, u64>,
+    /// The tick until which each player has used up its creative drops.
+    spent: std::collections::BTreeMap<EntityId, u64>,
+}
+
+/// Vanilla's throttle of creative drops: each costs 20 ticks, and 1480 may be owed.
+const DROP_COST: u64 = 20;
+const DROP_OWED: u64 = 1480;
+
+impl Drops {
+    /// Whether a creative client may make one more item now.
+    pub(crate) fn allow_creative(&mut self, player: EntityId, tick: u64) -> bool {
+        let until = self.spent.entry(player).or_default();
+        let next = (*until).max(tick) + DROP_COST;
+        let allowed = next - tick < DROP_OWED;
+        if allowed {
+            *until = next;
+        }
+        allowed
+    }
+
+    pub(crate) fn forget(&mut self, player: EntityId) {
+        self.orb_after.remove(&player);
+        self.spent.remove(&player);
+    }
+}
+
+/// One pickup.
+#[derive(Debug)]
+pub(crate) struct Collected {
+    pub world: String,
+    pub entity: EntityId,
+    pub collector: Uuid,
+    pub amount: u32,
+}
+
+/// A number from 0 to 1.
+#[expect(clippy::cast_precision_loss, reason = "24 bits fit")]
+fn unit(random: &mut TickRandom) -> f64 {
+    (random.next_u64() >> 40) as f64 / f64::from(1_u32 << 24)
+}
+
+impl State {
+    /// A random source that is its own for each new drop.
+    fn drop_random(&self) -> TickRandom {
+        TickRandom::new(&[self.tick, SALT, self.entities.drops.made])
+    }
+
+    /// Puts a loose entity into a world.
+    fn spawn_loose(&mut self, world: &str, position: [f64; 3], velocity: [f64; 3], loose: Loose) {
+        let (kind, value) = match &loose.content {
+            Content::Item(stack) => ("item", MetadataValue::Item(stack.clone())),
+            Content::Orb(value) => (
+                "experience_orb",
+                MetadataValue::Int(i32::try_from(*value).unwrap_or(i32::MAX)),
+            ),
+        };
+        let Some(kind) = EntityKind::by_name(kind) else {
+            return;
+        };
+        self.entities.drops.made += 1;
+        let hash = orewyn_model::hash_bytes(world.as_bytes()) ^ SALT;
+        let uuid = Uuid::from_u64_pair(hash, self.entities.drops.made);
+        let id = self.store.spawn();
+        let entity = Entity {
+            world: world.to_owned(),
+            uuid,
+            kind,
+            data: 0,
+            position,
+            rotation: [0.0; 2],
+            velocity,
+            on_ground: false,
+            metadata: vec![(CONTENT, value)],
+            changed: Vec::new(),
+            pushed: false,
+            vehicle: None,
+            riders: Vec::new(),
+            loose: Some(loose),
+        };
+        self.entities.add(id, entity);
+    }
+
+    /// Throws a stack from a player's hands, the way the player looks.
+    pub(crate) fn throw_item(&mut self, player: EntityId, stack: ItemStack) {
+        let (Some(world), Some(at)) = (
+            self.members.get(&player).cloned(),
+            self.parts.positions.get(&player).copied(),
+        ) else {
+            return;
+        };
+        let mut random = self.drop_random();
+        let (yaw, pitch) = (
+            f64::from(at.yaw).to_radians(),
+            f64::from(at.pitch).to_radians(),
+        );
+        let turn = unit(&mut random) * std::f64::consts::TAU;
+        let spread = 0.02 * unit(&mut random);
+        let lift = (unit(&mut random) - unit(&mut random)) * 0.1;
+        let velocity = [
+            -yaw.sin() * pitch.cos() * 0.3 + turn.cos() * spread,
+            -pitch.sin() * 0.3 + 0.1 + lift,
+            yaw.cos() * pitch.cos() * 0.3 + turn.sin() * spread,
+        ];
+        let [x, y, z] = at.block();
+        let loose = Loose {
+            content: Content::Item(stack),
+            age: 0,
+            delay: THROWN_DELAY,
+        };
+        self.spawn_loose(&world, [x, y + EYES - 0.3, z], velocity, loose);
+    }
+
+    /// Drops a stack from the block at `pos`, which is where containers spill what they held
+    /// and where broken blocks drop their loot.
+    pub(crate) fn drop_from_block(&mut self, world: &str, [x, y, z]: Pos, stack: ItemStack) {
+        let mut random = self.drop_random();
+        let mut within = || 0.25 + unit(&mut random) * 0.5;
+        let position = [
+            f64::from(x) + within(),
+            f64::from(y) + within() - 0.125,
+            f64::from(z) + within(),
+        ];
+        let velocity = [
+            unit(&mut random) * 0.2 - 0.1,
+            0.2,
+            unit(&mut random) * 0.2 - 0.1,
+        ];
+        let loose = Loose {
+            content: Content::Item(stack),
+            age: 0,
+            delay: BLOCK_DELAY,
+        };
+        self.spawn_loose(world, position, velocity, loose);
+    }
+
+    /// Drops `points` of experience as orbs where the player stands.
+    pub(crate) fn award_at_player(&mut self, player: EntityId, points: u32) {
+        let world = self.members.get(&player).cloned();
+        let at = self.parts.positions.get(&player).copied();
+        if let (Some(world), Some(at)) = (world, at) {
+            self.award_experience(&world, at.block(), points);
+        }
+    }
+
+    /// Drops `points` of experience as orbs at `position`.
+    pub(crate) fn award_experience(&mut self, world: &str, position: [f64; 3], mut points: u32) {
+        while let Some(value) = ORBS.into_iter().find(|&v| v <= points) {
+            points -= value;
+            let mut random = self.drop_random();
+            let velocity = [
+                (unit(&mut random) * 0.2 - 0.1) * 2.0,
+                unit(&mut random) * 0.4,
+                (unit(&mut random) * 0.2 - 0.1) * 2.0,
+            ];
+            let loose = Loose {
+                content: Content::Orb(value),
+                age: 0,
+                // Clients see the orb before it is taken.
+                delay: 2,
+            };
+            self.spawn_loose(world, position, velocity, loose);
+        }
+    }
+}

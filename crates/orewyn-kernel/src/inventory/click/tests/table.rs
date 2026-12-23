@@ -95,11 +95,18 @@ const CASES: &[Case] = &[
         [(9, 1, 5)]
     ),
     case!(
-        "drop key keeps the item",
+        "drop key throws one",
         [(0, 1, 5)],
         None,
         [(Throw, 0, 0)],
-        [(0, 1, 5)]
+        [(0, 1, 4)]
+    ),
+    case!(
+        "drop key with control throws the stack",
+        [(0, 1, 5)],
+        None,
+        [(Throw, 0, 1)],
+        []
     ),
     case!(
         "left drag shares evenly",

@@ -107,9 +107,12 @@ pub enum ClientAction {
     ContainerClosed(i32),
     /// The off hand key with no screen open. Not an event.
     SwapHands,
-    /// The drop key with no screen open. The client took the item out on its own, so the
-    /// kernel sends the inventory again. Not an event.
-    Drop,
+    /// The drop key with no screen open: one item of the held stack, or all of it. The client
+    /// took it out on its own, so the kernel sends the inventory again. Not an event.
+    Drop {
+        /// Whether the whole stack goes.
+        all: bool,
+    },
     /// `orewyn:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
     /// `orewyn:player/menu-closed`: the client's menu closed.
@@ -158,7 +161,7 @@ impl ClientAction {
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
             | Self::SwapHands
-            | Self::Drop => None,
+            | Self::Drop { .. } => None,
         }
     }
 

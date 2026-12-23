@@ -4,7 +4,9 @@ use orewyn_protocol::generated::play::Clientbound;
 use orewyn_protocol::generated::play::serverbound::{
     ContainerButtonClick, ContainerClick, ContainerClose,
 };
-use orewyn_protocol::generated::types::{ContainerInput, DataComponent, ItemStack};
+use orewyn_protocol::generated::types::{
+    ContainerInput, DataComponent, EntityDataValue, ItemStack,
+};
 use orewyn_protocol::{PrefixedVec, VarInt};
 
 use crate::client::TestClient;
@@ -97,6 +99,14 @@ pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
         }
         Clientbound::ContainerSetData(d) => Seen::ScreenData(d.id, d.value),
         Clientbound::SetHeldSlot(s) => Seen::HeldSlot(s.slot.0),
+        Clientbound::SetEntityData(d) => {
+            let held = d.values.items().iter().find_map(|(_, v)| match v {
+                EntityDataValue::ItemStack { value } => stack(value),
+                _ => None,
+            })?;
+            Seen::ItemEntity(d.id.0, held)
+        }
+        Clientbound::TakeItemEntity(t) => Seen::Collected(t.item.0, t.collector.0, t.amount.0),
         Clientbound::SetExperience(e) => Seen::Experience {
             progress: e.progress,
             level: e.level.0,

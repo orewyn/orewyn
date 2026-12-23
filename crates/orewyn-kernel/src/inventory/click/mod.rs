@@ -129,6 +129,8 @@ pub(crate) struct Board<'a> {
     pub items: &'a orewyn_model::item::ItemTable,
     /// What a craft left that has no slot; the caller puts it in the inventory.
     pub spill: Vec<ItemStack>,
+    /// What the click threw out of the screen, into the world.
+    pub thrown: Vec<ItemStack>,
     /// What the grid makes now.
     pub made: Option<Made>,
     /// What the click took from the output.
@@ -199,9 +201,11 @@ impl Board<'_> {
                     self.clone_stack(at);
                 }
             }
-            // ponytail: there are no item entities, so nothing is thrown and the item stays.
-            // Upgrade path: items on the ground of 0.3.0.
-            ClickMode::Throw => {}
+            ClickMode::Throw => {
+                if let Some(at) = at {
+                    self.throw(at, click.button);
+                }
+            }
             ClickMode::QuickCraft => self.drag(click, drag),
             ClickMode::PickupAll => {
                 if let Some(at) = at {

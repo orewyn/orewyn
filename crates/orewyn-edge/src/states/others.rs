@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use orewyn_model::{EntityLook, EntitySpawn, EntityUpdate, GameMode, Tracked};
 use orewyn_protocol::generated::play::clientbound::{
-    PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities, SetPassengers,
+    PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities, SetPassengers, TakeItemEntity,
 };
 use orewyn_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use orewyn_protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
@@ -65,10 +65,15 @@ impl Others {
                 Tracked::Stance { uuid, stance } => {
                     // The client's own player is never among the shown ones.
                     if let Some(member) = ctx.roster.get(uuid) {
-                        io.send(&data(member.entity_id, &stance.metadata())?)
+                        io.send(&data(ctx, member.entity_id, &stance.metadata())?)
                             .await?;
                     }
                 }
+                Tracked::Collect {
+                    item,
+                    collector,
+                    amount,
+                } => self.collect(io, ctx, item, collector, amount).await?,
                 Tracked::Despawn(id) => self.despawn(io, id).await?,
             }
         }
@@ -115,7 +120,7 @@ impl Others {
                 let id = added.id;
                 add(io, added).await?;
                 if !metadata.is_empty() {
-                    io.send(&data(id, &metadata)?).await?;
+                    io.send(&data(ctx, id, &metadata)?).await?;
                 }
                 id
             }
@@ -157,6 +162,26 @@ impl Others {
         io.send(&SetPassengers {
             vehicle: VarInt(vehicle),
             passengers,
+        })
+        .await
+    }
+
+    async fn collect(
+        &self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        item: u64,
+        collector: Uuid,
+        amount: u32,
+    ) -> Result<(), EdgeError> {
+        let (Some(&(item, _)), Some(member)) = (self.shown.get(&item), ctx.roster.get(collector))
+        else {
+            return Ok(());
+        };
+        io.send(&TakeItemEntity {
+            item: VarInt(item),
+            collector: VarInt(member.entity_id),
+            amount: VarInt(i32::try_from(amount).unwrap_or(i32::MAX)),
         })
         .await
     }

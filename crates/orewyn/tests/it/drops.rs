@@ -1,0 +1,63 @@
+//! Items that players drop: they lie in the world, merge and are picked up (ADR 0711).
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use crate::common;
+
+use common::building::{dig, item, joined, start, world};
+use common::worlds::seen;
+use orewyn::Instance;
+use orewyn_testclient::protocol::generated::types::PlayerActionKind;
+use orewyn_testclient::{Seen, TestClient};
+
+/// The diamonds in the player's own window, as last shown.
+fn carried(got: &[Seen]) -> Option<i32> {
+    got.iter().rev().find_map(|s| match s {
+        Seen::Screen(s) if s.window == 0 => Some(s.total(item("diamond"))),
+        _ => None,
+    })
+}
+
+/// The counts that item entities were shown with, by entity.
+fn stacks(got: &[Seen]) -> Vec<(i32, i32)> {
+    got.iter()
+        .filter_map(|s| match s {
+            Seen::ItemEntity(id, stack) => Some((*id, stack.count)),
+            _ => None,
+        })
+        .collect()
+}
+
+async fn with_diamonds(mode: &str) -> (Instance, TestClient) {
+    let instance = start(&world(mode, 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    instance.command("give Ann diamond 5");
+    seen(&mut ann, 300).await;
+    (instance, ann)
+}
+
+#[tokio::test]
+async fn dropped_diamonds_merge_and_are_picked_up_again() {
+    let (instance, mut ann) = with_diamonds("survival").await;
+    dig(&mut ann, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
+    let got = seen(&mut ann, 300).await;
+    assert_eq!(carried(&got), Some(4), "{got:?}");
+    assert!(stacks(&got).iter().any(|s| s.1 == 1), "{got:?}");
+
+    dig(&mut ann, PlayerActionKind::DropAllItems, [0, 0, 0], 0).await;
+    let got = seen(&mut ann, 3_000).await;
+    assert_eq!(carried(&got), Some(0), "{got:?}");
+    let merged = stacks(&got).into_iter().find(|s| s.1 == 5);
+    let (id, _) = merged.unwrap_or_else(|| panic!("no merged stack: {got:?}"));
+
+    // Thrown items lie out of reach until the player walks to them.
+    ann.move_to(0.5, 63.0, 3.0).await.unwrap();
+    let got = seen(&mut ann, 2_500).await;
+    let taken = got
+        .iter()
+        .any(|s| matches!(s, Seen::Collected(item, _, 5) if *item == id));
+    assert!(taken, "{got:?}");
+    assert_eq!(carried(&got), Some(5), "{got:?}");
+    instance.shutdown().await;
+}

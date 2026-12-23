@@ -1,0 +1,180 @@
+//! The flight, merging and end of loose entities in one tick, as vanilla's.
+
+use std::sync::Arc;
+
+use orewyn_world::ChunkPos;
+use orewyn_world::behaviour::{BlockView, Pos};
+use orewyn_world::physics::{Aabb, BlockReader, Physics};
+
+use super::{CONTENT, Content};
+use crate::chunks::WorldChunks;
+use crate::entities::Entity;
+use crate::store::EntityId;
+use crate::tick::State;
+
+/// The width and height of an item and of an orb.
+pub(super) const ITEM: f64 = 0.25;
+const ORB: f64 = 0.5;
+/// Ticks after which a loose entity goes.
+const LIFE: u32 = 6000;
+/// Vanilla's gravity, and drag in the air.
+const ITEM_GRAVITY: f64 = 0.04;
+const ORB_GRAVITY: f64 = 0.03;
+const DRAG: f64 = 0.98;
+/// The friction of the ground.
+///
+/// `ponytail:` that of most blocks; things slide no further on ice. Upgrade path: the
+/// friction of the block below, from the physics provider.
+const FRICTION: f64 = 0.6;
+/// How far an orb is drawn to a player.
+const DRAW: f64 = 8.0;
+/// The least motion that the physics did not allow, which counts as a collision.
+const BLOCKED: f64 = 1.0e-7;
+
+struct Blocks<'a>(&'a WorldChunks);
+
+impl BlockReader for Blocks<'_> {
+    fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
+        self.0.state([x, y, z])
+    }
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "a block coordinate; saturates"
+)]
+pub(super) fn block_of([x, y, z]: [f64; 3]) -> Pos {
+    [x.floor() as i32, y.floor() as i32, z.floor() as i32]
+}
+
+/// Gravity, the move and the drag of one tick. Returns `false` for what lava burns.
+fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) -> bool {
+    let state = chunks.state(block_of(e.position));
+    let name = state.and_then(|s| chunks.registry()?.block_name(s));
+    if name == Some("minecraft:lava") {
+        return false;
+    }
+    if state.is_some_and(|s| chunks.is_water(s)) {
+        // Water holds things back and lets them rise slowly.
+        let [x, y, z] = e.velocity;
+        e.velocity = [x * 0.99, if y < 0.06 { y + 5.0e-4 } else { y }, z * 0.99];
+    } else {
+        e.velocity[1] -= if orb { ORB_GRAVITY } else { ITEM_GRAVITY };
+    }
+    let size = if orb { ORB } else { ITEM };
+    let body = Aabb::of_entity(e.position, size, size);
+    let moved = physics.collide(&Blocks(chunks), body, e.velocity, 0.0, e.on_ground);
+    let falling = e.velocity[1] < 0.0;
+    e.on_ground = false;
+    let axes = e.position.iter_mut().zip(&mut e.velocity).zip(moved);
+    for (axis, ((position, velocity), moved)) in axes.enumerate() {
+        *position += moved;
+        if (moved - *velocity).abs() > BLOCKED {
+            e.on_ground |= axis == 1 && falling;
+            *velocity = 0.0;
+        }
+    }
+    let slide = if e.on_ground { FRICTION * DRAG } else { DRAG };
+    e.velocity = [
+        e.velocity[0] * slide,
+        e.velocity[1] * DRAG,
+        e.velocity[2] * slide,
+    ];
+    true
+}
+
+impl State {
+    /// Moves, merges and ends the loose entities that a player keeps active, then lets
+    /// players pick them up.
+    pub(crate) fn tick_drops(&mut self) {
+        let active: Vec<EntityId> = self
+            .entities
+            .all
+            .iter()
+            .filter(|(_, e)| e.loose.is_some() && self.simulates(e))
+            .map(|(&id, _)| id)
+            .collect();
+        if active.is_empty() {
+            return;
+        }
+        for &id in &active {
+            self.draw_orb(id);
+            self.step_loose(id);
+        }
+        self.merge_drops(&active);
+        self.pick_up(&active);
+    }
+
+    /// Whether a region runs where the entity is.
+    fn simulates(&self, e: &Entity) -> bool {
+        let [x, _, z] = block_of(e.position);
+        let loaded = self
+            .chunks
+            .get(&e.world)
+            .is_none_or(|c| c.full(ChunkPos::of_block(x, z)).is_some());
+        loaded && self.parts.region_at(&e.world, x, z).is_some()
+    }
+
+    fn step_loose(&mut self, id: EntityId) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        let Some(loose) = &mut e.loose else { return };
+        loose.age += 1;
+        loose.delay = loose.delay.saturating_sub(1);
+        let (age, orb) = (loose.age, matches!(loose.content, Content::Orb(_)));
+        let chunks = self.chunks.get(&e.world);
+        // A world with no blocks or no physics holds things where they are.
+        let kept = chunks.is_none_or(|chunks| {
+            let physics = chunks.providers.physics.as_ref().map(Arc::clone);
+            physics.is_none_or(|p| fly(e, orb, chunks, &*p))
+        });
+        if age >= LIFE || !kept {
+            self.remove_entity(id);
+        }
+    }
+
+    /// Pulls an orb towards the nearest player within reach.
+    fn draw_orb(&mut self, id: EntityId) {
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
+        if !matches!(e.loose.as_ref().map(|l| &l.content), Some(Content::Orb(_))) {
+            return;
+        }
+        let towards = self
+            .collectors(&e.world)
+            .map(|(_, _, [x, y, z])| {
+                let d = [
+                    x - e.position[0],
+                    y + super::EYES / 2.0 - e.position[1],
+                    z - e.position[2],
+                ];
+                (d.iter().map(|v| v * v).sum::<f64>().sqrt(), d)
+            })
+            .filter(|(far, _)| *far < DRAW && *far > 0.0)
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        let Some((far, d)) = towards else { return };
+        let pull = (1.0 - far / DRAW).powi(2) * 0.1 / far;
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            for (v, d) in e.velocity.iter_mut().zip(d) {
+                *v += d * pull;
+            }
+        }
+    }
+
+    /// Changes how many an item entity holds, and tells the clients that see it.
+    pub(super) fn set_count(&mut self, id: EntityId, count: u8) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        let Some(loose) = &mut e.loose else { return };
+        let Content::Item(stack) = &mut loose.content else {
+            return;
+        };
+        stack.count = count;
+        let value = orewyn_model::MetadataValue::Item(stack.clone());
+        e.metadata = vec![(CONTENT, value)];
+        e.changed.push(CONTENT);
+    }
+}

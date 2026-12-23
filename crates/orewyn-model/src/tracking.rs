@@ -90,6 +90,15 @@ pub enum Tracked {
         /// What it does now.
         stance: Stance,
     },
+    /// An entity picks up an item or an orb, which leaves the view right after.
+    Collect {
+        /// The entity that goes.
+        item: u64,
+        /// The player who takes it.
+        collector: Uuid,
+        /// How many of it.
+        amount: u32,
+    },
     /// The entity left view.
     Despawn(u64),
 }
