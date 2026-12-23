@@ -122,6 +122,17 @@ fn block_states(lib: &Library, v: &Value) -> Result<Vec<State>, DataError> {
         .collect()
 }
 
+/// A string names a provider of the registry, and a block only where there is none:
+/// `minecraft:mangrove_propagule` is both, and the provider draws its age.
+fn named(lib: &Library, name: &str, v: &Value) -> Result<StateProvider, DataError> {
+    match lib.state_provider_named(name) {
+        Err(DataError::Read { .. }) if lib.shared.registry.default_state(name).is_some() => {
+            Ok(StateProvider::Simple(parse_state(&lib.shared.registry, v)?))
+        }
+        named => named,
+    }
+}
+
 impl StateProvider {
     /// Reads a provider: a state, a named provider or an object with a `type`.
     ///
@@ -129,10 +140,7 @@ impl StateProvider {
     /// For an unknown type or a malformed field.
     pub fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
         if let Value::String(name) = v {
-            if lib.shared.registry.default_state(name).is_some() {
-                return Ok(Self::Simple(parse_state(&lib.shared.registry, v)?));
-            }
-            return lib.state_provider_named(name);
+            return named(lib, name, v);
         }
         if v.get("type").is_none() {
             return Ok(Self::Simple(parse_state(&lib.shared.registry, v)?));
@@ -207,5 +215,35 @@ impl StateProvider {
             }
             other => return Err(bad(format!("state provider {other}"))),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+    use std::sync::Arc;
+
+    use serde_json::json;
+
+    use super::StateProvider;
+    use crate::worldgen::data::WorldgenData;
+    use crate::worldgen::features::library::Library;
+    use crate::worldgen::features::region::Shared;
+
+    #[test]
+    fn a_name_that_is_a_block_and_a_provider_means_the_provider() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
+        if !dir.exists() {
+            eprintln!("data/vanilla/26.4.1 is missing: run `cargo xtask extract-data`");
+            return;
+        }
+        let shared = Arc::new(Shared::load(&dir).unwrap());
+        let lib = Library::new(shared, WorldgenData::new(&dir));
+        let parse = |name: &str| StateProvider::parse(&lib, &json!(name)).unwrap();
+        assert!(!matches!(
+            parse("minecraft:mangrove_propagule"),
+            StateProvider::Simple(_)
+        ));
+        assert!(matches!(parse("minecraft:stone"), StateProvider::Simple(_)));
     }
 }
