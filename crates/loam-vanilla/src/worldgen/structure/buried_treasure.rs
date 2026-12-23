@@ -5,7 +5,7 @@ use std::rc::Rc;
 use loam_world::Compound;
 use loam_world::structures::SavedPiece;
 
-use super::coded::{Frame, create_chest};
+use super::coded::Frame;
 use super::geom::{BBox, Pos};
 use super::piece::{Site, StructurePiece};
 use crate::worldgen::data::DataError;
@@ -84,7 +84,9 @@ impl StructurePiece for Treasure {
             if ROCKS.contains(&ctx.region.shared.registry.name(below)) {
                 cover(ctx, [x, y, z], below);
                 self.frame.move_by([0, y - top, 0]);
-                create_chest(ctx, site, [x, y, z], "minecraft:chests/buried_treasure");
+                // The frame has no orientation, so its local positions are world positions.
+                let table = "minecraft:chests/buried_treasure";
+                self.frame.create_chest(ctx, site, [x, y, z], table);
                 break;
             }
             y -= 1;

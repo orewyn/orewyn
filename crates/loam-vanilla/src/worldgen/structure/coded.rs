@@ -2,6 +2,7 @@
 //! block writers.
 
 mod boxes;
+mod brush;
 mod chest;
 mod ground;
 
@@ -11,7 +12,8 @@ use loam_world::Compound;
 use loam_world::structures::CodedPiece;
 
 pub use boxes::{BlockSelector, BoxSpec};
-pub use chest::create_chest;
+pub use brush::Brush;
+pub use chest::reorient;
 
 use super::geom::{BBox, Direction, Mirror, Pos, Rotation};
 use super::piece::Site;
@@ -45,6 +47,8 @@ pub struct Frame {
     pub orientation: Option<Direction>,
     /// `genDepth`.
     pub depth: i32,
+    /// The blocks that no writer of the piece replaces (`canBeReplaced`).
+    protected: &'static [&'static str],
 }
 
 impl Frame {
@@ -55,7 +59,15 @@ impl Frame {
             bbox: Cell::new(bbox),
             orientation,
             depth,
+            protected: &[],
         }
+    }
+
+    /// The same frame, which leaves the `protected` blocks as they are.
+    #[must_use]
+    pub fn keeping(mut self, protected: &'static [&'static str]) -> Self {
+        self.protected = protected;
+        self
     }
 
     /// `makeBoundingBox`: the box of `size` with its low corner at `corner`, its width and
@@ -117,6 +129,13 @@ impl Frame {
     pub fn place(&self, ctx: &mut Ctx<'_>, site: &Site, state: State, local: Pos) {
         let at = self.world(local);
         if !site.chunk_box.contains(at) {
+            return;
+        }
+        let old = ctx.region.get(at[0], at[1], at[2]);
+        if self
+            .protected
+            .contains(&ctx.region.shared.registry.name(old))
+        {
             return;
         }
         let (mirror, rotation) = self.turn();

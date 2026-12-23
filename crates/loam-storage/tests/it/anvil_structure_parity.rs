@@ -78,7 +78,18 @@ fn compare(
     let laid_out: BTreeSet<String> = catalog
         .structures
         .iter()
-        .filter(|s| s.kind == "jigsaw" || s.kind == "mineshaft")
+        .filter(|s| {
+            matches!(
+                s.kind.as_str(),
+                "jigsaw"
+                    | "mineshaft"
+                    | "stronghold"
+                    | "ocean_monument"
+                    | "ocean_ruin"
+                    | "shipwreck"
+                    | "buried_treasure"
+            )
+        })
         .map(|s| s.id.clone())
         .collect();
     let limit = if std::env::var_os("LOAM_PARITY_ALL").is_some() {

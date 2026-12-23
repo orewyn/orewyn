@@ -32,6 +32,7 @@ mod record;
 mod rings;
 #[cfg(test)]
 mod search_tests;
+mod stronghold;
 mod tags;
 mod template;
 #[cfg(test)]

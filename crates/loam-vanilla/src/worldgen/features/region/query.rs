@@ -1,5 +1,7 @@
 //! Block queries and marks that several features share.
 
+use std::collections::BTreeSet;
+
 use super::Region;
 use super::height::prime;
 use crate::worldgen::features::heightmap::Heightmap;
@@ -42,6 +44,18 @@ impl Region {
     pub fn can_attach(&self, pos: [i32; 3], towards: Dir) -> bool {
         let n = towards.from(pos);
         self.is_sturdy(n, towards.opposite()) || self.has(n[0], n[1], n[2], flag::FULL_COLLISION)
+    }
+
+    /// Makes structure pieces remember what they placed once, as vanilla does. Only for a
+    /// world whose chunks are all decorated here, in one order: the blocks then depend on it.
+    pub fn remember_placements(&mut self) {
+        self.placed_once.get_or_insert_default();
+    }
+
+    /// The pieces' memory, when [`Self::remember_placements`] was called: whether the piece
+    /// at `key` has placed its thing.
+    pub(crate) fn placed_once(&mut self) -> Option<&mut BTreeSet<[i32; 3]>> {
+        self.placed_once.as_mut()
     }
 
     /// `Feature.markAboveForPostProcessing`: up to two blocks above, until air.

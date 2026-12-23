@@ -71,8 +71,11 @@ impl StructurePiece for Shipwreck {
     }
 
     fn post_process(&self, ctx: &mut Ctx<'_>, site: &Site) -> Result<(), DataError> {
-        // ponytail: every hull fits the 32 blocks that vanilla settles here; a datapack's
-        // longer one would need its height at layout.
+        // ponytail: the height is kept in the piece, as in vanilla, so a worker that has
+        // decorated another chunk of the hull reuses it (the buried treasure's saved box
+        // likewise). Upgrade path: a note that the region keeps with the chunks.
+        // Every hull fits the 32 blocks that vanilla settles here; a datapack's longer one
+        // would need its height at layout.
         if !self.settled.replace(true) {
             let y = self.height(ctx);
             self.spot.set_height(y);

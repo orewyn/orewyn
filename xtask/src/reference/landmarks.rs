@@ -8,10 +8,10 @@ use super::plan::Batch;
 const RADIUS: i32 = 4;
 
 /// The start chunks by seed: the villages (plains, desert, savanna, snowy, taiga), the pillager
-/// outpost, the ancient city, the trail ruins, the trial chambers, the ocean monument, the cold
-/// and warm ocean ruins, the shipwreck, the beached shipwreck and the buried treasure, as
-/// `WorldStructures::nearest` finds them.
-const STARTS: [(i64, [(i32, i32); 15]); 3] = [
+/// outpost, the ancient city, the trail ruins, the trial chambers, the stronghold, the
+/// mineshaft, the ocean monument, the cold and warm ocean ruins, the shipwreck, the beached
+/// shipwreck and the buried treasure, as `WorldStructures::nearest` finds them.
+const STARTS: [(i64, [(i32, i32); 17]); 3] = [
     (
         12_345,
         [
@@ -24,6 +24,8 @@ const STARTS: [(i64, [(i32, i32); 15]); 3] = [
             (-18, -18),
             (9, 87),
             (0, 14),
+            (-35, -103),
+            (-4, 1),
             (110, -85),
             (7, 5),
             (-109, 91),
@@ -44,6 +46,8 @@ const STARTS: [(i64, [(i32, i32); 15]); 3] = [
             (73, 85),
             (-24, -48),
             (10, 1),
+            (33, 91),
+            (-1, 1),
             (-26, 81),
             (-69, 69),
             (-50, -12),
@@ -64,6 +68,8 @@ const STARTS: [(i64, [(i32, i32); 15]); 3] = [
             (9, -167),
             (-86, -57),
             (2, 16),
+            (31, 127),
+            (-2, 3),
             (39, -19),
             (-11, -30),
             (67, 3),
@@ -95,7 +101,7 @@ mod tests {
     #[test]
     fn every_reference_seed_has_its_structures() {
         for seed in SEEDS {
-            assert_eq!(batches(seed).len(), 15, "seed {seed}");
+            assert_eq!(batches(seed).len(), 17, "seed {seed}");
         }
         assert!(batches(1).is_empty());
     }

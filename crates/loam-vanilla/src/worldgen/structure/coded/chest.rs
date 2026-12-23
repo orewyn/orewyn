@@ -1,20 +1,75 @@
-//! `StructurePiece.createChest`: a chest turned away from its walls, with a loot table.
+//! `StructurePiece.createChest` and `reorient`: chests that face away from a wall.
 
-use super::super::geom::Pos;
-use super::super::piece::Site;
-use crate::worldgen::features::feature::{Ctx, reorient_chest};
+use super::{Ctx, Frame, Pos, Site, State, flag};
+use crate::worldgen::features::Dir;
+use crate::worldgen::features::Region;
 use crate::worldgen::random::RandomSource;
 
-/// Places a chest at the world position `at` that fills from `table` when it is opened.
-/// Nothing happens outside the chunk or where a chest already stands, and nothing is drawn.
-pub fn create_chest(ctx: &mut Ctx<'_>, site: &Site, at: Pos, table: &str) {
-    let [x, y, z] = at;
-    let registry = &ctx.region.shared.registry;
-    if !site.chunk_box.contains(at) || registry.name(ctx.region.get(x, y, z)) == "minecraft:chest" {
-        return;
+impl Frame {
+    /// `createChest`: a chest with a loot table at the local position `at`, once.
+    pub fn create_chest(&self, ctx: &mut Ctx<'_>, site: &Site, at: Pos, table: &str) {
+        let pos = self.world(at);
+        if !site.chunk_box.contains(pos) || name(ctx.region, pos) == "minecraft:chest" {
+            return;
+        }
+        let state = reorient(ctx.region, pos);
+        ctx.region.set(pos[0], pos[1], pos[2], state);
+        let seed = ctx.random.next_long();
+        ctx.region.set_loot(pos, table, seed);
     }
-    let state = reorient_chest(ctx, at);
-    ctx.region.set(x, y, z, state);
-    let seed = ctx.random.next_long();
-    ctx.region.set_loot(at, table, seed);
+}
+
+fn name(region: &Region, [x, y, z]: Pos) -> &str {
+    region.shared.registry.name(region.get(x, y, z))
+}
+
+/// `StructurePiece.reorient`: the chest state at `pos`.
+#[must_use]
+pub fn reorient(region: &Region, pos: Pos) -> State {
+    let registry = &region.shared.registry;
+    let chest = registry.default_state("minecraft:chest").unwrap_or(0);
+    let opaque = |d: Dir| {
+        let [x, y, z] = d.from(pos);
+        region.has(x, y, z, flag::SOLID_RENDER)
+    };
+    let mut neighbour = None;
+    for dir in Dir::HORIZONTAL {
+        if name(region, dir.from(pos)) == "minecraft:chest" {
+            return chest;
+        }
+        if opaque(dir) {
+            if neighbour.is_some() {
+                neighbour = None;
+                break;
+            }
+            neighbour = Some(dir);
+        }
+    }
+    let facing = neighbour.map_or_else(
+        || {
+            // The default facing is north.
+            let mut facing = Dir::North;
+            if opaque(facing) {
+                facing = facing.opposite();
+            }
+            if opaque(facing) {
+                facing = clockwise(facing);
+            }
+            if opaque(facing) {
+                facing = facing.opposite();
+            }
+            facing
+        },
+        Dir::opposite,
+    );
+    registry.with(chest, "facing", facing.name())
+}
+
+fn clockwise(dir: Dir) -> Dir {
+    match dir {
+        Dir::North => Dir::East,
+        Dir::East => Dir::South,
+        Dir::South => Dir::West,
+        _ => Dir::North,
+    }
 }

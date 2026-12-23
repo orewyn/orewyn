@@ -24,6 +24,23 @@ impl BBox {
         }
     }
 
+    /// `BoundingBox.orientBox`: a box of `size` seen from `foot` facing `facing`, shifted by
+    /// `offset` in the piece's local axes.
+    #[must_use]
+    pub fn oriented(foot: Pos, [ox, oy, oz]: Pos, [w, h, d]: Pos, facing: Direction) -> Self {
+        let [x, y, z] = foot;
+        let (xs, zs) = match facing {
+            Direction::North => ((ox, w - 1 + ox), (1 - d + oz, oz)),
+            Direction::West => ((1 - d + oz, oz), (ox, w - 1 + ox)),
+            Direction::East => ((oz, d - 1 + oz), (ox, w - 1 + ox)),
+            _ => ((ox, w - 1 + ox), (oz, d - 1 + oz)),
+        };
+        Self {
+            min: [x + xs.0, y + oy, z + zs.0],
+            max: [x + xs.1, y + h - 1 + oy, z + zs.1],
+        }
+    }
+
     /// Moves the box.
     #[must_use]
     pub fn moved(self, d: Pos) -> Self {

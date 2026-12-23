@@ -72,6 +72,7 @@ fn may_place_on(region: &dyn Level, block: State, support: State, support_pos: [
         ("NetherWartBlock", "supports_nether_wart"),
         ("WitherRoseBlock", "supports_wither_rose"),
         ("CropBlock", "supports_crops"),
+        ("MangrovePropaguleBlock", "supports_mangrove_propagule"),
     ] {
         if reg.is_class(block, class) {
             return tag(supports);
@@ -165,6 +166,10 @@ pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
     }
     if reg.is_class(state, "SnowLayerBlock") {
         return snow_layer(region, state, support);
+    }
+    if reg.is_class(state, "MangrovePropaguleBlock") && reg.get(state, "hanging") == Some("true") {
+        let above = get([pos[0], pos[1] + 1, pos[2]]);
+        return is_tag(region, "supports_hanging_mangrove_propagule", above);
     }
     if reg.is_class(state, "CarpetBlock") {
         return !reg.has(support, flag::AIR);

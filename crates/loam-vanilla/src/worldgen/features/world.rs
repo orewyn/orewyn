@@ -75,6 +75,12 @@ impl FeatureWorld {
         self.structures = Some(structures);
     }
 
+    /// Makes structure pieces behave as vanilla's in the order in which this world decorates
+    /// ([`Region::remember_placements`]).
+    pub fn remember_placements(&mut self) {
+        self.region.remember_placements();
+    }
+
     /// The chunks that the last call worked on.
     #[must_use]
     pub fn region(&self) -> &Region {
