@@ -82,7 +82,7 @@ impl State {
         }
         let inventory = self.inventory(player);
         let open = inventory.open.take();
-        inventory.drag = super::click::Drag::default();
+        inventory.drag = Drag::default();
         let mut left: Vec<ItemStack> = inventory.cursor.take().into_iter().collect();
         left.extend(inventory.table.iter_mut().skip(1).filter_map(Option::take));
         left.extend(

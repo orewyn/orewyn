@@ -124,14 +124,13 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "tests fail loudly")]
 mod tests {
     use super::*;
 
     #[test]
     fn a_request_raises_a_limit_and_never_lowers_one() {
-        let Ok(base) = limits(&LimitsFile::default()) else {
-            unreachable!("the defaults are valid");
-        };
+        let base = limits(&LimitsFile::default()).unwrap();
         let more = base.raised(Some(200), Some(256));
         assert_eq!(more.hard_deadline, Duration::from_millis(200));
         assert_eq!(more.memory_mib, 256);

@@ -157,8 +157,11 @@ pub(crate) fn blocks(bytes: &[u8]) -> Result<Vec<([i32; 3], u32)>, ContractError
         .collect())
 }
 
+/// A block entity's position and NBT.
+type Entity = ([i32; 3], Vec<u8>);
+
 /// Block entities as `host:blocks` packs them: x, y, z, the length, then the NBT.
-fn entities(mut bytes: &[u8]) -> Result<Vec<([i32; 3], Vec<u8>)>, ContractError> {
+fn entities(mut bytes: &[u8]) -> Result<Vec<Entity>, ContractError> {
     let mut out = Vec::new();
     while !bytes.is_empty() {
         let bad = || failed("a block entity is x, y, z, the length of its NBT and the NBT");

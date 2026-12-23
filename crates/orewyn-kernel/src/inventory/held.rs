@@ -96,7 +96,9 @@ impl State {
                 continue;
             };
             let old = chunks.block_entity(*pos).unwrap_or_default().to_vec();
-            if let Some(nbt) = format.from_item(&data.table, &old, entity, size, &item.components) {
+            if let Some(nbt) =
+                format.filled_by_item(&data.table, &old, entity, size, &item.components)
+            {
                 chunks.set_block_entity(*pos, nbt);
             }
         }

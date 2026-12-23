@@ -222,9 +222,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
             .recording
             .map(|r| crate::replay::Tap::new(r.full, Some(r.recorder))),
     };
-    st.worlds.set_physics(st.player_settings.physics.clone());
-    st.worlds
-        .set_block_entity_format(st.inventories.data.format.clone());
+    st.share_settings();
     st.define_host_components();
     st.publish_plugins();
     st.load_persistent(&parts.world_set);

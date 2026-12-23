@@ -110,7 +110,7 @@ fn trace(grid: &Grid<'_>, paints: &Paints, view: &View, from: Vector, towards: V
             match paints.get(state) {
                 Paint::Clear => {}
                 Paint::Tint(colour, over) => {
-                    tint.get_or_insert((shade(colour, face), over));
+                    tint.get_or_insert_with(|| (shade(colour, face), over));
                 }
                 Paint::Solid(colour) => return finish(shade(colour, face), tint),
             }

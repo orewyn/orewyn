@@ -79,6 +79,14 @@ impl State {
         tracing::info!(world = %info.id, persistent, "world loaded");
     }
 
+    /// Gives the plugin worlds what they need of the kernel's settings.
+    pub(crate) fn share_settings(&self) {
+        self.worlds
+            .set_physics(self.player_settings.physics.clone());
+        self.worlds
+            .set_block_entity_format(self.inventories.data.format.clone());
+    }
+
     /// Loads the worlds of the config.
     pub(crate) fn load_persistent(&mut self, set: &orewyn_model::WorldSet) {
         for w in &set.worlds {

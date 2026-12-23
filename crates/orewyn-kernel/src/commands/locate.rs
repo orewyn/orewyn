@@ -81,7 +81,7 @@ impl State {
         let world = self.world_of_source(by);
         let chunks = self.chunks.get(&world);
         let (generator, ctx) = chunks
-            .and_then(|c| c.generator())
+            .and_then(crate::chunks::WorldChunks::generator)
             .ok_or("The generator of this world cannot be searched")?;
         let asked = Asked {
             name: name.clone(),
@@ -106,13 +106,11 @@ impl State {
             return Err("Another search is running".to_owned());
         }
         let (tx, answer) = sync_channel(1);
-        std::thread::Builder::new()
-            .name("orewyn-locate".to_owned())
-            .spawn(move || {
-                // The instance may have stopped waiting.
-                let _ = tx.send(search());
-            })
-            .map_err(|e| format!("The search did not start: {e}"))?;
+        crate::tick::pool::spawn_thread("orewyn-locate", move || {
+            // The instance may have stopped waiting.
+            let _ = tx.send(search());
+        })
+        .map_err(|e| format!("The search did not start: {e}"))?;
         self.locating = Some(Locating {
             player,
             asked,
@@ -134,7 +132,7 @@ impl State {
             }
             Err(TryRecvError::Disconnected) => Err("The search failed".to_owned()),
         };
-        let said = Text::plain(&search.asked.say(answer));
+        let said = Text::plain(search.asked.say(answer));
         // When the search ends depends on the machine, so no replay records it.
         self.send_unrecorded(search.player, PlayerCommand::Message(said));
     }

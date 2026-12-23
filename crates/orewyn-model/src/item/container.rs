@@ -40,7 +40,7 @@ pub struct ContainerData {
 }
 
 /// Reads and writes the NBT of a container block entity.
-pub trait ContainerFormat: Send + Sync {
+pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// What a block entity holds. An item that the table does not have is left out.
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData;
 
@@ -60,7 +60,7 @@ pub trait ContainerFormat: Send + Sync {
 
     /// The block entity `old` of a block just placed, with what the item's components keep;
     /// `None` if they keep nothing. Only slots below `size` are filled.
-    fn from_item(
+    fn filled_by_item(
         &self,
         table: &ItemTable,
         old: &[u8],
