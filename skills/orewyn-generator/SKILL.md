@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Write a world generator
 
-A world generator is a foundation that provides `orewyn:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `plugins/test/flat`; `plugins/test/islands` shows a block with properties, heightmaps from the blocks and a chest with items as a block entity.
+A world generator is a foundation that provides `orewyn:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `test/plugins/flat`; `test/plugins/islands` shows a block with properties, heightmaps from the blocks and a chest with items as a block entity.
 
 ## Steps
 
@@ -30,7 +30,7 @@ request = ["host:blocks/read"]
 ```
 
 ```rust,ignore
-// plugins/test/flat/src/lib.rs
+// test/plugins/flat/src/lib.rs
 #[orewyn::provides("orewyn:world-gen/api@0.1")]
 impl Flat {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {

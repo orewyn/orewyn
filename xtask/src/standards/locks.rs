@@ -20,7 +20,7 @@ use toml::Value;
 use super::read;
 
 /// The folders that hold the plugin crates.
-const ROOTS: [&str; 2] = ["plugins", "skills"];
+const ROOTS: [&str; 2] = ["test/plugins", "skills"];
 
 /// Registry package name to the versions that a lock file holds.
 type Versions = BTreeMap<String, BTreeSet<String>>;
