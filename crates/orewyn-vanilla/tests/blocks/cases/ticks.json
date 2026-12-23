@@ -1,0 +1,11 @@
+{
+  "blocks": [
+    {"at": [0, -1, 0], "state": "minecraft:grass_block"},
+    {"at": [1, -1, 0], "state": "minecraft:dirt"}
+  ],
+  "steps": [
+    {"do": "random", "at": [0, -1, 0], "times": 200},
+    {"do": "use", "item": "minecraft:stone", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "step", "ticks": 2}
+  ]
+}

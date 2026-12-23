@@ -1,0 +1,12 @@
+{
+  "blocks": [
+    {"at": [2, 0, 2], "state": "minecraft:stone"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:red_bed", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:blue_bed", "against": [2, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:white_bed", "against": [-2, -1, 0], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "break", "at": [0, 0, 1]},
+    {"do": "break", "at": [-2, 0, 0]}
+  ]
+}

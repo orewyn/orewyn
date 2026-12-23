@@ -1,0 +1,17 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,1,1,"minecraft:end_rod[facing=north]"]],
+ [[-1,1,2,"minecraft:lightning_rod[facing=west,powered=false,waterlogged=false]"]],
+ [[0,2,2,"minecraft:amethyst_cluster[facing=up,waterlogged=false]"]],
+ [[1,1,2,"minecraft:shulker_box[facing=east]"]],
+ [[0,0,2,"minecraft:hopper[enabled=true,facing=down]"]],
+ [[2,0,0,"minecraft:hopper[enabled=true,facing=down]"]],
+ [[3,0,0,"minecraft:observer[facing=east,powered=false]"]],
+ [[3,0,1,"minecraft:observer[facing=down,powered=false]"]],
+ [[-1,0,0,"minecraft:anvil[facing=north]"]],
+ [[-2,0,0,"minecraft:campfire[facing=east,lit=true,signal_fire=false,waterlogged=false]"]],
+ [[-3,0,0,"minecraft:campfire[facing=south,lit=false,signal_fire=false,waterlogged=true]"]]
+]
+}

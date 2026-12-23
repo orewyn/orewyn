@@ -138,6 +138,7 @@ impl State {
     }
 
     fn break_block(&mut self, player: EntityId, pos: Pos) -> Result<(), String> {
+        self.may_use_game_master(player, &[], Some(pos))?;
         if let Some(world) = self.members.get(&player).cloned() {
             self.empty_container(player, &world, pos);
         }
