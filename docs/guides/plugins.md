@@ -65,7 +65,7 @@ alerts = true
 exempt-worlds = ["orewyn:lobby", "orewyn:arena"]
 ```
 
-Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A nested table stops the start. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR 0520](../adr/0520-a-folder-for-each-plugin.md)).
+Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A nested table stops the start. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)).
 
 Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of letters, digits, `.`, `_` and `-`. Symbolic links and other names are skipped with a warning. A folder is read when its plugin starts; a restart applies a change.
 
