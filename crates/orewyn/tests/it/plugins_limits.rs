@@ -117,6 +117,20 @@ async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() 
 }
 
 #[tokio::test]
+async fn a_plugin_gets_the_deadline_it_asks_for_only_with_raise_limits() {
+    let slow = pings("test:slow", &["motd"], &[], "");
+    let slow = format!("{slow}\n[limits]\nhard-deadline-ms = 1000\n");
+    let dir = stage(&[("orewyn_test_behaviors", &[slow])]);
+    let short = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 2\n";
+    let allowed = "[plugins.\"test:slow\"]\nraise-limits = true\n";
+    for (extra, motd) in [("", "An orewyn server"), (allowed, "slow but done")] {
+        let instance = plugins::start(&dir, &format!("{short}{extra}")).await;
+        assert_eq!(status(&instance).await["description"]["text"], motd);
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
 async fn a_plugin_over_its_memory_limit_traps_and_the_instance_goes_on() {
     let dir = stage(&[(
         "orewyn_test_behaviors",

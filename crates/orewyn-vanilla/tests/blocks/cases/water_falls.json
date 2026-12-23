@@ -1,0 +1,22 @@
+{
+  "blocks": [
+    {"at": [-12, 0, 0], "state": "minecraft:air"},
+    {"at": [12, 0, 0], "state": "minecraft:air"},
+    {"at": [0, 0, 12], "state": "minecraft:air"},
+    {"at": [0, 0, -12], "state": "minecraft:air"},
+    {"at": [0, 0, 0], "state": "minecraft:stone"},
+    {"at": [1, 0, 0], "state": "minecraft:oak_slab[type=bottom]"}
+  ],
+  "steps": [
+    {"do": "air", "item": "minecraft:water_bucket", "yaw": 0, "pitch": 25},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5}
+  ]
+}

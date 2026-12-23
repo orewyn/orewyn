@@ -26,6 +26,20 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 - 0.1.4: World upgrade foundation for older Anvil data, from 1.18 on ([prompt](../milestones/0.1.4.md)). Done.
 - 0.1.5: Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/0.1.5.md)). In progress: structure starts in all three dimensions, references and terrain adaptation, and the blocks of jigsaw structures, strongholds, mineshafts, Nether fortresses and nether fossils.
 
+### Known gaps of 0.1
+
+0.1 closed on 2026-12-23 with these open. The owner deferred structure mobs and performance past 0.1.
+
+| Gap | Where it goes |
+|---|---|
+| Structures spawn no mobs (villagers, guardians, shulkers, illagers, witches, cats). | With the entity framework and mobs, [0.3.x](#03x-entities-and-mobs). |
+| Terrain generation allocates about 2.8 MB a chunk against vanilla's 1.3 MB, so memory misses the target of twice vanilla's efficiency. Time meets it. | A later performance pass, at the latest [0.5.3](../milestones/0.5.3.md). |
+| Light is about 1.4 times as fast as vanilla's engine, not 2 times, and features have not been compared with vanilla's cost ([measurements](performance.md)). | The same performance pass. |
+| On seed 12345 and seed 424242424242, one block each of the overworld differs after features (leaf litter where vanilla has water, a spore blossom where it has air). | Open. |
+| The full structures comparison of the overworld differs in 6 crop blocks and 1 sculk vein. | Open. |
+| Ruined portals cannot be lit. | [0.2.3](../milestones/0.2.3.md). |
+| No real vanilla client has checked world generation. | [Client check](../guides/client-check.md). |
+
 The 0.1.x milestones overlap. Each prompt has a "Can start" section; in short:
 
 | Work | Can start after |

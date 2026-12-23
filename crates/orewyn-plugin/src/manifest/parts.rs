@@ -28,6 +28,24 @@ pub struct Permissions {
     pub request: BTreeSet<String>,
 }
 
+/// The most `limits.hard-deadline-ms` that a manifest can ask for, one second.
+pub const MAX_HARD_DEADLINE_MS: u64 = 1000;
+
+/// The most `limits.memory-mib` that a manifest can ask for.
+pub const MAX_MEMORY_MIB: u32 = 4096;
+
+/// Higher call limits than the instance's, for a plugin that needs them. They
+/// apply only when the config sets `raise-limits` for the plugin, and never
+/// lower a limit ([ADR 0651](../../../../docs/adr/0651-plugins-ask-for-higher-call-limits.md)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct CallLimits {
+    /// A call over this many milliseconds traps.
+    pub hard_deadline_ms: Option<u64>,
+    /// Memory for each copy, in MiB.
+    pub memory_mib: Option<u32>,
+}
+
 /// Where a plugin asks for its database tables. Needs the permission
 /// `host:database/use`.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]

@@ -60,6 +60,21 @@ pub struct PluginLimits {
     pub bus_messages_per_tick: u32,
 }
 
+impl PluginLimits {
+    /// These limits with what a plugin asks for, where that is more. A limit is
+    /// never lowered, and the soft deadline stays.
+    #[must_use]
+    pub fn raised(mut self, hard_deadline_ms: Option<u64>, memory_mib: Option<u32>) -> Self {
+        if let Some(ms) = hard_deadline_ms {
+            self.hard_deadline = self.hard_deadline.max(Duration::from_millis(ms));
+        }
+        if let Some(mib) = memory_mib {
+            self.memory_mib = self.memory_mib.max(mib);
+        }
+        self
+    }
+}
+
 /// Half a tick at 20 TPS: the hard deadline stays under it.
 const HALF_TICK_MS: u64 = 25;
 
@@ -106,4 +121,21 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
         bus_payload_bytes: f.bus_payload_bytes,
         bus_messages_per_tick: f.bus_messages_per_tick,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_request_raises_a_limit_and_never_lowers_one() {
+        let Ok(base) = limits(&LimitsFile::default()) else {
+            unreachable!("the defaults are valid");
+        };
+        let more = base.raised(Some(200), Some(256));
+        assert_eq!(more.hard_deadline, Duration::from_millis(200));
+        assert_eq!(more.memory_mib, 256);
+        assert_eq!(base.raised(Some(1), Some(1)), base);
+        assert_eq!(base.raised(None, None), base);
+    }
 }

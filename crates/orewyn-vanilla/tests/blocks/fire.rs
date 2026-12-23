@@ -119,6 +119,7 @@ fn click(rules: &Rules, world: &Flat, item: &str, pos: Pos) -> Used {
         eyes: [0.5, 66.0, 0.5],
         yaw: 0.0,
         pitch: 45.0,
+        reach: 4.5,
     };
     rules
         .blocks

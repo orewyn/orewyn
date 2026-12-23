@@ -1,0 +1,33 @@
+{
+  "blocks": [
+    {"at": [-12, 0, 0], "state": "minecraft:air"},
+    {"at": [12, 0, 0], "state": "minecraft:air"},
+    {"at": [0, 0, 12], "state": "minecraft:air"},
+    {"at": [0, 0, -12], "state": "minecraft:air"}
+  ],
+  "steps": [
+    {"do": "air", "item": "minecraft:water_bucket", "yaw": 0, "pitch": 22},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "air", "item": "minecraft:bucket", "yaw": 0, "pitch": 22},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5},
+    {"do": "step", "ticks": 5}
+  ]
+}

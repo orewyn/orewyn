@@ -35,8 +35,17 @@ impl Editor<'_> {
         let Some(old) = self.chunks.set_block(pos, state) else {
             return false;
         };
-        if old != state {
-            self.changed.insert(pos, state);
+        if old == state {
+            return true;
+        }
+        self.changed.insert(pos, state);
+        let (mut queue, placed) = (queue, self.on_place(pos, state));
+        // A block that the placed one turns into another tells its neighbours as itself.
+        let replaced = placed.iter().any(|(at, _)| *at == pos);
+        for (at, next) in placed {
+            self.change(at, next, queue.as_deref_mut());
+        }
+        if !replaced {
             if let Some(q) = queue {
                 q.changed(pos);
             }
@@ -49,17 +58,27 @@ impl Editor<'_> {
         true
     }
 
+    /// What the block's provider sets right after a block was set.
+    fn on_place(&self, pos: Pos, state: u32) -> Vec<(Pos, u32)> {
+        let provider = self.chunks.behaviour(state);
+        provider.map_or_else(Vec::new, |p| p.on_place(&*self.chunks, pos, state))
+    }
+
     fn update(&mut self, update: Update, queue: &mut NeighbourQueue) {
         let (pos, next) = match update {
             Update::Neighbour { pos, source } => {
                 let Some(state) = self.chunks.state(pos) else {
                     return;
                 };
-                let next = self
-                    .chunks
-                    .behaviour(state)
-                    .and_then(|b| b.neighbour_changed(&*self.chunks, pos, state, source));
-                (pos, next)
+                let provider = self.chunks.behaviour(state);
+                let next = provider.map_or_else(Vec::new, |b| {
+                    b.neighbour_changed(&*self.chunks, pos, state, source)
+                });
+                for (at, next) in next {
+                    self.change(at, next, Some(queue));
+                }
+                self.chunks.tick_after_update(pos);
+                return;
             }
             Update::Shape { pos, side } => {
                 let (Some(state), Some(other)) =
@@ -78,16 +97,21 @@ impl Editor<'_> {
         if let Some(next) = next {
             self.change(pos, next, Some(queue));
         }
-        if let Update::Neighbour { pos, .. } = update {
-            self.chunks.tick_after_update(pos);
-        }
+    }
+
+    /// Whether the block of a state is or holds water.
+    fn holds_water(&self, state: u32) -> bool {
+        self.chunks
+            .behaviour(state)
+            .and_then(|b| b.fluid_of(state))
+            .is_some_and(|fluid| fluid.ends_with("water"))
     }
 
     /// What is left when the block of `old` breaks into `new`: a block in water leaves water.
     pub(crate) fn left_behind(&self, old: u32, new: u32) -> u32 {
         let water = self.chunks.water();
         let air = self.chunks.air();
-        let wet = self.chunks.traits(old).is_some_and(|t| t.fluid);
+        let wet = self.holds_water(old);
         match water {
             Some(water) if new == air && wet && !self.chunks.is_water(old) => water,
             _ => new,

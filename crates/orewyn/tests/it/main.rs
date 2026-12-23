@@ -33,6 +33,7 @@ mod end_world;
 mod examples;
 mod falling;
 mod fire;
+mod fluids;
 mod forwarding;
 mod game_master_blocks;
 mod gate;

@@ -37,6 +37,8 @@ pub struct Sources<'a> {
     pub placements: &'a BTreeMap<PluginId, Placement>,
     /// The worlds that host contracts reach.
     pub worlds: Arc<Worlds>,
+    /// The plugins that may have the limits that their manifest asks for.
+    pub raised: &'a std::collections::BTreeSet<String>,
     /// `tick.max-call-rounds`.
     pub max_rounds: u32,
     /// `plugin-reload.state-max-mib`, in bytes.
@@ -74,6 +76,7 @@ pub fn load(
     let env = crate::start::Env {
         engine,
         limits,
+        raised: src.raised,
         registry,
         worlds: &src.worlds,
         max_rounds: src.max_rounds,

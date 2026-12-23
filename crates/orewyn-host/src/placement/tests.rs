@@ -25,6 +25,7 @@ fn place(m: &Manifest, preset: Preset, scope: Option<&str>) -> Placement {
         scopes: BTreeMap::new(),
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
+        raised: Default::default(),
         preset,
     };
     if let Some(s) = scope {

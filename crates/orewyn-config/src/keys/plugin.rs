@@ -33,11 +33,11 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "plugin-limits.hard-deadline-ms",
-        doc: "A plugin call over this many milliseconds traps. Must be under 25, half a tick.",
+        doc: "A plugin call over this many milliseconds traps. Must be under 25, half a tick. A plugin whose manifest asks for more gets it only with `raise-limits = true` in its `[plugins.\"<id>\"]` table.",
     },
     Key {
         name: "plugin-limits.memory-mib",
-        doc: "Memory for each plugin copy, in MiB. A plugin that grows past it traps.",
+        doc: "Memory for each plugin copy, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
     },
     Key {
         name: "plugin-limits.traps-before-disable",

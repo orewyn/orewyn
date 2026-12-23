@@ -86,7 +86,7 @@ pub(super) fn kinds(live: &Live, c: &Candidate) -> BTreeMap<PluginId, Kind> {
                 let manifest = manifest_of(c, id) != live.manifests.iter().find(|m| &m.id == id);
                 if placed(live, c, id) != placed_then(live, id) {
                     Kind::Rescope
-                } else if code || manifest {
+                } else if code || manifest || raised_changed(live, c, id) {
                     Kind::Replace
                 } else {
                     continue;
@@ -97,6 +97,12 @@ pub(super) fn kinds(live: &Live, c: &Candidate) -> BTreeMap<PluginId, Kind> {
         out.insert(id.clone(), kind);
     }
     out
+}
+
+/// Whether the config started or stopped allowing the plugin's own limits.
+fn raised_changed(live: &Live, c: &Candidate, id: &PluginId) -> bool {
+    let id = id.to_string();
+    live.settings.raised.contains(&id) != c.inputs.settings.raised.contains(&id)
 }
 
 fn placed(live: &Live, c: &Candidate, id: &PluginId) -> Option<(Scope, String)> {

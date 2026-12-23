@@ -41,8 +41,9 @@ impl Player {
         }
     }
 
-    pub async fn use_on(&mut self, u: &Use) {
-        let slot = match &u.item {
+    /// Holds `name`, or nothing, looks along `look` and takes the stance.
+    async fn ready(&mut self, name: Option<&str>, (yaw, pitch): (f32, f32), sneak: bool) {
+        let slot = match name {
             Some(name) => {
                 let name = name.trim_start_matches("minecraft:");
                 self.client
@@ -54,10 +55,25 @@ impl Player {
             None => EMPTY_HAND,
         };
         self.client.select_slot(slot).await.unwrap();
-        self.client.sneak(u.sneak).await.unwrap();
-        self.client.look(u.yaw, u.pitch).await.unwrap();
+        self.client.sneak(sneak).await.unwrap();
+        self.client.look(yaw, pitch).await.unwrap();
         // The look and the stance apply in a tick before the click.
         self.barrier().await;
+    }
+
+    pub async fn use_air(&mut self, name: &str, look: (f32, f32)) {
+        self.ready(Some(name), look, false).await;
+        self.sequence += 1;
+        let hand = InteractionHand::MainHand;
+        self.client
+            .use_item(hand, look, self.sequence)
+            .await
+            .unwrap();
+    }
+
+    pub async fn use_on(&mut self, u: &Use) {
+        self.ready(u.item.as_deref(), (u.yaw, u.pitch), u.sneak)
+            .await;
         let face = match u.face.as_str() {
             "down" => BlockFace::Down,
             "up" => BlockFace::Up,

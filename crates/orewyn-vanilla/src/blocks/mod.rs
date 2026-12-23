@@ -25,9 +25,11 @@ use orewyn_world::behaviour::{
 use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
 pub use data::{Data, LoadError};
+use families::fluid;
 use families::growth::{self, Dice, Trees};
 use family::family;
 use level::World;
+use ticking::Nowhere;
 
 /// The vanilla blocks.
 pub struct VanillaBlocks {
@@ -104,6 +106,20 @@ impl BlockBehaviour for VanillaBlocks {
         next
     }
 
+    fn on_place(&self, view: &dyn BlockView, pos: Pos, state: u32) -> Vec<(Pos, u32)> {
+        self.changed(view, pos, state, true)
+    }
+
+    fn neighbour_changed(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        _source: Pos,
+    ) -> Vec<(Pos, u32)> {
+        self.changed(view, pos, state, false)
+    }
+
     fn tick_after_update(
         &self,
         view: &dyn BlockView,
@@ -132,15 +148,9 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn ticks_randomly(&self, state: u32) -> bool {
-        struct Empty;
-        impl BlockView for Empty {
-            fn state(&self, _: Pos) -> Option<u32> {
-                None
-            }
-        }
         self.data.states.has(state, flag::LAVA)
             || self
-                .growth(&Empty, [0, 0, 0], state)
+                .growth(&Nowhere, [0, 0, 0], state)
                 .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
     }
 
@@ -157,6 +167,38 @@ impl BlockBehaviour for VanillaBlocks {
         self.growth(view, pos, state)
             .map(|(rules, cx)| rules.random(cx, &mut Dice(random)))
             .unwrap_or_default()
+    }
+
+    fn fluid_of(&self, state: u32) -> Option<&'static str> {
+        if !self.known(state) {
+            return None;
+        }
+        // The fluid of a state does not depend on the world.
+        let nowhere = Nowhere;
+        fluid::Fluid::of(&self.world(&nowhere), state).map(fluid::Fluid::id)
+    }
+
+    fn fluid_tick_after_update(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+    ) -> Option<(u32, TickPriority)> {
+        self.known(state)
+            .then(|| fluid::tick_after_update(&self.world(view), pos, state))?
+    }
+
+    fn fluid_tick(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        if !self.known(state) {
+            return Reaction::default();
+        }
+        fluid::tick(&self.world(view), pos, state)
     }
 
     fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
@@ -182,7 +224,11 @@ impl BlockBehaviour for VanillaBlocks {
         if used.item == "minecraft:bone_meal" {
             return self.bone_meal(view, used, random);
         }
-        families::fire::ignite::use_item(&self.world(view), used)
+        let w = self.world(view);
+        match fluid::use_item(&w, used) {
+            Used::NotMine => families::fire::ignite::use_item(&w, used),
+            done => done,
+        }
     }
 
     fn land(&self, view: &dyn BlockView, fall: &Fall, random: &mut TickRandom) -> Landing {
@@ -202,16 +248,5 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn traits(&self, state: u32) -> Traits {
         self.data.traits(state)
-    }
-}
-
-impl VanillaBlocks {
-    /// The family of a block, as `coverage.txt` names it: the Java class that picks its rules,
-    /// or `plain`. `None` for an unknown block.
-    #[must_use]
-    pub fn family_of(&self, block: &str) -> Option<&'static str> {
-        let state = self.data.states.default_state(block)?;
-        let row = self.data.families.of(state);
-        Some(row.map_or("plain", |(class, _)| class))
     }
 }

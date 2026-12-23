@@ -4,6 +4,7 @@ use orewyn_world::behaviour::{BlockView, Held, ItemUse, Pos, Used};
 use orewyn_world::ticks::TickRandom;
 
 use super::VanillaBlocks;
+use super::families::fluid;
 use super::families::growth::{self, Cx, Dice};
 
 impl VanillaBlocks {
@@ -51,5 +52,41 @@ impl VanillaBlocks {
             reaction,
             held: Held::UseOne,
         })
+    }
+
+    /// Whether the registry has the state.
+    pub(super) fn known(&self, state: u32) -> bool {
+        (state as usize) < self.data.states.len()
+    }
+
+    pub(super) fn changed(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        placed: bool,
+    ) -> Vec<(Pos, u32)> {
+        if !self.known(state) {
+            return Vec::new();
+        }
+        fluid::changed(&self.world(view), pos, state, placed)
+    }
+
+    /// The family of a block, as `coverage.txt` names it: the Java class that picks its rules,
+    /// or `plain`. `None` for an unknown block.
+    #[must_use]
+    pub fn family_of(&self, block: &str) -> Option<&'static str> {
+        let state = self.data.states.default_state(block)?;
+        let row = self.data.families.of(state);
+        Some(row.map_or("plain", |(class, _)| class))
+    }
+}
+
+/// A view with no blocks, for what only a state says.
+pub(super) struct Nowhere;
+
+impl BlockView for Nowhere {
+    fn state(&self, _pos: Pos) -> Option<u32> {
+        None
     }
 }
