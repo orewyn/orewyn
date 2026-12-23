@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use common::clients::only;
 use common::flat::{Flat, flat, registry};
+use common::movement::{PATIENCE, setbacks, teleport, walk, walk_until};
 use common::plugins::Dir;
 use common::worlds::{join, seen};
 use loam_server::{Instance, WorldProviders};
@@ -57,8 +58,6 @@ impl WorldGenerator for Course {
     }
 }
 
-const PATIENCE: Duration = Duration::from_mins(1);
-
 const WORLD: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
     [worlds]\ndefault = \"loam:course\"\nview-distance = 2\n\
     [worlds.\"loam:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\n\
@@ -83,37 +82,10 @@ async fn start(plugin: &str, extra: &str) -> (Instance, Dir) {
 /// Joins and waits until the chunks around the spawn point are loaded.
 async fn walker(instance: &Instance) -> TestClient {
     let (mut ann, _) = join(instance, "Ann").await;
-    // Until the blocks are loaded a move is held, not judged.
+    // Only loaded blocks stop a move.
     assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
     seen(&mut ann, 500).await;
     ann
-}
-
-async fn walk(client: &mut TestClient, path: &[[f64; 3]]) -> Vec<Seen> {
-    for &[x, y, z] in path {
-        client.move_to(x, y, z).await.unwrap();
-        tokio::time::sleep(Duration::from_millis(60)).await;
-    }
-    seen(client, 500).await
-}
-
-/// Walks, then waits for what the walk must cause: a busy machine answers
-/// later than any fixed window.
-async fn walk_until(
-    client: &mut TestClient,
-    path: &[[f64; 3]],
-    wanted: impl Fn(&Seen) -> bool,
-) -> Vec<Seen> {
-    let mut got = walk(client, path).await;
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while !got.iter().any(&wanted) && tokio::time::Instant::now() < deadline {
-        got.extend(seen(client, 200).await);
-    }
-    got
-}
-
-fn teleport(s: &Seen) -> bool {
-    matches!(s, Seen::Teleport { .. })
 }
 
 /// Walks to one point and repeats the move until the plugin says it applied.
@@ -128,18 +100,6 @@ async fn step(client: &mut TestClient, to: [f64; 3]) {
         setbacks(client, &got).await;
         assert!(tokio::time::Instant::now() < deadline, "{got:?}");
     }
-}
-
-/// The setbacks among what a client saw, confirmed.
-async fn setbacks(client: &mut TestClient, seen: &[Seen]) -> Vec<(f64, f64, f64)> {
-    let mut at = Vec::new();
-    for s in seen {
-        if let Seen::Teleport { id, position, .. } = *s {
-            client.confirm_teleport(id, position).await.unwrap();
-            at.push(position);
-        }
-    }
-    at
 }
 
 #[tokio::test]
@@ -198,8 +158,8 @@ async fn a_plugin_sees_a_refused_move_and_a_cancelled_one_is_set_back_once() {
         "{got:?}"
     );
     // Cancelled by the plugin: it is past x = 50, though the blocks allow it.
-    // Each step before it is repeated until it applies: a move into blocks
-    // that are still loading is held, and the next one would then be too far.
+    // Each step before it is repeated until it applies, so that a busy machine
+    // does not leave the next one too far.
     for i in 1..=6 {
         step(&mut ann, [0.5 + f64::from(i) * 8.0, 66.0, 0.5]).await;
     }
