@@ -23,6 +23,9 @@ use crate::parity::{Case, case, read_json, vanilla_dir};
 use crate::replay::{Plan, Pos, order, pair};
 use crate::structure_blocks::{Tally, compare, compare_entities};
 
+/// How far under a mansion piece the comparison looks, where its cobblestone foundation is.
+const FOUNDATION: i32 = 8;
+
 /// The boxes of the pieces that reach the chunk, of the structures whose ID starts with one of
 /// `kinds`.
 fn piece_boxes(
@@ -37,7 +40,14 @@ fn piece_boxes(
             let id = &structures.catalog().structures[s.structure].id;
             kinds.iter().any(|kind| id.starts_with(kind))
         })
-        .flat_map(|s| s.piece_boxes().collect::<Vec<_>>())
+        .flat_map(|s| {
+            let mansion = structures.catalog().structures[s.structure].id == "minecraft:mansion";
+            let under = if mansion { FOUNDATION } else { 0 };
+            s.piece_boxes().map(move |mut b| {
+                b.min[1] -= under;
+                b
+            })
+        })
         .filter(|b| b.meets_chunk(chunk.0, chunk.1, 0))
         .collect()
 }
@@ -146,12 +156,20 @@ fn check(stem: Stem, groups: &[&[&str]]) {
 fn overworld_structures_match_the_reference_chunks() {
     check(
         Stem::OVERWORLD,
-        &[&[
-            "minecraft:village_",
-            "minecraft:stronghold",
-            "minecraft:mineshaft",
-        ]],
+        &[
+            &[
+                "minecraft:village_",
+                "minecraft:stronghold",
+                "minecraft:mineshaft",
+            ],
+            &["minecraft:mansion"],
+        ],
     );
+}
+
+#[test]
+fn end_structures_match_the_reference_chunks() {
+    check(Stem::END, &[&["minecraft:end_city"]]);
 }
 
 #[test]

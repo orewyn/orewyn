@@ -61,6 +61,24 @@ const STARTS: [(i64, [(i32, i32); 11]); 3] = [
     ),
 ];
 
+/// The start chunks of the woodland mansions, which are larger than the structures above.
+const MANSIONS: [(i64, (i32, i32)); 3] = [
+    (12_345, (291, 441)),
+    (-7_788_990_011, (263, -276)),
+    (424_242_424_242, (-110, 110)),
+];
+
+/// The start chunks of the end cities, in the End: the one of the second seed has a ship.
+const END_CITIES: [(i64, (i32, i32)); 3] = [
+    (12_345, (62, 24)),
+    (-7_788_990_011, (147, 182)),
+    (424_242_424_242, (-57, -35)),
+];
+
+/// How far around the start of a mansion or an end city is recorded; one `forceload` command
+/// takes at most 16 by 16 chunks.
+const WIDE_RADIUS: i32 = 7;
+
 /// How far around its start chunk a Nether complex is recorded: a fortress reaches 112 blocks.
 const NETHER_RADIUS: i32 = 6;
 
@@ -76,10 +94,30 @@ const NETHER_STARTS: [(i64, [(i32, i32); 3]); 3] = [
 /// listed.
 pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
     match dimension {
-        "minecraft:overworld" => around(&STARTS, seed, RADIUS),
+        "minecraft:overworld" => {
+            let mut out = around(&STARTS, seed, RADIUS);
+            out.extend(wide(&MANSIONS, seed));
+            out
+        }
         "minecraft:the_nether" => around(&NETHER_STARTS, seed, NETHER_RADIUS),
+        "minecraft:the_end" => wide(&END_CITIES, seed),
         _ => Vec::new(),
     }
+}
+
+fn square((x, z): (i32, i32), radius: i32) -> Batch {
+    Batch {
+        min: (x - radius, z - radius),
+        max: (x + radius, z + radius),
+    }
+}
+
+fn wide(table: &[(i64, (i32, i32))], seed: i64) -> Vec<Batch> {
+    table
+        .iter()
+        .filter(|(listed, _)| *listed == seed)
+        .map(|&(_, at)| square(at, WIDE_RADIUS))
+        .collect()
 }
 
 fn around<const N: usize>(table: &[(i64, [(i32, i32); N])], seed: i64, radius: i32) -> Vec<Batch> {
@@ -87,10 +125,7 @@ fn around<const N: usize>(table: &[(i64, [(i32, i32); N])], seed: i64, radius: i
         .iter()
         .filter(|(listed, _)| *listed == seed)
         .flat_map(|(_, starts)| starts)
-        .map(|&(x, z)| Batch {
-            min: (x - radius, z - radius),
-            max: (x + radius, z + radius),
-        })
+        .map(|&at| square(at, radius))
         .collect()
 }
 
@@ -104,7 +139,7 @@ mod tests {
         for seed in SEEDS {
             assert_eq!(
                 batches("minecraft:overworld", seed).len(),
-                11,
+                12,
                 "seed {seed}"
             );
             assert_eq!(
@@ -112,8 +147,8 @@ mod tests {
                 3,
                 "seed {seed}"
             );
+            assert_eq!(batches("minecraft:the_end", seed).len(), 1, "seed {seed}");
         }
         assert!(batches("minecraft:overworld", 1).is_empty());
-        assert!(batches("minecraft:the_end", SEEDS[0]).is_empty());
     }
 }

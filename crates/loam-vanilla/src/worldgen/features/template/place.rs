@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use loam_world::Compound;
 
+use super::edges;
 use super::entity;
 use super::processor::Processor;
 use super::settings::{PlaceRandom, Placement};
@@ -52,6 +53,9 @@ pub(in crate::worldgen::features) fn place(
     let processed = process(ctx, blocks, at, placement);
     let placed = set_blocks(ctx, &processed, placement);
     update_shapes(ctx, &placed);
+    if !placement.known_shape {
+        edges::update(ctx, &placed);
+    }
     true
 }
 

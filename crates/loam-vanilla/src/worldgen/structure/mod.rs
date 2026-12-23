@@ -7,10 +7,12 @@ mod beard;
 mod beard_tests;
 pub mod coded;
 mod context;
+mod corner;
 mod data;
 #[cfg(test)]
 mod dimension_tests;
 mod draw;
+mod end_city;
 mod fortress;
 mod generate;
 mod geom;
@@ -20,6 +22,7 @@ mod json;
 mod locate;
 #[cfg(test)]
 mod locate_tests;
+mod mansion;
 mod mineshaft;
 pub mod piece;
 mod placement;
