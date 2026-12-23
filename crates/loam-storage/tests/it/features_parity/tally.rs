@@ -1,11 +1,11 @@
-//! What the differing blocks of a replay add up to, and whether they are allowed.
+//! What the differing blocks of a replay add up to. None is allowed
+//! ([ADR 0321](../../../../../docs/adr/0321-features-parity-allows-no-difference.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use loam_vanilla::worldgen::features::FeatureWorld;
 use loam_world::Chunk;
 
-use crate::baseline::Baseline;
 use crate::parity::Case;
 
 #[derive(Default)]
@@ -60,7 +60,7 @@ impl Tally {
         self
     }
 
-    /// Prints the report and fails on a chunk that differs by more than the baseline allows.
+    /// Prints the report and fails on any differing block.
     pub fn finish(mut self, case: &Case) {
         let mut top: Vec<_> = std::mem::take(&mut self.kinds).into_iter().collect();
         top.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
@@ -76,11 +76,10 @@ impl Tally {
             self.blocks,
             self.unsupported
         );
-        self.per_chunk.sort_unstable();
-        let mut baseline = Baseline::load(case.name);
-        for &(seed, x, z, blocks) in &self.per_chunk {
-            baseline.check(seed, (x, z), blocks);
-        }
-        baseline.assert();
+        assert_eq!(
+            self.blocks, 0,
+            "{}: the features differ from vanilla's",
+            case.name
+        );
     }
 }
