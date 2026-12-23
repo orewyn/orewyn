@@ -56,7 +56,7 @@ impl Grid<'_> {
             {
                 continue;
             }
-            for (y, rows) in rows.chunks_exact(16).enumerate() {
+            for (y, rows) in rows.as_chunks::<16>().0.iter().enumerate() {
                 let start = (layer * 16 + 1 + y) * WIDTH + z0;
                 for (row, lanes) in mask[start..start + 16].iter_mut().zip(rows) {
                     *row |= (lanes >> (16 * n) & 0xFFFF) << bit;
