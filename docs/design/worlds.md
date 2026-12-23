@@ -142,7 +142,7 @@ Game rules, weather, sleeping and the world border: [world-rules.md](world-rules
 
 Decoration calls each start's pieces at their generation step, before that step's features, through one piece interface ([ADR 0330](../adr/0330-one-piece-interface-for-all-structures.md)). Jigsaw pieces place their templates with the same placement as the template features ([ADR 0331](../adr/0331-one-template-placement-for-features-and-structures.md)).
 
-The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Not done: pieces of the other structure types (strongholds, temples, ships, fortresses, nether fossils, end cities and so on), so those neither save data nor shape the terrain.
+The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Strongholds and mineshafts place their blocks, loot chests and spawners and save their pieces; a mineshaft's chest minecarts are not spawned ([ADR 0410](../adr/0410-strongholds-and-mineshafts.md)). Not done: pieces of the other structure types (temples, ships, fortresses, nether fossils, end cities and so on), so those neither save data nor shape the terrain.
 
 ## Sharding
 

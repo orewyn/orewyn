@@ -3,6 +3,8 @@
 //! marked takes the shape its neighbours give it (`Block.updateFromNeighbourShapes`). Fluid
 //! ticks at the marked positions belong to the running world, not to generation.
 
+mod connect;
+
 use super::feature::{mossy_has_faces, mossy_updated};
 use super::predicate::Dir;
 use super::region::Region;
@@ -44,6 +46,9 @@ pub fn update_shape(region: &Region, state: State, pos: [i32; 3], towards: Dir) 
     let reg = &region.shared.registry;
     if reg.has(state, flag::AIR) || reg.is_class(state, "LiquidBlock") {
         return state;
+    }
+    if let Some(next) = connect::update(region, state, pos, towards) {
+        return next;
     }
     if reg.is_class(state, "DoublePlantBlock") {
         return double_plant(region, state, pos);
