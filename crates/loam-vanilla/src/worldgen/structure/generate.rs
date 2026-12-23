@@ -12,8 +12,9 @@ use super::jigsaw;
 use super::json::full_id;
 use super::mansion;
 use super::mineshaft;
-use super::piece::{AfterPlace, Outline, StructurePiece};
+use super::piece::{AfterPlace, StructurePiece};
 use super::placement::large_feature_random;
+use super::stronghold;
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
@@ -65,19 +66,27 @@ pub(super) fn generate(
         }
         "mineshaft" => {
             let mesa = def.json["mineshaft_type"].as_str() == Some("mesa");
-            let made = mineshaft::layout(ctx, mesa, random, (cx, cz))
+            let made = mineshaft::layout(ctx, mesa, random, (cx, cz))?
                 .filter(|(point, _)| ctx.biome_allows(*point))
-                .map(|(_, boxes)| Made {
-                    pieces: boxes
-                        .into_iter()
-                        .map(|b| -> Rc<dyn StructurePiece> { Rc::new(Outline(b)) })
-                        .collect(),
+                .map(|(_, pieces)| Made {
+                    pieces,
                     point: None,
                     after_place: None,
                 });
             return Ok(made);
         }
-        "stronghold" => Some(corner),
+        "stronghold" => {
+            let found = ctx.biome_allows(corner);
+            return Ok(found.then(|| Made {
+                pieces: if ctx.detail == Detail::Pieces {
+                    stronghold::layout(ctx.terrain.seed(), (cx, cz))
+                } else {
+                    Vec::new()
+                },
+                point: Some(corner),
+                after_place: None,
+            }));
+        }
         "swamp_hut" | "igloo" => on_top(ctx, (cx, cz), Surface::World),
         "buried_treasure" | "ocean_ruin" => on_top(ctx, (cx, cz), Surface::OceanFloor),
         "shipwreck" => {

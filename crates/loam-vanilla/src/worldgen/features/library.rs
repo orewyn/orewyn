@@ -1,7 +1,7 @@
 //! The registry of placed and configured features, read from the worldgen data on demand.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use serde_json::Value;
 
@@ -12,7 +12,6 @@ use super::provider::bad;
 use super::region::Shared;
 use super::state_provider::StateProvider;
 use super::template::Template;
-use crate::blocks::VanillaBlocks;
 use crate::worldgen::data::{DataError, WorldgenData, ids};
 use crate::worldgen::structure::Element;
 
@@ -41,8 +40,6 @@ pub struct Library {
     /// data and projection.
     templates: Mutex<BTreeMap<String, Arc<Template>>>,
     pool_elements: Mutex<PoolElements>,
-    /// The block families, for the shape updates of placed structure templates.
-    blocks: OnceLock<Result<VanillaBlocks, String>>,
     /// Names of feature types that are not implemented and were reached.
     pub unsupported: Mutex<BTreeSet<String>>,
 }
@@ -59,7 +56,6 @@ impl Library {
             biome_sets: Mutex::default(),
             templates: Mutex::default(),
             pool_elements: Mutex::default(),
-            blocks: OnceLock::new(),
             unsupported: Mutex::default(),
         }
     }
@@ -68,14 +64,6 @@ impl Library {
     #[must_use]
     pub fn data(&self) -> &WorldgenData {
         &self.data
-    }
-
-    /// The block families, read once.
-    pub(super) fn blocks(&self) -> Result<&VanillaBlocks, DataError> {
-        self.blocks
-            .get_or_init(|| VanillaBlocks::load(self.data.vanilla_dir()).map_err(|e| e.to_string()))
-            .as_ref()
-            .map_err(|e| DataError::invalid(e.clone()))
     }
 
     /// The structure template `id`, read once.

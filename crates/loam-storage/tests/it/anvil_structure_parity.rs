@@ -79,7 +79,13 @@ fn compare(
         .structures
         .iter()
         .filter(|s| {
-            let ported = ["jigsaw", "mineshaft", "woodland_mansion", "end_city"];
+            let ported = [
+                "jigsaw",
+                "mineshaft",
+                "stronghold",
+                "woodland_mansion",
+                "end_city",
+            ];
             ported.contains(&s.kind.as_str())
         })
         .map(|s| s.id.clone())
@@ -110,13 +116,13 @@ fn compare(
     let stride = (near.len() / limit).max(1);
     let mut sample: BTreeSet<(i32, i32)> = near.iter().copied().step_by(stride).collect();
     let targets = manifest["targets"].as_array().unwrap();
-    let step = (targets.len() / limit).max(1);
+    let stride = (targets.len() / limit).max(1);
     for (i, target) in targets.iter().enumerate() {
         let at = |i: usize| target[i].as_i64().unwrap() as i32;
         // A small structure reaches too few chunks for the stride to hit: take its start.
         let starts = structures.starts(&terrain, (at(0), at(1))).unwrap();
         let has_start = starts.iter().any(|s| s.bounding_box(catalog).is_some());
-        if i % step == 0 || has_start {
+        if i % stride == 0 || has_start {
             sample.insert((at(0), at(1)));
         }
     }

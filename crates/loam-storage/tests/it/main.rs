@@ -20,8 +20,6 @@ mod anvil_structure_terrain_parity;
 mod anvil_terrain_parity;
 mod anvil_vanilla_reference;
 mod anvil_village_parity;
-#[path = "features_parity/baseline.rs"]
-mod baseline;
 mod common;
 #[path = "reference/diff.rs"]
 mod diff;
@@ -29,6 +27,8 @@ mod parity;
 mod read_only;
 #[path = "features_parity/replay.rs"]
 mod replay;
+#[path = "structure_parity/compare.rs"]
+mod structure_compare;
 #[path = "structure_parity/nbt.rs"]
 mod structure_nbt;
 #[path = "features_parity/tally.rs"]

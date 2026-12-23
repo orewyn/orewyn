@@ -142,7 +142,7 @@ Game rules, weather, sleeping and the world border: [world-rules.md](world-rules
 
 Decoration calls each start's pieces at their generation step, before that step's features, through one piece interface ([ADR 0330](../adr/0330-one-piece-interface-for-all-structures.md)). Jigsaw pieces place their templates with the same placement as the template features ([ADR 0331](../adr/0331-one-template-placement-for-features-and-structures.md)). Woodland mansions and end cities are one template piece for each room, wall or tower, with vanilla's shape updates ([ADR 0430](../adr/0430-template-pieces-and-their-shape-updates.md)).
 
-The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Not done: pieces of the other structure types (strongholds, temples, ships, fortresses, nether fossils and so on), so those neither save data nor shape the terrain, and the entities that mansions and end cities spawn (evokers, vindicators, allays, shulkers, the elytra's item frame).
+The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Strongholds and mineshafts place their blocks, loot chests and spawners and save their pieces; a mineshaft's chest minecarts are not spawned ([ADR 0410](../adr/0410-strongholds-and-mineshafts.md)). Woodland mansions and end cities do the same; the entities they spawn (evokers, vindicators, allays, shulkers, the elytra's item frame) are not spawned. Not done: pieces of the other structure types (temples, shipwrecks, fortresses, nether fossils and so on), so those neither save data nor shape the terrain.
 
 ## Sharding
 

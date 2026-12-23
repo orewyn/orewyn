@@ -101,7 +101,9 @@ fn difference(want: &Nbt, got: &Nbt) -> Option<String> {
         (Nbt::Compound(a), Nbt::Compound(b)) => {
             let keys: BTreeSet<&str> = a.iter().chain(b.iter()).map(|(k, _)| k).collect();
             keys.into_iter()
-                .filter(|&k| k != "liquid_settings")
+                // `hps`, `Chest` and `Mob` say what was placed when the chunk was saved
+                // (ADR 0410).
+                .filter(|&k| !matches!(k, "liquid_settings" | "hps" | "Chest" | "Mob"))
                 .find_map(|k| match (a.get(k), b.get(k)) {
                     (Some(a), Some(b)) => difference(a, b).map(|d| format!("{k}.{d}")),
                     (a, b) => Some(format!("{k}: {a:?} != {b:?}")),

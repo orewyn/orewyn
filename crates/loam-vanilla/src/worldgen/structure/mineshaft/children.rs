@@ -1,6 +1,6 @@
 //! `addChildren` of each piece, in vanilla's order of random draws.
 
-use super::{Builder, Kind};
+use super::{Builder, Kind, Shaft};
 use crate::worldgen::random::RandomSource;
 use crate::worldgen::structure::geom::{BBox, Direction, Pos};
 
@@ -15,23 +15,30 @@ const SIDES: [Direction; 4] = [
 ];
 
 impl Builder {
-    /// `generateAndAddPiece`: a piece at `foot`, then its children.
+    /// `generateAndAddPiece`: a piece at `foot`, then its children. `depth` is that of the
+    /// piece that asks.
     fn add(&mut self, foot: Pos, direction: Direction, depth: i32) -> Option<BBox> {
         let near =
             (foot[0] - self.origin.0).abs() <= RANGE && (foot[2] - self.origin.1).abs() <= RANGE;
         if depth > MAX_DEPTH || !near {
             return None;
         }
-        let (kind, b) = self.shaft(foot, direction)?;
-        self.pieces.push(b);
-        self.children(kind, b, depth + 1);
-        Some(b)
+        let (kind, bbox) = self.shaft(foot, direction)?;
+        let shaft = Shaft {
+            kind,
+            bbox,
+            depth: depth + 1,
+        };
+        self.pieces.push(shaft);
+        self.children(shaft);
+        Some(bbox)
     }
 
-    pub(super) fn children(&mut self, kind: Kind, b: BBox, depth: i32) {
-        match kind {
+    pub(super) fn children(&mut self, shaft: Shaft) {
+        let (b, depth) = (shaft.bbox, shaft.depth);
+        match shaft.kind {
             Kind::Room => self.room(b, depth),
-            Kind::Corridor(facing) => self.corridor_children(facing, b, depth),
+            Kind::Corridor { facing, .. } => self.corridor_children(facing, b, depth),
             Kind::Crossing { facing, two_floors } => {
                 self.crossing_children(facing, two_floors, b, depth);
             }
@@ -44,6 +51,22 @@ impl Builder {
                 };
                 self.add(foot, facing, depth);
             }
+        }
+    }
+
+    /// The part of the room's wall on `side` that opens into the shaft of box `child`.
+    fn entrance(room: BBox, side: Direction, child: BBox) -> BBox {
+        let ([x0, _, z0], [x1, _, z1]) = (room.min, room.max);
+        let ([cx0, cy0, cz0], [cx1, cy1, cz1]) = (child.min, child.max);
+        let (xs, zs) = match side {
+            Direction::North => ((cx0, cx1), (z0, z0 + 1)),
+            Direction::South => ((cx0, cx1), (z1 - 1, z1)),
+            Direction::West => ((x0, x0 + 1), (cz0, cz1)),
+            _ => ((x1 - 1, x1), (cz0, cz1)),
+        };
+        BBox {
+            min: [xs.0, cy0, zs.0],
+            max: [xs.1, cy1, zs.1],
         }
     }
 
@@ -69,7 +92,9 @@ impl Builder {
                     Direction::West => [b.min[0] - 1, y, b.min[2] + at],
                     _ => [b.max[0] + 1, y, b.min[2] + at],
                 };
-                self.add(foot, side, depth);
+                if let Some(child) = self.add(foot, side, depth) {
+                    self.entrances.push(Self::entrance(b, side, child));
+                }
                 at += 4;
             }
         }

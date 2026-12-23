@@ -2,6 +2,7 @@
 
 mod grid;
 mod identify;
+mod mobs;
 mod names;
 mod place;
 mod roof;
@@ -107,7 +108,7 @@ impl TemplateType for Mansion {
     }
 
     // ponytail: evokers, vindicators and allays are entities, which generation does not make
-    // yet; only the air at their markers is written.
+    // yet; only the air at their markers is written and their random draws are made.
     fn marker(
         &self,
         ctx: &mut Ctx<'_>,
@@ -133,9 +134,13 @@ impl TemplateType for Mansion {
                 let seed = ctx.random.next_long();
                 ctx.region.set_loot([x, y, z], LOOT, seed);
             }
-        } else if matches!(name, "Mage" | "Warrior" | "Group of Allays")
+        } else if site.chunk_box.contains([x, y, z])
+            && let Some(mobs) = mobs::Marker::named(name)
             && let Some(air) = registry.default_state("minecraft:air")
         {
+            if let Some(random) = ctx.region.level_random() {
+                mobs.draw(random);
+            }
             ctx.region.set(x, y, z, air);
         }
     }
