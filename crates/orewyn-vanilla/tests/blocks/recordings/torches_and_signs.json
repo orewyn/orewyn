@@ -1,0 +1,31 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[2,0,0,"minecraft:torch"]],
+ [[0,0,1,"minecraft:wall_torch[facing=north]"]],
+ [[-1,0,2,"minecraft:redstone_wall_torch[facing=west,lit=true]"]],
+ [],
+ [[1,0,0,"minecraft:oak_sign[rotation=9,waterlogged=false]"]],
+ [[0,1,1,"minecraft:oak_wall_sign[facing=north,waterlogged=false]"]],
+ [[-1,0,0,"minecraft:white_banner[rotation=4]"]],
+ [[-1,1,2,"minecraft:white_wall_banner[facing=west]"]],
+ [[-2,0,0,"minecraft:skeleton_skull[powered=false,rotation=2]"]],
+ [[1,1,2,"minecraft:zombie_wall_head[facing=east,powered=false]"]],
+ [[3,0,0,"minecraft:tube_coral_fan[waterlogged=false]"]],
+ [[-4,0,1,"minecraft:tube_coral_wall_fan[facing=west,waterlogged=false]"]],
+ [[-3,0,0,"minecraft:brain_coral_fan[waterlogged=true]"]],
+ [[3,1,1,"minecraft:oak_hanging_sign[attached=false,rotation=8,waterlogged=false]"]],
+ [[3,2,0,"minecraft:oak_wall_hanging_sign[facing=east,waterlogged=false]"]],
+ [[3,0,1,"minecraft:oak_hanging_sign[attached=false,rotation=8,waterlogged=false]"]],
+ [[1,1,1,"minecraft:spruce_hanging_sign[attached=true,rotation=13,waterlogged=false]"]],
+ [[1,0,1,"minecraft:birch_hanging_sign[attached=true,rotation=1,waterlogged=false]"]],
+ [],
+ [],
+ [],
+ [],
+ [[0,0,1,"minecraft:air"],[0,0,2,"minecraft:air"],[-1,0,2,"minecraft:air"]],
+ [[0,1,1,"minecraft:air"],[0,1,2,"minecraft:air"],[-1,1,2,"minecraft:air"]],
+ [[2,0,0,"minecraft:air"],[2,-1,0,"minecraft:air"]]
+]
+}

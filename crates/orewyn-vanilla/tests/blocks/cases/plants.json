@@ -1,0 +1,31 @@
+{
+  "ignore": ["age"],
+  "blocks": [
+    {"at": [0, -1, 0], "state": "minecraft:farmland"},
+    {"at": [1, -1, 0], "state": "minecraft:farmland"},
+    {"at": [2, -1, 0], "state": "minecraft:soul_sand"},
+    {"at": [-1, -1, 0], "state": "minecraft:grass_block"},
+    {"at": [0, 2, 2], "state": "minecraft:stone"},
+    {"at": [2, 2, 2], "state": "minecraft:stone"},
+    {"at": [-1, 2, 2], "state": "minecraft:stone"},
+    {"at": [-2, -1, 2], "state": "minecraft:netherrack"},
+    {"at": [3, 0, 1], "state": "minecraft:water[level=0]"},
+    {"at": [3, 1, 1], "state": "minecraft:water[level=0]"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:wheat_seeds", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:melon_seeds", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:nether_wart", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:poppy", "against": [-1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:wheat_seeds", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:weeping_vines", "against": [0, 2, 2], "face": "down", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:twisting_vines", "against": [-2, -1, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:spore_blossom", "against": [2, 2, 2], "face": "down", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:hanging_roots", "against": [-1, 2, 2], "face": "down", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glow_berries", "against": [2, 2, 2], "face": "west", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:kelp", "against": [3, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_leaves", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [-1, -1, 0]},
+    {"do": "break", "at": [0, -1, 0]}
+  ]
+}

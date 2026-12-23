@@ -1,0 +1,20 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,0,"minecraft:stone"]],
+ [[1,0,0,"minecraft:carved_pumpkin[facing=east]"]],
+ [[2,0,0,"minecraft:loom[facing=west]"]],
+ [[3,0,0,"minecraft:piston[extended=false,facing=up]"]],
+ [[3,0,1,"minecraft:sticky_piston[extended=false,facing=east]"]],
+ [[-1,0,0,"minecraft:lectern[facing=south,has_book=false,powered=false]"]],
+ [[-2,0,0,"minecraft:stonecutter[facing=west]"]],
+ [[-3,0,0,"minecraft:conduit[waterlogged=true]"]],
+ [[-3,0,1,"minecraft:barrier[waterlogged=true]"]],
+ [[0,0,2,"minecraft:glass"]],
+ [[0,0,1,"minecraft:dirt"]],
+ [],
+ [[-3,0,0,"minecraft:water[level=0]"]],
+ [[0,0,0,"minecraft:air"]]
+]
+}

@@ -1,0 +1,12 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[1,0,0,"minecraft:oak_log[axis=y]"]],
+ [[0,0,0,"minecraft:oak_log[axis=z]"]],
+ [[-1,0,1,"minecraft:oak_log[axis=x]"]],
+ [[1,0,1,"minecraft:iron_chain[axis=x,waterlogged=false]"]],
+ [[-2,0,0,"minecraft:quartz_pillar[axis=y]"]],
+ [[-3,0,1,"minecraft:hay_block[axis=y]"]]
+]
+}

@@ -16,6 +16,7 @@ use crate::tick::State;
 
 mod dig;
 mod flush;
+mod game_master;
 pub mod neighbors;
 mod place;
 pub(crate) mod react;

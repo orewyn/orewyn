@@ -1,0 +1,17 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,1,"minecraft:oak_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]"]],
+ [[0,0,0,"minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]"],[0,0,1,"minecraft:oak_stairs[facing=south,half=bottom,shape=inner_left,waterlogged=false]"]],
+ [[0,0,1,"minecraft:oak_stairs[facing=south,half=bottom,shape=outer_right,waterlogged=false]"],[0,0,2,"minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]"]],
+ [[2,0,0,"minecraft:oak_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]"]],
+ [[2,0,0,"minecraft:oak_stairs[facing=south,half=bottom,shape=outer_right,waterlogged=false]"],[2,0,1,"minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]"]],
+ [],
+ [[-3,0,1,"minecraft:cobblestone_stairs[facing=south,half=bottom,shape=straight,waterlogged=true]"]],
+ [[-2,0,1,"minecraft:cobblestone_stairs[facing=east,half=bottom,shape=inner_right,waterlogged=false]"]],
+ [[0,0,1,"minecraft:air"]],
+ [[0,0,0,"minecraft:air"]],
+ [[-2,0,1,"minecraft:cobblestone_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]"],[-3,0,1,"minecraft:water[level=0]"]]
+]
+}

@@ -1,0 +1,17 @@
+{
+  "blocks": [],
+  "steps": [
+    {"do": "use", "item": "minecraft:chest", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:chest", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:chest", "against": [-1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:trapped_chest", "against": [-3, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:trapped_chest", "against": [-3, -1, 1], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:copper_chest", "against": [3, -1, 0], "face": "up", "yaw": 180, "pitch": 30},
+    {"do": "use", "item": "minecraft:ender_chest", "against": [2, -1, 1], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:furnace", "against": [0, -1, 2], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:barrel", "against": [1, -1, 2], "face": "up", "yaw": 0, "pitch": 60},
+    {"do": "use", "item": "minecraft:dispenser", "against": [-1, -1, 2], "face": "up", "yaw": 0, "pitch": -60},
+    {"do": "use", "item": "minecraft:dropper", "against": [-1, -1, 1], "face": "up", "yaw": -90, "pitch": 0},
+    {"do": "break", "at": [1, 0, 0]}
+  ]
+}
