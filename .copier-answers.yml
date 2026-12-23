@@ -1,7 +1,8 @@
 # Written by copier. `copier update` reads it; do not edit by hand.
-_commit: 01a88a0
-_src_path: /home/user/template
+_commit: 0d2ac88
+_src_path: https://github.com/orewyn/template.git
 copyright_year: '2026'
+crate_name: orewyn
 crate_type: bin
 description: A modular Minecraft server platform in Rust.
 github_owner: orewyn
