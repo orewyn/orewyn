@@ -6,9 +6,10 @@
 // change below, which needs the side of the update in the interface.
 
 use orewyn_world::behaviour::{Pos, Side};
-use orewyn_world::ticks::{Reaction, TickPriority};
+use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::{Fluid, Kind};
+use crate::blocks::family::Family;
 use crate::blocks::level::World;
 use crate::worldgen::features::State;
 
@@ -18,6 +19,30 @@ const FORM: u32 = 20;
 const FOLLOW: u32 = 5;
 /// The most blocks of one column that change at once; no world is higher.
 const HIGHEST: usize = 4096;
+
+/// Water and the column itself.
+pub(crate) struct Bubble;
+
+impl Family for Bubble {
+    fn tick_after_update(
+        &self,
+        w: &World<'_>,
+        pos: Pos,
+        state: State,
+    ) -> Option<(u32, TickPriority)> {
+        tick_after_update(w, pos, state)
+    }
+
+    fn scheduled_tick(
+        &self,
+        w: &World<'_>,
+        pos: Pos,
+        state: State,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        tick(w, pos, state)
+    }
+}
 
 /// Whether a column can take the block: the column itself, or a water source.
 fn occupies(w: &World<'_>, state: State) -> bool {
@@ -52,11 +77,7 @@ fn column(w: &World<'_>, state: State, below: State) -> State {
 }
 
 /// The block tick that the water or the column at `pos` wants after a change.
-pub(crate) fn tick_after_update(
-    w: &World<'_>,
-    pos: Pos,
-    state: State,
-) -> Option<(u32, TickPriority)> {
+fn tick_after_update(w: &World<'_>, pos: Pos, state: State) -> Option<(u32, TickPriority)> {
     if !occupies(w, state) {
         return None;
     }
@@ -72,7 +93,7 @@ pub(crate) fn tick_after_update(
 }
 
 /// Vanilla's `updateColumn` from `pos` up.
-pub(crate) fn tick(w: &World<'_>, pos: Pos, state: State) -> Reaction {
+fn tick(w: &World<'_>, pos: Pos, state: State) -> Reaction {
     let mut reaction = Reaction::default();
     if !occupies(w, state) {
         return reaction;

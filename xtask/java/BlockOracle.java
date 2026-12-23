@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -138,6 +139,8 @@ final class BlockOracle {
 
     private void setUp(JsonObject spec) {
         oracle.level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 0, oracle.server);
+        // Fire spreads wherever it is, though the oracle's player is in no list of players.
+        oracle.level.getGameRules().set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, -1, oracle.server);
         for (BlockPos p : positions()) {
             boolean floor = p.getY() < ORIGIN.getY();
             set(p, (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState());
@@ -253,7 +256,15 @@ final class BlockOracle {
         positions().forEach(p -> before.put(p.immutable(), oracle.level.getBlockState(p)));
         Map<String, JsonArray> outcomes = new TreeMap<>();
         for (int i = 0; i < times; i++) {
-            oracle.level.getBlockState(pos).randomTick(oracle.level, pos, oracle.level.getRandom());
+            // As `ServerLevel.tickChunk` does: the block, then its fluid.
+            BlockState state = oracle.level.getBlockState(pos);
+            if (state.isRandomlyTicking()) {
+                state.randomTick(oracle.level, pos, oracle.level.getRandom());
+            }
+            FluidState fluid = state.getFluidState();
+            if (fluid.isRandomlyTicking()) {
+                fluid.randomTick(oracle.level, pos, oracle.level.getRandom());
+            }
             JsonArray changed = changes(false);
             outcomes.put(changed.toString(), changed);
             before.forEach((p, s) -> {

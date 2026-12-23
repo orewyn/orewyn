@@ -1,0 +1,35 @@
+format = 1
+id = "world:player-walk"
+# Each move is checked against the blocks of a world with physics.
+stressor = "players who walk on the ground"
+unit = "player"
+seed = 1
+sizes = [1, 8, 64, 256, 512]
+gate-sizes = [8, 16, 32]
+warmup-ticks = 40
+ticks = 100
+repeats = 3
+gate-warmup-ticks = 25
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "orewyn:world"
+view-distance = 2
+[worlds."orewyn:world"]
+spawn = [0.5, 64.0, 0.5]
+generator = "test:flat"
+physics = "vanilla:physics"
+game-mode = "survival"
+'''
+
+[[instance.plugins]]
+package = "orewyn-test-flat"
+id = "test:flat"
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "stroller"

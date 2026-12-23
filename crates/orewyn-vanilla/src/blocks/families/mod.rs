@@ -8,6 +8,7 @@ mod connect;
 mod door;
 mod double;
 mod facing;
+pub(crate) mod fire;
 pub(crate) mod fluid;
 mod gate;
 mod grass;
@@ -29,6 +30,10 @@ use crate::worldgen::features::{State, StateRegistry};
 /// Java classes and their families. The first class that a block is of wins, so a more specific
 /// class stands before its base. A block of none of them is plain.
 pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
+    ("FireBlock", &fire::Fire),
+    ("SoulFireBlock", &fire::SoulFire),
+    ("LiquidBlock", &fluid::Bubble),
+    ("BubbleColumnBlock", &fluid::Bubble),
     ("SlabBlock", &slab::Slab),
     ("StairBlock", &stairs::Stairs),
     ("DoorBlock", &door::Door),

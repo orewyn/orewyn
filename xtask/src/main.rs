@@ -13,7 +13,7 @@ mod commit_msg;
 mod compare;
 mod contracts;
 mod docs;
-mod engine_examples;
+mod engine_plugins;
 mod events;
 mod extract_data;
 mod files;
@@ -55,7 +55,7 @@ tasks:
   install-hooks           use the git hooks in .githooks/ (cargo xtask check does this too)
   codegen [--check]       generate crates/orewyn-protocol/src/generated/ from schema/java/
   contracts [--check]     generate contract traits and guest bindings from wit/
-  plugins                 build the test and example plugins (wasm32-wasip2) into plugins/target/
+  plugins                 build the test and first-party plugins (wasm32-wasip2) into plugins/target/
   skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change
   skills-examples         build and test each skill example, and check that cargo orewyn new installs the skills
   skill-eval <list | setup <task> <dir> | check <task> <dir>>
@@ -82,7 +82,7 @@ tasks:
       --dimension <name>  overworld or nether (default: both)
       --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
-  movement-record [options]  walk the movement cases with the vanilla player and write their recordings
+  movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
   reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/

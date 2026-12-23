@@ -290,6 +290,9 @@ react = true
 [plugin.events."orewyn:block/flow"]
 sets = ["cancel"]
 
+[plugin.events."orewyn:block/spread"]
+sets = ["cancel"]
+
 [plugin.events."orewyn:player/held-slot"]
 react = true
 

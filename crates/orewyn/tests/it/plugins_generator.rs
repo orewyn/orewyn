@@ -1,4 +1,4 @@
-//! `example:flat`: a world generator that is a WebAssembly plugin (milestone 0.1.0).
+//! `test:flat`: a world generator that is a WebAssembly plugin (milestone 0.1.0).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -46,9 +46,9 @@ fn probe(client: &TestClient) -> Vec<Option<u32>> {
 }
 
 #[tokio::test]
-async fn example_flat_as_webassembly_gives_the_chunks_of_the_native_generator() {
-    let dir = plugins::example_of("orewyn_example_flat");
-    let text = plugins::config_text(&dir, &format!("{WORLDS}\"example:flat\"\n"));
+async fn flat_as_webassembly_gives_the_chunks_of_the_native_generator() {
+    let dir = plugins::package_of("orewyn_test_flat");
+    let text = plugins::config_text(&dir, &format!("{WORLDS}\"test:flat\"\n"));
     let config = Config::from_toml(&text).expect("test config");
     let wasm = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
@@ -56,9 +56,9 @@ async fn example_flat_as_webassembly_gives_the_chunks_of_the_native_generator() 
     let from_plugin = probe(&joined(&wasm).await);
     wasm.shutdown().await;
 
-    let text = plugins::config_text(&dir, &format!("{WORLDS}\"test:flat\"\n"));
+    let text = plugins::config_text(&dir, &format!("{WORLDS}\"test:native-flat\"\n"));
     let config = Config::from_toml(&text).expect("test config");
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
+    let providers = WorldProviders::default().generator("test:native-flat", common::flat::flat());
     let native = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
         .expect("instance starts");
@@ -72,7 +72,7 @@ async fn example_flat_as_webassembly_gives_the_chunks_of_the_native_generator() 
 
 #[tokio::test]
 async fn a_world_that_names_a_generator_that_no_plugin_provides_stops_the_start() {
-    let dir = plugins::example_of("orewyn_example_flat");
+    let dir = plugins::package_of("orewyn_test_flat");
     let text = plugins::config_text(&dir, &format!("{WORLDS}\"example:nope\"\n"));
     let config = Config::from_toml(&text).expect("test config");
     let Err(e) = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default()).await
@@ -84,4 +84,28 @@ async fn a_world_that_names_a_generator_that_no_plugin_provides_stops_the_start(
         e.contains("example:nope") && e.contains("orewyn:world-gen/api"),
         "{e}"
     );
+}
+
+/// The generator has a copy of its own, which a reload replaces.
+#[tokio::test]
+async fn a_reloaded_generator_still_makes_the_chunks() {
+    common::logs::capture();
+    let dir = plugins::package_of("orewyn_test_flat");
+    let running = common::reload::start(dir, &format!("{WORLDS}\"test:flat\"\n")).await;
+    // On a busy machine a reload can pass its budget and roll back; the next write tries
+    // again.
+    let mut applied = false;
+    for _ in 0..6 {
+        let from = common::logs::lines().len();
+        running.touch_package("orewyn_test_flat");
+        applied = running.reload_applied(from, "test:flat").await;
+        if applied {
+            break;
+        }
+    }
+    assert!(applied);
+    let client = joined(&running.instance).await;
+    let bedrock = common::flat::registry().state_id("minecraft:bedrock", &[]);
+    assert_eq!(client.block_at(0, -64, 0), bedrock);
+    running.shutdown().await;
 }

@@ -17,7 +17,7 @@ use orewyn_world::ticks::{Reaction, TickPriority};
 use crate::blocks::level::World;
 use crate::worldgen::features::{State, flag};
 
-pub(crate) use bubble::{tick as bubble_tick, tick_after_update as bubble_tick_after_update};
+pub(crate) use bubble::Bubble;
 pub(crate) use bucket::use_item;
 pub(crate) use mix::mixed;
 pub(crate) use shape::Holds;

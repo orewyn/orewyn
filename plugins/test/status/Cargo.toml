@@ -1,0 +1,17 @@
+[package]
+name = "orewyn-test-status"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["extension"] }
+# The icon generator of the first-party test plugins.
+orewyn-guest = { path = "../../../crates/orewyn-guest" }
+
+[lints]
+workspace = true

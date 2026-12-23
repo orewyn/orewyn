@@ -26,8 +26,8 @@ impl BlockView for Overlay<'_> {
         self.view.state(pos)
     }
 
-    fn ultrawarm(&self) -> bool {
-        self.view.ultrawarm()
+    fn dimension_type(&self) -> &str {
+        self.view.dimension_type()
     }
 }
 

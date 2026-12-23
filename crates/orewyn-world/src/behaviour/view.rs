@@ -22,8 +22,15 @@ pub trait BlockView {
         None
     }
 
+    /// The dimension type of the world, such as `minecraft:the_end`.
+    fn dimension_type(&self) -> &str {
+        crate::DimensionType::OVERWORLD
+    }
+
     /// Whether water boils away and lava flows fast and far, as in the Nether.
+    // ponytail: the Nether's ID stands for the environment attributes `fast_lava` and
+    // `water_evaporates`; read them once a custom dimension needs them.
     fn ultrawarm(&self) -> bool {
-        false
+        self.dimension_type() == crate::DimensionType::THE_NETHER
     }
 }
