@@ -82,7 +82,7 @@ tasks:
       --dimension <name>  overworld or nether (default: both)
       --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
-  movement-record [options]  walk the movement cases with the vanilla player and write their recordings
+  movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
   reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/

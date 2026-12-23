@@ -17,9 +17,6 @@ const EXAMPLES: &[(&str, &str)] = &[
     ("plugins/example/skyblock", "orewyn-example-skyblock"),
 ];
 
-/// The first-party plugins that an integration test of `orewyn` runs, in the same form.
-const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat", "orewyn-anticheat")];
-
 /// Runs `cargo orewyn test` in each example that has a `tests` directory. The `cargo-orewyn`
 /// binary and the extracted vanilla data must be there.
 pub fn test(root: &Path) -> Result<()> {
@@ -39,14 +36,14 @@ pub fn test(root: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Builds each example and first-party plugin and writes its package to `out`.
+/// Builds each example plugin and writes its package to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
         .args(["build", "--quiet", "-p", "cargo-orewyn"])
         .status()?;
     ensure!(status.success(), "building cargo-orewyn failed");
-    for (dir, name) in EXAMPLES.iter().chain(FIRST_PARTY) {
+    for (dir, name) in EXAMPLES {
         eprintln!("plugin: {name}");
         let mut command = Command::new(root.join("target/debug/cargo-orewyn"));
         let status = deny_warnings(nested(root, &mut command))

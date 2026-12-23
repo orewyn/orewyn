@@ -37,7 +37,6 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `examples` | Example configurations, one directory each; `crates/orewyn/tests/it/examples.rs` starts them |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `plugins` | Test and example plugins, outside the workspace |
-| `plugins/anticheat` | The first-party anti-cheat: one SDK crate and plugin, `anticheat:core`, with a module for each feature |
 | `xtask` | `codegen`, `extract-data`, `docs` |
 | `schema/java` | Packet schema, the source of truth for packets |
 | `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |
@@ -65,7 +64,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn-vanilla/tests/redstone/cases` or `tests/blocks/cases`) |
-| Record vanilla movement | `cargo xtask movement-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/movement/cases`) |
+| Record vanilla movement | `cargo xtask movement-record --accept-eula --dir <folder>` (after `extract-data`; after a change to a case in `crates/assay/tests/movement/cases` of [orewyn/assay](https://github.com/orewyn/assay)) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [fuzz/README.md](fuzz/README.md)) |
 | Licences, advisories (by hand) | `cargo deny check` |

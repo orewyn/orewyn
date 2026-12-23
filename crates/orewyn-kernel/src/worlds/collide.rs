@@ -1,5 +1,5 @@
 //! Collision for plugins: how far boxes get in the chunks that plugins read, with the physics of
-//! the world ([ADR 0460](../../../../docs/adr/0460-predictive-movement-checks.md)).
+//! the world ([ADR 0460](https://github.com/orewyn/assay/blob/main/docs/adr/0460-predictive-movement-checks.md)).
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
