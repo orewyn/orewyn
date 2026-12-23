@@ -103,8 +103,8 @@ pub struct Worlds {
     limits: WorldLimits,
     dir: RwLock<Directory>,
     queue: Mutex<Queue>,
-    /// The `settings` table of each plugin ID, from the config.
-    values: RwLock<BTreeMap<String, BTreeMap<String, String>>>,
+    /// The folder of each plugin ID.
+    folders: RwLock<BTreeMap<String, PluginFolder>>,
     /// The chunks that plugins read, published by the kernel.
     chunks: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
@@ -137,7 +137,7 @@ impl Worlds {
             limits,
             dir: RwLock::default(),
             queue: Mutex::default(),
-            values: RwLock::default(),
+            folders: RwLock::default(),
             chunks: RwLock::default(),
             registry: RwLock::default(),
             catalog: RwLock::default(),
@@ -218,6 +218,7 @@ pub use op::Op;
 mod items;
 mod permissions;
 mod settings;
+pub use settings::PluginFolder;
 mod structures;
 pub use clients::{ClientOp, ClientRow};
 pub use collide::BoxMove;

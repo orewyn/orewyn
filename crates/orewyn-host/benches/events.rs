@@ -71,7 +71,6 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
         preset: orewyn_config::Preset::None,
-        values: BTreeMap::new(),
     }
 }
 

@@ -24,8 +24,12 @@ It works with no configuration. These are the defaults:
 [plugins."anticheat:gate"]
 # Only needed with `approve-all-permissions = false`.
 permissions = { approved = ["host:log/write", "host:settings/read"] }
+```
 
-[plugins."anticheat:gate".settings]
+The settings are in `plugins/anticheat.gate/config.toml`, which the instance writes with every key
+commented out:
+
+```toml
 window-ticks = 100        # ticks that a login counts for (20 ticks are one second)
 per-address = 3           # logins from one address in the window; 0 turns the rule off
 flood = 10                # logins from all addresses in the window that start a lockdown; 0 turns it off

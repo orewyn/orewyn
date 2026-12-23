@@ -1,9 +1,9 @@
 package host:settings@0.1.0;
 
-/// Reads the plugin's own settings, the table `[plugins."<id>".settings]`
-/// of the instance config, with the tables of its parent IDs for keys it
-/// does not set. Values are text. Needs the permission `host:settings/read`.
-/// Every function may be called in decide.
+/// Reads the plugin's own folder, `plugins/<namespace>.<name>/`: the values of
+/// its `config.toml`, and its files. Values are text; a plugin also reads the
+/// values of its parent IDs for keys that it does not set. Needs the
+/// permission `host:settings/read`. Every function may be called in decide.
 ///
 /// orewyn:contract host
 interface read {
@@ -12,4 +12,10 @@ interface read {
 
   /// The keys that are set, one on each line, in order.
   keys: func() -> result<string, string>;
+
+  /// The paths of the files in the plugin's folder, one on each line, in order.
+  files: func() -> result<string, string>;
+
+  /// The bytes of one file of the folder; an error when there is none.
+  file: func(path: string) -> result<list<u8>, string>;
 }

@@ -9,9 +9,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -28,6 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
@@ -48,6 +51,8 @@ final class BlockOracle {
     private final BehaviourOracle oracle;
     private final Map<BlockPos, String> seen = new LinkedHashMap<>();
     private BoundingBox box;
+    /** Properties that vanilla draws at random: recorded as the default, to stay the same. */
+    private final Set<String> ignore = new HashSet<>();
     private ServerPlayer player;
 
     BlockOracle(BehaviourOracle oracle) {
@@ -94,11 +99,24 @@ final class BlockOracle {
         oracle.level.setBlock(pos, state, 2 | 16 | 512);
     }
 
+    private BlockState steady(BlockState state) {
+        for (Property<?> property : state.getProperties()) {
+            if (ignore.contains(property.getName())) {
+                state = defaulted(state, property);
+            }
+        }
+        return state;
+    }
+
+    private static <T extends Comparable<T>> BlockState defaulted(BlockState state, Property<T> p) {
+        return state.setValue(p, state.getBlock().defaultBlockState().getValue(p));
+    }
+
     /** The blocks that differ from `seen`, as `[x, y, z, state]`, and takes them as seen. */
     private JsonArray changes(boolean remember) {
         Map<String, JsonArray> out = new TreeMap<>();
         for (BlockPos p : positions()) {
-            String now = BehaviourOracle.describe(oracle.level.getBlockState(p));
+            String now = BehaviourOracle.describe(steady(oracle.level.getBlockState(p)));
             if (now.equals(seen.get(p))) {
                 continue;
             }
@@ -241,6 +259,8 @@ final class BlockOracle {
     void record(Path file, Path out, String version) throws IOException, InterruptedException {
         JsonObject spec = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
         box = area(spec);
+        ignore.clear();
+        list(spec, "ignore").forEach(p -> ignore.add(p.getAsString()));
         oracle.load(box);
         oracle.run(() -> {
             setUp(spec);
