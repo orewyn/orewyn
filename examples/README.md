@@ -1,6 +1,6 @@
 # Example configurations
 
-Each directory holds one `loam.toml` for a different way to run Loam, and a README that says what it gives you. Every key that a file leaves out keeps its default ([config reference](../docs/reference/config.md)).
+Each directory holds one `orewyn.toml` for a different way to run orewyn, and a README that says what it gives you. Every key that a file leaves out keeps its default ([config reference](../docs/reference/config.md)).
 
 | Directory | What you get |
 |---|---|
@@ -12,11 +12,11 @@ Each directory holds one `loam.toml` for a different way to run Loam, and a READ
 
 ## Run one
 
-Build Loam and fetch the vanilla data once, as in the [run guide](../docs/guides/run.md). Then start the instance from inside the example's directory:
+Build orewyn and fetch the vanilla data once, as in the [run guide](../docs/guides/run.md). Then start the instance from inside the example's directory:
 
 ```sh
 cd examples/vanilla
-../../target/release/loam-server
+../../target/release/orewyn
 ```
 
 Worlds, plugins, logs and the plugin cache then stay in that directory, and git ignores them. The files find the vanilla data through `data-dir = "../../data/vanilla"`, so change that key if you copy a directory somewhere else.

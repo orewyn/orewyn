@@ -1,0 +1,53 @@
+//! Shared setup: an instance on a free local port.
+
+#![allow(
+    dead_code,
+    clippy::expect_used,
+    reason = "test setup fails loudly; each test file uses some helpers"
+)]
+
+use orewyn::Instance;
+use orewyn_config::Config;
+
+/// Starts an instance on 127.0.0.1 with a free port and the given TOML
+/// on top of the defaults.
+pub async fn start(toml: &str) -> Instance {
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let mut text = format!("bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{toml}");
+    if !text.contains("[worlds.\"") {
+        // The default world is vanilla; these tests want the void.
+        text.push_str("\n[worlds.\"orewyn:world\"]\n");
+    }
+    let config = Config::from_toml(&text).expect("test config is valid");
+    let recording = replays::capture(&config, &text, &config.plugins.dir, false);
+    Instance::start_recorded(&config, Vec::new(), Some(recording))
+        .await
+        .expect("instance starts")
+}
+
+pub mod building;
+pub mod clients;
+pub mod dimensions;
+pub mod edit;
+pub mod flat;
+pub mod foundation;
+pub mod inventory;
+pub mod lists;
+pub mod logs;
+pub mod manifests;
+pub mod movement;
+pub mod natives;
+pub mod packages;
+pub mod plugins;
+pub mod rcon;
+pub mod reference;
+pub mod regions;
+pub mod reload;
+pub mod replays;
+pub mod sets;
+pub mod status;
+pub mod templates;
+pub mod traces;
+pub mod vanilla;
+pub mod walking;
+pub mod worlds;

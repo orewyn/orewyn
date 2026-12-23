@@ -11,7 +11,7 @@ Vanilla limits what one NBT value from the network may take to 2 MiB.
 
 ## Decision
 
-- `loam-protocol` counts the memory of each NBT value that it decodes from
+- `orewyn-protocol` counts the memory of each NBT value that it decodes from
   network form with vanilla's costs, and refuses it over 2 MiB. Stored NBT
   (region files and what the instance wrote itself) has no budget.
 - The edge refuses a play packet that carries item data or NBT

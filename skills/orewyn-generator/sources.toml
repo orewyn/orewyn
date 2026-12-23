@@ -1,0 +1,21 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept orewyn-generator`.
+sources = ["docs/guides/sdk/generators.md", "wit/deps/orewyn-world-gen/**", "plugins/test/flat/**", "plugins/test/islands/**", "crates/orewyn-world/src/codec/**", "crates/orewyn-world/src/status.rs"]
+
+[fingerprint]
+"crates/orewyn-world/src/codec/chunk.rs" = "6d5b96aaf76c5814"
+"crates/orewyn-world/src/codec/light.rs" = "c2827f1f7e8f5eff"
+"crates/orewyn-world/src/codec/lists.rs" = "905e7ff18954601b"
+"crates/orewyn-world/src/codec/mod.rs" = "e7fa5aa0800a2757"
+"crates/orewyn-world/src/codec/reader.rs" = "818d8d5fe6d0f224"
+"crates/orewyn-world/src/codec/ticks.rs" = "ca7d9d0979f5daa8"
+"crates/orewyn-world/src/status.rs" = "e4f3730ed24ba385"
+"docs/guides/sdk/generators.md" = "26b621ed7b2f8457"
+"plugins/test/flat/Cargo.toml" = "820372ca4d7f6e27"
+"plugins/test/flat/orewyn.toml" = "fce8601af0bb7b20"
+"plugins/test/flat/src/lib.rs" = "9ea45d50beb6e30a"
+"plugins/test/islands/Cargo.toml" = "3e70cecca4b7c16c"
+"plugins/test/islands/orewyn.toml" = "9756d3fec25df785"
+"plugins/test/islands/src/lib.rs" = "61a9771669b3c142"
+"wit/deps/orewyn-world-gen/api.wit" = "f74c20f6b7061afe"

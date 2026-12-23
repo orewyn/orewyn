@@ -6,9 +6,9 @@ From the repository root:
 
 ```sh
 cd examples/public
-../../target/release/loam-server
+../../target/release/orewyn
 ```
 
-A plugin that you add to `plugins/` stays off until its permissions are listed in `loam.toml` ([plugin guide](../../docs/guides/plugins.md#approve-permissions)).
+A plugin that you add to `plugins/` stays off until its permissions are listed in `orewyn.toml` ([plugin guide](../../docs/guides/plugins.md#approve-permissions)).
 
 Operators, bans and the whitelist are files in this directory, in vanilla's formats. Type `op <name>`, `ban <name>` and the other [commands](../../docs/guides/commands.md) on the terminal of the instance.

@@ -5,8 +5,8 @@
 use std::collections::BTreeSet;
 
 use libfuzzer_sys::fuzz_target;
-use loam_kernel::reload::{Owner, StateEntry, StateKey, route};
-use loam_plugin::Scope;
+use orewyn_kernel::reload::{Owner, StateEntry, StateKey, route};
+use orewyn_plugin::Scope;
 
 type RawEntry = (u8, String, i32, i32, Vec<u8>);
 type RawOwner = (u8, String, Vec<(i32, i32)>);

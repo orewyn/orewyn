@@ -16,15 +16,15 @@ gate-ticks = 20
 config = "bench/instances/flat.toml"
 extra = '''
 [worlds]
-default = "loam:world"
+default = "orewyn:world"
 view-distance = 4
-[worlds."loam:world"]
+[worlds."orewyn:world"]
 spawn = [0.5, 64.0, 0.5]
 generator = "test:flat"
 '''
 
 [[instance.plugins]]
-package = "loam-test-flat"
+package = "orewyn-test-flat"
 id = "test:flat"
 
 [[group]]

@@ -1,10 +1,10 @@
-# Loam
+# orewyn
 
-Loam is an open-source Minecraft server platform, written from scratch in Rust. The name comes from loam, the rich soil that everything grows from: the core is the soil, and plugins grow on it.
+orewyn is an open-source Minecraft server platform, written from scratch in Rust.
 
 ## Status
 
-Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1** client (protocol 779) can:
+orewyn is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1** client (protocol 779) can:
 
 - see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
@@ -14,7 +14,7 @@ Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1
 - chat and use vanilla commands;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
-There are no mobs, dropped items or health yet, and only some structures. The [run guide](docs/guides/run.md) lists what works and what does not. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+There are no mobs, dropped items or health yet, and only some structures. The [run guide](docs/guides/run.md) lists what works and what does not. orewyn encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
 Where the milestones stand:
 
@@ -30,23 +30,23 @@ Where the milestones stand:
 | [0.1.5](docs/milestones/0.1.5.md): structures | In progress: structure starts in all three dimensions, the terrain around them, and the blocks of jigsaw structures (all of them, camps included), strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities and ocean structures. |
 | 0.2.x: players, blocks, inventories, commands | In progress: walking, breaking and placing, inventories and commands work; no real vanilla client has checked them. |
 
-A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), and `loam-server convert` copies worlds between storage formats. After the 0.1.x and 0.2.x milestones come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), and `orewyn convert` copies worlds between storage formats. After the 0.1.x and 0.2.x milestones come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
 ## Build
 
 You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.
 
 ```sh
-git clone https://github.com/ImTomEddy/loam.git
-cd loam
+git clone https://github.com/orewyn/orewyn.git
+cd orewyn
 cargo build --release
 ```
 
-The binary is `target/release/loam-server` (`loam-server.exe` on Windows). The build needs no Minecraft files.
+The binary is `target/release/orewyn` (`orewyn.exe` on Windows). The build needs no Minecraft files.
 
 ## Get the vanilla data
 
-Loam needs some data from the vanilla game (registries and tags). It is Mojang's work, so it is not in this repository. Fetch it once with:
+orewyn needs some data from the vanilla game (registries and tags). It is Mojang's work, so it is not in this repository. Fetch it once with:
 
 ```sh
 cargo xtask extract-data
@@ -56,12 +56,12 @@ This needs [Java 25](https://adoptium.net) or newer and network access. It downl
 
 ## Configure
 
-Loam reads a TOML file: the one `--config` names, or `loam.toml` in the current directory. If the file does not exist, Loam creates it with every key at its default and a comment on each, then starts. A small config:
+orewyn reads a TOML file: the one `--config` names, or `orewyn.toml` in the current directory. If the file does not exist, orewyn creates it with every key at its default and a comment on each, then starts. A small config:
 
 ```toml
 bind = "0.0.0.0"
 port = 25565
-motd = "A Loam server"
+motd = "An orewyn server"
 favicon = "server-icon.png"   # optional, a 64x64 PNG
 max-players = 20
 online-mode = true
@@ -73,7 +73,7 @@ Ready-made setups, such as a public instance, a void lobby or local development,
 ## Run
 
 ```sh
-./target/release/loam-server --config loam.toml
+./target/release/orewyn --config orewyn.toml
 ```
 
 Then add `localhost` (or the server's address) in the Minecraft multiplayer screen. Stop the server with Ctrl+C; connected players see "Server closed".
@@ -89,11 +89,11 @@ To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test plugins in `plugins/test/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): a login gate against bot attacks and client checks against self-announcing cheat clients (game or proxy), and movement checks (game) that predict each move from the vanilla rules, refuse the impossible ones and kick repeat offenders. Build each with `cargo loam build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test plugins in `plugins/test/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): a login gate against bot attacks and client checks against self-announcing cheat clients (game or proxy), and movement checks (game) that predict each move from the vanilla rules, refuse the impossible ones and kick repeat offenders. Build each with `cargo orewyn build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Write a plugin
 
-[`cargo loam new`](docs/guides/sdk/getting-started.md) makes a plugin from a template, and `cargo loam build` writes its package.
+[`cargo orewyn new`](docs/guides/sdk/getting-started.md) makes a plugin from a template, and `cargo orewyn build` writes its package.
 
 ### Build the bundled plugins
 
@@ -106,7 +106,7 @@ This builds the test plugins and the anti-cheat for `wasm32-wasip2` and writes t
 
 ### Install and enable a plugin
 
-1. Copy the package into the plugin folder, `plugins` next to `loam.toml` by default (`plugins.dir` changes it):
+1. Copy the package into the plugin folder, `plugins` next to `orewyn.toml` by default (`plugins.dir` changes it):
 
    ```sh
    mkdir -p plugins
@@ -140,4 +140,4 @@ Run the tests with `cargo nextest run --workspace` ([install nextest](https://ne
 
 ## Licence
 
-Loam's code is MIT licensed ([LICENSE](LICENSE)). The `data/vanilla/` directory contains data from Minecraft, owned by Mojang, and is not covered by that licence. See [data/vanilla/NOTICE](data/vanilla/NOTICE). Loam is not an official Minecraft product and is not associated with Mojang or Microsoft.
+orewyn's code is MIT licensed ([LICENSE](LICENSE)). The `data/vanilla/` directory contains data from Minecraft, owned by Mojang, and is not covered by that licence. See [data/vanilla/NOTICE](data/vanilla/NOTICE). orewyn is not an official Minecraft product and is not associated with Mojang or Microsoft.

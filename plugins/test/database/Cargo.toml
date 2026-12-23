@@ -1,5 +1,5 @@
 [package]
-name = "loam-test-database"
+name = "orewyn-test-database"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["world-plugin"] }
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["world-plugin"] }
 
 [lints]
 workspace = true

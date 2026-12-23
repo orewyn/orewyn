@@ -11,10 +11,10 @@ extern crate alloc;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use loam::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
-use loam::chunks::{BlockEntity, BlockPos, Chunk, HeightmapKind, Status, StatusPlan};
-use loam::world::host::blocks::read;
-use loam::world::host::types::handles::WorldHandle;
+use orewyn::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
+use orewyn::chunks::{BlockEntity, BlockPos, Chunk, HeightmapKind, Status, StatusPlan};
+use orewyn::world::host::blocks::read;
+use orewyn::world::host::types::handles::WorldHandle;
 
 /// The height of the island.
 const Y: i32 = 63;
@@ -28,10 +28,10 @@ const CHEST: &[u8] = b"\x0a\
 \x03\x00\x05count\x00\x00\x00\x03\
 \x00\x00";
 
-#[loam::plugin]
+#[orewyn::plugin]
 struct Islands;
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl Islands {}
 
 /// Puts `name` at `(x, y, z)` if this chunk holds it, and raises the heightmaps to it.
@@ -48,7 +48,7 @@ fn place(chunk: &mut Chunk, heights: &mut [u16; 256], name: &str, x: i32, y: i32
     Ok(())
 }
 
-#[loam::provides("loam:world-gen/api@0.1")]
+#[orewyn::provides("orewyn:world-gen/api@0.1")]
 impl Islands {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())

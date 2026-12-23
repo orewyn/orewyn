@@ -1,4 +1,4 @@
-//! The client checks of the Loam anti-cheat: `anticheat:client` reads what
+//! The client checks of the orewyn anti-cheat: `anticheat:client` reads what
 //! each client said in configuration on its first tick in play, kicks a
 //! cheat client that names itself and logs a spoofed or odd one. The rules
 //! are in [`client`], as plain code; this file only joins them to the host.
@@ -10,21 +10,21 @@ extern crate alloc;
 pub mod client;
 
 use client::{Finding, Hello, Policy};
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 const CHECKED: &str = "anticheat:client/checked";
 
 /// Checks each new player's client once. The component marks who is done.
-#[loam::plugin(id = "anticheat:client")]
+#[orewyn::plugin(id = "anticheat:client")]
 struct Client;
 
-#[loam::handlers(id = "anticheat:client")]
+#[orewyn::handlers(id = "anticheat:client")]
 impl Client {
     #[expect(
         clippy::unused_self,
         reason = "the SDK calls every handler with `&mut self`; this plugin keeps no memory state"
     )]
-    #[loam::tick]
+    #[orewyn::tick]
     fn check(&mut self, ctx: &mut Ctx) {
         let Some(fresh) = ctx.query("fresh") else {
             return;

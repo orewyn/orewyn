@@ -8,7 +8,7 @@ Later milestones add plugins, a proxy mode and more protocol variants. Each need
 
 ## Decision
 
-The workspace has these crates: `loam-protocol` (primitive types, NBT, text, generated codecs), `loam-net` (listener, framing, compression, encryption), `loam-auth` (Mojang session check), `loam-edge` (connection state machine), `loam-config` (config file), `loam-server` (the binary and integration tests), `loam-testclient` (a client on the generated codecs), and `xtask` (codegen, data extraction, docs). Each crate README states its purpose, public API and forbidden dependencies.
+The workspace has these crates: `orewyn-protocol` (primitive types, NBT, text, generated codecs), `orewyn-net` (listener, framing, compression, encryption), `orewyn-auth` (Mojang session check), `orewyn-edge` (connection state machine), `orewyn-config` (config file), `orewyn` (the binary and integration tests), `orewyn-testclient` (a client on the generated codecs), and `xtask` (codegen, data extraction, docs). Each crate README states its purpose, public API and forbidden dependencies.
 
 ## Consequences
 

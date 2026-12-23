@@ -11,7 +11,7 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::cargo_loam::deny_warnings;
+use crate::cargo_orewyn::deny_warnings;
 use crate::workspace_root;
 
 /// Builds every plugin of `plugins/` and writes the packages.
@@ -77,7 +77,7 @@ fn missing_target_message(rustup: bool) -> String {
         )
     } else {
         format!(
-            "the {TARGET} target is not installed and rustup was not found; Loam needs rustup \
+            "the {TARGET} target is not installed and rustup was not found; orewyn needs rustup \
              (a Rust from a package manager such as Homebrew cannot add targets). Install it from \
              https://rustup.rs or with `brew install rustup`, then run `rustup target add {TARGET}`"
         )
@@ -111,15 +111,15 @@ fn build(root: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Adds `manifest.toml` as the `loam:manifest` section, when the plugin has one.
+/// Adds `manifest.toml` as the `orewyn:manifest` section, when the plugin has one.
 fn package(root: &Path, dir: &Path, name: &str, out: &Path) -> Result<()> {
     let file = format!("{}.wasm", name.replace('-', "_"));
     let built = root.join("target/wasm32-wasip2/release").join(&file);
     let wasm = fs::read(&built).with_context(|| format!("reading {}", built.display()))?;
-    // A crate on the SDK has a `loam.toml`; the older test plugins a `manifest.toml`.
-    let (manifest, text) = if dir.join("loam.toml").exists() {
-        let path = dir.join("loam.toml");
-        let text = loam_plugin::documents_from_loam_toml(&fs::read_to_string(&path)?)
+    // A crate on the SDK has an `orewyn.toml`; the older test plugins a `manifest.toml`.
+    let (manifest, text) = if dir.join("orewyn.toml").exists() {
+        let path = dir.join("orewyn.toml");
+        let text = orewyn_plugin::documents_from_orewyn_toml(&fs::read_to_string(&path)?)
             .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
         (path, text)
     } else if dir.join("manifest.toml").exists() {
@@ -129,8 +129,8 @@ fn package(root: &Path, dir: &Path, name: &str, out: &Path) -> Result<()> {
     } else {
         return Ok(());
     };
-    let packaged = loam_plugin::wasm_with_manifests(&wasm, &text);
-    let manifests = loam_plugin::manifests_from_wasm(&packaged)
+    let packaged = orewyn_plugin::wasm_with_manifests(&wasm, &text);
+    let manifests = orewyn_plugin::manifests_from_wasm(&packaged)
         .map_err(|e| anyhow::anyhow!("{}: {e}", manifest.display()))?;
     if manifests.is_empty() {
         bail!("{} holds no manifest", manifest.display());
@@ -145,12 +145,12 @@ mod tests {
 
     #[test]
     fn missing_libdir_is_not_installed() {
-        assert!(!target_installed(Path::new("/nonexistent/loam/libdir")));
+        assert!(!target_installed(Path::new("/nonexistent/orewyn/libdir")));
     }
 
     #[test]
     fn libdir_with_libcore_is_installed() {
-        let dir = std::env::temp_dir().join(format!("loam-libdir-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("orewyn-libdir-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap_or_default();
         fs::write(dir.join("libcore-abc.rlib"), b"").unwrap_or_default();
         assert!(target_installed(&dir));

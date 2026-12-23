@@ -5,10 +5,10 @@ extern crate alloc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use loam_guest::unroutable_provider::exports::loam::plugin::entry::{
+use orewyn_guest::unroutable_provider::exports::orewyn::plugin::entry::{
     Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::unroutable_provider::exports::test::unroutable::api::Guest as Api;
+use orewyn_guest::unroutable_provider::exports::test::unroutable::api::Guest as Api;
 
 struct Provider;
 
@@ -40,4 +40,4 @@ impl Api for Provider {
     }
 }
 
-loam_guest::unroutable_provider::export!(Provider with_types_in loam_guest::unroutable_provider);
+orewyn_guest::unroutable_provider::export!(Provider with_types_in orewyn_guest::unroutable_provider);

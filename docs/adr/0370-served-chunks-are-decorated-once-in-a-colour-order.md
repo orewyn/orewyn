@@ -12,7 +12,7 @@ Features write into the 3 by 3 chunks around the chunk that they decorate and re
 - **A decoration is a value.** It depends on the terrain of its 3 by 3 chunks and on the earlier decorations within 2 chunks. What it changed (block states and post processing marks) is kept and written into fresh copies of the terrain. A served chunk is its terrain plus the changes of the 9 decorations around it, in order.
 - **Shared by the workers.** Each value is made once, by whichever worker asks first. A worker takes what is ready and that no other worker is making, then waits. A decoration only ever waits for an earlier colour, so no two workers wait for each other.
 - **Bounded.** 1,024 packed terrain chunks and 2,048 decorations are kept, the oldest going first. A dropped value is made again and is the same.
-- **`loam-vanilla` is optimised in dev builds** (`opt-level = 2`), so that tests that join a generated world stay short.
+- **`orewyn-vanilla` is optimised in dev builds** (`opt-level = 2`), so that tests that join a generated world stay short.
 
 ## Consequences
 

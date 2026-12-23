@@ -5,7 +5,7 @@ package host:scope@0.1.0;
 /// copies. The bytes are the plugin's own serialisation
 /// ([ADR 0069](../../../docs/adr/0069-merge-and-split-hooks.md)).
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface region-hooks {
   /// B merges into A: called on the copy of B, which then ends.
   merge-out: func() -> result<list<u8>, string>;

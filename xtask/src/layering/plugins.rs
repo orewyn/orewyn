@@ -1,8 +1,8 @@
 //! Test plugins live outside the workspace. They may depend on
-//! `loam-guest` and `loam-sdk`, their tests also on the harness `loam-sdk-test`,
-//! and on no other Loam crate. A template (under `templates/`)
+//! `orewyn-guest` and `orewyn-sdk`, their tests also on the harness `orewyn-sdk-test`,
+//! and on no other orewyn crate. A template (under `templates/`)
 //! may depend on the SDK crates and on no host crate
-//! ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-loam-crate-name.md)).
+//! ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
 //! So may a first-party SDK plugin (under `plugins/anticheat/`).
 
 use std::fs;
@@ -10,15 +10,15 @@ use std::path::Path;
 
 use anyhow::Result;
 
-/// The Loam crates that a test plugin may use.
-const PLUGIN_CRATES: [&str; 2] = ["loam-guest", "loam-sdk"];
+/// The orewyn crates that a test plugin may use.
+const PLUGIN_CRATES: [&str; 2] = ["orewyn-guest", "orewyn-sdk"];
 
 /// True when a plugin may have `name` in this dependency table. The harness runs
 /// a host, so only tests may use it.
 fn plugin_may_use(table: &str, name: &str) -> bool {
-    !name.starts_with("loam-")
+    !name.starts_with("orewyn-")
         || PLUGIN_CRATES.contains(&name)
-        || (table == "dev-dependencies" && name == "loam-sdk-test")
+        || (table == "dev-dependencies" && name == "orewyn-sdk-test")
 }
 
 /// Errors for every plugin crate under `plugins/`.
@@ -41,7 +41,7 @@ pub fn errors(root: &Path) -> Result<Vec<String>> {
                         .unwrap_or(key);
                     if !plugin_may_use(table, name) {
                         errors.push(format!(
-                            "{} depends on {name}; a plugin may depend on loam-guest and loam-sdk only",
+                            "{} depends on {name}; a plugin may depend on orewyn-guest and orewyn-sdk only",
                             manifest.display()
                         ));
                     }
@@ -53,8 +53,8 @@ pub fn errors(root: &Path) -> Result<Vec<String>> {
     Ok(errors)
 }
 
-/// The Loam crates that a template may use.
-const SDK_CRATES: [&str; 2] = ["loam-sdk", "loam-sdk-test"];
+/// The orewyn crates that a template may use.
+const SDK_CRATES: [&str; 2] = ["orewyn-sdk", "orewyn-sdk-test"];
 
 /// Every `Cargo.toml` below `templates/`, however deep.
 fn manifests(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> Result<()> {
@@ -88,12 +88,13 @@ fn templates(root: &Path) -> Result<Vec<String>> {
         for table in ["dependencies", "dev-dependencies", "build-dependencies"] {
             let deps = doc.get(table).and_then(toml::Value::as_table);
             for (key, dep) in deps.into_iter().flatten() {
-                // A dependency can be renamed: `loam = { package = "loam-sdk" }`.
+                // A dependency can be renamed: `orewyn = { package = "orewyn-sdk" }`.
                 let name = dep
                     .get("package")
                     .and_then(toml::Value::as_str)
                     .unwrap_or(key);
-                if name.starts_with("loam-") && !SDK_CRATES.contains(&name) || name == "wasmtime" {
+                if name.starts_with("orewyn-") && !SDK_CRATES.contains(&name) || name == "wasmtime"
+                {
                     errors.push(format!(
                         "{} depends on {name}; a template or SDK plugin may depend on the SDK crates only",
                         manifest.display()
@@ -111,8 +112,8 @@ mod tests {
 
     #[test]
     fn only_the_tests_of_a_plugin_may_use_the_harness() {
-        assert!(plugin_may_use("dev-dependencies", "loam-sdk-test"));
-        assert!(!plugin_may_use("dependencies", "loam-sdk-test"));
-        assert!(!plugin_may_use("dev-dependencies", "loam-host"));
+        assert!(plugin_may_use("dev-dependencies", "orewyn-sdk-test"));
+        assert!(!plugin_may_use("dependencies", "orewyn-sdk-test"));
+        assert!(!plugin_may_use("dev-dependencies", "orewyn-host"));
     }
 }

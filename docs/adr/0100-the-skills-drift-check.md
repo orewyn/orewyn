@@ -4,11 +4,11 @@ Status: accepted
 
 ## Context
 
-The skills must change when the SDK, `cargo-loam`, the templates, the manifest, the WIT contracts or the SDK guides change. A model run is not deterministic and needs the network, so `cargo xtask check` cannot depend on one ([ADR 0014](0014-pre-commit-checks-instead-of-ci.md)).
+The skills must change when the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or the SDK guides change. A model run is not deterministic and needs the network, so `cargo xtask check` cannot depend on one ([ADR 0014](0014-pre-commit-checks-instead-of-ci.md)).
 
 ## Decision
 
-`cargo xtask skills` checks, with no network: the layout and links; every `loam::` path (compiled as `use` lines), `cargo loam` command and flag, event and contract ID and relative link; every `rust` block (compiled), `rust,ignore` block (quoting a file of the example, word for word) and `toml manifest` block (parsed by `loam-plugin`); coverage of every public SDK module, harness item, manifest key, command, template and SDK guide, with `skills/uncovered.toml` for the rest; and the fingerprints. `cargo xtask check` also builds and tests every example and installs the skills into a new crate (not in `--fast`).
+`cargo xtask skills` checks, with no network: the layout and links; every `orewyn::` path (compiled as `use` lines), `cargo orewyn` command and flag, event and contract ID and relative link; every `rust` block (compiled), `rust,ignore` block (quoting a file of the example, word for word) and `toml manifest` block (parsed by `orewyn-plugin`); coverage of every public SDK module, harness item, manifest key, command, template and SDK guide, with `skills/uncovered.toml` for the rest; and the fingerprints. `cargo xtask check` also builds and tests every example and installs the skills into a new crate (not in `--fast`).
 
 A fingerprint is the stable hash ([ADR 0061](0061-the-stable-hash.md)) of each file that `sources.toml` lists. When a source changes and its hash does not, the check names the skill, the files and `cargo xtask skills --accept <name>`.
 

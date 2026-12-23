@@ -8,7 +8,7 @@ A plugin can be a world generator and an extension at once. At world scope the h
 
 ## Decision
 
-At world or region scope, the host answers `loam:world-gen/api` from a copy of the plugin of its own, at instance scope. That copy gets no events, ticks or queries. A reload replaces it in place when the set is committed, because the worlds keep their hold on it. Every other contract is routed as before.
+At world or region scope, the host answers `orewyn:world-gen/api` from a copy of the plugin of its own, at instance scope. That copy gets no events, ticks or queries. A reload replaces it in place when the set is committed, because the worlds keep their hold on it. Every other contract is routed as before.
 
 ## Consequences
 

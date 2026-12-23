@@ -1,9 +1,9 @@
 //! `test:flat`: a flat world generator as a WebAssembly foundation.
 //!
-//! It is the smallest real implementation of `loam:world-gen/api`: one step that takes an empty
+//! It is the smallest real implementation of `orewyn:world-gen/api`: one step that takes an empty
 //! chunk to `features`, filling it with bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in
 //! the overworld). The chunk
-//! arrives and leaves as bytes in the formats of the `loam-world` crate.
+//! arrives and leaves as bytes in the formats of the `orewyn-world` crate.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -13,10 +13,10 @@ extern crate alloc;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use loam::world::host::blocks::read;
-use loam::world::host::types::handles::WorldHandle;
-use loam::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
-use loam::chunks::{HeightmapKind, PalettedContainer, Status, StatusPlan};
+use orewyn::world::host::blocks::read;
+use orewyn::world::host::types::handles::WorldHandle;
+use orewyn::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
+use orewyn::chunks::{HeightmapKind, PalettedContainer, Status, StatusPlan};
 
 /// The blocks of ground above the bedrock at the bottom of the world.
 const GROUND: i32 = 126;
@@ -27,17 +27,17 @@ const FULL_SECTIONS: usize = (GROUND as usize + 1) / 16 - 1;
 /// The top of the ground in the overworld, whose lowest block is -64.
 const OVERWORLD_TOP: i32 = 62;
 
-#[loam::plugin]
+#[orewyn::plugin]
 struct Flat;
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl Flat {}
 
 fn state(name: &str) -> Result<u32, String> {
     read::state_id(name)
 }
 
-#[loam::provides("loam:world-gen/api@0.1")]
+#[orewyn::provides("orewyn:world-gen/api@0.1")]
 impl Flat {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())

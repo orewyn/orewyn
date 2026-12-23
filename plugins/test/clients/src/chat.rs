@@ -1,25 +1,25 @@
 //! The test plugin of the chat event (milestone 0.2.4).
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 /// Hides messages that say `secret`, shouts those that start with `shout `,
 /// and shows every message in a format of its own to everyone but Cat.
-#[loam::plugin(id = "test:chat")]
+#[orewyn::plugin(id = "test:chat")]
 #[derive(Default)]
 pub(crate) struct Chat {
     cat: Option<PlayerHandle>,
 }
 
-#[loam::handlers(id = "test:chat")]
+#[orewyn::handlers(id = "test:chat")]
 impl Chat {
-    #[loam::react("loam:player/join")]
+    #[orewyn::react("orewyn:player/join")]
     fn joined(&mut self, _: &mut Ctx, r: &Reaction<PlayerJoin>) {
         if r.event.name == "Cat" {
             self.cat = Some(r.event.player);
         }
     }
 
-    #[loam::on("loam:player/chat")]
+    #[orewyn::on("orewyn:player/chat")]
     fn chat(&mut self, _: &mut Ctx, ev: &PlayerChat) -> Decisions<PlayerChat> {
         if ev.message == "secret" {
             return Decisions::new().cancel();

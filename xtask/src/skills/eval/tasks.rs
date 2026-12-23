@@ -1,6 +1,6 @@
 //! The six tasks of the milestone, word for word, with what a tool can see of a solution.
 
-use loam_plugin::Manifest;
+use orewyn_plugin::Manifest;
 
 use super::check::Facts;
 
@@ -30,7 +30,7 @@ pub struct Task {
 }
 
 const ENGINES: [&str; 2] = ["test:engine-motion/api", "test:engine-collision/api"];
-const JOINS: [&str; 2] = ["loam:world/player-entered", "loam:player/join"];
+const JOINS: [&str; 2] = ["orewyn:world/player-entered", "orewyn:player/join"];
 
 fn provides_engines(m: &Manifest) -> bool {
     ENGINES.iter().all(|c| m.provides.contains_key(*c))
@@ -38,7 +38,7 @@ fn provides_engines(m: &Manifest) -> bool {
 
 fn sets_motd(m: &Manifest) -> bool {
     m.events
-        .get("loam:status/ping")
+        .get("orewyn:status/ping")
         .is_some_and(|e| e.sets.iter().any(|s| s == "motd") || e.decide.contains_key("motd"))
 }
 
@@ -51,7 +51,7 @@ pub const TASKS: [Task; 6] = [
         prompt: "Make a plugin that sets the MOTD to the number of players online.",
         start: Start::Extension,
         expect: &[
-            ("a plugin sets the MOTD on loam:status/ping", |f| {
+            ("a plugin sets the MOTD on orewyn:status/ping", |f| {
                 f.manifests.iter().any(sets_motd)
             }),
             ("a test reads the server list", |f| {

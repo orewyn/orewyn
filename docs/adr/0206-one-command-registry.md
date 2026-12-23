@@ -8,9 +8,9 @@ A client wants a command tree and completions, the console runs the same lines, 
 
 ## Decision
 
-- One grammar (`loam_model::command`) describes every command: a name, the level it needs and its syntaxes. The same data checks a typed line, builds the client's tree and completes.
+- One grammar (`orewyn_model::command`) describes every command: a name, the level it needs and its syntaxes. The same data checks a typed line, builds the client's tree and completes.
 - Built-in commands are native code in the kernel, not plugins. They act on the store, the access lists and the tick loop, for which there are no host contracts. An admin turns one off with `commands.disabled`.
-- A plugin declares commands and named permissions in its manifest. A command runs as the event `loam:player/command`, which the plugin reacts to. A name taken by a built-in or another plugin stops the load.
+- A plugin declares commands and named permissions in its manifest. A command runs as the event `orewyn:player/command`, which the plugin reacts to. A name taken by a built-in or another plugin stops the load.
 - A level is 0 to 4, as in vanilla. A named permission is a level that the config can change.
 
 ## Consequences

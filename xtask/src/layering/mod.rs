@@ -17,9 +17,9 @@ use serde_json::Value;
 use crate::workspace_root;
 use rules::{DIRECT_FORBIDDEN, FORBIDDEN, PROTOCOL_USERS};
 
-/// Crates that depend on no other Loam crate. `loam-link` knows no message
+/// Crates that depend on no other orewyn crate. `orewyn-link` knows no message
 /// meaning ([ADR 0193](../../../docs/adr/0193-the-link-crate.md)).
-const ALONE: [&str; 2] = ["loam-guest", "loam-link"];
+const ALONE: [&str; 2] = ["orewyn-guest", "orewyn-link"];
 
 /// Runs every layering check.
 pub fn run() -> Result<()> {
@@ -44,12 +44,12 @@ pub fn run() -> Result<()> {
         }
     }
     for name in graph.names() {
-        if name != "loam-bench"
+        if name != "orewyn-bench"
             && !PROTOCOL_USERS.contains(&name.as_str())
-            && graph.reachable(&name).contains("loam-protocol")
+            && graph.reachable(&name).contains("orewyn-protocol")
         {
             errors.push(format!(
-                "{name} depends on loam-protocol; only {} may",
+                "{name} depends on orewyn-protocol; only {} may",
                 PROTOCOL_USERS.join(", ")
             ));
         }
@@ -128,11 +128,11 @@ impl Graph {
         seen
     }
 
-    /// `name` depends on no other Loam crate.
+    /// `name` depends on no other orewyn crate.
     fn alone_errors(&self, name: &str) -> Vec<String> {
         self.reachable(name)
             .into_iter()
-            .filter(|d| d.starts_with("loam-"))
+            .filter(|d| d.starts_with("orewyn-"))
             .map(|d| format!("{name} must not depend on {d}"))
             .collect()
     }

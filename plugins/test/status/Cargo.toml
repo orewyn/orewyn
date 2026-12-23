@@ -1,5 +1,5 @@
 [package]
-name = "loam-test-status"
+name = "orewyn-test-status"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,9 +9,9 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["extension"] }
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["extension"] }
 # The icon generator of the first-party test plugins.
-loam-guest = { path = "../../../crates/loam-guest" }
+orewyn-guest = { path = "../../../crates/orewyn-guest" }
 
 [lints]
 workspace = true

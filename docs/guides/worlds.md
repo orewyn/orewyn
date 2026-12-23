@@ -1,18 +1,18 @@
 # Worlds
 
-An instance runs one or more worlds. A world has a name, a spawn point and its players. With no `[worlds."..."]` table the instance has the default world `loam:world`: the vanilla overworld (`vanilla:overworld`), saved as Anvil in `worlds/world` (`vanilla:anvil`) and lit as vanilla lights it (`vanilla:lighting`). A table that you write keeps exactly the keys that you write, so an empty table is a void world.
+An instance runs one or more worlds. A world has a name, a spawn point and its players. With no `[worlds."..."]` table the instance has the default world `orewyn:world`: the vanilla overworld (`vanilla:overworld`), saved as Anvil in `worlds/world` (`vanilla:anvil`) and lit as vanilla lights it (`vanilla:lighting`). A table that you write keeps exactly the keys that you write, so an empty table is a void world.
 
 ## Configure worlds
 
 ```toml
 [worlds]
-default = "loam:lobby"   # players join this world
+default = "orewyn:lobby"   # players join this world
 max = 64                 # most worlds, persistent and temporary
 
-[worlds."loam:lobby"]
+[worlds."orewyn:lobby"]
 spawn = [0.5, 64.0, 0.5]
 
-[worlds."loam:arena"]
+[worlds."orewyn:arena"]
 spawn = [0.5, 100.0, 0.5]
 ```
 
@@ -22,11 +22,11 @@ spawn = [0.5, 100.0, 0.5]
   |---|---|
   | `type` | The dimension type: `minecraft:overworld` (default), `minecraft:the_nether` or `minecraft:the_end`. |
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
-  | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
-  | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
+  | `generator` | A plugin ID that provides `orewyn:world-gen/api`. Empty: a void world. |
+  | `storage` | A plugin ID that provides `orewyn:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
   | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; villages and the other jigsaw structures, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks, the rest do not yet. Generated chunks hold no entities, so mineshafts have no chest minecarts, monuments no elder guardians and ocean ruins no drowned. |
-  | `lighting` | A plugin ID that provides `loam:lighting/api`. Empty: full sky light, no block light. |
-  | `physics` | A plugin ID that provides `loam:physics/api`, normally `vanilla:physics`. Empty: the instance trusts the positions that clients send. |
+  | `lighting` | A plugin ID that provides `orewyn:lighting/api`. Empty: full sky light, no block light. |
+  | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. Empty: the instance trusts the positions that clients send. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
   | `path` | The settings that storage gets, for example the folder of an Anvil world. |
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
@@ -39,7 +39,7 @@ spawn = [0.5, 100.0, 0.5]
 - When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
-- With no world table the instance has one world, `loam:world`, the vanilla world above. For a void world write `[worlds."loam:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
+- With no world table the instance has one world, `orewyn:world`, the vanilla world above. For a void world write `[worlds."orewyn:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
 - `default` must name a configured world. It can stay empty when only one world is configured.
 - The config is refused if it lists more than `max` worlds. The join packet lists the persistent worlds as dimension names.
 - Worlds from the config are persistent. A plugin with `host:worlds/manage` creates temporary worlds and unloads them; it cannot unload a persistent world or the default world. Unloading a world first moves its players to the default world.
@@ -47,7 +47,7 @@ spawn = [0.5, 100.0, 0.5]
 ## Read-only worlds
 
 ```toml
-[worlds."loam:lobby"]
+[worlds."orewyn:lobby"]
 storage   = "vanilla:anvil"
 path      = "worlds/lobby"
 read-only = true
@@ -58,7 +58,7 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 - The world must exist. Nothing is created, so a wrong `path` stops the start. With a `generator`, chunks that the save does not hold are generated and not saved.
 - Changed chunks stay in memory until the instance stops, so memory grows with what players change. Unchanged chunks unload as usual.
 - The storage takes no session lock. `vanilla:anvil`, `slime:storage` and `polar:storage` open read-only; a storage that cannot stops the start.
-- A world of an older version is refused, because upgrading would write it. `loam-server upgrade` refuses a read-only world too.
+- A world of an older version is refused, because upgrading would write it. `orewyn upgrade` refuses a read-only world too.
 - A world with no stored seed gets a new random one at each start, so set `seed` if it has a generator.
 - When the default world is read-only, players return with what its folder holds for them, and nothing new about them is kept.
 - The time of day starts each time from what the folder holds.
@@ -67,7 +67,7 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Loam leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/loam-storage/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. orewyn leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/orewyn-storage/README.md).
 ## Open a world of an older version
 
 Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
@@ -75,7 +75,7 @@ Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the in
 To upgrade every chunk ahead of time, stop the instance and run:
 
 ```sh
-loam-server upgrade --config loam.toml --world loam:world
+orewyn upgrade --config orewyn.toml --world orewyn:world
 ```
 
 The log shows the progress. A second run changes nothing.
@@ -84,13 +84,13 @@ The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>
 
 ## Move players
 
-A plugin moves a player with `host:worlds/manage`. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `loam:world/player-left` in the old world and `loam:world/player-entered` in the new one.
+A plugin moves a player with `host:worlds/manage`. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 
 ## Templates and copies
 
-A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in Loam. Loam never writes to it.
+A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in orewyn. orewyn never writes to it.
 
 ```toml
 [templates]
@@ -109,7 +109,7 @@ preload = true               # load every chunk at start; default false: load on
 A plugin with `host:worlds/manage` creates a copy. With the SDK:
 
 ```rust,ignore
-let arena = ctx.create_world_from("example:match-1", &loam::WorldOptions::template("example:arena"))?;
+let arena = ctx.create_world_from("example:match-1", &orewyn::WorldOptions::template("example:arena"))?;
 ```
 
 | Option | Meaning |
@@ -122,7 +122,7 @@ let arena = ctx.create_world_from("example:match-1", &loam::WorldOptions::templa
 A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
 
 - `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. In a copy it loads the chunks that it writes; in other worlds a write to a chunk that is not loaded is left out. It works in the tick that creates the world.
-- `ctx.reset_world(world)` puts the template's blocks back and raises `loam:world/reset`. The event's `player` field carries the world handle.
+- `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
 - `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new Anvil template. The path is relative, with no `..`, and does not exist yet or is empty. Add the template to the config to keep it after a restart.
 
 ## Run a plugin in each world
@@ -137,21 +137,21 @@ A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no
 
 ```toml
 [worlds]
-default = "loam:world"
+default = "orewyn:world"
 
-[worlds."loam:world"]
+[worlds."orewyn:world"]
 generator = "vanilla:overworld"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 path      = "worlds/world"
 
-[worlds."loam:world_nether"]
+[worlds."orewyn:world_nether"]
 type      = "minecraft:the_nether"
 generator = "vanilla:nether"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 path      = "worlds/world"        # the same save: the Nether is in dimensions/minecraft/the_nether
-seed      = "loam"
+seed      = "orewyn"
 ```
 
 Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. A plugin moves a player between them with `host:worlds/manage`; portals are not in.
@@ -163,7 +163,7 @@ To turn a vanilla generator off, set `"vanilla:nether" = false` in `[plugins]`, 
 A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. `vanilla:end` makes the vanilla End for the seed: the main island with its obsidian spikes, the ring of void, and the outer islands with their chorus plants. There is no dragon fight yet, so there are no end crystals and no exit portal.
 
 ```toml
-[worlds."loam:world_the_end"]
+[worlds."orewyn:world_the_end"]
 type      = "minecraft:the_end"
 generator = "vanilla:end"
 storage   = "vanilla:anvil"
@@ -174,32 +174,32 @@ spawn     = [0.5, 128.0, 0.5]
 
 ## A generator that is a plugin
 
-`generator` can also name a plugin that provides `loam:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `plugins/test/flat` is the smallest.
+`generator` can also name a plugin that provides `orewyn:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `plugins/test/flat` is the smallest.
 
 ## Slime worlds
 
 `slime:storage` keeps a whole world in one file, for minigame maps from Paper servers. `path` is the file; a file that does not exist is created at the first save.
 
 ```toml
-[worlds."loam:arena"]
+[worlds."orewyn:arena"]
 storage  = "slime:storage"
 lighting = "vanilla:lighting"
 path     = "maps/arena.slime"
 spawn    = [0.5, 64.0, 0.5]
 ```
 
-- Loam reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than Loam's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps from AdvancedSlimePaper builds for 26.3.
+- orewyn reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps from AdvancedSlimePaper builds for 26.3.
 - The file does not keep the seed or spawn point, so set `spawn`.
 - The whole world is in memory and every save rewrites the file: use it for small maps.
 - Not yet checked against files of AdvancedSlimePaper, in either direction ([ADR 0192](../adr/0192-the-slime-format.md)). Keep a copy of the original map.
-- Convert with `loam-server convert --from vanilla:anvil world --to slime:storage arena.slime`, or the other way round. Entities, block entities, POI and scheduled ticks come along.
+- Convert with `orewyn convert --from vanilla:anvil world --to slime:storage arena.slime`, or the other way round. Entities, block entities, POI and scheduled ticks come along.
 
 ## Polar worlds
 
 `polar:storage` keeps a whole world in one [Polar](https://github.com/hollow-cube/polar) file. It suits small worlds such as lobbies and arenas: the world is in memory while it runs, and every save writes the whole file.
 
 ```toml
-[worlds."loam:lobby"]
+[worlds."orewyn:lobby"]
 storage = "polar:storage"
 path    = "worlds/lobby.polar"
 spawn   = [0.5, 64.0, 0.5]
@@ -215,10 +215,10 @@ spawn   = [0.5, 64.0, 0.5]
 
 ## Convert a world
 
-`loam-server convert` copies the chunks of one world from one storage provider to another. Stop the cluster first, or the copy misses what it saves later.
+`orewyn convert` copies the chunks of one world from one storage provider to another. Stop the cluster first, or the copy misses what it saves later.
 
 ```sh
-loam-server convert --from vanilla:anvil world --to vanilla:anvil world-copy
+orewyn convert --from vanilla:anvil world --to vanilla:anvil world-copy
 ```
 
 `--from` and `--to` each take a storage ID and the `path` of the world. `--dimension` picks the dimension type (default `minecraft:overworld`), and `--config` names the config file that says where the extracted data is. The command reports the chunks that it wrote and anything the target format cannot hold. If it stops, run it again: chunks that the target has already are skipped.
@@ -226,8 +226,8 @@ loam-server convert --from vanilla:anvil world --to vanilla:anvil world-copy
 To and from Polar:
 
 ```sh
-loam-server convert --from vanilla:anvil world --to polar:storage lobby.polar
-loam-server convert --from polar:storage lobby.polar --to vanilla:anvil world
+orewyn convert --from vanilla:anvil world --to polar:storage lobby.polar
+orewyn convert --from polar:storage lobby.polar --to vanilla:anvil world
 ```
 
-A conversion into a whole-world format that stops starts again from the first chunk. Entities, which Anvil keeps in separate files that Loam does not read yet, and the seed and spawn point do not go into a Polar file.
+A conversion into a whole-world format that stops starts again from the first chunk. Entities, which Anvil keeps in separate files that orewyn does not read yet, and the seed and spawn point do not go into a Polar file.

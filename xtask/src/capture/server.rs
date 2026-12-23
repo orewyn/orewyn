@@ -21,7 +21,7 @@ white-list=false
 enforce-whitelist=false
 view-distance=4
 simulation-distance=4
-motd=Loam capture
+motd=orewyn capture
 ";
 
 pub struct Vanilla {

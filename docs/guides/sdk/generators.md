@@ -2,14 +2,14 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `test:flat` in `plugins/test/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a foundation that implements the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `test:flat` in `plugins/test/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 One plugin ID can generate a world and play on it, as the lobby does. At world or region scope the generator then runs as a copy of its own that shares no memory with the other copies and gets no events ([ADR 0351](../../adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
 
 A world picks its generator in the config:
 
 ```toml
-[worlds."loam:world"]
+[worlds."orewyn:world"]
 generator = "test:flat"
 spawn = [0.5, 64.0, 0.5]
 ```
@@ -23,11 +23,11 @@ Put the package of the plugin in the plugin directory. A world that names a gene
 - `spawn(world, seed)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
 - `dimension_types(world)` gives the dimension types that the generator fills, one ID on each line (contracts carry no `list<string>`). A world with another `type` stops the start with this list. `chunk.dimension` has the lowest block, the height and whether there is sky light, so read them from there.
 
-A chunk, the neighbours and the plan travel as bytes in the formats of `loam::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `loam::chunks` is the chunk model of the `loam-world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A call has a hard deadline, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `plugins/test/flat` does, instead of setting its 4096 blocks one by one.
+A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn-world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A call has a hard deadline, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `plugins/test/flat` does, instead of setting its 4096 blocks one by one.
 
 ```rust,ignore
 // plugins/test/flat/src/lib.rs
-#[loam::provides("loam:world-gen/api@0.1")]
+#[orewyn::provides("orewyn:world-gen/api@0.1")]
 impl Flat {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())
@@ -58,21 +58,21 @@ version = "0.1.0"
 kind = "foundation"
 
 [plugin.provides]
-"loam:world-gen/api" = "0.1"
+"orewyn:world-gen/api" = "0.1"
 
 [plugin.permissions]
 request = ["host:blocks/read"]
 ```
 
-A plugin that implements an engine contract builds with `cargo loam build`. `cargo xtask plugins` builds `test:flat`, and `crates/loam-server/tests/it/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
+A plugin that implements an engine contract builds with `cargo orewyn build`. `cargo xtask plugins` builds `test:flat`, and `crates/orewyn/tests/it/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
 
 ## Bake a world into a plugin
 
-A minigame can ship its own map: the plugin describes it in code as a `loam::kit::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `loam::baked` stamps it into each chunk. Everything outside the blueprint is void.
+A minigame can ship its own map: the plugin describes it in code as an `orewyn::kit::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `orewyn::baked` stamps it into each chunk. Everything outside the blueprint is void.
 
 ```rust
-use loam::kit::blueprint::Blueprint;
-use loam::kit::geom::BlockPos;
+use orewyn::kit::blueprint::Blueprint;
+use orewyn::kit::geom::BlockPos;
 
 fn platform() -> Blueprint {
     let mut b = Blueprint::new();
@@ -83,7 +83,7 @@ fn platform() -> Blueprint {
 # let _ = platform;
 ```
 
-The four functions of the contract hand on to the helper: `loam::baked::statuses()`, `loam::baked::generate(&blueprint, &chunk, status)`, `loam::baked::DIMENSION_TYPES` and `loam::baked::spawn([x, y, z])`. A block is a name alone (`minecraft:stone_bricks`, the default state) or a name with every property of the block. A name that does not exist fails every chunk, so a test that observes one block finds it. Test the layout as plain Rust with `Blueprint::block_at`, and the world with a scenario that uses `.generator(...)` and `.observe_block(...)`.
+The four functions of the contract hand on to the helper: `orewyn::baked::statuses()`, `orewyn::baked::generate(&blueprint, &chunk, status)`, `orewyn::baked::DIMENSION_TYPES` and `orewyn::baked::spawn([x, y, z])`. A block is a name alone (`minecraft:stone_bricks`, the default state) or a name with every property of the block. A name that does not exist fails every chunk, so a test that observes one block finds it. Test the layout as plain Rust with `Blueprint::block_at`, and the world with a scenario that uses `.generator(...)` and `.observe_block(...)`.
 
 ## What to know
 

@@ -1,0 +1,21 @@
+# An instance that people you do not know can reach.
+bind = "0.0.0.0"
+online-mode = true
+motd = "A public orewyn instance"
+max-players = 50
+max-connections = 256
+max-connections-per-address = 3
+data-dir = "../../data/vanilla"
+
+[worlds]
+view-distance = 8
+
+[plugins]
+approve-all-permissions = false   # a plugin stays off until its permissions are listed
+
+# For each plugin that needs permissions:
+# [plugins."namespace:name"]
+# permissions = { approved = ["host:players/read"] }
+
+[plugin-reload]
+enabled = false      # a changed file applies at the next start only
