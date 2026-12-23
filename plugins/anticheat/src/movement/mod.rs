@@ -1,12 +1,7 @@
-//! The movement checks of the orewyn anti-cheat: `anticheat:movement` checks
-//! each player on a game instance: each move against the vanilla rules of
-//! movement ([`predict`]), and once a tick where the player is ([`checks`]).
-//! Both are plain functions; this file, [`watch`] and `host` join them to the host.
-//! See the README for what each check catches and where its ideas come from.
-#![no_std]
-#![forbid(unsafe_code)]
-
-extern crate alloc;
+//! The movement checks: each move against the vanilla rules of movement
+//! ([`predict`], [ADR 0460](../../../../../docs/adr/0460-predictive-movement-checks.md)),
+//! and once a tick where the player is ([`checks`]). Both are plain
+//! functions; this file, [`watch`] and `host` join them to the host.
 
 pub mod checks;
 mod host;
@@ -23,39 +18,20 @@ use orewyn::prelude::*;
 use watch::{Body, Watch};
 
 const POSITION: &str = "host:player/position";
-const STATE: &str = "anticheat:movement/state";
+const STATE: &str = "anticheat:core/movement";
 
-/// Checks each move and each tick, sets cheaters back and kicks repeat
-/// offenders. What the checks of a tick remember is in a component; what the
+/// What the movement checks of a tick remember is in a component; what the
 /// prediction remembers starts again with the plugin.
-#[orewyn::plugin(id = "anticheat:movement")]
 #[derive(Default)]
-struct Movement {
+pub(crate) struct Movement {
     /// Players whose client moved them in this tick. Every tick empties it.
-    moved: BTreeSet<PlayerHandle>,
-    watch: Watch,
+    pub(crate) moved: BTreeSet<PlayerHandle>,
+    pub(crate) watch: Watch,
 }
 
-#[orewyn::handlers(id = "anticheat:movement")]
 impl Movement {
-    /// Refuses a move that the vanilla client cannot make.
-    #[orewyn::on("orewyn:player/move")]
-    fn judge(&mut self, ctx: &mut Ctx, m: &PlayerMove) -> Decisions<PlayerMove> {
-        if self.watch.refuses(ctx, m) {
-            Decisions::new().cancel()
-        } else {
-            Decisions::new()
-        }
-    }
-
-    /// The host runs the reactions of a tick before its tick systems.
-    #[orewyn::react("orewyn:player/move")]
-    fn moved(&mut self, _: &mut Ctx, r: &Reaction<PlayerMove>) {
-        self.moved.insert(r.event.player);
-    }
-
-    #[orewyn::tick]
-    fn check(&mut self, ctx: &mut Ctx) {
+    /// Judges where each player is after the moves of the tick.
+    pub(crate) fn tick(&mut self, ctx: &mut Ctx) {
         let moved = core::mem::take(&mut self.moved);
         if let Some(fresh) = ctx.query("fresh") {
             let rows: Vec<[u8; STATE_SIZE]> = fresh

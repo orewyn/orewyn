@@ -1,9 +1,9 @@
 //! The rows: `host:player/position` as the host writes it, and the plugin's
-//! own `anticheat:movement/state` component.
+//! own `anticheat:core/movement` component.
 
 /// Bytes in a `host:player/position` row.
 pub const POSITION_SIZE: usize = 40;
-/// Bytes in an `anticheat:movement/state` row.
+/// Bytes in an `anticheat:core/movement` row.
 pub const STATE_SIZE: usize = 64;
 
 /// Where a player is and looks, from one `host:player/position` row: the

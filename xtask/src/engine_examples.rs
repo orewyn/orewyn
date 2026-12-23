@@ -18,7 +18,7 @@ const EXAMPLES: &[(&str, &str)] = &[
 ];
 
 /// The first-party plugins that an integration test of `orewyn` runs, in the same form.
-const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat/movement", "orewyn-anticheat-movement")];
+const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat", "orewyn-anticheat")];
 
 /// Runs `cargo orewyn test` in each example that has a `tests` directory. The `cargo-orewyn`
 /// binary and the extracted vanilla data must be there.
