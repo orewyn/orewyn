@@ -107,7 +107,7 @@ You may keep the `id` and answer in a later tick, within 30 seconds. A plugin is
 
 `ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR 0641](../../adr/0641-plugins-fetch-unloaded-chunks.md)).
 
-`ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air or in a chunk that is not loaded is left out ([ADR 0560](../../adr/0560-large-builds-by-plugins.md)). For builds larger than a tick takes, see [satchel](satchel.md#placing-shapes-block-text-and-schematics).
+`ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air, or in a chunk that is not loaded in a world with storage, is left out ([ADR 0560](../../adr/0560-large-builds-by-plugins.md)). For builds larger than a tick takes, see [satchel](satchel.md#placing-shapes-block-text-and-schematics).
 
 ```rust
 use orewyn::blocks::Fetched;

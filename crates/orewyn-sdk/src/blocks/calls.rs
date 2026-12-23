@@ -111,8 +111,12 @@ impl Ctx {
         Ok(left.iter().map(|m| m.map(f64::from_le_bytes)).collect())
     }
 
-    /// Sets blocks of loaded chunks at the end of the tick (`host:blocks/write`). With
-    /// `updates` the neighbours react. A plugin writes at most 32768 blocks in one tick.
+    /// Sets blocks at the end of the tick (`host:blocks/write`). With `updates` the neighbours
+    /// react. A plugin writes at most 32768 blocks in one tick.
+    ///
+    /// A temporary world loads the chunks that are written, also far from every player; where
+    /// its generator has still to finish a chunk, the write waits for it. In a world with
+    /// storage, a block in a chunk that is not loaded is left out.
     ///
     /// # Errors
     ///

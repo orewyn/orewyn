@@ -13,6 +13,8 @@ impl State {
     pub(crate) fn apply_requests(&mut self) {
         let (ops, mut bus) = self.worlds.take();
         self.worlds.drop_fetched();
+        // Before the writes of this tick, which come after these.
+        self.write_held();
         for op in ops {
             match op {
                 Op::Create { id, spawn, from } => {
