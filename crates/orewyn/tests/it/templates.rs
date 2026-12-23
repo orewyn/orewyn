@@ -14,8 +14,8 @@ use common::plugins;
 use common::templates::make_template;
 use common::worlds::join;
 use orewyn::{Instance, WorldProviders};
-use orewyn_satchel::schematic::Schematic;
 use orewyn_testclient::{Seen, TestClient};
+use satchel::schematic::Schematic;
 
 /// Where the plugin saves the copy, relative to the crate folder.
 const SAVED: &str = "target/test-templates/saved";

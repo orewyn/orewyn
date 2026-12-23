@@ -1889,23 +1889,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-satchel"
-version = "0.0.1"
-source = "git+https://github.com/orewyn/satchel?rev=9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6#9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6"
-dependencies = [
- "font8x8",
- "libm",
- "miniz_oxide 0.9.1",
-]
-
-[[package]]
 name = "orewyn-sdk"
 version = "0.0.1"
 dependencies = [
  "orewyn-guest",
- "orewyn-satchel",
  "orewyn-sdk-macros",
  "orewyn-world",
+ "satchel",
  "wit-bindgen",
 ]
 
@@ -1944,10 +1934,11 @@ dependencies = [
  "lz4_flex",
  "orewyn-model",
  "orewyn-protocol",
- "orewyn-satchel",
  "orewyn-vanilla",
  "orewyn-world",
  "rustix",
+ "satchel",
+ "serde",
  "serde_json",
  "thiserror",
  "tracing",
@@ -2507,6 +2498,16 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+
+[[package]]
+name = "satchel"
+version = "0.0.1"
+source = "git+https://github.com/orewyn/satchel?rev=b52a055874e94ba7c16fe9645db6f71f88f7dc57ad97f4b7bfe0a1c7673340f4#b52a055874e94ba7c16fe9645db6f71f88f7dc57ad97f4b7bfe0a1c7673340f4"
+dependencies = [
+ "font8x8",
+ "libm",
+ "miniz_oxide 0.9.1",
+]
 
 [[package]]
 name = "schannel"

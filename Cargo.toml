@@ -14,7 +14,7 @@ publish = false
 # Every external dependency is stated here once; a crate takes it with
 # `workspace = true`. `cargo xtask check` enforces that.
 [workspace.dependencies]
-orewyn-satchel = { git = "https://github.com/orewyn/satchel", rev = "9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6" }
+satchel = { git = "https://github.com/orewyn/satchel", rev = "b52a055874e94ba7c16fe9645db6f71f88f7dc57ad97f4b7bfe0a1c7673340f4" }
 aes = "0.9.4"
 anyhow = "1.0.105"
 aws-lc-rs = "1.20.0"
