@@ -8,7 +8,7 @@ package host:display@0.1.0;
 /// bits, the colour's length (one byte, 0 for none) and bytes, then the
 /// text's length (four bytes, little-endian) and bytes.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface write {
   use host:types/handles@0.2.0.{player-handle};
 

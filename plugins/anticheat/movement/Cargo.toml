@@ -1,5 +1,5 @@
 [package]
-name = "loam-anticheat-movement"
+name = "orewyn-anticheat-movement"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -9,14 +9,14 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-# This crate is its own workspace, like a crate from `cargo loam new`.
+# This crate is its own workspace, like a crate from `cargo orewyn new`.
 [workspace]
 
 [dependencies]
-loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["scoped-plugin"] }
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["scoped-plugin"] }
 
 [dev-dependencies]
-loam-sdk-test = { path = "../../../crates/loam-sdk-test" }
+orewyn-sdk-test = { path = "../../../crates/orewyn-sdk-test" }
 
 [profile.release]
 opt-level = "s"

@@ -16,13 +16,13 @@ gate-ticks = 8
 config = "bench/instances/void.toml"
 
 [[instance.plugins]]
-package = "loam-test-behaviors"
+package = "orewyn-test-behaviors"
 id = "test:bench/modify-{i}"
 copies = 8
 manifest = '''
 [permissions]
 request = ["host:log/write"]
-[events."loam:status/ping"]
+[events."orewyn:status/ping"]
 decide = { online = ["modify"] }
 '''
 

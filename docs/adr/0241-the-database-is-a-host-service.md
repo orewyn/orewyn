@@ -8,11 +8,11 @@ Plugins need stored data that several instances share. A plugin opens no sockets
 
 ## Decision
 
-- The instance holds one database, SQLite, MySQL (MariaDB) or PostgreSQL, through `sqlx` in `loam_host::db`.
+- The instance holds one database, SQLite, MySQL (MariaDB) or PostgreSQL, through `sqlx` in `orewyn_host::db`.
 - A plugin sends requests of portable SQL: `?` for parameters and `{{name}}` for its tables. A request is a batch of statements in one transaction; a statement can state how many rows it must change.
 - A plugin gets a namespace: a table prefix and suffix, a schema of its own (a MySQL database, a SQLite file), or both.
 - Requests of one plugin run one after another, outside the tick. The reply reaches the plugin in a later tick.
-- `loam_world::db` holds the one encoding of requests and replies, for the SDK (in the guest) and the host ([ADR 0222](0222-fewer-crates.md): a module of each, not a crate).
+- `orewyn_world::db` holds the one encoding of requests and replies, for the SDK (in the guest) and the host ([ADR 0222](0222-fewer-crates.md): a module of each, not a crate).
 - `sqlx`'s `Any` driver and its migrator are not used: `Any` hides the column types, and the migrator keeps one history for a whole database.
 
 ## Consequences

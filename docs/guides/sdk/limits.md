@@ -5,7 +5,7 @@ Preview: this API changes before 0.7.3.
 ## What a plugin cannot do
 
 - No clock, threads, sockets or files. `std::time`, `HashMap` and `thread::spawn` are refused by the template's `clippy.toml`.
-- No WASI. `cargo loam build` fails when the package imports anything the manifest's permissions do not grant, and it names the import.
+- No WASI. `cargo orewyn build` fails when the package imports anything the manifest's permissions do not grant, and it names the import.
 - No `unsafe`. The template forbids it.
 - No access to the Java protocol: plugins see neutral types only ([ADR 0006](../../adr/0006-one-protocol-variant-behind-the-edge.md)).
 
@@ -22,4 +22,4 @@ Preview: this API changes before 0.7.3.
 - A harness step is three server ticks; there is no finer control.
 - Contracts defined by a plugin are registered as exclusive and show no description in the host's catalogue ([ADR 0094](../../adr/0094-dynamic-contracts-in-the-host.md)).
 - Only Rust has an SDK. The [contracts](contracts.md) are WIT, so other languages can use them with their own bindings.
-- The first-party test plugins (`plugins/test/*`) stay on the raw `loam-guest` bindings: they exist to test the host below the SDK. The example plugins (`status`, `lobby`, `lucky-block`) use the SDK.
+- The first-party test plugins (`plugins/test/*`) stay on the raw `orewyn-guest` bindings: they exist to test the host below the SDK. The example plugins (`status`, `lobby`, `lucky-block`) use the SDK.

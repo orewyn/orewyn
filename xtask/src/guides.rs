@@ -1,7 +1,7 @@
 //! `cargo xtask check` for the SDK guides in `docs/guides/sdk/`: every guide
 //! starts with the preview line, and every `rust,ignore` block quotes a file of
 //! a template or of a skill's example word for word. The other Rust blocks are compiled as doctests of
-//! `loam-sdk`, so they cannot go stale.
+//! `orewyn-sdk`, so they cannot go stale.
 
 use std::fs;
 use std::path::Path;
@@ -77,10 +77,10 @@ fn quoted_blocks(root: &Path, name: &str, text: &str, problems: &mut Vec<String>
     }
 }
 
-/// Every public module of `loam-sdk` has a runnable example (a doc block that is not `ignore`),
+/// Every public module of `orewyn-sdk` has a runnable example (a doc block that is not `ignore`),
 /// which `cargo test --doc` compiles and runs.
 fn module_examples(root: &Path, problems: &mut Vec<String>) {
-    let src = root.join("crates/loam-sdk/src");
+    let src = root.join("crates/orewyn-sdk/src");
     let lib = fs::read_to_string(src.join("lib.rs")).unwrap_or_default();
     let hidden = ["world", "rt", "manifest"];
     for module in lib
@@ -101,7 +101,7 @@ fn module_examples(root: &Path, problems: &mut Vec<String>) {
             .any(|l| matches!(l.trim(), "//! ```" | "//! ```rust" | "//! ```no_run"));
         if !runnable {
             problems.push(format!(
-                "loam-sdk module `{module}` has no runnable doc example"
+                "orewyn-sdk module `{module}` has no runnable doc example"
             ));
         }
     }

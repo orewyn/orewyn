@@ -4,13 +4,13 @@
 
 Milestone 0.0.2 builds the plugin host at instance scope. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
 
-- `loam-host` runs WebAssembly components in Wasmtime 52 ([ADR 0287](../adr/0287-one-copy-of-the-heavy-dependencies.md)): a pooling allocator, an epoch clock of 1 ms that runs only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)), NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
-- A package is a component with a `loam:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
+- `orewyn-host` runs WebAssembly components in Wasmtime 52 ([ADR 0287](../adr/0287-one-copy-of-the-heavy-dependencies.md)): a pooling allocator, an epoch clock of 1 ms that runs only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)), NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
+- A package is a component with an `orewyn:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
 - The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Anything else fails to link, with the reason in the log.
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
 - Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. At `traps-before-disable` the plugin and its hard dependents are turned off.
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
-- Native foundations use the same manifest and registry through the `NativeFoundation` trait in `loam-host`.
+- Native foundations use the same manifest and registry through the `NativeFoundation` trait in `orewyn-host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
 - Not yet (as of 0.0.2): hot reload, region scope, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
 
@@ -21,12 +21,12 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - The `scope` setting. `scope = "world"` in a plugin's config table runs one copy of the plugin in each world where it is enabled. The manifest must declare it in `scaling.safe`; region-safe includes world-safe. `scope = "region"` is refused until 0.0.6. A scope that is not allowed stops the start, with a message that names the plugin and the reason.
 - The `worlds` setting. A list of world IDs, where an entry can end with `*`. It applies at every scope. A foundation with no list runs in all worlds, an extension with none in the default world only ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)). A child ID inherits `scope` and `worlds` from its parent, and its own setting wins.
 - Each copy gets its scope context at `start`, its own memory, deadlines and trap recovery, the events of its world, and the query rows of its world ([ADR 0034](../adr/0034-worlds-as-store-partitions.md), [ADR 0041](../adr/0041-world-plugin-abi.md)). Copies run one after another, in plugin-ID order and then world-ID order.
-- A call to a world-scope provider goes to the copy of the world of the call's first handle ([ADR 0037](../adr/0037-the-routable-mark-in-the-contract-generator.md)). A world-scope plugin cannot subscribe to the status ping, which has no world. A world generator is the exception to the routing: a world asks it before it has any copy, so a world-scope or region-scope plugin answers `loam:world-gen/api` from a copy of its own at instance scope ([ADR 0351](../adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
+- A call to a world-scope provider goes to the copy of the world of the call's first handle ([ADR 0037](../adr/0037-the-routable-mark-in-the-contract-generator.md)). A world-scope plugin cannot subscribe to the status ping, which has no world. A world generator is the exception to the routing: a world asks it before it has any copy, so a world-scope or region-scope plugin answers `orewyn:world-gen/api` from a copy of its own at instance scope ([ADR 0351](../adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
 - Copies of one plugin talk through the message bus ([ADR 0038](../adr/0038-the-message-bus-order.md)). Traps count across all copies ([ADR 0039](../adr/0039-trap-counting-across-copies.md)).
 - The scope comparison test runs a scenario at instance and at world scope ([ADR 0040](../adr/0040-the-scope-comparison-test.md)).
-- New events `loam:world/player-entered` and `loam:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage`, `host:players/message` and `host:bus/send`, each with a permission of the same name.
+- New events `orewyn:world/player-entered` and `orewyn:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage`, `host:players/message` and `host:bus/send`, each with a permission of the same name.
 - 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own `[plugins."<id>".settings]` table ([ADR 0116](../adr/0116-plugin-settings.md)).
-- 0.0.12 raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `loam:player/move` for each movement packet, which a plugin can cancel to set the client back, and `loam:player/pong` for the answer to `ping` of `host:clients/manage`.
+- 0.0.12 raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `orewyn:player/move` for each movement packet, which a plugin can cancel to set the client back, and `orewyn:player/pong` for the answer to `ping` of `host:clients/manage`.
 - 0.2.0 checks each move after the plugins' decisions in worlds with physics ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)): a plugin sees every move in its decide handler, a move that the instance refuses reaches no react handler, and it sets the client back as a cancelled one does. No plugin can make the instance accept a refused move. It adds `send-payload` to `host:clients/manage`, at most 32767 bytes ([ADR 0202](../adr/0202-custom-payload-limit.md)).
 - 0.2.0 also adds `collide` to `host:blocks/read` (how far boxes get in a world with physics) and `stance` to `host:clients/read` (sneaking, sprinting, swimming, gliding); both may run in decide, so a plugin can judge a move before it happens ([ADR 0460](../adr/0460-predictive-movement-checks.md)). `start gliding` counts only for a player who wears a glider.
 - 0.0.12 adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR 0128](../adr/0128-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR 0129](../adr/0129-operator-levels.md)).
@@ -34,11 +34,11 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - 0.1.0 adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR 0130](../adr/0130-host-blocks-read.md)).
 - 0.2.1 adds `host:blocks/write`: bounded batches of blocks, with or without neighbour updates ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
 - 0.0.12 adds the interaction and payload events of a client ([ADR 0127](../adr/0127-interaction-and-payload-events.md), [events](events.md#interaction-and-payload-events)).
-- 0.2.2 adds `loam:player/container-click` for clicks in the player's inventory and in containers, which a plugin can cancel; `use-on-block` cancels opening a container. There are no events for closing a container or for crafting yet.
-- 0.2.4 adds chat and commands: the events `loam:player/chat` ([ADR 0204](../adr/0204-unsigned-chat.md)) and `loam:player/command`, plugin commands declared in code with `#[loam::command]` ([ADR 0280](../adr/0280-commands-are-declared-in-code.md)), named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR 0206](../adr/0206-one-command-registry.md)).
+- 0.2.2 adds `orewyn:player/container-click` for clicks in the player's inventory and in containers, which a plugin can cancel; `use-on-block` cancels opening a container. There are no events for closing a container or for crafting yet.
+- 0.2.4 adds chat and commands: the events `orewyn:player/chat` ([ADR 0204](../adr/0204-unsigned-chat.md)) and `orewyn:player/command`, plugin commands declared in code with `#[orewyn::command]` ([ADR 0280](../adr/0280-commands-are-declared-in-code.md)), named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR 0206](../adr/0206-one-command-registry.md)).
 - 0.2.4 adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0207](../adr/0207-world-time.md)).
 - 0.0.11 adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
-- `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `loam::kit::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
+- `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::kit::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 
@@ -55,9 +55,9 @@ A plugin is a foundation, an extension, or both. All kinds use the same manifest
 
 If an interface is an engine contract that the core defines, its implementation is a foundation. Any developer can write a foundation.
 
-An engine contract is marked `loam:contract engine exclusive` or `loam:contract engine shared` in the WIT of Loam; a plugin cannot define one ([ADR 0096](../adr/0096-the-engine-mark-in-wit.md)). The rules for the kind:
+An engine contract is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of orewyn; a plugin cannot define one ([ADR 0096](../adr/0096-the-engine-mark-in-wit.md)). The rules for the kind:
 
-- A plugin with `foundation` in its kind provides at least one engine contract, and a plugin that provides one has `foundation` in its kind. It can provide several, and other contracts beside them. `loam-plugin` checks both when it parses the manifest.
+- A plugin with `foundation` in its kind provides at least one engine contract, and a plugin that provides one has `foundation` in its kind. It can provide several, and other contracts beside them. `orewyn-plugin` checks both when it parses the manifest.
 - A plugin with `extension` in its kind can do what an extension does, and is always WebAssembly. Only a plugin whose kind is `foundation` alone can be native.
 - A plugin with `foundation` in its kind and no `worlds` setting runs in all worlds.
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
@@ -168,7 +168,7 @@ Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-
 1. A watcher thread polls the plugin folder and the config file every `poll-ms` and closes a reload set after `debounce-ms` without a new change.
 2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, scopes, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
 3. The watcher compiles the new packages through the compilation cache and links them.
-4. At the start of the next tick the kernel saves each old copy (`loam:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hard deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
+4. At the start of the next tick the kernel saves each old copy (`orewyn:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hard deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
 5. On success the new copies, manifests and columns go live together. The next tick uses the new code.
 
 - A plugin that exports the state hooks keeps its memory state. One that does not starts again with empty memory, and the log says so.
@@ -193,9 +193,9 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 ## SDKs
 
-- Rust SDK: a preview exists since 0.0.8 (`loam-sdk`, `cargo loam`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `loam.toml` at compile time. Its API is not frozen before 0.7.3 ([ADR 0093](../adr/0093-preview-status.md)).
+- Rust SDK: a preview exists since 0.0.8 (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before 0.7.3 ([ADR 0093](../adr/0093-preview-status.md)).
 - Java SDK: in v1 if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after v1. The Java plugin converter uses the same toolchain later.
-- The contract generator (`loam-witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR 0088](../adr/0088-loam-witgen.md), [ADR 0089](../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)).
+- The contract generator (`orewyn-witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR 0088](../adr/0088-orewyn-witgen.md), [ADR 0089](../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)).
 
 ## Java plugin conversion (after v1)
 
@@ -225,4 +225,4 @@ Each converted plugin gets a memory quota, because it carries Java runtime code.
 
 ## Skills
 
-Agent skills for building plugins live in `skills/` ([ADR 0098](../adr/0098-skills-in-skills-with-symlinks.md)). `cargo loam new` installs them into a plugin crate ([ADR 0099](../adr/0099-installing-skills-with-cargo-loam-new.md)), and `cargo xtask skills` fails a commit when they fall behind the SDK ([ADR 0100](../adr/0100-the-skills-drift-check.md)). See the [skills guide](../guides/sdk/skills.md).
+Agent skills for building plugins live in `skills/` ([ADR 0098](../adr/0098-skills-in-skills-with-symlinks.md)). `cargo orewyn new` installs them into a plugin crate ([ADR 0099](../adr/0099-installing-skills-with-cargo-orewyn-new.md)), and `cargo xtask skills` fails a commit when they fall behind the SDK ([ADR 0100](../adr/0100-the-skills-drift-check.md)). See the [skills guide](../guides/sdk/skills.md).

@@ -1,14 +1,14 @@
-# 0485. Player NPCs through `host:npcs` and `loam::kit::npc`
+# 0485. Player NPCs through `host:npcs` and `orewyn::kit::npc`
 
 Status: accepted
 
 ## Context
 
-Plugins want characters that stand in a world: a greeter in a lobby, a shop keeper. On other platforms a library (Citizens, FancyNpcs) makes them by sending player packets. A Loam plugin has no packets ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)), and the kit computes and never calls the host ([ADR 0113](0113-the-loam-kit-crate.md)). Entity tracking is 0.3.0.
+Plugins want characters that stand in a world: a greeter in a lobby, a shop keeper. On other platforms a library (Citizens, FancyNpcs) makes them by sending player packets. An orewyn plugin has no packets ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)), and the kit computes and never calls the host ([ADR 0113](0113-the-orewyn-kit-crate.md)). Entity tracking is 0.3.0.
 
 ## Decision
 
-- The NPC is data in the kit: `loam::kit::npc::Npc` (name, place, yaw and pitch, skin, skin layers, sneaking), with `looking_at`. The SDK spawns it: `ctx.spawn_npc(world, number, &npc)` and `ctx.remove_npc(world, number)`, over the host contract `host:npcs/write` with the permission of the same name.
+- The NPC is data in the kit: `orewyn::kit::npc::Npc` (name, place, yaw and pitch, skin, skin layers, sneaking), with `looking_at`. The SDK spawns it: `ctx.spawn_npc(world, number, &npc)` and `ctx.remove_npc(world, number)`, over the host contract `host:npcs/write` with the permission of the same name.
 - A plugin names an NPC by a world and a number. Spawning a number that exists changes that NPC, so a plugin that starts again after a reload or a trap spawns its NPCs again and nothing doubles. Copies of one plugin in one world, such as region copies, share the numbers.
 - The kernel owns the NPCs and their visibility: a player sees those of its world within the view distance, spectators too. A change of name, skin or skin layers takes the entity away and spawns it again; a move or a turn is a move.
 - On the wire an NPC is a player entity with a profile that is not listed in the tab list. Its UUID is version 2, which no player has, made from the plugin, world and number, so it is the same on every instance and in every replay.

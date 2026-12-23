@@ -8,7 +8,7 @@ A test that compares with vanilla needs a recording that is never committed, so 
 
 ## Decision
 
-- Every test that needs a recording skips through `recordings::skip` (`crates/loam-storage/tests/it/common/recordings.rs`, which `loam-server` includes), for the `terrain`, `features` and `structures` sets, the entity files and the upgraded worlds. Under `LOAM_PARITY_REQUIRE=1`, which the full `cargo xtask check` sets, it fails and names the command.
+- Every test that needs a recording skips through `recordings::skip` (`crates/orewyn-storage/tests/it/common/recordings.rs`, which `orewyn` includes), for the `terrain`, `features` and `structures` sets, the entity files and the upgraded worlds. Under `OREWYN_PARITY_REQUIRE=1`, which the full `cargo xtask check` sets, it fails and names the command.
 - `cargo xtask check` fails on a test that prints its own skip for a recording.
 - `cargo test` and `cargo xtask check --changed` still skip.
 

@@ -4,50 +4,50 @@
 //! `example:status/frames` and `example:status/sample`.
 #![no_std]
 
-use loam::components::padded_str;
-use loam::prelude::*;
-use loam_guest::png::gradient_64;
+use orewyn::components::padded_str;
+use orewyn::prelude::*;
+use orewyn_guest::png::gradient_64;
 
 /// Sets the version text.
-#[loam::plugin(id = "example:status")]
+#[orewyn::plugin(id = "example:status")]
 struct Version;
 
-#[loam::handlers(id = "example:status")]
+#[orewyn::handlers(id = "example:status")]
 impl Version {
-    #[loam::on("loam:status/ping")]
+    #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, _ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
-        Decisions::new().set_version_name("Loam 0.0.2 example")
+        Decisions::new().set_version_name("orewyn 0.0.2 example")
     }
 }
 
 /// A different MOTD and icon for each ping.
-#[loam::plugin(id = "example:status/frames")]
+#[orewyn::plugin(id = "example:status/frames")]
 struct Frames {
     frame: u32,
 }
 
-#[loam::handlers(id = "example:status/frames")]
+#[orewyn::handlers(id = "example:status/frames")]
 impl Frames {
     /// One frame for each ping: obfuscated text is animated by the client.
-    #[loam::on("loam:status/ping")]
+    #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, _ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
         let n = self.frame;
         self.frame = self.frame.wrapping_add(1);
         let line = match n % 4 {
-            0 => text!("Loam")
+            0 => text!("orewyn")
                 .color("gold")
                 .bold()
                 .then(text!(" plugin host").color("yellow")),
-            1 => text!("Loam")
+            1 => text!("orewyn")
                 .color("aqua")
                 .bold()
                 .then(text!(" runs WebAssembly").color("white")),
-            2 => text!("Loam")
+            2 => text!("orewyn")
                 .color("green")
                 .bold()
                 .then(text!(" ||||| ").color("dark_green").styled(16))
                 .then(text!("0.0.2").color("white").italic()),
-            _ => text!("Loam")
+            _ => text!("orewyn")
                 .color("light_purple")
                 .bold()
                 .then(text!(" says hello").color("white").italic()),
@@ -61,14 +61,14 @@ impl Frames {
 }
 
 /// A hover list of the players that are online.
-#[loam::plugin(id = "example:status/sample")]
+#[orewyn::plugin(id = "example:status/sample")]
 struct Sample;
 
-#[loam::handlers(id = "example:status/sample")]
+#[orewyn::handlers(id = "example:status/sample")]
 impl Sample {
-    #[loam::on("loam:status/ping")]
+    #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
-        let mut lines = Decisions::new().add_sample(SampleEntry::line("Loam 0.0.2 example"));
+        let mut lines = Decisions::new().add_sample(SampleEntry::line("orewyn 0.0.2 example"));
         let names: Vec<String> = ctx.query("players").map_or_else(Vec::new, |q| {
             q.column::<[u8; 32]>("host:player/profile")
                 .iter()
@@ -85,4 +85,4 @@ impl Sample {
     }
 }
 
-loam::export!(Version, Frames, Sample);
+orewyn::export!(Version, Frames, Sample);

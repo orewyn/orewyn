@@ -3,7 +3,7 @@ package host:clients@0.1.0;
 /// Reads a player's client. Needs the permission `host:clients/read`.
 /// Every function may be called in decide.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface read {
   use host:types/handles@0.2.0.{player-handle};
 
@@ -42,7 +42,7 @@ interface read {
 /// Changes a player's client. Needs the permission `host:clients/manage`.
 /// Each change applies after the plugin calls of this tick, in the order asked.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface manage {
   use host:types/handles@0.2.0.{player-handle};
 
@@ -62,7 +62,7 @@ interface manage {
   set-abilities: func(player: player-handle, abilities: string) -> result<_, string>;
 
   /// Sends a ping. The client answers when it has read everything sent
-  /// before it, and the answer raises `loam:player/pong` with this `number`.
+  /// before it, and the answer raises `orewyn:player/pong` with this `number`.
   ping: func(player: player-handle, number: s32) -> result<_, string>;
 
   /// Sends a custom payload, a plugin message, to the player's client.

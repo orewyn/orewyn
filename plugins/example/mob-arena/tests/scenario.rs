@@ -1,7 +1,7 @@
-//! What a player sees of the baked world. Run with `cargo loam test`, which builds the
+//! What a player sees of the baked world. Run with `cargo orewyn test`, which builds the
 //! package first.
 
-use loam_sdk_test::prelude::*;
+use orewyn_sdk_test::prelude::*;
 
 #[test]
 fn a_player_gets_the_arena() {

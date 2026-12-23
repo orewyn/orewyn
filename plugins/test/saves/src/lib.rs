@@ -5,15 +5,15 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
-const WORLD: &str = "loam:world";
+const WORLD: &str = "orewyn:world";
 /// Ticks between writes. The scenario saves as often, so each save finds every chunk changed.
 const PERIOD: u32 = 20;
 /// Above the ground of `example:flat`.
 const Y: i32 = 100;
 
-#[loam::plugin(id = "test:saves")]
+#[orewyn::plugin(id = "test:saves")]
 #[derive(Default)]
 struct Saves {
     ticks: u32,
@@ -46,9 +46,9 @@ impl Saves {
     }
 }
 
-#[loam::handlers(id = "test:saves")]
+#[orewyn::handlers(id = "test:saves")]
 impl Saves {
-    #[loam::tick]
+    #[orewyn::tick]
     fn tick(&mut self, ctx: &mut Ctx) {
         self.ticks += 1;
         if self.ticks % PERIOD == 0 {

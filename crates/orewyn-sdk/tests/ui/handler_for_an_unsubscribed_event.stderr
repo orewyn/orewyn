@@ -1,0 +1,5 @@
+error: the handler is for `orewyn:player/login`, but orewyn.toml does not subscribe plugin `acme:fail` to it; add [plugin.events."orewyn:player/login"]
+ --> tests/ui/handler_for_an_unsubscribed_event.rs:8:18
+  |
+8 |     #[orewyn::on("orewyn:player/login")]
+  |                  ^^^^^^^^^^^^^^^^^^^^^

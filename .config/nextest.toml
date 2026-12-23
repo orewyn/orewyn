@@ -8,6 +8,6 @@ slow-timeout = { period = "60s", terminate-after = 10 }
 # The gate tests run a whole benchmark gate and judge what they measure, so
 # each gets half of the machine.
 [[profile.default.overrides]]
-filter = "package(loam-server) & test(/^gate::/)"
+filter = "package(orewyn) & test(/^gate::/)"
 threads-required = 2
 priority = 100

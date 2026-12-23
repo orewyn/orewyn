@@ -6,7 +6,7 @@ Status: accepted; the gate is run by hand since [ADR 0500](0500-performance-does
 
 The bench gate was the longest single step of `cargo xtask check` after the tests: about 11 minutes from a clean checkout, 7 of them building with the release profile (thin link-time optimisation, one codegen unit). After a change to one crate, linking the instance again took over two minutes. The benchmark tool and the instance were also built by two Cargo calls with different features, so most crates they share compiled twice.
 
-The gate does not need the shipped binary. It compares Loam with itself: the class of each growth curve, the codecs, and the rise over a baseline with margins of 25% (allocations) and 200% (time and memory).
+The gate does not need the shipped binary. It compares orewyn with itself: the class of each growth curve, the codecs, and the rise over a baseline with margins of 25% (allocations) and 200% (time and memory).
 
 ## Decision
 
@@ -17,7 +17,7 @@ The gate does not need the shipped binary. It compares Loam with itself: the cla
 
 Measured on one 4-core cloud machine (Xeon 2.1 GHz), with the crates already downloaded:
 
-| Build | From clean | After a change to `loam-kernel` |
+| Build | From clean | After a change to `orewyn-kernel` |
 |---|---|---|
 | Release profile, two calls (before) | 473 s | 207 s (the instance alone) |
 | `gate` profile, two calls | 380 s | 44 s (the instance alone) |

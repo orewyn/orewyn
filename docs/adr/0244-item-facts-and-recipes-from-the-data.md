@@ -8,7 +8,7 @@ Stack limits, tools, fuel and recipes differ by item, and vanilla ships them as 
 
 ## Decision
 
-- `loam-server` reads `reports/items/*.json`, the item and block tags and `data/minecraft/recipe` into the tables of `loam-model`.
+- `orewyn` reads `reports/items/*.json`, the item and block tags and `data/minecraft/recipe` into the tables of `orewyn-model`.
 - Two facts are not in the extracted data and are written in the code: the burn times of the `cooking/time_*` providers, and what a used bucket or bottle leaves behind.
 - Recipe types: shaped, shapeless, smelting, blasting and smoking.
 

@@ -78,7 +78,7 @@ fn slow_checks(root: &Path, scope: &Selection, full: bool) -> Result<()> {
         let mut args = vec!["nextest", "run", "--all-features", "--no-tests=pass"];
         args.extend(packages);
         // Tests that need a vanilla recording skip without it, except in the full check.
-        let require = [("LOAM_PARITY_REQUIRE", "1")];
+        let require = [("OREWYN_PARITY_REQUIRE", "1")];
         step_with(root, "tests", &args, if full { &require } else { &[] })?;
     }
     if let Some(packages) = scope.doc_packages() {

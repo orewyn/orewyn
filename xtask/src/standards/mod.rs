@@ -8,6 +8,7 @@ mod adr;
 mod deps;
 mod lints;
 mod locks;
+mod naming;
 mod readmes;
 mod skips;
 mod test_layout;
@@ -23,7 +24,7 @@ pub fn check() -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, dependency versions, lock files, test layout, \
          ADR numbers, plugin READMEs, \
-         recording skips)"
+         recording skips, the name)"
     );
     let root = workspace_root();
     let mut problems = Vec::new();
@@ -34,6 +35,7 @@ pub fn check() -> Result<()> {
     test_layout::check(&root, &mut problems)?;
     readmes::check(&root, &mut problems)?;
     skips::check(&root, &mut problems)?;
+    naming::check(&root, &mut problems)?;
     if !problems.is_empty() {
         bail!(
             "the coding standards are broken (docs/design/coding-standards.md):\n  {}",

@@ -8,7 +8,7 @@ Reports and logs must hold no secrets and no player IP addresses. Player address
 
 ## Decision
 
-- `loam_server::redact` is the only code that removes secrets and addresses.
+- `orewyn::redact` is the only code that removes secrets and addresses.
 - The binary writes its whole log through it, so no call site has to remember.
 - Free text loses every protected secret (the RCON password and plugin settings with a secret-like name) and every IPv4 and IPv6 address except loopback and unspecified ones, which name this machine.
 - A config in a report also loses every plugin setting, whatever its name, and the user, password and query of URLs.

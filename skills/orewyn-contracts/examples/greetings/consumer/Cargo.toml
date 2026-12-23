@@ -1,0 +1,17 @@
+[package]
+name = "greetings-consumer"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[package.metadata.orewyn]
+wit = ["../wit"]
+
+[dependencies]
+orewyn.workspace = true
+
+[dev-dependencies]
+orewyn-sdk-test.workspace = true

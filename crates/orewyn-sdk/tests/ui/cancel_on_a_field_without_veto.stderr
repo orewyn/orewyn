@@ -1,0 +1,21 @@
+error[E0599]: the method `cancel` exists for struct `orewyn::events::Decisions<orewyn::events::StatusPing>`, but its trait bounds were not satisfied
+ --> tests/ui/cancel_on_a_field_without_veto.rs:5:44
+  |
+5 |     let _ = Decisions::<StatusPing>::new().cancel();
+  |                                            ^^^^^^ method cannot be called due to unsatisfied trait bounds
+  |
+ ::: src/events/status.rs
+  |
+  | pub struct StatusPing {
+  | --------------------- doesn't satisfy `orewyn::events::StatusPing: Cancellable`
+  |
+  = note: the following trait bounds were not satisfied:
+          `orewyn::events::StatusPing: Cancellable`
+
+error[E0599]: no method named `modify_online` found for struct `orewyn::events::Decisions<orewyn::events::PlayerLogin>` in the current scope
+ --> tests/ui/cancel_on_a_field_without_veto.rs:7:45
+  |
+7 |     let _ = Decisions::<PlayerLogin>::new().modify_online(Modifier::Plus(1.0));
+  |                                             ^^^^^^^^^^^^^ method not found in `orewyn::events::Decisions<orewyn::events::PlayerLogin>`
+  |
+  = note: the method was found for `orewyn::events::Decisions<orewyn::events::StatusPing>`

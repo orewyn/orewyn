@@ -1,0 +1,70 @@
+//! The harness catches the faults that a plugin can have. One plugin has them all
+//! (`plugins/test/harness-faults`); the name of the player picks the fault.
+
+#![allow(clippy::panic, reason = "a failed test panics, also in a helper")]
+
+use crate::common;
+
+use orewyn_sdk_test::prelude::*;
+
+fn scenario(players: &[&str]) -> Scenario {
+    players.iter().fold(
+        Scenario::new()
+            .package_under_test(common::faults())
+            .steps(18),
+        |s, p| s.player(p),
+    )
+}
+
+/// The failure text of a scenario that must fail.
+fn failure(s: Scenario) -> String {
+    match s.execute() {
+        Ok(run) => panic!("the scenario passed: {:?}", run.log),
+        Err(message) => message,
+    }
+}
+
+#[test]
+fn a_region_safe_plugin_with_memory_state_and_no_merge_hooks_fails_at_region_scope() {
+    let message = failure(scenario(&["alice", "bob"]).at_every_declared_scope());
+    assert!(message.contains("the declaration is wrong"), "{message}");
+    assert!(message.contains("at region scope"), "{message}");
+}
+
+#[test]
+fn reload_at_passes_when_restore_keeps_the_state() {
+    let run = scenario(&["alice"]).reload_at(9).execute();
+    let log = run.unwrap_or_else(|e| panic!("{e}")).log;
+    // The count runs on past the reload: 18 steps are at least 54 ticks.
+    assert!(log.messages("alice").contains(&"seen 50"), "{log:?}");
+}
+
+#[test]
+fn a_restore_hook_that_drops_state_fails_the_reload_check() {
+    let message = failure(scenario(&["forgetful"]).reload_at(9));
+    assert!(message.contains("the reload changed"), "{message}");
+    assert!(message.contains("#[orewyn::restore]"), "{message}");
+}
+
+#[test]
+fn a_restore_hook_that_fails_fails_the_reload_check() {
+    let message = failure(scenario(&["refuser"]).reload_at(9));
+    assert!(message.contains("rolled back"), "{message}");
+    assert!(message.contains("this restore always fails"), "{message}");
+}
+
+#[test]
+fn a_reload_outside_the_run_fails() {
+    let message = failure(scenario(&["alice"]).reload_at(19));
+    assert!(message.contains("outside the 18 steps"), "{message}");
+}
+
+#[test]
+fn a_looping_plugin_reports_its_trap() {
+    let message = failure(scenario(&["looper"]));
+    assert!(
+        message.contains("test:harness-faults was turned off during the run"),
+        "{message}"
+    );
+    assert!(message.contains("3 traps"), "{message}");
+}

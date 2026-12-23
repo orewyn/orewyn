@@ -20,9 +20,9 @@ gate-ticks = 20
 config = "bench/instances/flat.toml"
 extra = '''
 [worlds]
-default = "loam:world_nether"
+default = "orewyn:world_nether"
 view-distance = 4
-[worlds."loam:world_nether"]
+[worlds."orewyn:world_nether"]
 type = "minecraft:the_nether"
 spawn = [0.5, 100.0, 0.5]
 seed = "12345"

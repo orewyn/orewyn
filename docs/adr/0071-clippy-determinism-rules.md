@@ -8,9 +8,9 @@ A parallel tick is deterministic only if no code iterates a hash map in simulati
 
 ## Decision
 
-- `loam-kernel` and `loam-host` have their own `clippy.toml` (clippy reads one file per crate; each keeps the root rules and adds its own). They list `HashMap` and `HashSet` in `disallowed-types`, and `std::thread::spawn` and `std::thread::Builder::spawn` in `disallowed-methods`, next to the clock rules of [ADR 0059](0059-the-replay-boundary-at-the-kernels-input.md).
-- The one allowed use is `loam_kernel::spawn_thread` in the module `tick::pool`, with an `#[allow]` that names this ADR. The kernel thread, the pool, the inspector writer, the replay writer and the epoch thread of the host start through it.
-- The lints run in `cargo xtask check` through the clippy step. The determinism test (one short swarm scenario at 1 and 4 workers) also runs there, as a test of `loam-server`.
+- `orewyn-kernel` and `orewyn-host` have their own `clippy.toml` (clippy reads one file per crate; each keeps the root rules and adds its own). They list `HashMap` and `HashSet` in `disallowed-types`, and `std::thread::spawn` and `std::thread::Builder::spawn` in `disallowed-methods`, next to the clock rules of [ADR 0059](0059-the-replay-boundary-at-the-kernels-input.md).
+- The one allowed use is `orewyn_kernel::spawn_thread` in the module `tick::pool`, with an `#[allow]` that names this ADR. The kernel thread, the pool, the inspector writer, the replay writer and the epoch thread of the host start through it.
+- The lints run in `cargo xtask check` through the clippy step. The determinism test (one short swarm scenario at 1 and 4 workers) also runs there, as a test of `orewyn`.
 - A non-simulation use of a hash map needs an `#[allow]` with a comment that gives the reason. There is none at 0.0.6.
 
 ## Consequences

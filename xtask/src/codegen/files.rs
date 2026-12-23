@@ -32,4 +32,4 @@ fn walk(base: &Path, dir: &Path, out: &mut BTreeSet<String>) -> Result<()> {
     Ok(())
 }
 
-pub use loam_witgen::rustfmt;
+pub use orewyn_witgen::rustfmt;

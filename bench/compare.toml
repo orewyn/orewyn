@@ -1,4 +1,4 @@
-# Vanilla cost divided by Loam cost, so above 1 Loam is better. See docs/guides/benchmarks.md.
+# Vanilla cost divided by orewyn cost, so above 1 orewyn is better. See docs/guides/benchmarks.md.
 target = 2.0
 stretch = 5.0
 

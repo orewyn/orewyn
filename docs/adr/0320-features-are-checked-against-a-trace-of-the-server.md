@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The features parity check could not tell a wrong feature from a different load order: most chunks are skipped, and the rest differ in blobs and patches. A trace of the vanilla server (every `setBlock` of each decoration, replayed in the same order against Loam) showed the real differences:
+The features parity check could not tell a wrong feature from a different load order: most chunks are skipped, and the rest differ in blobs and patches. A trace of the vanilla server (every `setBlock` of each decoration, replayed in the same order against orewyn) showed the real differences:
 
 - `BlockReport.java` asked `FluidTags.LAVA` whether a fluid is lava. No tag is loaded when the report runs, so no state was marked, and every feature read lava as water.
 - `MossyCarpetBlock.placeAt` draws from `WorldGenRegion.getRandom()`, not from the feature's source: one source for each decorated chunk, from the factory `minecraft:worldgen_region_random` at the chunk's lowest corner.

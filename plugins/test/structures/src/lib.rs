@@ -2,19 +2,19 @@
 //! commas, and tells the player each answer as it arrives.
 #![no_std]
 
-use loam::prelude::*;
-use loam::structures::{Located, Ticket};
+use orewyn::prelude::*;
+use orewyn::structures::{Located, Ticket};
 
-#[loam::plugin]
+#[orewyn::plugin]
 #[derive(Default)]
 struct Structures {
     /// The open searches: who asked and for what.
     open: Vec<(Ticket, PlayerHandle, String)>,
 }
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl Structures {
-    #[loam::command("find <world:word> <x:int> <z:int> <structures:text>")]
+    #[orewyn::command("find <world:word> <x:int> <z:int> <structures:text>")]
     fn find(
         &mut self,
         ctx: &mut Ctx,
@@ -24,7 +24,7 @@ impl Structures {
         z: i32,
         structures: &str,
     ) -> Result<(), Error> {
-        let target = ctx.world(&format!("loam:{world}"))?;
+        let target = ctx.world(&format!("orewyn:{world}"))?;
         for name in structures.split(',') {
             let id = format!("minecraft:{name}");
             match ctx.locate_structure(target, &id, [x, 64, z], 100) {
@@ -38,7 +38,7 @@ impl Structures {
         Ok(())
     }
 
-    #[loam::located]
+    #[orewyn::located]
     fn located(&mut self, ctx: &mut Ctx, reply: &Located) {
         let Some(at) = self.open.iter().position(|(t, ..)| *t == reply.ticket) else {
             return;

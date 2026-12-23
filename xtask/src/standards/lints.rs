@@ -1,6 +1,6 @@
 //! Every crate of the workspace is held to the same lints.
 //!
-//! A member inherits `[workspace.lints]`. `loam-guest` and `loam-sdk` cannot,
+//! A member inherits `[workspace.lints]`. `orewyn-guest` and `orewyn-sdk` cannot,
 //! because their generated bindings contain unsafe code, so the table of each
 //! must equal the workspace's apart from the lints named in [`OWN_TABLES`]. The
 //! first-party SDK plugins build outside the workspace, so they state it too. A
@@ -18,8 +18,8 @@ use crate::templates::SDK_PLUGINS;
 /// The members that state their lints themselves, each with the `rust` lints
 /// in which it may differ from the workspace.
 const OWN_TABLES: [(&str, &[&str]); 2] = [
-    ("crates/loam-guest", &["unsafe_code"]),
-    ("crates/loam-sdk", &["unsafe_code", "unexpected_cfgs"]),
+    ("crates/orewyn-guest", &["unsafe_code"]),
+    ("crates/orewyn-sdk", &["unsafe_code", "unexpected_cfgs"]),
 ];
 
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
@@ -127,8 +127,11 @@ mod tests {
         );
         let good = table("[lints.rust]\nmissing_docs = \"deny\"\n[lints.clippy]\npanic = \"deny\"");
         let stale = table("[lints.rust]\nmissing_docs = \"deny\"");
-        assert_eq!(manifest_problem("crates/loam-guest", &good, &shared), None);
-        assert!(manifest_problem("crates/loam-guest", &stale, &shared).is_some());
+        assert_eq!(
+            manifest_problem("crates/orewyn-guest", &good, &shared),
+            None
+        );
+        assert!(manifest_problem("crates/orewyn-guest", &stale, &shared).is_some());
     }
 
     #[test]

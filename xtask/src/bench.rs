@@ -8,7 +8,7 @@ use anyhow::{Result, ensure};
 
 use crate::workspace_root;
 
-/// Runs `loam-bench full`, passing `--accept` on, or the gate.
+/// Runs `orewyn-bench full`, passing `--accept` on, or the gate.
 pub fn run(args: &[String]) -> Result<()> {
     if args.iter().any(|a| a == "--gate") {
         ensure!(args.len() == 1, "--gate takes no other option");
@@ -22,7 +22,7 @@ pub fn run(args: &[String]) -> Result<()> {
             "--profile",
             "bench",
             "--package",
-            "loam-bench",
+            "orewyn-bench",
             "--",
             "full",
         ])
@@ -40,8 +40,8 @@ fn gate() -> Result<()> {
     let built = Command::new(env!("CARGO"))
         .current_dir(&root)
         .args(["build", "--quiet", "--profile", "gate"])
-        .args(["-p", "loam-bench", "-p", "loam-server"])
-        .args(["--features", "loam-server/metrics"])
+        .args(["-p", "orewyn-bench", "-p", "orewyn"])
+        .args(["--features", "orewyn/metrics"])
         .args(["--target-dir", "target"])
         .status()?;
     ensure!(built.success(), "building the bench gate failed");
@@ -49,10 +49,10 @@ fn gate() -> Result<()> {
         root.join("target/gate")
             .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
     };
-    let status = Command::new(bin("loam-bench"))
+    let status = Command::new(bin("orewyn-bench"))
         .current_dir(&root)
         .arg("gate")
-        .env("LOAM_SERVER_BIN", bin("loam-server"))
+        .env("OREWYN_SERVER_BIN", bin("orewyn"))
         .status()?;
     ensure!(status.success(), "the bench gate failed");
     Ok(())

@@ -18,15 +18,15 @@ const COMPILED: [&str; 3] = ["bench", "schema", "wit"];
 /// What a plugin author builds with: a change here can break the templates and
 /// the skill examples.
 const AUTHOR_SURFACE: [&str; 11] = [
-    "crates/cargo-loam/",
-    "crates/loam-kit/",
-    "crates/loam-sdk/",
-    "crates/loam-sdk-macros/",
-    "crates/loam-sdk-test/",
-    "crates/loam-witgen/",
+    "crates/cargo-orewyn/",
+    "crates/orewyn-kit/",
+    "crates/orewyn-sdk/",
+    "crates/orewyn-sdk-macros/",
+    "crates/orewyn-sdk-test/",
+    "crates/orewyn-witgen/",
     "templates/",
     "wit/",
-    "xtask/src/cargo_loam.rs",
+    "xtask/src/cargo_orewyn.rs",
     "xtask/src/templates.rs",
     "xtask/src/skills/",
 ];

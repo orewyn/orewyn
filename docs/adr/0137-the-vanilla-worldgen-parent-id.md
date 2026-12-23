@@ -12,7 +12,7 @@ Status: accepted
 - A biome source is a `BiomeProvider`. The overworld and the Nether use `MultiNoise`; a source that is not a climate search implements the trait.
 - The vanilla generators stay `vanilla:overworld` and `vanilla:nether`. `vanilla:worldgen` is a declared group, not a prefix: the server asks `Toggles::enabled_in(id, group)`. A setting on the generator wins over the group's.
 - A world that names a generator that `[plugins]` turns off stops the start.
-- A dimension with a ceiling has no vanilla world spawn. Loam takes the highest floor under the ceiling near the origin.
+- A dimension with a ceiling has no vanilla world spawn. orewyn takes the highest floor under the ceiling near the origin.
 
 ## Consequences
 

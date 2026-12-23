@@ -8,17 +8,17 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-# This crate is its own workspace: it builds outside the Loam workspace.
+# This crate is its own workspace: it builds outside the orewyn workspace.
 [workspace]
 
 [dependencies]
-# Preview: git or path dependencies only. `cargo loam new` points the path at
-# your checkout of Loam; to use git, write
-#   loam = { package = "loam-sdk", git = "https://github.com/ImTomEddy/loam", rev = "<commit>", ... }
-loam = { package = "loam-sdk", path = "../../crates/loam-sdk", default-features = false, features = ["extension"] }
+# Preview: git or path dependencies only. `cargo orewyn new` points the path at
+# your checkout of orewyn; to use git, write
+#   orewyn = { package = "orewyn-sdk", git = "https://github.com/orewyn/orewyn", rev = "<commit>", ... }
+orewyn = { package = "orewyn-sdk", path = "../../crates/orewyn-sdk", default-features = false, features = ["extension"] }
 
 [dev-dependencies]
-loam-sdk-test = { path = "../../crates/loam-sdk-test" }
+orewyn-sdk-test = { path = "../../crates/orewyn-sdk-test" }
 
 [profile.release]
 opt-level = "s"

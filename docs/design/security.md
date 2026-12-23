@@ -1,6 +1,6 @@
 # Security standards
 
-Loam is secure by default: a fresh instance with the generated config is safe to put on the open internet, and every weaker setting is a choice that the admin makes and the instance logs. This file holds the threat model, the rules that follow from it, the check behind each rule, and what later milestones must keep. The decisions are in [ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md). How to report a flaw is in [SECURITY.md](../../SECURITY.md).
+orewyn is secure by default: a fresh instance with the generated config is safe to put on the open internet, and every weaker setting is a choice that the admin makes and the instance logs. This file holds the threat model, the rules that follow from it, the check behind each rule, and what later milestones must keep. The decisions are in [ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md). How to report a flaw is in [SECURITY.md](../../SECURITY.md).
 
 As in the [coding standards](coding-standards.md), each rule names its guardrail: **lint**, **check** (a step of `cargo xtask check`), **test**, or **review** when a person or an agent applies it by hand until a check exists. Prefer the type system, then a lint, then a check, then a test, and only then prose.
 
@@ -25,18 +25,18 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 - **type, check**: a packet is decoded once into valid types by generated code; nobody writes a codec by hand ([ADR 0004](../adr/0004-schema-is-source-of-truth.md)). Every string, byte array and list type of the schema carries its limit (`string(N)`, `bytes(N)`, `rest(N)`, `array(T, N)`), so a field without a limit cannot be written.
 - **test**: a frame's length is a claim too. Before play, a frame may be as long as the longest packet of its state and no longer: 8 KiB in handshake, status and login, 64 KiB in configuration. A longer frame is refused by its length prefix.
-- **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`loam_protocol::codec::reserve_for`) and grows the list as items arrive.
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `loam-protocol`, `loam-net`, `loam-edge`, `loam_net::auth` and `loam-config`): code that reads outside bytes cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
+- **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`orewyn_protocol::codec::reserve_for`) and grows the list as items arrive.
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `orewyn-protocol`, `orewyn-net`, `orewyn-edge`, `orewyn_net::auth` and `orewyn-config`): code that reads outside bytes cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
 - **test**: every reader of outside bytes has a fuzz target in `fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
-- **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`loam_storage::anvil` reads a `.mcc` file only up to the chunk limit).
+- **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn_storage::anvil` reads a `.mcc` file only up to the chunk limit).
 - **review**: a number from outside is finite and in range before it reaches the kernel (`Acted::new` drops a position that is not finite). Use checked arithmetic on outside values.
 
 ### Resources and denial of service
 
 - **lint** (`disallowed-methods`: `tokio::sync::mpsc::unbounded_channel`): every queue has a bound. A full queue drops, refuses or disconnects; it never waits without a timeout.
 - **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
-- **test** (`crates/loam-server/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
+- **test** (`crates/orewyn/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place.
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
@@ -54,7 +54,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### Plugins
 
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
-- **test** (`plugins_limits.rs`, `crates/loam-kernel/tests/it/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
+- **test** (`plugins_limits.rs`, `crates/orewyn-kernel/tests/it/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
@@ -74,7 +74,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 ## Secure defaults
 
-`crates/loam-config/tests/it/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
+`crates/orewyn-config/tests/it/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
 
 | Key | Default | Why |
 |---|---|---|
@@ -130,4 +130,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
-| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `loam-net`, `loam-kernel` and `loam-host` went to the threads that own those crates. |
+| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `orewyn-net`, `orewyn-kernel` and `orewyn-host` went to the threads that own those crates. |

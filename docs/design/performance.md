@@ -34,7 +34,7 @@ Memory rules:
 - Set a memory quota for each plugin.
 - Read data that depends only on the vanilla files once for the process, share it between worlds and workers, and store it in the form that is used. Read a report with a typed deserialiser, never as a JSON tree of the whole file ([ADR 0266](../adr/0266-tables-are-shared-and-chunks-are-packed.md)).
 - Keep a chunk packed: no palette entry that nothing uses.
-- A memory figure that matters has a budget in `crates/loam-server/tests/memory_cost.rs`, counted by the allocator.
+- A memory figure that matters has a budget in `crates/orewyn/tests/memory_cost.rs`, counted by the allocator.
 
 CPU rules:
 
@@ -65,16 +65,16 @@ In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
 
 ## The benchmark tool (0.0.5)
 
-`loam-bench` implements the plan above for the stressors that exist at 0.0.4. See [the guide](../guides/benchmarks.md) and [the format reference](../reference/bench.md).
+`orewyn-bench` implements the plan above for the stressors that exist at 0.0.4. See [the guide](../guides/benchmarks.md) and [the format reference](../reference/bench.md).
 
-- A swarm of simulated players (one async task each, on the test client's codecs) runs scripted behaviours against the real `loam-server` binary as a child process, so the CPU and memory of the swarm are not the instance's. The schedule of every player is a pure function of scenario, seed, size and index; a run whose swarm falls behind its schedule (median slip over 5 ms, p99 over 25 ms) is invalid.
+- A swarm of simulated players (one async task each, on the test client's codecs) runs scripted behaviours against the real `orewyn` binary as a child process, so the CPU and memory of the swarm are not the instance's. The schedule of every player is a pure function of scenario, seed, size and index; a run whose swarm falls behind its schedule (median slip over 5 ms, p99 over 25 ms) is invalid.
 - A scenario is one stressor at several sizes. The tool fits `log(cost) = a + b·log(size)` to the marginal cost (minus the idle instance) of each metric: `b < 0.3` constant or logarithmic, `0.7..1.3` linear, `>= 1.7` quadratic ([ADR 0056](../adr/0056-curve-fitting-and-classes.md)).
 - Metrics: tick time (median, p99), CPU time and peak memory of the child, packets and bytes, allocations (counting allocator, `metrics` feature), join and status latency.
 - The gate, `cargo xtask bench --gate`, is run by hand and holds no merge ([ADR 0500](../adr/0500-performance-does-not-block-merges.md)). It checks the run against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). It measures the lighter Cargo profile `gate`; every published number is of the release build ([ADR 0285](../adr/0285-the-gate-measures-a-lighter-build.md)). The measured unit costs are in the next section.
 
 ## Measured unit costs (0.0.5)
 
-Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, bench profile with the `metrics` feature, one instance at a time, the swarm and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere. The fitted class of every metric is printed by `cargo xtask bench` and kept as JSON in `target/loam-bench/reports/`; the classes that the gate holds are in `bench/curves.toml`.
+Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, bench profile with the `metrics` feature, one instance at a time, the swarm and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere. The fitted class of every metric is printed by `cargo xtask bench` and kept as JSON in `target/orewyn-bench/reports/`; the classes that the gate holds are in `bench/curves.toml`.
 
 | Scenario | One unit | Tick time (median) | CPU per tick | Memory | Out per unit | Allocations per unit |
 |---|---|---|---|---|---|---|
@@ -101,7 +101,7 @@ What the first measurements say:
 
 ## Measurements in 0.0.2
 
-Measured on a 4-core cloud container, release (bench) profile. Run them with `cargo bench -p loam-kernel`, `cargo bench -p loam-host` (after `cargo xtask plugins`) and `cargo bench -p loam-server`.
+Measured on a 4-core cloud container, release (bench) profile. Run them with `cargo bench -p orewyn-kernel`, `cargo bench -p orewyn-host` (after `cargo xtask plugins`) and `cargo bench -p orewyn`.
 
 | What | Result |
 |---|---|
@@ -122,13 +122,13 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 
 | What | Result | How to run it |
 |---|---|---|
-| Start of one world-scope plugin in 1, 10, 64 worlds | 150 to 200 ms in all three, mostly the compile | `cargo bench -p loam-host --bench worlds` |
+| Start of one world-scope plugin in 1, 10, 64 worlds | 150 to 200 ms in all three, mostly the compile | `cargo bench -p orewyn-host --bench worlds` |
 | Memory of one more copy of a plugin (64 worlds) | 24 to 28 KiB resident | the same |
-| Tick with one native world-scope plugin, each copy called, 1 / 10 / 64 worlds | 3 to 6 / 10 to 14 / 45 to 50 µs, linear, about 0.7 µs a copy | `cargo bench -p loam-kernel --bench worlds` |
-| Instance tick (median) with a WebAssembly copy in 1 / 10 / 64 worlds that gets no input, 8 players | 0.36 / 0.34 / 0.38 ms (0.32 with no plugin) | `loam-bench run core:worlds --sizes 1,10,64` |
-| One contract call to a WebAssembly provider, instance scope | median 0.87 µs (0.58 to 1.25, 11 runs) | `cargo bench -p loam-host --bench calls` |
+| Tick with one native world-scope plugin, each copy called, 1 / 10 / 64 worlds | 3 to 6 / 10 to 14 / 45 to 50 µs, linear, about 0.7 µs a copy | `cargo bench -p orewyn-kernel --bench worlds` |
+| Instance tick (median) with a WebAssembly copy in 1 / 10 / 64 worlds that gets no input, 8 players | 0.36 / 0.34 / 0.38 ms (0.32 with no plugin) | `orewyn-bench run core:worlds --sizes 1,10,64` |
+| One contract call to a WebAssembly provider, instance scope | median 0.87 µs (0.58 to 1.25, 11 runs) | `cargo bench -p orewyn-host --bench calls` |
 | The same call to a world-scope provider, routed by handle | median 1.14 µs (0.75 to 1.55, 11 runs) | the same |
-| Bus: 1,024 messages (the limit of one copy) of 64 B in one tick | all delivered, 0.4 to 1.0 ms a tick, 0.4 to 0.9 µs a message | `cargo bench -p loam-kernel --bench worlds` |
+| Bus: 1,024 messages (the limit of one copy) of 64 B in one tick | all delivered, 0.4 to 1.0 ms a tick, 0.4 to 0.9 µs a message | `cargo bench -p orewyn-kernel --bench worlds` |
 | Bus: 1,024 messages of 64 KiB (the largest payload) in one tick | all delivered, 13 to 25 ms a tick | the same |
 | World move, from the plugin's `move-player` to the respawn command in the player's queue, 50 ms tick | median 80 to 160 µs, p95 about 300 µs (one run 800 µs) | the same |
 
@@ -139,7 +139,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 
 ## Measurements in 0.0.7
 
-`cargo bench -p loam-host --bench reload` (after `cargo xtask plugins`), release profile, the same 4-core container. The pause is the time of the tick that applies a reload minus the time of a plain tick. It includes saving the old copy, starting and restoring the new one, and the swap.
+`cargo bench -p orewyn-host --bench reload` (after `cargo xtask plugins`), release profile, the same 4-core container. The pause is the time of the tick that applies a reload minus the time of a plain tick. It includes saving the old copy, starting and restoring the new one, and the swap.
 
 | What | Result |
 |---|---|
@@ -161,7 +161,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 
 ## Framing, compression and encryption (0.1.0)
 
-`cargo bench -p loam-net`, the same 4-core Xeon, level 6. Before is flate2 with a new encoder for each frame; after is libdeflate with one compressor for each thread ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
+`cargo bench -p orewyn-net`, the same 4-core Xeon, level 6. Before is flate2 with a new encoder for each frame; after is libdeflate with one compressor for each thread ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
 
 | What | Before | After |
 |---|---|---|
@@ -207,7 +207,7 @@ The registry and tag packets of the configuration state are the same bytes for e
 
 Four scenarios run a world. `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time) use `example:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player). `world:explore-vanilla` is the same flight on `vanilla:overworld`. `world:save` saves a world with changed chunks ([below](#saving-010)).
 
-Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p loam-bench -- run world:explore --sizes 1,4,16,64 --repeats 1`):
+Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p orewyn-bench -- run world:explore --sizes 1,4,16,64 --repeats 1`):
 
 | Unit cost | Value | Where it comes from |
 |---|---|---|
@@ -231,7 +231,7 @@ On `vanilla:overworld` (`world:explore-vanilla`, 1 to 8 players, one repeat, sam
 
 ### Saving (0.1.0)
 
-`world:save` keeps `size` chunks of an `example:flat` world changed and saves every 20 ticks as Anvil ([ADR 0401](../adr/0401-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats (`cargo run --profile bench -p loam-bench -- run world:save`):
+`world:save` keeps `size` chunks of an `example:flat` world changed and saves every 20 ticks as Anvil ([ADR 0401](../adr/0401-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats (`cargo run --profile bench -p orewyn-bench -- run world:save`):
 
 | Unit cost for each changed chunk and save | Value |
 |---|---|
@@ -255,7 +255,7 @@ The walking row was measured with the `metrics` feature, and both sides sent the
 
 Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view distance 8, `vanilla:overworld`, servers pinned to 3 cores, one round, so read the ratios as rough):
 
-| Metric | Vanilla | Loam | Vanilla / Loam |
+| Metric | Vanilla | orewyn | Vanilla / orewyn |
 |---|---|---|---|
 | CPU with 9 players who stand still | 89 ms/s | 3 ms/s | 30 |
 | Median tick | 1.7 ms | 0.1 ms | 17 |
@@ -265,7 +265,7 @@ Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view 
 | CPU for each chunk of the first view | 73 ms | 92 ms | 0.8 |
 | CPU for each chunk while flying | 44 ms | 91 ms | 0.5 |
 
-The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR 0266" are Loam alone under the same load; vanilla was not run again.
+The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR 0266" are orewyn alone under the same load; vanilla was not run again.
 
 ### Memory (0.1.0)
 
@@ -282,7 +282,7 @@ What [ADR 0266](../adr/0266-tables-are-shared-and-chunks-are-packed.md) changed.
 | The same with `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072`, resident | | 45 MB (peak 65 MB) |
 | 300 players in a void world, resident for each player | 40 KB | 40 KB |
 
-The figures that the gate holds (`cargo test --release -p loam-server --test memory_cost -- --nocapture`), which are bytes that stay allocated and so the same on every machine:
+The figures that the gate holds (`cargo test --release -p orewyn --test memory_cost -- --nocapture`), which are bytes that stay allocated and so the same on every machine:
 
 | What | Before | After | Budget |
 |---|---|---|---|
@@ -302,7 +302,7 @@ What the measurements say:
 
 ### The tick under load
 
-`cargo bench -p loam-host --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0216](../adr/0216-events-under-load.md).
+`cargo bench -p orewyn-host --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0216](../adr/0216-events-under-load.md).
 
 | Load | Players | Tick before | Tick after | For each move, after |
 |---|---|---|---|---|
@@ -317,7 +317,7 @@ What the measurements say:
 - A move that no plugin watches is not an event: it costs the position write, 0.2 to 0.4 µs. The cost for each move grows with the players because the store, the positions and the players are ordered maps and sorted arrays; it is not quadratic.
 - A watched move is an event and costs about five times as much. Of that tick, a quarter is the plugin call and a third is the allocator.
 - One call of a WebAssembly plugin that has nothing to do costs 1.2 µs when it is the only plugin and the tick loop is hot, about 7 µs with 64 plugins (each has its own memory), and about 10 µs in an instance that sleeps 50 ms between ticks (`core:plugin-calls`). The time is in the call itself: entering the copy and passing the input and output. The kernel's own share is under 0.2 µs.
-- The whole instance with walking players (`loam-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
+- The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
 
 ### The anti-cheat predicts each move (0.2.0)
 
@@ -332,7 +332,7 @@ The work of the host (blocks and collision) was about 2 µs of the 18 µs. The l
 
 ### Temporary worlds from templates (0.1.3)
 
-`world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p loam-bench -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):
+`world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p orewyn-bench -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):
 
 | Unit cost, for each copy | Value |
 |---|---|
@@ -345,28 +345,28 @@ The memory for each copy is far below the size of the template: a copy holds the
 
 ### `vanilla:overworld` (0.1.0)
 
-Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test it chunk_cost -- --ignored --nocapture`:
+Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p orewyn-vanilla chunk_cost -- --ignored --nocapture` and `cargo test --release -p orewyn --test it chunk_cost -- --ignored --nocapture`:
 
 | Unit cost | Value |
 |---|---|
-| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | about 5 ms on a 2.1 GHz Xeon with AVX-512, `cargo test --release -p loam-vanilla --test worldgen terrain_time -- --ignored --nocapture` |
-| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before [density was kept by cell](../adr/0362-density-is-kept-by-cell.md), 53 MB before the ore veins); gated by `cargo test -p loam-vanilla --test terrain_cost` |
-| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p loam-vanilla --test provider_cost` |
+| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | about 5 ms on a 2.1 GHz Xeon with AVX-512, `cargo test --release -p orewyn-vanilla --test worldgen terrain_time -- --ignored --nocapture` |
+| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before [density was kept by cell](../adr/0362-density-is-kept-by-cell.md), 53 MB before the ore veins); gated by `cargo test -p orewyn-vanilla --test terrain_cost` |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p orewyn-vanilla --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** `reference/JavaBench.java` in `loam_vanilla::worldgen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, Loam about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [0.1.0 target](../milestones/0.1.0.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. Run it with Java 25 after `cargo xtask extract-data`:
+**Against vanilla.** `reference/JavaBench.java` in `orewyn_vanilla::worldgen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [0.1.0 target](../milestones/0.1.0.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. Run it with Java 25 after `cargo xtask extract-data`:
 
 ```sh
 CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
-javac -cp "$CP" -d /tmp/jb crates/loam-vanilla/reference/JavaBench.java
+javac -cp "$CP" -d /tmp/jb crates/orewyn-vanilla/reference/JavaBench.java
 java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 ```
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
-**Features in the served world.** Each chunk is decorated once, in a fixed order, and what its decoration changed is kept and written into the 9 chunks around it ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). Measured with `cargo test --release -p loam-vanilla features_cost -- --ignored --nocapture` on a 4-core container, 16 by 16 chunks of the forest at seed 12345, terrain and features together:
+**Features in the served world.** Each chunk is decorated once, in a fixed order, and what its decoration changed is kept and written into the 9 chunks around it ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). Measured with `cargo test --release -p orewyn-vanilla features_cost -- --ignored --nocapture` on a 4-core container, 16 by 16 chunks of the forest at seed 12345, terrain and features together:
 
 | Work | 1 worker | 4 workers |
 |---|---|---|
@@ -380,7 +380,7 @@ Before, a chunk took about 240 ms of one core, because each request decorated 9 
 
 Measured in December 2026 on one core of a 4-core container, on 36 chunks of seed 1 terrain with no features, release build. Java is the 26.4.1 classes on JDK 25, JIT warm, on the same bytes.
 
-| Work for one chunk | Loam | Java | Loam before |
+| Work for one chunk | orewyn | Java | orewyn before |
 |---|---|---|---|
 | Initial light | 0.05 to 0.10 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
 | Build and serialise the chunk packet (36 to 45 kB; 57 kB with the open sky) | 0.009 to 0.011 ms | not measured | 0.29 ms |
@@ -393,15 +393,15 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 | Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
 | Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
 
-Light depends on the terrain, so it is measured on three places of seed 1 ([ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. `LOAM_CHUNK_DUMP=<directory>` makes `light_cost` write the terrain for `crates/loam-vanilla/reference/LightBench.java`, which is run as `JavaBench` above with `<directory>/<place>.bin 60 [together]`.
+Light depends on the terrain, so it is measured on three places of seed 1 ([ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. `OREWYN_CHUNK_DUMP=<directory>` makes `light_cost` write the terrain for `crates/orewyn-vanilla/reference/LightBench.java`, which is run as `JavaBench` above with `<directory>/<place>.bin 60 [together]`.
 
-| Light for one chunk | Loam | Vanilla, one run | Vanilla, one at a time | Loam before ADR 0261 |
+| Light for one chunk | orewyn | Vanilla, one run | Vanilla, one at a time | orewyn before ADR 0261 |
 |---|---|---|---|---|
 | Ocean | 0.052 ms | 0.318 ms | 0.664 ms | 0.185 ms |
 | Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
 | Coast | 0.100 ms | 0.190 ms | 0.317 ms | 0.268 ms |
 
-The chunk packet is measured on the same three places with `packet_cost` ([ADR 0262](../adr/0262-the-chunk-packet-leaves-out-the-open-sky.md)); `LOAM_PACKET_DUMP=<directory>` writes the packets for `crates/loam-net/reference/DeflateBench.java` (`java DeflateBench.java <directory>/<place>.packets 200`).
+The chunk packet is measured on the same three places with `packet_cost` ([ADR 0262](../adr/0262-the-chunk-packet-leaves-out-the-open-sky.md)); `OREWYN_PACKET_DUMP=<directory>` writes the packets for `crates/orewyn-net/reference/DeflateBench.java` (`java DeflateBench.java <directory>/<place>.packets 200`).
 
 | Chunk packet | Ocean | Land | Coast |
 |---|---|---|---|
@@ -413,7 +413,7 @@ The chunk packet is measured on the same three places with `packet_cost` ([ADR 0
 
 ### `vanilla:nether` (0.1.1)
 
-Measured on the same 4-core machine, release build, seed 1, with `cargo test --release -p loam-server --test it nether_cost -- --ignored --nocapture`. Another process was busy during the measurement, so read the times as upper bounds.
+Measured on the same 4-core machine, release build, seed 1, with `cargo test --release -p orewyn --test it nether_cost -- --ignored --nocapture`. Another process was busy during the measurement, so read the times as upper bounds.
 
 | Unit cost | Value |
 |---|---|
@@ -421,7 +421,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | First chunk of a worker, with its generator built | about 19 ms |
 | Block light for one chunk of generated terrain (3 by 3 chunks read; no sky light) | about 4 ms when this was measured, before [ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md); not measured again |
 
-`world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown). `cargo run --profile bench -p loam-bench -- run world:explore-nether`:
+`world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown). `cargo run --profile bench -p orewyn-bench -- run world:explore-nether`:
 
 | Unit cost, 1 to 16 players, 3 repeats | Value |
 |---|---|
@@ -436,9 +436,9 @@ The demand passes what 4 cores make between 4 and 8 players who all fly: the pac
 
 The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. `cargo xtask compare` measures it ([guide](../guides/benchmarks.md#compare-with-the-vanilla-server), [ADR 0189](../adr/0189-comparing-with-the-vanilla-server.md)).
 
-Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 with a 2 GiB heap limit, view distance 8, before the terrain allocation cut above, the server on 3 cores and the players on 1. Both make `vanilla:overworld` terrain without features. A ratio is vanilla divided by Loam, so above 1 Loam is better.
+Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 with a 2 GiB heap limit, view distance 8, before the terrain allocation cut above, the server on 3 cores and the players on 1. Both make `vanilla:overworld` terrain without features. A ratio is vanilla divided by orewyn, so above 1 orewyn is better.
 
-| What | Vanilla | Loam | Ratio |
+| What | Vanilla | orewyn | Ratio |
 |---|---|---|---|
 | Start, empty world | 8.7 s | 0.27 s | 32x |
 | Start, saved world | 7.5 s | 0.25 s | 30x |
@@ -452,13 +452,13 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 | Catch up after flying 512 blocks | 6.8 s | 11.5 s | 0.59x |
 | CPU for each new chunk, in flight | 29 ms | 71 ms | 0.41x |
 
-- **Chunk generation misses the target:** Loam uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph ([ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md)) the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld-010).
-- Start time, memory and idle cost are over the target or near it, but they compare a server that does less: Loam has no entities, block ticks or features yet. Expect these ratios to fall as those land.
+- **Chunk generation misses the target:** orewyn uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph ([ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md)) the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld-010).
+- Start time, memory and idle cost are over the target or near it, but they compare a server that does less: orewyn has no entities, block ticks or features yet. Expect these ratios to fall as those land.
 - The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.
 ### Structures (0.1.5, in progress)
 
 Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
-Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
+Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p orewyn-vanilla locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
 
 In the Nether and the End, finding the starts that reach a chunk takes 0.06 to 0.2 ms, and 4 ms where a bastion is assembled (32 neighbouring chunks, seeds 1, 42 and 12345, release build).
 
@@ -472,7 +472,7 @@ In the Nether and the End, finding the starts that reach a chunk takes 0.06 to 0
 | All 340 searches, in all | not measured | 2.1 s |
 | The slowest search | not measured | 36 ms |
 
-The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times Loam's time. It is not the same on every search: 40 of the 340 are slower in Loam, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and Loam moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
+The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times orewyn's time. It is not the same on every search: 40 of the 340 are slower in orewyn, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and orewyn moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
 
 Where the time went and what changed ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)): a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
 

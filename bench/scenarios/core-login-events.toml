@@ -19,13 +19,13 @@ gate-ticks = 30
 config = "bench/instances/void.toml"
 
 [[instance.plugins]]
-package = "loam-test-behaviors"
+package = "orewyn-test-behaviors"
 id = "test:bench/login-{i}"
 copies = 8
 manifest = '''
 [permissions]
 request = ["host:log/write"]
-[events."loam:player/login"]
+[events."orewyn:player/login"]
 decide = { cancel = ["cancel"] }
 '''
 
