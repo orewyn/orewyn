@@ -129,6 +129,10 @@ World storage is an exclusive slot for each world. The default foundation is van
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 
+## Linear region files ([ADR 0695](../adr/0695-linear-region-files.md))
+
+`linear:storage` is `vanilla:anvil` with `r.<x>.<z>.linear` in place of `region/r.<x>.<z>.mca`. Everything else of the world folder is as Anvil has it. Behind both is the trait `orewyn_storage::anvil::RegionContainer`. A Linear file is rewritten whole, to a temporary file that is renamed, so a kill leaves the old one. An open region keeps its chunks compressed in buckets of 16, and only changed buckets are compressed again.
+
 ## Whole-world formats
 
 `orewyn-storage` holds the formats that keep a world in one file ([ADR 0190](../adr/0190-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.

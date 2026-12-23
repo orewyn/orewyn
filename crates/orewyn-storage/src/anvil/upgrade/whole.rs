@@ -7,8 +7,8 @@ use orewyn_world::provider::UPGRADE_CHUNK;
 
 use super::{Backup, Upgrade, data_version};
 use crate::anvil::compression::Compression;
+use crate::anvil::container::{Access, RegionFormat};
 use crate::anvil::error::AnvilError;
-use crate::anvil::region::RegionFile;
 
 /// The upgrade of one region file.
 #[derive(Clone)]
@@ -61,12 +61,14 @@ impl RegionJob {
     ///
     /// Fails if the file cannot be read or written, or a chunk cannot be upgraded.
     pub fn run(&self) -> Result<RegionReport, AnvilError> {
-        let mut region = RegionFile::open(&self.file)?;
+        let format = RegionFormat::of(&self.file).unwrap_or_default();
+        let mut region = format.open(&self.file, Access::Write)?;
         let mut report = RegionReport::default();
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
-        for (x, z) in region.chunks() {
+        let mut upgraded = Vec::new();
+        for (x, z) in region.chunks()? {
             report.chunks += 1;
             let Some(nbt) = region.read_nbt(x, z)? else {
                 continue;
@@ -79,14 +81,20 @@ impl RegionJob {
             let new = self.upgrade.apply(&what, UPGRADE_CHUNK, from, &nbt)?;
             let mut bytes = Vec::new();
             new.encode_named("", &mut bytes);
-            region.write_chunk(x, z, &bytes, Compression::Zlib, now)?;
-            report.upgraded += 1;
+            upgraded.push((x, z, bytes));
         }
+        // One write for the whole region: a Linear file is rewritten by each one.
+        let chunks: Vec<_> = upgraded
+            .iter()
+            .map(|(x, z, bytes)| (*x, *z, bytes.as_slice()))
+            .collect();
+        region.write_chunks(&chunks, Compression::Zlib, now)?;
+        report.upgraded = chunks.len();
         Ok(report)
     }
 }
 
-/// The `.mca` files of every `region` folder below `dir`.
+/// The region files of every `region` folder below `dir`.
 fn region_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), AnvilError> {
     if !dir.is_dir() {
         return Ok(());
@@ -96,7 +104,7 @@ fn region_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), AnvilError> {
         let path = entry.map_err(|e| AnvilError::io(dir, e))?.path();
         if path.is_dir() {
             region_files(&path, out)?;
-        } else if is_region && path.extension().is_some_and(|e| e == "mca") {
+        } else if is_region && RegionFormat::of(&path).is_some() {
             out.push(path);
         }
     }

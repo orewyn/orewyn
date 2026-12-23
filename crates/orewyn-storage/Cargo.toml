@@ -21,7 +21,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true, features = ["default"] }
 tracing = { workspace = true }
-xxhash-rust = { workspace = true, features = ["xxh32"] }
+xxhash-rust = { workspace = true, features = ["xxh32", "xxh64"] }
 zstd = { workspace = true }
 
 [dev-dependencies]

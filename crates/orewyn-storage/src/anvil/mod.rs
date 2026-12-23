@@ -1,10 +1,12 @@
-//! Anvil, the world format of Java Edition: region files with chunk NBT.
+//! Anvil, the world format of Java Edition: region files with chunk NBT. Linear is the same
+//! world folder with other terrain region files.
 //!
 //! This crate reads and writes the container. It does no I/O outside the
 //! world folder it is given.
 
 mod block_entity;
 mod compression;
+mod container;
 mod convert;
 pub mod coverage;
 pub mod crafting;
@@ -13,6 +15,7 @@ mod error;
 mod experience;
 mod items;
 mod level;
+mod linear;
 mod lock;
 mod lz4;
 mod players;
@@ -29,10 +32,12 @@ mod world;
 
 pub use block_entity::block_entity_nbt;
 pub use compression::{Compression, MAX_DECOMPRESSED};
+pub use container::{RegionContainer, RegionFormat};
 pub use convert::{ChunkCodec, Registries};
 pub use error::AnvilError;
 pub use items::VanillaContainers;
 pub use level::LevelInfo;
+pub use linear::LinearRegion;
 pub use lock::SessionLock;
 pub use players::PlayerData;
 pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};

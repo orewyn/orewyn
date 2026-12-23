@@ -6,6 +6,7 @@ use std::sync::Arc;
 use anyhow::Context as _;
 use orewyn_config::Config;
 use orewyn_plugin::{PluginId, Toggles};
+use orewyn_storage::anvil::RegionFormat;
 use orewyn_vanilla::worldgen::provider::VanillaGenerator;
 use orewyn_vanilla::worldgen::stem::Stem;
 use orewyn_world::provider::WorldStorage;
@@ -14,10 +15,11 @@ use orewyn_world::{BiomeRegistry, BlockRegistry, Dimension};
 use crate::world_providers::WorldProviders;
 
 const ANVIL: &str = "vanilla:anvil";
+const LINEAR: &str = "linear:storage";
 const SLIME: &str = "slime:storage";
 const POLAR: &str = "polar:storage";
 pub(crate) const PHYSICS: &str = "vanilla:physics";
-const STORAGES: [&str; 3] = [ANVIL, POLAR, SLIME];
+const STORAGES: [&str; 4] = [ANVIL, LINEAR, POLAR, SLIME];
 
 /// Adds the first-party providers that a world names and the caller did not give.
 pub(crate) fn add(
@@ -164,13 +166,21 @@ pub(crate) fn storage(
                 orewyn_storage::Polar::new(blocks.clone(), biomes.clone(), version, upgrader);
             Arc::new(orewyn_storage::WholeWorld::new(polar))
         }
-        _ => Arc::new(anvil_storage(
-            data_dir,
-            blocks,
-            biomes,
-            keep_upgrade_backup,
-        )?),
+        _ => {
+            let format = folder_format(id).unwrap_or_default();
+            let anvil = anvil_storage(data_dir, blocks, biomes, keep_upgrade_backup)?;
+            Arc::new(anvil.with_region_format(format))
+        }
     })
+}
+
+/// The region format of a storage that keeps a world as a vanilla folder, or `None`.
+pub(crate) fn folder_format(id: &str) -> Option<RegionFormat> {
+    match id {
+        ANVIL => Some(RegionFormat::Anvil),
+        LINEAR => Some(RegionFormat::Linear),
+        _ => None,
+    }
 }
 
 /// `vanilla:anvil` for the extracted version, with `vanilla:upgrade` for older worlds.

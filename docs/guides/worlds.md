@@ -265,6 +265,27 @@ spawn   = [0.5, 64.0, 0.5]
 - Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
 - A Polar file can be a template.
 
+## Linear worlds
+
+`linear:storage` keeps the terrain of a world in [Linear](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools) region files. Use it for large survival worlds: in one world of 50020 generated chunks the region files were 24 MB, against 215 MB as Anvil. The rest of the folder (`level.dat`, entities, points of interest, players) is as with `vanilla:anvil`, and upgrades work the same way.
+
+```toml
+[worlds."orewyn:world"]
+storage = "linear:storage"
+path    = "worlds/world"
+```
+
+- To move an Anvil world, convert it into a new folder; `orewyn` refuses to open a folder whose region files are of the other format.
+
+  ```sh
+  orewyn convert --from vanilla:anvil world --to linear:storage world-linear
+  ```
+
+  Convert each dimension with `--dimension`. The converter copies chunks with their entities and points of interest; copy the `players` and `data` folders yourself.
+- A save rewrites each region file that has a changed chunk, a few megabytes for a full region. Disks with little write endurance and very frequent `save-interval`s suit Anvil better.
+- orewyn reads both layouts of the format and writes the grid layout (`linearv2` tools). Tools that only read version 1 cannot open its files.
+- Vanilla and most map tools cannot read Linear. Convert back with `--to vanilla:anvil`.
+
 ## Convert a world
 
 `orewyn convert` copies the chunks of one world from one storage provider to another. Stop the cluster first, or the copy misses what it saves later.

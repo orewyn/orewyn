@@ -11,9 +11,9 @@ const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},
   "minecraft:stone": {"states": [{"id": 1, "default": true}]}
 }"#;
-const VERSION: i32 = 5141;
+pub(crate) const VERSION: i32 = 5141;
 
-fn codec(data_version: i32) -> ChunkCodec {
+pub(crate) fn codec(data_version: i32) -> ChunkCodec {
     ChunkCodec {
         registries: Registries {
             blocks: BlockRegistry::from_report(REPORT).unwrap(),
@@ -24,7 +24,7 @@ fn codec(data_version: i32) -> ChunkCodec {
     }
 }
 
-fn stone_chunk(codec: &ChunkCodec, x: i32, z: i32) -> Chunk {
+pub(crate) fn stone_chunk(codec: &ChunkCodec, x: i32, z: i32) -> Chunk {
     let mut c = Chunk::empty(
         ChunkPos { x, z },
         Dimension::OVERWORLD,
@@ -125,7 +125,7 @@ fn a_new_world_with_no_region_files_has_no_chunks() {
     assert!(loaded.iter().all(Option::is_none));
 }
 
-fn overworld() -> orewyn_world::DimensionType {
+pub(crate) fn overworld() -> orewyn_world::DimensionType {
     orewyn_world::DimensionType {
         id: orewyn_world::DimensionType::OVERWORLD.to_owned(),
         extent: Dimension::OVERWORLD,
