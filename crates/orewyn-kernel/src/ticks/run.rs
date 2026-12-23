@@ -60,16 +60,21 @@ impl State {
                 world,
                 watched,
                 deferred: &mut self.blocks.deferred,
-                falls: &mut self.blocks.falls,
             };
-            reactor.scheduled(Queue::Blocks, &active);
-            reactor.scheduled(Queue::Fluids, &active);
-            reactor.random(&active, self.cfg.random_tick_speed);
+            reactor.step(&active, self.cfg.random_tick_speed);
         }
     }
 }
 
 impl Reactor<'_> {
+    /// One tick of the blocks of the `active` chunks, in vanilla's order.
+    pub(crate) fn step(&mut self, active: &BTreeSet<ChunkPos>, random_tick_speed: u32) {
+        self.scheduled(Queue::Blocks, active);
+        self.scheduled(Queue::Fluids, active);
+        self.random(active, random_tick_speed);
+        self.editor.step_falls(active);
+    }
+
     fn scheduled(&mut self, queue: Queue, active: &BTreeSet<ChunkPos>) {
         let now = self.editor.chunks.now();
         let ticks = &mut self.editor.chunks.ticks;

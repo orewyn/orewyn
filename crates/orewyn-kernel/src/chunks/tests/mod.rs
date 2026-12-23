@@ -50,6 +50,7 @@ fn providers(generator: &Arc<Test>, mem: &Arc<Memory>) -> Providers {
         blocks: Vec::new(),
         storage: Some(Arc::<Memory>::clone(mem)),
         lighting: Some(Arc::new(Dark)),
+        physics: None,
     }
 }
 

@@ -5,6 +5,7 @@
 
 mod container;
 mod extras;
+mod falling;
 mod light;
 mod noise_biomes;
 mod registries;
@@ -86,6 +87,8 @@ impl ChunkCodec {
             _ => return Err(bad(&what, "sections is missing")),
         };
         let (sections, light) = sections::read(self, entries, lit, &what)?;
+        let mut rest = nbt.clone();
+        let falling = falling::read(self, &mut rest, &what);
         Ok(Chunk {
             pos: ChunkPos { x, z },
             dimension: self.dimension,
@@ -98,7 +101,8 @@ impl ChunkCodec {
                 blocks: ticks::read(nbt.get("block_ticks"), ChunkPos { x, z }, &what)?,
                 fluids: ticks::read(nbt.get("fluid_ticks"), ChunkPos { x, z }, &what)?,
             },
-            opaque: extras::read_opaque(nbt, finished.map(|_| "retrogen")),
+            opaque: extras::read_opaque(&rest, finished.map(|_| "retrogen")),
+            falling,
             formats: self.registries.formats(),
         })
     }
@@ -129,6 +133,7 @@ impl ChunkCodec {
             .with("isLightOn", Nbt::Byte(i8::from(light_is_on(&chunk.light))));
         extras::write_opaque(&chunk.opaque, &mut out, &what)?;
         defaults(&mut out);
+        falling::write(self, chunk.falling.as_deref(), &mut out, &what)?;
         out.insert("sections", sections::write(self, chunk, &what)?);
         out.insert("block_ticks", ticks::write(&chunk.ticks.blocks, &what)?);
         out.insert("fluid_ticks", ticks::write(&chunk.ticks.fluids, &what)?);

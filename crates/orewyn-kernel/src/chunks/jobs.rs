@@ -5,7 +5,8 @@ use std::sync::Arc;
 use orewyn_world::provider::{NeighbourRef, WorldCtx};
 use orewyn_world::{Chunk, ChunkLight, ChunkPos, Dimension, SectionLight, Status, Step};
 
-use super::world::{Providers, WorldChunks};
+use super::Providers;
+use super::world::WorldChunks;
 use crate::tick::pool::Pool;
 
 #[derive(Clone, Copy)]

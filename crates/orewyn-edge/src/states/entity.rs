@@ -49,6 +49,31 @@ pub(super) fn stance_data(s: Stance) -> Vec<(u8, EntityDataValue)> {
     ]
 }
 
+/// Adds a falling block, which the client then moves by itself.
+pub(super) async fn add_falling(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    (entity_id, uuid): (i32, Uuid),
+    state: u32,
+    ([x, y, z], [dx, dy, dz]): ([f64; 3], [f64; 3]),
+) -> Result<(), EdgeError> {
+    io.send(&AddEntity {
+        id: VarInt(entity_id),
+        uuid,
+        entity_type: VarInt(ctx.settings.falling_block_type),
+        x,
+        y,
+        z,
+        movement: LpVec3::from_xyz(dx, dy, dz),
+        x_rot: angle(0.0),
+        y_rot: angle(0.0),
+        y_head_rot: angle(0.0),
+        data: VarInt(i32::try_from(state).map_err(|_| EdgeError::Setup("block state".into()))?),
+    })
+    .await?;
+    Ok(())
+}
+
 /// Adds a player entity, of a player or of an NPC, with its stance and skin layers.
 pub(super) async fn add_entity(
     io: &mut Io<marker::Play>,

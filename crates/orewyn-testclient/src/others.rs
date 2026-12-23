@@ -39,6 +39,10 @@ pub enum Other {
         uuid: Uuid,
         /// Where.
         position: (f64, f64, f64),
+        /// The entity type ID.
+        kind: i32,
+        /// Type-specific data, such as the state of a falling block.
+        data: i32,
     },
     /// A player moved.
     Moved {
@@ -89,6 +93,8 @@ fn other(packet: &Clientbound) -> Option<Other> {
             id: a.id.0,
             uuid: a.uuid,
             position: (a.x, a.y, a.z),
+            kind: a.entity_type.0,
+            data: a.data.0,
         },
         Clientbound::EntityPositionSync(s) => {
             let PositionPath::Linear { end } = &s.position else {

@@ -1,0 +1,33 @@
+{
+"ticks": 120,
+"blocks": [
+ {"at": [0, 99, 568], "state": "minecraft:stone"},
+ {"at": [0, 102, 568], "state": "minecraft:cobweb"},
+ {"at": [0, 105, 568], "state": "minecraft:stone"},
+ {"at": [0, 106, 568], "state": "minecraft:sand"},
+ {"at": [4, 99, 568], "state": "minecraft:stone"},
+ {"at": [4, 150, 568], "state": "minecraft:stone"},
+ {"at": [4, 151, 568], "state": "minecraft:sand"}
+],
+"actions": [
+ {"tick": 1, "do": "break", "at": [0, 105, 568]},
+ {"tick": 1, "do": "break", "at": [4, 150, 568]}
+],
+"watch": [
+ {"state": [0, 100, 568]},
+ {"state": [0, 101, 568]},
+ {"state": [0, 102, 568]},
+ {"state": [0, 103, 568]},
+ {"state": [0, 104, 568]},
+ {"state": [0, 105, 568]},
+ {"state": [0, 106, 568]},
+ {"state": [4, 100, 568]},
+ {"state": [4, 101, 568]},
+ {"state": [4, 102, 568]},
+ {"state": [4, 103, 568]},
+ {"state": [4, 148, 568]},
+ {"state": [4, 149, 568]},
+ {"state": [4, 150, 568]},
+ {"state": [4, 151, 568]}
+]
+}

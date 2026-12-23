@@ -4,14 +4,14 @@
 sources = ["docs/guides/sdk/generators.md", "wit/deps/orewyn-world-gen/**", "plugins/test/flat/**", "plugins/test/islands/**", "crates/orewyn-world/src/codec/**", "crates/orewyn-world/src/status.rs"]
 
 [fingerprint]
-"crates/orewyn-world/src/codec/chunk.rs" = "6d5b96aaf76c5814"
+"crates/orewyn-world/src/codec/chunk.rs" = "adfa15f060cf9e5d"
 "crates/orewyn-world/src/codec/light.rs" = "c2827f1f7e8f5eff"
 "crates/orewyn-world/src/codec/lists.rs" = "905e7ff18954601b"
 "crates/orewyn-world/src/codec/mod.rs" = "e7fa5aa0800a2757"
 "crates/orewyn-world/src/codec/reader.rs" = "818d8d5fe6d0f224"
 "crates/orewyn-world/src/codec/ticks.rs" = "ca7d9d0979f5daa8"
 "crates/orewyn-world/src/status.rs" = "e4f3730ed24ba385"
-"docs/guides/sdk/generators.md" = "26b621ed7b2f8457"
+"docs/guides/sdk/generators.md" = "2c22a4dc57b14a89"
 "plugins/test/flat/Cargo.toml" = "820372ca4d7f6e27"
 "plugins/test/flat/orewyn.toml" = "fce8601af0bb7b20"
 "plugins/test/flat/src/lib.rs" = "9ea45d50beb6e30a"

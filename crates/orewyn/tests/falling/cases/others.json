@@ -1,0 +1,48 @@
+{
+"ticks": 30,
+"blocks": [
+ {"at": [0, 99, 536], "state": "minecraft:stone"},
+ {"at": [0, 100, 536], "state": "minecraft:stone"},
+ {"at": [0, 101, 536], "state": "minecraft:anvil[facing=east]"},
+ {"at": [3, 99, 536], "state": "minecraft:stone"},
+ {"at": [3, 103, 536], "state": "minecraft:stone"},
+ {"at": [3, 104, 536], "state": "minecraft:dragon_egg"},
+ {"at": [6, 99, 536], "state": "minecraft:stone"},
+ {"at": [6, 103, 536], "state": "minecraft:stone"},
+ {"at": [6, 104, 536], "state": "minecraft:suspicious_sand"},
+ {"at": [9, 99, 536], "state": "minecraft:stone"},
+ {"at": [9, 103, 536], "state": "minecraft:stone"},
+ {"at": [9, 104, 536], "state": "minecraft:suspicious_gravel"},
+ {"at": [12, 99, 536], "state": "minecraft:stone"},
+ {"at": [12, 100, 536], "state": "minecraft:stone"},
+ {"at": [12, 101, 536], "state": "minecraft:chipped_anvil[facing=north]"}
+],
+"actions": [
+ {"tick": 1, "do": "break", "at": [0, 100, 536]},
+ {"tick": 1, "do": "break", "at": [3, 103, 536]},
+ {"tick": 1, "do": "break", "at": [6, 103, 536]},
+ {"tick": 1, "do": "break", "at": [9, 103, 536]},
+ {"tick": 1, "do": "break", "at": [12, 100, 536]}
+],
+"watch": [
+ {"state": [0, 100, 536]},
+ {"state": [0, 101, 536]},
+ {"state": [3, 100, 536]},
+ {"state": [3, 101, 536]},
+ {"state": [3, 102, 536]},
+ {"state": [3, 103, 536]},
+ {"state": [3, 104, 536]},
+ {"state": [6, 100, 536]},
+ {"state": [6, 101, 536]},
+ {"state": [6, 102, 536]},
+ {"state": [6, 103, 536]},
+ {"state": [6, 104, 536]},
+ {"state": [9, 100, 536]},
+ {"state": [9, 101, 536]},
+ {"state": [9, 102, 536]},
+ {"state": [9, 103, 536]},
+ {"state": [9, 104, 536]},
+ {"state": [12, 100, 536]},
+ {"state": [12, 101, 536]}
+]
+}
