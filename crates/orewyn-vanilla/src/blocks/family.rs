@@ -106,6 +106,12 @@ pub(crate) trait Family: Sync {
         state
     }
 
+    /// The state after a player who looks along `yaw` clicks the block; `None` when a click
+    /// does nothing.
+    fn clicked(&self, _w: &World<'_>, _state: State, _yaw: f32) -> Option<State> {
+        None
+    }
+
     /// Whether a neighbour change breaks the block when it cannot stay. Vanilla asks some
     /// blocks only when they are placed.
     fn breaks_unsupported(&self) -> bool {

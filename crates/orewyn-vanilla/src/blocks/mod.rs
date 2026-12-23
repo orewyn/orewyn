@@ -18,7 +18,7 @@ use std::path::Path;
 use crate::worldgen::features::flag;
 use orewyn_world::BiomeRegistry;
 use orewyn_world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
 };
 use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -138,7 +138,19 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
-        families::fire::ignite::use_block(&self.world(view), used)
+        let w = self.world(view);
+        let state = w.get(used.pos);
+        // Doors and gates open; a lit candle goes out.
+        match family(&w, state).clicked(&w, state, used.yaw) {
+            None => families::fire::ignite::use_block(&w, used),
+            Some(next) => Used::Done {
+                reaction: Reaction {
+                    blocks: vec![(used.pos, next)],
+                    ..Reaction::default()
+                },
+                held: Held::Keep,
+            },
+        }
     }
 
     fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, _: &mut TickRandom) -> Used {

@@ -85,6 +85,12 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 
 [plugin.events."orewyn:world/player-entered"]
 
+# Written to plugins/test.settings/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+max-speed = 0.5
+"""
+
 [[plugin]]
 id = "test:display"
 version = "0.0.11"

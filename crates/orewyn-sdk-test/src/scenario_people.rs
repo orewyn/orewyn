@@ -21,7 +21,7 @@ impl Scenario {
         self
     }
 
-    /// Sets one value of a plugin's `settings` table, as an admin does.
+    /// Sets one value of a plugin's `config.toml`, as an admin does.
     #[must_use]
     pub fn setting(mut self, plugin_id: &str, key: &str, value: &str) -> Self {
         self.plan

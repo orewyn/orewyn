@@ -2,6 +2,7 @@
 
 use crate::error::ManifestError;
 use crate::events::{HOST_COMPONENTS, PLAYERS_READ, host_events};
+use crate::files::{FILE_PATH_RULE, valid_file_path};
 use crate::manifest::{ENGINE_CONTRACTS, Manifest};
 use crate::permissions::WRITE_PREFIX;
 
@@ -40,6 +41,11 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
         if m.optional.contains_key(contract) {
             return Err(invalid(format!("{contract} is both required and optional")));
         }
+    }
+    if let Some(path) = m.files.keys().find(|p| !valid_file_path(p)) {
+        return Err(invalid(format!(
+            "[files] `{path}` is not a file path: {FILE_PATH_RULE}"
+        )));
     }
     kinds(m, &invalid)?;
     components(m, &invalid)?;
