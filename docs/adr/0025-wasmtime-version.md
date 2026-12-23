@@ -1,6 +1,6 @@
 # 0025. Wasmtime 51.0.2
 
-Status: accepted
+Status: superseded by 0283
 
 ## Context
 

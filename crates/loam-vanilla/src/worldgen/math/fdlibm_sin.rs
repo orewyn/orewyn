@@ -110,9 +110,8 @@ fn rem_pio2(x: f64) -> (i32, f64, f64) {
     let fnn = f64::from(n);
     let mut r = t - fnn * PIO2_1;
     let mut w = fnn * PIO2_1T;
-    let y0;
-    if n < 9 && ix != NPIO2_HW[(n - 1) as usize] {
-        y0 = r - w;
+    let y0 = if n < 9 && ix != NPIO2_HW[(n - 1) as usize] {
+        r - w
     } else {
         let j = ix >> 20;
         let mut y = r - w;
@@ -132,8 +131,8 @@ fn rem_pio2(x: f64) -> (i32, f64, f64) {
                 y = r - w;
             }
         }
-        y0 = y;
-    }
+        y
+    };
     let y1 = (r - y0) - w;
     if hx < 0 { (-n, -y0, -y1) } else { (n, y0, y1) }
 }

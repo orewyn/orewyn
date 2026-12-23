@@ -28,8 +28,8 @@ fn ints<const N: usize>(bytes: &[u8]) -> Result<Vec<[i32; N]>, ContractError> {
         .chunks_exact(size)
         .map(|c| {
             let mut out = [0i32; N];
-            for (v, b) in out.iter_mut().zip(c.chunks_exact(4)) {
-                *v = i32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+            for (v, b) in out.iter_mut().zip(c.as_chunks::<4>().0) {
+                *v = i32::from_le_bytes(*b);
             }
             out
         })

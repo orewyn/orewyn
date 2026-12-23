@@ -35,8 +35,8 @@ fn section(planes: &Planes, s: usize) -> SectionLight {
         return SectionLight::Uniform(u8::try_from(first).unwrap_or(0));
     }
     let mut data = Box::new([0u8; LIGHT_BYTES]);
-    for (bytes, word) in data.chunks_exact_mut(8).zip(words) {
-        bytes.copy_from_slice(&word.to_le_bytes());
+    for (bytes, word) in data.as_chunks_mut::<8>().0.iter_mut().zip(words) {
+        *bytes = word.to_le_bytes();
     }
     SectionLight::Data(data)
 }

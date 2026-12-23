@@ -4,7 +4,7 @@
 
 Milestone 0.0.2 builds the plugin host at instance scope. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
 
-- `loam-host` runs WebAssembly components in Wasmtime 51 ([ADR 0025](../adr/0025-wasmtime-version.md)): a pooling allocator, an epoch clock of 1 ms that runs only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)), NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
+- `loam-host` runs WebAssembly components in Wasmtime 52 ([ADR 0283](../adr/0283-one-copy-of-the-heavy-dependencies.md)): a pooling allocator, an epoch clock of 1 ms that runs only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)), NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
 - A package is a component with a `loam:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
 - The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Anything else fails to link, with the reason in the log.
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
