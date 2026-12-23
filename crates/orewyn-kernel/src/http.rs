@@ -4,14 +4,14 @@
 use orewyn_model::{HttpCall, Input};
 use orewyn_world::http::{Request, Response};
 
-use crate::kernel::Kernel;
 use crate::slot::PluginSlot;
+use crate::tick::State;
 use crate::{BusMessage, HTTP_PERMISSION, HTTP_SENDER};
 
 /// Headers that carry a secret: a recording holds no secret.
 const SECRET: [&str; 3] = ["authorization", "cookie", "proxy-authorization"];
 
-impl Kernel {
+impl State {
     /// Puts a request into the inbox of the plugin whose prefix its path has.
     // ponytail: the instance-scope copy serves; to serve from world or region
     // copies, a request has to name the world.
@@ -52,13 +52,7 @@ impl Kernel {
 }
 
 fn serves(slot: &PluginSlot) -> bool {
-    slot.on
-        && slot.world.is_none()
-        && slot
-            .manifest
-            .permissions
-            .request
-            .contains(HTTP_PERMISSION)
+    slot.on && slot.world.is_none() && slot.manifest.permissions.request.contains(HTTP_PERMISSION)
 }
 
 /// The path below `/<namespace>/<name>`, for the plugin `namespace:name`.
@@ -94,7 +88,10 @@ mod tests {
     #[test]
     fn a_plugin_gets_only_paths_below_its_own_prefix() {
         assert_eq!(below("acme:shop", "/acme/shop").as_deref(), Some("/"));
-        assert_eq!(below("acme:shop", "/acme/shop/mcp").as_deref(), Some("/mcp"));
+        assert_eq!(
+            below("acme:shop", "/acme/shop/mcp").as_deref(),
+            Some("/mcp")
+        );
         assert_eq!(below("acme:shop", "/acme/shopping"), None);
         assert_eq!(below("acme:shop", "/other/shop"), None);
     }
