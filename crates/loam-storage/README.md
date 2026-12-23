@@ -6,7 +6,7 @@ Public API: `Polar` (`polar:storage`, [ADR 0191](../../docs/adr/0191-the-polar-s
 
 Depends on `loam-world`, `loam-model` (item stacks and saved items), `loam-protocol` (NBT only) and `loam-vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The modules `anvil` and `upgrade` use nothing else of this crate; `cargo xtask check` enforces it.
 
-Tests: unit tests of the Polar and Slime readers and writers, the atomic write, the zstd limit and the converter; `crates/loam-server/tests/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`. Slime sizes and times of 1024 chunks: `cargo test --release -p loam-storage measure -- --ignored --nocapture`.
+Tests: unit tests of the Polar and Slime readers and writers, the atomic write, the zstd limit and the converter; `crates/loam-server/tests/it/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`. Slime sizes and times of 1024 chunks: `cargo test --release -p loam-storage measure -- --ignored --nocapture`.
 
 ## `anvil`
 

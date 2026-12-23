@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/skyport` builds a whole island with the [kit](kit.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/lobby` builds a whole island with the [kit](kit.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 A world picks its generator in the config:
 
@@ -64,7 +64,7 @@ kind = "foundation"
 request = ["host:blocks/read"]
 ```
 
-A plugin that implements an engine contract builds with `cargo loam build`. `cargo xtask plugins` builds `example:flat`, and `crates/loam-server/tests/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
+A plugin that implements an engine contract builds with `cargo loam build`. `cargo xtask plugins` builds `example:flat`, and `crates/loam-server/tests/it/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
 
 ## Bake a world into a plugin
 
