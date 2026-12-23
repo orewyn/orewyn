@@ -28,8 +28,18 @@ fn data_older_than_1_18_is_refused() {
     );
 }
 
+/// The hotfix changed no data, but every reader asks for its own version.
 #[test]
-fn data_of_26_4_passes_to_26_4_1_unchanged() {
+fn data_of_26_4_gets_the_data_version_of_26_4_1() {
     let upgrade = VanillaUpgrade::new(5141);
-    assert_eq!(upgrade.upgrade("chunk", 5136, b"x"), Ok(b"x".to_vec()));
+    let version = |nbt: &NbtCompound| nbt.get("DataVersion").cloned();
+    let chunk = NbtCompound::new().with("DataVersion", Nbt::Int(5136));
+    let out = upgrade.upgrade(UPGRADE_CHUNK, 5136, &encode_to_vec(&chunk));
+    let out = NbtCompound::decode(&mut out.unwrap().as_slice()).unwrap();
+    assert_eq!(version(&out), Some(Nbt::Int(5141)));
+    let level = NbtCompound::new().with("Data", Nbt::Compound(chunk));
+    let out = upgrade.upgrade(UPGRADE_LEVEL, 5136, &encode_to_vec(&level));
+    let out = NbtCompound::decode(&mut out.unwrap().as_slice()).unwrap();
+    let data = out.get("Data").and_then(Nbt::as_compound).unwrap();
+    assert_eq!(version(data), Some(Nbt::Int(5141)));
 }

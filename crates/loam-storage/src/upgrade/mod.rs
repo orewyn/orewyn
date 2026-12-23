@@ -19,10 +19,6 @@ pub use fixer::FixError;
 /// The oldest `DataVersion` that is upgraded: 1.18.
 pub const OLDEST: i32 = 2860;
 
-/// 26.4 and 26.4.1. The hotfix changed no block, biome or block entity data (the 37840 block
-/// states have the same IDs, names and properties), so data between them needs no fixer.
-const SAME_DATA: std::ops::RangeInclusive<i32> = 5136..=5141;
-
 /// Why an upgrade failed.
 #[derive(Debug, thiserror::Error)]
 pub enum UpgradeError {
@@ -98,9 +94,6 @@ impl VanillaUpgrade {
 
 impl WorldUpgrader for VanillaUpgrade {
     fn upgrade(&self, kind: &str, data_version: i32, nbt: &[u8]) -> Result<Vec<u8>, String> {
-        if SAME_DATA.contains(&data_version) && SAME_DATA.contains(&self.target) {
-            return Ok(nbt.to_vec());
-        }
         let mut input = nbt;
         let mut data = NbtCompound::decode(&mut input)
             .map_err(|e| UpgradeError::Nbt(e.to_string()).to_string())?;
