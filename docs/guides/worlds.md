@@ -90,7 +90,7 @@ A world change shows in the client after the tick in which the plugin asked for 
 
 ## Templates and copies
 
-A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in orewyn. orewyn never writes to it.
+A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in orewyn, or one [Polar](#polar-worlds) or [Slime](#slime-worlds) file. orewyn never writes to it.
 
 ```toml
 [templates]
@@ -101,6 +101,16 @@ storage = "vanilla:anvil"
 path    = "templates/arena"
 preload = true               # load every chunk at start; default false: load on first use
 ```
+
+A Polar template is smaller and is one file, which suits arenas. Make it from an Anvil world with [`orewyn convert`](#convert-a-world), then name the file:
+
+```toml
+[templates."example:arena"]
+storage = "polar:storage"
+path    = "templates/arena.polar"
+```
+
+A Polar template differs from an Anvil one in two ways. It keeps no spawn point, so give `spawn` when you create a copy; without it a copy has the spawn point of the default world. A Polar or Slime template is read into memory whole when the instance starts, also with `preload = false`.
 
 - A template over `max-chunks` stops the start, with its size and the limit. The count is of stored chunks. A chunk that vanilla did not finish (below status `full`) is not part of the template.
 - A storage that cannot open a world read-only cannot hold a template.
@@ -114,7 +124,7 @@ let arena = ctx.create_world_from("example:match-1", &orewyn::WorldOptions::temp
 
 | Option | Meaning |
 |---|---|
-| `spawn` | `x y z`. Empty: the spawn point of the template, or else of the default world. |
+| `spawn` | `x y z`. Empty: the spawn point of the template, if its format keeps one, or else of the default world. |
 | `template` | A template ID. Without it the world starts empty. |
 | `generator` | A generator for the chunks outside the template. Without it they are empty. It is a generator linked into the instance, such as `vanilla:overworld`, or a plugin generator that a configured world names. |
 | `seed` | The seed for the generator, read as the config `seed` is. |
@@ -124,7 +134,7 @@ A copy starts at the end of the tick. Its changes live in memory and are gone wh
 - `ctx.fetch_chunks(world, &chunks)` (permission `host:blocks/read`) reads chunks that are not loaded: the reads see them during the next tick, at `#[orewyn::fetched]`. It reads the template or storage, never generates and changes nothing ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
 - `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. In a copy it loads the chunks that it writes; in other worlds a write to a chunk that is not loaded is left out. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.paste` write any number of blocks over several ticks, with block entities and schematics ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
-- `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new Anvil template. The path is relative, with no `..`, and does not exist yet or is empty. Add the template to the config to keep it after a restart.
+- `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new template in the format of the template that the copy came from: a folder for Anvil, one file for Polar and Slime, such as `templates/arena-2.polar`. The path is relative, with no `..`, and does not exist yet or is an empty folder (a Polar or Slime file must not exist). Add the template to the config to keep it after a restart.
 
 ## Save and export a world from a plugin
 

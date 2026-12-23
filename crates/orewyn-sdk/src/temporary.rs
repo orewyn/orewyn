@@ -96,8 +96,9 @@ mod calls {
             Ok(manage::reset(world.to_wit())?)
         }
 
-        /// Saves a copy as a new template at `path`, a relative folder that holds nothing, at
-        /// the end of the tick. Needs `host:templates/write`.
+        /// Saves a copy as a new template at the relative `path`, which holds nothing, at the
+        /// end of the tick. It has the format of the copy's template: a folder for Anvil, a
+        /// file for Polar. Needs `host:templates/write`.
         ///
         /// # Errors
         ///
