@@ -1,5 +1,4 @@
-//! Merging pull requests, and the pause while main is failing
-//! ([ADR 0360](../../docs/adr/0360-check-what-changed-and-watch-main.md)).
+//! Merging pull requests, and the pause while main is failing.
 //!
 //! An open issue with the label [`BROKEN`] means the full check fails on main.
 //! `cargo xtask merge` refuses then, except for a pull request labelled
@@ -17,7 +16,7 @@ const BROKEN: &str = "main-broken";
 const FIX: &str = "fixes-main";
 
 /// `cargo xtask merge <number>`: squash merge, unless merges are paused.
-pub fn run(args: &[String]) -> Result<()> {
+pub(crate) fn run(args: &[String]) -> Result<()> {
     let number: u64 = args
         .first()
         .context("usage: cargo xtask merge <pull request number>")?
@@ -40,26 +39,13 @@ pub fn run(args: &[String]) -> Result<()> {
 }
 
 /// `cargo xtask main <status | red <reason> | green>`.
-pub fn main_state(args: &[String]) -> Result<()> {
+pub(crate) fn main_state(args: &[String]) -> Result<()> {
     let broken = open_issues()?;
     let numbers: Vec<&str> = broken.split_whitespace().collect();
     match args.first().map(String::as_str) {
         Some("status") if numbers.is_empty() => eprintln!("main is green"),
         Some("status") => eprintln!("main is failing: issue {}", broken.trim()),
-        Some("red") if numbers.is_empty() => {
-            let reason = args.get(1..).map(|r| r.join(" ")).unwrap_or_default();
-            ensure!(!reason.is_empty(), "say what fails: main red <reason>");
-            gh(&[
-                "repos/{owner}/{repo}/issues",
-                "-f",
-                "title=main is failing: merges are paused",
-                "-f",
-                &format!("body={reason}"),
-                "-f",
-                &format!("labels[]={BROKEN}"),
-            ])?;
-            eprintln!("merges are paused");
-        }
+        Some("red") if numbers.is_empty() => pause(&args.get(1..).unwrap_or_default().join(" "))?,
         Some("red") => eprintln!("merges are paused already: issue {}", broken.trim()),
         Some("green") => {
             for number in numbers {
@@ -73,6 +59,22 @@ pub fn main_state(args: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// Opens the issue that pauses merges.
+fn pause(reason: &str) -> Result<()> {
+    ensure!(!reason.is_empty(), "say what fails: main red <reason>");
+    gh(&[
+        "repos/{owner}/{repo}/issues",
+        "-f",
+        "title=main is failing: merges are paused",
+        "-f",
+        &format!("body={reason}"),
+        "-f",
+        &format!("labels[]={BROKEN}"),
+    ])?;
+    eprintln!("merges are paused");
+    Ok(())
+}
+
 /// The numbers of the open issues that pause merges, one for each line.
 fn open_issues() -> Result<String> {
     let path = format!("repos/{{owner}}/{{repo}}/issues?state=open&labels={BROKEN}");
@@ -83,7 +85,7 @@ fn allowed(broken: &str, labels: &str) -> bool {
     broken.trim().is_empty() || labels.lines().any(|l| l == FIX)
 }
 
-pub(super) fn gh(args: &[&str]) -> Result<String> {
+fn gh(args: &[&str]) -> Result<String> {
     let output = Command::new("gh")
         .arg("api")
         .args(args)

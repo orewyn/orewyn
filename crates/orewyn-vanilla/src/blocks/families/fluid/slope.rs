@@ -87,7 +87,7 @@ impl Flow<'_> {
         let mut seen = 1u128 << holes.cell(start);
         let (mut ring, mut next_ring) = (vec![start], Vec::new());
         for depth in 1..=self.rules.slope {
-            for pos in ring.drain(..) {
+            for &pos in &ring {
                 let state = self.get(pos);
                 for side in HORIZONTAL {
                     let next = side.from(pos);
@@ -108,6 +108,7 @@ impl Flow<'_> {
                 }
             }
             std::mem::swap(&mut ring, &mut next_ring);
+            next_ring.clear();
         }
         FAR
     }

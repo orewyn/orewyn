@@ -1,6 +1,6 @@
 # 0285. The bench gate measures a lighter build
 
-Status: accepted (amends [ADR 0054](0054-the-instance-runs-as-a-child-process.md) and [ADR 0058](0058-the-bench-gate-in-the-commit-checks.md))
+Status: accepted; the gate is run by hand since [ADR 0505](0505-performance-does-not-block-merges.md) (amends [ADR 0054](0054-the-instance-runs-as-a-child-process.md) and [ADR 0058](0058-the-bench-gate-in-the-commit-checks.md))
 
 ## Context
 

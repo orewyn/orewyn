@@ -20,6 +20,19 @@ fn yes(b: bool) -> &'static str {
 }
 
 impl Family for FenceGate {
+    fn clicked(&self, w: &World<'_>, state: State, yaw: f32) -> Option<State> {
+        let next = w.toggled(state);
+        // A gate that opens swings away from the player.
+        let toward = look::horizontal(yaw);
+        let turns = w.prop(next, "open") == "true"
+            && look::parse(w.prop(state, "facing")) == toward.opposite();
+        Some(if turns {
+            w.with(next, "facing", look::name(toward))
+        } else {
+            next
+        })
+    }
+
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let facing = cx.look();
         let state = cx.w.with(cx.block()?, "facing", look::name(facing));
@@ -40,6 +53,10 @@ impl Family for FenceGate {
 pub(crate) struct TrapDoor;
 
 impl Family for TrapDoor {
+    fn clicked(&self, w: &World<'_>, state: State, _: f32) -> Option<State> {
+        (w.name(state) != "minecraft:iron_trapdoor").then(|| w.toggled(state))
+    }
+
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let (facing, top) = if !cx.replacing_clicked && !look::vertical(cx.face) {
             (cx.face, cx.at[1] > 0.5)

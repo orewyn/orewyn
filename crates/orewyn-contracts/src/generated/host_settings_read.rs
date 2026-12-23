@@ -22,7 +22,12 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("get", false), ("keys", false)],
+    functions: &[
+        ("get", false),
+        ("keys", false),
+        ("files", false),
+        ("file", false),
+    ],
 };
 
 /// The contract `host:settings/read`.
@@ -39,6 +44,18 @@ pub trait SettingsRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn keys(&self) -> Result<String, ContractError>;
+    /// `files`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn files(&self) -> Result<String, ContractError>;
+    /// `file`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn file(&self, path: String) -> Result<Vec<u8>, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -53,6 +70,12 @@ impl SettingsRead for Guard {
     }
     fn keys(&self) -> Result<String, ContractError> {
         self.inner.keys()
+    }
+    fn files(&self) -> Result<String, ContractError> {
+        self.inner.files()
+    }
+    fn file(&self, path: String) -> Result<Vec<u8>, ContractError> {
+        self.inner.file(path)
     }
 }
 
@@ -73,6 +96,17 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.keys().map(Value::from)
             }
+            "files" => {
+                let mut a = Args::new("files", args);
+                a.done()?;
+                self.0.files().map(Value::from)
+            }
+            "file" => {
+                let mut a = Args::new("file", args);
+                let path = a.string()?;
+                a.done()?;
+                self.0.file(path).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -87,6 +121,12 @@ impl SettingsRead for Proxy {
     }
     fn keys(&self) -> Result<String, ContractError> {
         from_value(self.0.call("keys", vec![])?)
+    }
+    fn files(&self) -> Result<String, ContractError> {
+        from_value(self.0.call("files", vec![])?)
+    }
+    fn file(&self, path: String) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("file", vec![Value::from(path)])?)
     }
 }
 

@@ -29,7 +29,8 @@ pub async fn start_with(matches: &str, tables: &str) -> (plugins::Dir, Instance)
     let both = "worlds = [\"orewyn:lobby\", \"example:match-*\"]";
     let dir = plugins::example_of("orewyn_example_lobby")
         .set("example:lobby", &format!("scope = \"world\"\n{both}"))
-        .set("example:matches", &format!("{both}\n{matches}"));
+        .set("example:matches", both)
+        .settings("example:matches", matches);
     let instance = plugins::start(&dir, &format!("{WORLDS}{tables}")).await;
     (dir, instance)
 }

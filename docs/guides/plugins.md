@@ -41,18 +41,33 @@ Permissions in 0.0.2:
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
 
-## Plugin settings
+## Plugin folders
 
-A plugin reads values that the admin sets in its table, with the permission `host:settings/read` ([ADR 0116](../adr/0116-plugin-settings.md)):
+`orewyn.toml` holds what the instance needs to know about a plugin: whether it is on, its permissions, scope, worlds, band and database tables. Everything else is in the plugin's own folder next to the packages, named after its ID with `.` for `:` and `/`:
+
+```
+plugins/
+  orewyn_anticheat_movement.wasm
+  anticheat.movement/
+    config.toml
+  acme.guard.fly/
+    config.toml
+    kits/starter.toml
+```
+
+The instance creates the folder of each plugin that runs and writes the default files that the plugin ships, when they are not there. It never overwrites a file. A file you add yourself is read too, so a plugin can take any number of files.
+
+`config.toml` holds the plugin's settings:
 
 ```toml
-[plugins."acme:guard".settings]
 max-speed = 0.7
 alerts = true
 exempt-worlds = ["orewyn:lobby", "orewyn:arena"]
 ```
 
-Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A plugin reads only its own table and the tables of its parent IDs (`acme:guard/fly` reads `acme:guard` for keys it does not set). A nested table stops the start. A restart applies a change.
+Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A nested table stops the start. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)).
+
+Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of letters, digits, `.`, `_` and `-`. Symbolic links and other names are skipped with a warning. A folder is read when its plugin starts; a restart applies a change.
 
 ## Limits
 
@@ -91,7 +106,7 @@ Each has a README that shows how to install and configure it.
 | [mob-arena](../../plugins/example/mob-arena/README.md) | An arena world |
 | [bedwars](../../plugins/example/bedwars/README.md) | A Bed Wars minigame with its map |
 | [lucky-block](../../plugins/example/lucky-block/README.md) | Lucky blocks |
-| [anti-cheat](../../plugins/anticheat/README.md) | Login gate, client checks and movement checks |
+| [anti-cheat](../../plugins/anticheat/README.md) | One plugin: login gate, client checks and movement checks |
 
 ## Build the test and example plugins
 
@@ -106,7 +121,7 @@ The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packa
 
 `plugins/example/skyblock` is a world generator for the SkyBlock islands ([setup](worlds.md#a-skyblock-world)).
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo orewyn build` in their own folders. The test plugins in `plugins/test/*` use `orewyn-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), which builds with `cargo orewyn build` in its folder. The test plugins in `plugins/test/*` use `orewyn-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 
