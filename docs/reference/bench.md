@@ -64,6 +64,8 @@ Files under `bench/`, read by `loam-bench` ([guide](../guides/benchmarks.md)). U
 | `core:worlds` | worlds | world | [1, 2, 4, 8, 16, 32] |
 | `example:status` | one plugin in isolation | status ping | [8, 16, 32, 64, 128, 256] |
 | `world:explore-nether` | players | player | [1, 2, 4, 8, 16] |
+| `world:explore-vanilla` | players | player | [1, 2, 4, 8] |
 | `world:explore` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:join-burst` | players | player | [1, 2, 4, 8, 16, 32, 64] |
+| `world:save` | changed chunks | chunk | [64, 128, 256, 512, 1024] |
 | `world:template-copies` | copies | copy | [1, 2, 4, 8, 16, 32, 64, 128, 256] |

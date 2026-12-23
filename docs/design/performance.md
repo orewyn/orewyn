@@ -205,7 +205,7 @@ The registry and tag packets of the configuration state are the same bytes for e
 
 ## Worlds (0.1.0)
 
-Two scenarios run a world whose generator is `example:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player): `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time). `world:save` is not here: a world has no way to change a chunk until block changes come (0.1.x), so nothing is dirty to save; the save path has unit tests with a mock store ([ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md)).
+Four scenarios run a world. `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time) use `example:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player). `world:explore-vanilla` is the same flight on `vanilla:overworld`. `world:save` saves a world with changed chunks ([below](#saving-010)).
 
 Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p loam-bench -- run world:explore --sizes 1,4,16,64 --repeats 1`):
 
@@ -217,7 +217,28 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 | Memory for each player who joins | about 290 KiB | `world:join-burst`, `peak-rss-kib` |
 | Packets, bytes out while flying | about 170 packets and 39,000 bytes for each player over the 80 ticks | `world:explore` |
 
-Curves: every counter is linear in the players in both scenarios. The median tick of `world:explore` grows faster than linearly (exponent 1.6 at 1 to 64 players, up to 3.7 at the gate sizes 2 to 8). `example:flat` has one copy, so the pool jobs of a wave wait on it one at a time, and the kernel's wave budget does not hide that. Whether the wait is the whole cause has not been measured; the expected class of that one metric is `quadratic` in `bench/curves.toml` so that the gate catches growth beyond what is seen. The fix is one copy of the generator for each pool worker ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
+Curves: every counter is linear in the players in both `example:flat` scenarios. The median tick of `world:explore` is a step at the gate sizes, because a tick with chunks to make lasts a wave of jobs and the share of such ticks grows with the players, so `bench/curves.toml` expects `quadratic` for that one metric.
+
+Each pool worker has its own copy of the generator since [ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md). On the same 4-core machine, `world:explore` at 1 to 64 players, one repeat, before and after:
+
+| Unit cost for each player | One copy | A copy for each worker |
+|---|---|---|
+| Median tick | 0.33 ms | 0.13 ms |
+| 99th percentile tick | 0.51 ms | 0.17 ms |
+| CPU for each tick | 0.45 ms | 0.33 ms |
+
+On `vanilla:overworld` (`world:explore-vanilla`, 1 to 8 players, one repeat, same machine) one flying player costs about 24 ms of CPU for each tick and adds 33 ms to the median tick, so a few players are past what the tick's job budget makes. Terrain speed is the gap ([`vanilla:overworld`](#vanillaoverworld-010)).
+
+### Saving (0.1.0)
+
+`world:save` keeps `size` chunks of an `example:flat` world changed and saves every 20 ticks as Anvil ([ADR 0401](../adr/0401-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats (`cargo run --profile bench -p loam-bench -- run world:save`):
+
+| Unit cost for each changed chunk and save | Value |
+|---|---|
+| Time of the tick that saves (99th percentile) | 0.38 ms |
+| Allocations, allocated bytes | about 1,050, 800 KB |
+
+The curve is linear. A save runs inside the tick on the pool, so the tick waits for it: 1,024 changed chunks make one tick of about 390 ms. Vanilla writes its saves off the tick. Saves off the tick are the next step for this cost.
 
 ### CPU and memory of the tick (0.1.0)
 
