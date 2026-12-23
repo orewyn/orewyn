@@ -111,3 +111,4 @@ mod templates;
 mod together;
 mod upgrade_world;
 mod vanilla_world;
+mod world_border;

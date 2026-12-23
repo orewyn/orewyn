@@ -196,7 +196,25 @@ impl State {
         if !self.reaches(player, [x, y, z]) {
             return Err("out of reach".to_owned());
         }
+        self.inside_border(player, [[x, y, z]])?;
         Ok(creative)
+    }
+
+    /// Refuses a use of a block outside the world border, as vanilla does.
+    fn inside_border(
+        &mut self,
+        player: EntityId,
+        blocks: impl IntoIterator<Item = Pos>,
+    ) -> Result<(), String> {
+        let Some(bounds) = self.bounds_of(player) else {
+            return Ok(());
+        };
+        let inside = |[x, _, z]: Pos| bounds.contains(f64::from(x), f64::from(z), 0.0);
+        if blocks.into_iter().all(inside) {
+            Ok(())
+        } else {
+            Err("outside the world border".to_owned())
+        }
     }
 
     fn reaches(&mut self, player: EntityId, [x, y, z]: Pos) -> bool {

@@ -33,6 +33,8 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `time set <day|noon|night|midnight|ticks>`, `time add <ticks>`, `time query <daytime|gametime|day>` | 2 | The time of your world |
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
 | `gamerule <rule> [<value>]` | 2 | Asks or sets a game rule of your world, saved in the save's `game_rules.dat`. [Which rules change something](../design/world-rules.md#which-rules-are-applied) |
+| `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
+| `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
 | `ban <players> [<reason>]` | 3 | Bans players |
 | `ban-ip <address or player> [<reason>]` | 3 | Bans an address |
@@ -59,6 +61,10 @@ A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without sp
 ## Time
 
 Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
+
+## World border
+
+`worldborder set 1000` makes the border 1000 blocks wide at once; `worldborder set 100 60s` closes it to 100 over a minute, and `add` widens or narrows it from where it is. A time is in ticks, or has the suffix `s` or `d` (days of 24000 ticks). Each dimension has its own border, saved in the save's `world_border.dat`. `center` takes a whole number as the middle of that block, and `~` for where you are. [What the border stops](../design/world-rules.md#world-border).
 
 ## Turn commands off and change levels
 

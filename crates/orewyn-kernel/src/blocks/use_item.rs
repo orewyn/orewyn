@@ -171,6 +171,8 @@ impl State {
         let Some(at) = clicked.or(first) else {
             return Err("nothing to use the item on".to_owned());
         };
+        // A bucket pours beside the clicked block, which may be across the border.
+        self.inside_border(player, first)?;
         self.may_build(player, at)
     }
 

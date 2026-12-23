@@ -1,7 +1,9 @@
 //! `world_border.dat` of a dimension.
 
+use std::io;
 use std::path::PathBuf;
 
+use orewyn_model::rules::SavedBorder;
 use orewyn_protocol::Nbt;
 use orewyn_vanilla::rules::border::{Border, BorderSettings};
 
@@ -71,5 +73,35 @@ impl WorldFolder {
             ("lerp_target", Nbt::Double(s.lerp_target)),
         ];
         write_data(&self.border_path(dimension)?, data_version, values)
+    }
+}
+
+/// The world border of one dimension of a save, as a running instance keeps it.
+#[derive(Debug, Clone)]
+pub struct AnvilBorder {
+    /// The save.
+    pub folder: PathBuf,
+    /// The dimension, such as `minecraft:overworld`.
+    pub dimension: String,
+    /// The save is never written.
+    pub read_only: bool,
+}
+
+impl SavedBorder for AnvilBorder {
+    fn read(&self) -> io::Result<Option<Border>> {
+        let folder = WorldFolder::new(&self.folder);
+        folder
+            .read_world_border(&self.dimension)
+            .map_err(io::Error::other)
+    }
+
+    fn write(&self, border: &Border) -> io::Result<()> {
+        if self.read_only {
+            return Ok(());
+        }
+        let version = i32::try_from(orewyn_vanilla::progress::DATA_VERSION).unwrap_or(i32::MAX);
+        WorldFolder::new(&self.folder)
+            .write_world_border(&self.dimension, border, version)
+            .map_err(io::Error::other)
     }
 }

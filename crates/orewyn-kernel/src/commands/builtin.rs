@@ -2,7 +2,10 @@
 
 use orewyn_model::command::{CommandSpec, parse_syntax};
 
-use super::{Run, blocks, gamerule, info, items, lists, locate, moderation, players, talk, world};
+use super::{
+    Run, blocks, gamerule, info, items, lists, locate, moderation, players, talk, world,
+    worldborder,
+};
 
 /// One built-in command.
 pub(super) struct Builtin {
@@ -101,6 +104,18 @@ builtins! {
         "set <ticks:int(0..2147483647)>",
         "add <ticks:int(0..2147483647)>",
         "query <what:daytime|gametime|day>"
+    ];
+    "worldborder" [] 2 worldborder::worldborder, "Sets or asks the world border", [
+        "add <distance:word>",
+        "add <distance:word> <time:word>",
+        "set <distance:word>",
+        "set <distance:word> <time:word>",
+        "center <x:word> <z:word>",
+        "damage amount <damage:word>",
+        "damage buffer <distance:word>",
+        "get",
+        "warning distance <blocks:int(0..2147483647)>",
+        "warning time <time:word>"
     ];
     "setworldspawn" [] 2 world::set_spawn, "Sets where players appear", ["", "<location:position>"];
     "stop" [] 4 world::stop, "Stops the instance", [""];
