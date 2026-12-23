@@ -84,7 +84,7 @@ impl TemplateSpot {
         if !place(ctx, &template, at, &placement) {
             return Ok(Vec::new());
         }
-        Ok(template.markers(&ctx.region.shared.registry, at, &placement))
+        Ok(template.markers(ctx, at, &placement))
     }
 
     /// `Rotation`'s name, as saved.

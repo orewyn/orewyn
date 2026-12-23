@@ -15,10 +15,10 @@ Ocean monuments, ocean ruins, shipwrecks and buried treasure are the structures 
 
 ## Consequences
 
-The blocks, loot tables and saved piece data match vanilla in the `structures` parity set; `anvil_piece_parity` compares them. Monuments are empty of guardians until generation can write entities.
+The blocks, loot tables and saved piece data match vanilla in the `structures` parity set; `anvil_structure_blocks_parity` compares them. Monuments are empty of guardians until generation can write entities.
 
 ## Open differences
 
-Over the three reference seeds two blocks differ: one-block holes in an iceberg beside the monument of seed 12345 (chunk 110, -85). They differ the same way with no monument placed, so they belong to terrain generation; `anvil_piece_parity` allows a one-block hole in solid iceberg ice until the cause is found.
+Over the three reference seeds two blocks differ: one-block holes in an iceberg beside the monument of seed 12345 (chunk 110, -85). They differ the same way with no monument placed, so they belong to terrain generation; `anvil_structure_blocks_parity` allows a one-block hole in solid iceberg ice until the cause is found.
 
-A tall seagrass half that a template leaves without its other half becomes air, as `updateShape` does. The recorded chunks may hold water there, or air where Loam has water, because vanilla's fluid ticks run or not before it saves; the test allows air next to water under the sea level.
+A template leaves a tall seagrass half without its other half, which the shape updates of the placement turn into air ([ADR 0430](0430-template-pieces-and-their-shape-updates.md)). The recorded chunks may hold water there, or air where Loam has water, because vanilla's fluid ticks run or not before it saves; the test allows air next to water under the sea level.

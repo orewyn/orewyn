@@ -8,10 +8,13 @@ mod beard_tests;
 mod buried_treasure;
 pub mod coded;
 mod context;
+mod corner;
 mod data;
 #[cfg(test)]
 mod dimension_tests;
 mod draw;
+mod end_city;
+mod fortress;
 mod generate;
 mod geom;
 mod heights;
@@ -20,6 +23,7 @@ mod json;
 mod locate;
 #[cfg(test)]
 mod locate_tests;
+mod mansion;
 mod mineshaft;
 mod monument;
 mod ocean;

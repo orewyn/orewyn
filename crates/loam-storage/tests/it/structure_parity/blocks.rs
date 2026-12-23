@@ -1,4 +1,4 @@
-//! The blocks and block entities of one chunk, inside the boxes of its pieces.
+//! The blocks and block entities inside structure pieces, Loam's against a recorded chunk.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,24 +7,54 @@ use loam_vanilla::worldgen::features::FeatureWorld;
 use loam_vanilla::worldgen::structure::BBox;
 use loam_world::ChunkPos;
 
-use super::allowances::{berg_hole, lost_support, unticked};
 use crate::anvil_block_entity_parity::entity;
 use crate::parity::Case;
 use crate::replay::Pos;
 
+/// Plants that a feature put on ground which a later decoration replaced. Vanilla removes them
+/// in the post-processing of the chunk, which `FeatureWorld` does not run.
+///
+/// ponytail: upgrade path: run the post-processing marks in `FeatureWorld` and drop this.
+fn lost_support(mine: &str, theirs: &str, below: &str) -> bool {
+    theirs == "minecraft:air"
+        && matches!(mine, "minecraft:short_grass" | "minecraft:azure_bluet")
+        && matches!(
+            below,
+            "minecraft:sand" | "minecraft:gravel" | "minecraft:dirt_path"
+        )
+}
+
+/// Air next to water under the sea level: a block that broke and whose fluid tick had not run
+/// when one of the two worlds was saved.
+fn unticked(mine: &str, theirs: &str, beside_water: bool, y: i32) -> bool {
+    let pair = [mine, theirs];
+    pair.contains(&"minecraft:air") && pair.contains(&"minecraft:water") && beside_water && y < 63
+}
+
+/// A one-block hole in solid iceberg ice, on one side or the other. It is terrain, not a piece:
+/// the same two blocks of seed 12345 differ with no monument placed at all (ADR 0440).
+///
+/// ponytail: upgrade path: find the draw of the `iceberg` feature that differs and drop this.
+fn berg_hole(mine: &str, theirs: &str, above_below: [&str; 2]) -> bool {
+    let pair = [mine, theirs];
+    pair.contains(&"minecraft:packed_ice")
+        && pair.contains(&"minecraft:water")
+        && above_below == ["minecraft:packed_ice"; 2]
+}
+
 #[derive(Default)]
-pub(super) struct Tally {
-    pub(super) chunks: usize,
-    pub(super) blocks: usize,
-    pub(super) unsupported_plants: usize,
-    pub(super) entities: usize,
-    pub(super) wrong_entities: Vec<String>,
+pub struct Tally {
+    pub chunks: usize,
+    pub blocks: usize,
+    pub unsupported_plants: usize,
+    pub entities: usize,
+    pub wrong_entities: Vec<String>,
     /// How often each pair of (generated, recorded) block names differs.
-    pub(super) kinds: BTreeMap<(String, String), usize>,
+    pub kinds: BTreeMap<(String, String), usize>,
 }
 
 /// Compares the blocks of `boxes` that lie in `chunk`.
-pub(super) fn compare(
+pub fn compare(
     case: &Case,
     world: &FeatureWorld,
     want: &loam_world::Chunk,
@@ -86,7 +116,7 @@ fn blocks_in(boxes: &[BBox], (x, z): Pos) -> usize {
 }
 
 /// Compares the block entities of `boxes` that lie in the chunk.
-pub(super) fn compare_entities(
+pub fn compare_entities(
     world: &FeatureWorld,
     want: &loam_world::Chunk,
     boxes: &[BBox],

@@ -10,6 +10,7 @@ mod blockset;
 mod column_scan;
 mod decorate;
 pub mod feature;
+pub(crate) mod fossil_piece;
 mod heightmap;
 mod java_set;
 pub(crate) mod jigsaw;
@@ -28,6 +29,7 @@ mod state_provider;
 mod survive;
 mod tags;
 mod template;
+pub(crate) mod template_piece;
 mod turn;
 mod world;
 

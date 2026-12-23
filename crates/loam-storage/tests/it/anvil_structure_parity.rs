@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::common::recordings;
-use crate::structure_nbt::{mine, same_jigsaw_starts, vanilla_references, vanilla_starts};
+use crate::structure_nbt::{mine, same_saved_starts, vanilla_references, vanilla_starts};
 use loam_protocol::Nbt;
 use loam_storage::anvil::WorldFolder;
 use loam_vanilla::worldgen::stem::Stem;
@@ -80,16 +80,20 @@ fn compare(
         .structures
         .iter()
         .filter(|s| {
-            matches!(
-                s.kind.as_str(),
-                "jigsaw"
-                    | "mineshaft"
-                    | "stronghold"
-                    | "ocean_monument"
-                    | "ocean_ruin"
-                    | "shipwreck"
-                    | "buried_treasure"
-            )
+            [
+                "jigsaw",
+                "mineshaft",
+                "stronghold",
+                "fortress",
+                "nether_fossil",
+                "woodland_mansion",
+                "end_city",
+                "ocean_monument",
+                "ocean_ruin",
+                "shipwreck",
+                "buried_treasure",
+            ]
+            .contains(&&*s.kind)
         })
         .map(|s| s.id.clone())
         .collect();
@@ -114,11 +118,23 @@ fn compare(
             }
         }
     }
-    // The sample spreads over the whole set: its first chunks by position are far single ones,
-    // which hold no structure.
+    // The sample spreads over the whole set, whose first chunks by position are far single
+    // ones without structures, and over the targets, among which the recorded structures are.
     let stride = (near.len() / limit).max(1);
+    let mut sample: BTreeSet<(i32, i32)> = near.iter().copied().step_by(stride).collect();
+    let targets = manifest["targets"].as_array().unwrap();
+    let stride = (targets.len() / limit).max(1);
+    for (i, target) in targets.iter().enumerate() {
+        let at = |i: usize| target[i].as_i64().unwrap() as i32;
+        // A small structure reaches too few chunks for the stride to hit: take its start.
+        let starts = structures.starts(&terrain, (at(0), at(1))).unwrap();
+        let has_start = starts.iter().any(|s| s.bounding_box(catalog).is_some());
+        if i % stride == 0 || has_start {
+            sample.insert((at(0), at(1)));
+        }
+    }
     let mut compared = 0;
-    for &(x, z) in near.iter().step_by(stride) {
+    for &(x, z) in &sample {
         let Some(nbt) = regions.read_nbt(x, z).unwrap() else {
             continue;
         };
@@ -134,8 +150,7 @@ fn compare(
                 "{name} seed {seed} chunk ({x}, {z}): {want:?} != {got:?}"
             ));
         }
-        totals.saved +=
-            same_jigsaw_starts(&structures, &own, &nbt, (seed, x, z), &mut totals.wrong);
+        totals.saved += same_saved_starts(&structures, &own, &nbt, (seed, x, z), &mut totals.wrong);
         // References exist from `structure_references` on; vanilla fills them for every
         // chunk at least at `biomes`.
         let status = nbt.get("status").and_then(Nbt::as_str).unwrap_or_default();
@@ -199,7 +214,7 @@ fn structures_match_the_reference_chunks() {
         wrong,
     } = totals;
     eprintln!(
-        "{chunks} chunks compared, {saved} saved jigsaw starts, {referenced} references, starts: {found:?}"
+        "{chunks} chunks compared, {saved} saved starts, {referenced} references, starts: {found:?}"
     );
     assert!(
         wrong.is_empty(),

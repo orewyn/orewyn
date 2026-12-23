@@ -21,7 +21,7 @@ const SETS: [(&str, &[&str]); 4] = [
         &[
             "anvil_structure_parity",
             "anvil_structure_terrain_parity",
-            "anvil_piece_parity",
+            "anvil_structure_blocks_parity",
         ],
     ),
 ];

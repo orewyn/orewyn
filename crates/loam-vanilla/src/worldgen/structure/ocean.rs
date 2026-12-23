@@ -5,7 +5,10 @@ use std::rc::Rc;
 use serde_json::Value;
 
 use super::context::Context;
+use super::data::StructureDef;
+use super::generate::{Made, on_top};
 use super::geom::{BBox, Pos, Rotation};
+use super::heights::Surface;
 use super::piece::StructurePiece;
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::ocean::{Ruin, Shipwreck, TemplateSpot, Warmth};
@@ -42,7 +45,7 @@ fn spot(
 }
 
 /// `ShipwreckStructure.generatePieces`.
-pub(super) fn shipwreck(
+fn shipwreck(
     ctx: &Context<'_>,
     random: &mut LegacyRandom,
     (cx, cz): (i32, i32),
@@ -146,7 +149,7 @@ fn cluster_places(random: &mut LegacyRandom, [x, z]: [i32; 2]) -> Vec<Pos> {
 }
 
 /// `OceanRuinStructure.generatePieces`.
-pub(super) fn ocean_ruin(
+fn ocean_ruin(
     ctx: &Context<'_>,
     random: &mut LegacyRandom,
     (cx, cz): (i32, i32),
@@ -175,4 +178,32 @@ pub(super) fn ocean_ruin(
         ruins.cluster(random, at, turn)?;
     }
     Ok(ruins.pieces)
+}
+
+/// The start of an ocean ruin or a shipwreck.
+pub(super) fn start(
+    ctx: &Context<'_>,
+    def: &StructureDef,
+    chunk: (i32, i32),
+    random: &mut LegacyRandom,
+) -> Result<Option<Made>, DataError> {
+    let beached = def.json["is_beached"].as_bool() == Some(true);
+    let surface = if beached {
+        Surface::World
+    } else {
+        Surface::OceanFloor
+    };
+    if on_top(ctx, chunk, surface).is_none_or(|p| !ctx.biome_allows(p)) {
+        return Ok(None);
+    }
+    let pieces = if def.kind == "shipwreck" {
+        shipwreck(ctx, random, chunk, beached)?
+    } else {
+        ocean_ruin(ctx, random, chunk, &def.json)?
+    };
+    Ok(Some(Made {
+        pieces,
+        point: None,
+        after_place: None,
+    }))
 }

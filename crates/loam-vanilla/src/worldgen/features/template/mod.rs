@@ -1,6 +1,8 @@
 //! Structure templates (`StructureTemplate`), as features and structure pieces place them.
 
+mod edges;
 mod entity;
+mod markers;
 mod place;
 mod processor;
 mod settings;
@@ -15,14 +17,11 @@ pub(super) use place::place;
 pub(super) use processor::{Processor, parse_processors};
 pub(super) use settings::{PlaceRandom, Placement};
 
-use place::position_seed;
-
 use super::blockset::parse_state;
 use super::library::Library;
 use super::provider::bad;
-use super::registry::{State, StateRegistry, flag};
+use super::registry::{State, flag};
 use crate::worldgen::data::DataError;
-use crate::worldgen::random::{LegacyRandom, RandomSource};
 
 /// One block of a template, at a position relative to its low corner.
 #[derive(Clone)]
@@ -111,33 +110,6 @@ impl Template {
             size: triple(&json["size"])?,
             palettes,
         })
-    }
-
-    /// `filterBlocks(STRUCTURE_BLOCK)` for a structure piece at `at`: the data markers inside
-    /// the placement's bounds, with their metadata.
-    pub(super) fn markers(
-        &self,
-        registry: &StateRegistry,
-        at: [i32; 3],
-        placement: &Placement,
-    ) -> Vec<([i32; 3], String)> {
-        let count = self.palettes.len().max(1) as i32;
-        let palette = LegacyRandom::new(position_seed(at)).next_int_bounded(count);
-        let blocks = self.palettes.get(palette as usize);
-        let marker = |block: &Block| {
-            let nbt = block.nbt.as_ref()?;
-            let text = |key: &str| match nbt.get(key) {
-                Some(Tag::String(text)) => Some(text.as_str()),
-                _ => None,
-            };
-            let data = registry.name(block.state) == "minecraft:structure_block"
-                && text("mode") == Some("DATA");
-            let turned = placement.transform(block.pos);
-            let pos = [0, 1, 2].map(|i| at[i] + turned[i]);
-            (data && placement.allows(pos))
-                .then(|| (pos, text("metadata").unwrap_or("").to_owned()))
-        };
-        blocks.into_iter().flatten().filter_map(marker).collect()
     }
 
     /// The size before rotation.

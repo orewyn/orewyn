@@ -18,7 +18,7 @@ pub fn compound<'a>(c: &'a NbtCompound, key: &str) -> Option<&'a NbtCompound> {
 
 /// Whether the pieces of the structure find their height when a chunk is decorated (ADR 0440).
 /// The recorded chunks are decorated and the computed starts are not, so their heights are
-/// left out; `anvil_piece_parity` compares the blocks where they end up.
+/// left out; `anvil_structure_blocks_parity` compares the blocks where they end up.
 fn settles_later(id: &str) -> bool {
     ["ocean_ruin_", "shipwreck", "buried_treasure"]
         .iter()
@@ -79,9 +79,10 @@ pub fn vanilla_references(chunk: &NbtCompound, id: &str) -> BTreeSet<(i32, i32)>
     }
 }
 
-/// Compares what Loam would save for the laid out starts of a chunk with vanilla's NBT, piece
-/// for piece. `liquid_settings` is not written. Returns how many starts it compared.
-pub fn same_jigsaw_starts(
+/// Compares what Loam would save for the starts of a chunk with vanilla's NBT, piece for
+/// piece. `liquid_settings` is not written, and `Chest` and `Mob` say whether vanilla has
+/// placed the block since. Returns how many starts it compared.
+pub fn same_saved_starts(
     structures: &WorldStructures,
     own: &[std::rc::Rc<Start>],
     chunk: &NbtCompound,
