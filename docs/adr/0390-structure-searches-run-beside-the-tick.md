@@ -17,10 +17,10 @@ The six questions of the [security standards](../design/security.md#before-you-m
 1. Largest input: the limits above, checked before the job is queued. A search looks at no more than (2 × 100 + 1)² cells for each structure set; strongholds have 128 positions.
 2. One plugin pays with its own 4 open searches. Searches of all plugins share one thread, so a plugin with long searches delays the answers of others, never the tick.
 3. No wait: the call does not block, and the queue refuses when full.
-4. The arguments cannot panic the host (checked ranges, a length-checked position). The position and the name are unit tested; the search is held to 376 answers of the vanilla server.
+4. The arguments cannot panic the host (checked ranges, a length-checked position). The position and the name are unit tested; the search is held to 397 answers of the vanilla server.
 5. No config key. The permission is one that the admin approves like any other.
 6. No log line holds anything of a player.
 
 ## Consequences
 
-A plugin gets its answer one tick or more later, and keeps the ticket to match it. `/locate` and eyes of ender (0.2.4) use the same trait call. Only the overworld has structure starts so far; in the other dimensions a search answers that there is none.
+A plugin gets its answer one tick or more later, and keeps the ticket to match it. `/locate` and eyes of ender (0.2.4) use the same trait call. All three vanilla dimensions can be searched ([ADR 0350](0350-structure-starts-in-the-nether-and-the-end.md)); a structure that a dimension cannot have answers that there is none.

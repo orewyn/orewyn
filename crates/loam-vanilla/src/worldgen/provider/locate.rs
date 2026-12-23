@@ -16,7 +16,7 @@ impl VanillaGenerator {
         if self.catalog()?.structure(structure).is_none() {
             return Err(format!("no structure `{structure}`"));
         }
-        if !self.places_structures(world.structures) {
+        if !world.structures {
             return Ok(None);
         }
         self.with_local(world.seed, world.structures, |local| {

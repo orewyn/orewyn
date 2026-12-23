@@ -45,7 +45,7 @@ Reading a column is a slice over memory the host copied in: no per-row call. The
 
 ## Find structures
 
-`ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[loam::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, which today is `vanilla:overworld` ([ADR 0390](../../adr/0390-structure-searches-run-beside-the-tick.md)).
+`ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[loam::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `vanilla:overworld`, `vanilla:nether` or `vanilla:end` ([ADR 0390](../../adr/0390-structure-searches-run-beside-the-tick.md)).
 
 ```rust
 use loam::prelude::*;
