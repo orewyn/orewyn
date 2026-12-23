@@ -44,6 +44,7 @@ tasks:
   main <status | red <reason> | green>
                           say whether main passes the full check; red pauses merges
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
+  bench --gate            only the bench gate of `check`, on its lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)

@@ -7,10 +7,10 @@ This guide is for developers. The benchmark tool `loam-bench` runs simulated pla
 ```
 cargo xtask plugins          # once, and after a change to a test plugin
 cargo xtask check            # includes the bench gate, after the tests
-cargo run --profile bench -p loam-bench -- gate    # the gate alone
+cargo xtask bench --gate     # the gate alone
 ```
 
-`cargo xtask check --fast` skips the gate, and `--changed` runs it only after a change to `bench/` or `loam-bench` ([ADR 0351](../adr/0351-check-what-changed-and-watch-main.md)). The gate takes about 85 to 115 seconds on a 4-core machine, without the first build of the instance binary (which takes minutes). It fails when:
+`cargo xtask check --fast` skips the gate, and `--changed` runs it only after a change to `bench/` or `loam-bench` ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)). The gate takes about 85 to 115 seconds on a 4-core machine, without the first build (which takes minutes). It measures a build of its own, the Cargo profile `gate`: optimised like a release, but without link-time optimisation, because linking a release took longer than the measurement ([ADR 0285](../adr/0285-the-gate-measures-a-lighter-build.md)). Its times are about 10 to 20% above those of a release; its counters are the same. For numbers of the shipped binary, run the full suite. The gate fails when:
 
 1. a curve is in a class above its expected class in `bench/curves.toml` (two of three repeats; a failure of a first run is confirmed with three; an exponent between two bands votes for the lower class, because the short windows of the gate make time fits noisy, and the exact counters catch real growth);
 2. a packet or byte unit cost is over 2% above the baseline;
@@ -24,7 +24,7 @@ A run in which the swarm is the bottleneck (median schedule slip over 5 ms, or 9
 A baseline holds the unit costs of this machine. It is in `target/loam-bench/baselines/`, named by a fingerprint of the CPU, core count, memory and operating system, and is never committed. Without one, the gate checks only rules 1 and 4 and says so.
 
 ```
-cargo xtask bench --accept   # every scenario at full sizes, then at gate sizes; writes the baseline
+cargo xtask bench --accept   # every scenario at full sizes, then at gate sizes on the gate's build; writes the baseline
 ```
 
 Only `--accept` writes a baseline, so small rises cannot add up unseen. Accept after a change that you reviewed and meant. The gate compares with the gate-size section of the baseline, because unit costs of short runs at small sizes are not those of long runs at large sizes.

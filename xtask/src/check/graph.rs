@@ -95,10 +95,19 @@ fn scan(dir: &Path, reads: &mut BTreeSet<&'static str>) -> Result<()> {
             }
         } else if path.extension().is_some_and(|e| e == "rs") {
             let text = fs::read_to_string(&path)?;
-            reads.extend(INPUT_DIRS.iter().filter(|d| names(&text, d)));
+            let code = code(&text);
+            reads.extend(INPUT_DIRS.iter().filter(|d| names(&code, d)));
         }
     }
     Ok(())
+}
+
+/// `text` without its comment lines, which link to documents and plugins.
+fn code(text: &str) -> String {
+    text.lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Whether `text` names the folder `dir` in a path. Too many matches only run
@@ -117,6 +126,11 @@ fn names(text: &str, dir: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn comment_lines_read_nothing() {
+        assert_eq!(code("//! see \"bench/\"\nlet a;"), "let a;");
+    }
 
     #[test]
     fn a_folder_in_a_path_is_found() {

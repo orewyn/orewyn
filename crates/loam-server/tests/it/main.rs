@@ -28,6 +28,7 @@ mod crash;
 mod day_cycle;
 mod end_world;
 mod example_lobby;
+mod example_lobby_config;
 mod example_lucky_block;
 mod examples;
 mod forwarding;

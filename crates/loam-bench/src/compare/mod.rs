@@ -15,7 +15,7 @@ pub use gate::{Floors, Verdict};
 pub use report::{Comparison, Row};
 
 use crate::error::BenchError;
-use crate::runner::server_binary;
+use crate::runner::{Build, server_binary};
 
 /// The world seed of both sides.
 pub const SEED: i64 = 1;
@@ -60,7 +60,7 @@ pub async fn compare(
         setup::pin_players(players)?;
     }
     let floors = Floors::load(&root.join("bench/compare.toml"))?;
-    let loam = server_binary(root)?;
+    let loam = server_binary(root, Build::Shipped)?;
     let work = root.join("target/loam-bench/compare");
     let mut comparison = Comparison::new(options);
     let mut rounds = options.rounds.max(1);

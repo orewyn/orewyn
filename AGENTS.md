@@ -67,7 +67,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Licences, advisories (by hand) | `cargo deny check` |
 | Benchmarks (by hand) | `cargo bench -p loam-protocol -p loam-net` |
 | Mutants, coverage (by hand) | `cargo mutants -p loam-protocol`, `cargo llvm-cov nextest --workspace` |
-| Benchmark gate, full suite | `cargo xtask check` runs the gate (`--changed` only after a change to `bench/` or `loam-bench`); `cargo xtask bench [--accept]` runs every scenario ([guide](docs/guides/benchmarks.md)) |
+| Benchmark gate, full suite | `cargo xtask check` runs the gate (`--changed` only after a change to `bench/` or `loam-bench`), `cargo xtask bench --gate` runs it alone; `cargo xtask bench [--accept]` runs every scenario ([guide](docs/guides/benchmarks.md)) |
 | Compare with the vanilla server | `cargo xtask compare --accept-eula` (after `extract-data`; [guide](docs/guides/benchmarks.md#compare-with-the-vanilla-server)) |
 | Replay a recording | `cargo xtask replay <file> [--config loam.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
 | Templates build and pass their tests | `cargo xtask templates` (part of `cargo xtask check` without `--fast`; with `--changed`, after a change to the plugin author's surface) |
@@ -91,7 +91,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `xtask/src/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast` and each push passes `cargo xtask check --changed`; the hooks run both. Do not run the full check for your own change ([ADR 0351](docs/adr/0351-check-what-changed-and-watch-main.md)). Never use `--no-verify`.
+- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast` and each push passes `cargo xtask check --changed`; the hooks run both. Do not run the full check for your own change ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Never use `--no-verify`.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 
@@ -105,7 +105,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 
 ## Merging and main
 
-One thread watches main; every other thread checks only what it changed ([ADR 0351](docs/adr/0351-check-what-changed-and-watch-main.md)).
+One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)).
 
 - The watching thread runs `cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails: `cargo xtask main red "<what fails, at which commit>"`, then have another thread fix it. Merges are paused until `cargo xtask main green`, after a full check that passes.

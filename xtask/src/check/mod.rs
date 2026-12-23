@@ -1,6 +1,6 @@
 //! `cargo xtask check`: every check of the repository, run on the latest main
 //! by one thread. With `--changed` it covers only what differs from main, as
-//! the git hooks do ([ADR 0351](../../../docs/adr/0351-check-what-changed-and-watch-main.md)).
+//! the git hooks do ([ADR 0360](../../../docs/adr/0360-check-what-changed-and-watch-main.md)).
 //! `cargo xtask commit-msg <file>`: the commit-msg hook.
 
 use std::fs;
@@ -92,20 +92,7 @@ fn slow_checks(root: &Path, scope: &Selection) -> Result<()> {
     }
     if scope.steps.contains(&Step::BenchGate) {
         // The growth-curve gate ([ADR 0058](../../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
-        step(
-            root,
-            "bench gate",
-            &[
-                "run",
-                "--quiet",
-                "--profile",
-                "bench",
-                "--package",
-                "loam-bench",
-                "--",
-                "gate",
-            ],
-        )?;
+        step(root, "bench gate", &["xtask", "bench", "--gate"])?;
     }
     Ok(())
 }

@@ -1,5 +1,5 @@
 //! Merging pull requests, and the pause while main is failing
-//! ([ADR 0351](../../docs/adr/0351-check-what-changed-and-watch-main.md)).
+//! ([ADR 0360](../../docs/adr/0360-check-what-changed-and-watch-main.md)).
 //!
 //! An open issue with the label [`BROKEN`] means the full check fails on main.
 //! `cargo xtask merge` refuses then, except for a pull request labelled
@@ -8,6 +8,8 @@
 use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
+
+mod adr;
 
 /// The label of the issue that says main is failing.
 const BROKEN: &str = "main-broken";
@@ -30,6 +32,7 @@ pub fn run(args: &[String]) -> Result<()> {
          that fixes main takes the label {FIX:?}",
         broken.trim()
     );
+    adr::free_numbers(number)?;
     let path = format!("repos/{{owner}}/{{repo}}/pulls/{number}/merge");
     gh(&["-X", "PUT", &path, "-f", "merge_method=squash"])?;
     eprintln!("merged pull request {number}");
@@ -80,7 +83,7 @@ fn allowed(broken: &str, labels: &str) -> bool {
     broken.trim().is_empty() || labels.lines().any(|l| l == FIX)
 }
 
-fn gh(args: &[&str]) -> Result<String> {
+pub(super) fn gh(args: &[&str]) -> Result<String> {
     let output = Command::new("gh")
         .arg("api")
         .args(args)

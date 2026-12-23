@@ -1,4 +1,4 @@
-# 0351. A push checks what it changed; one thread checks main
+# 0360. A push checks what it changed; one thread checks main
 
 Status: accepted (changes [ADR 0147](0147-hooks-install-themselves.md) and [ADR 0014](0014-pre-commit-checks-instead-of-ci.md))
 
@@ -18,7 +18,7 @@ Status: accepted (changes [ADR 0147](0147-hooks-install-themselves.md) and [ADR 
 - Which crates read which folder comes from the source files, so there is no table to keep up to date; a test names the readers that must be found.
 - The hooks use `--changed`: `pre-commit` with `--fast`, `pre-push` without.
 - One thread runs `cargo xtask check` on the latest main, again after each new commit. When it fails, `cargo xtask main red <reason>` opens an issue labelled `main-broken`, and another thread fixes main. `cargo xtask main green` closes it.
-- A pull request is merged with `cargo xtask merge <number>`, a squash merge that refuses while that issue is open, unless the pull request is labelled `fixes-main`. A `PreToolUse` hook in `.claude/settings.json` refuses the other ways to merge from an agent session.
+- A pull request is merged with `cargo xtask merge <number>`, a squash merge that refuses while that issue is open, unless the pull request is labelled `fixes-main`. It also refuses a pull request that adds an ADR with a number main already uses: two pull requests can each pass alone and clash on a number. A `PreToolUse` hook in `.claude/settings.json` refuses the other ways to merge from an agent session.
 
 ## Consequences
 

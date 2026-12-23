@@ -15,7 +15,7 @@ Thank you for helping Loam grow.
 3. Update the docs in the same commit when behaviour changes. Record decisions as ADRs in `docs/adr/`.
 4. Run `cargo xtask check --changed`. The pre-push hook runs it too. Tests need the vanilla data below and [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`).
 5. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/), for example `feat(edge): send keep-alives`. A `fix:` commit must include a regression test that fails without the fix.
-6. Open a pull request and squash merge it with `cargo xtask merge <number>`, which waits while the full `cargo xtask check` fails on main ([ADR 0351](docs/adr/0351-check-what-changed-and-watch-main.md)).
+6. Open a pull request and squash merge it with `cargo xtask merge <number>`, which waits while the full `cargo xtask check` fails on main ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)).
 
 ## Vanilla data
 
