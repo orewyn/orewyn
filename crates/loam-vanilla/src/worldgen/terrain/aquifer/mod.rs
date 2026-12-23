@@ -4,6 +4,7 @@
 mod config;
 mod fluid;
 mod maths;
+mod nearest;
 mod noise_based;
 mod pressure;
 #[cfg(test)]

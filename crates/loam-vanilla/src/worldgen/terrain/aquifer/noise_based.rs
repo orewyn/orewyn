@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use super::nearest::Candidates;
 use super::{FluidPicker, FluidStatus};
 use crate::worldgen::density::Sampler;
 use crate::worldgen::random::{PositionalFactory, RandomSource, WorldFactory};
@@ -39,16 +40,17 @@ pub struct NoiseBasedAquifer {
     min_grid: [i32; 3],
     grid_size_x: i32,
     grid_size_z: i32,
+    pub(super) candidates: Candidates,
     pub(super) surface_cache: BTreeMap<(i32, i32), i32>,
 }
 
-const fn grid_x(b: i32) -> i32 {
+pub(super) const fn grid_x(b: i32) -> i32 {
     b >> 4
 }
 pub(super) const fn from_grid_x(g: i32, o: i32) -> i32 {
     (g << 4) + o
 }
-fn grid_y(b: i32) -> i32 {
+pub(super) fn grid_y(b: i32) -> i32 {
     b.div_euclid(12)
 }
 const fn from_grid_y(g: i32, o: i32) -> i32 {
@@ -95,6 +97,7 @@ impl NoiseBasedAquifer {
             min_grid,
             grid_size_x,
             grid_size_z,
+            candidates: Candidates::default(),
             surface_cache: BTreeMap::new(),
         };
         let max_surface = me.max_surface_level(
@@ -109,7 +112,7 @@ impl NoiseBasedAquifer {
         me
     }
 
-    fn index(&self, gx: i32, gy: i32, gz: i32) -> usize {
+    pub(super) fn index(&self, gx: i32, gy: i32, gz: i32) -> usize {
         let (x, y, z) = (
             gx - self.min_grid[0],
             gy - self.min_grid[1],
@@ -143,28 +146,11 @@ impl NoiseBasedAquifer {
             self.schedule = false;
             return Cell::Block(Block::lava());
         }
-        let anchor = [grid_x(bx - 5), grid_y(by + 1), grid_x(bz - 5)];
-        let mut d = [i32::MAX; 4];
-        let mut idx = [0usize; 4];
-        for x1 in 0..=1 {
-            for y1 in -1..=1 {
-                for z1 in 0..=1 {
-                    let (gx, gy, gz) = (anchor[0] + x1, anchor[1] + y1, anchor[2] + z1);
-                    let index = self.index(gx, gy, gz);
-                    let loc = self.location(index, gx, gy, gz);
-                    let (dx, dy, dz) = (loc[0] - bx, loc[1] - by, loc[2] - bz);
-                    let nd = dx
-                        .wrapping_mul(dx)
-                        .wrapping_add(dy.wrapping_mul(dy))
-                        .wrapping_add(dz.wrapping_mul(dz));
-                    insert_nearest(&mut d, &mut idx, nd, index);
-                }
-            }
-        }
+        let (d, idx) = self.nearest(bx, by, bz);
         self.decide(bx, by, bz, density, &d, &idx)
     }
 
-    fn location(&mut self, index: usize, gx: i32, gy: i32, gz: i32) -> [i32; 3] {
+    pub(super) fn location(&mut self, index: usize, gx: i32, gy: i32, gz: i32) -> [i32; 3] {
         if let Some(l) = self.locations[index] {
             return l;
         }
@@ -193,21 +179,5 @@ impl NoiseBasedAquifer {
 
     pub(super) fn flowing() -> f64 {
         FLOWING_UPDATE_SIMILARITY
-    }
-}
-
-/// Inserts a distance into the four nearest, as the unrolled loop of vanilla does
-/// (`>=`, so a later equal distance goes in front).
-fn insert_nearest(d: &mut [i32; 4], idx: &mut [usize; 4], nd: i32, index: usize) {
-    for slot in 0..4 {
-        if d[slot] >= nd {
-            for k in (slot + 1..4).rev() {
-                d[k] = d[k - 1];
-                idx[k] = idx[k - 1];
-            }
-            d[slot] = nd;
-            idx[slot] = index;
-            return;
-        }
     }
 }
