@@ -10,6 +10,7 @@ mod commands;
 mod events;
 mod interaction;
 mod menu;
+mod npc;
 
 use board::{Board, Particles};
 use chat::Chat;
@@ -17,6 +18,7 @@ use commands::Commands;
 use events::{Moves, Payloads, Pings};
 use interaction::Hands;
 use menu::{Operator, Shop};
+use npc::Guide;
 
 fn joined(event: &WorldEvent) -> bool {
     event.other_world.is_empty()
@@ -239,7 +241,7 @@ impl Bossbar {
 
 loam::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Hands, Chat, Commands
+    Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide
 );
 
 /// Waits until the chunk around a joined player is loaded, then tells the player what the blocks

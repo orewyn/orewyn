@@ -46,6 +46,14 @@ pub const BELL: BlockPos = BlockPos::new(-4, DECK + 1, -5);
 /// Right-click to join the arena list.
 pub const BOARDING_LAMP: BlockPos = BlockPos::new(-28, DECK + 2, 3);
 
+/// The staff and where each stands: by the departures board, at the foot of the
+/// clock tower and at the airship dock.
+pub const STAFF: [(&str, Vec3); 3] = [
+    ("Porter", Vec3::new(5.5, 101.0, -4.5)),
+    ("Clockkeeper", Vec3::new(2.5, 101.0, -12.5)),
+    ("Dockmaster", Vec3::new(-28.5, 101.0, 5.5)),
+];
+
 /// The point a player stands on to look at each sight, and the yaw that faces it.
 pub const STOPS: [(&str, &str, Vec3, f32); 4] = [
     ("clock", "Clock tower", Vec3::new(0.5, 101.0, -11.5), 180.0),
