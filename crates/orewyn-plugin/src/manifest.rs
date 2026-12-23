@@ -20,7 +20,10 @@ pub(crate) use commands::{CodeCommand, declare};
 pub use commands::{CommandDecl, CommandSyntax};
 pub use kinds::{ENGINE_CONTRACTS, Kinds};
 
-pub use parts::{ComponentDef, DatabaseRequest, Permissions, Query, Scaling};
+pub use parts::{
+    CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,
+    Query, Scaling,
+};
 pub use subscription::EventSub;
 use subscription::RawEvents;
 
@@ -65,6 +68,8 @@ struct Raw {
     #[serde(default)]
     database: DatabaseRequest,
     #[serde(default)]
+    limits: CallLimits,
+    #[serde(default)]
     queries: BTreeMap<String, Query>,
     #[serde(default)]
     events: RawEvents,
@@ -107,6 +112,8 @@ pub struct Manifest {
     pub permissions: Permissions,
     /// Where it asks for its database tables.
     pub database: DatabaseRequest,
+    /// The higher call limits it asks for.
+    pub limits: CallLimits,
     /// Static queries by name.
     pub queries: BTreeMap<String, Query>,
     /// Event subscriptions by event ID.
@@ -212,6 +219,7 @@ impl Manifest {
             scaling: raw.scaling,
             permissions: raw.permissions,
             database: raw.database,
+            limits: raw.limits,
             queries: raw.queries,
             events: raw.events.subs,
             defines,

@@ -1,7 +1,7 @@
 //! The `[plugins]` and `[plugin-limits]` tables.
 //!
-//! A plugin key is `true` or `false`, or a table with `enabled` and
-//! `permissions.approved`. TOML cannot hold `"a:b" = true` and
+//! A plugin key is `true` or `false`, or a table with `enabled`,
+//! `permissions.approved` and more. TOML cannot hold `"a:b" = true` and
 //! `[plugins."a:b".permissions]` together, so the table form carries both
 //! ([ADR 0027](../../docs/adr/0027-plugin-config-tables.md)).
 
@@ -62,6 +62,9 @@ pub struct PluginTable {
     pub enabled: Option<bool>,
     /// What the admin approves for this plugin.
     pub permissions: ApprovedFile,
+    /// Give the plugin the higher call limits that its manifest asks for.
+    #[serde(rename = "raise-limits")]
+    pub raise_limits: bool,
     /// `instance` (default), `world` or `region`. Missing follows the parent ID.
     pub scope: Option<String>,
     /// The worlds where the plugin runs; an entry can end with `*`. Missing
@@ -97,6 +100,8 @@ pub struct PluginSettings {
     pub toggles: BTreeMap<String, bool>,
     /// The approved permissions of each plugin ID.
     pub approved: BTreeMap<String, BTreeSet<String>>,
+    /// The plugin IDs that may have the call limits that their manifest asks for.
+    pub raised: BTreeSet<String>,
     /// The scope of each plugin ID that has one: `instance`, `world` or `region`.
     pub scopes: BTreeMap<String, String>,
     /// The `worlds` list of each plugin ID that has one.
@@ -139,6 +144,7 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
     };
     let mut toggles = BTreeMap::new();
     let mut approved = BTreeMap::new();
+    let mut raised = BTreeSet::new();
     let mut scopes = BTreeMap::new();
     let mut worlds = BTreeMap::new();
     let mut bands = BTreeMap::new();
@@ -164,6 +170,9 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
                 if let Some(tables) = t.database {
                     namespaces.insert(id.clone(), tables);
                 }
+                if t.raise_limits {
+                    raised.insert(id.clone());
+                }
                 approved.insert(id, t.permissions.approved.into_iter().collect());
             }
         }
@@ -174,6 +183,7 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
         approve_all: f.approve_all_permissions,
         toggles,
         approved,
+        raised,
         scopes,
         worlds,
         bands,

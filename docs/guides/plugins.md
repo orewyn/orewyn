@@ -79,6 +79,15 @@ memory-mib = 64             # for each plugin copy
 traps-before-disable = 3    # then the plugin and its hard dependents are turned off
 ```
 
+These are the limits of every plugin. A plugin that needs more says so in its manifest, and gets it only when you allow it for that plugin ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)):
+
+```toml
+[plugins."namespace:name"]
+raise-limits = true    # off by default; approve-all-permissions does not turn it on
+```
+
+Without it the plugin runs with the limits above, and the log says what it asked for. Allow it only for plugins that you trust: a call usually holds the tick, so a call over 50 ms makes the tick late for every player. The key applies to that exact plugin ID, not its children. The log names each plugin that has raised limits.
+
 A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. When a plugin reaches the trap limit the instance logs an error with the target `orewyn::alert`.
 
 ## What startup refuses

@@ -70,6 +70,7 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
         scopes: BTreeMap::new(),
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
+        raised: Default::default(),
         preset: orewyn_config::Preset::None,
     }
 }

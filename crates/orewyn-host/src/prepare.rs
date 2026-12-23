@@ -101,6 +101,7 @@ pub(crate) fn prepare(
             packages: &packages,
             natives: native_map,
             placements: &placements,
+            raised: &settings.raised,
             worlds: Arc::clone(&worlds),
             max_rounds: pipeline.regions.max_call_rounds,
             state_max: pipeline.reload.state_max_bytes,

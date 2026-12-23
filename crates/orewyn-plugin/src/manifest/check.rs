@@ -3,7 +3,7 @@
 use crate::error::ManifestError;
 use crate::events::{HOST_COMPONENTS, PLAYERS_READ, host_events};
 use crate::files::{FILE_PATH_RULE, valid_file_path};
-use crate::manifest::{ENGINE_CONTRACTS, Manifest};
+use crate::manifest::{ENGINE_CONTRACTS, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest};
 use crate::permissions::WRITE_PREFIX;
 
 /// The largest row of a component, in bytes.
@@ -47,10 +47,27 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
             "[files] `{path}` is not a file path: {FILE_PATH_RULE}"
         )));
     }
+    limits(m, &invalid)?;
     kinds(m, &invalid)?;
     components(m, &invalid)?;
     queries(m, &invalid)?;
     events(m, &invalid)
+}
+
+fn limits(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
+    let deadline = m.limits.hard_deadline_ms;
+    if deadline.is_some_and(|ms| !(1..=MAX_HARD_DEADLINE_MS).contains(&ms)) {
+        return Err(invalid(format!(
+            "[limits] hard-deadline-ms must be 1 to {MAX_HARD_DEADLINE_MS}"
+        )));
+    }
+    let memory = m.limits.memory_mib;
+    if memory.is_some_and(|mib| !(1..=MAX_MEMORY_MIB).contains(&mib)) {
+        return Err(invalid(format!(
+            "[limits] memory-mib must be 1 to {MAX_MEMORY_MIB}"
+        )));
+    }
+    Ok(())
 }
 
 /// A foundation provides an engine contract, and only a foundation does.

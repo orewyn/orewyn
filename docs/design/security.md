@@ -86,6 +86,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 | `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
 | `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
+| `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 
 A config value that would remove a limit is refused, not accepted with a warning: a wait or a rate of 0, a hard deadline of a whole tick, an `http` session service on another machine.

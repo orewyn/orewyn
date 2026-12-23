@@ -1,5 +1,6 @@
 //! Starts one WebAssembly plugin: its instance or its copy factory.
 
+use std::collections::BTreeSet;
 use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex};
 
@@ -44,6 +45,8 @@ pub(crate) struct Wasm {
 pub(crate) struct Env<'a> {
     pub(crate) engine: &'a HostEngine,
     pub(crate) limits: PluginLimits,
+    /// The plugins that may have the limits that their manifest asks for.
+    pub(crate) raised: &'a BTreeSet<String>,
     pub(crate) registry: &'a Arc<Registry>,
     pub(crate) worlds: &'a Arc<Worlds>,
     pub(crate) max_rounds: u32,
@@ -76,11 +79,33 @@ pub(crate) fn code(
         component: component.clone(),
         linker,
         manifest: manifest.clone(),
-        limits: env.limits,
+        limits: limits_of(env, manifest),
         max_rounds: env.max_rounds,
         clock: env.engine.clock(),
         state_max: env.state_max,
     }))
+}
+
+/// The limits of one plugin: the instance's, raised to what its manifest asks
+/// for when the config allows it.
+fn limits_of(env: &Env<'_>, manifest: &Manifest) -> PluginLimits {
+    let asked = manifest.limits;
+    let raised = env.limits.raised(asked.hard_deadline_ms, asked.memory_mib);
+    if raised == env.limits {
+        return raised;
+    }
+    let (plugin, ms) = (&manifest.id, raised.hard_deadline.as_millis());
+    let mib = raised.memory_mib;
+    if env.raised.contains(&plugin.to_string()) {
+        tracing::info!(%plugin, "the plugin has raised limits: {ms} ms and {mib} MiB for each call");
+        return raised;
+    }
+    tracing::warn!(
+        %plugin,
+        "the plugin asks for {ms} ms and {mib} MiB for each call and keeps the instance's limits; \
+         set `raise-limits = true` in its `[plugins]` table to allow it"
+    );
+    env.limits
 }
 
 /// Whether the component exports the state hooks.
@@ -105,8 +130,7 @@ pub(crate) fn wasm(
     manifest: &Manifest,
     placement: Option<&Placement>,
 ) -> Result<Wasm, String> {
-    let (engine, limits, registry, worlds) = (env.engine, env.limits, env.registry, env.worlds);
-    let _ = limits;
+    let (engine, registry, worlds) = (env.engine, env.registry, env.worlds);
     let shared = code(env, component, manifest)?;
     let scope = placement.map_or(orewyn_plugin::Scope::Instance, |p| p.scope);
     let world_scope = scope != orewyn_plugin::Scope::Instance;

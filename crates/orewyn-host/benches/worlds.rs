@@ -81,6 +81,7 @@ fn run(dir: &std::path::Path, n: usize) {
         scopes: BTreeMap::from([(ID.to_owned(), "world".to_owned())]),
         worlds: BTreeMap::from([(ID.to_owned(), vec!["bench:*".to_owned()])]),
         bands: BTreeMap::new(),
+        raised: Default::default(),
         preset: orewyn_config::Preset::None,
     };
     let (_link, events) = orewyn_model::edge_channel(8, 8, Duration::from_millis(100));

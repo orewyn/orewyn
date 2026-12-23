@@ -99,7 +99,7 @@ impl Instance {
         let auth = crate::settings::auth(config)?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
-        let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
+        let status_wait = TICK + longest_call(config) + STATUS_SLACK;
         let (link, events) = orewyn_model::edge_channel(4096, 256, status_wait);
         let items = Arc::new(vanilla::items(&config.data_dir)?);
         let chunked = world_providers::chunked(config, &registries, providers, TICK, None)?;
@@ -221,6 +221,19 @@ impl Instance {
 }
 
 /// A random version 4 UUID for the instance's session ID.
+/// The longest that the config lets one plugin call take.
+fn longest_call(config: &Config) -> Duration {
+    // ponytail: a plugin that a reload adds after a start with no `raise-limits` keeps the
+    // shorter wait, so a slow status answer of it gets the defaults. Make the wait follow the
+    // live plugins if one needs it.
+    let hard = config.plugin_limits.hard_deadline;
+    if config.plugins.raised.is_empty() {
+        hard
+    } else {
+        hard.max(Duration::from_millis(orewyn_plugin::MAX_HARD_DEADLINE_MS))
+    }
+}
+
 fn random_uuid() -> anyhow::Result<uuid::Uuid> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("no randomness: {e}"))?;
