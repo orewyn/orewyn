@@ -82,8 +82,8 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [six questions](#before-you-merge-a-change):
 
 - **test** (`crates/orewyn/tests/it/management.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address for five minutes.
-- **test**: at most 16 connections, each with a queue of 32 answers. A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
-- **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. An authenticated client may stay silent, as a follower of notifications does.
+- **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client. A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
+- **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
 - **test** (`orewyn_net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
 - **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.

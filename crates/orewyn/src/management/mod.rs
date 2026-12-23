@@ -18,7 +18,7 @@ use orewyn_config::{ManagementSettings, SECRET_LENGTH, is_management_secret};
 use orewyn_model::EdgeLink;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::Semaphore;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_rustls::TlsAcceptor;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
@@ -31,8 +31,11 @@ use handshake::{Refusal, Rules};
 
 /// Wins over `management.secret` and `management.secret-file`.
 const SECRET_VARIABLE: &str = "OREWYN_MANAGEMENT_SECRET";
-/// Most management connections at once.
+/// Most management clients at once.
 const MAX_CONNECTIONS: usize = 16;
+/// Most connections at once that have not shown the secret yet, so that they
+/// take no place of a client.
+const MAX_HANDSHAKES: usize = 64;
 /// Largest message of a client, as in vanilla.
 const MAX_MESSAGE: usize = 65_536;
 /// Time for TLS and the WebSocket handshake, as in vanilla.
@@ -93,6 +96,8 @@ impl Management {
         address: IpAddr,
         kernel: EdgeLink,
         stop: CancellationToken,
+        clients: Arc<Semaphore>,
+        handshake: OwnedSemaphorePermit,
     ) {
         let open = async {
             match &self.tls {
@@ -111,6 +116,11 @@ impl Management {
         let opened = tokio::select! {
             r = tokio::time::timeout(HANDSHAKE_TIMEOUT, open) => r,
             () = stop.cancelled() => return,
+        };
+        drop(handshake);
+        // A full house closes the newcomer.
+        let Ok(_place) = clients.try_acquire_owned() else {
+            return;
         };
         match opened {
             Ok(Ok(Client::Plain(socket))) => connection::serve(*socket, kernel, stop).await,
@@ -139,7 +149,12 @@ impl Management {
             if why == Refusal::InvalidKey {
                 self.guard.failed(address);
             }
-            tracing::warn!(%address, ?why, "management client refused");
+            // Only guesses are loud, and the guard ends those.
+            if why == Refusal::InvalidKey {
+                tracing::warn!(%address, "management client with a wrong secret refused");
+            } else {
+                tracing::debug!(%address, ?why, "management client refused");
+            }
         }
         socket.map_err(std::io::Error::other)
     }
@@ -159,7 +174,8 @@ pub(crate) async fn serve(
     tasks: TaskTracker,
 ) {
     let management = Arc::new(management);
-    let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let clients = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let handshakes = Arc::new(Semaphore::new(MAX_HANDSHAKES));
     loop {
         let accepted = tokio::select! {
             a = listener.accept() => a,
@@ -172,13 +188,15 @@ pub(crate) async fn serve(
         if management.guard.locked(peer.ip()) {
             continue;
         }
-        let Ok(slot) = Arc::clone(&slots).try_acquire_owned() else {
+        let Ok(handshake) = Arc::clone(&handshakes).try_acquire_owned() else {
             continue;
         };
         let (management, kernel, stop) = (Arc::clone(&management), kernel.clone(), stop.clone());
+        let clients = Arc::clone(&clients);
         tasks.spawn(async move {
-            management.client(stream, peer.ip(), kernel, stop).await;
-            drop(slot);
+            management
+                .client(stream, peer.ip(), kernel, stop, clients, handshake)
+                .await;
         });
     }
 }

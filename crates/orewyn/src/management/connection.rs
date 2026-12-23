@@ -9,6 +9,7 @@ use orewyn_net::jsonrpc::{Item, Message as Rpc, read, response};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;
+use tokio::time::Instant;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::error::{CapacityError, Error};
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
@@ -18,7 +19,11 @@ use tokio_util::sync::CancellationToken;
 use super::methods;
 
 /// Responses that wait for a client to read them.
-const QUEUE: usize = 32;
+const QUEUE: usize = 4;
+/// How often a client is pinged. One that sends nothing, not even a pong,
+/// for [`SILENCE`] is gone.
+const PING: Duration = Duration::from_secs(30);
+const SILENCE: Duration = Duration::from_secs(90);
 /// Time for one message to leave.
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -74,15 +79,26 @@ where
         }
         let _ = tokio::time::timeout(WRITE_TIMEOUT, sink.close()).await;
     });
+    let mut ping = tokio::time::interval_at(Instant::now() + PING, PING);
+    let mut heard = Instant::now();
     loop {
         let next = tokio::select! {
             m = source.next() => m,
+            _ = ping.tick() => {
+                if heard.elapsed() >= SILENCE {
+                    break;
+                }
+                // A full queue means answers are on their way already.
+                let _ = queue.try_send(Message::Ping(Vec::new().into()));
+                continue;
+            }
             () = stop.cancelled() => {
                 let _ = queue.try_send(close(CloseCode::Away, "The instance stops"));
                 break;
             }
             () = queue.closed() => break,
         };
+        heard = Instant::now();
         let (reply, go_on) = match next {
             Some(Ok(Message::Text(text))) => handle(&kernel, &text).await,
             // Vanilla ignores binary messages; pings are answered below.

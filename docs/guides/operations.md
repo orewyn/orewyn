@@ -88,7 +88,7 @@ These methods are served; `rpc.discover` returns their schema:
 |---|---|
 | `minecraft:server/status` | `started`, the players online and the version |
 
-`minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. Five wrong secrets from one address refuse that address for five minutes. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
+`minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. A client that sends nothing for 90 seconds, not even the pong to a ping, is disconnected. Five wrong secrets from one address refuse that address for five minutes. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
 
 ## HTTP of plugins
 
