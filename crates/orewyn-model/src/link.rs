@@ -45,7 +45,7 @@ pub enum EdgeEvent {
         connection: ConnectionInfo,
         /// What a replay knows of them; the edge gives `None` and the
         /// kernel reads its player store.
-        saved: Option<crate::player_data::SavedPlayer>,
+        saved: Option<Box<crate::player_data::SavedPlayer>>,
         /// Where the kernel sends what the player's client must show.
         commands: mpsc::Sender<PlayerCommand>,
     },
@@ -162,7 +162,7 @@ impl EdgeLink {
         self.presence_event(EdgeEvent::Joined {
             profile,
             connection,
-            saved,
+            saved: saved.map(Box::new),
             commands,
         });
         rx

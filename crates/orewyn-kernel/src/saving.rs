@@ -45,6 +45,7 @@ impl State {
             mode: client.mode,
             flying: client.abilities.flying,
             items: self.saved_items(entity),
+            experience: self.experience(entity),
         };
         if let Err(e) = store.save(uuid, &saved) {
             tracing::error!(%uuid, "cannot save the player data: {e}");

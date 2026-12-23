@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::client::GameMode;
+use crate::experience::Experience;
 use crate::item::ItemStack;
 
 /// A player as it was when it left.
@@ -23,6 +24,9 @@ pub struct SavedPlayer {
     pub flying: bool,
     /// What the player carried.
     pub items: SavedItems,
+    /// The experience of the player.
+    #[serde(default)]
+    pub experience: Experience,
 }
 
 /// The items of a player.

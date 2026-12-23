@@ -38,6 +38,7 @@ impl PlayerStore for AnvilPlayers {
                 mode,
                 flying: d.flying,
                 items: d.items,
+                experience: d.experience,
             })
         }))
     }
@@ -51,6 +52,7 @@ impl PlayerStore for AnvilPlayers {
             game_type: i32::try_from(game_type).unwrap_or(0),
             flying: p.flying,
             items: p.items.clone(),
+            experience: p.experience,
         };
         self.folder
             .write_player(uuid, &data, self.data_version)

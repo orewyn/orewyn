@@ -62,6 +62,8 @@ Advancements and statistics are player data outside the store, in [`orewyn_vanil
 
 An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0245](../adr/0245-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A right click with armour or an elytra in a hand swaps it with what is worn, as the vanilla client does by itself; which items go on this way comes from the `equippable` component in the item data. A container's items live in its block entity ([ADR 0247](../adr/0247-items-in-the-vanilla-format.md)); burning furnaces and campfires with food are also held in memory. The edge converts the components between that NBT and the packets, and a shulker box keeps its contents as an item ([ADR 0581](../adr/0581-component-codec-on-the-packet-types.md)).
 
+A player's experience is beside the items: level, progress and total, kept in the player data under vanilla's keys `XpLevel`, `XpP` and `XpTotal`. A furnace counts the recipes that it did, and pays the player who takes from its output, without orbs ([ADR 0692](../adr/0692-furnaces-pay-experience-without-orbs.md)).
+
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR 0570](../adr/0570-recipes-that-read-components.md)).
 
 ## Player movement (0.2.0)

@@ -21,6 +21,8 @@ pub struct Player {
     pub open: Option<Screen>,
     pub opened: Option<(i32, i32)>,
     pub data: std::collections::BTreeMap<i16, i16>,
+    /// The level and the points of the last experience bar.
+    pub experience: Option<(i32, i32)>,
     sequence: i32,
 }
 
@@ -41,6 +43,7 @@ impl Player {
             open: None,
             opened: None,
             data: std::collections::BTreeMap::new(),
+            experience: None,
             sequence: 0,
         }
     }
@@ -59,6 +62,7 @@ impl Player {
                 Seen::ScreenData(property, value) => {
                     self.data.insert(property, value);
                 }
+                Seen::Experience { level, total, .. } => self.experience = Some((level, total)),
                 Seen::Message(m) => messages.push(m),
                 _ => {}
             }

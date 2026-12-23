@@ -1,8 +1,10 @@
 //! The inventory screens of a client: the kernel says what they hold, and the edge sends it.
 
+use orewyn_model::Experience;
 use orewyn_model::item::{Cut, FurnaceTimes, Stonecutter, Window};
 use orewyn_protocol::generated::play::clientbound::{
-    ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen, SetHeldSlot, UpdateRecipes,
+    ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen, SetExperience, SetHeldSlot,
+    UpdateRecipes,
 };
 use orewyn_protocol::generated::types::{
     ComponentPatch, ItemStack as Wire, ItemStackTemplate, SlotDisplay, StonecutterRecipe,
@@ -189,6 +191,19 @@ async fn recipes(io: &mut Io<marker::Play>, cuts: &[Cut]) -> Result<(), EdgeErro
 pub(crate) async fn held_slot(io: &mut Io<marker::Play>, slot: u8) -> Result<(), EdgeError> {
     io.send(&SetHeldSlot {
         slot: VarInt(slot.into()),
+    })
+    .await
+}
+
+pub(crate) async fn experience(
+    io: &mut Io<marker::Play>,
+    experience: Experience,
+) -> Result<(), EdgeError> {
+    let int = |v| VarInt(i32::try_from(v).unwrap_or(i32::MAX));
+    io.send(&SetExperience {
+        progress: experience.progress,
+        level: int(experience.level),
+        total: int(experience.total),
     })
     .await
 }

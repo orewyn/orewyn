@@ -51,7 +51,7 @@ impl State {
                     saved,
                     commands,
                 } => {
-                    self.join(profile, &connection, saved, commands);
+                    self.join(profile, &connection, saved.map(|s| *s), commands);
                 }
                 EdgeEvent::Console { line, answer } => {
                     self.note(|| Input::Console(line.clone()));
@@ -166,7 +166,7 @@ impl State {
         } else {
             self.enter_game_mode(entity);
         }
-        self.join_inventory(entity, saved.as_ref().map(|s| &s.items));
+        self.join_inventory(entity, saved.as_ref());
         self.send_tree(entity);
         let player = self.handles.ensure(entity);
         self.pending_joins

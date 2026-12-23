@@ -5,10 +5,11 @@
 
 use orewyn_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand, WorldInfo};
 use orewyn_protocol::Uuid;
-use orewyn_protocol::generated::play::clientbound::{Disconnect, PlayerPosition};
+use orewyn_protocol::generated::play::clientbound::PlayerPosition;
 use orewyn_protocol::generated::types::{PositionMoveRotation, Vec3d};
 use orewyn_protocol::{VarInt, marker};
 
+use super::kick;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
@@ -125,15 +126,7 @@ impl Control {
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }
-            PlayerCommand::Kick(reason) => {
-                let _ = io
-                    .send(&Disconnect {
-                        reason: world::component(&reason)?,
-                    })
-                    .await;
-                io.shutdown().await;
-                Err(EdgeError::Refused(format!("kicked: {}", reason.to_plain())))
-            }
+            PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
             PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,
             PlayerCommand::Teleport { position, rotation } => {
@@ -175,6 +168,7 @@ impl Control {
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)
             | PlayerCommand::HeldSlot(_)
+            | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
         }
@@ -199,6 +193,7 @@ impl Control {
             }
             PlayerCommand::CloseWindow(id) => self.screens.close(io, id).await,
             PlayerCommand::HeldSlot(slot) => window::held_slot(io, slot).await,
+            PlayerCommand::Experience(e) => window::experience(io, e).await,
             PlayerCommand::OpenMenu(menu) => {
                 // The menu takes the place of a container screen.
                 if let Some(id) = self.screens.forget()

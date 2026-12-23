@@ -35,6 +35,7 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::Screen(s) => ("inventory", format!("{} {:?}", s.window, s.slots)),
         Seen::ScreenData(property, value) => ("screen-data", format!("{property} {value}")),
         Seen::HeldSlot(slot) => ("held-slot", slot.to_string()),
+        Seen::Experience { level, total, .. } => ("experience", format!("{level} {total}")),
         other => ("screen", format!("{other:?}")),
     }
 }
@@ -75,7 +76,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::ScreenOpened { .. }
         | Seen::Screen(_)
         | Seen::ScreenData(..)
-        | Seen::HeldSlot(_)) => screen(s, items),
+        | Seen::HeldSlot(_)
+        | Seen::Experience { .. }) => screen(s, items),
         Seen::Message(t) => ("message", t),
         Seen::ActionBar(t) => ("action-bar", t),
         Seen::BossBar {
