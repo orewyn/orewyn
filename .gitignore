@@ -5,7 +5,7 @@
 /fuzz/target
 /fuzz/corpus
 /fuzz/artifacts
-/loam.toml
+/orewyn.toml
 /.cache
 # Mojang data is never committed (ADR 0012).
 /data/vanilla/*

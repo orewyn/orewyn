@@ -1,0 +1,122 @@
+//! The kernel's side: which worlds load chunks, and the tick step that moves them.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use orewyn_world::ChunkPos;
+use orewyn_world::provider::WorldCtx;
+
+use super::world::{Providers, Report, Settings, WorldChunks};
+use crate::tick::State;
+
+/// What changed in a tick, by world.
+pub(crate) type Reports = BTreeMap<String, Report>;
+
+/// A world that loads chunks: its providers, seed and settings.
+pub struct ChunkWorld {
+    /// The providers of the world.
+    pub providers: Providers,
+    /// The seed, after storage and config have agreed on it.
+    pub seed: i64,
+    /// Whether the world has structures.
+    pub structures: bool,
+    /// How chunks load.
+    pub settings: Settings,
+}
+
+/// The chunk managers of the worlds that load chunks. The block states of the first world go to
+/// `known`, for the names that plugins use.
+pub(crate) fn build(
+    worlds: BTreeMap<String, ChunkWorld>,
+    known: &crate::worlds::Worlds,
+) -> BTreeMap<String, WorldChunks> {
+    if let Some(r) = worlds.values().find_map(|w| w.settings.blocks.clone()) {
+        known.set_block_registry(r);
+    }
+    worlds
+        .into_iter()
+        .map(|(id, w)| {
+            let ctx = WorldCtx {
+                world: id.clone(),
+                seed: w.seed,
+                structures: w.structures,
+            };
+            let chunks = WorldChunks::new(ctx, w.providers, w.settings);
+            if let Some(searchable) = chunks.searchable() {
+                known.publish_generator(searchable);
+            }
+            (id, chunks)
+        })
+        .collect()
+}
+
+impl WorldChunks {
+    /// The generator of this world with what it is asked with; `None` without a generator.
+    pub(crate) fn searchable(&self) -> Option<crate::worlds::Searchable> {
+        let generator = Arc::clone(self.providers.generator.as_ref()?);
+        let ctx = self.ctx.clone();
+        Some(crate::worlds::Searchable { generator, ctx })
+    }
+}
+
+/// The chunk that a position is in.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "clamped to the range of a block position first"
+)]
+pub(super) fn chunk_of(x: f64, z: f64) -> ChunkPos {
+    let block = |v: f64| v.floor().clamp(-30_000_000.0, 30_000_000.0) as i32;
+    ChunkPos::of_block(block(x), block(z))
+}
+
+impl State {
+    /// Moves the chunks of each world forward, with the players' chunks as tickets, and returns
+    /// what changed in each world where something did.
+    pub(crate) fn tick_chunks(&mut self) -> Reports {
+        let mut reports = Reports::new();
+        if self.chunks.is_empty() {
+            return reports;
+        }
+        let mut viewers = self.viewer_chunks();
+        let mut counts = Vec::new();
+        for (id, chunks) in &mut self.chunks {
+            let at = viewers.remove(id).unwrap_or_default();
+            let report = chunks.tick(&self.pool, &at);
+            if chunks.ran > 0 && self.tap.is_some() {
+                counts.push((id.clone(), chunks.ran));
+            }
+            if !report.ready.is_empty() || !report.unloaded.is_empty() {
+                let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
+                self.worlds.publish_chunks(id, ready, &report.unloaded);
+                tracing::debug!(world = %id, ready = report.ready.len(), unloaded = report.unloaded.len(), "chunks changed");
+                reports.insert(id.clone(), report);
+            }
+        }
+        for (world, jobs) in counts {
+            self.note_jobs(&world, jobs);
+        }
+        reports
+    }
+
+    /// The chunks that players stand in, by world.
+    pub(crate) fn viewer_chunks(&self) -> BTreeMap<String, Vec<ChunkPos>> {
+        let mut viewers: BTreeMap<String, Vec<ChunkPos>> = BTreeMap::new();
+        for (entity, world) in &self.members {
+            if let Some(p) = self.parts.positions.get(entity) {
+                let at = chunk_of(p.x, p.z);
+                viewers.entry(world.clone()).or_default().push(at);
+            }
+        }
+        viewers
+    }
+
+    /// Saves every changed chunk, at shutdown.
+    pub(crate) fn flush_chunks(&mut self) {
+        for (id, chunks) in &mut self.chunks {
+            let took = chunks.flush(&self.pool);
+            if !chunks.is_empty() {
+                tracing::info!(world = %id, ?took, "chunks saved");
+            }
+        }
+    }
+}

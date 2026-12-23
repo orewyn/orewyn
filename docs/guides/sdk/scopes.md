@@ -4,7 +4,7 @@ Preview: this API changes before 0.7.3.
 
 A plugin runs at one of three scopes: **instance** (one copy for the whole instance), **world** (one copy per world) and **region** (one copy per region of a world). The admin sets it with `scope = "..."` in the plugin's config table. The plugin's manifest lists the scopes it supports in `[scaling] safe`; the host refuses any other ([plugins guide](../plugins.md)).
 
-`safe` is a promise: the plugin gives the same results at every scope it lists. This guide is about keeping the promise, and about how `cargo loam test` checks it.
+`safe` is a promise: the plugin gives the same results at every scope it lists. This guide is about keeping the promise, and about how `cargo orewyn test` checks it.
 
 ## What breaks the promise
 
@@ -12,7 +12,7 @@ A plugin runs at one of three scopes: **instance** (one copy for the whole insta
 - **Looking at the whole instance.** A plugin that counts the players it can see sees all of them at instance scope and the players of one region at region scope.
 - **Timing based on when the copy started.** A copy at region scope starts later than the copy at instance scope.
 
-The `wrong-scope` example in `templates/tests/wrong-scope` does the second one: it tells each player how many players it can see. `cargo loam test` fails it with:
+The `wrong-scope` example in `templates/tests/wrong-scope` does the second one: it tells each player how many players it can see. `cargo orewyn test` fails it with:
 
 ```text
 the declaration is wrong: acme:wrong-scope declares `region` in [scaling] safe, but the scenario gives different results at region scope than at instance scope.
@@ -24,15 +24,15 @@ A region copy is dropped when its region merges with another, and a new one star
 
 | Attribute | Called | Does |
 |---|---|---|
-| `#[loam::merge_out]` | A region ends in a merge | Returns bytes for the region that takes over |
-| `#[loam::merge_in]` | The surviving region gets those bytes | Adds them to its state |
-| `#[loam::split_out]` / `#[loam::split_in]` | A region splits | Gives each new region its share |
+| `#[orewyn::merge_out]` | A region ends in a merge | Returns bytes for the region that takes over |
+| `#[orewyn::merge_in]` | The surviving region gets those bytes | Adds them to its state |
+| `#[orewyn::split_out]` / `#[orewyn::split_in]` | A region splits | Gives each new region its share |
 
 A plugin that has memory state and no hooks fails at region scope in the harness. The `scoped` template avoids the problem: its only state is a component, which the host keeps.
 
 ## Messages between copies
 
-`ctx.send_to_world(name, bytes)` and `ctx.send_to_region(key, bytes)` send bytes to another copy; the receiver gets them with a `#[loam::message]` method at the start of the next tick, in the order of the sender's world, region and sequence number. Needs `host:bus/send` and the `world-plugin` or `scoped-plugin` cargo feature of `loam`.
+`ctx.send_to_world(name, bytes)` and `ctx.send_to_region(key, bytes)` send bytes to another copy; the receiver gets them with a `#[orewyn::message]` method at the start of the next tick, in the order of the sender's world, region and sequence number. Needs `host:bus/send` and the `world-plugin` or `scoped-plugin` cargo feature of `orewyn`.
 
 ## Test it
 

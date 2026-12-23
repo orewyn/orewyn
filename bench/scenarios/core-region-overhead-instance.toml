@@ -15,7 +15,7 @@ gate-ticks = 20
 config = "bench/instances/void.toml"
 
 [[instance.plugins]]
-package = "loam-test-regions"
+package = "orewyn-test-regions"
 id = "test:region-work-1"
 copies = 1
 manifest = '''

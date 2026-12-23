@@ -8,11 +8,11 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use loam_guest::columns::handles;
-use loam_guest::region_caller as g;
-use loam_guest::state::Single;
+use orewyn_guest::columns::handles;
+use orewyn_guest::region_caller as g;
+use orewyn_guest::state::Single;
 
-use g::exports::loam::plugin::entry::{Guest, Requirements, ScopeContext, TickInput, TickOutput};
+use g::exports::orewyn::plugin::entry::{Guest, Requirements, ScopeContext, TickInput, TickOutput};
 use g::host::players::message;
 use g::host::types::handles::PlayerHandle;
 use g::test::greeter::api;
@@ -95,4 +95,4 @@ impl State {
     }
 }
 
-loam_guest::region_caller::export!(Caller with_types_in loam_guest::region_caller);
+orewyn_guest::region_caller::export!(Caller with_types_in orewyn_guest::region_caller);

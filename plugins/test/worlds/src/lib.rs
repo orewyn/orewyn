@@ -8,21 +8,21 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use loam_guest::columns::{Cache, Column, handles, padded_str};
-use loam_guest::state::Single;
-use loam_guest::world_plugin::exports::loam::plugin::entry::{
+use orewyn_guest::columns::{Cache, Column, handles, padded_str};
+use orewyn_guest::state::Single;
+use orewyn_guest::world_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::world_plugin::host::bus::send as bus;
-use loam_guest::world_plugin::host::log::log as host_log;
-use loam_guest::world_plugin::host::players::message;
-use loam_guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
-use loam_guest::world_plugin::host::worlds::{manage, read};
-use loam_guest::world_plugin::loam::plugin::types::{Command, LogLine, WriteColumn};
-use loam_guest::world_plugin::loam::status::ping::SampleEntry;
+use orewyn_guest::world_plugin::host::bus::send as bus;
+use orewyn_guest::world_plugin::host::log::log as host_log;
+use orewyn_guest::world_plugin::host::players::message;
+use orewyn_guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
+use orewyn_guest::world_plugin::host::worlds::{manage, read};
+use orewyn_guest::world_plugin::orewyn::plugin::types::{Command, LogLine, WriteColumn};
+use orewyn_guest::world_plugin::orewyn::status::ping::SampleEntry;
 
-const ENTERED: &str = "loam:world/player-entered";
-const LEFT: &str = "loam:world/player-left";
+const ENTERED: &str = "orewyn:world/player-entered";
+const LEFT: &str = "orewyn:world/player-left";
 
 static STATE: Single<State> = Single::new();
 
@@ -107,7 +107,7 @@ fn tell(player: PlayerHandle, text: &str) {
     }
 }
 
-loam_guest::ping_decisions!(world_plugin);
+orewyn_guest::ping_decisions!(world_plugin);
 
 fn nothing() -> PingDecision {
     PingDecision {
@@ -204,7 +204,7 @@ impl State {
     /// Writes two rows when it got one, in the arena. The host must refuse it.
     fn rogue(&mut self, input: &TickInput, out: &mut TickOutput) {
         let rows = input.queries.first().map_or(0, |q| q.rows as usize);
-        let n = if self.world == "loam:arena" {
+        let n = if self.world == "orewyn:arena" {
             rows + 1
         } else {
             rows
@@ -291,7 +291,7 @@ impl State {
     /// Traps in the arena when a player enters; the lobby copy tells the player it is alive.
     fn trapper(&mut self, input: &TickInput) {
         for e in input.events.iter().filter(|e| e.event == ENTERED) {
-            if self.world == "loam:arena" {
+            if self.world == "orewyn:arena" {
                 self.traps += 1;
                 core::arch::wasm32::unreachable();
             }
@@ -299,7 +299,7 @@ impl State {
         }
     }
 
-    /// Moves a player who joins to `loam:<target>`; with `second`, only the second to join.
+    /// Moves a player who joins to `orewyn:<target>`; with `second`, only the second to join.
     fn mover(&mut self, input: &TickInput, target: &str, second: bool) {
         for e in input
             .events
@@ -310,7 +310,7 @@ impl State {
             if second && self.global != 2 {
                 continue;
             }
-            match read::lookup(&format!("loam:{target}")) {
+            match read::lookup(&format!("orewyn:{target}")) {
                 Ok(w) => {
                     if let Err(err) = manage::move_player(e.player, w) {
                         log(3, &format!("move failed: {err}"));
@@ -371,4 +371,4 @@ impl State {
     }
 }
 
-loam_guest::world_plugin::export!(Worlds with_types_in loam_guest::world_plugin);
+orewyn_guest::world_plugin::export!(Worlds with_types_in orewyn_guest::world_plugin);

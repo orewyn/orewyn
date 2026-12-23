@@ -9,15 +9,15 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use loam_guest::migrating_plugin::exports::loam::lifecycle::migrate::Guest as MigrateGuest;
-use loam_guest::migrating_plugin::exports::loam::lifecycle::state::{Entry, Guest as StateGuest};
-use loam_guest::migrating_plugin::exports::loam::plugin::entry::{
+use orewyn_guest::migrating_plugin::exports::orewyn::lifecycle::migrate::Guest as MigrateGuest;
+use orewyn_guest::migrating_plugin::exports::orewyn::lifecycle::state::{Entry, Guest as StateGuest};
+use orewyn_guest::migrating_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::migrating_plugin::loam::status::ping::Span;
-use loam_guest::state::Single;
+use orewyn_guest::migrating_plugin::orewyn::status::ping::Span;
+use orewyn_guest::state::Single;
 
-loam_guest::ping_decisions!(migrating_plugin);
+orewyn_guest::ping_decisions!(migrating_plugin);
 
 struct Scores;
 
@@ -112,4 +112,4 @@ impl MigrateGuest for Scores {
     }
 }
 
-loam_guest::migrating_plugin::export!(Scores with_types_in loam_guest::migrating_plugin);
+orewyn_guest::migrating_plugin::export!(Scores with_types_in orewyn_guest::migrating_plugin);

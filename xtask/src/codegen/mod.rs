@@ -28,7 +28,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let check = args.iter().any(|a| a == "--check");
     let root = workspace_root();
     let files = generate(&root)?;
-    let out_dir = root.join("crates/loam-protocol/src/generated");
+    let out_dir = root.join("crates/orewyn-protocol/src/generated");
     if check {
         let mut stale = Vec::new();
         for (name, content) in &files {

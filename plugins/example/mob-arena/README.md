@@ -18,7 +18,7 @@ From the repository root:
 ```sh
 cargo xtask extract-data   # once
 cargo xtask plugins
-cp plugins/target/packages/loam_example_mob_arena.wasm /path/to/instance/plugins/
+cp plugins/target/packages/orewyn_example_mob_arena.wasm /path/to/instance/plugins/
 ```
 
 ## Configure
@@ -27,9 +27,9 @@ Name the generator on a world:
 
 ```toml
 [worlds]
-default = "loam:arena"
+default = "orewyn:arena"
 
-[worlds."loam:arena"]
+[worlds."orewyn:arena"]
 generator = "example:mob-arena"
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"
@@ -50,7 +50,7 @@ permissions = { approved = ["host:blocks/read"] }
 | `src/arena.rs` | The spawn point, the gate positions and the order the parts are painted in |
 | `src/arena/ground.rs` | The floor and the four pillars |
 | `src/arena/walls.rs` | The wall, seats, gates and balcony |
-| `src/lib.rs` | The `loam:world-gen/api` generator |
+| `src/lib.rs` | The `orewyn:world-gen/api` generator |
 
-`cargo loam test` in this folder checks the layout (every gate can be walked to, and nobody can
+`cargo orewyn test` in this folder checks the layout (every gate can be walked to, and nobody can
 walk out) and that a player receives the world.

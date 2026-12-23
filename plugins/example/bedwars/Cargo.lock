@@ -1465,298 +1465,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
-name = "loam-config"
-version = "0.0.1"
-dependencies = [
- "loam-model",
- "serde",
- "thiserror",
- "toml",
-]
-
-[[package]]
-name = "loam-contracts"
-version = "0.0.1"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "loam-edge"
-version = "0.0.1"
-dependencies = [
- "base64 0.22.1",
- "hmac",
- "loam-model",
- "loam-net",
- "loam-protocol",
- "loam-world",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
-name = "loam-example-bedwars"
-version = "0.1.0"
-dependencies = [
- "libm",
- "loam-sdk",
- "loam-sdk-test",
-]
-
-[[package]]
-name = "loam-guest"
-version = "0.0.1"
-dependencies = [
- "dlmalloc",
- "wit-bindgen",
-]
-
-[[package]]
-name = "loam-host"
-version = "0.0.1"
-dependencies = [
- "futures-util",
- "loam-config",
- "loam-contracts",
- "loam-kernel",
- "loam-model",
- "loam-plugin",
- "loam-world",
- "sha2 0.11.3",
- "sqlx",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
- "wasmtime",
-]
-
-[[package]]
-name = "loam-kernel"
-version = "0.0.1"
-dependencies = [
- "libm",
- "loam-contracts",
- "loam-model",
- "loam-plugin",
- "loam-world",
- "rayon",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "loam-kit"
-version = "0.0.1"
-dependencies = [
- "font8x8",
- "libm",
- "miniz_oxide",
-]
-
-[[package]]
-name = "loam-link"
-version = "0.0.1"
-dependencies = [
- "aws-lc-rs",
- "bytes",
- "rcgen",
- "rustls",
- "rustls-webpki",
- "thiserror",
- "time",
- "tokio",
- "tokio-rustls",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
-name = "loam-model"
-version = "0.0.1"
-dependencies = [
- "loam-world",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "loam-net"
-version = "0.0.1"
-dependencies = [
- "aes",
- "bytes",
- "cfb8",
- "getrandom 0.4.4",
- "hkdf",
- "hmac",
- "libdeflater",
- "md-5",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
- "x25519-dalek",
-]
-
-[[package]]
-name = "loam-plugin"
-version = "0.0.1"
-dependencies = [
- "loam-model",
- "semver",
- "serde",
- "serde_json",
- "thiserror",
- "toml",
- "wasmparser",
-]
-
-[[package]]
-name = "loam-protocol"
-version = "0.0.1"
-dependencies = [
- "serde_json",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "loam-sdk"
-version = "0.0.1"
-dependencies = [
- "loam-guest",
- "loam-kit",
- "loam-sdk-macros",
- "loam-world",
- "wit-bindgen",
-]
-
-[[package]]
-name = "loam-sdk-macros"
-version = "0.0.1"
-dependencies = [
- "proc-macro2",
- "quote",
- "serde_json",
- "syn 2.0.119",
- "toml",
-]
-
-[[package]]
-name = "loam-sdk-test"
-version = "0.0.1"
-dependencies = [
- "loam-config",
- "loam-kernel",
- "loam-model",
- "loam-net",
- "loam-plugin",
- "loam-server",
- "loam-testclient",
- "loam-world",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "loam-server"
-version = "0.0.1"
-dependencies = [
- "anyhow",
- "getrandom 0.4.4",
- "loam-config",
- "loam-edge",
- "loam-host",
- "loam-kernel",
- "loam-link",
- "loam-model",
- "loam-net",
- "loam-plugin",
- "loam-storage",
- "loam-vanilla",
- "loam-world",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tokio-util",
- "toml",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "loam-storage"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "loam-model",
- "loam-protocol",
- "loam-vanilla",
- "loam-world",
- "lz4_flex",
- "rustix",
- "serde_json",
- "thiserror",
- "tracing",
- "xxhash-rust",
- "zstd",
-]
-
-[[package]]
-name = "loam-testclient"
-version = "0.0.1"
-dependencies = [
- "loam-net",
- "loam-protocol",
- "loam-world",
- "serde_json",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "loam-vanilla"
-version = "0.0.1"
-dependencies = [
- "fearless_simd",
- "loam-world",
- "md-5",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
-]
-
-[[package]]
-name = "loam-world"
-version = "0.0.1"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
 name = "lock_api"
 version = "0.4.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1965,6 +1673,298 @@ name = "option-ext"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
+
+[[package]]
+name = "orewyn"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "getrandom 0.4.4",
+ "orewyn-config",
+ "orewyn-edge",
+ "orewyn-host",
+ "orewyn-kernel",
+ "orewyn-link",
+ "orewyn-model",
+ "orewyn-net",
+ "orewyn-plugin",
+ "orewyn-storage",
+ "orewyn-vanilla",
+ "orewyn-world",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-config"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "serde",
+ "thiserror",
+ "toml",
+]
+
+[[package]]
+name = "orewyn-contracts"
+version = "0.0.1"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "orewyn-edge"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "hmac",
+ "orewyn-model",
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-world",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "orewyn-example-bedwars"
+version = "0.1.0"
+dependencies = [
+ "libm",
+ "orewyn-sdk",
+ "orewyn-sdk-test",
+]
+
+[[package]]
+name = "orewyn-guest"
+version = "0.0.1"
+dependencies = [
+ "dlmalloc",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "orewyn-host"
+version = "0.0.1"
+dependencies = [
+ "futures-util",
+ "orewyn-config",
+ "orewyn-contracts",
+ "orewyn-kernel",
+ "orewyn-model",
+ "orewyn-plugin",
+ "orewyn-world",
+ "sha2 0.11.3",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "uuid",
+ "wasmtime",
+]
+
+[[package]]
+name = "orewyn-kernel"
+version = "0.0.1"
+dependencies = [
+ "libm",
+ "orewyn-contracts",
+ "orewyn-model",
+ "orewyn-plugin",
+ "orewyn-world",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-kit"
+version = "0.0.1"
+dependencies = [
+ "font8x8",
+ "libm",
+ "miniz_oxide",
+]
+
+[[package]]
+name = "orewyn-link"
+version = "0.0.1"
+dependencies = [
+ "aws-lc-rs",
+ "bytes",
+ "rcgen",
+ "rustls",
+ "rustls-webpki",
+ "thiserror",
+ "time",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "orewyn-model"
+version = "0.0.1"
+dependencies = [
+ "orewyn-world",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-net"
+version = "0.0.1"
+dependencies = [
+ "aes",
+ "bytes",
+ "cfb8",
+ "getrandom 0.4.4",
+ "hkdf",
+ "hmac",
+ "libdeflater",
+ "md-5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "uuid",
+ "x25519-dalek",
+]
+
+[[package]]
+name = "orewyn-plugin"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "toml",
+ "wasmparser",
+]
+
+[[package]]
+name = "orewyn-protocol"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-sdk"
+version = "0.0.1"
+dependencies = [
+ "orewyn-guest",
+ "orewyn-kit",
+ "orewyn-sdk-macros",
+ "orewyn-world",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "orewyn-sdk-macros"
+version = "0.0.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde_json",
+ "syn 2.0.119",
+ "toml",
+]
+
+[[package]]
+name = "orewyn-sdk-test"
+version = "0.0.1"
+dependencies = [
+ "orewyn",
+ "orewyn-config",
+ "orewyn-kernel",
+ "orewyn-model",
+ "orewyn-net",
+ "orewyn-plugin",
+ "orewyn-testclient",
+ "orewyn-world",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "orewyn-storage"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "lz4_flex",
+ "orewyn-model",
+ "orewyn-protocol",
+ "orewyn-vanilla",
+ "orewyn-world",
+ "rustix",
+ "serde_json",
+ "thiserror",
+ "tracing",
+ "xxhash-rust",
+ "zstd",
+]
+
+[[package]]
+name = "orewyn-testclient"
+version = "0.0.1"
+dependencies = [
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-world",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "orewyn-vanilla"
+version = "0.0.1"
+dependencies = [
+ "fearless_simd",
+ "md-5",
+ "orewyn-world",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+]
+
+[[package]]
+name = "orewyn-world"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
 
 [[package]]
 name = "parking"

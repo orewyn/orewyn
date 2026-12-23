@@ -1,7 +1,7 @@
 //! The NBT of a chest with items, as vanilla stores it: a chunk keeps block entity data as
 //! network NBT, an unnamed root compound.
 //!
-//! `ponytail:` only what a chest needs. Upgrade path: an NBT writer in `loam::kit` when a second
+//! `ponytail:` only what a chest needs. Upgrade path: an NBT writer in `orewyn::kit` when a second
 //! plugin needs one.
 
 use alloc::vec::Vec;

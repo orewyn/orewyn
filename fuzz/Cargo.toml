@@ -1,5 +1,5 @@
 [package]
-name = "loam-fuzz"
+name = "orewyn-fuzz"
 description = "Fuzz targets for the generated packet codecs."
 version = "0.0.0"
 edition = "2024"
@@ -12,17 +12,17 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 bytes = "1"
-loam-bench = { path = "../crates/loam-bench" }
-loam-config = { path = "../crates/loam-config" }
-loam-contracts = { path = "../crates/loam-contracts" }
-loam-edge = { path = "../crates/loam-edge" }
-loam-model = { path = "../crates/loam-model" }
-loam-kernel = { path = "../crates/loam-kernel" }
-loam-link = { path = "../crates/loam-link" }
-loam-plugin = { path = "../crates/loam-plugin" }
-loam-protocol = { path = "../crates/loam-protocol" }
-loam-storage = { path = "../crates/loam-storage" }
-loam-world = { path = "../crates/loam-world", features = ["report"] }
+orewyn-bench = { path = "../crates/orewyn-bench" }
+orewyn-config = { path = "../crates/orewyn-config" }
+orewyn-contracts = { path = "../crates/orewyn-contracts" }
+orewyn-edge = { path = "../crates/orewyn-edge" }
+orewyn-model = { path = "../crates/orewyn-model" }
+orewyn-kernel = { path = "../crates/orewyn-kernel" }
+orewyn-link = { path = "../crates/orewyn-link" }
+orewyn-plugin = { path = "../crates/orewyn-plugin" }
+orewyn-protocol = { path = "../crates/orewyn-protocol" }
+orewyn-storage = { path = "../crates/orewyn-storage" }
+orewyn-world = { path = "../crates/orewyn-world", features = ["report"] }
 uuid = "1"
 
 # Not part of the main workspace: it builds on nightly with cargo-fuzz.

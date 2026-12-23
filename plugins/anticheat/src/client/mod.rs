@@ -5,7 +5,7 @@
 
 pub mod rules;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 use rules::{Finding, Hello, Policy};
 
 const CHECKED: &str = "anticheat:core/checked";

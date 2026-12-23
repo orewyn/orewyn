@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-An example generator should recreate the SkyBlock 2.1 map of Noobcrew. The map is another author's work, and its downloads were withdrawn in 2026. Loam has no container that a player can open, and sends no block entities to clients.
+An example generator should recreate the SkyBlock 2.1 map of Noobcrew. The map is another author's work, and its downloads were withdrawn in 2026. orewyn has no container that a player can open, and sends no block entities to clients.
 
 ## Decision
 
@@ -15,5 +15,5 @@ An example generator should recreate the SkyBlock 2.1 map of Noobcrew. The map i
 
 ## Consequences
 
-- Players in Loam cannot take from the chests until Loam has containers. The plugin then needs no change.
-- A second plugin that writes NBT should move the writer into `loam::kit`.
+- Players in orewyn cannot take from the chests until orewyn has containers. The plugin then needs no change.
+- A second plugin that writes NBT should move the writer into `orewyn::kit`.

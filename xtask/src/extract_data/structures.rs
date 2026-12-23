@@ -9,7 +9,7 @@ use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 use flate2::read::GzDecoder;
-use loam_protocol::{Nbt, NbtCompound};
+use orewyn_protocol::{Nbt, NbtCompound};
 use serde_json::{Map, Value};
 
 use super::typed;
@@ -111,7 +111,7 @@ mod tests {
     use std::io::Write;
 
     use flate2::{Compression, write::GzEncoder};
-    use loam_protocol::NbtList;
+    use orewyn_protocol::NbtList;
 
     use super::*;
 

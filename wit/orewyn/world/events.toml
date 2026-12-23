@@ -1,0 +1,11 @@
+# The world events have no field to decide: they use Raised, Reacting and Done.
+
+[event."orewyn:world/player-entered"]
+world = true
+
+[event."orewyn:world/player-left"]
+world = true
+
+# A copy went back to its template. The `player` field holds the handle of the world.
+[event."orewyn:world/reset"]
+world = true

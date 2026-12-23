@@ -1,4 +1,4 @@
-//! The Loam anti-cheat: one plugin, `anticheat:core`
+//! The orewyn anti-cheat: one plugin, `anticheat:core`
 //! ([ADR 0470](../../../docs/adr/0470-a-self-learning-anti-cheat.md)). Each
 //! feature is a module of plain code with its joining to the host, and a
 //! setting turns it off:
@@ -17,7 +17,7 @@ pub mod client;
 pub mod gate;
 pub mod movement;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 /// Which features run. A feature is on unless a setting turns it off.
 #[derive(Clone, Copy)]
@@ -39,7 +39,7 @@ impl Features {
 }
 
 /// The state of the features that keep some in memory.
-#[loam::plugin(id = "anticheat:core")]
+#[orewyn::plugin(id = "anticheat:core")]
 #[derive(Default)]
 struct AntiCheat {
     /// Read once: a restart applies a changed setting, and every move asks.
@@ -48,13 +48,13 @@ struct AntiCheat {
     movement: movement::Movement,
 }
 
-#[loam::handlers(id = "anticheat:core")]
+#[orewyn::handlers(id = "anticheat:core")]
 impl AntiCheat {
     fn features(&mut self, ctx: &Ctx) -> Features {
         *self.features.get_or_insert_with(|| Features::read(ctx))
     }
 
-    #[loam::on("loam:player/login")]
+    #[orewyn::on("orewyn:player/login")]
     fn login(&mut self, ctx: &mut Ctx, ev: &PlayerLogin) -> Decisions<PlayerLogin> {
         if self.features(ctx).gate {
             gate::decide(&mut self.gate, ctx, ev)
@@ -64,7 +64,7 @@ impl AntiCheat {
     }
 
     /// Refuses a move that the vanilla client cannot make.
-    #[loam::on("loam:player/move")]
+    #[orewyn::on("orewyn:player/move")]
     fn judge(&mut self, ctx: &mut Ctx, m: &PlayerMove) -> Decisions<PlayerMove> {
         if self.features(ctx).movement && self.movement.watch.refuses(ctx, m) {
             Decisions::new().cancel()
@@ -74,12 +74,12 @@ impl AntiCheat {
     }
 
     /// The host runs the reactions of a tick before its tick systems.
-    #[loam::react("loam:player/move")]
+    #[orewyn::react("orewyn:player/move")]
     fn moved(&mut self, _: &mut Ctx, r: &Reaction<PlayerMove>) {
         self.movement.moved.insert(r.event.player);
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn tick(&mut self, ctx: &mut Ctx) {
         let features = self.features(ctx);
         if features.client {

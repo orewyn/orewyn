@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-- The package is `loam-anticheat` in `plugins/anticheat/`, and the plugin ID is `anticheat:core`, the proposal of ADR 0470. Changing it later touches the manifest, the handlers' attributes and the component names.
+- The package is `orewyn-anticheat` in `plugins/anticheat/`, and the plugin ID is `anticheat:core`, the proposal of ADR 0470. Changing it later touches the manifest, the handlers' attributes and the component names.
 - Each feature is a module (`gate`, `client`, `movement`) and a boolean setting of the same name, true when not set. The plugin reads the three once, because every move asks.
 - The settings of the three packages keep their names and share one table.
 - The components are `anticheat:core/checked` and `anticheat:core/movement`.

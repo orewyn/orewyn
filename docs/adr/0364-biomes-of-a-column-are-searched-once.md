@@ -6,7 +6,7 @@ Status: accepted
 
 The noise biome search was the largest single cost of the terrain step after [ADR 0149](0149-prune-by-bounds-then-vectorise-terrain-noise.md)'s first steps: each of the 1,536 quarts of a chunk walked the search tree. In the dimensions that search a climate list, only the depth changes along Y, and the list has a handful of depth ranges.
 
-Vanilla starts each search from the answer of the search before, which then wins an exact tie. Loam's batch path took the first nearest entry in tree order, and 12 biome cells of 994 reference chunks of one overworld seed differed from vanilla's.
+Vanilla starts each search from the answer of the search before, which then wins an exact tie. orewyn's batch path took the first nearest entry in tree order, and 12 biome cells of 994 reference chunks of one overworld seed differed from vanilla's.
 
 ## Decision
 

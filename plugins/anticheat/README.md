@@ -1,8 +1,8 @@
-# Loam anti-cheat
+# orewyn anti-cheat
 
 Preview: this API changes before 0.7.3.
 
-The first-party anti-cheat for Loam, built on the Rust SDK. It is one plugin, `anticheat:core`, with three features that a setting turns off one by one ([ADR 0470](../../docs/adr/0470-a-self-learning-anti-cheat.md), [ADR 0471](../../docs/adr/0471-one-anti-cheat-plugin-and-its-settings.md)):
+The first-party anti-cheat for orewyn, built on the Rust SDK. It is one plugin, `anticheat:core`, with three features that a setting turns off one by one ([ADR 0470](../../docs/adr/0470-a-self-learning-anti-cheat.md), [ADR 0471](../../docs/adr/0471-one-anti-cheat-plugin-and-its-settings.md)):
 
 | Feature | Setting | Runs on | What it does |
 |---|---|---|---|
@@ -14,14 +14,14 @@ It runs as one copy for the instance, because the gate counts logins of all worl
 
 ## Install
 
-[Install `cargo loam`](../../docs/guides/sdk/getting-started.md) once, then in this folder:
+[Install `cargo orewyn`](../../docs/guides/sdk/getting-started.md) once, then in this folder:
 
 ```sh
-cargo loam build --release
-cp target/loam/loam-anticheat.wasm /path/to/instance/plugins/
+cargo orewyn build --release
+cp target/orewyn/orewyn-anticheat.wasm /path/to/instance/plugins/
 ```
 
-An instance that ran the earlier three packages (`anticheat:gate`, `anticheat:client`, `anticheat:movement`) removes them and renames their tables in `loam.toml` to `anticheat:core`; the settings keep their names.
+An instance that ran the earlier three packages (`anticheat:gate`, `anticheat:client`, `anticheat:movement`) removes them and renames their tables in `orewyn.toml` to `anticheat:core`; the settings keep their names.
 
 ## Configure
 
@@ -29,7 +29,7 @@ It works with no configuration, but **without `worlds`, only the default world i
 
 ```toml
 [plugins."anticheat:core"]
-worlds = ["loam:*"]       # every world whose name starts with loam:
+worlds = ["orewyn:*"]       # every world whose name starts with orewyn:
 # Only needed with `approve-all-permissions = false`.
 permissions = { approved = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage", "host:blocks/read", "host:worlds/read", "host:settings/read"] }
 
@@ -76,11 +76,11 @@ The prediction needs `physics` in the world, such as `physics = "vanilla:physics
 
 To try the movement checks without acting on players, set `kick-after = 0`, `predict-kick-after = 0`, `setback = false` and `alert-player = false`: each flag is then only logged.
 
-`cargo loam test` in this folder runs the tests, and `cargo xtask check` runs clippy and the tests.
+`cargo orewyn test` in this folder runs the tests, and `cargo xtask check` runs clippy and the tests.
 
 ## The checks
 
-The ideas come from open-source anti-cheats and anti-bot plugins (Grim, NoCheatPlus, Sonar and others). Those are GPL-3.0 and Loam is MIT, so no code is copied: each check is written here from a public description of the idea.
+The ideas come from open-source anti-cheats and anti-bot plugins (Grim, NoCheatPlus, Sonar and others). Those are GPL-3.0 and orewyn is MIT, so no code is copied: each check is written here from a public description of the idea.
 
 | Check | Catches | How | False positives |
 |---|---|---|---|

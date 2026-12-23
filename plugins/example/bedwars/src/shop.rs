@@ -1,6 +1,6 @@
 //! Resources, the shop menu and what each player sees of its purse.
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 use crate::game::{Life, Match, Phase, stand};
 use crate::map::{self, TEAMS};

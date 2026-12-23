@@ -1,4 +1,4 @@
-//! Each plugin that a user can install has a `README.md` next to its `loam.toml` that names
+//! Each plugin that a user can install has a `README.md` next to its `orewyn.toml` that names
 //! every plugin ID of the package, so that a user can find the keys to set
 //! ([ADR 0283](../../../docs/adr/0283-every-plugin-has-a-readme.md)).
 
@@ -29,7 +29,7 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
 /// Checks the package in the folder `name`, if it is one.
 fn package(root: &Path, name: &str, problems: &mut Vec<String>) -> Result<()> {
     let path = root.join(name);
-    let Ok(manifest) = fs::read_to_string(path.join("loam.toml")) else {
+    let Ok(manifest) = fs::read_to_string(path.join("orewyn.toml")) else {
         return Ok(());
     };
     let readme = fs::read_to_string(path.join("README.md")).ok();
@@ -45,7 +45,7 @@ fn readme_problems(name: &str, manifest: &str, readme: Option<&str>) -> Result<V
         )]);
     };
     let manifest: toml::Table =
-        toml::from_str(manifest).with_context(|| format!("parsing {name}/loam.toml"))?;
+        toml::from_str(manifest).with_context(|| format!("parsing {name}/orewyn.toml"))?;
     let plugins = manifest.get("plugin").and_then(toml::Value::as_array);
     Ok(plugins
         .into_iter()

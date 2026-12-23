@@ -14,7 +14,7 @@ use checks::rules::Rules;
 use checks::state::{POSITION_SIZE, STATE_SIZE, Sample, State};
 use checks::verdict::{self, Context, Verdict};
 use checks::{Flag, motion};
-use loam::prelude::*;
+use orewyn::prelude::*;
 use watch::{Body, Watch};
 
 const POSITION: &str = "host:player/position";

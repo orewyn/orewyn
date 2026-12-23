@@ -3,7 +3,7 @@
 
 use alloc::collections::BTreeMap;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 use crate::movement::predict::material::Material;
 use crate::movement::predict::{Push, Space};

@@ -12,13 +12,13 @@ The milestone prompt describes chunk filling as the 1.18 design: `NoiseChunk` wi
 
 ## Decision
 
-- `loam-vanilla-gen::terrain` holds `NoiseColumn`, `NoiseChunk`, `aquifer`, `material` (the rule and condition traits, context, the `block`, `sequence`, `condition` and `ore_vein` rules, and the loader), `fill_column` and `fill_chunk`. `TerrainGenerator` runs the `noise` status of the overworld: noise biomes by volume, the jittered block biomes, the carving mask, the aquifer, the material rule tree.
+- `orewyn-vanilla-gen::terrain` holds `NoiseColumn`, `NoiseChunk`, `aquifer`, `material` (the rule and condition traits, context, the `block`, `sequence`, `condition` and `ore_vein` rules, and the loader), `fill_column` and `fill_chunk`. `TerrainGenerator` runs the `noise` status of the overworld: noise biomes by volume, the jittered block biomes, the carving mask, the aquifer, the material rule tree.
 - Block states are `Block`, the text form of a state. The provider maps them to registry IDs. `ponytail:` string compare; upgrade path: interning.
-- The generator is checked against `ChunkTerrainBuilder` itself (`reference/ChunkFillReference.java`, aquifer, ore veins and stone, 24 chunks of 3 seeds) and against recorded chunks of the `terrain` set (`loam-anvil/tests/terrain_parity.rs`).
+- The generator is checked against `ChunkTerrainBuilder` itself (`reference/ChunkFillReference.java`, aquifer, ore veins and stone, 24 chunks of 3 seeds) and against recorded chunks of the `terrain` set (`orewyn-anvil/tests/terrain_parity.rs`).
 - Vanilla ticks the fluids that generation marked for post processing when a chunk is promoted, so a recorded chunk can hold water one block beyond the aquifer's output. The parity check counts these blocks and does not fail on them. Fluid ticking is the fluid step, not terrain.
 
 ## Consequences
 
 - Surface rules and ore veins share one evaluator, so track B's steps 5 and 6 are one piece of code with two owners' files.
-- The parity test lives in `loam-anvil` (a dev dependency on `loam-vanilla-gen`) because the generator crate must not reach `loam-protocol`.
+- The parity test lives in `orewyn-anvil` (a dev dependency on `orewyn-vanilla-gen`) because the generator crate must not reach `orewyn-protocol`.
 - Biome zoom costs 9 volume samples of the climate functions for each chunk. `ponytail:` no cache between chunks. Upgrade path: a small cache of noise biome grids in the generator.

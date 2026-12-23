@@ -1,4 +1,4 @@
-//! Reads the two runs with `loam_storage::anvil`, finds the chunks that depend on the
+//! Reads the two runs with `orewyn_storage::anvil`, finds the chunks that depend on the
 //! load order, and writes the reference into `data/vanilla/`.
 
 use std::collections::BTreeSet;
@@ -6,9 +6,9 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use loam_model::hash_bytes;
-use loam_protocol::{Nbt, NbtCompound};
-use loam_storage::anvil::{Compression, WorldFolder};
+use orewyn_model::hash_bytes;
+use orewyn_protocol::{Nbt, NbtCompound};
+use orewyn_storage::anvil::{Compression, WorldFolder};
 use serde_json::json;
 
 use super::dimension::Dimension;

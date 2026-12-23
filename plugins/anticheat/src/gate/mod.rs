@@ -4,7 +4,7 @@
 
 pub mod rules;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 /// The limits from the settings; a key that is not set, or does not parse,
 /// keeps its default.

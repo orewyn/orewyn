@@ -9,7 +9,7 @@ Status: accepted
 
 ## Decision
 
-`loam-redstone` depends on `loam-world` only. It declares a `Host` trait for the block store,
+`orewyn-redstone` depends on `orewyn-world` only. It declares a `Host` trait for the block store,
 `setBlock`, neighbour and shape updates, scheduled ticks and a few facts about blocks and
 entities, and one method on `Redstone` for each block hook of vanilla. The engine is immutable.
 The host owns every queue, the neighbour update limit included. The future `vanilla:redstone`

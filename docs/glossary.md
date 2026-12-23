@@ -1,6 +1,6 @@
 # Glossary
 
-Use these terms in all documents and APIs. Do not use "server" as a term: write "cluster" or "instance". (Crate and binary names from milestone 0.0.1, such as `loam-server`, keep their names.)
+Use these terms in all documents and APIs. Do not use "server" as a term: write "cluster" or "instance". (Crate and binary names from milestone 0.0.1, such as `orewyn`, keep their names.)
 
 ## Design terms
 
@@ -14,7 +14,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Watcher | A player as tracking sees it: a position and a view distance. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
-| Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`loam-link`). |
+| Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`orewyn-link`). |
 | Cluster CA | The certificate authority of one cluster. A certificate from it makes an instance a member. |
 | Instance name | The name of an instance in its certificate, such as `game-1`. |
 | Identity token | A player identity signed by a proxy for one game instance, good once and for a short time. |
@@ -28,7 +28,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the region unit. |
 | Block update | A neighbour changed: vanilla's `neighborChanged`. A block may react, as a redstone component does. |
 | Shape update | A neighbour changed: vanilla's `updateShape`. A block may change its state or break, as a fence joins or a torch falls. |
-| Block behaviour | The rules of a block for placing it and for both updates, from a provider of `loam:block-behaviour/api`. |
+| Block behaviour | The rules of a block for placing it and for both updates, from a provider of `orewyn:block-behaviour/api`. |
 | Status | How far a chunk has come: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. |
 | Game rule | A vanilla setting of a world, such as `minecraft:keep_inventory`, a boolean or a whole number. |
 | Weather level | How strong rain or thunder is, 0 to 1, fading towards the saved weather. |
@@ -44,7 +44,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Copy (of a template) | A temporary world created from a template. It shares the template's chunks until it writes them. Not the same as a plugin copy. |
 | Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
 | Ticket of a point of interest | A free place at a point of interest: a claim takes one, a release gives it back. Not a chunk ticket. |
-| Reference chunk | A chunk recorded from the vanilla server, to compare Loam's generation with (0.1.0). |
+| Reference chunk | A chunk recorded from the vanilla server, to compare orewyn's generation with (0.1.0). |
 | Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR 0220](adr/0220-pure-combat-rules.md)). |
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Region | A connected set of active sections of one world. One thread owns a region at a time. |
@@ -62,7 +62,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Statistic | A counter of one player, named by a type and a key. |
 | Plugin | A unit that an admin installs. A plugin is a foundation, an extension, or both. |
 | Foundation | A plugin that implements an engine contract. Native or WebAssembly. A plugin can be a foundation and an extension at once. |
-| Engine contract | A contract that the core defines, marked `loam:contract engine` in WIT, and that a foundation implements. A plugin cannot define one. |
+| Engine contract | A contract that the core defines, marked `orewyn:contract engine` in WIT, and that a foundation implements. A plugin cannot define one. |
 | Extension | A plugin that adds game logic. Always WebAssembly, also when it is a foundation too. |
 | Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous). |
 | Scope | How the host splits a plugin into copies: instance, world or region. |
@@ -100,7 +100,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Status ping | The event the edge raises when a client asks for the server list. Plugins decide the text, counts, sample and icon. |
 | Void world | A world with no chunks. |
 | Vanilla | The official game by Mojang. |
-| Default world | The world that players join. The config names it; with no `[worlds]` table it is `loam:world`. |
+| Default world | The world that players join. The config names it; with no `[worlds]` table it is `orewyn:world`. |
 | Persistent world | A world from the config. It lives as long as the instance. |
 | Temporary world | A void world that a plugin with `host:worlds/manage` creates and unloads at run time. |
 | World copy | One copy of a world-scope plugin, in one world. It starts and ends with the world. |
@@ -113,10 +113,10 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Gate | The check in `cargo xtask check` that fails on a worse curve, a counter or time rise over its margin, or a codec failure. |
 | RCON | The vanilla remote console protocol: a password, then command lines ([guide](guides/operations.md)). |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
-| Baseline | The unit costs of one machine, kept in `target/loam-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
-| Template | A starting crate for a plugin in `templates/`, copied by `cargo loam new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
+| Baseline | The unit costs of one machine, kept in `target/orewyn-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
+| Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
 | Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
-| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `loam_storage::anvil`. |
+| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn_storage::anvil`. |
 | Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |
 | Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |

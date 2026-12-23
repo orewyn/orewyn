@@ -52,7 +52,7 @@ pub const fn fly(flying: bool, may_fly: bool) -> Option<Flag> {
 /// arrives with the next ones. At most `cap_ms` of it counts.
 ///
 /// ponytail: the round trip stands in for the jitter, which the host does
-/// not measure. Upgrade path: an arrival time on `loam:player/move`, and a
+/// not measure. Upgrade path: an arrival time on `orewyn:player/move`, and a
 /// budget of one packet for each 50 ms of it.
 #[must_use]
 pub fn late_ticks(latency_ms: Option<u32>, cap_ms: u32) -> u16 {

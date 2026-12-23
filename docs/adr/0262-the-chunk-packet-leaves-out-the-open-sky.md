@@ -18,7 +18,7 @@ The vanilla server sends no sky light above the terrain. A capture of its traffi
 - The buffers of the packet are sized before they are filled.
 - The compression level stays 6. Measured on these packets with libdeflate: level 4 takes 0.13 to 0.18 ms instead of 0.17 to 0.29 ms and gives 5 to 7 % more bytes; level 1 takes 0.11 to 0.13 ms for 11 to 15 % more bytes. A chunk is compressed once for all the players that see it, so the processor time buys less than the bytes cost.
 - The test client reads light as a client does: above the highest sky light layer of a packet is open sky.
-- The measurement is `packet_cost` in `crates/loam-server/tests/chunk_cost.rs`. `crates/loam-net/reference/DeflateBench.java` compresses the same packets as the vanilla server does.
+- The measurement is `packet_cost` in `crates/orewyn/tests/chunk_cost.rs`. `crates/orewyn-net/reference/DeflateBench.java` compresses the same packets as the vanilla server does.
 
 ## Consequences
 
@@ -32,7 +32,7 @@ One core, for each chunk of lit terrain without features, in three places of see
 | Build the packet, now | 0.009 ms | 0.009 ms | 0.011 ms |
 | Frame and compress, once for all players | 0.167 ms | 0.228 ms | 0.292 ms |
 | Vanilla `Deflater`, for each player | 0.385 ms | 0.583 ms | 0.984 ms |
-| Bytes on the wire, Loam and vanilla | 1,971 and 1,994 | 2,811 and 2,802 | 4,505 and 4,486 |
+| Bytes on the wire, orewyn and vanilla | 1,971 and 1,994 | 2,811 and 2,802 | 4,505 and 4,486 |
 
 - For the first player that sees a chunk, the packet costs 2.2 to 3.2 times less than the vanilla server's compression alone. For each further player it costs a copy, and encryption in online mode.
 - 5 times for one player is not reached at level 6 with the same bytes.

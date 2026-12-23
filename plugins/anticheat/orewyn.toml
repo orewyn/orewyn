@@ -1,0 +1,45 @@
+# The orewyn anti-cheat, one plugin (ADR 0470). The login gate refuses logins
+# from bot attacks before they reach play; the client checks kick cheat
+# clients that name themselves; the movement checks judge each move before it
+# happens and refuse one that the vanilla client cannot make, and once a tick
+# check impossible pitch, aim that no mouse can produce, and too long moves of
+# players who may fly. On a proxy only the gate and the client checks have
+# anything to do. The gate counts logins across all worlds, so the plugin is
+# one copy for the instance. Each feature has a setting that turns it off:
+# gate, client, movement. The README lists every other setting.
+
+[[plugin]]
+id = "anticheat:core"
+version = "0.1.0"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[plugin.permissions]
+request = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage", "host:blocks/read", "host:worlds/read", "host:settings/read"]
+
+[plugin.events."orewyn:player/login"]
+sets = ["cancel", "reason"]
+
+[plugin.events."orewyn:player/move"]
+sets = ["cancel"]
+react = true
+
+[plugin.components."anticheat:core/checked"]
+size = 1
+
+[plugin.components."anticheat:core/movement"]
+size = 64
+
+[plugin.queries.unchecked]
+read = ["host:player/profile"]
+without = ["anticheat:core/checked"]
+write = ["anticheat:core/checked"]
+
+[plugin.queries.fresh]
+read = ["host:player/position"]
+without = ["anticheat:core/movement"]
+write = ["anticheat:core/movement"]
+
+[plugin.queries.players]
+read = ["host:player/position", "anticheat:core/movement"]
+write = ["anticheat:core/movement"]

@@ -7,7 +7,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 const TEMPLATE: &str = "test:arena";
 /// A block in the template's chunks, above its ground.
@@ -15,7 +15,7 @@ const AT: [i32; 3] = [1, 70, 1];
 /// A spawn point far outside the template.
 const OUTSIDE: &str = "80.5 70 0.5";
 
-#[loam::plugin(id = "test:templates")]
+#[orewyn::plugin(id = "test:templates")]
 #[derive(Default)]
 struct Templates {
     joined: u32,
@@ -94,9 +94,9 @@ impl Templates {
     }
 }
 
-#[loam::handlers(id = "test:templates")]
+#[orewyn::handlers(id = "test:templates")]
 impl Templates {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !event.other_world.is_empty() {
             return;
@@ -112,7 +112,7 @@ impl Templates {
         }
     }
 
-    #[loam::on_world("loam:world/reset")]
+    #[orewyn::on_world("orewyn:world/reset")]
     fn reset(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if let Some((_, player)) = self.first {
             let _ = ctx.tell(player, &format!("reset {}", event.world));

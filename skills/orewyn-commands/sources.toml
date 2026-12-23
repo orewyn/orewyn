@@ -1,0 +1,18 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept orewyn-commands`.
+sources = ["docs/guides/sdk/events.md", "crates/orewyn-sdk/src/cmd.rs", "crates/orewyn-sdk-macros/src/handlers/command.rs", "skills/orewyn-commands/examples/**", "crates/orewyn-sdk/src/events/command.rs", "crates/orewyn-plugin/src/manifest/commands.rs", "crates/orewyn-model/src/command/parse.rs"]
+
+[fingerprint]
+"crates/orewyn-model/src/command/parse.rs" = "2737951164e9d76f"
+"crates/orewyn-plugin/src/manifest/commands.rs" = "985895e1f15c9435"
+"crates/orewyn-sdk-macros/src/handlers/command.rs" = "aa3e68a07457db6d"
+"crates/orewyn-sdk/src/cmd.rs" = "157f10e0c9557a34"
+"crates/orewyn-sdk/src/events/command.rs" = "24be6c084a8c8f91"
+"docs/guides/sdk/events.md" = "fdfa7bc9f0fec47c"
+"skills/orewyn-commands/examples/warps/Cargo.toml" = "8aeb564a00401b84"
+"skills/orewyn-commands/examples/warps/README.md" = "09e305d33777cb47"
+"skills/orewyn-commands/examples/warps/clippy.toml" = "ed22a16db49a56e0"
+"skills/orewyn-commands/examples/warps/orewyn.toml" = "891ce3edaca7a7b3"
+"skills/orewyn-commands/examples/warps/src/lib.rs" = "5c7f87d8836707d4"
+"skills/orewyn-commands/examples/warps/tests/scenario.rs" = "ad17b97404b44b56"

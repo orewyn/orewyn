@@ -1,0 +1,37 @@
+//! `/warp <place>` for everyone, and `/warp send` for those who hold
+//! `acme:warp-admin`.
+#![no_std]
+#![forbid(unsafe_code)]
+
+use orewyn::prelude::*;
+
+#[orewyn::plugin]
+struct Warps;
+
+#[orewyn::handlers]
+impl Warps {
+    /// Goes to a place.
+    #[orewyn::command("warp <place:spawn|arena>")]
+    fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
+        let x = if place == "spawn" { 0.5 } else { 40.5 };
+        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        Ok(text!("Welcome to {place}"))
+    }
+
+    #[orewyn::command(
+        "warp send <who:players> <to:position>",
+        permission = "acme:warp-admin"
+    )]
+    fn send(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[PlayerHandle],
+        to: [f64; 3],
+    ) -> Result<Text, Error> {
+        for player in who {
+            ctx.teleport(*player, to, [0.0, 0.0])?;
+        }
+        Ok(text!("Sent {} players", who.len()))
+    }
+}

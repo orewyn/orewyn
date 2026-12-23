@@ -1,6 +1,6 @@
-//! Scenario tests: run with `cargo loam test`, which builds the package first.
+//! Scenario tests: run with `cargo orewyn test`, which builds the package first.
 
-use loam_sdk_test::prelude::*;
+use orewyn_sdk_test::prelude::*;
 
 /// The spawn of the default world is 0.5, 64, 0.5.
 #[test]
@@ -73,5 +73,5 @@ fn a_repeat_offender_is_kicked() {
 /// The harness's own test plugin, which `cargo xtask plugins` builds.
 fn harness_package() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../target/packages/loam_test_harness.wasm")
+        .join("../target/packages/orewyn_test_harness.wasm")
 }

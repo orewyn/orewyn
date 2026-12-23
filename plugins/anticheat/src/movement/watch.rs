@@ -3,7 +3,7 @@
 
 use alloc::collections::BTreeMap;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 use crate::movement::checks::Flag;
 use crate::movement::checks::rules::Rules;

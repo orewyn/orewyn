@@ -1,0 +1,118 @@
+---
+name: orewyn-kit
+description: Use when an orewyn plugin needs pure helpers from orewyn::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns and animated particle effects, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, schematics, player NPCs, and what waits for host features.
+---
+Preview: this API changes before 0.7.3.
+
+# Use the kit helpers
+
+`orewyn::kit` is the SDK's set of pure helpers, in place of the shared libraries that plugins on other platforms use (WorldEdit shapes, XParticle, FastBoard). A kit helper computes and never calls the host. Guide: [docs/guides/sdk/kit.md](../../docs/guides/sdk/kit.md). Design and survey: [docs/design/sdk-kit.md](../../docs/design/sdk-kit.md).
+
+## Steps
+
+1. Pick the helper: `orewyn::kit::shapes` for block positions, `orewyn::kit::patterns` for particle points, `orewyn::kit::blocktext` for text drawn in blocks, `orewyn::kit::geom` for `BlockPos`, `Vec3` and `Facing`. The example lobby (`plugins/example/lobby`) uses every one.
+2. Handle the limit error: a shape over `MAX_VOLUME` or `MAX_BLOCKS` returns `TooLarge`, a pattern over `MAX_POINTS` returns `TooMany`, at once instead of running past the call's deadline.
+3. Rely on the order: shapes come by `y`, then `z`, then `x`; a line comes from its start. Two copies of a plugin get the same list.
+4. Keep big builds across ticks: take a slice of the list each tick.
+
+```rust,fn
+use orewyn::kit::geom::BlockPos;
+use orewyn::kit::shapes::{self, Fill};
+
+let tower = shapes::cylinder(BlockPos::new(0, 64, 0), 3.5, 10, Fill::Hollow);
+let ring = shapes::circle(BlockPos::new(0, 74, 0), 5.0);
+assert!(tower.is_ok() && ring.is_ok());
+```
+
+```rust,fn
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::patterns;
+
+let mut halo = patterns::circle(Vec3::new(0.5, 66.0, 0.5), 0.6, 24).unwrap_or_default();
+patterns::rotate(&mut halo, Vec3::new(0.5, 66.0, 0.5), 90.0);
+assert_eq!(halo.len(), 24);
+```
+
+`blocktext::render(text, top_left, facing, scale, spacing)` draws text in blocks; `facing` is the side it is read from. `blocktext::width` helps centre it.
+
+```rust,fn
+use orewyn::kit::blocktext::{self, Spacing};
+use orewyn::kit::geom::{BlockPos, Facing};
+
+let sign = blocktext::render("GO", BlockPos::new(0, 70, 5), Facing::North, 1, Spacing::Fixed);
+assert!(sign.is_ok_and(|b| b.iter().all(|p| p.z == 5)));
+```
+
+## Particle effects
+
+`orewyn::kit::fx` animates points: a `Layer` (points, a `Particle`, modifiers such as `spin`, `scale`, `reveal`, `morph`, `fly`, `colors`), an `Effect` of layers, a `Stage` that runs effects, `presets`. Show a frame with `ctx.show(player, &frame)`, not one `ctx.particle` per point. Guide: [docs/guides/sdk/effects.md](../../docs/guides/sdk/effects.md).
+
+```rust,fn
+use orewyn::kit::fx::{Anchor, Color, Effect, Layer, Particle};
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::patterns;
+
+let ring = patterns::circle(Vec3::default(), 1.5, 32).unwrap_or_default();
+let halo = Layer::new(ring, Particle::dust(Color::hex(0xff_cc00), 1.0))
+    .lasts(100)
+    .spin(Vec3::new(0.0, 1.0, 0.0), 5.0);
+let frame = Effect::new().layer(halo).frame(0, &Anchor::at(Vec3::new(0.5, 66.0, 0.5)));
+assert_eq!(frame.dots().len(), 32);
+```
+
+## Cooldowns
+
+`orewyn::kit::cooldowns::Cooldowns` and `orewyn::kit::cooldowns::RateLimit` count in ticks: pass `ctx.tick()` as `now`, and `seconds(n)` for a duration. `try_use` fails with the ticks left and changes nothing. Call `prune` now and then; save `iter()` in `#[orewyn::save]` if cooldowns must survive a reload (`orewyn-reload`).
+
+```rust,fn
+use orewyn::kit::cooldowns::{Cooldowns, seconds};
+
+let mut heal: Cooldowns<u64> = Cooldowns::new();
+assert!(heal.try_use(1, 0, seconds(10)).is_ok());
+assert_eq!(heal.try_use(1, 50, seconds(10)), Err(150));
+```
+
+## Schematics
+
+`Schematic::read(bytes)` in `orewyn::kit::schematic` reads a `.schem` (Sponge versions 2 and 3); `blocks()` yields each position and block state, and `offset` says where the origin sits. Embed the file with `include_bytes!`: a plugin has no files.
+
+```rust,fn
+use orewyn::kit::schematic::Schematic;
+
+assert!(Schematic::read(b"not gzip").is_err());
+```
+
+## Blueprints
+
+`orewyn::kit::blueprint::Blueprint` is a build as data (`fill`, `set`, `block_at`). To bake a world into a plugin with it, read `orewyn-generator`.
+
+## Player NPCs
+
+`orewyn::kit::npc::Npc` is a player entity that no client controls. `ctx.spawn_npc(world, number, &npc)` spawns or changes it and needs `host:npcs/write`; `ctx.remove_npc(world, number)` removes it. Spawn a plugin's NPCs whenever it starts: the same number never doubles. `skin(value, signature)` takes a signed Mojang `textures` property; without it the skin is a default one. A click on an NPC reaches no plugin yet, so do not build a shop or selector on one.
+
+```rust,fn
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::npc::Npc;
+
+let guide = Npc::new("Guide", Vec3::new(0.5, 64.0, 0.5)).looking_at(Vec3::new(0.5, 65.6, 8.0));
+assert_eq!(guide.name, "Guide");
+```
+
+## Formatted text
+
+`orewyn::text::mini` parses MiniMessage-style tags, `orewyn::text::legacy` parses `&` codes, and `orewyn::text::gradient` colours each character along `orewyn::text::Rgb` stops. All three give a `Text`; unknown tags stay as text. Show it with `ctx.tell_styled`, `ctx.action_bar` or `ctx.title` (`host:display/write`, see `orewyn-extension`); `ctx.tell` drops the styles.
+
+```rust,fn
+let motd = orewyn::text::mini("<gold>Welcome</gold> <gradient:red:blue>home</gradient>");
+let config = orewyn::text::legacy("&cRed &lalert", '&');
+assert_eq!(motd.plain_text(), "Welcome home");
+assert_eq!(config.plain_text(), "Red alert");
+```
+
+## What waits for the host
+
+Set the blocks of a shape with `ctx.set_blocks` (`orewyn-extension`): at most 32768 a tick, so spread a large shape over ticks; the kit has no wrapper for it yet. Menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`orewyn-extension`): draw particles with `ctx.show`. Do not work around them with a plugin of your own; the design lists each one.
+
+## Does not cover
+
+Event handlers and text: `orewyn-extension`. Tests: `orewyn-testing`.

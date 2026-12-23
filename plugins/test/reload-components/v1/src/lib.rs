@@ -8,14 +8,14 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use loam_guest::stateful_plugin::exports::loam::lifecycle::state::{Entry, Guest as StateGuest};
-use loam_guest::stateful_plugin::exports::loam::plugin::entry::{
+use orewyn_guest::stateful_plugin::exports::orewyn::lifecycle::state::{Entry, Guest as StateGuest};
+use orewyn_guest::stateful_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::stateful_plugin::loam::plugin::types::WriteColumn;
-use loam_guest::stateful_plugin::loam::status::ping::Span;
+use orewyn_guest::stateful_plugin::orewyn::plugin::types::WriteColumn;
+use orewyn_guest::stateful_plugin::orewyn::status::ping::Span;
 
-loam_guest::ping_decisions!(stateful_plugin);
+orewyn_guest::ping_decisions!(stateful_plugin);
 
 struct Scores;
 
@@ -74,4 +74,4 @@ impl StateGuest for Scores {
     }
 }
 
-loam_guest::stateful_plugin::export!(Scores with_types_in loam_guest::stateful_plugin);
+orewyn_guest::stateful_plugin::export!(Scores with_types_in orewyn_guest::stateful_plugin);

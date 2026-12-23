@@ -1,0 +1,140 @@
+//! The host contracts `host:blocks/read` and `write`: blocks, biomes and heights of loaded
+//! chunks. A call never loads a chunk; reads answer from the chunks as the phase began.
+
+use orewyn_contracts::{ContractError, Handle, Value};
+use orewyn_kernel::{BoxMove, Sender, Worlds};
+use orewyn_world::HeightmapKind;
+
+/// The answer for a position in a chunk that is not loaded.
+const NONE: u32 = u32::MAX;
+/// The answer for a column that has no height.
+const NO_HEIGHT: i32 = i32::MIN;
+/// The most positions in one call.
+const MAX: usize = 65_536;
+
+fn failed(e: impl Into<String>) -> ContractError {
+    ContractError::Failed(e.into())
+}
+
+fn ints<const N: usize>(bytes: &[u8]) -> Result<Vec<[i32; N]>, ContractError> {
+    let size = N * 4;
+    if !bytes.len().is_multiple_of(size) {
+        return Err(failed(format!("positions are {size} bytes each")));
+    }
+    if bytes.len() / size > MAX {
+        return Err(failed(format!("at most {MAX} positions in one call")));
+    }
+    Ok(bytes
+        .chunks_exact(size)
+        .map(|c| {
+            let mut out = [0i32; N];
+            for (v, b) in out.iter_mut().zip(c.as_chunks::<4>().0) {
+                *v = i32::from_le_bytes(*b);
+            }
+            out
+        })
+        .collect())
+}
+
+fn pack(values: impl Iterator<Item = u32>) -> Value {
+    Value::Bytes(values.flat_map(u32::to_le_bytes).collect())
+}
+
+fn kind(n: u8) -> Result<HeightmapKind, ContractError> {
+    match n {
+        1 => Ok(HeightmapKind::WorldSurface),
+        3 => Ok(HeightmapKind::OceanFloor),
+        4 => Ok(HeightmapKind::MotionBlocking),
+        5 => Ok(HeightmapKind::MotionBlockingNoLeaves),
+        _ => Err(failed(format!("no heightmap kind {n}; use 1, 3, 4 or 5"))),
+    }
+}
+
+/// One box of `collide`: six `f64`, three `f32` and a `u32`.
+fn box_move(bytes: &[u8; 64]) -> BoxMove {
+    let (longs, _) = bytes.as_chunks::<8>();
+    let (words, _) = bytes.as_chunks::<4>();
+    let long = |i: usize| f64::from_le_bytes(longs.get(i).copied().unwrap_or_default());
+    let word = |i: usize| words.get(i).copied().unwrap_or_default();
+    let short = |i: usize| f32::from_le_bytes(word(i));
+    BoxMove {
+        feet: [long(0), long(1), long(2)],
+        motion: [long(3), long(4), long(5)],
+        width: short(12),
+        height: short(13),
+        step: short(14),
+        on_ground: u32::from_le_bytes(word(15)) == 1,
+    }
+}
+
+fn collide(worlds: &Worlds, world: &str, bytes: &[u8]) -> Result<Value, ContractError> {
+    let (moves, []) = bytes.as_chunks::<64>() else {
+        return Err(failed("a move is 64 bytes"));
+    };
+    if moves.len() > MAX {
+        return Err(failed(format!("at most {MAX} moves in one call")));
+    }
+    let moves: Vec<BoxMove> = moves.iter().map(box_move).collect();
+    let left = worlds.collide(world, &moves).map_err(failed)?;
+    Ok(Value::Bytes(
+        left.into_iter()
+            .flatten()
+            .flat_map(f64::to_le_bytes)
+            .collect(),
+    ))
+}
+
+/// Answers one call of `host:blocks/read`.
+pub(crate) fn call(
+    worlds: &Worlds,
+    function: &str,
+    world: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    let (id, _) = worlds
+        .row_of(world)
+        .ok_or_else(|| failed("not a live world handle"))?;
+    match (function, rest) {
+        ("blocks", [Value::Bytes(b)]) => Ok(pack(
+            worlds
+                .blocks_at(&id, &ints::<3>(b)?)
+                .into_iter()
+                .map(|v| v.unwrap_or(NONE)),
+        )),
+        ("biomes", [Value::Bytes(b)]) => Ok(pack(
+            worlds
+                .biomes_at(&id, &ints::<3>(b)?)
+                .into_iter()
+                .map(|v| v.unwrap_or(NONE)),
+        )),
+        ("collide", [Value::Bytes(b)]) => collide(worlds, &id, b),
+        ("height", [Value::U8(k), Value::Bytes(b)]) => Ok(Value::Bytes(
+            worlds
+                .heights_at(&id, kind(*k)?, &ints::<2>(b)?)
+                .into_iter()
+                .flat_map(|v| v.unwrap_or(NO_HEIGHT).to_le_bytes())
+                .collect(),
+        )),
+        (f, _) => Err(ContractError::BadCall(format!(
+            "{f}: the arguments do not match the contract"
+        ))),
+    }
+}
+
+/// Answers `host:blocks/write.set`.
+pub(crate) fn write(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    world: Handle,
+    bytes: &[u8],
+    updates: bool,
+) -> Result<Value, ContractError> {
+    let blocks = ints::<4>(bytes)?
+        .into_iter()
+        .map(|[x, y, z, state]| ([x, y, z], state.cast_unsigned()))
+        .collect();
+    worlds
+        .set_blocks(by, world, blocks, updates)
+        .map(|()| Value::Unit)
+        .map_err(failed)
+}

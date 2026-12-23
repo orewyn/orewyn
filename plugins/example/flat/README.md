@@ -13,7 +13,7 @@ From the repository root:
 
 ```sh
 cargo xtask plugins
-cp plugins/target/packages/loam_example_flat.wasm /path/to/instance/plugins/
+cp plugins/target/packages/orewyn_example_flat.wasm /path/to/instance/plugins/
 ```
 
 ## Configure
@@ -22,9 +22,9 @@ Name the generator on a world:
 
 ```toml
 [worlds]
-default = "loam:flat"
+default = "orewyn:flat"
 
-[worlds."loam:flat"]
+[worlds."orewyn:flat"]
 generator = "example:flat"
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"

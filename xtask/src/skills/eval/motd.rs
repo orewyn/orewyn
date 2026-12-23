@@ -1,6 +1,6 @@
 //! Added to a plugin crate by `cargo xtask skill-eval check 1` and removed afterwards.
 
-use loam_sdk_test::prelude::*;
+use orewyn_sdk_test::prelude::*;
 
 #[test]
 fn the_motd_says_how_many_players_are_online() {

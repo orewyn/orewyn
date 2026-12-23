@@ -10,12 +10,12 @@ publish = false
 [dependencies]
 anyhow = "1.0.105"
 flate2 = "1.1.11"
-loam-storage = { path = "../crates/loam-storage" }
-loam-config = { path = "../crates/loam-config" }
-loam-model = { path = "../crates/loam-model" }
-loam-plugin = { path = "../crates/loam-plugin" }
-loam-protocol = { path = "../crates/loam-protocol" }
-loam-witgen = { path = "../crates/loam-witgen" }
+orewyn-storage = { path = "../crates/orewyn-storage" }
+orewyn-config = { path = "../crates/orewyn-config" }
+orewyn-model = { path = "../crates/orewyn-model" }
+orewyn-plugin = { path = "../crates/orewyn-plugin" }
+orewyn-protocol = { path = "../crates/orewyn-protocol" }
+orewyn-witgen = { path = "../crates/orewyn-witgen" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 sha1 = "0.11.0"
