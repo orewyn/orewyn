@@ -1,6 +1,6 @@
 //! What an export of a world reads: its stored chunks with the loaded ones laid over them,
 //! as a read-only storage that an [`Exporter`] converts from
-//! ([ADR 0630](../../../../docs/adr/0630-exporting-and-writing-worlds.md)).
+//! ([ADR 0631](../../../../docs/adr/0631-exporting-and-writing-worlds.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

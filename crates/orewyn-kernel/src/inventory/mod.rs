@@ -14,6 +14,7 @@ use crate::tick::State;
 mod allowed;
 mod campfire;
 pub(crate) mod click;
+mod clicking;
 pub(crate) mod container;
 mod furnace;
 mod give;

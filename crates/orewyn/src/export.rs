@@ -1,5 +1,5 @@
 //! Writes the exports of plugins (`host:storage/write`) with the first-party storage providers
-//! ([ADR 0630](../../../docs/adr/0630-exporting-and-writing-worlds.md)).
+//! ([ADR 0631](../../../docs/adr/0631-exporting-and-writing-worlds.md)).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

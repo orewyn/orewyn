@@ -57,7 +57,7 @@ A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without sp
 
 ## Time
 
-Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older orewyn kept in `orewyn-time.json` or `loam-time.json` is moved to vanilla's files at the first save.
+Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
 
 ## Turn commands off and change levels
 
