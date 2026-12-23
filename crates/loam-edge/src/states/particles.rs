@@ -61,7 +61,7 @@ fn unknown(name: &str) {
 /// One particle. With a velocity the client takes a count of 0 to mean that
 /// the spread is a direction and the speed its factor.
 fn one(particle: Particle, force: bool, dot: &ParticleDot) -> LevelParticles {
-    if dot.motion == [0.0; 3] {
+    if dot.motion.iter().all(|v| *v == 0.0) {
         packet(particle, force, dot.position, [0.0; 3], 0.0, 1)
     } else {
         packet(particle, force, dot.position, dot.motion, 1.0, 0)

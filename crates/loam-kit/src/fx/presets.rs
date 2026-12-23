@@ -15,7 +15,7 @@ const ORIGIN: Vec3 = Vec3::new(0.0, 0.0, 0.0);
 ///
 /// # Errors
 /// [`TooMany`] for a radius that needs too many points.
-pub fn magic_circle(radius: f64, colors: Gradient) -> Result<Effect, TooMany> {
+pub fn magic_circle(radius: f64, colors: &Gradient) -> Result<Effect, TooMany> {
     let dust = Particle::dust(colors.at(0.0), 0.7);
     let outer = patterns::circle(ORIGIN, radius, 48)?;
     let inner = patterns::circle(ORIGIN, radius * 0.82, 32)?;
@@ -59,7 +59,7 @@ pub fn tornado(height: f64) -> Result<Effect, TooMany> {
 ///
 /// # Errors
 /// [`TooMany`] for a radius that needs too many points.
-pub fn portal(radius: f64, colors: Gradient) -> Result<Effect, TooMany> {
+pub fn portal(radius: f64, colors: &Gradient) -> Result<Effect, TooMany> {
     let oval = |p: Vec<Vec3>| -> Vec<Vec3> {
         p.into_iter()
             .map(|p| Vec3::new(p.x * 0.7, p.z, 0.0))
@@ -89,7 +89,7 @@ pub fn portal(radius: f64, colors: Gradient) -> Result<Effect, TooMany> {
             .lasts(60)
             .sparse(3)
             .spin(Vec3::new(0.0, 0.0, 1.0), -12.0)
-            .colors(colors, ColorBy::Radius, -0.03),
+            .colors(colors.clone(), ColorBy::Radius, -0.03),
         )
         .looping(60))
 }
@@ -98,7 +98,7 @@ pub fn portal(radius: f64, colors: Gradient) -> Result<Effect, TooMany> {
 ///
 /// # Errors
 /// [`TooMany`] never; the counts are fixed.
-pub fn firework(height: f64, colors: Gradient) -> Result<Effect, TooMany> {
+pub fn firework(height: f64, colors: &Gradient) -> Result<Effect, TooMany> {
     let top = Vec3::new(0.0, height, 0.0);
     let trail = patterns::line(ORIGIN, top, 0.5)?;
     let sparks = patterns::sphere(ORIGIN, 1.0, 120)?;
@@ -116,7 +116,7 @@ pub fn firework(height: f64, colors: Gradient) -> Result<Effect, TooMany> {
                 .every(2)
                 .shifted(top)
                 .fly(0.35, 0.012)
-                .colors(colors, ColorBy::Height, 0.0),
+                .colors(colors.clone(), ColorBy::Height, 0.0),
         ))
 }
 
@@ -135,7 +135,7 @@ pub fn shockwave(radius: f64, ticks: u32, particle: Particle) -> Result<Effect, 
 ///
 /// # Errors
 /// [`TooMany`] when the beam is too long.
-pub fn beam(to: Vec3, ticks: u32, colors: Gradient) -> Result<Effect, TooMany> {
+pub fn beam(to: Vec3, ticks: u32, colors: &Gradient) -> Result<Effect, TooMany> {
     let core = patterns::line(ORIGIN, to, 0.3)?;
     // Two directions at right angles to the beam.
     let flat = Vec3::new(-to.z, 0.0, to.x).normalized();

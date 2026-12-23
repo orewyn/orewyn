@@ -139,14 +139,14 @@ fn a_stage_removes_effects_that_are_over_and_keeps_loops() {
 
 #[test]
 fn every_preset_draws_the_same_frames_twice() {
-    let rainbow = Gradient::rainbow;
+    let rainbow = Gradient::rainbow();
     let all = [
-        presets::magic_circle(3.0, rainbow()),
+        presets::magic_circle(3.0, &rainbow),
         presets::tornado(5.0),
-        presets::portal(2.0, rainbow()),
-        presets::firework(10.0, rainbow()),
+        presets::portal(2.0, &rainbow),
+        presets::firework(10.0, &rainbow),
         presets::shockwave(6.0, 20, Particle::new("flame")),
-        presets::beam(Vec3::new(0.0, 0.0, 10.0), 20, rainbow()),
+        presets::beam(Vec3::new(0.0, 0.0, 10.0), 20, &rainbow),
     ];
     let anchor = Anchor::facing(Vec3::new(0.5, 65.0, 0.5), 33.0, 10.0);
     for effect in all.into_iter().map(Result::unwrap_or_default) {

@@ -89,7 +89,7 @@ struct Show {
 
 impl Show {
     fn celebrate(&mut self, ctx: &Ctx, at: Vec3) {
-        if let Ok(effect) = presets::firework(12.0, Gradient::rainbow()) {
+        if let Ok(effect) = presets::firework(12.0, &Gradient::rainbow()) {
             self.stage.play(effect, Anchor::at(at), ctx.tick());
         }
     }
