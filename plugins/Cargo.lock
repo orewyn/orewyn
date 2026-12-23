@@ -279,6 +279,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "loam-test-saves"
+version = "0.0.2"
+dependencies = [
+ "loam-sdk",
+]
+
+[[package]]
 name = "loam-test-structures"
 version = "0.0.2"
 dependencies = [

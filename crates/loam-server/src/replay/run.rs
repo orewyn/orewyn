@@ -4,7 +4,7 @@
 use std::fmt;
 
 use loam_config::Config;
-use loam_host::{BootError, Host, NativeFoundation, PipelineSettings};
+use loam_host::{BootError, Headless, Host, NativeFoundation, PipelineSettings};
 use loam_kernel::replay::{Header, ReplayFile};
 use loam_model::Fed;
 
@@ -109,32 +109,39 @@ fn differences(
     out
 }
 
-/// Runs a recording again.
-///
-/// With `full` the outputs of each tick are kept, so that a differing tick
-/// shows what differs when the recording kept them too.
-///
-/// # Errors
-///
-/// A plugin that cannot start, or a config or plugin package that is not
-/// the recorded one.
-pub fn run(
+/// The kernel of a replay: the plugins of the config and its chunk worlds, which write nothing.
+fn start(
     config: &Config,
     file: &ReplayFile,
     natives: Vec<Box<dyn NativeFoundation>>,
     full: bool,
-) -> Result<Outcome, ReplayRunError> {
-    let worlds = crate::settings::world_set(config);
-    let mut headless = Host::headless(
+) -> Result<Headless, ReplayRunError> {
+    let registries = crate::vanilla::load(&config.data_dir).map_err(ReplayRunError::Data)?;
+    let chunked = crate::world_providers::chunked(
+        config,
+        &registries,
+        &crate::WorldProviders::default(),
+        crate::instance::TICK,
+        Some(&file.header.seeds),
+    )
+    .map_err(ReplayRunError::Data)?;
+    let worlds = crate::settings::with_spawns(crate::settings::world_set(config), &chunked);
+    let items =
+        std::sync::Arc::new(crate::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?);
+    let mut players = crate::player_store::settings(config, chunked.physics, &items)
+        .map_err(ReplayRunError::Data)?;
+    players.store = players.store.map(super::detached::players);
+    let headless = Host::headless(
         &config.plugins,
         config.plugin_limits,
         &worlds,
         natives,
-        &PipelineSettings {
+        PipelineSettings {
             services: std::sync::Arc::default(),
             // A replay writes no list and no time.
             commands: loam_kernel::CommandEnv {
                 time_folders: std::collections::BTreeMap::new(),
+                seeds: chunked.seeds,
                 ..crate::commands::env(
                     config,
                     std::sync::Arc::new(
@@ -150,16 +157,33 @@ pub fn run(
             reload: config.reload,
             config_path: None,
             recording: None,
-            chunk_worlds: std::collections::BTreeMap::new(),
-            templates: loam_kernel::TemplateWorlds::default(),
-            generators: Vec::new(),
-            players: crate::settings::player_settings(config),
-            items: std::sync::Arc::new(
-                crate::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
-            ),
+            chunk_worlds: chunked.worlds,
+            templates: chunked.templates,
+            generators: chunked.generators.into_values().collect(),
+            players,
+            items,
         },
         full,
     )?;
+    Ok(headless)
+}
+
+/// Runs a recording again.
+///
+/// With `full` the outputs of each tick are kept, so that a differing tick
+/// shows what differs when the recording kept them too.
+///
+/// # Errors
+///
+/// A plugin that cannot start, or a config or plugin package that is not
+/// the recorded one.
+pub fn run(
+    config: &Config,
+    file: &ReplayFile,
+    natives: Vec<Box<dyn NativeFoundation>>,
+    full: bool,
+) -> Result<Outcome, ReplayRunError> {
+    let mut headless = start(config, file, natives, full)?;
     let diff = differences(&file.header, config, &headless.packages);
     if !diff.is_empty() {
         return Err(ReplayRunError::Differs(diff));
@@ -172,6 +196,7 @@ pub fn run(
                 kept.push(fed);
             }
         }
+        headless.stepper.set_chunk_jobs(&record.jobs);
         for set in &record.reload {
             headless.reload(set).map_err(ReplayRunError::Reload)?;
         }

@@ -1,6 +1,7 @@
 //! The kernel's side: which worlds load chunks, and the tick step that moves them.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use loam_world::ChunkPos;
 use loam_world::provider::WorldCtx;
@@ -49,6 +50,15 @@ pub(crate) fn build(
         .collect()
 }
 
+impl WorldChunks {
+    /// The generator of this world with what it is asked with; `None` without a generator.
+    pub(crate) fn searchable(&self) -> Option<crate::worlds::Searchable> {
+        let generator = Arc::clone(self.providers.generator.as_ref()?);
+        let ctx = self.ctx.clone();
+        Some(crate::worlds::Searchable { generator, ctx })
+    }
+}
+
 /// The chunk that a position is in.
 #[allow(
     clippy::cast_possible_truncation,
@@ -68,15 +78,22 @@ impl State {
             return reports;
         }
         let mut viewers = self.viewer_chunks();
+        let mut counts = Vec::new();
         for (id, chunks) in &mut self.chunks {
             let at = viewers.remove(id).unwrap_or_default();
             let report = chunks.tick(&self.pool, &at);
+            if chunks.ran > 0 && self.tap.is_some() {
+                counts.push((id.clone(), chunks.ran));
+            }
             if !report.ready.is_empty() || !report.unloaded.is_empty() {
                 let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
                 self.worlds.publish_chunks(id, ready, &report.unloaded);
                 tracing::debug!(world = %id, ready = report.ready.len(), unloaded = report.unloaded.len(), "chunks changed");
                 reports.insert(id.clone(), report);
             }
+        }
+        for (world, jobs) in counts {
+            self.note_jobs(&world, jobs);
         }
         reports
     }

@@ -43,6 +43,7 @@ mod reload;
 mod routed;
 mod services;
 mod setup;
+mod spares;
 mod start;
 mod val;
 mod wasm_generator;

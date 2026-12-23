@@ -9,6 +9,7 @@
 
 mod anvil_light;
 mod anvil_world;
+mod block_entities;
 mod block_ticks;
 mod blocks;
 mod blocks_light;
@@ -79,6 +80,7 @@ mod reload_sets_files;
 mod reload_state;
 mod reload_swap;
 mod replay;
+mod replay_chunks;
 mod replay_failed;
 mod replay_regions;
 mod shutdown;

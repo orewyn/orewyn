@@ -76,6 +76,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__github__merge_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/merge-guard.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

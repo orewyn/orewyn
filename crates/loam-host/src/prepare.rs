@@ -84,7 +84,8 @@ pub(crate) fn prepare(
     let off = initial_off(&manifests, settings)?;
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let placements = placement::decide(&manifests, &graph.enabled, settings, world_set)?;
-    let engine = make_engine(settings, limits, world_set, &graph, &placements)?;
+    let spares = crate::spares::room(&manifests, &graph.enabled, pipeline.regions.workers);
+    let engine = make_engine(settings, limits, world_set, &graph, &placements, spares)?;
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings, pipeline));

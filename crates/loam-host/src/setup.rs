@@ -67,13 +67,14 @@ pub(crate) fn make_engine(
     world_set: &WorldSet,
     graph: &loam_plugin::Resolved,
     placements: &BTreeMap<PluginId, crate::placement::Placement>,
+    spares: usize,
 ) -> Result<Arc<HostEngine>, BootError> {
     let world_scoped = placements
         .values()
         .filter(|p| p.scope == loam_plugin::Scope::World)
         .count();
     let world_copies = (world_set.max * world_scoped).min(limits.max_copies as usize);
-    let copies = graph.enabled.len().saturating_sub(world_scoped) + world_copies;
+    let copies = graph.enabled.len().saturating_sub(world_scoped) + world_copies + spares;
     HostEngine::new(&limits, copies, &settings.cache_dir)
         .map(Arc::new)
         .map_err(|e| BootError::Engine(format!("{e:#}")))

@@ -102,7 +102,8 @@ impl Instance {
         let status_wait = TICK + config.plugin_limits.hard_deadline + STATUS_SLACK;
         let (link, events) = loam_model::edge_channel(4096, 256, status_wait);
         let items = Arc::new(vanilla::items(&config.data_dir)?);
-        let chunked = world_providers::chunked(config, &registries, providers, TICK)?;
+        let chunked = world_providers::chunked(config, &registries, providers, TICK, None)?;
+        let recording = crate::replay::record::with_seeds(recording, &chunked.seeds);
         let worlds = crate::settings::with_spawns(crate::settings::world_set(config), &chunked);
         let mut commands = crate::commands::env(config, Arc::clone(&access));
         commands.seeds = chunked.seeds;

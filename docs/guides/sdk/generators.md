@@ -21,7 +21,7 @@ Put the package of the plugin in the plugin directory. A world that names a gene
 ## The four functions
 
 - `statuses(world)` gives the plan: the steps the generator takes and the neighbours each one reads, as the bytes of `StatusPlan`. A flat generator has one step that goes straight to `features`.
-- `generate(world, seed, chunk, status, neighbours)` takes `chunk`, which is at the status before, to `status`, and gives it back. A generator is pure: its answer depends on the seed, the chunk, the status and the neighbours, so any worker gives the same bytes.
+- `generate(world, seed, chunk, status, neighbours)` takes `chunk`, which is at the status before, to `status`, and gives it back. A generator is pure: its answer depends on the seed, the chunk, the status and the neighbours, so any worker gives the same bytes. Each pool worker that asks at the same time gets its own copy of the plugin, so what an event handler or an earlier call left in memory is not there for `generate` ([ADR 0400](../../adr/0400-a-generator-copy-for-each-worker.md)). A plugin with state hooks keeps one copy and makes one chunk at a time.
 - `spawn(world, seed)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
 - `dimension_types(world)` gives the dimension types that the generator fills, one ID on each line (contracts carry no `list<string>`). A world with another `type` stops the start with this list. `chunk.dimension` has the lowest block, the height and whether there is sky light, so read them from there.
 
@@ -89,5 +89,5 @@ The four functions of the contract hand on to the helper: `loam::baked::statuses
 
 ## What to know
 
-- A WebAssembly generator has one copy, so chunks are made one at a time; a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is not asked before the plugins load, so set `spawn` in the config.
+- A WebAssembly generator runs on a copy of the plugin for each pool worker, but it is still slower than native code: a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is not asked before the plugins load, so set `spawn` in the config.
 - A plugin cannot call its own contract. Test a generator by joining a client, or by the functions as plain Rust in a unit test.

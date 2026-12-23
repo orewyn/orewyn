@@ -1,0 +1,44 @@
+format = 1
+id = "world:save"
+# A plugin keeps `size` chunks of a saved world changed, and the world saves every second, so
+# each save writes them all. One player at spawn loads the 1,089 chunks of the view; their cost is
+# the same at every size. No lighting, so that a block write does not light the chunk again.
+stressor = "changed chunks"
+unit = "chunk"
+seed = 1
+sizes = [64, 128, 256, 512, 1024]
+gate-sizes = [128, 256, 512]
+warmup-ticks = 100
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 30
+gate-ticks = 40
+gate-repeats = 1
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "loam:world"
+view-distance = 16
+save-interval = 20
+[worlds."loam:world"]
+spawn = [0.5, 64.0, 0.5]
+generator = "example:flat"
+storage = "vanilla:anvil"
+path = "{dir}/world"
+'''
+
+[[instance.plugins]]
+package = "loam-example-flat"
+id = "example:flat"
+
+[[instance.plugins]]
+package = "loam-test-saves"
+id = "test:saves"
+config = 'settings = { chunks = "{size}" }'
+
+[[group]]
+count = 1
+arrive = { pattern = "at-once" }
+behaviour = "idle"
