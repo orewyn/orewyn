@@ -35,6 +35,7 @@ Design topics:
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate
 - [terrain-generation-speed.md](design/terrain-generation-speed.md): the floor of vanilla terrain generation and the ranked plan to 1 ms a chunk
 - [anticheat.md](design/anticheat.md): the anti-cheat plugins, cheat patterns and the host features they need
+- [anticheat-learning.md](design/anticheat-learning.md): the self-learning layer of the anti-cheat: models, guards against poisoning, packet oddities, repeated behaviour, monitoring, phases
 - [ai.md](design/ai.md): mob AI; pathfinding so far
 
 - [testing.md](design/testing.md): the testing diamond
@@ -44,7 +45,7 @@ Design topics:
 
 Guides:
 
-- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [limits](guides/sdk/limits.md), [kit](guides/sdk/kit.md), [generators](guides/sdk/generators.md)
+- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [limits](guides/sdk/limits.md), [kit](guides/sdk/kit.md), [particle effects](guides/sdk/effects.md), [generators](guides/sdk/generators.md)
 - [operations.md](guides/operations.md): metrics, RCON, crash reports and redaction
 - [replay.md](guides/replay.md): record ticks and run them again
 - [reference-chunks.md](guides/reference-chunks.md): record chunks from the vanilla server for the parity check

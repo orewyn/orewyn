@@ -1815,6 +1815,7 @@ name = "loam-model"
 version = "0.0.1"
 dependencies = [
  "loam-world",
+ "proptest",
  "serde",
  "serde_json",
  "thiserror",

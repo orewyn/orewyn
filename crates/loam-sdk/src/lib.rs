@@ -71,6 +71,7 @@ pub mod hooks;
 pub mod manifest;
 pub mod menus;
 pub mod messages;
+mod npcs;
 pub mod plugin;
 pub mod random;
 pub mod rt;
@@ -123,8 +124,8 @@ pub mod prelude {
     pub use alloc::vec;
     pub use alloc::vec::Vec;
 
-    pub use crate::blocks::{BiomeId, BlockState, HeightKind};
-    pub use crate::clients::{Abilities, ClientInfo, GameMode};
+    pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};
+    pub use crate::clients::{Abilities, ClientInfo, GameMode, Stance};
     pub use crate::cmd::Command;
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
@@ -166,5 +167,6 @@ mod guides {
     guide!(Testing, "testing.md");
     guide!(Limits, "limits.md");
     guide!(Kit, "kit.md");
+    guide!(Effects, "effects.md");
     guide!(Generators, "generators.md");
 }

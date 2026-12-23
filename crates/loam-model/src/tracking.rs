@@ -1,9 +1,12 @@
 //! What a client is told about the other players: the tab list, and the
 //! players in view ([ADR 0200](../../docs/adr/0200-player-visibility-and-game-modes.md)).
 
+use std::sync::Arc;
+
 use uuid::Uuid;
 
 use crate::client::GameMode;
+use crate::npc::NpcLook;
 
 /// What a player is doing with its body.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -20,6 +23,17 @@ pub struct Stance {
     pub swimming: bool,
     /// Glides with an elytra.
     pub gliding: bool,
+}
+
+impl Stance {
+    /// The stance as `key=value` lines.
+    #[must_use]
+    pub fn to_text(self) -> String {
+        format!(
+            "sneaking={}\nsprinting={}\nswimming={}\ngliding={}",
+            self.sneaking, self.sprinting, self.swimming, self.gliding
+        )
+    }
 }
 
 /// One change of what a client knows about another player. Players are named
@@ -39,6 +53,20 @@ pub enum Tracked {
     Spawn {
         /// Who.
         uuid: Uuid,
+        /// Where it is.
+        position: [f64; 3],
+        /// `[yaw, pitch]`.
+        rotation: [f32; 2],
+        /// What it does.
+        stance: Stance,
+    },
+    /// An NPC came into view. It moves, changes its stance and leaves view as
+    /// a player does; it is never in the tab list.
+    SpawnNpc {
+        /// Which NPC.
+        uuid: Uuid,
+        /// What it looks like.
+        look: Arc<NpcLook>,
         /// Where it is.
         position: [f64; 3],
         /// `[yaw, pitch]`.

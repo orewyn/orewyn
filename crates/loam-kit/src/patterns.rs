@@ -1,6 +1,6 @@
-//! Points for particle effects: circles, helices, lines, spheres and
-//! polygons. The points are in blocks; show them with a particle call once
-//! the host has one ([the kit design](https://github.com/ImTomEddy/loam/blob/main/docs/design/sdk-kit.md)).
+//! Points for particle effects: circles, curves, surfaces, solids and
+//! pictures. The points are in blocks. Show them with `ctx.particle`, or
+//! animate them with [`crate::fx`].
 //!
 //! ```
 //! use loam_kit::geom::Vec3;
@@ -11,10 +11,20 @@
 //! # Ok::<(), patterns::TooMany>(())
 //! ```
 
+mod curves;
+mod raster;
+mod surfaces;
+
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
 use crate::geom::Vec3;
+
+pub use curves::{
+    arc, bezier, heart, lightning, lissajous, polyline, rose, sample, spiral, spline, star,
+};
+pub use raster::{art, text};
+pub use surfaces::{ball, box_edges, cone, cylinder, disc, dome, torus};
 
 /// The most points one pattern yields.
 pub const MAX_POINTS: usize = 1 << 16;

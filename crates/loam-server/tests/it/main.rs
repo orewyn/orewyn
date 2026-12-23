@@ -7,6 +7,7 @@
     reason = "a test fails by panicking, also in a shared helper"
 )]
 
+mod anticheat;
 mod anvil_light;
 mod anvil_world;
 mod block_entities;
@@ -31,6 +32,7 @@ mod end_world;
 mod example_lobby;
 mod example_lobby_config;
 mod example_lobby_mountain;
+mod example_lobby_npcs;
 mod example_lucky_block;
 mod examples;
 mod forwarding;
@@ -58,9 +60,11 @@ mod plugins_example;
 mod plugins_foundation;
 mod plugins_generator;
 mod plugins_graph;
+mod plugins_harness;
 mod plugins_interaction;
 mod plugins_limits;
 mod plugins_menus;
+mod plugins_npcs;
 mod plugins_regions;
 mod plugins_regions_bus;
 mod plugins_regions_calls;

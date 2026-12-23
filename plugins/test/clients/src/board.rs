@@ -1,6 +1,8 @@
 //! `test:board`: shows each player who joins a sidebar and a team, changes
 //! both 5 ticks later and takes both away 10 ticks later.
 
+use loam::kit::fx::{Color, Data, Frame, Particle};
+use loam::kit::geom::Vec3;
 use loam::prelude::*;
 
 use crate::joined;
@@ -58,6 +60,8 @@ impl Board {
 
 /// `test:particles`: shows each player who joins 20 flames around a point,
 /// drops a particle that needs options, and refuses a count that is too high.
+/// Then shows one frame with options and a velocity, and a block that does
+/// not exist.
 #[loam::plugin(id = "test:particles")]
 pub struct Particles;
 
@@ -74,5 +78,25 @@ impl Particles {
         if let Err(e) = ctx.particle(p, "flame", [0.0, 64.0, 0.0], [0.0; 3], 5000) {
             let _ = ctx.tell(p, &format!("refused: {e}"));
         }
+        let _ = ctx.show(p, &frame());
+        let mut nowhere = Frame::new();
+        let block = Particle::with("block", Data::Block(u32::MAX));
+        nowhere.push(&block, Vec3::default(), Vec3::default());
+        if let Err(e) = ctx.show(p, &nowhere) {
+            let _ = ctx.tell(p, &format!("refused: {e}"));
+        }
     }
+}
+
+/// A red dust, a flame that moves up and a flame with options it cannot take.
+fn frame() -> Frame {
+    let mut frame = Frame::new();
+    let still = Vec3::default();
+    let dust = Particle::dust(Color::hex(0xff_0000), 2.0);
+    frame.push(&dust, Vec3::new(1.5, 66.0, 2.5), still);
+    let flame = Particle::new("flame");
+    frame.push(&flame, Vec3::new(2.5, 66.0, 2.5), Vec3::new(0.0, 0.5, 0.0));
+    let wrong = Particle::with("flame", Data::Delay(1));
+    frame.push(&wrong, still, still);
+    frame
 }

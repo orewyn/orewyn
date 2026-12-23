@@ -27,6 +27,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("abilities", true),
         ("client-info", true),
         ("latency", true),
+        ("stance", true),
         ("operator-level", true),
         ("has-permission", true),
     ],
@@ -58,6 +59,12 @@ pub trait ClientsRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn latency(&self, player: Handle) -> Result<i32, ContractError>;
+    /// `stance`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn stance(&self, player: Handle) -> Result<String, ContractError>;
     /// `operator-level`.
     ///
     /// # Errors
@@ -103,6 +110,12 @@ impl ClientsRead for Guard {
         }
         self.inner.latency(player)
     }
+    fn stance(&self, player: Handle) -> Result<String, ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.stance(player)
+    }
     fn operator_level(&self, player: Handle) -> Result<u32, ContractError> {
         if !self.handles.is_valid(player) {
             return Err(ContractError::InvalidHandle(player));
@@ -147,6 +160,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.latency(player).map(Value::from)
             }
+            "stance" => {
+                let mut a = Args::new("stance", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.stance(player).map(Value::from)
+            }
             "operator-level" => {
                 let mut a = Args::new("operator-level", args);
                 let player = a.handle()?;
@@ -180,6 +199,9 @@ impl ClientsRead for Proxy {
     }
     fn latency(&self, player: Handle) -> Result<i32, ContractError> {
         from_value(self.0.call("latency", vec![Value::from(player)])?)
+    }
+    fn stance(&self, player: Handle) -> Result<String, ContractError> {
+        from_value(self.0.call("stance", vec![Value::from(player)])?)
     }
     fn operator_level(&self, player: Handle) -> Result<u32, ContractError> {
         from_value(self.0.call("operator-level", vec![Value::from(player)])?)

@@ -67,8 +67,14 @@ fn aura(feet: Vec3, yaw: f64) -> Result<Vec<Vec3>, TooMany> {
 | `sphere(centre, radius, points)` | Spread evenly over the surface, bottom to top |
 | `polygon(centre, radius, sides, per_side)` | The outline of a regular polygon |
 | `rotate(points, pivot, yaw)` | Turns points about a vertical line, as a player turns |
+| `arc`, `polyline`, `bezier`, `spline`, `star`, `spiral`, `heart`, `rose`, `lissajous`, `lightning` | Curves and figures |
+| `disc`, `dome`, `torus`, `cone`, `cylinder`, `box_edges`, `ball` | Surfaces, solids and clouds |
+| `text(message, pixel)`, `art(rows, ink, pixel)` | Upright pictures, readable from `+z` |
+| `sample(points, formula)` | Any formula over 0 to 1 |
 
 Show the points with `ctx.particle(player, "flame", [p.x, p.y, p.z], [0.0; 3], 1)` for each point `p`, or a larger spread and count for a cloud ([0.0.11](../../milestones/0.0.11.md)).
+
+To animate and colour these points (timelines, keyframes, gradients, presets) use `kit::fx`: [particle effects](effects.md).
 
 ## Text to blocks
 
@@ -143,6 +149,28 @@ impl Abilities {
 ```
 
 Both live in the plugin's memory. Call `prune(now)` now and then so that players who left do not pile up, and write `Cooldowns::iter` in a save hook and `Cooldowns::insert` in the restore hook if cooldowns must survive a reload ([reload](reload.md)).
+
+## Player NPCs
+
+`loam::kit::npc::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `loam.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.
+
+```rust
+use loam::kit::geom::Vec3;
+use loam::kit::npc::Npc;
+use loam::prelude::*;
+
+/// A guide who looks at a player.
+fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Error> {
+    let guide = Npc::new("Guide", Vec3::new(2.5, 64.0, 0.5)).looking_at(player_eyes);
+    ctx.spawn_npc(world, 1, &guide)
+}
+# let _ = guide;
+```
+
+- Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. A plugin has no network, so put both strings in the plugin or in its settings.
+- A player sees the NPCs of its world within the view distance. They are not in the tab list.
+- `ctx.remove_npc(world, number)` takes one away. They also go when the world unloads or the plugin is disabled.
+- A click on an NPC reaches no plugin yet.
 
 ## Formatted text
 

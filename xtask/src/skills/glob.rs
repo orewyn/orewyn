@@ -6,7 +6,7 @@ use std::path::Path;
 /// The files under `root` that match `pattern`, as paths relative to `root`, sorted.
 pub fn expand(root: &Path, pattern: &str) -> Vec<String> {
     let mut all = Vec::new();
-    walk(root, "", &mut all);
+    walk(root, folder(pattern), &mut all);
     all.retain(|f| {
         matches(
             &pattern.split('/').collect::<Vec<_>>(),
@@ -15,6 +15,13 @@ pub fn expand(root: &Path, pattern: &str) -> Vec<String> {
     });
     all.sort();
     all
+}
+
+/// The folder that every match is in: walking only that one keeps the check
+/// fast beside caches of a hundred thousand files.
+fn folder(pattern: &str) -> &str {
+    let literal = pattern.split_once('*').map_or(pattern, |(head, _)| head);
+    literal.rsplit_once('/').map_or("", |(folder, _)| folder)
 }
 
 fn walk(root: &Path, rel: &str, out: &mut Vec<String>) {

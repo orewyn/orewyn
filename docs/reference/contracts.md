@@ -13,6 +13,7 @@ Version 0.1.0; implemented by the host.
 - `blocks(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
+- `collide(target: Handle, moves: Vec<u8>) -> Vec<u8>`
 
 ## `host:blocks/write`
 
@@ -46,6 +47,7 @@ Version 0.1.0; implemented by the host.
 - `abilities(player: Handle) -> String`
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
+- `stance(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
@@ -70,6 +72,7 @@ Version 0.1.0; implemented by the host.
 - `team(player: Handle, team: String, prefix: Vec<u8>, suffix: Vec<u8>, color: String, members: String) -> ()`
 - `remove-team(player: Handle, team: String) -> ()`
 - `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
+- `particles(player: Handle, batch: Vec<u8>) -> ()`
 
 ## `host:log/log`
 
@@ -83,6 +86,13 @@ Version 0.1.0; implemented by the host.
 
 - `open(player: Handle, menu: u32, rows: u8, title: Vec<u8>, items: Vec<u8>) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
+
+## `host:npcs/write`
+
+Version 0.1.0; implemented by the host.
+
+- `spawn(target: Handle, npc: u32, name: String, pose: String, skin: String, skin_parts: u8) -> ()`
+- `remove(target: Handle, npc: u32) -> ()`
 
 ## `host:players/message`
 

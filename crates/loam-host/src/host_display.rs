@@ -3,6 +3,7 @@
 
 use loam_contracts::{ContractError, Handle, Value};
 use loam_kernel::{ClientOp, Sender, Worlds};
+use loam_model::particles::{ParticleBatch, ParticleData};
 use loam_model::{PlayerCommand, Text};
 
 fn failed(e: impl Into<String>) -> ContractError {
@@ -166,6 +167,18 @@ fn particle(name: &str, at: &str, count: u32) -> Result<PlayerCommand, ContractE
     })
 }
 
+/// A batch whose block states exist: an ID past the registry would end the
+/// client's connection.
+fn batch(worlds: &Worlds, bytes: &[u8]) -> Result<PlayerCommand, ContractError> {
+    let batch = ParticleBatch::from_wire(bytes).map_err(failed)?;
+    for style in &batch.styles {
+        if let ParticleData::Block(state) = style.data {
+            worlds.state_name(state).map_err(failed)?;
+        }
+    }
+    Ok(PlayerCommand::Particles(batch))
+}
+
 /// Answers one call of `host:display/write`; the player handle is the first
 /// argument of every function.
 pub(crate) fn call(
@@ -223,6 +236,7 @@ pub(crate) fn call(
         ("particle", [Value::Str(name), Value::Str(at), Value::U32(count)]) => {
             particle(name, at, *count)?
         }
+        ("particles", [Value::Bytes(b)]) => batch(worlds, b)?,
         (f, _) => {
             return Err(ContractError::BadCall(format!(
                 "{f}: the arguments do not match the contract"

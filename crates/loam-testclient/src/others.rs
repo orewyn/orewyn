@@ -24,6 +24,10 @@ pub enum Other {
         name: Option<String>,
         /// 0 survival to 3 spectator.
         mode: Option<u8>,
+        /// Whether the entry shows in the list, when the update says so.
+        listed: Option<bool>,
+        /// The skin of a new entry: its value and signature.
+        skin: Option<(String, Option<String>)>,
     },
     /// Players left the tab list.
     Unlisted(Vec<Uuid>),
@@ -66,6 +70,18 @@ fn other(packet: &Clientbound) -> Option<Other> {
                 uuid: e.profile_id,
                 name: e.add_player.as_ref().map(|a| a.name.as_str().to_owned()),
                 mode: e.game_mode.map(|m| m as u8),
+                listed: e.listed,
+                skin: e.add_player.as_ref().and_then(|a| {
+                    let textures = a
+                        .properties
+                        .iter()
+                        .find(|p| p.name.as_str() == "textures")?;
+                    let signature = textures.signature.as_ref();
+                    Some((
+                        textures.value.as_str().to_owned(),
+                        signature.map(|s| s.as_str().to_owned()),
+                    ))
+                }),
             }
         }
         Clientbound::PlayerInfoRemove(r) => Other::Unlisted(r.profile_ids.to_vec()),

@@ -21,9 +21,8 @@ const VANILLA_FLY_SPEED: f32 = 0.05;
 /// The most blocks a player may cover in one tick, from its abilities. A
 /// plugin that raises the fly speed raises the limit with it.
 ///
-/// ponytail: a ceiling, not a prediction. Upgrade path: a vanilla movement
-/// prediction from the inputs, effects and collisions of 0.2.0, as the
-/// prediction engines of modern anti-cheats do.
+/// A ceiling for what the [prediction](crate::predict) does not judge:
+/// players who may fly, worlds without physics and bursts of packets.
 #[must_use]
 pub fn limit(may_fly: bool, fly_speed: f32, rules: &Rules) -> f64 {
     if !may_fly {
@@ -53,18 +52,18 @@ pub const fn fly(flying: bool, may_fly: bool) -> Option<Flag> {
 /// arrives with the next ones. At most `cap_ms` of it counts.
 ///
 /// ponytail: the round trip stands in for the jitter, which the host does
-/// not measure. Upgrade path: a limit for each `loam:player/move`, with a
-/// budget of one packet a tick.
+/// not measure. Upgrade path: an arrival time on `loam:player/move`, and a
+/// budget of one packet for each 50 ms of it.
 #[must_use]
-pub fn late_ticks(latency_ms: Option<u32>, cap_ms: u32) -> f64 {
-    f64::from(latency_ms.unwrap_or(0).min(cap_ms) / 50)
+pub fn late_ticks(latency_ms: Option<u32>, cap_ms: u32) -> u16 {
+    u16::try_from(latency_ms.unwrap_or(0).min(cap_ms) / 50).unwrap_or(u16::MAX)
 }
 
 /// The limit of [`limit`] widened for a late connection: half of the
 /// limit for each tick that may arrive late.
 #[must_use]
 pub fn with_latency(limit: f64, latency_ms: Option<u32>, cap_ms: u32) -> f64 {
-    limit + late_ticks(latency_ms, cap_ms) * limit / 2.0
+    limit + f64::from(late_ticks(latency_ms, cap_ms)) * limit / 2.0
 }
 
 /// Flags a move of more than `limit` blocks since the last tick. A move to

@@ -28,6 +28,7 @@ mod inventory;
 mod kernel;
 mod lifecycle;
 mod movement;
+mod npcs;
 mod pace;
 mod partition;
 pub mod path;
@@ -88,5 +89,6 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
-    Catalog, ClientOp, ClientRow, Sender, Sent, WorldLimits, WorldRow, Worlds, check_template_path,
+    BoxMove, Catalog, ClientOp, ClientRow, Sender, Sent, WorldLimits, WorldRow, Worlds,
+    check_template_path,
 };
