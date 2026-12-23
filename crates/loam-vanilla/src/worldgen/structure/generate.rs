@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use super::context::{Context, Detail};
 use super::data::StructureDef;
+use super::fortress;
 use super::geom::{Pos, Rotation};
 use super::heights::Surface;
 use super::jigsaw;
@@ -14,6 +15,7 @@ use super::piece::StructurePiece;
 use super::placement::large_feature_random;
 use super::stronghold;
 use crate::worldgen::data::DataError;
+use crate::worldgen::features::fossil_piece;
 use crate::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 use crate::worldgen::terrain::Cell;
@@ -95,15 +97,42 @@ pub(super) fn generate(
         "ocean_monument" => monument(ctx, (cx, cz))?,
         // An end city has the point of a mansion, in the End.
         "woodland_mansion" | "end_city" => on_lowest_corner(ctx, (cx, cz), &mut random),
-        // A fortress picks its height after it is built.
-        "fortress" => Some([cx * 16, 64, cz * 16]),
-        "nether_fossil" => nether_fossil(ctx, &def.json, (cx, cz), &mut random)?,
+        "fortress" => return Ok(fortress_start(ctx, random, (cx, cz))),
+        "nether_fossil" => return fossil_start(ctx, &def.json, (cx, cz), random),
         "ruined_portal" => super::portal::point(ctx, def, (cx, cz), &mut random)?,
         _ => None,
     };
     Ok(point.filter(|&p| ctx.biome_allows(p)).map(|point| Made {
         point: Some(point),
         ..Made::default()
+    }))
+}
+
+/// A fortress picks its height after it is built, so its generation point is at y 64.
+fn fortress_start(ctx: &Context<'_>, random: LegacyRandom, (cx, cz): (i32, i32)) -> Option<Made> {
+    let point = [cx * 16, 64, cz * 16];
+    ctx.biome_allows(point).then(|| Made {
+        pieces: fortress::layout(random, (cx, cz)),
+        point: Some(point),
+    })
+}
+
+/// The biome is checked at the point, before the rotation and the template are drawn.
+fn fossil_start(
+    ctx: &Context<'_>,
+    json: &serde_json::Value,
+    chunk: (i32, i32),
+    mut random: LegacyRandom,
+) -> Result<Option<Made>, DataError> {
+    let Some(point) =
+        nether_fossil(ctx, json, chunk, &mut random)?.filter(|&p| ctx.biome_allows(p))
+    else {
+        return Ok(None);
+    };
+    let size = |name: &str| ctx.library.template(name).map(|t| t.size);
+    Ok(Some(Made {
+        pieces: vec![fossil_piece::nether_fossil(&mut random, point, size)?],
+        point: Some(point),
     }))
 }
 

@@ -11,6 +11,7 @@ mod data;
 #[cfg(test)]
 mod dimension_tests;
 mod draw;
+mod fortress;
 mod generate;
 mod geom;
 mod heights;
