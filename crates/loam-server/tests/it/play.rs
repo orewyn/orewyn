@@ -61,6 +61,29 @@ async fn an_answering_client_stays_connected() {
     instance.shutdown().await;
 }
 
+/// Regression: a vanilla client that gets a keep-alive while it switches to play fails to
+/// encode the answer and disconnects.
+#[tokio::test]
+async fn no_keep_alive_arrives_right_after_the_join() {
+    let instance = common::start(
+        "online-mode = false\nkeep-alive-interval-ms = 5000\nkeep-alive-timeout-ms = 20000",
+    )
+    .await;
+    let mut client = in_play(&instance).await;
+    client.join().await.unwrap();
+    let kept = client
+        .keep_alive_for(Duration::from_secs(1), true)
+        .await
+        .unwrap();
+    assert_eq!(kept, KeptAlive::Open(0));
+    let kept = client
+        .keep_alive_for(Duration::from_secs(10), true)
+        .await
+        .unwrap();
+    assert!(matches!(kept, KeptAlive::Open(1..)), "{kept:?}");
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_silent_client_times_out() {
     let instance = common::start(FAST_KEEP_ALIVE).await;

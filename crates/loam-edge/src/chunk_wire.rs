@@ -13,6 +13,8 @@ use loam_world::{
 
 use crate::error::EdgeError;
 
+mod block_entities;
+
 /// The heightmaps that the vanilla server sends.
 const SENT: [HeightmapKind; 3] = [
     HeightmapKind::WorldSurface,
@@ -141,11 +143,9 @@ fn layers(
     })
 }
 
-/// The packet for a chunk. `reg` gives the block counts of the chunk sections; without it only
-/// state 0 is air and no state is a fluid.
-///
-/// `ponytail:` block entities are not sent. Upgrade path: map the NBT `id` to the block entity
-/// type registry.
+/// The packet for a chunk. `reg` gives the block counts of the chunk sections and the types of
+/// the block entities; without it only state 0 is air, no state is a fluid and no block entity
+/// is sent.
 ///
 /// # Errors
 ///
@@ -183,7 +183,8 @@ pub fn level_chunk(
         chunk: ChunkData {
             heightmaps: PrefixedVec::new(maps).map_err(|_| bad("heightmaps"))?,
             sections: PrefixedBytes::new(sections).map_err(|_| bad("sections"))?,
-            block_entities: PrefixedVec::empty(),
+            block_entities: PrefixedVec::new(block_entities::list(chunk, reg))
+                .map_err(|_| bad("block entities"))?,
         },
         light: layers(sky, &chunk.light.block)?,
     })

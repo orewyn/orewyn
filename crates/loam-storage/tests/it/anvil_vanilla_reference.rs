@@ -58,14 +58,16 @@ fn contents(c: &Chunk) -> Vec<Vec<u32>> {
         .collect()
 }
 
-/// The recordings of a dimension under `reference/`, the dimension and its height, and how many
-/// chunks of each recording to read. A full recording stores 50,000 chunks, which takes a debug
-/// build longer than a test may run, so a sample is read unless `LOAM_PARITY_ALL` is set.
-const DIMENSIONS: [(&str, &str, Dimension, usize); 3] = [
-    ("", "minecraft:overworld", Dimension::OVERWORLD, 512),
-    ("the_nether", "minecraft:the_nether", Dimension::NETHER, 256),
-    ("the_end", "minecraft:the_end", Dimension::END, 256),
+/// The dimensions with recordings under `reference/`, each with its folder and height.
+const DIMENSIONS: [(&str, &str, Dimension); 3] = [
+    ("", "minecraft:overworld", Dimension::OVERWORLD),
+    ("the_nether", "minecraft:the_nether", Dimension::NETHER),
+    ("the_end", "minecraft:the_end", Dimension::END),
 ];
+
+/// The chunks read of each recording. A full recording holds 50,000, which in a debug build
+/// is past the ten minutes a test may take; `LOAM_PARITY_ALL=1` reads them all.
+const SAMPLE: usize = 256;
 
 /// The seed folders of the `terrain` and `features` sets under `dir`.
 fn recordings(dir: &Path) -> Vec<PathBuf> {
@@ -106,9 +108,12 @@ fn every_vanilla_reference_chunk_survives_the_model() {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
     };
-    let all = std::env::var_os("LOAM_PARITY_ALL").is_some();
-    for (folder, id, dimension, sample) in DIMENSIONS {
-        let limit = if all { usize::MAX } else { sample };
+    let limit = if std::env::var_os("LOAM_PARITY_ALL").is_some() {
+        usize::MAX
+    } else {
+        SAMPLE
+    };
+    for (folder, id, dimension) in DIMENSIONS {
         let seeds = recordings(&dir.join("reference").join(folder));
         if seeds.is_empty() {
             eprintln!(

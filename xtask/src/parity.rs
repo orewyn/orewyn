@@ -11,7 +11,10 @@ use crate::{flag_value, workspace_root};
 /// of its own.
 const SETS: [(&str, &[&str]); 4] = [
     ("terrain", &["anvil_terrain_parity"]),
-    ("features", &["anvil_features_parity"]),
+    (
+        "features",
+        &["anvil_features_parity", "anvil_block_entity_parity"],
+    ),
     ("light", &["anvil_light_parity"]),
     (
         "structures",
