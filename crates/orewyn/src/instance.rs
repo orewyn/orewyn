@@ -144,7 +144,7 @@ impl Instance {
                 config,
                 favicon,
                 worlds,
-                chunked.blocks,
+                Some(chunked.blocks),
                 access,
                 spawns,
                 vanilla::player_type(&config.data_dir)?,
