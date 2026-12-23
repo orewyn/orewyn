@@ -90,6 +90,10 @@ A feature that crosses a chunk border sees what the neighbours have already writ
 
 The overworld comparison fails for now: trees, fallen trees, crevasses and templates are not ported, and `LOAM_PARITY_ALL=1` stops at the `volume_match` block predicate.
 
+## The block entity parity check
+
+`cargo test -p loam-storage --test it anvil_block_entity_parity --release -- --nocapture` compares the block entities that decoration fills with those of the `features` set, field by field. It takes two chunks of each seed that hold one, or every one with `LOAM_PARITY_ALL=1`, and skips the `order_dependent_blocks` chunks. A position whose block differs is counted and left to the features check. Without a recording the test says so and passes.
+
 ## The light parity check
 
 `cargo test -p loam-storage --test it anvil_light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity --dimension end` runs it with the terrain and features checks.

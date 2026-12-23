@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use loam_world::{Compound, Tag};
 use serde_json::Value;
 
 use crate::worldgen::data::DataError;
@@ -34,6 +35,8 @@ pub struct StateRegistry {
     flags: Vec<u64>,
     /// The class chain of each block, from its own class up.
     classes: Vec<Vec<String>>,
+    /// The data of a new block entity of each block that has one.
+    block_entities: Vec<Option<Compound>>,
     by_text: std::sync::Mutex<BTreeMap<String, State>>,
 }
 
@@ -54,6 +57,7 @@ impl StateRegistry {
         let report = read("blocks.json")?;
         let flags = read("block_flags.json")?;
         let class_report = read("block_classes.json")?;
+        let entity_report = read("block_entities.json")?;
         let flags: Vec<u64> = flags
             .as_array()
             .ok_or_else(|| DataError::invalid("block_flags.json"))?
@@ -62,6 +66,7 @@ impl StateRegistry {
             .collect();
         let mut blocks = Vec::new();
         let mut classes = Vec::new();
+        let mut block_entities = Vec::new();
         let mut by_name = BTreeMap::new();
         let mut states = vec![(0, Vec::new()); flags.len()];
         let object = report
@@ -80,6 +85,7 @@ impl StateRegistry {
                     .filter_map(|c| c.as_str().map(str::to_owned))
                     .collect(),
             );
+            block_entities.push(new_block_entity(&entity_report[name])?);
             by_name.insert(name.clone(), blocks.len());
             blocks.push(info);
         }
@@ -89,6 +95,7 @@ impl StateRegistry {
             states,
             flags,
             classes,
+            block_entities,
             by_text: std::sync::Mutex::default(),
         })
     }
@@ -133,6 +140,12 @@ impl StateRegistry {
         self.classes[self.states[state as usize].0 as usize]
             .iter()
             .any(|c| c == class)
+    }
+
+    /// The data of a new block entity at a state, or `None` when the block has none.
+    #[must_use]
+    pub fn new_block_entity(&self, state: State) -> Option<&Compound> {
+        self.block_entities[self.states[state as usize].0 as usize].as_ref()
     }
 
     /// The behaviour flags of a state.
@@ -199,5 +212,16 @@ impl StateRegistry {
         }
         self.by_text.lock().ok()?.insert(text.to_owned(), state);
         Some(state)
+    }
+}
+
+/// An entry of `block_entities.json`; `null` for a block with no block entity.
+fn new_block_entity(entry: &Value) -> Result<Option<Compound>, DataError> {
+    if entry.is_null() {
+        return Ok(None);
+    }
+    match Tag::from_json(entry) {
+        Some(Tag::Compound(data)) => Ok(Some(data)),
+        _ => Err(DataError::invalid("block_entities.json")),
     }
 }
