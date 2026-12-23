@@ -25,9 +25,13 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
         hard_deadline: std::time::Duration::ZERO,
         ..config.plugin_limits
     };
+    let mut worlds = config.worlds.clone();
+    for w in &mut worlds.worlds {
+        w.path = String::new();
+    }
     let parts = [
         ("max-players", format!("{:?}", config.max_players)),
-        ("worlds", format!("{:?}", config.worlds)),
+        ("worlds", format!("{worlds:?}")),
         ("plugins", format!("{plugins:?}")),
         ("plugin-limits", format!("{limits:?}")),
         ("events", format!("{:?}", config.events)),
@@ -52,6 +56,7 @@ pub fn header(config: &Config) -> Header {
         config: config_digests(config),
         packages: BTreeMap::new(),
         full: config.replay.full_outputs,
+        seeds: BTreeMap::new(),
     }
 }
 
@@ -74,4 +79,15 @@ pub fn request(config: &Config) -> anyhow::Result<Option<RecordingRequest>> {
         sink: Box::new(BufWriter::new(file)),
         header: header(config),
     }))
+}
+
+/// Puts the seeds of the chunk worlds into the header of a recording.
+pub(crate) fn with_seeds(
+    recording: Option<RecordingRequest>,
+    seeds: &BTreeMap<String, i64>,
+) -> Option<RecordingRequest> {
+    recording.map(|mut r| {
+        r.header.seeds.clone_from(seeds);
+        r
+    })
 }

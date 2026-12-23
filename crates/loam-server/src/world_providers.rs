@@ -76,6 +76,7 @@ pub(crate) fn chunked(
     sync: &RegistrySync,
     p: &WorldProviders,
     tick: Duration,
+    replay: Option<&BTreeMap<String, i64>>,
 ) -> anyhow::Result<Chunked> {
     let mut out = Chunked {
         worlds: BTreeMap::new(),
@@ -116,7 +117,7 @@ pub(crate) fn chunked(
     let mut order: Vec<_> = config.worlds.worlds.iter().filter(|w| loads(w)).collect();
     order.sort_by_key(|w| w.dimension != DimensionType::OVERWORLD);
     for w in order {
-        let (world, spawn) = one_world(&shared, p, w, &mut out.generators)?;
+        let (world, spawn) = one_world(&shared, p, w, &mut out.generators, replay)?;
         if let Some(spawn) = spawn {
             out.spawns.insert(w.id.clone(), spawn);
         }
@@ -164,6 +165,7 @@ fn one_world(
     p: &WorldProviders,
     w: &loam_config::WorldDef,
     wasm: &mut BTreeMap<String, Arc<WasmGenerator>>,
+    replay: Option<&BTreeMap<String, i64>>,
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
     let config = sh.config;
     let providers = Providers {
@@ -180,6 +182,11 @@ fn one_world(
             .transpose()?,
         blocks: p.blocks.clone(),
     };
+    // A replay reads the worlds and writes nothing to them.
+    let mut providers = providers;
+    if replay.is_some() {
+        providers.storage = providers.storage.map(crate::replay::detached::worlds);
+    }
     let dimension = read_dimension_type(&config.data_dir, &w.dimension)?;
     let meta = match &providers.storage {
         Some(s) => s
@@ -187,7 +194,8 @@ fn one_world(
             .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?,
         None => loam_world::codec::WorldMeta::default(),
     };
-    let seed = world_seed(&w.id, &w.seed, meta.seed);
+    let recorded = replay.and_then(|seeds| seeds.get(&w.id).copied());
+    let seed = recorded.unwrap_or_else(|| world_seed(&w.id, &w.seed, meta.seed));
     let mut spawn: Spawn = None;
     let ctx = WorldCtx {
         world: w.id.clone(),

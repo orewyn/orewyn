@@ -9,6 +9,14 @@ pub struct Stepper {
 }
 
 impl Stepper {
+    /// Sets the chunk jobs that each world runs in the next ticks, as the recording counted
+    /// them. A world that `jobs` does not name runs none.
+    pub fn set_chunk_jobs(&mut self, jobs: &std::collections::BTreeMap<String, u32>) {
+        for (world, chunks) in &mut self.state.chunks {
+            chunks.replay_jobs(jobs.get(world).copied().unwrap_or(0));
+        }
+    }
+
     /// Runs one tick as fast as it goes and returns what the tick recorded.
     pub fn step(&mut self) -> Option<TickRecord> {
         self.state.run_tick();

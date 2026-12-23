@@ -16,7 +16,7 @@ A change to Loam is good when all of this holds:
 6. **Behaviour is pinned by tests that observe what a client observes**, bugs by a regression test that failed first, and vanilla parity by reference data.
 7. **Every run gives the same result.** No hash order, wall clock or unseeded randomness reaches a tick's output.
 8. **One source of truth for each fact**, with generated code and docs checked against it.
-9. **Every commit passes every check**, and the checks run without anyone remembering to run them.
+9. **Every commit passes the checks of what it changes**, the latest main passes every check, and the checks run without anyone remembering to run them.
 
 ## Where the rules are enforced
 
@@ -37,7 +37,8 @@ A change to Loam is good when all of this holds:
 | Security | lints, `crates/loam-config/tests/it/secure_defaults.rs`, `crates/loam-server/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Growth curves | the bench gate | A scenario's cost class does not get worse |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
-| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks before each commit, every check before each push ([ADR 0147](../adr/0147-hooks-install-themselves.md)) |
+| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks before each commit, the checks of what changed before each push ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
+| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | No merge while the full check fails on main, but for its fix ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
 
 ## Lint exceptions
 

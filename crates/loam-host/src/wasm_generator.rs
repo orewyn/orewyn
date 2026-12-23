@@ -4,9 +4,12 @@
 //! The server makes one for each world whose `generator` is a plugin ID. The plugins load after
 //! that, so it is bound to the contract registry later; a call before then is an error.
 //!
-//! `ponytail:` a plugin has one copy, so two pool jobs that call it at the same time meet a
-//! busy contract. The bridge waits and tries again, so generation by WebAssembly is one chunk at
-//! a time. Upgrade path: one copy of the generator for each pool worker.
+//! Pool jobs that generate at the same time get a spare copy each
+//! ([ADR 0400](../../docs/adr/0400-a-generator-copy-for-each-worker.md)). A call that no spare
+//! may answer finds the contract busy; the bridge waits and tries again.
+//!
+//! `ponytail:` a generator with state hooks keeps one copy, so it makes one chunk at a time.
+//! Upgrade path: restore its last save into each spare.
 
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;

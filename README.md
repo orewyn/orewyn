@@ -9,15 +9,28 @@ Loam is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4.1
 - see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
 - join the default world, a vanilla overworld (terrain, caves, biomes, ores, trees and plants for the seed) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
-- join a Nether world (`type = "minecraft:the_nether"`, terrain, caves, biomes and features for the seed);
+- join a Nether or End world (`type = "minecraft:the_nether"` or `"minecraft:the_end"`);
+- break and place blocks in creative and survival mode, and use a survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, crafting, furnaces and tools;
+- chat and use vanilla commands;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
-In creative and survival mode (the `game-mode` key of a world) players break and place blocks, with vanilla placement and neighbour rules; chat and vanilla commands work. Worlds can also be stored in the Slime format (`slime:storage`, not yet checked against files of other tools; see the [worlds guide](docs/guides/worlds.md#slime-worlds)). There are inventories, chests, crafting and furnaces; there are no mobs or dropped items yet. The [run guide](docs/guides/run.md) has the full list. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+There are no mobs, dropped items, health or structures yet. The [run guide](docs/guides/run.md) lists what works and what does not. Loam encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
-Of milestone 0.2.4, chat, vanilla commands that need no blocks or items, operator levels, bans and the whitelist, plugin commands and the day cycle are built; no real vanilla client has checked them yet. Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. 0.2.0, in progress, lets players walk: they see each other, worlds set a game mode, positions are saved, impossible moves are set back and plugins send custom payloads. 0.2.1, in progress, lets them break and place blocks. Of 0.2.3, the queue of scheduled ticks and the random tick dispatcher are built; no vanilla block uses them yet. 0.2.2, in progress, gives players a survival inventory, `give` and `clear`, chests, barrels, hoppers, dispensers and shulker boxes, crafting, furnaces and tools; the [milestone prompt](docs/milestones/0.2.2.md) lists what is open. 0.1.2, the End without its dragon fight, is done: `vanilla:end` matches the vanilla server for the same seed. Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) file, and `loam-server convert` copies worlds between storage formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
-Done beside the worlds track: 0.0.10 gives plugins control of a player's connection (kick, setback, game mode, client information, latency, settings) for the anti-cheat plugin, and 0.0.11 lets them show styled messages, the action bar, titles, boss bars, a sidebar, teams and particles. 0.0.12, in progress, raises events for what a client does, starting with each movement (cancellable) and pings. 0.1.4 upgrades worlds saved by Java 1.18 and newer as they open ([how](docs/guides/worlds.md#open-a-world-of-an-older-version)). Next: the 0.1.x milestones give worlds their ground: vanilla generation for the overworld, the Nether and the End, Anvil loading and saving, lighting, templates, upgrades and structures. After them come blocks and players, entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+Where the milestones stand:
 
-Also done: 0.1.3 makes temporary worlds from templates. A plugin creates a copy of an Anvil world declared in `[templates]`, writes blocks in it, resets it or saves it as a new template, and copies share the template's chunks until they write them ([worlds guide](docs/guides/worlds.md#templates-and-copies)).
+| Milestone | State |
+|---|---|
+| 0.0.10, 0.0.11: control and display for plugins | Done. |
+| 0.0.12: events for what a client does | In progress: movement and pings. |
+| [0.1.0](docs/milestones/0.1.0.md): overworld, Anvil, light | In progress. Terrain matches vanilla; features are not yet exact and new chunks are slower than in vanilla. |
+| [0.1.1](docs/milestones/0.1.1.md): Nether | In progress: feature parity is open. |
+| [0.1.2](docs/milestones/0.1.2.md): the End | Done, without the dragon fight: `vanilla:end` matches the vanilla server for the same seed. |
+| [0.1.3](docs/milestones/0.1.3.md): temporary worlds from templates | Done ([worlds guide](docs/guides/worlds.md#templates-and-copies)). |
+| [0.1.4](docs/milestones/0.1.4.md): upgrades of worlds from 1.18 on | Done ([how](docs/guides/worlds.md#open-a-world-of-an-older-version)). |
+| [0.1.5](docs/milestones/0.1.5.md): structures | In progress: structure starts in all three dimensions and the terrain around them; no structure blocks. |
+| 0.2.x: players, blocks, inventories, commands | In progress: walking, breaking and placing, inventories and commands work; no real vanilla client has checked them. |
+
+A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), and `loam-server convert` copies worlds between storage formats. After the 0.1.x and 0.2.x milestones come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
 ## Build
 

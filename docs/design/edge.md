@@ -49,7 +49,7 @@ Rules:
 - The rules for every byte from a client are in [security.md](security.md) ([ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md)).
 - The edge sends a disconnect packet with a reason when the state has one, and logs every disconnect.
 
-Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.
+Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla), the first one 15 seconds after the client enters play ([ADR 0286](../adr/0286-the-first-keep-alive-waits-an-interval.md)). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.
 
 ## The edge and the kernel (0.0.2)
 
