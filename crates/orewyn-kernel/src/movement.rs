@@ -137,3 +137,33 @@ impl State {
         }
     }
 }
+
+impl State {
+    /// Sprinting with the feet in water is swimming.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "a block coordinate; saturates"
+    )]
+    fn swims(&self, player: EntityId, p: &Position) -> bool {
+        self.physics_of(player).is_some_and(|physics| {
+            let [x, y, z] = p.block().map(|v| v.floor() as i32);
+            self.loaded(player)
+                .block(x, y, z)
+                .is_some_and(|s| physics.is_water(s))
+        })
+    }
+
+    pub(crate) fn update_swimming(&mut self) {
+        let swimming: Vec<(EntityId, bool)> = self
+            .bodies
+            .iter()
+            .filter_map(|(&e, body)| {
+                let p = self.parts.positions.get(&e)?;
+                Some((e, body.stance.sprinting && self.swims(e, p)))
+            })
+            .collect();
+        for (entity, swims) in swimming {
+            self.body(entity).stance.swimming = swims;
+        }
+    }
+}

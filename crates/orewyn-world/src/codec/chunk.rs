@@ -203,6 +203,9 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
         light,
         block_entities,
         ticks,
+        // ponytail: the byte contract has no falling blocks, so a storage plugin loses those in
+        // the air. Upgrade path: the entity contract of 0.3.0.
+        falling: None,
         opaque,
         formats,
     })

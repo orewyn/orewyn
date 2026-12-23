@@ -18,7 +18,8 @@ use std::path::Path;
 use crate::worldgen::features::flag;
 use orewyn_world::BiomeRegistry;
 use orewyn_world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Fall, Held, ItemUse, Landing, Placed, Placement, Pos,
+    Side, Traits, Used,
 };
 use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -208,6 +209,21 @@ impl BlockBehaviour for VanillaBlocks {
         match fluid::use_item(&w, used) {
             Used::NotMine => families::fire::ignite::use_item(&w, used),
             done => done,
+        }
+    }
+
+    fn land(&self, view: &dyn BlockView, fall: &Fall, random: &mut TickRandom) -> Landing {
+        families::falling::land(&self.world(view), fall, random)
+    }
+
+    fn slows_fall(&self, state: u32) -> Option<f64> {
+        if state as usize >= self.data.states.len() {
+            return None;
+        }
+        match self.data.states.name(state) {
+            "minecraft:cobweb" => Some(0.05),
+            "minecraft:powder_snow" => Some(1.5),
+            _ => None,
         }
     }
 

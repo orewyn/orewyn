@@ -59,7 +59,9 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - Fluid ticks run after block ticks, from their own queue. A tick or a use of an item can set blocks, ask for more ticks, let blocks fall and offer changes that plugins cancel ([ADR 0510](../adr/0510-block-events-and-fluid-ticks.md)).
 - Random ticks pick `tick.random-tick-speed` positions in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks`, water and lava flow, mix and waterlog, buckets fill and empty, sponges soak up water and bubble columns form, as in vanilla ([ADR 0511](../adr/0511-vanilla-water-and-lava.md)).
+- A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks` the blocks that fall and fire do too.
 - `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. There is no difficulty, rain or fire game rule yet ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
+- Falling blocks move after the random ticks, in the same chunks. A client gets each one as an entity and moves it itself; it is saved with its chunk as vanilla's `minecraft:falling_block` ([ADR 0630](../adr/0630-falling-blocks.md)). A block that cannot be placed where it arrives is lost until there are item entities.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 

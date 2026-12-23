@@ -33,7 +33,7 @@ Block plain
 BonemealableFeaturePlacerBlock plain
 BrewingStandBlock plain 0.2.2 opening
 BrittleIceBlock plain 0.2.3 growth and random ticks
-BrushableBlock plain 0.2.3 falling
+BrushableBlock BrushableBlock 0.5.2 brushing
 BubbleColumnBlock BubbleColumnBlock
 BuddingAmethystBlock plain 0.2.3 growth and random ticks
 BushBlock plain
@@ -59,11 +59,11 @@ ChiseledBookShelfBlock plain 0.2.2 opening
 ChorusFlowerBlock plain 0.5.2 its own shapes and uses
 ChorusPlantBlock plain 0.5.2 its own shapes and uses
 CocoaBlock CocoaBlock 0.2.3 growth and random ticks
-ColoredFallingBlock plain 0.2.3 falling
+ColoredFallingBlock FallingBlock
 CommandBlock plain 0.5.2 its own shapes and uses
 ComparatorBlock DiodeBlock 0.4.0 redstone signals
 ComposterBlock plain 0.5.2 its own shapes and uses
-ConcretePowderBlock plain 0.2.3 falling
+ConcretePowderBlock ConcretePowderBlock
 ConduitBlock plain 0.5.2 its own shapes and uses
 CopperBulbBlock plain 0.4.0 redstone signals
 CopperChestBlock ChestBlock
@@ -83,7 +83,7 @@ DetectorRailBlock BaseRailBlock 0.4.1 moving and powered parts
 DispenserBlock DispenserBlock 0.4.1 moving and powered parts
 DoorBlock DoorBlock
 DoublePlantBlock DoublePlantBlock
-DragonEggBlock plain 0.2.3 falling
+DragonEggBlock DragonEggBlock 0.5.2 its own shapes and uses
 DriedGhastBlock plain 0.5.2 its own shapes and uses
 DropExperienceBlock plain
 DropperBlock DispenserBlock 0.4.1 moving and powered parts
@@ -185,9 +185,9 @@ RepeaterBlock DiodeBlock 0.4.0 redstone signals
 RespawnAnchorBlock plain 0.5.2 its own shapes and uses
 RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
-SandBlock plain 0.2.3 falling
+SandBlock FallingBlock
 SaplingBlock plain 0.2.3 growth and random ticks
-ScaffoldingBlock plain 0.2.3 falling
+ScaffoldingBlock ScaffoldingBlock 0.5.2 extending it by placing against it
 SculkBlock plain 0.2.3 growth and random ticks
 SculkCatalystBlock plain 0.2.3 growth and random ticks
 SculkSensorBlock plain 0.4.0 redstone signals

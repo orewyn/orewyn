@@ -187,7 +187,6 @@ impl State {
             world,
             watched,
             deferred: &mut self.blocks.deferred,
-            falls: &mut self.blocks.falls,
         }
         .react(reaction);
         Ok(())

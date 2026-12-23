@@ -136,6 +136,7 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
         sections,
         heightmaps,
         block_entities: block_entities::decode(p),
+        falling: None,
         opaque: Vec::new(),
         formats,
     })

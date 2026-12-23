@@ -64,6 +64,13 @@ fn counts(kind: HeightmapKind, air: bool, t: Option<Traits>) -> bool {
 }
 
 impl WorldChunks {
+    /// Whether a block height is inside the world.
+    pub(crate) fn inside_height(&self, y: i32) -> bool {
+        let d = self.settings.dimension;
+        let top = d.min_y.saturating_add(d.height);
+        y > d.min_y && y < top
+    }
+
     /// The state ID of air.
     pub(crate) fn air(&self) -> u32 {
         self.settings.air
@@ -83,6 +90,24 @@ impl WorldChunks {
             .blocks
             .as_ref()
             .is_some_and(|r| r.block_name(state) == Some("minecraft:water"))
+    }
+
+    /// The state without the water that it holds.
+    pub(crate) fn dried(&self, state: u32) -> u32 {
+        let dried = || {
+            let registry = self.registry()?;
+            let properties = &registry.state(state)?.properties;
+            let properties: Vec<(&str, &str)> = properties
+                .iter()
+                .map(|(k, v)| {
+                    let k: &str = k;
+                    let dry = k == "waterlogged";
+                    (k, if dry { "false" } else { v })
+                })
+                .collect();
+            registry.state_id(registry.block_name(state)?, &properties)
+        };
+        dried().unwrap_or(state)
     }
 
     /// What the first provider that claims the block of a state knows about it.

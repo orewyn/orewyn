@@ -13,7 +13,7 @@ use orewyn_protocol::generated::types::{
 };
 use orewyn_protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
 
-use super::entity::{add_entity, angle, data, stance_data};
+use super::entity::{add_entity, add_falling, angle, data, stance_data};
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
@@ -68,6 +68,16 @@ impl Others {
                     self.spawn(io, ctx, uuid, position, rotation, stance)
                         .await?;
                 }
+                Tracked::SpawnFalling {
+                    uuid,
+                    state,
+                    position,
+                    velocity,
+                } => {
+                    let id = ctx.entity_id();
+                    add_falling(io, ctx, (id, uuid), state, (position, velocity)).await?;
+                    self.shown.insert(uuid, id);
+                }
                 Tracked::SpawnNpc {
                     uuid,
                     look,
@@ -80,28 +90,11 @@ impl Others {
                 }
                 Tracked::Move {
                     uuid,
-                    position: [x, y, z],
-                    rotation: [yaw, pitch],
+                    position,
+                    rotation,
                     on_ground,
                 } => {
-                    if let Some(&id) = self.shown.get(&uuid) {
-                        io.send(&EntityPositionSync {
-                            id: VarInt(id),
-                            position: PositionPath::Linear {
-                                end: Vec3d { x, y, z },
-                            },
-                            y_rot: yaw,
-                            x_rot: pitch,
-                            y_head_rot: yaw,
-                            on_ground,
-                        })
-                        .await?;
-                        io.send(&RotateHead {
-                            entity_id: VarInt(id),
-                            y_head_rot: angle(yaw),
-                        })
-                        .await?;
-                    }
+                    self.moved(io, uuid, position, rotation, on_ground).await?;
                 }
                 Tracked::Stance { uuid, stance } => {
                     // The client's own player is never among the shown ones.
@@ -124,6 +117,36 @@ impl Others {
                 }
             }
         }
+        Ok(())
+    }
+
+    async fn moved(
+        &self,
+        io: &mut Io<marker::Play>,
+        uuid: Uuid,
+        [x, y, z]: [f64; 3],
+        [yaw, pitch]: [f32; 2],
+        on_ground: bool,
+    ) -> Result<(), EdgeError> {
+        let Some(&id) = self.shown.get(&uuid) else {
+            return Ok(());
+        };
+        io.send(&EntityPositionSync {
+            id: VarInt(id),
+            position: PositionPath::Linear {
+                end: Vec3d { x, y, z },
+            },
+            y_rot: yaw,
+            x_rot: pitch,
+            y_head_rot: yaw,
+            on_ground,
+        })
+        .await?;
+        io.send(&RotateHead {
+            entity_id: VarInt(id),
+            y_head_rot: angle(yaw),
+        })
+        .await?;
         Ok(())
     }
 

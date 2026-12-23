@@ -23,6 +23,7 @@ pub(crate) fn open(sh: &Shared<'_>, providers: &WorldProviders) -> anyhow::Resul
         lighting: providers.lightings.get("vanilla:lighting").cloned(),
         settings: Some(settings(sh, &dimension)?),
         blocks: providers.blocks.clone(),
+        physics: providers.physics.get(crate::first_party::PHYSICS).cloned(),
         max_chunks: t.max_chunks,
         ..TemplateWorlds::default()
     };
