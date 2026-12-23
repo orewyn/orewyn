@@ -1,7 +1,7 @@
 //! The slots of a screen: read from where they are kept, written back and shown.
 
 use orewyn_model::PlayerCommand;
-use orewyn_model::item::{ItemStack, Window};
+use orewyn_model::item::{ItemStack, Stonecutter, Window};
 use orewyn_world::behaviour::Pos;
 
 use super::click::{Board, Slot};
@@ -148,6 +148,9 @@ impl State {
             recipes: &data.recipes,
             items: &data.table,
             spill: Vec::new(),
+            made: None,
+            taken: None,
+            dragged: Vec::new(),
         };
         board.refresh();
         let (menu, title) = open.as_ref().map(layout::menu).unzip();
@@ -155,6 +158,13 @@ impl State {
             .as_ref()
             .filter(|o| matches!(o.kind, Kind::Furnace(_)))
             .and_then(|o| Some(self.read_container(&o.world, *o.at.first()?).furnace));
+        let stonecutter = open
+            .as_ref()
+            .filter(|o| o.kind == Kind::Stonecutter)
+            .map(|o| Stonecutter {
+                recipes: std::sync::Arc::clone(&data.recipes.cutting),
+                selected: o.choice,
+            });
         let slots = board.slots.into_iter().take(layout.visible);
         let window = Window {
             id: open.as_ref().map_or(0, |o| o.window),
@@ -163,6 +173,7 @@ impl State {
             slots: slots.map(|s| s.stack).collect(),
             cursor: self.inventory(player).cursor.clone(),
             furnace,
+            stonecutter,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));
     }

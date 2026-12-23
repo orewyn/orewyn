@@ -5,7 +5,7 @@
 //! makes an item: every click moves stacks, except a craft, which the recipe book pays for,
 //! and the middle button in creative mode.
 
-use orewyn_model::item::{ClickMode, Equip, ItemStack, Recipes, SlotClick};
+use orewyn_model::item::{ClickMode, Equip, ItemStack, Made, Recipes, SlotClick};
 
 mod buttons;
 mod craft;
@@ -33,6 +33,14 @@ pub(crate) enum Rule {
     Fuel,
     /// A shulker box takes no shulker box.
     NoShulker,
+    /// Only the items with these names, without `minecraft:`.
+    Only(&'static [&'static str]),
+}
+
+/// Whether the item is one of `names`, without `minecraft:`.
+pub(crate) fn is_one_of(stack: &ItemStack, names: &[&str]) -> bool {
+    let name = stack.kind.name.strip_prefix("minecraft:");
+    name.is_some_and(|n| names.contains(&n))
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -63,19 +71,47 @@ impl Slot {
                     max
                 }
             }
+            Rule::Only(names) => {
+                if is_one_of(stack, names) {
+                    max
+                } else {
+                    0
+                }
+            }
         }
     }
 }
 
-/// A crafting grid on the screen.
+/// How a grid makes its output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Make {
+    /// A crafting grid this wide, 2 or 3.
+    Craft(usize),
+    /// A stonecutter, with the chosen recipe.
+    Cut(Option<u16>),
+    /// A cartography table.
+    Chart,
+}
+
+impl Make {
+    /// How many slots it takes from.
+    pub(crate) const fn inputs(self) -> usize {
+        match self {
+            Self::Craft(width) => width * width,
+            Self::Cut(_) => 1,
+            Self::Chart => 2,
+        }
+    }
+}
+
+/// A crafting grid or a station on the screen.
 #[derive(Debug, Clone)]
 pub(crate) struct Grid {
     /// The slot of the output.
     pub result: usize,
-    /// The first slot of the grid; the others follow, row by row.
+    /// The first slot that it takes from; the others follow, row by row.
     pub first: usize,
-    /// 2 or 3.
-    pub width: usize,
+    pub make: Make,
 }
 
 /// One screen while a click is worked out.
@@ -93,6 +129,12 @@ pub(crate) struct Board<'a> {
     pub items: &'a orewyn_model::item::ItemTable,
     /// What a craft left that has no slot; the caller puts it in the inventory.
     pub spill: Vec<ItemStack>,
+    /// What the grid makes now.
+    pub made: Option<Made>,
+    /// What the click took from the output.
+    pub taken: Option<ItemStack>,
+    /// The slots that the click's drag filled.
+    pub dragged: Vec<usize>,
 }
 
 /// Takes up to `count` from a slot.

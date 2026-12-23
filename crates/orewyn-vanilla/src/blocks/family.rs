@@ -24,6 +24,7 @@ pub(crate) struct Place<'a> {
     pub at: [f32; 3],
     pub yaw: f32,
     pub pitch: f32,
+    pub sneaking: bool,
 }
 
 impl Place<'_> {
@@ -166,6 +167,7 @@ pub(crate) fn place(w: World<'_>, blocks: &[String], p: &Placement<'_>) -> Optio
         at: p.cursor,
         yaw: p.yaw,
         pitch: p.pitch,
+        sneaking: p.sneaking,
     };
     let clicked = w.view.state(p.against)?;
     let merge = rules.merges(&cx, clicked, true);

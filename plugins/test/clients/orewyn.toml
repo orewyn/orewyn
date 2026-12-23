@@ -280,6 +280,18 @@ react = true
 sets = ["cancel"]
 react = true
 
+[plugin.events."orewyn:player/container-open"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/container-craft"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/container-drag"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/container-close"]
+react = true
+
 [plugin.events."orewyn:player/swing"]
 react = true
 

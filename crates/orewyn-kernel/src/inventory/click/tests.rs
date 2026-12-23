@@ -59,6 +59,9 @@ impl Screen {
                 recipes,
                 items,
                 spill: Vec::new(),
+                made: None,
+                taken: None,
+                dragged: Vec::new(),
             },
             drag: Drag::default(),
         }

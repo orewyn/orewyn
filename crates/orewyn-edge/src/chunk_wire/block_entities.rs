@@ -40,8 +40,9 @@ fn sent(kind: &str, key: &str) -> bool {
     }
 }
 
-/// One entry of the packet, or `None` for data that names no known type.
-fn entry(entity: &BlockEntity, reg: &BlockRegistry) -> Option<ChunkBlockEntity> {
+/// The type of a block entity and what of its data the client sees, or `None` for data that
+/// names no known type.
+fn tag(entity: &BlockEntity, reg: &BlockRegistry) -> Option<(VarInt, Option<NbtCompound>)> {
     let data = NbtCompound::decode_stored(&mut entity.nbt.as_slice()).ok()?;
     let Some(Nbt::String(kind)) = data.get("id") else {
         return None;
@@ -51,12 +52,27 @@ fn entry(entity: &BlockEntity, reg: &BlockRegistry) -> Option<ChunkBlockEntity> 
         update.insert(key, value.clone());
     }
     let empty = update.iter().next().is_none();
+    Some((
+        VarInt(reg.block_entity_type(kind)?),
+        (!empty).then_some(update),
+    ))
+}
+
+/// The update of a block entity whose client sees any of its data.
+pub(crate) fn update(entity: &BlockEntity, reg: &BlockRegistry) -> Option<(VarInt, NbtCompound)> {
+    let (kind, data) = tag(entity, reg)?;
+    Some((kind, data?))
+}
+
+/// One entry of the chunk packet.
+fn entry(entity: &BlockEntity, reg: &BlockRegistry) -> Option<ChunkBlockEntity> {
+    let (block_entity_type, data) = tag(entity, reg)?;
     let pos = entity.pos;
     Some(ChunkBlockEntity {
         packed_xz: u8::try_from(((pos.x & 15) << 4) | (pos.z & 15)).ok()?,
         y: i16::try_from(pos.y).ok()?,
-        block_entity_type: VarInt(reg.block_entity_type(kind)?),
-        data: OptionalNbt((!empty).then_some(Nbt::Compound(update))),
+        block_entity_type,
+        data: OptionalNbt(data.map(Nbt::Compound)),
     })
 }
 

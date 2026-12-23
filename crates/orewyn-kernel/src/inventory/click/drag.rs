@@ -12,6 +12,14 @@ pub(crate) struct Drag {
 }
 
 impl Drag {
+    /// A drag of `kind` that went over these slots, to end it after plugins allowed it.
+    pub(crate) fn over(kind: i8, over: Vec<usize>) -> Self {
+        Self {
+            kind: Some(kind),
+            over,
+        }
+    }
+
     pub(super) fn clear(&mut self) {
         self.kind = None;
         self.over.clear();
@@ -68,6 +76,7 @@ impl Board<'_> {
         if n == 0 {
             return;
         }
+        self.dragged = over.to_vec();
         if kind == 2 {
             for &i in over {
                 if let Some(slot) = self.slots.get_mut(i) {

@@ -1,8 +1,10 @@
 //! What a client sees of an inventory screen, and its clicks on it.
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 
-use super::{FurnaceTimes, ItemStack};
+use super::{Cut, FurnaceTimes, ItemStack};
 use crate::text::Text;
 
 /// How a client clicked, as the client numbers it.
@@ -57,4 +59,15 @@ pub struct Window {
     pub cursor: Option<ItemStack>,
     /// The timers of a furnace.
     pub furnace: Option<FurnaceTimes>,
+    /// The list and the choice of a stonecutter.
+    pub stonecutter: Option<Stonecutter>,
+}
+
+/// What a stonecutter screen shows beside its slots.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Stonecutter {
+    /// Every recipe, which the client filters by its input.
+    pub recipes: Arc<[Cut]>,
+    /// The chosen recipe, numbered among those of the input.
+    pub selected: Option<u16>,
 }

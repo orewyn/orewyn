@@ -136,7 +136,8 @@ pub mod prelude {
     pub use crate::display::{BarColor, Team};
     pub use crate::events::{
         BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions, DigStage,
-        Hand, Kind, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick, PlayerDig,
+        Hand, Kind, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
+        PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDig,
         PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove,
         PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, Reaction,
         SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,

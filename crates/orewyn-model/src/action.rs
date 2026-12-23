@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::interaction::{Dig, Payload, UseItem, UseOnBlock};
 use crate::item::SlotClick;
+use crate::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 use crate::menu::MenuId;
 
 /// One movement packet. A packet that only turns has no position, one that
@@ -85,6 +86,23 @@ pub enum ClientAction {
     },
     /// `orewyn:player/container-click`: a click on a slot of the inventory or of a container.
     ContainerClick(SlotClick),
+    /// `orewyn:player/container-open`: a block's screen is about to open. The kernel raises
+    /// this and the three below when a plugin watches them, not the client.
+    ContainerOpen([i32; 3]),
+    /// `orewyn:player/container-craft`: a click is about to take what a grid or a station
+    /// made.
+    ContainerCraft(ContainerCraft),
+    /// `orewyn:player/container-drag`: a drag is about to put items in several slots.
+    ContainerDrag(ContainerDrag),
+    /// `orewyn:player/container-close`: a container's screen closed.
+    ContainerClose(OpenedContainer),
+    /// A button of a screen, such as a recipe of the stonecutter. Not an event.
+    ContainerButton {
+        /// The window.
+        window: i32,
+        /// Which button.
+        button: i32,
+    },
     /// The client closed an inventory screen. Not an event.
     ContainerClosed(i32),
     /// The off hand key with no screen open. Not an event.
@@ -128,12 +146,17 @@ impl ClientAction {
             Self::MenuClick(_) => Some("orewyn:player/menu-click"),
             Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
             Self::ContainerClick(_) => Some("orewyn:player/container-click"),
+            Self::ContainerOpen(_) => Some("orewyn:player/container-open"),
+            Self::ContainerCraft(_) => Some("orewyn:player/container-craft"),
+            Self::ContainerDrag(_) => Some("orewyn:player/container-drag"),
+            Self::ContainerClose(_) => Some("orewyn:player/container-close"),
             Self::Chat(_) => Some("orewyn:player/chat"),
             Self::Command(_) => Some("orewyn:player/command"),
             Self::Confirmed(_)
             | Self::Suggest { .. }
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)
+            | Self::ContainerButton { .. }
             | Self::SwapHands
             | Self::Drop => None,
         }

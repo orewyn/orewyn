@@ -53,6 +53,31 @@ fn speed(value: Option<&Value>) -> Option<f32> {
     Some(value?.as_f64()? as f32)
 }
 
+/// The names of the dyes, in the order of vanilla's `DyeColor`.
+const DYES: [&str; 16] = [
+    "white",
+    "orange",
+    "magenta",
+    "light_blue",
+    "yellow",
+    "lime",
+    "pink",
+    "gray",
+    "light_gray",
+    "cyan",
+    "purple",
+    "blue",
+    "brown",
+    "green",
+    "red",
+    "black",
+];
+
+fn dye(components: &Value) -> Option<u8> {
+    let name = components.get("minecraft:dye")?.as_str()?;
+    u8::try_from(DYES.iter().position(|d| *d == name)?).ok()
+}
+
 fn equip(components: &Value) -> Option<Equip> {
     let slot = components.get("minecraft:equippable")?.get("slot")?;
     Some(match slot.as_str()? {
@@ -118,6 +143,7 @@ pub(super) fn load(
         item.glider = c.get("minecraft:glider").is_some();
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
         item.fuel = fuel(c);
+        item.dye = dye(c);
         item.remainder = REMAINDERS
             .iter()
             .find(|r| r.0 == name)

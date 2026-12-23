@@ -142,6 +142,20 @@ impl State {
         }
     }
 
+    /// Queues an event that the kernel itself raises for a container screen, if a plugin
+    /// watches it. It is decided in the next tick, or in this one for an action of a client
+    /// that raised no event.
+    pub(crate) fn raise_screen(&mut self, player: EntityId, action: ClientAction) -> bool {
+        if !action.event().is_some_and(|event| self.watched(event)) {
+            return false;
+        }
+        self.actions.seq += 1;
+        self.actions
+            .pending
+            .push((player, self.actions.seq, action));
+        true
+    }
+
     /// Sets the position of a player after one of its moves.
     pub(crate) fn apply_movement(&mut self, player: EntityId, m: &Movement) {
         let body = self.body(player);
@@ -193,8 +207,15 @@ impl State {
         let Some(player) = self.handles.resolve(e.player) else {
             return Ok(());
         };
-        if let ClientAction::ContainerClick(click) = e.action {
-            self.container_click(player, click);
+        if matches!(
+            e.action,
+            ClientAction::ContainerClick(_)
+                | ClientAction::ContainerOpen(_)
+                | ClientAction::ContainerCraft(_)
+                | ClientAction::ContainerDrag(_)
+                | ClientAction::ContainerClose(_)
+        ) {
+            self.screen_action(player, &e.action);
             return Ok(());
         }
         let ClientAction::Move(m) = e.action else {
@@ -212,8 +233,20 @@ impl State {
             return;
         };
         // The client moved the items on its own: it gets the true ones back.
-        if matches!(e.action, ClientAction::ContainerClick(_)) {
+        if matches!(
+            e.action,
+            ClientAction::ContainerClick(_)
+                | ClientAction::ContainerCraft(_)
+                | ClientAction::ContainerDrag(_)
+        ) {
             self.show_window(player);
+            return;
+        }
+        // A screen that stays shut changes nothing that the client did on its own.
+        if matches!(
+            e.action,
+            ClientAction::ContainerOpen(_) | ClientAction::ContainerClose(_)
+        ) {
             return;
         }
         if !matches!(e.action, ClientAction::Move(_)) {

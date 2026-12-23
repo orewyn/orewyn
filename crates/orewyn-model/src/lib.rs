@@ -27,6 +27,7 @@ mod profile;
 mod recorded;
 mod region;
 mod reply;
+mod screen;
 mod spawns;
 mod status;
 mod text;
@@ -35,6 +36,7 @@ mod tracking;
 mod world;
 
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
+pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use hash::{StableHasher, hash_bytes};

@@ -6,6 +6,7 @@
 mod block_entity;
 mod compression;
 mod convert;
+pub mod crafting;
 pub mod coverage;
 pub mod entity;
 mod error;

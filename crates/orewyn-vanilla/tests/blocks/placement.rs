@@ -22,6 +22,7 @@ fn placing_gives_the_vanilla_states() {
             cursor: [0.5, c.height, 0.5],
             yaw: c.yaw,
             pitch: 30.0,
+            sneaking: false,
         };
         let got = match rules.blocks.place(&world, &placement) {
             Placed::Blocks(b) => b,

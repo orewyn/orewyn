@@ -150,7 +150,10 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
-            PlayerCommand::ChunkChanged(c) => self.chunks.changed(io, &c).await,
+            PlayerCommand::ChunkChanged(c) => {
+                let blocks = ctx.settings.blocks.as_deref();
+                self.chunks.changed(io, &c, blocks).await
+            }
             PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
             PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,
             c @ (PlayerCommand::ActionBar(_)

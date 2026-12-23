@@ -73,6 +73,45 @@ impl Hands {
         }
     }
 
+    // Containers west of x = -10 stay shut.
+    #[orewyn::on("orewyn:player/container-open")]
+    fn open(&mut self, _: &mut Ctx, ev: &PlayerContainerOpen) -> Decisions<PlayerContainerOpen> {
+        match ev.block {
+            [x, ..] if x < -10 => Decisions::new().cancel(),
+            _ => Decisions::new(),
+        }
+    }
+
+    // No player makes buttons.
+    #[orewyn::on("orewyn:player/container-craft")]
+    fn craft(
+        &mut self,
+        _: &mut Ctx,
+        ev: &PlayerContainerCraft,
+    ) -> Decisions<PlayerContainerCraft> {
+        if ev.item.ends_with("_button") {
+            Decisions::new().cancel()
+        } else {
+            Decisions::new()
+        }
+    }
+
+    // A drag over exactly three slots moves nothing.
+    #[orewyn::on("orewyn:player/container-drag")]
+    fn drag(&mut self, _: &mut Ctx, ev: &PlayerContainerDrag) -> Decisions<PlayerContainerDrag> {
+        if ev.slots.len() == 3 {
+            Decisions::new().cancel()
+        } else {
+            Decisions::new()
+        }
+    }
+
+    #[orewyn::react("orewyn:player/container-close")]
+    fn closed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerContainerClose>) {
+        let text = format!("closed {:?}", r.event.block);
+        self.say(ctx, r.event.player, r.event.seq, &text);
+    }
+
     #[orewyn::react("orewyn:player/container-click")]
     fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerContainerClick>) {
         let e = &r.event;
