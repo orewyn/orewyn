@@ -78,6 +78,21 @@ The instance does not start, and names the plugins and the contract, when:
 
 A plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
 
+## The plugins in this repository
+
+Each has a README that shows how to install and configure it.
+
+| Package | What it is |
+|---|---|
+| [status](../../plugins/example/status/README.md) | An animated server list |
+| [lobby](../../plugins/example/lobby/README.md) | A skyport lobby with its island and matches |
+| [flat](../../plugins/example/flat/README.md) | A flat world generator |
+| [skyblock](../../plugins/example/skyblock/README.md) | The SkyBlock islands as a world |
+| [mob-arena](../../plugins/example/mob-arena/README.md) | An arena world |
+| [bedwars](../../plugins/example/bedwars/README.md) | A Bed Wars minigame with its map |
+| [lucky-block](../../plugins/example/lucky-block/README.md) | Lucky blocks |
+| [anti-cheat](../../plugins/anticheat/README.md) | Login gate, client checks and movement checks |
+
 ## Build the test and example plugins
 
 ```sh
@@ -91,7 +106,7 @@ The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packa
 
 `plugins/example/skyblock` is a world generator for the SkyBlock islands ([setup](worlds.md#a-skyblock-world)).
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status`, `plugins/example/lobby`, `plugins/example/skyport` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 

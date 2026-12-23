@@ -42,6 +42,19 @@ impl WorldStructures {
         order
     }
 
+    /// Whether the dimension can give a biome of some structure of set `set`
+    /// (`possibleStructureSets`). Vanilla tries no other set there, so a search must not
+    /// ask it for ring positions.
+    fn possible(&self, terrain: &TerrainGenerator, set: usize) -> bool {
+        let biomes = terrain.possible_biomes();
+        self.catalog.sets.get(set).is_some_and(|s| {
+            s.structures.iter().any(|&(structure, _)| {
+                let def = self.catalog.structures.get(structure);
+                def.is_some_and(|d| biomes.iter().any(|b| d.biomes.contains(b)))
+            })
+        })
+    }
+
     /// The biomes of `structure` as a filter of the terrain's biome source, made once.
     fn filter(
         &self,
@@ -78,6 +91,18 @@ impl WorldStructures {
         generate(&ctx, def, chunk)
     }
 
+    /// The generation point of `structure` in `chunk`, for a type whose pieces are not built.
+    #[cfg(test)]
+    pub(super) fn generation_point(
+        &self,
+        terrain: &TerrainGenerator,
+        structure: usize,
+        chunk: (i32, i32),
+    ) -> Result<Option<[i32; 3]>, DataError> {
+        let made = self.try_start(terrain, structure, chunk, Detail::Point)?;
+        Ok(made.and_then(|m| m.point))
+    }
+
     /// The start of set `set` in `chunk`, with its pieces.
     ///
     /// # Errors
@@ -88,7 +113,7 @@ impl WorldStructures {
         set: usize,
         chunk: (i32, i32),
     ) -> Result<Option<Start>, DataError> {
-        if !self.is_structure_chunk(terrain, set, chunk) {
+        if !self.possible(terrain, set) || !self.is_structure_chunk(terrain, set, chunk) {
             return Ok(None);
         }
         for structure in self.order(terrain, set, chunk) {
@@ -119,7 +144,7 @@ impl WorldStructures {
         structure: usize,
         chunk: (i32, i32),
     ) -> Result<bool, DataError> {
-        if !self.is_structure_chunk(terrain, set, chunk) {
+        if !self.possible(terrain, set) || !self.is_structure_chunk(terrain, set, chunk) {
             return Ok(false);
         }
         let order = self.order(terrain, set, chunk);
