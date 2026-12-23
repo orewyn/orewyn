@@ -35,12 +35,17 @@ fn spread([x, y, z]: [i32; 3]) -> i32 {
     hash ^ (hash.cast_unsigned() >> 16).cast_signed()
 }
 
+/// The bits of a hash as a table index: `HashMap` masks them, the sign bit included.
+fn slot(hash: i32) -> usize {
+    java::wide_index(u64::from(hash.cast_unsigned()))
+}
+
 /// `positions` (distinct, in insertion order) in the order a `HashSet` iterates them.
 pub(super) fn java_set_order(positions: &[[i32; 3]]) -> Vec<[i32; 3]> {
     let mut nodes = Nodes::new(positions.iter().map(|&p| spread(p)).collect());
     let mut bins = vec![Bin::default(); 16];
     for index in 0..positions.len() {
-        let at = java::index(nodes.hash(index)) & (bins.len() - 1);
+        let at = slot(nodes.hash(index)) & (bins.len() - 1);
         if bins[at].tree {
             nodes.put(&mut bins[at].chain, index);
         } else {
@@ -71,7 +76,7 @@ fn resize(nodes: &mut Nodes, bins: Vec<Bin>) -> Vec<Bin> {
         let (low, high): (Vec<usize>, Vec<usize>) = bin
             .chain
             .into_iter()
-            .partition(|&i| java::index(nodes.hash(i)) & old == 0);
+            .partition(|&i| slot(nodes.hash(i)) & old == 0);
         let split = !low.is_empty() && !high.is_empty();
         for (to, mut chain) in [(at, low), (at + old, high)] {
             let tree = bin.tree && chain.len() > UNTREEIFY;
