@@ -136,7 +136,7 @@ codegen-units = 1
 lto = "thin"
 
 # What the bench gate of `cargo xtask check` measures: optimised, without the
-# slow link of a release (ADR 0284).
+# slow link of a release (ADR 0285).
 [profile.gate]
 inherits = "release"
 codegen-units = 16
