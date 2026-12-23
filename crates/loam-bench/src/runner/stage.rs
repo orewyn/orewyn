@@ -38,7 +38,7 @@ pub fn stage(
     );
     text += &worlds(scenario, size);
     if let Some(extra) = &scenario.instance.extra {
-        text += extra;
+        text += &extra.replace("{dir}", &dir.display().to_string());
         text.push('\n');
     }
     if !text.contains("[worlds.\"") {
@@ -168,6 +168,7 @@ fn plugin(
     for (i, (id, perms)) in manifests.iter().enumerate() {
         let extra = spec
             .config
+            .replace("{size}", &size.to_string())
             .replace("{i}", &i.to_string())
             .replace("{worlds}", worlds);
         let _ = writeln!(

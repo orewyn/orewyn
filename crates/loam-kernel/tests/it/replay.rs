@@ -24,6 +24,7 @@ enum Op {
 
 fn header(full: bool) -> Header {
     Header {
+        seeds: BTreeMap::new(),
         loam: "0".to_owned(),
         protocol: 1,
         tick_ms: 50,

@@ -1,6 +1,8 @@
 //! The tap inside the tick: collects the inputs a tick drains and the
 //! outputs it sends, and closes each tick into a record.
 
+use std::collections::BTreeMap;
+
 use loam_model::{Input, StableHasher};
 
 use crate::replay::{Recorder, TickRecord};
@@ -11,6 +13,7 @@ pub(crate) struct Tap {
     inputs: Vec<Input>,
     pub(crate) reloads: Vec<crate::replay::ReloadRecord>,
     lines: Vec<String>,
+    jobs: BTreeMap<String, u32>,
     full: bool,
     recorder: Option<Recorder>,
     /// The record of the last closed tick.
@@ -23,6 +26,7 @@ impl Tap {
             inputs: Vec::new(),
             reloads: Vec::new(),
             lines: Vec::new(),
+            jobs: BTreeMap::new(),
             full,
             recorder,
             last: None,
@@ -39,6 +43,7 @@ impl Tap {
             tick,
             inputs: std::mem::take(&mut self.inputs),
             reload: std::mem::take(&mut self.reloads),
+            jobs: std::mem::take(&mut self.jobs),
             digest: h.finish(),
             outputs: self.full.then_some(lines),
         };
@@ -61,6 +66,15 @@ impl State {
     pub(crate) fn tee(&mut self, line: impl FnOnce() -> String) {
         if let Some(t) = &mut self.tap {
             t.lines.push(line());
+        }
+    }
+
+    /// Notes how many chunk jobs a world ran in this tick.
+    pub(crate) fn note_jobs(&mut self, world: &str, jobs: u32) {
+        if let Some(t) = &mut self.tap
+            && jobs > 0
+        {
+            t.jobs.insert(world.to_owned(), jobs);
         }
     }
 

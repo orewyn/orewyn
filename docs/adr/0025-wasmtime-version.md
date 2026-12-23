@@ -1,6 +1,6 @@
 # 0025. Wasmtime 51.0.2
 
-Status: superseded by 0286
+Status: superseded by 0287
 
 ## Context
 
