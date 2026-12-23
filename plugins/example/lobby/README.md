@@ -1,7 +1,8 @@
 # Skyport lobby
 
 A lobby on a floating steampunk island: a welcome, a sidebar and boss bar, a departures menu, a
-town bell, and a dock where two players join a match world.
+town bell, a billboard that says hello in one language after another, and a dock where two
+players join a match world.
 
 One package holds three plugins.
 
