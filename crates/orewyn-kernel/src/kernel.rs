@@ -161,7 +161,6 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
     let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
     stats.set_inspector(Arc::clone(&inspector));
-    let rank = ranks(&parts.events_settings.rank);
     let (catalog, components) = declared::declared(&parts);
     let mut st = State {
         pool: declared::pool(parts.config.workers),
@@ -186,7 +185,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         tracking: crate::tracking::Tracking::default(),
         entities: crate::entities::Entities::default(),
         npcs: crate::npcs::Npcs::default(),
-        rank,
+        rank: ranks(&parts.events_settings.rank),
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,
         store: Store::new(),
