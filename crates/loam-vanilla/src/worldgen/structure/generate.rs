@@ -3,14 +3,16 @@
 
 use std::rc::Rc;
 
-use super::context::Context;
+use super::context::{Context, Detail};
 use super::data::StructureDef;
+use super::end_city;
 use super::geom::{Pos, Rotation};
 use super::heights::Surface;
 use super::jigsaw;
 use super::json::full_id;
+use super::mansion;
 use super::mineshaft;
-use super::piece::{Outline, StructurePiece};
+use super::piece::{AfterPlace, Outline, StructurePiece};
 use super::placement::large_feature_random;
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::jigsaw::JigsawStructurePiece;
@@ -31,6 +33,8 @@ pub(super) struct Made {
         allow(dead_code, reason = "the piece builders of these types read it")
     )]
     pub(super) point: Option<Pos>,
+    /// What the structure does after its pieces are placed.
+    pub(super) after_place: Option<Rc<dyn AfterPlace>>,
 }
 
 /// Tries to start `def` in chunk `(cx, cz)`.
@@ -56,6 +60,7 @@ pub(super) fn generate(
                     })
                     .collect(),
                 point: None,
+                after_place: None,
             }));
         }
         "mineshaft" => {
@@ -68,6 +73,7 @@ pub(super) fn generate(
                         .map(|b| -> Rc<dyn StructurePiece> { Rc::new(Outline(b)) })
                         .collect(),
                     point: None,
+                    after_place: None,
                 });
             return Ok(made);
         }
@@ -86,7 +92,7 @@ pub(super) fn generate(
         "jungle_temple" => single_piece(ctx, (cx, cz), (12, 15)),
         "ocean_monument" => monument(ctx, (cx, cz))?,
         // An end city has the point of a mansion, in the End.
-        "woodland_mansion" | "end_city" => on_lowest_corner(ctx, (cx, cz), &mut random),
+        "woodland_mansion" | "end_city" => return on_corner(ctx, def, (cx, cz), random),
         // A fortress picks its height after it is built.
         "fortress" => Some([cx * 16, 64, cz * 16]),
         "nether_fossil" => nether_fossil(ctx, &def.json, (cx, cz), &mut random)?,
@@ -144,15 +150,43 @@ fn monument(ctx: &Context<'_>, (cx, cz): (i32, i32)) -> Result<Option<Pos>, Data
     Ok(on_top(ctx, (cx, cz), Surface::OceanFloor))
 }
 
+/// A woodland mansion or an end city with its pieces.
+fn on_corner(
+    ctx: &Context<'_>,
+    def: &StructureDef,
+    chunk: (i32, i32),
+    mut random: LegacyRandom,
+) -> Result<Option<Made>, DataError> {
+    let found = on_lowest_corner(ctx, chunk, &mut random);
+    let Some((point, rotation)) = found.filter(|&(p, _)| ctx.biome_allows(p)) else {
+        return Ok(None);
+    };
+    let mut made = Made {
+        point: Some(point),
+        ..Made::default()
+    };
+    if ctx.detail == Detail::Point {
+        return Ok(Some(made));
+    }
+    if def.kind == "end_city" {
+        made.pieces = end_city::layout(ctx.library, point, rotation, random)?;
+    } else {
+        made.pieces = mansion::layout(ctx.library, point, rotation, random)?;
+        made.after_place = Some(Rc::new(mansion::Foundation));
+    }
+    Ok(Some(made))
+}
+
 /// The point of a woodland mansion and of an end city: the lowest corner of a 5 by 5 box
 /// turned by a drawn rotation, from Y 60 up.
 fn on_lowest_corner(
     ctx: &Context<'_>,
     (cx, cz): (i32, i32),
     random: &mut LegacyRandom,
-) -> Option<Pos> {
+) -> Option<(Pos, Rotation)> {
     let (x, z) = (cx * 16 + 7, cz * 16 + 7);
-    let size = match Rotation::ALL[random.next_int_bounded(4) as usize] {
+    let rotation = Rotation::ALL[random.next_int_bounded(4) as usize];
+    let size = match rotation {
         Rotation::None => (5, 5),
         Rotation::Clockwise90 => (-5, 5),
         Rotation::Clockwise180 => (-5, -5),
@@ -162,7 +196,7 @@ fn on_lowest_corner(
         return None;
     }
     let y = lowest_y(ctx, x, z, size);
-    (y >= 60).then_some([x, y, z])
+    (y >= 60).then_some(([x, y, z], rotation))
 }
 
 /// The point of a nether fossil: down from a drawn height to the first air over solid

@@ -11,6 +11,7 @@ mod data;
 #[cfg(test)]
 mod dimension_tests;
 mod draw;
+mod end_city;
 mod generate;
 mod geom;
 mod heights;
@@ -19,6 +20,7 @@ mod json;
 mod locate;
 #[cfg(test)]
 mod locate_tests;
+mod mansion;
 mod mineshaft;
 pub mod piece;
 mod placement;

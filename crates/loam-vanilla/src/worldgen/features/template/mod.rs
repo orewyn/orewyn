@@ -1,6 +1,8 @@
 //! Structure templates (`StructureTemplate`), as features and structure pieces place them.
 
+mod edges;
 mod entity;
+mod markers;
 mod place;
 mod processor;
 mod settings;

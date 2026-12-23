@@ -8,7 +8,6 @@ use loam_world::structures::{
 };
 
 use super::data::Catalog;
-use super::geom::Rotation;
 use super::jigsaw::Piece;
 use super::world::Start;
 
@@ -53,12 +52,7 @@ pub(crate) fn jigsaw(p: &Piece) -> JigsawPiece {
     JigsawPiece {
         bounding_box: [x0, y0, z0, x1, y1, z1],
         position: p.position,
-        rotation: match p.rotation {
-            Rotation::None => "NONE",
-            Rotation::Clockwise90 => "CLOCKWISE_90",
-            Rotation::Clockwise180 => "CLOCKWISE_180",
-            Rotation::Counterclockwise90 => "COUNTERCLOCKWISE_90",
-        },
+        rotation: p.rotation.saved_name(),
         ground_level_delta: p.ground_level_delta,
         junctions: p
             .junctions
