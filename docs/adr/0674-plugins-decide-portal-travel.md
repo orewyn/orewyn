@@ -1,4 +1,4 @@
-# 0665. Plugins decide each travel through a portal
+# 0674. Plugins decide each travel through a portal
 
 Status: accepted
 

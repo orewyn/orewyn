@@ -2,6 +2,17 @@
 
 How to watch, control and diagnose one instance. All network tools are off by default and, when on, listen on `127.0.0.1`. The keys are in the [config reference](../reference/config.md).
 
+## Console
+
+The terminal that runs the instance is a console at operator level 4. It takes the [commands](commands.md), with or without the `/`.
+
+- Tab completes command names, fixed words and player names, as far as the client's Tab does. Commands that plugins add need a player, so the console neither offers nor runs them.
+- Up and Down bring back earlier lines. The history lasts until the instance stops and is never written to disk.
+- The log prints above the prompt.
+- Ctrl-C stops the instance. Ctrl-D ends the console and the instance runs on.
+
+When standard input or output is a pipe or a file, or the terminal cannot be drawn on (`TERM=dumb`), each line of standard input is a command, without history or completion.
+
 ## Metrics
 
 ```toml
@@ -27,7 +38,7 @@ password = "a long random password"
 
 Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does. Commands that plugins add need a player, so RCON cannot run them.
 
-Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes. The config file holds the password: let only the instance's user read it.
+The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes. The config file holds the password: let only the instance's user read it.
 
 ## HTTP of plugins
 

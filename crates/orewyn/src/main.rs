@@ -5,7 +5,7 @@
 
 mod alloc_stats;
 mod cluster_certs;
-
+mod console;
 mod signals;
 
 use std::path::PathBuf;
@@ -29,7 +29,7 @@ async fn main() -> anyhow::Result<()> {
     }
     tracing_subscriber::fmt()
         // Secrets and player addresses never reach the log.
-        .with_writer(Redacted(std::io::stdout))
+        .with_writer(Redacted(console::Output))
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
@@ -72,7 +72,7 @@ async fn main() -> anyhow::Result<()> {
         })
         .transpose()
         .context("opening the metrics file")?;
-    let mut lines = read_stdin();
+    let mut console = console::start(instance.completer());
     let stats = instance.kernel_stats();
     let signal = signals.wait();
     tokio::pin!(signal);
@@ -80,9 +80,14 @@ async fn main() -> anyhow::Result<()> {
         tokio::select! {
             r = &mut signal => break r?,
             () = stats.stop_requested() => break,
-            Some(line) = lines.recv() => instance.command(&line),
+            Some(typed) = console.typed() => match typed {
+                console::Typed::Line(line) => instance.command(&line),
+                console::Typed::Stop => break,
+            },
         }
     }
+    // The terminal is as it was before the shutdown says anything.
+    console.close();
     // The last line counts the run, not the shutdown.
     metrics_stop.cancel();
     if let Some(m) = metrics {
@@ -146,21 +151,6 @@ fn parse_args() -> anyhow::Result<Args> {
         bail!("upgrade needs --world <id>");
     }
     Ok(out)
-}
-
-/// The lines of standard input, each a command at operator level 4. A
-/// thread reads them, so that shutdown never waits for a line.
-fn read_stdin() -> tokio::sync::mpsc::Receiver<String> {
-    let (tx, rx) = tokio::sync::mpsc::channel(16);
-    std::thread::spawn(move || {
-        for line in std::io::stdin().lines() {
-            let Ok(line) = line else { break };
-            if !line.trim().is_empty() && tx.blocking_send(line.trim().to_owned()).is_err() {
-                break;
-            }
-        }
-    });
-    rx
 }
 
 /// Upgrades every chunk of a world of an older version, with progress in the log.

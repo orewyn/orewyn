@@ -6,7 +6,8 @@
 
 use super::input::{Flags, Tracked};
 use super::kind::KindInfo;
-use super::update::{Movement, Sent, Update, pack_degrees};
+use super::update::{Sent, Update};
+use orewyn_model::{Moved as Movement, pack_degrees};
 
 /// Units of a relative move in one block.
 const UNITS: f64 = 4096.0;

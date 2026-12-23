@@ -151,6 +151,11 @@ impl Host {
         Arc::clone(&self.registry)
     }
 
+    /// Changes an entity that is no player, at the end of the running tick.
+    pub fn entity(&self, op: orewyn_kernel::EntityOp) {
+        self.kernel.entity(op);
+    }
+
     /// What the kernel reports: ticks and plugins disabled at run time.
     #[must_use]
     pub fn stats(&self) -> Arc<KernelStats> {

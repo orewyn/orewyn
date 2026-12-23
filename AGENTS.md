@@ -66,6 +66,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn-vanilla/tests/redstone/cases` or `tests/blocks/cases`) |
 | Record vanilla item components | `cargo xtask components-record` (after `extract-data`; after a change to a case in `crates/orewyn-edge/tests/components/cases.txt`) |
 | Record vanilla falling blocks | `cargo xtask falling-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/falling/cases`) |
+| Record vanilla `locate poi` answers | `cargo xtask locate-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/locate/cases.json`) |
 | Record vanilla movement | `cargo xtask movement-record --accept-eula --dir <folder>` (after `extract-data`; after a change to a case in `crates/orewyn/tests/movement/cases`, or in the one of [orewyn/assay](https://github.com/orewyn/assay)) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [fuzz/README.md](fuzz/README.md)) |
@@ -112,12 +113,11 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 
 ## Merging and main
 
-One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks hold a merge or make main red. Benchmarks never do: the performance goal is measured by hand ([ADR 0505](docs/adr/0505-performance-does-not-block-merges.md)).
+One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks make main red. Benchmarks never do: the performance goal is measured by hand ([ADR 0505](docs/adr/0505-performance-does-not-block-merges.md)).
 
 - The watching thread runs `cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
-- When it fails: `cargo xtask main red "<what fails, at which commit>"`, then have another thread fix it. Merges are paused until `cargo xtask main green`, after a full check that passes.
-- The pull request that fixes main takes the label `fixes-main` (`gh api repos/{owner}/{repo}/issues/<number>/labels -f 'labels[]=fixes-main'`), so `cargo xtask merge` lets it through.
-- `cargo xtask main status` says whether merges are paused.
+- When it fails, open a Bug issue that says what fails and at which commit, and have another thread fix it.
+- A failing main does not pause merges ([ADR 0673](docs/adr/0673-a-failing-main-does-not-pause-merges.md)): merge as usual, and the fix follows.
 
 ## Template
 

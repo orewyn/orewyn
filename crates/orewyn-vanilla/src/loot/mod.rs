@@ -5,9 +5,11 @@
 //! stacks in the order the Java server produces them. The crate knows nothing
 //! about plugins, the kernel or the protocol.
 
+mod book;
 mod condition;
 mod context;
 mod data;
+mod edit;
 mod entry;
 mod error;
 mod fill;
@@ -21,6 +23,7 @@ mod random;
 mod roll;
 mod tables;
 
+pub use book::Book;
 pub use context::{BlockState, Entity, LootContext, LootWorld};
 pub use data::LootData;
 pub use entry::LootTable;

@@ -9,9 +9,8 @@ mod index;
 mod query;
 #[cfg(test)]
 mod tests;
-mod types;
 
 pub use chunk::{PoiChunk, PoiRecord, PoiSection};
 pub use index::PoiIndex;
+pub use orewyn_world::poi::{POI_TYPES, PoiType, poi_type};
 pub use query::Occupancy;
-pub use types::{POI_TYPES, PoiType, poi_type};

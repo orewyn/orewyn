@@ -28,6 +28,7 @@ mod containers;
 pub(crate) mod convert;
 mod decisions;
 mod interaction;
+mod loot;
 mod player;
 mod portal;
 mod raised;
@@ -52,6 +53,7 @@ pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
 };
+pub use loot::LootLoad;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,

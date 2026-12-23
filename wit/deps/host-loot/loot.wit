@@ -1,0 +1,25 @@
+package host:loot@0.1.0;
+
+/// The loot tables of the instance: read vanilla's, add and change tables, and
+/// roll them. Needs the permission `host:loot/write`.
+///
+/// Edits are kept for each plugin, so doing one again changes nothing. The host
+/// drops them when the plugin is reloaded or removed, then raises
+/// `orewyn:loot/load` again.
+///
+/// orewyn:contract host
+interface tables {
+  /// The vanilla table `table`, such as `minecraft:blocks/stone`, as JSON and
+  /// without any edit.
+  vanilla: func(table: string) -> result<string, string>;
+
+  /// Adds `table`, or replaces it, with `json` in the form of vanilla's data.
+  set: func(table: string, json: string) -> result<_, string>;
+
+  /// Appends the pool `json` to `table`. `name` tells the pools of one plugin apart.
+  add-pool: func(table: string, name: string, json: string) -> result<_, string>;
+
+  /// The stacks of one roll of `table` with the loot seed `seed` and no context,
+  /// one line for each: the item, a tab, the count, a tab, the components as JSON.
+  roll: func(table: string, seed: s64) -> result<string, string>;
+}

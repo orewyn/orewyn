@@ -107,7 +107,8 @@ fn choices(kind: &ArgKind, players: &[String]) -> Vec<String> {
         | ArgKind::Block
         | ArgKind::BlockPredicate
         | ArgKind::Structure
-        | ArgKind::Biome => Vec::new(),
+        | ArgKind::Biome
+        | ArgKind::Poi => Vec::new(),
     }
 }
 

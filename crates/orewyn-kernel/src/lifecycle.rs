@@ -119,6 +119,7 @@ impl State {
         });
         self.worlds.remove_world(id);
         self.npcs.unload(id);
+        self.drop_entities(id);
         self.worlds.forget_npcs(|k| k.world == id);
         self.unload_chunks(id);
         self.store.touch_layout();

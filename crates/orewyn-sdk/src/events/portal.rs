@@ -1,5 +1,5 @@
 //! `orewyn:player/portal`: a travel through a Nether or end portal
-//! ([ADR 0665](../../../../docs/adr/0665-plugins-decide-portal-travel.md)).
+//! ([ADR 0674](../../../../docs/adr/0674-plugins-decide-portal-travel.md)).
 
 use alloc::string::String;
 

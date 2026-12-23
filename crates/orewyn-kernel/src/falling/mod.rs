@@ -6,7 +6,6 @@
 //! nothing. Upgrade path: the entity framework of 0.3.0 and damage of 0.3.1.
 
 mod step;
-mod view;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -135,8 +134,6 @@ impl Fallers {
         }
     }
 }
-
-pub(crate) use view::Shown;
 
 impl WorldChunks {
     /// Takes up the falling blocks of a chunk that reached `full`.

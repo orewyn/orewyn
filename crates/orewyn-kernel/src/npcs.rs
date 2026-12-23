@@ -2,17 +2,12 @@
 //! ([ADR 0485](../../../docs/adr/0485-player-npcs.md)).
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
-use orewyn_model::{Npc, Stance, Tracked};
+use orewyn_model::Npc;
 use uuid::Uuid;
 
-use crate::partition::Position;
 use crate::tick::State;
 use crate::worlds::NpcKey;
-
-/// What one client knows about the NPCs in its view.
-pub(crate) type Shown = BTreeMap<Uuid, Npc>;
 
 /// The NPCs of one world, by plugin and number.
 type InWorld = BTreeMap<(String, u32), (Uuid, Npc)>;
@@ -32,77 +27,14 @@ fn uuid_of(key: &NpcKey) -> Uuid {
     Uuid::from_bytes(bytes)
 }
 
-fn stance(npc: &Npc) -> Stance {
-    Stance {
-        sneaking: npc.sneaking,
-        ..Stance::default()
-    }
-}
-
 impl Npcs {
     pub(crate) fn unload(&mut self, world: &str) {
         self.0.remove(world);
     }
 
-    /// Tells a client at `at` what changed among the NPCs of its world.
-    ///
-    /// `ponytail:` every viewer checks every NPC of its world; a plugin has at most
-    /// `MAX_NPCS`. Upgrade path: entity tracking of 0.3.0.
-    pub(crate) fn follow(
-        &self,
-        shown: &mut Shown,
-        world: &str,
-        at: &Position,
-        range: f64,
-        out: &mut Vec<Tracked>,
-    ) {
-        let visible: BTreeMap<Uuid, &Npc> = self
-            .0
-            .get(world)
-            .into_iter()
-            .flat_map(BTreeMap::values)
-            .filter(|(_, n)| {
-                let (dx, dz) = (n.position[0] - at.x, n.position[2] - at.z);
-                dx.mul_add(dx, dz * dz) <= range * range
-            })
-            .map(|(uuid, n)| (*uuid, n))
-            .collect();
-        shown.retain(|uuid, old| {
-            // A new look leaves view and comes back.
-            let stays = visible.get(uuid).is_some_and(|n| n.look == old.look);
-            if !stays {
-                out.push(Tracked::Despawn(*uuid));
-            }
-            stays
-        });
-        for (uuid, npc) in visible {
-            let (position, rotation) = (npc.position, npc.rotation);
-            match shown.insert(uuid, npc.clone()) {
-                None => out.push(Tracked::SpawnNpc {
-                    uuid,
-                    look: Arc::clone(&npc.look),
-                    position,
-                    rotation,
-                    stance: stance(npc),
-                }),
-                Some(old) => {
-                    if (old.position, old.rotation) != (position, rotation) {
-                        out.push(Tracked::Move {
-                            uuid,
-                            position,
-                            rotation,
-                            on_ground: true,
-                        });
-                    }
-                    if old.sneaking != npc.sneaking {
-                        out.push(Tracked::Stance {
-                            uuid,
-                            stance: stance(npc),
-                        });
-                    }
-                }
-            }
-        }
+    /// The NPCs of a world with their UUIDs.
+    pub(crate) fn of(&self, world: &str) -> impl Iterator<Item = &(Uuid, Npc)> {
+        self.0.get(world).into_iter().flat_map(BTreeMap::values)
     }
 }
 

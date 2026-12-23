@@ -1,6 +1,6 @@
 //! The events that a tick starts with.
 
-use super::{JOIN, LOGIN, PING, State};
+use super::{JOIN, LOGIN, LOOT_LOAD, PING, State};
 use crate::events::chain::New;
 use crate::events::state::Reply;
 use crate::events::wire::{Body, LoginInfo};
@@ -10,6 +10,15 @@ impl State {
     /// tick deferred, world events, joins, logins, then server list requests.
     pub(super) fn raise_all(&mut self) -> Vec<New> {
         let mut first = std::mem::take(&mut self.deferred);
+        if std::mem::take(&mut self.loot_load) {
+            first.push(New {
+                event: LOOT_LOAD.to_owned(),
+                world: String::new(),
+                region: None,
+                body: Body::Custom(Vec::new()),
+                reply: None,
+            });
+        }
         for mut w in std::mem::take(&mut self.pending_events) {
             // A player that left has its region from the raise; one that
             // entered gets the region that this tick's map gave it.

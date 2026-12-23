@@ -29,10 +29,12 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 
 ## Spatial grid and tracking
 
-Both are in `orewyn-kernel` and are not yet wired to the tick loop ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md)).
+Both are in `orewyn-kernel` and run in every tick, after the changes of the tick ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md), [ADR 0665](../adr/0665-tracking-in-the-tick.md)).
 
 - `grid::SpatialGrid`: the positions of one region's entities in cells of 16 blocks. Queries: `within_box`, `within_radius`, `nearest`, and `visit_box` for a search that allocates nothing. Results are in entity-ID order.
-- `tracking::Tracker`: for one region, takes its entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
+- `entity_tracking::Tracker`: one for each world. It takes the entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
+- Players, NPCs, falling blocks and other entities all go through the tracker. An entity that is none of the first three is changed with `EntityOp` (spawn, move, push, describe, ride, remove).
+- The update of an entity is one value that every watcher gets; the edge builds its packets once.
 
 ## Determinism
 
@@ -58,7 +60,7 @@ Advancements and statistics are player data outside the store, in [`orewyn_vanil
 
 ## Item stacks (0.2.2)
 
-An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0245](../adr/0245-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A container's items live in its block entity ([ADR 0247](../adr/0247-items-in-the-vanilla-format.md)); burning furnaces and campfires with food are also held in memory. The edge converts the components between that NBT and the packets, and a shulker box keeps its contents as an item ([ADR 0581](../adr/0581-component-codec-on-the-packet-types.md)).
+An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0245](../adr/0245-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A right click with armour or an elytra in a hand swaps it with what is worn, as the vanilla client does by itself; which items go on this way comes from the `equippable` component in the item data. A container's items live in its block entity ([ADR 0247](../adr/0247-items-in-the-vanilla-format.md)); burning furnaces and campfires with food are also held in memory. The edge converts the components between that NBT and the packets, and a shulker box keeps its contents as an item ([ADR 0581](../adr/0581-component-codec-on-the-packet-types.md)).
 
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR 0570](../adr/0570-recipes-that-read-components.md)).
 

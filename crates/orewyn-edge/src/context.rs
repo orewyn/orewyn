@@ -54,10 +54,8 @@ pub struct EdgeSettings {
     pub access: Arc<orewyn_model::access::Access>,
     /// Spawn points that `setworldspawn` moved.
     pub spawns: orewyn_model::Spawns,
-    /// The entity type ID of a player, from the vanilla registry report.
+    /// The ID of `minecraft:player` in the entity type registry.
     pub player_type: i32,
-    /// The entity type ID of a falling block, from the same report.
-    pub falling_block_type: i32,
 }
 
 /// How players are checked.
@@ -96,6 +94,7 @@ pub struct EdgeContext {
     pub(crate) sync: SyncPackets,
     /// The framed chunk packets that clients share.
     pub(crate) frames: FrameCache,
+    pub(crate) updates: FrameCache<orewyn_model::EntityUpdate>,
     /// The players in play, for the others that see them.
     pub(crate) roster: crate::roster::Roster,
     /// The connection of each player in play.
@@ -143,6 +142,7 @@ impl EdgeContext {
             link,
             session_id,
             frames: FrameCache::default(),
+            updates: FrameCache::default(),
             roster: crate::roster::Roster::default(),
             sessions: crate::sessions::Sessions::default(),
             online: AtomicU32::new(0),

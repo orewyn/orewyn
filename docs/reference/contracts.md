@@ -103,6 +103,15 @@ Version 0.2.0; implemented by the host.
 
 - `write(level: u8, message: String) -> ()`
 
+## `host:loot/tables`
+
+Version 0.1.0; implemented by the host.
+
+- `vanilla(table: String) -> String`
+- `set(table: String, json: String) -> ()`
+- `add-pool(table: String, name: String, json: String) -> ()`
+- `roll(table: String, seed: i64) -> String`
+
 ## `host:menus/write`
 
 Version 0.1.0; implemented by the host.

@@ -82,6 +82,9 @@ pub struct ItemKind {
     pub max_damage: u32,
     /// Where it is worn.
     pub equip: Option<Equip>,
+    /// Whether a right click puts it on: the `swappable` field of the `equippable` component.
+    #[serde(default)]
+    pub swappable: bool,
     /// Who wears it can glide: the `glider` component.
     #[serde(default)]
     pub glider: bool,
@@ -106,6 +109,7 @@ impl ItemKind {
             max_stack,
             max_damage: 0,
             equip: None,
+            swappable: false,
             glider: false,
             tool: None,
             fuel: 0,

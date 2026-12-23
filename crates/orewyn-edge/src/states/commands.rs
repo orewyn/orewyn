@@ -52,6 +52,7 @@ fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
         ArgKind::BlockPredicate => plain(ArgumentParser::BlockPredicate),
         ArgKind::Structure => plain(tagged("worldgen/structure")),
         ArgKind::Biome => plain(tagged("worldgen/biome")),
+        ArgKind::Poi => plain(tagged("point_of_interest_type")),
         ArgKind::Choice(c) => {
             let values = c.iter().map(|v| BoundedString::truncated(v)).collect();
             let provider = PrefixedVec::new(values)

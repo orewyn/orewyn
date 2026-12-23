@@ -105,6 +105,7 @@ fn pipeline(
         commands: orewyn_kernel::CommandEnv::default(),
         players: orewyn_kernel::PlayerSettings::default(),
         items: std::sync::Arc::default(),
+        loot: None,
     }
 }
 
