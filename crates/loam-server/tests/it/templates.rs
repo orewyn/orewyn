@@ -56,10 +56,9 @@ fn config(dir: &plugins::Dir, template: &Path, more: &str) -> loam_config::Confi
 }
 
 async fn start(template: &Path, more: &str) -> anyhow::Result<(Instance, plugins::Dir)> {
-    let dir = plugins::example_of("loam_test_templates").set(
-        "test:templates",
-        &format!("worlds = [\"loam:lobby\", \"test:*\"]\nsettings = {{ save-to = {SAVED:?} }}"),
-    );
+    let dir = plugins::example_of("loam_test_templates")
+        .set("test:templates", "worlds = [\"loam:lobby\", \"test:*\"]")
+        .settings("test:templates", &format!("save-to = {SAVED:?}"));
     let config = config(&dir, template, more);
     let providers = WorldProviders::default().generator("test:other", other());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers).await?;

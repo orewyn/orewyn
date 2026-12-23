@@ -2,6 +2,8 @@
 //! gets its ticket and no answer, which is what a replay needs, because the recording holds
 //! the replies.
 
+use loam_kernel::PluginFolder;
+
 use crate::db::PluginDb;
 use crate::locate::Locator;
 
@@ -12,4 +14,18 @@ pub struct HostServices {
     pub database: PluginDb,
     /// `host:structures`.
     pub structures: Locator,
+    /// Told each setting of each plugin folder as it is read, so that the
+    /// instance can keep a secret out of its logs.
+    pub setting_read: Option<fn(key: &str, value: &str)>,
+}
+
+impl HostServices {
+    pub(crate) fn settings_read<'a>(&self, folders: impl Iterator<Item = &'a PluginFolder>) {
+        let Some(tell) = self.setting_read else {
+            return;
+        };
+        for (key, value) in folders.flat_map(|f| &f.values) {
+            tell(key, value);
+        }
+    }
 }

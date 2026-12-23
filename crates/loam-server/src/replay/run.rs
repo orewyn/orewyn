@@ -95,8 +95,8 @@ fn differences(
     }
     for (file, digest) in &header.packages {
         match packages.get(file) {
-            None => out.push(format!("plugin package `{file}` is missing")),
-            Some(d) if d != digest => out.push(format!("plugin package `{file}` differs")),
+            None => out.push(format!("plugin file `{file}` is missing")),
+            Some(d) if d != digest => out.push(format!("plugin file `{file}` differs")),
             Some(_) => {}
         }
     }
@@ -104,7 +104,7 @@ fn differences(
         .keys()
         .filter(|f| !header.packages.contains_key(*f))
     {
-        out.push(format!("plugin package `{file}` was not in the recording"));
+        out.push(format!("plugin file `{file}` was not in the recording"));
     }
     out
 }

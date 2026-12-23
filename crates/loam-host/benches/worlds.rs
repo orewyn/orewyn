@@ -82,7 +82,6 @@ fn run(dir: &std::path::Path, n: usize) {
         worlds: BTreeMap::from([(ID.to_owned(), vec!["bench:*".to_owned()])]),
         bands: BTreeMap::new(),
         preset: loam_config::Preset::None,
-        values: BTreeMap::new(),
     };
     let (_link, events) = loam_model::edge_channel(8, 8, Duration::from_millis(100));
     let before = rss_kib();

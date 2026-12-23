@@ -21,6 +21,7 @@ mod engine;
 mod error;
 mod events;
 mod factory;
+mod folders;
 mod host;
 mod host_api;
 mod host_blocks;

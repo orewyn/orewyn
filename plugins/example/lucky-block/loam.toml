@@ -36,3 +36,10 @@ sets = ["cancel"]
 
 [plugin.events."loam:player/use-on-block"]
 sets = ["cancel"]
+
+# Written to plugins/example.lucky-block/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# refill-seconds = 10       # how long until an opened block comes back
+# outcome = "cage"          # force one result: jackpot, wings, sky, cage or dud
+"""

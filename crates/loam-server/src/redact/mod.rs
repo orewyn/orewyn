@@ -43,17 +43,17 @@ pub fn protect(secret: &str) {
     }
 }
 
+/// Protects the value of a plugin setting whose name says that it is a secret.
+pub fn protect_setting(key: &str, value: &str) {
+    if secret_name(key) {
+        protect(value);
+    }
+}
+
 /// Protects every secret that the config holds.
 pub fn protect_config(config: &Config) {
     if let Some(rcon) = &config.rcon {
         protect(&rcon.password);
-    }
-    for settings in config.plugins.values.values() {
-        for (key, value) in settings {
-            if secret_name(key) {
-                protect(value);
-            }
-        }
     }
 }
 

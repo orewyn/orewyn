@@ -2,7 +2,7 @@
 //! writes the recording where `cargo xtask replay` finds it.
 //!
 //! The files are `target/replays/<test>.loamrpl`, the config as
-//! `<test>.toml` and a copy of the plugin packages in `<test>-plugins/`.
+//! `<test>.toml` and a copy of the plugin packages and folders in `<test>-plugins/`.
 
 #![allow(
     dead_code,
@@ -102,9 +102,7 @@ fn write(stem: &str, s: &Saved) -> std::io::Result<()> {
     let plugins = dir.join(format!("{stem}-plugins"));
     std::fs::create_dir_all(&plugins)?;
     if s.plugins_dir.is_dir() {
-        for entry in std::fs::read_dir(&s.plugins_dir)?.flatten() {
-            std::fs::copy(entry.path(), plugins.join(entry.file_name()))?;
-        }
+        copy(&s.plugins_dir, &plugins)?;
     }
     let text = s.config_text.replace(
         &s.plugins_dir.display().to_string(),
@@ -124,6 +122,20 @@ fn write(stem: &str, s: &Saved) -> std::io::Result<()> {
     );
     if s.natives {
         eprintln!("the test used native foundations; replay it from a test that starts them");
+    }
+    Ok(())
+}
+
+/// Copies the packages and the plugin folders.
+fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)?.flatten() {
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy(&entry.path(), &target)?;
+        } else {
+            std::fs::copy(entry.path(), target)?;
+        }
     }
     Ok(())
 }

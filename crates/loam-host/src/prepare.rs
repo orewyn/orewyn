@@ -37,7 +37,7 @@ pub struct Headless {
     pub stepper: Stepper,
     /// Feeds recorded inputs to the stepper.
     pub link: loam_model::EdgeLink,
-    /// The digest of each plugin package, by file name.
+    /// The digest of each plugin package and each file of a plugin folder, by name.
     pub packages: BTreeMap<String, u64>,
     /// What loaded and what did not.
     pub report: LoadReport,
@@ -88,7 +88,8 @@ pub(crate) fn prepare(
     let engine = make_engine(settings, limits, world_set, &graph, &placements, spares)?;
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
-    let worlds = Arc::new(worlds_for(&handles, world_set, &limits, settings, pipeline));
+    let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
+    let folder_digests = load_folders(settings, &manifests, &graph.enabled, &worlds, pipeline)?;
     let registry = Arc::new(loam_kernel::Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
     let loaded = load(
@@ -144,10 +145,7 @@ pub(crate) fn prepare(
             natives: natives_ids,
         },
     );
-    let digests = packages
-        .iter()
-        .map(|p| (p.file.clone(), loam_model::hash_bytes(&p.bytes)))
-        .collect();
+    let digests = digests(&packages, folder_digests);
     Ok((
         parts,
         Prepared {
@@ -160,11 +158,38 @@ pub(crate) fn prepare(
     ))
 }
 
+/// Gives the kernel the folder of each plugin that runs, and gives the
+/// digests of their files.
+fn load_folders(
+    settings: &PluginSettings,
+    manifests: &[loam_plugin::Manifest],
+    enabled: &[PluginId],
+    worlds: &Worlds,
+    pipeline: &PipelineSettings<'_>,
+) -> Result<BTreeMap<String, u64>, BootError> {
+    let folders = crate::folders::load(&settings.dir, manifests, enabled)?;
+    let digests = crate::folders::digests(&folders);
+    pipeline.services.settings_read(folders.values());
+    worlds.add_plugin_folders(folders);
+    Ok(digests)
+}
+
+/// The digest of each package and of each file of a plugin folder, by name.
+fn digests(
+    packages: &[crate::discover::Package],
+    folders: BTreeMap<String, u64>,
+) -> BTreeMap<String, u64> {
+    packages
+        .iter()
+        .map(|p| (p.file.clone(), loam_model::hash_bytes(&p.bytes)))
+        .chain(folders)
+        .collect()
+}
+
 fn worlds_for(
     handles: &SharedHandles,
     world_set: &WorldSet,
     limits: &PluginLimits,
-    settings: &PluginSettings,
     pipeline: &PipelineSettings<'_>,
 ) -> Worlds {
     let worlds = Worlds::new(
@@ -176,9 +201,6 @@ fn worlds_for(
             bus_per_tick: limits.bus_messages_per_tick,
         },
     );
-    // ponytail: plugin settings are read at start only. Upgrade path: hand
-    // them to the kernel with the swap of a reload, at a tick boundary.
-    worlds.set_plugin_values(settings.values.clone());
     worlds.set_item_registry(Arc::clone(&pipeline.items));
     worlds
 }

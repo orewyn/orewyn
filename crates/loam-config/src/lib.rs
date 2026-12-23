@@ -34,6 +34,7 @@ pub use file::ConfigFile;
 pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
 pub use keys::KEYS;
 pub use limits::{LimitsFile, PluginLimits};
+pub use plugin_values::plugin_values;
 pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};
 pub use regions::{RegionSettings, RegionsFile, TickFile};
 pub use reload::{ReloadFile, ReloadSettings};

@@ -64,7 +64,7 @@ pub struct Plan {
     pub(crate) generated: Vec<(String, String, i64)>,
     pub(crate) players: Vec<String>,
     pub(crate) personas: BTreeMap<String, Persona>,
-    /// `(plugin ID, key, value)` of the `settings` table of a plugin.
+    /// `(plugin ID, key, value)` of the `config.toml` of a plugin.
     pub(crate) settings: Vec<(String, String, String)>,
     pub(crate) steps: u64,
     pub(crate) script: Vec<(u64, Scripted)>,

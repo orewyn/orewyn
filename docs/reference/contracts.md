@@ -107,6 +107,8 @@ Version 0.1.0; implemented by the host.
 
 - `get(key: String) -> String`
 - `keys() -> String`
+- `files() -> String`
+- `file(path: String) -> Vec<u8>`
 
 ## `host:structures/query`
 

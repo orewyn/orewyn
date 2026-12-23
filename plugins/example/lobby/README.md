@@ -69,8 +69,12 @@ permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/m
 [templates."example:arena"]
 storage = "vanilla:anvil"
 path    = "worlds/arena"      # a saved Anvil world
+```
 
-[plugins."example:matches".settings]
+The settings are in `plugins/example.matches/config.toml`, which the instance writes with every key
+commented out:
+
+```toml
 template = "example:arena"
 ```
 

@@ -181,7 +181,7 @@ async fn a_match_world_is_a_copy_of_the_template_setting() {
         "[templates.\"example:arena\"]\nstorage = \"vanilla:anvil\"\npath = '{}'\n",
         arena.display()
     );
-    let settings = "settings = { template = \"example:arena\" }";
+    let settings = "template = \"example:arena\"";
     let (_dir, instance) = start_with(settings, &tables).await;
     let (mut ann, _) = arrive(&instance, "Ann").await;
     let (mut bob, _) = arrive(&instance, "Bob").await;

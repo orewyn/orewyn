@@ -15,3 +15,15 @@ request = ["host:log/write", "host:settings/read"]
 
 [plugin.events."loam:player/login"]
 sets = ["cancel", "reason"]
+
+# Written to plugins/anticheat.gate/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# The login gate of the Loam anti-cheat. The values shown are the defaults;
+# remove the # to change one. A restart applies a change.
+# window-ticks = 100        # ticks that a login counts for (20 ticks are one second)
+# per-address = 3           # logins from one address in the window; 0 turns the rule off
+# flood = 10                # logins from all addresses in the window that start a lockdown; 0 turns it off
+# lockdown-ticks = 1200     # how long a lockdown lasts after the last flood
+# start-grace-ticks = 1200  # after a start, floods start no lockdown for this long
+"""

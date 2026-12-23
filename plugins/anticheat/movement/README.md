@@ -28,8 +28,12 @@ worlds = ["loam:*"]       # every world whose name starts with loam:
 # scope = "world"         # one copy in each world, in place of one for the instance
 # Only needed with `approve-all-permissions = false`.
 permissions = { approved = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage", "host:blocks/read", "host:worlds/read", "host:settings/read"] }
+```
 
-[plugins."anticheat:movement".settings]
+The settings are in `plugins/anticheat.movement/config.toml`, which the instance writes with every key
+commented out:
+
+```toml
 predict = true            # hold each move against the vanilla rules of movement
 predict-allowance = 0.3   # blocks that a player may go past the prediction in all before a setback
 predict-kick-after = 10   # refused moves before a kick; 0 never kicks

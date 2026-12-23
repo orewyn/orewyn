@@ -149,6 +149,13 @@ pub fn call(
                 .collect::<Vec<_>>()
                 .join("\n"),
         )),
+        ("host:settings/read", "files", []) => Ok(Value::Str(
+            worlds.plugin_file_names(&caller.plugin).join("\n"),
+        )),
+        ("host:settings/read", "file", [Value::Str(path)]) => worlds
+            .plugin_file(&caller.plugin, path)
+            .map(Value::Bytes)
+            .ok_or_else(|| failed(format!("no file `{path}`"))),
         (_, f, _) => Err(bad(f)),
     }
 }

@@ -42,6 +42,7 @@ const HARD_DEADLINE: Duration = Duration::from_millis(250);
 pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunResult, String> {
     let text = config::text(plan, &staged.dir, &staged.ids, &staged.test_ids, scope);
     write_operators(plan, &staged.dir)?;
+    config::write_settings(&staged.dir, &plan.settings)?;
     let mut config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
     config.plugin_limits.hard_deadline = HARD_DEADLINE;
     let sink = MemorySink::new();

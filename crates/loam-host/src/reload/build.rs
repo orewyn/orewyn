@@ -183,6 +183,12 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
     if changes.is_empty() {
         return Ok(None);
     }
+    // ponytail: a folder is read when its plugin first runs, so a change to it
+    // needs a restart. Upgrade path: watch the folders and swap the values at
+    // the tick boundary of a reload, recorded for replays.
+    let folders = crate::folders::load(&c.inputs.settings.dir, &c.manifests, &added)
+        .map_err(|e| e.to_string())?;
+    ctx.services.settings_read(folders.values());
     let next = Live {
         settings: c.inputs.settings.clone(),
         manifests: c.manifests.clone(),
@@ -216,6 +222,7 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
         })
         .collect();
     let commit = Box::new(move || {
+        commit_worlds.add_plugin_folders(folders);
         for (m, p) in registers.iter().chain(commit_added.iter()) {
             if let Err(e) = p.register(m, &commit_registry, &commit_worlds) {
                 tracing::error!(plugin = %m.id, "its contracts did not register: {e}");

@@ -115,11 +115,8 @@ async fn a_plugin_reads_the_client_information_and_the_latency() {
 async fn a_plugin_reads_its_own_settings_and_not_another_plugins() {
     for scope in SCOPES {
         let dir = only("test:settings", scope)
-            .set(
-                "test:settings",
-                "settings = { max-speed = 0.7, alerts = true }",
-            )
-            .set("test:kicker", "settings = { secret = \"x\" }");
+            .settings("test:settings", "max-speed = 0.7, alerts = true")
+            .settings("test:kicker", "secret = \"x\"");
         let instance = plugins::start(&dir, TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
         assert_eq!(
@@ -130,4 +127,26 @@ async fn a_plugin_reads_its_own_settings_and_not_another_plugins() {
         );
         instance.shutdown().await;
     }
+}
+
+/// The manifest of the package gives the plugin a default `config.toml`: the
+/// instance writes it into the plugin's folder, the plugin reads it, and a file
+/// that the admin wrote is never replaced.
+#[tokio::test]
+async fn a_default_file_is_written_once_and_the_admins_file_stays() {
+    let said = |speed: &str| [Seen::Message(format!("Some({speed}) None [max-speed]"))];
+    let scope = SCOPES[0];
+    let dir = only("test:settings", scope);
+    let file = dir.path.join("test.settings/config.toml");
+    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert_eq!(seen(&mut ann, 600).await, said("0.5"));
+    instance.shutdown().await;
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "max-speed = 0.5\n");
+
+    std::fs::write(&file, "max-speed = 0.9\n").unwrap();
+    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert_eq!(seen(&mut ann, 600).await, said("0.9"));
+    instance.shutdown().await;
 }

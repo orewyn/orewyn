@@ -34,6 +34,4 @@ permissions = { approved = [
     "host:settings/read",
 ] }
 
-# Uncomment to force one outcome (jackpot, wings, sky, cage or dud) or to make
-# the blocks come back sooner.
-# settings = { outcome = "cage", refill-seconds = "3" }
+# The plugin's settings are in plugins/example.lucky-block/config.toml.
