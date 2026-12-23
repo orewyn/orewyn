@@ -1,7 +1,7 @@
 //! How far a player may have gone sideways in one tick, from its speed, its
 //! yaw and the eight ways that the keys can push it.
 
-use orewyn::kit::geom::Vec3;
+use orewyn::satchel::geom::Vec3;
 
 use super::around::Around;
 use super::attempt::{Attempt, CURRENT, Through};

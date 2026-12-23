@@ -239,7 +239,7 @@ The package ships with generation zero, built by the project from synthetic chea
 - Each state carries a hash of the feature layout. After a plugin update that changes a feature, that family starts again from the seed and says so in the log.
 - In a cluster of several instances, each copy writes its count changes to the database. Counts are sums, so they merge. One copy holds a lease and builds the candidates; every copy loads a promoted generation.
 
-The sketches, the half-space trees and the tree engine are generic and have no anti-cheat in them. They belong in `orewyn-kit`, where any plugin can use them.
+The sketches, the half-space trees and the tree engine are generic and have no anti-cheat in them. They belong in `orewyn-satchel`, where any plugin can use them.
 
 ## Evidence and decisions
 
@@ -437,7 +437,7 @@ The whole anti-cheat is one plugin, by the owner's decision of 2026-12-23. It re
 | --- | --- | --- |
 | The plugin | `plugins/anticheat/`: one package and one plugin ID (`anticheat:core` is proposed) | One thing to install, approve and configure. Each feature is a setting: `gate`, `client`, `movement`, `predict`, `learn`, `monitor`, and one for each family |
 | The checks, the prediction, the extractors and the monitoring | Modules of that crate, one for each feature, each a pure function over plain data | The rule of ADR 0151 for a check stays; only the packaging changes. The existing code moves with its tests |
-| Sketches, half-space trees, tree fitting and scoring | A module of `orewyn-kit` | Generic; other plugins can learn and score with it |
+| Sketches, half-space trees, tree fitting and scoring | A module of `orewyn-satchel` | Generic; other plugins can learn and score with it |
 | The learning-rule simulation and the seed build | `xtask` commands | One command for each repeatable result |
 | Synthetic cheats and honest behaviours | Behaviours of `orewyn-testclient` and `bench/behaviours` | Reuses the existing behaviour mechanism |
 

@@ -31,7 +31,7 @@ use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
 
-use orewyn_kit::blueprint::{Blueprint, Paint};
+use orewyn_satchel::blueprint::{Blueprint, Paint};
 use orewyn_world::codec::encode_spawn;
 #[cfg(orewyn_worlds)]
 use orewyn_world::codec::{decode_chunk, encode_chunk};

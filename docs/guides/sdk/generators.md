@@ -68,11 +68,11 @@ A plugin that implements an engine contract builds with `cargo orewyn build`. `c
 
 ## Bake a world into a plugin
 
-A minigame can ship its own map: the plugin describes it in code as an `orewyn::kit::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `orewyn::baked` stamps it into each chunk. Everything outside the blueprint is void.
+A minigame can ship its own map: the plugin describes it in code as an `orewyn::satchel::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `orewyn::baked` stamps it into each chunk. Everything outside the blueprint is void.
 
 ```rust
-use orewyn::kit::blueprint::Blueprint;
-use orewyn::kit::geom::BlockPos;
+use orewyn::satchel::blueprint::Blueprint;
+use orewyn::satchel::geom::BlockPos;
 
 fn platform() -> Blueprint {
     let mut b = Blueprint::new();

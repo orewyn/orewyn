@@ -11,7 +11,7 @@
 //!
 //! | Module | What it wraps |
 //! |---|---|
-//! | [`baked`] | A world baked into the plugin: a [`kit`] blueprint stamped into chunks |
+//! | [`baked`] | A world baked into the plugin: a [`satchel`] blueprint stamped into chunks |
 //! | [`plugin`] | The plugin type, start, scope context |
 //! | [`events`] | Typed events and decision builders |
 //! | [`contracts`] | Typed calls to contracts |
@@ -24,7 +24,7 @@
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
 //! | [`text`] | Text components, the `text!` macro, `mini`, `legacy`, `gradient` |
-//! | [`kit`] | Pure helpers: shapes, particle patterns, text to blocks, cooldowns ([`orewyn-kit`](kit)) |
+//! | [`satchel`] | Pure helpers: shapes, particle patterns, text to blocks, cooldowns ([`orewyn-satchel`](satchel)) |
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -98,8 +98,8 @@ pub mod world;
 
 pub use ctx::{Ctx, Query};
 pub use error::Error;
-/// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/kit.md).
-pub use orewyn_kit as kit;
+/// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/satchel.md).
+pub use orewyn_satchel as satchel;
 pub use orewyn_sdk_macros::{command, contract, handlers, plugin, provides};
 /// The chunk model and the bytes that the world contracts carry (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
@@ -166,7 +166,6 @@ mod guides {
     guide!(Reload, "reload.md");
     guide!(Testing, "testing.md");
     guide!(Limits, "limits.md");
-    guide!(Kit, "kit.md");
-    guide!(Effects, "effects.md");
+    guide!(Satchel, "satchel.md");
     guide!(Generators, "generators.md");
 }
