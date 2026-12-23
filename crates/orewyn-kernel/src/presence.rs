@@ -61,6 +61,10 @@ impl State {
                         let _ = answer.send(said);
                     }
                 }
+                EdgeEvent::Complete { line, answer } => {
+                    // The console that asked may have gone.
+                    let _ = answer.send(self.complete_console(&line));
+                }
                 EdgeEvent::Client { uuid, change } => {
                     self.note(|| Input::Client {
                         uuid,

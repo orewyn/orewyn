@@ -3,6 +3,7 @@
 use tokio::sync::oneshot;
 
 use super::{EdgeEvent, EdgeLink};
+use crate::command::Suggestions;
 
 impl EdgeLink {
     /// Gives the kernel a command line of standard input.
@@ -20,5 +21,16 @@ impl EdgeLink {
             answer: Some(answer),
         });
         said
+    }
+
+    /// Asks what may complete the last word of `line`, at the level of the
+    /// console. The receiver ends with an error when the kernel did not take
+    /// the question.
+    #[must_use]
+    pub fn console_complete(&self, line: String) -> oneshot::Receiver<Suggestions> {
+        let (answer, found) = oneshot::channel();
+        // A full queue drops the question: the typist asks again.
+        let _ = self.presence.try_send(EdgeEvent::Complete { line, answer });
+        found
     }
 }

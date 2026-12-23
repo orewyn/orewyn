@@ -2,6 +2,7 @@
 
 mod accept;
 mod operators;
+pub use operators::Completer;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
