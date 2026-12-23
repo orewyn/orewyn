@@ -50,7 +50,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Task | Command |
 |---|---|
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
-| Check what you changed | `cargo xtask check --changed`, run by the pre-push hook (`--fast`, without tests, by the pre-commit hook) |
+| Check what you changed | `cargo xtask check --changed`, with its tests, by hand; `--fast`, without tests, is run by the pre-commit hook |
 | All checks | `cargo xtask check`, run on the latest main by one thread ([below](#merging-and-main)) |
 | Merge a pull request | `cargo xtask merge <number>` |
 | Build | `cargo build --workspace` |
@@ -95,13 +95,13 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `xtask/src/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast` and each push passes `cargo xtask check --changed`; the hooks run both. Do not run the full check for your own change ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Never use `--no-verify`.
+- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR 0620](docs/adr/0620-no-tests-before-a-push.md)). Do not run the full check for your own change. Never use `--no-verify`.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 
 ## Definition of done
 
-1. `cargo xtask check --changed` passes, and the pull request is merged with `cargo xtask merge`.
+1. `cargo xtask check --changed --fast` passes, and the pull request is merged with `cargo xtask merge`.
 2. Behaviour changes have an integration test that asserts what a client observes.
 3. Docs change in the same commit as the behaviour.
 4. Each decision has an ADR.
