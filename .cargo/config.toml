@@ -5,3 +5,32 @@ xtask = "run --quiet --package xtask --"
 # macros fall back to this file when the crate has none.
 [env]
 LOAM_MANIFEST = { value = "crates/loam-sdk/tests/ui/loam.toml", relative = true }
+
+# The compiler of plugin components and the codecs run inside tests. Built
+# without optimisation they are many times slower, which was most of the test
+# time. In this file, not Cargo.toml, so that the nested plugin builds under
+# this folder get it too.
+[profile.dev.package.cranelift-codegen]
+opt-level = 3
+[profile.dev.package.cranelift-codegen-shared]
+opt-level = 3
+[profile.dev.package.cranelift-entity]
+opt-level = 3
+[profile.dev.package.cranelift-bforest]
+opt-level = 3
+[profile.dev.package.cranelift-bitset]
+opt-level = 3
+[profile.dev.package.cranelift-frontend]
+opt-level = 3
+[profile.dev.package.regalloc2]
+opt-level = 3
+[profile.dev.package.wasmtime-environ]
+opt-level = 3
+[profile.dev.package.wasmtime-internal-cranelift]
+opt-level = 3
+[profile.dev.package.wasmparser]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3

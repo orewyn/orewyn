@@ -1,7 +1,7 @@
 //! Running the checkout's own `cargo loam`, for the template, skill and evaluation tasks.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use anyhow::{Context, Result, ensure};
@@ -24,16 +24,44 @@ pub fn deny_warnings(command: &mut Command) -> &mut Command {
         .env("RUSTFLAGS", "-D warnings")
 }
 
-/// `cargo loam <args>` in `dir`. Every crate shares one target folder, and so the
-/// Wasmtime build.
+/// The one target folder of every plugin crate that the check builds outside the
+/// workspace: templates, first-party plugins, examples of plugins and of skills.
+pub fn target_dir(root: &Path) -> PathBuf {
+    root.join("target/nested")
+}
+
+/// Points the build that `command` starts at [`target_dir`], without debug info
+/// and incremental state: nobody debugs these builds, and together they are the
+/// largest part of the disk the check needs. Every nested build must use the
+/// same settings, or each set of settings compiles the engine once more.
+pub fn nested<'a>(root: &Path, command: &'a mut Command) -> &'a mut Command {
+    command
+        .env("CARGO_TARGET_DIR", target_dir(root))
+        .env("CARGO_PROFILE_DEV_DEBUG", "0")
+        .env("CARGO_PROFILE_TEST_DEBUG", "0")
+        .env("CARGO_INCREMENTAL", "0")
+}
+
+/// Gives the crate in `dir` the versions of the workspace's lock file. Cargo
+/// drops what the crate does not use and adds what only it uses. Without it a
+/// new copy resolves to whatever was released last, and compiles all of it.
+pub fn lock_like_workspace(root: &Path, dir: &Path) -> Result<()> {
+    fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"))
+        .with_context(|| format!("copying Cargo.lock to {}", dir.display()))?;
+    Ok(())
+}
+
+/// `cargo loam <args>` in `dir`, as a [`nested`] build.
 pub fn run(root: &Path, dir: &Path, args: &[&str]) -> Result<Output> {
-    deny_warnings(&mut Command::new(root.join("target/debug/cargo-loam")))
-        .current_dir(dir)
-        .env("CARGO_TARGET_DIR", root.join("target/templates-target"))
-        .arg("loam")
-        .args(args)
-        .output()
-        .with_context(|| format!("running cargo loam {}", args.join(" ")))
+    deny_warnings(nested(
+        root,
+        &mut Command::new(root.join("target/debug/cargo-loam")),
+    ))
+    .current_dir(dir)
+    .arg("loam")
+    .args(args)
+    .output()
+    .with_context(|| format!("running cargo loam {}", args.join(" ")))
 }
 
 /// What a run printed.
