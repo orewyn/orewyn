@@ -30,5 +30,5 @@ Not built yet; decided in [ADR 0670](../adr/0670-shared-mob-behaviours-are-a-mod
 | Code | Place |
 |---|---|
 | The mob engine: movement, goals, brains, sensors, paths, spawning | Behind `orewyn::mobs` of the SDK, for every plugin |
-| Behaviours that vanilla mobs share: breeding, growth, taming, following, panic, leashing, anger | The module `behaviour` of the mob plugin crate; it names no mob |
-| One vanilla mob | A module of the mob plugin crate, with its own plugin ID |
+| Behaviours that vanilla mobs share: breeding, growth, taming, following, panic, leashing, anger | The module `behaviour` of `crates/orewyn-mobs`; it names no mob |
+| One vanilla mob | A module of `crates/orewyn-mobs`, with its own plugin ID |
