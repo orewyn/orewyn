@@ -130,7 +130,7 @@ This repository follows [orewyn/template](https://github.com/orewyn/template) wi
 |---|---|
 | Design, one topic per file | `docs/design/` |
 | Background: problem, domain, constraints, research | `docs/context/` |
-| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/.TEMPLATE.md); take the next free number, `cargo xtask check` refuses a number used twice |
+| Decisions | `docs/adr/iNNNN-title.md` from [the template](docs/adr/.TEMPLATE.md), where NNNN is the number of the issue (`i0473-title.md`); a second ADR of the same issue is `iNNNN.2-title.md` ([ADR i0473](docs/adr/i0473-adr-numbers-come-from-issues.md)) |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | How to report a flaw | `SECURITY.md` |
