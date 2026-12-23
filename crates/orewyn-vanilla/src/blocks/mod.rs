@@ -174,8 +174,7 @@ impl BlockBehaviour for VanillaBlocks {
             return None;
         }
         // The fluid of a state does not depend on the world.
-        let nowhere = Nowhere;
-        fluid::Fluid::of(&self.world(&nowhere), state).map(fluid::Fluid::id)
+        fluid::Fluid::of(&self.world(&Nowhere), state).map(fluid::Fluid::id)
     }
 
     fn fluid_tick_after_update(

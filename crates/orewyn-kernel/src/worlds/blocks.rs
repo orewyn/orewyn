@@ -54,19 +54,8 @@ impl Worlds {
     pub fn state_name(&self, id: u32) -> Result<String, String> {
         let r = self.registry.read().map_err(|_| super::lock_err())?;
         let reg = r.as_ref().ok_or("this instance has no block registry")?;
-        let info = reg
-            .state(id)
-            .ok_or_else(|| format!("no block state {id}"))?;
-        let name = reg.block_name(id).unwrap_or("");
-        if info.properties.is_empty() {
-            return Ok(name.to_owned());
-        }
-        let props: Vec<String> = info
-            .properties
-            .iter()
-            .map(|(k, v)| format!("{k}={v}"))
-            .collect();
-        Ok(format!("{name}[{}]", props.join(",")))
+        reg.state_string(id)
+            .ok_or_else(|| format!("no block state {id}"))
     }
 
     /// Brings the readable chunks of a world up to date: adds the ones that reached `full` and

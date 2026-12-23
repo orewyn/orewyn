@@ -30,6 +30,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
     ("host:templates/write", "host:templates/write"),
+    ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
     ("host:http/serve", "host:http/serve"),
@@ -109,6 +110,7 @@ pub fn call(
         ("host:worlds/manage" | "host:templates/write", f, args) => {
             crate::host_worlds::call(worlds, &by, contract, f, args)
         }
+        ("host:storage/write", f, args) => crate::host_storage::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)

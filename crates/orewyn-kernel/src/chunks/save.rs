@@ -34,7 +34,7 @@ impl WorldChunks {
     }
 
     /// A copy of a chunk with what only the world holds written into it.
-    fn to_save(&self, pos: ChunkPos, chunk: &Chunk) -> Chunk {
+    pub(super) fn to_save(&self, pos: ChunkPos, chunk: &Chunk) -> Chunk {
         let mut chunk = chunk.clone();
         self.save_ticks(pos, &mut chunk);
         // Only a chunk that reached `full` has handed its falling blocks to the world.
@@ -138,7 +138,7 @@ impl WorldChunks {
     }
 
     /// A copy or a read-only world: no change of a chunk ever reaches storage.
-    fn never_saves(&self) -> bool {
+    pub(super) fn never_saves(&self) -> bool {
         self.template.is_some() || self.settings.read_only
     }
 
