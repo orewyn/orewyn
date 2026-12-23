@@ -40,6 +40,19 @@ Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <pas
 
 The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes. The config file holds the password: let only the instance's user read it.
 
+## Query
+
+```toml
+[query]
+enabled = true
+# bind = "127.0.0.1"
+# port = 0    # 0 is the port of the game
+```
+
+Server lists and monitoring tools read the instance with the vanilla [Query protocol](https://minecraft.wiki/w/Query) over UDP: the MOTD, the default world, the game port, the version, and the players online with their names. The plugin list is empty. It has no password: **anyone who can reach the port can ask.** To open it to other machines, set `bind = "0.0.0.0"` and open the UDP port in the firewall.
+
+One address is answered at most 20 times a second, and a challenge token is good for 30 seconds or less ([ADR 0700](../adr/0700-the-query-listener.md)). The answer takes the MOTD from `motd`; what a plugin changes in the server list does not show here.
+
 ## HTTP of plugins
 
 `[http]` is the listener that hands requests to plugins: [Serve HTTP](plugins.md#serve-http).

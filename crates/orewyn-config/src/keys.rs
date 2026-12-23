@@ -12,6 +12,7 @@ pub const KEYS: &[&[Key]] = &[
     database::KEYS,
     crate::admin::KEYS,
     crate::http::KEYS,
+    crate::query::KEYS,
 ];
 
 const GENERAL: &[Key] = &[

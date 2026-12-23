@@ -93,6 +93,7 @@ mod plugins_worlds_faults;
 mod plugins_worlds_more;
 mod portals;
 mod portals_rules;
+mod query;
 mod read_only;
 #[path = "../../../orewyn-storage/tests/it/common/recordings.rs"]
 mod recordings;

@@ -2149,6 +2149,7 @@ dependencies = [
  "hmac",
  "libdeflater",
  "md-5",
+ "proptest",
  "reqwest",
  "serde",
  "serde_json",

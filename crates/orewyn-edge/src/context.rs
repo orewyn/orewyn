@@ -157,6 +157,19 @@ impl EdgeContext {
         self.online.load(Ordering::Relaxed)
     }
 
+    /// The names of the players in play, sorted.
+    #[must_use]
+    pub fn player_names(&self) -> Vec<String> {
+        self.roster.names()
+    }
+
+    /// The name of the world that players join, when one is configured.
+    #[must_use]
+    pub fn default_world_name(&self) -> Option<String> {
+        let world = self.settings.worlds.default_world()?;
+        Some(world.id.clone())
+    }
+
     /// Counts a player in play until the guard is dropped.
     pub(crate) fn join(&self) -> OnlineGuard<'_> {
         self.online.fetch_add(1, Ordering::Relaxed);

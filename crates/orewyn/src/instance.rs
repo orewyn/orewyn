@@ -2,19 +2,20 @@
 
 mod accept;
 mod operators;
+mod start;
 pub use operators::Completer;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::Context as _;
 use orewyn_config::Config;
 use orewyn_edge::EdgeContext;
-use orewyn_net::{ConnectionConfig, Listener};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
+
+use start::{bind_game, longest_call, random_uuid};
 
 use orewyn_host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
@@ -154,15 +155,12 @@ impl Instance {
             &registries,
             shutdown.clone(),
         )?);
-        let limits = crate::settings::limits(config);
-        let listener = Listener::bind(config.bind, limits, ConnectionConfig::default())
-            .await
-            .with_context(|| format!("binding {}", config.bind))?;
-        let addr = listener.local_addr()?;
+        let game = crate::query::Game::new(config, Arc::clone(&ctx));
+        let (listener, addr) = bind_game(config).await?;
         let tasks = TaskTracker::new();
         let accept = tokio::spawn(accept::run(listener, ctx, tasks.clone()));
         tracing::info!(%addr, "listening");
-        let admin = admin.serve(console.clone(), host.stats());
+        let admin = admin.serve(console.clone(), host.stats(), game.listening(addr));
         Ok(Self {
             addr,
             shutdown,
@@ -225,24 +223,4 @@ impl Instance {
         }
         self.host.shutdown();
     }
-}
-
-/// A random version 4 UUID for the instance's session ID.
-/// The longest that the config lets one plugin call take.
-fn longest_call(config: &Config) -> Duration {
-    // ponytail: a plugin that a reload adds after a start with no `raise-limits` keeps the
-    // shorter wait, so a slow status answer of it gets the defaults. Make the wait follow the
-    // live plugins if one needs it.
-    let hard = config.plugin_limits.hard_deadline;
-    if config.plugins.raised.is_empty() {
-        hard
-    } else {
-        hard.max(Duration::from_millis(orewyn_plugin::MAX_HARD_DEADLINE_MS))
-    }
-}
-
-fn random_uuid() -> anyhow::Result<uuid::Uuid> {
-    let mut bytes = [0u8; 16];
-    getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("no randomness: {e}"))?;
-    Ok(uuid::Builder::from_random_bytes(bytes).into_uuid())
 }
