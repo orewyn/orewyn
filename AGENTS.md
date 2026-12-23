@@ -34,7 +34,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `templates` | Plugin templates for `cargo loam new`; `templates/tests` holds the broken examples |
 | `crates/loam-witgen` | The contract generator (WIT to contract code and guest bindings) |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
-| `examples` | Example configurations, one directory each; `crates/loam-server/tests/examples.rs` starts them |
+| `examples` | Example configurations, one directory each; `crates/loam-server/tests/it/examples.rs` starts them |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `plugins` | Test and example plugins, outside the workspace |
 | `plugins/anticheat` | The first-party anti-cheat: `gate`, `client` and `movement`, each its own SDK crate |
@@ -52,10 +52,11 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
 | All checks | `cargo xtask check`, run by the pre-push hook; `--fast` skips tests and the bench gate and is run by the pre-commit hook |
 | Build | `cargo build --workspace` |
-| Test | `cargo nextest run --workspace` (or `cargo test --workspace`) |
+| Test | `cargo nextest run --workspace`, then `cargo test --workspace --doc` ([nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) |
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Codegen | `cargo xtask codegen` (`--check` to verify) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
+| Lock files of the plugin crates | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/loam-vanilla/tests/redstone/cases`) |
@@ -84,6 +85,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
 - Never edit `crates/loam-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
 - Only `loam-protocol` and `loam-edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+- A new integration test is a module in `tests/it/` of its crate, never a file of its own at the top of `tests/` ([ADR 0282](docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `xtask/src/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
