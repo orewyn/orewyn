@@ -22,6 +22,7 @@ mod copy_ops;
 pub mod entity_tracking;
 mod event_settings;
 pub mod events;
+mod export_ops;
 mod falling;
 pub mod grid;
 mod handles;
@@ -76,8 +77,8 @@ pub const HTTP_PERMISSION: &str = "host:http/serve";
 pub use worlds::Searchable;
 
 pub use chunks::{
-    ChunkWorld, CopyRequest, Providers, Report, Settings, Template, TemplateWorlds, WorldChunks,
-    storage_key,
+    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Region, Report,
+    Settings, Template, TemplateWorlds, WorldChunks, storage_key,
 };
 pub use commands::CommandEnv;
 pub use config::KernelConfig;
@@ -100,6 +101,6 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
-    BoxMove, Catalog, ClientOp, ClientRow, PluginFolder, Sender, Sent, WorldLimits, WorldRow,
-    Worlds, check_template_path,
+    BoxMove, Catalog, ClientOp, ClientRow, ExportRequest, MAX_STORED_CHUNKS, PluginFolder, Sender,
+    Sent, WorldLimits, WorldRow, Worlds, check_template_path,
 };

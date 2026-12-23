@@ -1102,6 +1102,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
+name = "httpdate"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
+
+[[package]]
 name = "hybrid-array"
 version = "0.4.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1122,6 +1128,7 @@ dependencies = [
  "http",
  "http-body",
  "httparse",
+ "httpdate",
  "itoa",
  "pin-project-lite",
  "smallvec",
@@ -1680,6 +1687,9 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "getrandom 0.4.4",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
  "orewyn-config",
  "orewyn-edge",
  "orewyn-host",
@@ -1861,7 +1871,7 @@ dependencies = [
 [[package]]
 name = "orewyn-satchel"
 version = "0.0.1"
-source = "git+https://github.com/orewyn/satchel?rev=1d0b17e2edee3a9fd3d6f9366040c8b140af90f813cf0a8b98b1f0e74fcfacfb#1d0b17e2edee3a9fd3d6f9366040c8b140af90f813cf0a8b98b1f0e74fcfacfb"
+source = "git+https://github.com/orewyn/satchel?rev=9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6#9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6"
 dependencies = [
  "font8x8",
  "libm",
@@ -1914,6 +1924,7 @@ dependencies = [
  "lz4_flex",
  "orewyn-model",
  "orewyn-protocol",
+ "orewyn-satchel",
  "orewyn-vanilla",
  "orewyn-world",
  "rustix",

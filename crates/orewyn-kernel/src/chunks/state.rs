@@ -36,6 +36,11 @@ pub(crate) fn build(
     if let Some(r) = worlds.values().find_map(|w| w.settings.blocks.clone()) {
         known.set_block_registry(r);
     }
+    let writable = worlds
+        .iter()
+        .filter(|(_, w)| w.providers.storage.is_some() && !w.settings.read_only)
+        .map(|(id, _)| id.clone());
+    known.set_writable(writable.collect());
     worlds
         .into_iter()
         .map(|(id, w)| {
