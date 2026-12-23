@@ -17,7 +17,7 @@ fn world(f: impl Fn(i32, i32, i32) -> Option<u32>) -> Vec<Chunk> {
     for z in -1..=1 {
         for x in -1..=1 {
             chunks.push(chunk_with(x, z, |bx, y, bz| {
-                f(bx, y, bz).or((y == -16).then_some(STONE))
+                f(bx, y, bz).or_else(|| (y == -16).then_some(STONE))
             }));
         }
     }

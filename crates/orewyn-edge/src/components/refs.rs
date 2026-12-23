@@ -48,13 +48,14 @@ impl Form<IdSet> for Set {
         };
         match set {
             IdSet::Tag(tag) => Some(Nbt::String(format!("#{}", tag.as_str()))),
-            IdSet::Ids(ids) => match ids.as_slice() {
-                [one] => name(one),
-                _ => {
+            IdSet::Ids(ids) => {
+                if let [one] = ids.as_slice() {
+                    name(one)
+                } else {
                     let names = ids.iter().map(name).collect::<Option<Vec<_>>>()?;
                     NbtList::new(names).ok().map(Nbt::List)
                 }
-            },
+            }
         }
     }
 }

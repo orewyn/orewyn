@@ -96,8 +96,9 @@ pub(super) const MODULES: [(&str, &[ModuleRule]); 3] = [
     (
         "orewyn-vanilla",
         &[
-            // The Java random sources, the block state registry and the tags.
-            ("blocks", &["worldgen"]),
+            // The Java random sources, the block state registry and the tags; the light
+            // properties of a state for growth, and its collision boxes for fluids.
+            ("blocks", &["light", "physics", "worldgen"]),
             ("light", &[]),
             // The Java random sources.
             ("loot", &["worldgen"]),

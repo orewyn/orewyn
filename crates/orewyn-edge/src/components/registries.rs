@@ -1,17 +1,17 @@
 //! The registry names and IDs that components refer to.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 /// One registry: its names in the order of their IDs.
 #[derive(Debug, Default)]
 struct Registry {
     names: Vec<String>,
-    ids: HashMap<String, i32>,
+    ids: BTreeMap<String, i32>,
 }
 
 /// Every registry that a component can name, by its full name.
 #[derive(Debug, Default)]
-pub(crate) struct Registries(HashMap<String, Registry>);
+pub(crate) struct Registries(BTreeMap<String, Registry>);
 
 impl Registries {
     pub(crate) fn new<'a>(lists: impl IntoIterator<Item = &'a (String, Vec<String>)>) -> Self {

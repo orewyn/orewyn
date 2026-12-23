@@ -79,6 +79,7 @@ fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
         | Input::Client { .. }
         | Input::Database(_)
         | Input::Located(_)
+        | Input::Rendered(_)
         | Input::Http(_) => 0,
         Input::Acted(_) | Input::Console(_) => 1,
         Input::Login(_) => 2,

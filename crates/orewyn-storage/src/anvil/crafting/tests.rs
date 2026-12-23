@@ -47,7 +47,7 @@ fn a_copied_banner_keeps_the_one_that_was_copied() {
     let pattern = NbtCompound::new().with("minecraft:banner_patterns", list(vec![layer]));
     let (source, blank) = (with(&banner, 1, 0, &pattern).unwrap(), stack(&banner));
     let made = recipe.craft(&[Some(&blank), Some(&source)], 2).unwrap();
-    assert_eq!((made.stack, made.keep), (source.clone(), vec![1]));
+    assert_eq!((made.stack, made.keep), (source, vec![1]));
     assert!(recipe.craft(&[Some(&blank), Some(&blank)], 2).is_none());
 }
 

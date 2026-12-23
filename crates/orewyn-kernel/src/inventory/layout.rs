@@ -175,12 +175,11 @@ pub(crate) fn targets(
     match open.kind {
         Kind::Furnace(kind) if recipes.cooking.contains_key(&(kind, stack.kind.id)) => vec![0],
         Kind::Furnace(_) if stack.kind.fuel > 0 => vec![1],
-        Kind::Furnace(_) => other,
         Kind::Crafting => (1..10).chain(other).collect(),
         Kind::Stonecutter if recipes.cuts(stack.kind.id).next().is_some() => vec![0],
         Kind::Cartography if is_one_of(stack, &["filled_map"]) => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_EXTRAS) => vec![1],
-        Kind::Stonecutter | Kind::Cartography => other,
+        Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
         _ => (0..upper).collect(),
     }
 }

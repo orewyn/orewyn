@@ -176,7 +176,7 @@ impl ContainerFormat for VanillaContainers {
         held::to_item(table, nbt)
     }
 
-    fn from_item(
+    fn filled_by_item(
         &self,
         table: &ItemTable,
         old: &[u8],

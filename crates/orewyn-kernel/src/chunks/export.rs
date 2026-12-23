@@ -190,7 +190,7 @@ impl WorldChunks {
     }
 
     /// The dimension of the world, as storage opens it.
-    pub(crate) fn dimension_type(&self) -> DimensionType {
+    pub(crate) fn storage_dimension(&self) -> DimensionType {
         let extent = self.settings.dimension;
         DimensionType {
             id: self.settings.dimension_type.clone(),
