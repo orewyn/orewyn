@@ -116,7 +116,7 @@ pub fn headless(dir: &Path, cache: &Path, save_every: u64) -> Headless {
         limits(),
         &one_world(),
         Vec::new(),
-        &pipeline(reload, &Default::default()),
+        pipeline(reload, &Default::default()),
         false,
     )
     .expect("headless host starts")

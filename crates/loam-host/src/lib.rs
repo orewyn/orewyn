@@ -40,6 +40,7 @@ mod prepare;
 mod reload;
 mod routed;
 mod setup;
+mod spares;
 mod start;
 mod val;
 mod wasm_generator;

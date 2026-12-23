@@ -64,15 +64,22 @@ impl State {
             return reports;
         }
         let mut viewers = self.viewer_chunks();
+        let mut counts = Vec::new();
         for (id, chunks) in &mut self.chunks {
             let at = viewers.remove(id).unwrap_or_default();
             let report = chunks.tick(&self.pool, &at);
+            if chunks.ran > 0 && self.tap.is_some() {
+                counts.push((id.clone(), chunks.ran));
+            }
             if !report.ready.is_empty() || !report.unloaded.is_empty() {
                 let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
                 self.worlds.publish_chunks(id, ready, &report.unloaded);
                 tracing::debug!(world = %id, ready = report.ready.len(), unloaded = report.unloaded.len(), "chunks changed");
                 reports.insert(id.clone(), report);
             }
+        }
+        for (world, jobs) in counts {
+            self.note_jobs(&world, jobs);
         }
         reports
     }

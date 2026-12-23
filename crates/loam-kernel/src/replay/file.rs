@@ -30,6 +30,10 @@ pub struct Header {
     pub packages: BTreeMap<String, u64>,
     /// Whether the records keep the outputs, not only their digest.
     pub full: bool,
+    /// The seed of each world that loads chunks: a world with none in the config gets a
+    /// random one, which a replay takes from here.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub seeds: BTreeMap<String, i64>,
 }
 
 /// One tick: what it drained and what it answered.
@@ -42,6 +46,11 @@ pub struct TickRecord {
     /// The reload sets that the tick applied before it ran, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reload: Vec<ReloadRecord>,
+    /// The chunk generation and lighting jobs that the tick ran in each world. How many fit
+    /// in a tick depends on the clock, so a replay takes the number from here
+    /// ([ADR 0402](../../../../docs/adr/0402-replays-run-the-chunk-jobs-that-the-recording-counted.md)).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub jobs: BTreeMap<String, u32>,
     /// A stable hash of the tick's outputs.
     pub digest: u64,
     /// The outputs as text, when the header says `full`.
