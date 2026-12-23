@@ -17,6 +17,6 @@ A portal joins two worlds. A block behaviour provider sees one world, and the ch
 ## Consequences
 
 - A save from vanilla works without configuration, and vanilla finds the same portals in a save of orewyn.
-- Worlds with no storage, or in different folders, cannot be linked. Explicit config keys can fill the same links later.
+- Worlds with no storage, or in different folders, are linked by the `nether` and `end` keys of the overworld, which win over the shared folder. The way back is the same link reversed, so two overworlds cannot name one world.
 - A traveller waits in the source world while the destination loads, at most 1200 ticks.
-- The six questions of the [security standards](../design/security.md): no new packet, listener, queue or config key. The new host call takes a player and a world handle and a position of finite numbers, and needs the permission that `move-player` needs. POI files are read by the reader that exists. A player starts a travel only by standing in a portal; there is at most one for each player, and it loads no more chunks than a player does. A search looks at a fixed radius.
+- The six questions of the [security standards](../design/security.md): no new packet, listener or queue. The two new config keys name configured worlds, and a start refuses any other value. The new host call takes a player and a world handle and a position of finite numbers, and needs the permission that `move-player` needs. POI files are read by the reader that exists. A player starts a travel only by standing in a portal; there is at most one for each player, and it loads no more chunks than a player does. A search looks at a fixed radius.

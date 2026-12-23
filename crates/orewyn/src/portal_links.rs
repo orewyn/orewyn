@@ -1,40 +1,57 @@
-//! Which worlds the portals of a world lead to: the dimensions of one vanilla save belong
-//! together, as worlds that share a `storage` and a `path` do
+//! Which worlds the portals of a world lead to. An overworld leads to the worlds that its
+//! `nether` and `end` name, or else to the ones with its `storage` and `path`, which are the
+//! dimensions of one vanilla save; the way back is the same link reversed
 //! ([ADR 0620](../../../docs/adr/0620-portals-travel-in-the-kernel.md)).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use orewyn_config::WorldDef;
 use orewyn_kernel::PortalLinks;
 use orewyn_world::DimensionType;
 
-/// The links of `world` among `worlds`.
-pub(crate) fn of(world: &WorldDef, worlds: &[WorldDef]) -> PortalLinks {
-    let save = |w: &WorldDef| {
-        Some((
-            w.storage.clone()?,
-            Path::new(&w.path).components().collect(),
-        ))
+fn save(w: &WorldDef) -> Option<(&str, PathBuf)> {
+    let storage = w.storage.as_deref()?;
+    Some((storage, Path::new(&w.path).components().collect()))
+}
+
+/// The world of `dimension` that the portals of `overworld` lead to.
+fn linked<'a>(overworld: &'a WorldDef, dimension: &str, worlds: &'a [WorldDef]) -> Option<&'a str> {
+    let named = if dimension == DimensionType::THE_NETHER {
+        &overworld.nether
+    } else {
+        &overworld.end
     };
-    let sibling = |dimension: &str| {
-        let own: Option<(String, std::path::PathBuf)> = save(world);
+    named.as_deref().or_else(|| {
+        let own = save(overworld)?;
         let found = worlds
             .iter()
-            .find(|w| w.dimension == dimension && own.is_some() && save(w) == own);
+            .find(|w| w.dimension == dimension && save(w).as_ref() == Some(&own));
+        found.map(|w| w.id.as_str())
+    })
+}
+
+/// The links of `world` among `worlds`.
+pub(crate) fn of(world: &WorldDef, worlds: &[WorldDef]) -> PortalLinks {
+    let forward = |dimension| linked(world, dimension, worlds).map(str::to_owned);
+    let back = |dimension| {
+        let found = worlds.iter().find(|w| {
+            w.dimension == DimensionType::OVERWORLD
+                && linked(w, dimension, worlds) == Some(&world.id)
+        });
         found.map(|w| w.id.clone())
     };
     match world.dimension.as_str() {
         DimensionType::OVERWORLD => PortalLinks {
-            nether: sibling(DimensionType::THE_NETHER),
-            end: sibling(DimensionType::THE_END),
+            nether: forward(DimensionType::THE_NETHER),
+            end: forward(DimensionType::THE_END),
         },
         DimensionType::THE_NETHER => PortalLinks {
-            nether: sibling(DimensionType::OVERWORLD),
+            nether: back(DimensionType::THE_NETHER),
             end: None,
         },
         _ => PortalLinks {
             nether: None,
-            end: sibling(DimensionType::OVERWORLD),
+            end: back(DimensionType::THE_END),
         },
     }
 }

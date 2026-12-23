@@ -20,7 +20,7 @@ use orewyn_world::behaviour::{
 };
 use orewyn_world::ticks::{Reaction, TickRandom};
 
-use super::building::{HOTBAR, assert_blocks, item, providers, state};
+use super::building::{HOTBAR, assert_blocks, item, providers, state, state_of};
 use super::logs;
 use super::worlds::seen;
 
@@ -75,6 +75,15 @@ impl BlockBehaviour for Sticks {
     }
 }
 
+/// The Nether portal of the tests: a 2 by 3 inside at x 1 and 2, y 64 to 66, z 3.
+pub const INSIDE: [Pos; 6] = [
+    [1, 64, 3],
+    [2, 64, 3],
+    [1, 65, 3],
+    [2, 65, 3],
+    [1, 66, 3],
+    [2, 66, 3],
+];
 /// An overworld, its Nether and its End in one save folder.
 pub fn save(path: &Path, mode: &str) -> Config {
     logs::capture();
@@ -156,4 +165,26 @@ pub async fn arrives(client: &mut TestClient) -> Arrival {
         }
     }
     panic!("no arrival: {:#?}", logs::lines());
+}
+
+pub async fn build_frame(client: &mut TestClient) {
+    // The bottom row and the two columns on the floor, then the top between the columns.
+    for x in 0..4 {
+        click(client, "obsidian", [x, 62, 3], BlockFace::Up).await;
+    }
+    for x in [0, 3] {
+        for y in 63..67 {
+            click(client, "obsidian", [x, y, 3], BlockFace::Up).await;
+        }
+    }
+    click(client, "obsidian", [0, 67, 3], BlockFace::East).await;
+    click(client, "obsidian", [3, 67, 3], BlockFace::West).await;
+    becomes(client, [2, 67, 3], state("obsidian")).await;
+}
+
+pub async fn light(client: &mut TestClient) {
+    click(client, "stick", [1, 63, 3], BlockFace::Up).await;
+    for at in INSIDE {
+        becomes(client, at, state_of("nether_portal[axis=x]")).await;
+    }
 }

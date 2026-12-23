@@ -15,42 +15,11 @@ use orewyn_world::behaviour::Pos;
 use crate::common;
 use common::building::{assert_blocks, joined, state, state_of};
 use common::logs;
-use common::portals::{arrives, becomes, click, save, start};
+use common::portals::{INSIDE, arrives, becomes, build_frame, click, light, save, start};
 use common::worlds::seen;
 
-/// The Nether portal of the tests: a 2 by 3 inside at x 1 and 2, y 64 to 66, z 3.
-const INSIDE: [Pos; 6] = [
-    [1, 64, 3],
-    [2, 64, 3],
-    [1, 65, 3],
-    [2, 65, 3],
-    [1, 66, 3],
-    [2, 66, 3],
-];
 /// Where the client stands in it.
 const STAND: (f64, f64, f64) = (2.0, 64.0, 3.5);
-
-async fn build_frame(client: &mut TestClient) {
-    // The bottom row and the two columns on the floor, then the top between the columns.
-    for x in 0..4 {
-        click(client, "obsidian", [x, 62, 3], BlockFace::Up).await;
-    }
-    for x in [0, 3] {
-        for y in 63..67 {
-            click(client, "obsidian", [x, y, 3], BlockFace::Up).await;
-        }
-    }
-    click(client, "obsidian", [0, 67, 3], BlockFace::East).await;
-    click(client, "obsidian", [3, 67, 3], BlockFace::West).await;
-    becomes(client, [2, 67, 3], state("obsidian")).await;
-}
-
-async fn light(client: &mut TestClient) {
-    click(client, "stick", [1, 63, 3], BlockFace::Up).await;
-    for at in INSIDE {
-        becomes(client, at, state_of("nether_portal[axis=x]")).await;
-    }
-}
 
 async fn enter(client: &mut TestClient, (x, y, z): (f64, f64, f64)) {
     client.move_to(x, y, z).await.unwrap();
@@ -177,6 +146,31 @@ async fn survival_waits_in_the_portal_and_a_broken_frame_ends_it() {
     for at in INSIDE {
         becomes(&mut ann, at, state("air")).await;
     }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn worlds_that_name_each_other_are_linked_across_folders() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = save(&dir.path().join("world"), "creative");
+    for w in &mut config.worlds.worlds {
+        match w.id.as_str() {
+            "orewyn:world" => w.nether = Some("orewyn:nether".to_owned()),
+            "orewyn:nether" => w.path = dir.path().join("hell").display().to_string(),
+            _ => {}
+        }
+    }
+    let instance = start(&config).await;
+    let mut ann = joined(&instance, "Ann").await;
+    build_frame(&mut ann).await;
+    light(&mut ann).await;
+    enter(&mut ann, STAND).await;
+    let nether = arrives(&mut ann).await;
+    assert_eq!(nether.dimension, "orewyn:nether");
+    step_out_and_in(&mut ann, nether.position).await;
+    let back = arrives(&mut ann).await;
+    assert_eq!(back.dimension, "orewyn:world");
+    assert_near(back.position, STAND);
     instance.shutdown().await;
 }
 
