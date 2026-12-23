@@ -1,5 +1,5 @@
-//! `cargo xtask parity`: the terrain and features parity tests of `loam_storage::anvil` in a release
-//! build, for one dimension or all, over a sample or every recorded chunk.
+//! `cargo xtask parity`: the parity tests of `loam_storage::anvil` in a release build, for one
+//! dimension or all and one reference set or all, over a sample or every recorded chunk.
 
 use std::process::Command;
 
@@ -7,27 +7,49 @@ use anyhow::{Context, Result, bail};
 
 use crate::{flag_value, workspace_root};
 
+/// The tests of each `--set`. Without the flag all but `structures` run, which needs a recording
+/// of its own.
+const SETS: [(&str, &[&str]); 4] = [
+    ("terrain", &["anvil_terrain_parity"]),
+    ("features", &["anvil_features_parity"]),
+    ("light", &["anvil_light_parity"]),
+    (
+        "structures",
+        &["anvil_structure_parity", "anvil_structure_terrain_parity"],
+    ),
+];
+
 pub fn run(args: &[String]) -> Result<()> {
-    let mut test = Command::new(env!("CARGO"));
-    test.current_dir(workspace_root()).args([
-        "test",
-        "--release",
-        "-p",
-        "loam-storage",
-        "--test",
-        "anvil_terrain_parity",
-    ]);
-    if flag_value(args, "--dimension") == Some("end") {
-        test.args(["--test", "anvil_light_parity"]);
+    let set = flag_value(args, "--set");
+    if set.is_some_and(|set| !SETS.iter().any(|(name, _)| *name == set)) {
+        bail!("unknown set: terrain, features, light or structures");
     }
-    test.args(["--test", "anvil_features_parity", "--", "--nocapture"]);
+    let quick = args.iter().any(|a| a == "--quick");
+    let full = args.iter().any(|a| a == "--full");
+    if quick && full {
+        bail!("--quick samples and --full compares every chunk: pick one");
+    }
+    let mut test = Command::new(env!("CARGO"));
+    test.current_dir(workspace_root())
+        .args(["test", "--release", "-p", "loam-storage"]);
+    let wanted = SETS.iter().filter(|(name, _)| match set {
+        Some(set) => *name == set,
+        None => *name != "structures",
+    });
+    for name in wanted.flat_map(|(_, tests)| *tests) {
+        test.args(["--test", name]);
+    }
+    test.args(["--", "--nocapture"]);
     if let Some(dimension) = flag_value(args, "--dimension") {
         if !["overworld", "nether", "end"].contains(&dimension) {
             bail!("unknown dimension {dimension:?}: overworld, nether or end");
         }
         test.env("LOAM_PARITY_DIMENSION", dimension);
     }
-    if args.iter().any(|a| a == "--full") {
+    if quick {
+        test.env("LOAM_PARITY_REQUIRE", "1");
+    }
+    if full {
         test.env("LOAM_PARITY_ALL", "1");
     }
     let status = test.status().context("running cargo test")?;

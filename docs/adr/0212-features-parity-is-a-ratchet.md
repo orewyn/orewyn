@@ -1,6 +1,6 @@
 # 0212. The features parity check is a ratchet until features are complete
 
-Status: accepted
+Status: accepted. [ADR 0310](0310-parity-replays-vanillas-decoration-order.md) replays vanilla's decoration order, so the counts no longer include load order; `baseline.txt` now starts each line with the dimension, and the End allows no difference.
 
 ## Context
 

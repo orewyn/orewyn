@@ -56,6 +56,8 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Codegen | `cargo xtask codegen` (`--check` to verify) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
+| Record reference chunks | `cargo xtask reference-chunks --accept-eula --set terrain` and `--set features`, for each `--dimension` (after `extract-data`; `--quick` is enough for `cargo xtask check`, which fails without them; [guide](docs/guides/reference-chunks.md)) |
+| Parity check (by hand) | `cargo xtask parity [--dimension D] [--set S] [--full]` |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/loam-vanilla/tests/redstone/cases`) |

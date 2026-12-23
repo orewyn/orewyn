@@ -50,7 +50,13 @@ pub fn run(args: &[String]) -> Result<()> {
     crate::standards::check()?;
     if !fast {
         step(&root, "plugins build", &["xtask", "plugins"])?;
-        step(&root, "tests", &["test", "--workspace", "--all-features"])?;
+        // The parity tests sample a few chunks here, and fail when a recording is missing.
+        step_with(
+            &root,
+            "tests",
+            &["test", "--workspace", "--all-features"],
+            &[("LOAM_PARITY_REQUIRE", "1")],
+        )?;
         step(&root, "templates", &["xtask", "templates"])?;
         step(
             &root,
@@ -78,10 +84,15 @@ pub fn run(args: &[String]) -> Result<()> {
 }
 
 fn step(root: &Path, name: &str, cargo_args: &[&str]) -> Result<()> {
+    step_with(root, name, cargo_args, &[])
+}
+
+fn step_with(root: &Path, name: &str, cargo_args: &[&str], env: &[(&str, &str)]) -> Result<()> {
     eprintln!("check: {name}");
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
         .args(cargo_args)
+        .envs(env.iter().copied())
         .status()
         .with_context(|| format!("running {name}"))?;
     ensure!(

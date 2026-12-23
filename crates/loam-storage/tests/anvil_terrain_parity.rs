@@ -1,7 +1,8 @@
 //! The terrain parity check: the blocks and biomes that the generator of each dimension gives a
 //! chunk at `carvers` against the reference chunks that the vanilla server wrote with empty
 //! feature lists (`cargo xtask reference-chunks --set terrain [--dimension nether]`). Without a
-//! recording the test says so and passes. Chunks that depend on the load order are skipped and
+//! recording the test says so and passes, unless
+//! `LOAM_PARITY_REQUIRE` is set. Chunks that depend on the load order are skipped and
 //! counted. `cargo xtask parity [--dimension <name>] [--full]` runs it in a release build.
 #![allow(
     missing_docs,
@@ -26,13 +27,13 @@ struct Tally {
 }
 
 fn compare(case: &Case, limit: usize) -> Option<Tally> {
-    let seeds = std::fs::read_dir(&case.recordings).ok()?;
+    let seeds = case.recorded_seeds();
     let mut tally = Tally::default();
-    for seed_dir in seeds.flatten() {
-        let manifest = read_json(&seed_dir.path().join("manifest.json"));
+    for seed_dir in &seeds {
+        let manifest = read_json(&seed_dir.join("manifest.json"));
         let seed = manifest["seed"].as_i64().unwrap();
         let skip = manifest["order_dependent"].as_array().unwrap();
-        let mut regions = WorldFolder::new(seed_dir.path())
+        let mut regions = WorldFolder::new(seed_dir)
             .dimension(case.stem.dimension_type, false)
             .unwrap();
         for target in manifest["targets"].as_array().unwrap().iter().take(limit) {
@@ -69,7 +70,7 @@ fn compare(case: &Case, limit: usize) -> Option<Tally> {
             tally.biomes += biomes;
         }
     }
-    Some(tally)
+    (!seeds.is_empty()).then_some(tally)
 }
 
 #[test]
@@ -93,10 +94,6 @@ fn terrain_matches_the_reference_chunks() {
             continue;
         }
         let Some(t) = compare(&case, limit) else {
-            eprintln!(
-                "skipped: no {} terrain reference (run `cargo xtask reference-chunks --accept-eula --set terrain --dimension {}`)",
-                case.name, case.name
-            );
             continue;
         };
         eprintln!(
