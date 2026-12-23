@@ -1,0 +1,23 @@
+{
+  "blocks": [
+    {"at": [3, 0, 0], "state": "minecraft:stone"},
+    {"at": [3, 0, 2], "state": "minecraft:oak_leaves[persistent=true]"},
+    {"at": [-3, 0, 2], "state": "minecraft:cobblestone_wall"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:oak_fence", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:nether_brick_fence", "against": [1, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence", "against": [0, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence", "against": [2, -1, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glass_pane", "against": [-1, -1, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:iron_bars", "against": [-2, -1, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glass_pane", "against": [-2, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone", "against": [-1, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence_gate", "against": [-1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [1, 0, 0]},
+    {"do": "break", "at": [-2, 0, 2]}
+  ]
+}

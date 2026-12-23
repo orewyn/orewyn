@@ -1,5 +1,4 @@
-//! Blocks with a standing and a wall form: torches, signs, banners, heads and coral fans, and
-//! hanging signs.
+//! Blocks with a standing and a wall form: torches, signs, banners, heads and coral fans.
 
 use crate::worldgen::features::{State, flag};
 use orewyn_world::behaviour::{Pos, Side};
@@ -9,8 +8,14 @@ use crate::blocks::level::World;
 use crate::blocks::look;
 
 /// Whether the block is the wall form of its item: it turns by `facing` and stands on a side.
-fn on_wall(w: &World<'_>, state: State) -> bool {
+pub(super) fn on_wall(w: &World<'_>, state: State) -> bool {
     !w.prop(state, "facing").is_empty()
+}
+
+/// The rotation in sixteenths of a turn that faces `yaw`.
+pub(super) fn rotation(yaw: f32) -> String {
+    let turns = f64::from(yaw) * 16.0 / 360.0 + 0.5;
+    format!("{}", turns.floor().rem_euclid(16.0))
 }
 
 /// Tries the standing and the wall form for each side the player looks at, and takes the first
@@ -19,6 +24,8 @@ fn standing_or_wall(
     family: &dyn Family,
     cx: &Place<'_>,
     standing_side: Side,
+    // How far from the player's yaw the standing form turns: half a turn to face the player.
+    turned: f32,
 ) -> Option<Vec<(Pos, State)>> {
     for side in cx.nearest() {
         if side == standing_side.opposite() {
@@ -26,9 +33,7 @@ fn standing_or_wall(
         }
         let state = if side == standing_side {
             let state = cx.block()?;
-            let turns = (f64::from(cx.yaw) + 180.0) * 16.0 / 360.0 + 0.5;
-            let rotation = format!("{}", turns.floor().rem_euclid(16.0));
-            cx.w.with(state, "rotation", &rotation)
+            cx.w.with(state, "rotation", &rotation(cx.yaw + turned))
         } else if side.opposite() == Side::Down || side == Side::Down {
             continue;
         } else {
@@ -52,12 +57,12 @@ fn support(w: &World<'_>, state: State) -> Side {
 }
 
 macro_rules! standing_and_wall {
-    ($name:ident, $holds:expr) => {
+    ($name:ident, $turned:literal, $holds:expr) => {
         pub(crate) struct $name;
 
         impl Family for $name {
             fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-                standing_or_wall(self, cx, Side::Down)
+                standing_or_wall(self, cx, Side::Down, $turned)
             }
 
             fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
@@ -78,43 +83,12 @@ macro_rules! standing_and_wall {
     };
 }
 
-standing_and_wall!(Torch, |w, holder, side| if side == Side::Down {
+standing_and_wall!(Torch, 180.0, |w, holder, side| if side == Side::Down {
     w.center_sturdy(holder, Side::Up)
 } else {
     w.sturdy(holder, side.opposite())
 });
-standing_and_wall!(Sign, |w, holder, _| w.flag(holder, flag::SOLID));
-standing_and_wall!(CoralFan, |w, holder, side| w
+standing_and_wall!(Sign, 180.0, |w, holder, _| w.flag(holder, flag::SOLID));
+standing_and_wall!(CoralFan, 180.0, |w, holder, side| w
     .sturdy(holder, side.opposite()));
-standing_and_wall!(Skull, |_, _, _| true);
-
-/// Hanging signs hang under a block or from the side of one.
-pub(crate) struct HangingSign;
-
-impl Family for HangingSign {
-    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let state = if look::vertical(cx.face) {
-            let state = cx.block()?;
-            let turns = (f64::from(cx.yaw) + 180.0) * 16.0 / 360.0 + 0.5;
-            let rotation = format!("{}", turns.floor().rem_euclid(16.0));
-            cx.w.with(state, "rotation", &rotation)
-        } else {
-            let wall = cx.state_of(cx.blocks.get(1)?, cx.pos)?;
-            let facing = look::clockwise(cx.face);
-            cx.w.with(wall, "facing", look::name(facing))
-        };
-        Some(vec![(cx.pos, state)])
-    }
-
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        if side == Side::Up && !self.survives(w, pos, state) {
-            w.data.air
-        } else {
-            state
-        }
-    }
-
-    fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
-        on_wall(w, state) || w.center_sturdy(w.get(Side::Up.from(pos)), Side::Down)
-    }
-}
+standing_and_wall!(Skull, 0.0, |_, _, _| true);

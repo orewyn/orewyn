@@ -34,7 +34,7 @@ A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or
 
 ## Build
 
-You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. One dependency lives in a SHA-256 git repository, which released Cargo cannot fetch yet: run `sh tools/sha256-cargo.sh` once before the first build ([why](docs/adr/0505-satchel-in-its-own-repository.md)). Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.
+You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. One dependency lives in a SHA-256 git repository, which released Cargo cannot fetch yet: run `sh tools/sha256-cargo.sh` once before the first build ([why](docs/adr/0605-satchel-in-its-own-repository.md)). Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.
 
 ```sh
 git clone https://github.com/orewyn/orewyn.git
