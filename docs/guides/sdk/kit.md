@@ -78,23 +78,51 @@ To animate and colour these points (timelines, keyframes, gradients, presets) us
 
 ## Text to blocks
 
-`kit::blocktext` draws a string with an 8×8 bitmap font (basic Latin and Latin-1; any other character is drawn as `?`) and gives the block positions. `top_left` is the block that a reader sees at the text's top left, and `facing` is the side the text is read from: on a wall it runs down, on a floor (`Up`) or a ceiling (`Down`) its top is to the north.
+`kit::blocktext` draws a string with a bitmap `Font` and gives the block positions. `top_left` is the block that a reader sees at the text's top left, and `facing` is the side the text is read from: on a wall it runs down, on a floor (`Up`) or a ceiling (`Down`) its top is to the north.
 
 ```rust
-use orewyn::kit::blocktext::{self, Spacing};
+use orewyn::kit::blocktext::{Font, Spacing};
 use orewyn::kit::geom::{BlockPos, Facing};
 use orewyn::kit::shapes::TooLarge;
 
 fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
-    let title = "LOBBY";
+    let (font, title) = (Font::banner(), "LOBBY");
     // Centre the text over the spawn point, two blocks per pixel.
-    let half = i32::try_from(blocktext::width(title, Spacing::Proportional)?).unwrap_or(0);
-    blocktext::render(title, spawn.offset(-half, 24, -10), Facing::South, 2, Spacing::Proportional)
+    let half = i32::try_from(font.width(title, Spacing::Proportional)?).unwrap_or(0);
+    font.render(title, spawn.offset(-half, 24, -10), Facing::South, 2, Spacing::Proportional)
 }
 # assert!(banner(BlockPos::new(0, 64, 0)).is_ok_and(|b| !b.is_empty()));
 ```
 
-`pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.
+`font.pixels(text, spacing)` gives the lit pixels as `(column, row)` if you want to draw them some other way, for example as particles. `font.height()` is the number of rows, descenders included. One call draws at most `blocktext::MAX_CHARS` characters at a scale of at most `blocktext::MAX_SCALE`.
+
+### The five fonts
+
+| Font | Rows | Characters | Looks like |
+|---|---|---|---|
+| `Font::classic()` | 8 | Basic Latin and Latin-1 | Heavy, the 8×8 of `font8x8` |
+| `Font::tiny()` | 5 | ASCII, capitals only | 3 wide, for small signs |
+| `Font::pixel()` | 9 (7 and 2 descender rows) | ASCII | Thin 5×7, the everyday font |
+| `Font::serif()` | 9 (7 and 2 descender rows) | ASCII | Serifs, for plaques |
+| `Font::banner()` | 10 | ASCII, capitals only | Strokes two blocks thick, for big titles |
+
+A character that a font lacks draws as its capital, else as `?`, so `tiny` and `banner` draw lowercase text in capitals.
+
+### Your own font
+
+`Font::parse` reads a font from text, one glyph a line: the character, a space, then its rows from the top, split by `/`, with `#` for a block and `.` for none. Lines that are empty or start with `//` are skipped. Every glyph has the same number of rows and each has its own width, up to `blocktext::MAX_GLYPH_SIZE` either way; a font holds at most `blocktext::MAX_GLYPHS` glyphs. Keep a font in your package and read it with `include_str!`.
+
+```rust
+use orewyn::kit::blocktext::{Font, FontError, Spacing};
+
+fn symbols() -> Result<Font, FontError> {
+    // A heart and a smaller dot, five rows each.
+    Font::parse("h .#.#./#####/#####/.###./..#..\n. ./././#/.")
+}
+# assert!(symbols().is_ok_and(|f| f.width("h.h", Spacing::Proportional) == Ok(13)));
+```
+
+The error names the line and the `Problem`. A font with no `?` draws nothing for a character it lacks. Parse once and keep the `Font`: the built-in fonts but `classic` are parsed on each call to their function too.
 
 ## Blueprints
 

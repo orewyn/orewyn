@@ -97,18 +97,14 @@ impl State {
             return Ok(());
         }
         let inventory = self.inventory(player);
-        let slot = 36 + usize::from(inventory.selected);
-        let Some(Some(held)) = inventory.own.get_mut(slot) else {
-            return Ok(());
-        };
-        let cost = held.kind.tool.as_ref().map_or(0, |t| t.damage_per_block);
-        if cost == 0 || held.kind.max_damage == 0 {
+        let held = inventory.held();
+        let cost = held
+            .and_then(|h| h.kind.tool.as_ref())
+            .map_or(0, |t| t.damage_per_block);
+        if cost == 0 || held.is_none_or(|h| h.kind.max_damage == 0) {
             return Ok(());
         }
-        held.damage = held.damage.saturating_add(cost);
-        if held.damage >= held.kind.max_damage {
-            inventory.own[slot] = None;
-        }
+        inventory.wear(inventory.selected, cost);
         self.show_window(player);
         Ok(())
     }

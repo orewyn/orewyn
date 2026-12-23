@@ -33,14 +33,23 @@ patterns::rotate(&mut halo, Vec3::new(0.5, 66.0, 0.5), 90.0);
 assert_eq!(halo.len(), 24);
 ```
 
-`blocktext::render(text, top_left, facing, scale, spacing)` draws text in blocks; `facing` is the side it is read from. `blocktext::width` helps centre it.
+Text in blocks is a `Font` method: `font.render(text, top_left, facing, scale, spacing)`; `facing` is the side it is read from, and `font.width` helps centre it. Five fonts come with the kit: `Font::classic()` (8 rows, Latin-1), `Font::tiny()` (3×5), `Font::pixel()` (5×7), `Font::serif()` and `Font::banner()` (10 rows, thick); `tiny` and `banner` have capitals only.
 
 ```rust,fn
-use orewyn::kit::blocktext::{self, Spacing};
+use orewyn::kit::blocktext::{Font, Spacing};
 use orewyn::kit::geom::{BlockPos, Facing};
 
-let sign = blocktext::render("GO", BlockPos::new(0, 70, 5), Facing::North, 1, Spacing::Fixed);
+let sign = Font::serif().render("Go", BlockPos::new(0, 70, 5), Facing::North, 1, Spacing::Fixed);
 assert!(sign.is_ok_and(|b| b.iter().all(|p| p.z == 5)));
+```
+
+A plugin's own font is text for `Font::parse`, one glyph a line: the character, a space, then rows split by `/` with `#` and `.`. Keep it in the package and `include_str!` it.
+
+```rust,fn
+use orewyn::kit::blocktext::Font;
+
+let font = Font::parse("o ###/#.#/###\nx #.#/.#./#.#");
+assert!(font.is_ok_and(|f| f.height() == 3));
 ```
 
 ## Particle effects
