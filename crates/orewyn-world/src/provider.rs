@@ -16,6 +16,9 @@ use crate::pos::ChunkPos;
 use crate::prelude::*;
 use crate::status::{Status, StatusPlan};
 
+mod upgrade;
+pub use upgrade::WorldUpgrader;
+
 /// A neighbour chunk, with its offset from the chunk that is made.
 #[derive(Debug, Clone, Copy)]
 pub struct NeighbourRef<'a> {
@@ -148,6 +151,12 @@ pub trait WorldStorage: Send + Sync {
     /// Returns a message if a chunk cannot be read, for example one of another `DataVersion`.
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String>;
 
+    /// The Nether portal blocks of stored chunks, from the storage's index of them. `None`
+    /// when it keeps none: the caller then loads the chunks and looks at their blocks.
+    fn portals(&self, _world: &str, _chunks: &[ChunkPos]) -> Option<Result<Vec<[i32; 3]>, String>> {
+        None
+    }
+
     /// Saves chunks.
     ///
     /// # Errors
@@ -215,17 +224,6 @@ pub const UPGRADE_CHUNK: &str = "chunk";
 pub const UPGRADE_LEVEL: &str = "level.dat";
 /// One block entity.
 pub const UPGRADE_BLOCK_ENTITY: &str = "block-entity";
-
-/// `orewyn:world-upgrade/api`: turns data of an older `DataVersion` into the current format.
-pub trait WorldUpgrader: Send + Sync {
-    /// Upgrades one compound that `data_version` wrote. `nbt` and the result are network NBT
-    /// (a compound with no root name); `kind` is one of the `UPGRADE_*` constants.
-    ///
-    /// # Errors
-    ///
-    /// Returns a message if the data is older than the provider reads, or a step fails.
-    fn upgrade(&self, kind: &str, data_version: i32, nbt: &[u8]) -> Result<Vec<u8>, String>;
-}
 
 /// `orewyn:lighting/api`.
 pub trait Lighting: Send + Sync {

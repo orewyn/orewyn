@@ -171,7 +171,7 @@ fn move_latency(moves: u32) {
                 region: 0,
             };
             *at.lock().unwrap() = Some(Instant::now());
-            worlds.move_player(&by, p, to).unwrap();
+            worlds.move_player(&by, p, to, None).unwrap();
         }
         Ok(TickOutput::default())
     });

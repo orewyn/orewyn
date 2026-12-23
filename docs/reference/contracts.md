@@ -138,6 +138,7 @@ Version 0.4.0; implemented by the host.
 - `reset(target: Handle) -> ()`
 - `unload(target: Handle) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
+- `move-player-to(player: Handle, target: Handle, position: String) -> ()`
 
 ## `host:worlds/read`
 

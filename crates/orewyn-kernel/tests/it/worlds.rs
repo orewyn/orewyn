@@ -68,7 +68,9 @@ async fn each_copy_gets_the_events_of_its_world_only() {
     }
     let arena = r.worlds.row("t:arena").unwrap().handle;
     let player = events.lock().unwrap()[0].1.player;
-    r.worlds.move_player(&by(None), player, arena).unwrap();
+    r.worlds
+        .move_player(&by(None), player, arena, None)
+        .unwrap();
     until(|| events.lock().unwrap().len() == 3).await;
     let seen = events.lock().unwrap().clone();
     // `left` in the old world, then `entered` in the new one, each only in the copy of its world.
@@ -112,7 +114,7 @@ async fn unloading_a_world_moves_its_players_to_the_default_world_and_ends_its_c
     let (_uuid, mut rx) = join_rx(&r.link, "Ann");
     until(|| !events.lock().unwrap().is_empty()).await;
     let player = events.lock().unwrap()[0].1.player;
-    r.worlds.move_player(&by(None), player, temp).unwrap();
+    r.worlds.move_player(&by(None), player, temp, None).unwrap();
     until(|| r.worlds.row("t:temp-1").is_some_and(|w| w.players == 1)).await;
     assert!(
         matches!(world_change(&mut rx).await, Some(PlayerCommand::Respawn(w)) if w.id == "t:temp-1" && w.spawn == (1.0, 2.0, 3.0))

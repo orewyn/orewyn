@@ -139,6 +139,9 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
         let w = self.world(view);
+        if let eye @ Used::Done { .. } = families::portal::use_eye(&w, used) {
+            return eye;
+        }
         let state = w.get(used.pos);
         // Doors and gates open; a lit candle goes out.
         match family(&w, state).clicked(&w, state, used.yaw) {

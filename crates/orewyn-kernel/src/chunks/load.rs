@@ -91,6 +91,12 @@ impl WorldChunks {
         }
     }
 
+    /// A chunk of nothing: every block air, every biome the default, not lit.
+    pub(super) fn empty_chunk(&self, pos: ChunkPos) -> Chunk {
+        let s = &self.settings;
+        Chunk::empty(pos, s.dimension, s.formats, s.air, s.biome)
+    }
+
     fn beyond_template(&self, pos: ChunkPos) -> Chunk {
         let mut chunk = self.empty_chunk(pos);
         if self.providers.generator.is_none() {

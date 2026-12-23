@@ -129,6 +129,8 @@ pub struct WorldChunks {
     pub(super) sky_darken: u8,
     /// Scheduled and random ticks.
     pub(crate) ticks: WorldTicks,
+    /// Where the portals of this world lead.
+    pub(super) links: crate::portals::Links,
     /// In a replay: the jobs of the next tick, in place of the budget.
     pub(super) counted: Option<u32>,
     /// The jobs that the last tick ran.
@@ -161,6 +163,7 @@ impl WorldChunks {
             template: None,
             sky_darken: 0,
             ticks: WorldTicks::default(),
+            links: crate::portals::Links::default(),
             counted: None,
             ran: 0,
         };
@@ -240,11 +243,5 @@ impl WorldChunks {
             e.version += 1;
             e.written = true;
         }
-    }
-
-    /// A chunk of nothing: every block air, every biome the default, not lit.
-    pub(super) fn empty_chunk(&self, pos: ChunkPos) -> Chunk {
-        let s = &self.settings;
-        Chunk::empty(pos, s.dimension, s.formats, s.air, s.biome)
     }
 }

@@ -111,6 +111,25 @@ mod send {
             Ok(manage::move_player(player.to_wit(), world.to_wit())?)
         }
 
+        /// Moves a player to a position of a world, which may be the one the player is in.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale.
+        pub fn move_player_to(
+            &mut self,
+            player: PlayerHandle,
+            world: WorldHandle,
+            [x, y, z]: [f64; 3],
+        ) -> Result<(), Error> {
+            let position = alloc::format!("{x} {y} {z}");
+            Ok(manage::move_player_to(
+                player.to_wit(),
+                world.to_wit(),
+                &position,
+            )?)
+        }
+
         /// Sends a plain system message to a player. Needs `host:players/message`.
         ///
         /// # Errors
