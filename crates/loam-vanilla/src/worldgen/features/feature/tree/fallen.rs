@@ -53,6 +53,7 @@ fn place_log_block(p: &mut Placer, pos: Pos, axis: Option<&str>) {
         state = p.with(state, "axis", a);
     }
     p.put(Kind::Trunk, pos, state);
+    p.region.mark_above(pos);
 }
 
 /// `decorateLogs`.

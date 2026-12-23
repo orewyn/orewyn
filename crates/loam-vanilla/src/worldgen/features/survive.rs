@@ -67,6 +67,16 @@ fn may_place_on(region: &dyn Level, block: State, support: State, support_pos: [
     if reg.is_class(block, "SeagrassBlock") || reg.is_class(block, "TallSeagrassBlock") {
         return sturdy(region, support, Dir::Up) && !tag("cannot_support_seagrass");
     }
+    for (class, supports) in [
+        ("AzaleaBlock", "supports_azalea"),
+        ("NetherWartBlock", "supports_nether_wart"),
+        ("WitherRoseBlock", "supports_wither_rose"),
+        ("CropBlock", "supports_crops"),
+    ] {
+        if reg.is_class(block, class) {
+            return tag(supports);
+        }
+    }
     if reg.is_class(block, "DryVegetationBlock") {
         return tag("supports_dry_vegetation");
     }
@@ -145,6 +155,13 @@ pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
     }
     if reg.is_class(state, "MushroomBlock") {
         return center_sturdy(region, support, Dir::Up);
+    }
+    if reg.is_class(state, "LeafLitterBlock") {
+        return sturdy(region, support, Dir::Up);
+    }
+    if reg.is_class(state, "CactusFlowerBlock") {
+        return is_tag(region, "support_override_cactus_flower", support)
+            || center_sturdy(region, support, Dir::Up);
     }
     if reg.is_class(state, "SnowLayerBlock") {
         return snow_layer(region, state, support);

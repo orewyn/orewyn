@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use loam_world::provider::WorldStorage as _;
 use loam_world::{Dimension, DimensionType, Formats, Strategy};
 
 use super::*;
@@ -20,7 +19,7 @@ fn chunk(x: i32, z: i32) -> Chunk {
 impl WorldFile for Positions {
     fn decode(&self, bytes: &[u8], _: &DimensionType) -> Result<WorldImage, String> {
         let mut image = WorldImage::default();
-        for b in bytes.chunks_exact(2) {
+        for b in bytes.as_chunks::<2>().0 {
             let c = chunk(i32::from(b[0].cast_signed()), i32::from(b[1].cast_signed()));
             image.chunks.insert(c.pos, c);
         }

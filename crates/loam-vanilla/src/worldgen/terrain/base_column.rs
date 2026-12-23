@@ -19,6 +19,8 @@ impl TerrainGenerator {
         let volume = Volume::new([1, anchors.height as usize, 1], [x, anchors.min_y, z]);
         let aquifer = self.aquifer(&volume);
         let mut noise = NoiseChunk::new(volume, &self.final_density, aquifer);
-        noise.prepare_column(0, 0)
+        let mut column = NoiseColumn::new(volume.min_y, volume.size_y);
+        noise.prepare_column(0, 0, &mut column);
+        column
     }
 }

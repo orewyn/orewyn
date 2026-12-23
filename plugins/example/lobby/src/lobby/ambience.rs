@@ -68,7 +68,7 @@ fn show<'a>(
 
 pub fn tick<'a>(ctx: &mut Ctx, players: impl Iterator<Item = &'a PlayerHandle>) {
     let tick = ctx.tick();
-    if tick % EVERY != 0 {
+    if !tick.is_multiple_of(EVERY) {
         return;
     }
     let (particle, points) = points(tick / EVERY % 4, tick / EVERY / 4);

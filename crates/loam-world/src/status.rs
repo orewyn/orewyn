@@ -169,7 +169,7 @@ impl StatusPlan {
         }
         let status = |n: u8| Status::from_u8(n).ok_or(WorldError::Malformed("unknown status"));
         let mut steps = Vec::new();
-        for c in rest.chunks_exact(3) {
+        for c in rest.as_chunks::<3>().0 {
             steps.push(Step {
                 status: status(c[0])?,
                 radius: c[1],

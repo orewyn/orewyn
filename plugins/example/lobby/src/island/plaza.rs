@@ -133,8 +133,9 @@ fn rim(m: &mut Model) {
             }
             let edge =
                 !(inside(x + 1, z) && inside(x - 1, z) && inside(x, z + 1) && inside(x, z - 1));
-            let dock = x < -26 && z.abs() <= 3;
-            if !edge || dock {
+            // Openings to the dock, the mountain path and the eastern ledges.
+            let gate = (x < -26 || x > 26) && z.abs() <= 3 || z < -26 && x.abs() <= 3;
+            if !edge || gate {
                 continue;
             }
             m.put(at(x, DECK + 1, z), "minecraft:stone_brick_wall");

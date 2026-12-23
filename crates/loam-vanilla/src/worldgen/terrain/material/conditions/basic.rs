@@ -10,11 +10,32 @@ use crate::worldgen::terrain::material::{
 pub struct Biome(pub Vec<String>);
 
 impl MaterialCondition for Biome {
-    fn compile(&self, _ctx: &mut MaterialContext) -> Box<dyn ConditionEvaluator> {
+    fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn ConditionEvaluator> {
+        // Most chunks have few biomes: a list that names none of them, or all of them,
+        // needs no lookup for each block.
+        if let Some(here) = ctx.env().and_then(|env| env.chunk_biomes()) {
+            let listed = |biome: &&Arc<str>| self.0.iter().any(|b| **b == ***biome);
+            let found = here.iter().filter(listed).count();
+            if found == 0 || found == here.len() {
+                return Box::new(Constant(found != 0));
+            }
+        }
         Box::new(BiomeEval {
             biomes: self.0.clone(),
             cache: LazyY::new(),
         })
+    }
+}
+
+struct Constant(bool);
+
+impl ConditionEvaluator for Constant {
+    fn test(&mut self, _ctx: &MaterialContext) -> bool {
+        self.0
+    }
+
+    fn constant(&self) -> Option<bool> {
+        Some(self.0)
     }
 }
 
@@ -47,6 +68,10 @@ struct NotEval(Box<dyn ConditionEvaluator>);
 impl ConditionEvaluator for NotEval {
     fn test(&mut self, ctx: &MaterialContext) -> bool {
         !self.0.test(ctx)
+    }
+
+    fn constant(&self) -> Option<bool> {
+        self.0.constant().map(|value| !value)
     }
 }
 

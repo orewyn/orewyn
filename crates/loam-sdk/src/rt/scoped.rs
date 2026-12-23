@@ -41,7 +41,9 @@ pub fn merge_in(source: u64, state: &[u8]) -> Result<(), String> {
 /// The plugin's own error.
 pub fn split_out(target: u64, sections: &[u8]) -> Result<Vec<u8>, String> {
     let list: Vec<(i32, i32)> = sections
-        .chunks_exact(8)
+        .as_chunks::<8>()
+        .0
+        .iter()
         .map(|c| {
             let word = |b: &[u8]| b.try_into().map_or(0, i32::from_le_bytes);
             (word(&c[..4]), word(&c[4..]))

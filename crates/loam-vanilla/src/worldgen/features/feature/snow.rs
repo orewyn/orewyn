@@ -48,16 +48,26 @@ pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     true
 }
 
-/// `Biome.shouldFreeze` without the neighbour check: a water source becomes ice.
-fn freeze(ctx: &mut Ctx, [x, y, z]: [i32; 3]) {
+/// `Biome.shouldFreeze` at `pos`, without the neighbour check: the biome there is cold and the
+/// block is a water source.
+pub(super) fn should_freeze(ctx: &Ctx, [x, y, z]: [i32; 3]) -> bool {
+    let biome = ctx.region.biome(x, y, z);
+    climate(ctx, &biome).is_some_and(|(t, _)| t.cold_enough_to_snow(x, y, z, SEA_LEVEL))
+        && water_source(ctx, [x, y, z])
+}
+
+fn water_source(ctx: &Ctx, [x, y, z]: [i32; 3]) -> bool {
     let state = ctx.region.get(x, y, z);
     let registry = &ctx.region.shared.registry;
-    let source = registry.has(state, flag::FLUID_SOURCE) && !registry.has(state, flag::LAVA);
-    if source
-        && registry.name(state) == "minecraft:water"
-        && let Some(ice) = registry.default_state("minecraft:ice")
+    registry.name(state) == "minecraft:water" && registry.has(state, flag::FLUID_SOURCE)
+}
+
+/// Turns a water source into ice.
+fn freeze(ctx: &mut Ctx, pos: [i32; 3]) {
+    if water_source(ctx, pos)
+        && let Some(ice) = ctx.region.shared.registry.default_state("minecraft:ice")
     {
-        ctx.region.set(x, y, z, ice);
+        ctx.region.set(pos[0], pos[1], pos[2], ice);
     }
 }
 
