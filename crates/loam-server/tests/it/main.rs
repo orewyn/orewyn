@@ -36,6 +36,7 @@ mod hostile;
 mod items;
 mod login;
 mod movement;
+mod movement_unloaded;
 mod nether_cost;
 mod nether_vanilla_save;
 mod nether_world;

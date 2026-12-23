@@ -37,6 +37,7 @@ pub mod lists;
 pub mod lobby;
 pub mod logs;
 pub mod manifests;
+pub mod movement;
 pub mod natives;
 pub mod plugins;
 pub mod rcon;
