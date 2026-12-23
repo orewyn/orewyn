@@ -5,6 +5,8 @@
 
 mod case;
 mod play;
+mod player;
+mod setup;
 
 use std::path::PathBuf;
 use std::sync::Arc;

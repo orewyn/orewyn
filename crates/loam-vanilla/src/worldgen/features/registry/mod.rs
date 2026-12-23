@@ -225,17 +225,13 @@ impl StateRegistry {
     #[must_use]
     pub fn text(&self, state: State) -> String {
         let block = self.block(state);
-        if block.properties.is_empty() {
-            return block.name.clone();
-        }
-        let values = &self.states[state as usize].1;
-        let pairs: Vec<String> = block
-            .properties
-            .iter()
-            .zip(values)
+        let pairs: Vec<String> = (block.properties.iter().zip(&self.states[state as usize].1))
             .map(|((key, all), &v)| format!("{key}={}", all[v as usize]))
             .collect();
-        format!("{}[{}]", block.name, pairs.join(","))
+        match pairs.join(",") {
+            none if none.is_empty() => block.name.clone(),
+            pairs => format!("{}[{pairs}]", block.name),
+        }
     }
 }
 
