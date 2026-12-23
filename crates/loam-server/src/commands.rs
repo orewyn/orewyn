@@ -38,6 +38,13 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
             .filter(|w| w.storage.is_some())
             .map(|w| (w.id.clone(), w.path.clone().into()))
             .collect(),
+        read_only_worlds: config
+            .worlds
+            .worlds
+            .iter()
+            .filter(|w| w.read_only)
+            .map(|w| w.id.clone())
+            .collect(),
         seeds: std::collections::BTreeMap::new(),
         offline_id: (config.mode == Mode::Offline).then_some(offline),
     }

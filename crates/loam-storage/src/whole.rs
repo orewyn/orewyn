@@ -55,6 +55,16 @@ struct Open {
     path: PathBuf,
     dimension: DimensionType,
     image: WorldImage,
+    read_only: bool,
+}
+
+impl Open {
+    fn writable(&self, world: &str) -> Result<(), String> {
+        if self.read_only {
+            return Err(format!("world `{world}` is open read-only"));
+        }
+        Ok(())
+    }
 }
 
 /// A [`WorldStorage`] over a [`WorldFile`]. The `path` setting of a world is the file; a file
@@ -89,6 +99,39 @@ impl<F: WorldFile> WholeWorld<F> {
             .ok_or_else(|| format!("world `{id}` is not open"))
     }
 
+    fn read(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+        read_only: bool,
+    ) -> Result<WorldMeta, String> {
+        if settings.is_empty() {
+            return Err("the world has no `path` setting".into());
+        }
+        let path = PathBuf::from(settings);
+        let image = match std::fs::read(&path) {
+            Ok(bytes) => self
+                .format
+                .decode(&bytes, dimension)
+                .map_err(|e| format!("{}: {e}", path.display()))?,
+            // Only a world that may be written can start empty.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !read_only => {
+                WorldImage::default()
+            }
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        let meta = image.meta;
+        let open = Open {
+            path,
+            dimension: dimension.clone(),
+            image,
+            read_only,
+        };
+        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
+        Ok(meta)
+    }
+
     fn write(&self, open: &Open) -> Result<(), String> {
         let bytes = self.format.encode(&open.image, &open.dimension)?;
         write_atomic(&open.path, &bytes).map_err(|e| format!("{}: {e}", open.path.display()))
@@ -102,26 +145,16 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
         settings: &str,
         dimension: &DimensionType,
     ) -> Result<WorldMeta, String> {
-        if settings.is_empty() {
-            return Err("the world has no `path` setting".into());
-        }
-        let path = PathBuf::from(settings);
-        let image = match std::fs::read(&path) {
-            Ok(bytes) => self
-                .format
-                .decode(&bytes, dimension)
-                .map_err(|e| format!("{}: {e}", path.display()))?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => WorldImage::default(),
-            Err(e) => return Err(format!("{}: {e}", path.display())),
-        };
-        let meta = image.meta;
-        let open = Open {
-            path,
-            dimension: dimension.clone(),
-            image,
-        };
-        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
-        Ok(meta)
+        self.read(world, settings, dimension, false)
+    }
+
+    fn open_read_only(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        self.read(world, settings, dimension, true)
     }
 
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
@@ -136,6 +169,7 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
         let mut open = lock(&open);
+        open.writable(world)?;
         for chunk in chunks {
             open.image.chunks.insert(chunk.pos, chunk.clone());
         }
@@ -150,6 +184,7 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
     ) -> Result<(), String> {
         let open = self.world(world)?;
         let mut open = lock(&open);
+        open.writable(world)?;
         if self.format.keeps_meta() && open.image.meta.seed.is_none() {
             open.image.meta = WorldMeta {
                 seed: Some(seed),
