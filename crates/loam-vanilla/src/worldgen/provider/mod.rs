@@ -19,7 +19,7 @@ use std::sync::{Arc, OnceLock};
 
 use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use loam_world::structures::ChunkStructures;
-use loam_world::{BiomeRegistry, BlockRegistry, Chunk, Status, StatusPlan};
+use loam_world::{BiomeRegistry, BlockRegistry, Chunk, Compound, Status, StatusPlan};
 
 use crate::worldgen::features::FeatureWorld;
 use crate::worldgen::stem::Stem;
@@ -55,12 +55,17 @@ pub struct VanillaGenerator {
     catalog: OnceLock<Result<Arc<Catalog>, String>>,
     /// Turns a chunk's structure data into its opaque part.
     encode: Option<EncodeStructures>,
+    /// Turns a generated block entity into NBT.
+    encode_entity: Option<EncodeBlockEntity>,
     /// Undecorated chunks, shared by the workers.
     kept: kept::Kept,
 }
 
 /// Turns a chunk's structure data into the opaque part that storage writes back.
 pub type EncodeStructures = fn(&ChunkStructures) -> Vec<u8>;
+
+/// Turns the data of a block entity into the NBT of the chunk model.
+pub type EncodeBlockEntity = fn(&Compound) -> Vec<u8>;
 
 /// `vanilla:overworld`, the generator that [`VanillaGenerator::new`] makes.
 pub type VanillaOverworld = VanillaGenerator;
@@ -88,6 +93,7 @@ impl VanillaGenerator {
             biomes,
             catalog: OnceLock::new(),
             encode: None,
+            encode_entity: None,
             kept: kept::Kept::default(),
         }
     }
@@ -96,6 +102,14 @@ impl VanillaGenerator {
     #[must_use]
     pub fn saving_structures(mut self, encode: EncodeStructures) -> Self {
         self.encode = Some(encode);
+        self
+    }
+
+    /// Keeps the block entities that features fill, as `encode` writes them. A generator
+    /// without it leaves them out.
+    #[must_use]
+    pub fn saving_block_entities(mut self, encode: EncodeBlockEntity) -> Self {
+        self.encode_entity = Some(encode);
         self
     }
 

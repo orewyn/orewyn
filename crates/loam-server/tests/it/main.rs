@@ -9,6 +9,7 @@
 
 mod anvil_light;
 mod anvil_world;
+mod block_entities;
 mod block_ticks;
 mod blocks;
 mod blocks_light;
@@ -28,6 +29,7 @@ mod crash;
 mod day_cycle;
 mod end_world;
 mod example_lobby;
+mod example_lobby_config;
 mod example_lucky_block;
 mod examples;
 mod forwarding;
@@ -36,6 +38,7 @@ mod hostile;
 mod items;
 mod login;
 mod movement;
+mod movement_unloaded;
 mod nether_cost;
 mod nether_vanilla_save;
 mod nether_world;

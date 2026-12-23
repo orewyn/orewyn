@@ -31,34 +31,15 @@ const WRONG_SQUARED: f64 = 0.0625;
 /// Where a player started this tick and how many moves it sent since.
 pub(crate) type Moves = BTreeMap<EntityId, (Position, u32)>;
 
-/// What becomes of a move.
-pub(crate) enum Verdict {
-    Accept,
-    /// The blocks are not loaded: the move does not count, and the client is
-    /// not corrected.
-    Hold,
-    Refuse(&'static str),
-}
-
-/// The blocks of the loaded chunks of a world.
+/// The blocks of the loaded chunks of a world. As in vanilla, a chunk that is
+/// not loaded stops nothing, so a client that flies ahead of world generation
+/// is not set back
+/// ([ADR 0284](../../../docs/adr/0284-moves-into-unloaded-chunks-count.md)).
 pub(crate) struct Loaded<'a>(pub Option<&'a WorldChunks>);
 
 impl BlockReader for Loaded<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
         self.0?.full(ChunkPos::of_block(x, z))?.block(x, y, z)
-    }
-}
-
-impl Loaded<'_> {
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "a block coordinate; saturates"
-    )]
-    fn holds(&self, [x, _, z]: [f64; 3]) -> bool {
-        self.0.is_none_or(|chunks| {
-            let at = ChunkPos::of_block(x.floor() as i32, z.floor() as i32);
-            chunks.full(at).is_some()
-        })
     }
 }
 
@@ -73,13 +54,13 @@ impl State {
         Loaded(self.members.get(&player).and_then(|w| self.chunks.get(w)))
     }
 
-    fn check(&mut self, player: EntityId, m: &Movement) -> Verdict {
+    fn check(&mut self, player: EntityId, m: &Movement) -> Result<(), &'static str> {
         let (Some(to), Some(physics), Some(from)) = (
             m.position,
             self.physics_of(player),
             self.parts.positions.get(&player).copied(),
         ) else {
-            return Verdict::Accept;
+            return Ok(());
         };
         let body = self.bodies.get(&player).copied().unwrap_or_default();
         let (start, count) = self.moves.entry(player).or_insert((from, 0));
@@ -96,16 +77,13 @@ impl State {
             .map(|(a, b)| (a - b) * (a - b))
             .sum();
         if squared > allowed {
-            return Verdict::Refuse("moved too quickly");
+            return Err("moved too quickly");
         }
         let mode = self.worlds.client_of(player).map(|c| c.mode);
         if mode == Some(GameMode::Spectator) {
-            return Verdict::Accept;
+            return Ok(());
         }
         let blocks = self.loaded(player);
-        if !blocks.holds(from.block()) || !blocks.holds(to) {
-            return Verdict::Hold;
-        }
         let pose = usize::from(if body.stance.gliding || body.stance.swimming {
             2_u8
         } else {
@@ -127,9 +105,9 @@ impl State {
         // Vanilla ignores the height here, and forgives creative players.
         let wrong = dx.mul_add(dx, dz * dz) > WRONG_SQUARED && mode != Some(GameMode::Creative);
         if (wrong && physics.is_free(&blocks, old)) || physics.enters(&blocks, old, new) {
-            return Verdict::Refuse("moved into a block");
+            return Err("moved into a block");
         }
-        Verdict::Accept
+        Ok(())
     }
 
     /// Applies a move that no plugin cancelled, if the blocks allow it. A
@@ -139,17 +117,12 @@ impl State {
         player: EntityId,
         m: &Movement,
     ) -> Result<(), &'static str> {
-        match self.check(player, m) {
-            Verdict::Accept => {
-                self.apply_movement(player, m);
-                Ok(())
-            }
-            Verdict::Hold => Ok(()),
-            Verdict::Refuse(why) => {
-                self.set_back(player);
-                Err(why)
-            }
+        let verdict = self.check(player, m);
+        match verdict {
+            Ok(()) => self.apply_movement(player, m),
+            Err(_) => self.set_back(player),
         }
+        verdict
     }
 
     /// Teleports a client to the last accepted position: the one path of a

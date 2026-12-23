@@ -1,8 +1,8 @@
 //! Chunk packet bytes into the chunk model.
 
-use std::collections::BTreeMap;
-
+use super::block_entities;
 use loam_protocol::generated::play::clientbound::LevelChunkWithLight;
+
 use loam_protocol::generated::types::LightData;
 use loam_protocol::{read_varint, take};
 use loam_world::palette::from_wire;
@@ -135,7 +135,7 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
         light: light(&p.light, sections.len(), f.dimension.sky_light),
         sections,
         heightmaps,
-        block_entities: BTreeMap::new(),
+        block_entities: block_entities::decode(p),
         opaque: Vec::new(),
         formats,
     })

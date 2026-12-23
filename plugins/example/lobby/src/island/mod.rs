@@ -1,4 +1,4 @@
-//! `example:lobby-island`, the world generator of the lobby: a floating steampunk island. The island's rock is
+//! The world generator of `example:lobby`: a floating steampunk island. The island's rock is
 //! computed column by column; everything built on it is a [`Model`] made once with `loam::kit`
 //! and copied into chunks.
 
@@ -27,9 +27,9 @@ use loam::world::host::types::handles::WorldHandle;
 use self::model::Model;
 // `provides` implements the contract for the exports type that `loam::export!` declares.
 use crate::__LoamExports;
+use crate::lobby::Lobby;
 
-/// The generator. It keeps the block state ID of each name that it has asked for.
-#[loam::plugin(id = "example:lobby-island")]
+/// The generator's state: the block state ID of each name that it has asked for.
 #[derive(Default)]
 pub struct Island {
     ids: BTreeMap<String, u32>,
@@ -61,9 +61,6 @@ fn model_of(cx: i32, cz: i32) -> Result<Model, String> {
     Ok(model)
 }
 
-#[loam::handlers(id = "example:lobby-island")]
-impl Island {}
-
 impl Island {
     fn id(&mut self, name: &str) -> Result<u32, String> {
         if let Some(id) = self.ids.get(name) {
@@ -94,7 +91,7 @@ impl Island {
 }
 
 #[loam::provides("loam:world-gen/api@0.1")]
-impl Island {
+impl Lobby {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())
     }
@@ -109,7 +106,7 @@ impl Island {
     ) -> Result<Vec<u8>, String> {
         let status = Status::from_u8(status).ok_or("unknown status")?;
         let mut chunk = decode_chunk(&chunk).map_err(|e| e.to_string())?;
-        let heights = self.fill(&mut chunk)?;
+        let heights = self.island.fill(&mut chunk)?;
         for kind in [
             HeightmapKind::WorldSurface,
             HeightmapKind::OceanFloor,

@@ -38,6 +38,7 @@ const USAGE: &str = "usage: cargo xtask <task>
 tasks:
   check [--fast]          every check a push must pass (--fast, the commit check, skips tests and the bench gate); installs the git hooks
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
+  bench --gate            only the bench gate of `check`, on its lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
