@@ -14,6 +14,7 @@ use super::piece::{AfterPlace, Outline, StructurePiece};
 use super::placement::large_feature_random;
 use super::scattered;
 use crate::worldgen::data::DataError;
+use crate::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 use crate::worldgen::terrain::Cell;
 
@@ -56,10 +57,16 @@ pub(super) fn generate(
     let point = match def.kind.as_str() {
         "jigsaw" => {
             let pieces = jigsaw::start(ctx, &def.json, random, (cx, cz))?;
+            let waterlogging = def.json["liquid_settings"].as_str() != Some("ignore_waterlogging");
             return Ok(pieces.map(|pieces| Made {
                 pieces: pieces
                     .into_iter()
-                    .map(|p| -> Rc<dyn StructurePiece> { Rc::new(p) })
+                    .map(|piece| -> Rc<dyn StructurePiece> {
+                        Rc::new(JigsawStructurePiece {
+                            piece,
+                            waterlogging,
+                        })
+                    })
                     .collect(),
                 ..Made::default()
             }));

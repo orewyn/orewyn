@@ -12,6 +12,7 @@ mod decorate;
 pub mod feature;
 mod heightmap;
 mod java_set;
+pub(crate) mod jigsaw;
 pub mod library;
 mod modifier;
 mod placed;

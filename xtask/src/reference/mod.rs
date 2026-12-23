@@ -13,6 +13,7 @@
 mod dimension;
 mod entities;
 mod entity_commands;
+mod landmarks;
 mod order;
 pub mod pack;
 mod plan;
@@ -159,7 +160,10 @@ fn record_one(
         forward.seed
     );
     let spawn = run::probe_spawn(forward)?;
-    let batches = plan::batches(forward.seed, spawn, quick);
+    let mut batches = plan::batches(forward.seed, spawn, quick);
+    if forward.set == Set::Structures && forward.dimension.id == "minecraft:overworld" && !quick {
+        batches.extend(landmarks::batches(forward.seed));
+    }
     let reversed: Vec<_> = batches.iter().rev().copied().collect();
     eprintln!("{} {}: forward run", forward.set.name(), forward.seed);
     let a = run::generate(forward, &batches)?;

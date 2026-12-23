@@ -22,26 +22,8 @@ use loam_vanilla::worldgen::features::FeatureWorld;
 use loam_vanilla::worldgen::stem::Stem;
 use loam_world::ChunkPos;
 use parity::{Case, case, read_json, vanilla_dir};
-use replay::{Plan, Pos};
+use replay::{Plan, Pos, order, pair};
 use tally::Tally;
-
-fn pair(value: &serde_json::Value) -> Pos {
-    let at = |i: usize| value[i].as_i64().unwrap() as i32;
-    (at(0), at(1))
-}
-
-/// The chunks of `dimension` in the order in which vanilla decorated them.
-fn order(file: &str, dimension: &str) -> Vec<Pos> {
-    file.lines()
-        .filter_map(|line| {
-            let mut words = line.split(' ');
-            (words.next()? == dimension).then(|| {
-                let mut number = || words.next().unwrap().parse().unwrap();
-                (number(), number())
-            })
-        })
-        .collect()
-}
 
 /// The first `limit` targets to compare. Those far from spawn come first: they were loaded one
 /// at a time, so their replay is nine decorations.
