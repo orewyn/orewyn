@@ -10,7 +10,7 @@ Preview: this API changes before 0.7.3.
 
 ## Steps
 
-1. Pick the helper: `orewyn::satchel::shapes` for block positions, `orewyn::satchel::patterns` for particle points, `orewyn::satchel::blocktext` for text drawn in blocks, `orewyn::satchel::geom` for `BlockPos`, `Vec3` and `Facing`. The example lobby (`plugins/example/lobby`) uses every one.
+1. Pick the helper: `orewyn::satchel::shapes` for block positions, `orewyn::satchel::patterns` for particle points, `orewyn::satchel::blocktext` for text drawn in blocks, `orewyn::satchel::geom` for `BlockPos`, `Vec3` and `Facing`.
 2. Handle the limit error: a shape over `MAX_VOLUME` or `MAX_BLOCKS` returns `TooLarge`, a pattern over `MAX_POINTS` returns `TooMany`, at once instead of running past the call's deadline.
 3. Rely on the order: shapes come by `y`, then `z`, then `x`; a line comes from its start. Two copies of a plugin get the same list.
 4. Keep big builds across ticks: take a slice of the list each tick.

@@ -4,55 +4,9 @@
 
 use crate::table;
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
-
-use orewyn_vanilla::blocks::VanillaBlocks;
-use orewyn_vanilla::worldgen::features::StateRegistry;
-use orewyn_world::behaviour::{BlockBehaviour, BlockView, Placed, Placement, Pos, Side};
+use crate::world::Rules;
+use orewyn_world::behaviour::{BlockBehaviour, Placed, Placement, Pos, Side};
 use table::{AT, CASES};
-
-struct Flat {
-    set: BTreeMap<Pos, u32>,
-    stone: u32,
-    air: u32,
-}
-
-impl BlockView for Flat {
-    fn state(&self, pos: Pos) -> Option<u32> {
-        let ground = if pos[1] < 64 { self.stone } else { self.air };
-        Some(self.set.get(&pos).copied().unwrap_or(ground))
-    }
-}
-
-struct Rules {
-    blocks: VanillaBlocks,
-    states: StateRegistry,
-}
-
-impl Rules {
-    fn load() -> Self {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
-        Self {
-            blocks: VanillaBlocks::load(&data).unwrap(),
-            states: StateRegistry::load(&data).unwrap(),
-        }
-    }
-
-    fn state(&self, text: &str) -> u32 {
-        self.states
-            .parse(&format!("minecraft:{text}"))
-            .unwrap_or_else(|| panic!("no state {text}"))
-    }
-
-    fn world(&self, set: &[(Pos, &str)]) -> Flat {
-        Flat {
-            set: set.iter().map(|(p, s)| (*p, self.state(s))).collect(),
-            stone: self.state("stone"),
-            air: self.state("air"),
-        }
-    }
-}
 
 #[test]
 fn placing_gives_the_vanilla_states() {

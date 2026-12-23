@@ -8,7 +8,7 @@ use orewyn_plugin::{Manifest, ManifestError, manifests_from_section, manifests_f
 fn a_full_manifest_is_read() {
     let m = Manifest::parse(
         r#"
-id = "example:status"
+id = "test:status"
 version = "1.4"
 kind = "extension"
 roles = ["game", "proxy"]
@@ -27,12 +27,12 @@ request = ["host:players/read"]
 read = ["host:player/profile"]
 [events."orewyn:status/ping"]
 sets = ["motd", "sample"]
-[components."example:count"]
+[components."test:count"]
 size = 4
 "#,
     )
     .unwrap();
-    assert_eq!(m.id.as_str(), "example:status");
+    assert_eq!(m.id.as_str(), "test:status");
     assert_eq!(m.version.to_string(), "1.4.0");
     assert_eq!(m.provides["t:c/api"].to_string(), "1.4.0");
     assert_eq!(m.queries["players"].read, ["host:player/profile"]);

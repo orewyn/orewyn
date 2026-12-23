@@ -20,12 +20,12 @@ default = "orewyn:world"
 view-distance = 4
 [worlds."orewyn:world"]
 spawn = [0.5, 64.0, 0.5]
-generator = "example:flat"
+generator = "test:flat"
 '''
 
 [[instance.plugins]]
-package = "orewyn-example-flat"
-id = "example:flat"
+package = "orewyn-test-flat"
+id = "test:flat"
 
 [[group]]
 count = "size"

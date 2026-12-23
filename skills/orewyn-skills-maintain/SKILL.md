@@ -29,7 +29,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 | the harness (`orewyn-sdk-test`) | `orewyn-testing` |
 | `cargo orewyn` commands, templates | `orewyn-plugin-start` |
 | the kit (`crates/orewyn-satchel`, `orewyn::satchel`) | `orewyn-satchel` |
-| the chunk model for plugins (`orewyn::chunks`), `orewyn:world-gen/api`, `example:flat`, `example:skyblock` | `orewyn-generator` |
+| the chunk model for plugins (`orewyn::chunks`), `orewyn:world-gen/api`, `test:flat`, `test:islands` | `orewyn-generator` |
 
 ## What the check does
 
