@@ -3,8 +3,8 @@
 
 use alloc::string::String;
 
-use orewyn_kit::blueprint::Blueprint;
-use orewyn_kit::geom::BlockPos;
+use orewyn_satchel::blueprint::Blueprint;
+use orewyn_satchel::geom::BlockPos;
 use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, HeightmapKind, Strategy};
 
 use super::stamp;
