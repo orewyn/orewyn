@@ -2,13 +2,21 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_world::behaviour::{BlockView, Pos, Side};
+use orewyn_world::behaviour::{BlockView, Effect, Pos, Side};
 
+use super::effects::Cue;
 use super::neighbors::{NeighbourQueue, Update};
 use crate::chunks::WorldChunks;
+use crate::store::EntityId;
 
-/// The changes of one tick in one world, waiting to be sent: the latest state of each block.
-pub(crate) type Changed = BTreeMap<Pos, u32>;
+/// The changes of one tick in one world, waiting to be sent.
+#[derive(Debug, Default)]
+pub(crate) struct Changed {
+    /// The latest state of each block.
+    pub blocks: BTreeMap<Pos, u32>,
+    /// What players hear and see of them.
+    pub cues: Vec<Cue>,
+}
 
 /// Writes blocks of one world.
 pub(crate) struct Editor<'a> {
@@ -69,11 +77,12 @@ impl Editor<'_> {
         if old == state {
             return true;
         }
-        self.changed.insert(pos, state);
+        self.changed.blocks.insert(pos, state);
         let (mut queue, placed) = (queue, self.on_place(pos, state));
         // A block that the placed one turns into another tells its neighbours as itself.
         let replaced = placed.iter().any(|(at, _)| *at == pos);
         for (at, next) in placed {
+            self.hear(at, next, None);
             self.change(at, next, queue.as_deref_mut());
         }
         if !replaced {
@@ -106,6 +115,7 @@ impl Editor<'_> {
                     b.neighbour_changed(&*self.chunks, pos, state, source)
                 });
                 for (at, next) in next {
+                    self.hear(at, next, None);
                     self.change(at, next, Some(queue));
                 }
                 self.chunks.tick_after_update(pos);
@@ -122,11 +132,35 @@ impl Editor<'_> {
                     .behaviour(state)
                     .map(|b| b.update_shape(&*self.chunks, pos, state, side, other))
                     .filter(|n| *n != state);
+                if next == Some(self.chunks.air()) {
+                    self.broke(pos, state);
+                }
                 (pos, next.map(|n| self.left_behind(state, n)))
             }
         };
         if let Some(next) = next {
             self.change(pos, next, Some(queue));
+        }
+    }
+
+    /// Notes what players hear of the block at `pos` when it turns into `next`.
+    pub(crate) fn hear(&mut self, pos: Pos, next: u32, except: Option<EntityId>) {
+        let effect = self.chunks.state(pos).and_then(|old| {
+            let provider = self.chunks.behaviour(next)?;
+            provider.change_effect(old, next)
+        });
+        if let Some(effect) = effect {
+            // The client of who did it has played its own sounds, but not the rest.
+            let except = except.filter(|_| matches!(effect, Effect::Sound(_)));
+            self.changed.cues.push(Cue::new(pos, effect).except(except));
+        }
+    }
+
+    /// The block of `state` at `pos` breaks because a neighbour changed.
+    fn broke(&mut self, pos: Pos, state: u32) {
+        let provider = self.chunks.behaviour(state);
+        if let Some(effect) = provider.and_then(|p| p.break_effect(state)) {
+            self.changed.cues.push(Cue::new(pos, effect));
         }
     }
 

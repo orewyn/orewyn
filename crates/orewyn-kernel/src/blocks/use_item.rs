@@ -187,6 +187,7 @@ impl State {
         Reactor {
             editor: Editor { chunks, changed },
             world,
+            actor: Some(player),
             watched,
             deferred: &mut self.blocks.deferred,
         }

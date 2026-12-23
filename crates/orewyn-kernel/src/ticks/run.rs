@@ -67,6 +67,7 @@ impl State {
             let mut reactor = Reactor {
                 editor: Editor { chunks, changed },
                 world,
+                actor: None,
                 watched,
                 deferred: &mut self.blocks.deferred,
             };

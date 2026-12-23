@@ -1,7 +1,7 @@
 //! Ticks of blocks: the scheduled ticks that a chunk keeps, the order in which they run, the
 //! random source of a tick, and what a block does when it ticks.
 
-use crate::behaviour::Pos;
+use crate::behaviour::{Effect, Pos};
 use crate::pos::BlockPos;
 use crate::prelude::*;
 
@@ -138,7 +138,7 @@ pub struct Change {
 
 /// What a tick of a block, or a use of an item, does. The kernel sets `blocks`, then
 /// `changes`, then schedules the ticks.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Reaction {
     /// The states to set, in order. Each updates its neighbours.
     pub blocks: Vec<(Pos, u32)>,
@@ -150,4 +150,6 @@ pub struct Reaction {
     pub fluid_ticks: Vec<(Pos, u32, TickPriority)>,
     /// Blocks that start to fall.
     pub falls: Vec<Pos>,
+    /// What players hear and see that the blocks do not tell by themselves.
+    pub effects: Vec<(Pos, Effect)>,
 }
