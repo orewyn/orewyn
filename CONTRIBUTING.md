@@ -20,3 +20,21 @@ Thank you for helping orewyn grow.
 ## Vanilla data
 
 `data/vanilla/` holds data from Minecraft, owned by Mojang. It is not covered by the MIT licence and is never committed. Create it with `cargo xtask extract-data` (Java 25+ and network needed) before you run the instance or the full test suite.
+
+## Issues
+
+Open an issue from a template in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/). The template sets the issue type and the change label, and the label says what the change means for the next version.
+
+| Template | Type | Label | Version |
+|---|---|---|---|
+| Feature | Task | `feature` | Minor |
+| Bug | Bug | `fix` | Patch |
+| Performance | Task | `performance` | Patch |
+| Security | Task | `security` | Patch |
+| Docs | Task | `docs` | None |
+| Internal | Task | `internal` | None |
+| Decision | Decision | | |
+
+- An issue carries exactly one of these labels and the milestone of its version.
+- Add `breaking` to a pull request when a user must change something to upgrade. An issue takes it only when the break is the point of the issue.
+- A Decision holds a question that stops work. Mark the issues that wait for it as blocked by it.

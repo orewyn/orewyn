@@ -134,6 +134,7 @@ This repository follows [orewyn/template](https://github.com/orewyn/template) wi
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | How to report a flaw | `SECURITY.md` |
+| Issue templates, one for each kind of change | `.github/ISSUE_TEMPLATE/` ([how to open an issue](CONTRIBUTING.md#issues)) |
 | Generated reference | `docs/reference/` (via `cargo xtask docs`) |
 | Terms | `docs/glossary.md` |
 | Crate purpose and API | `crates/<crate>/README.md` |
