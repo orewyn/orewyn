@@ -1,5 +1,6 @@
 //! `NetherFossilPieces`: a nether fossil, one bone template with sometimes a dried ghast.
 
+use crate::worldgen::math::java;
 use std::rc::Rc;
 
 use orewyn_world::structures::{CodedPiece, SavedPiece};
@@ -39,7 +40,7 @@ pub(crate) fn nether_fossil(
     position: Pos,
     size: impl FnOnce(&str) -> Result<Pos, DataError>,
 ) -> Result<Rc<dyn StructurePiece>, DataError> {
-    let rotation = Rotation::ALL[random.next_int_bounded(4) as usize];
+    let rotation = Rotation::ALL[java::index(random.next_int_bounded(4))];
     let number = random.next_int_bounded(FOSSILS) + 1;
     let template = format!("minecraft:nether_fossils/fossil_{number}");
     let bbox = rotation.template_box(position, size(&template)?);
@@ -116,7 +117,7 @@ fn dried_ghast(ctx: &mut Ctx<'_>, bbox: BBox) {
         let ghast = registry
             .default_state("minecraft:dried_ghast")
             .unwrap_or_default();
-        let turn = Rotation::ALL[random.next_int_bounded(4) as usize];
+        let turn = Rotation::ALL[java::index(random.next_int_bounded(4))];
         let ghast = registry.rotate(ghast, turn);
         ctx.region.set(x, y, z, ghast);
     }

@@ -2,6 +2,7 @@
 
 use super::{Ctx, Frame, Pos, Site, State, flag};
 use crate::worldgen::features::Heightmap;
+use crate::worldgen::math::java;
 use crate::worldgen::random::{RandomSource, WorldgenRandom};
 
 /// An inclusive box in local coordinates, `[x0, y0, z0]` to `[x1, y1, z1]`.
@@ -121,15 +122,15 @@ impl Frame {
         skip_air: bool,
     ) {
         let BoxSpec(min, max) = spec;
-        let extent = [0, 1, 2].map(|a| (max[a] - min[a] + 1) as f32);
-        let centre = [0, 2].map(|a| min[a] as f32 + extent[a] / 2.0);
+        let extent = [0, 1, 2].map(|a| java::i2f(max[a] - min[a] + 1));
+        let centre = [0, 2].map(|a| java::i2f(min[a]) + extent[a] / 2.0);
         for at in spec.positions() {
             if skip_air && self.is_air(ctx, site, at) {
                 continue;
             }
-            let dx = (at[0] as f32 - centre[0]) / (extent[0] * 0.5);
-            let dy = (at[1] - min[1]) as f32 / extent[1];
-            let dz = (at[2] as f32 - centre[1]) / (extent[2] * 0.5);
+            let dx = (java::i2f(at[0]) - centre[0]) / (extent[0] * 0.5);
+            let dy = java::i2f(at[1] - min[1]) / extent[1];
+            let dz = (java::i2f(at[2]) - centre[1]) / (extent[2] * 0.5);
             if dx * dx + dy * dy + dz * dz <= 1.05 {
                 self.place(ctx, site, state, at);
             }

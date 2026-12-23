@@ -3,27 +3,28 @@
 use super::{Berg, Iceberg};
 use crate::worldgen::features::feature::Ctx;
 use crate::worldgen::features::registry::flag;
+use crate::worldgen::math::java;
 use crate::worldgen::math::{strict_cos, strict_sin};
 use crate::worldgen::random::RandomSource;
 
 pub(super) fn radius_round(ctx: &mut Ctx, dy: i32, height: i32, width: i32) -> i32 {
     let k = 3.5 - ctx.random.next_float();
-    let mut scale = (1.0 - (dy * dy) as f32 / (height as f32 * k)) * width as f32;
+    let mut scale = (1.0 - java::i2f(dy * dy) / (java::i2f(height) * k)) * java::i2f(width);
     if height > 15 + ctx.random.next_int_bounded(5) {
         let low = if dy < 3 + ctx.random.next_int_bounded(6) {
             dy / 2
         } else {
             dy
         };
-        scale = (1.0 - low as f32 / (height as f32 * k * 0.4)) * width as f32;
+        scale = (1.0 - java::i2f(low) / (java::i2f(height) * k * 0.4)) * java::i2f(width);
     }
-    (scale / 2.0).ceil() as i32
+    java::f2i((scale / 2.0).ceil())
 }
 
 pub(super) fn radius_steep(ctx: &mut Ctx, dy: i32, height: i32, width: i32) -> i32 {
     let k = 1.0 + ctx.random.next_float() / 2.0;
-    let scale = (1.0 - dy as f32 / (height as f32 * k)) * width as f32;
-    (scale / 2.0).ceil() as i32
+    let scale = (1.0 - java::i2f(dy) / (java::i2f(height) * k)) * java::i2f(width);
+    java::f2i((scale / 2.0).ceil())
 }
 
 pub(super) fn ellipse_distance(dx: i32, dz: i32, a: i32, c: i32, angle: f64) -> f64 {
@@ -59,9 +60,9 @@ impl Iceberg {
             for dz in -a..a {
                 for dy in 0..berg.over {
                     let radius = if berg.ellipse {
-                        let scale =
-                            (1.0 - (dy * dy) as f32 / (berg.over as f32)) * berg.width as f32;
-                        (scale / 2.0).ceil() as i32
+                        let scale = (1.0 - java::i2f(dy * dy) / java::i2f(berg.over))
+                            * java::i2f(berg.width);
+                        java::f2i((scale / 2.0).ceil())
                     } else {
                         radius_round(ctx, dy, berg.over, berg.width)
                     };
@@ -80,8 +81,8 @@ impl Iceberg {
             for dz in -a..a {
                 for dy in (-berg.under + 1..0).rev() {
                     let wide = if berg.ellipse {
-                        let shrink = 1.0 - (dy * dy) as f32 / (berg.under as f32 * 8.0);
-                        (a as f32 * shrink).ceil() as i32
+                        let shrink = 1.0 - java::i2f(dy * dy) / (java::i2f(berg.under) * 8.0);
+                        java::f2i((java::i2f(a) * shrink).ceil())
                     } else {
                         a
                     };
@@ -105,7 +106,7 @@ impl Iceberg {
             }
             ellipse_distance(dx, dz, a, c, berg.angle)
         } else {
-            let off = 10.0 * ctx.random.next_float().clamp(0.2, 0.8) / radius as f32;
+            let off = 10.0 * ctx.random.next_float().clamp(0.2, 0.8) / java::i2f(radius);
             f64::from(off) + f64::from(dx * dx) + f64::from(dz * dz) - f64::from(radius * radius)
         };
         if distance >= 0.0 {

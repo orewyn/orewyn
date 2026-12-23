@@ -1,6 +1,7 @@
 //! Decorators that hang blocks on leaves or logs.
 
 use crate::worldgen::features::provider::int;
+use crate::worldgen::math::java;
 use std::collections::BTreeSet;
 
 use serde_json::Value;
@@ -31,7 +32,7 @@ fn directions(v: &Value) -> Result<Vec<Dir>, DataError> {
 fn prob(v: &Value) -> Result<f32, DataError> {
     v["probability"]
         .as_f64()
-        .map(|f| f as f32)
+        .map(java::d2f)
         .ok_or_else(|| bad("probability"))
 }
 
@@ -62,7 +63,10 @@ impl ToLeaves {
         let mut leaves = c.leaves.clone();
         shuffle(&mut leaves, c.p.random);
         for leaf in leaves {
-            let i = c.p.random.next_int_bounded(self.directions.len() as i32) as usize;
+            let i = java::index(
+                c.p.random
+                    .next_int_bounded(java::count(self.directions.len())),
+            );
             let dir = self.directions[i];
             let at = rel(leaf, dir, 1);
             if blacklist.contains(&at) || c.p.random.next_float() >= self.probability {
@@ -104,7 +108,10 @@ impl ToLogs {
         let mut logs = c.logs.clone();
         shuffle(&mut logs, c.p.random);
         for log in logs {
-            let i = c.p.random.next_int_bounded(self.directions.len() as i32) as usize;
+            let i = java::index(
+                c.p.random
+                    .next_int_bounded(java::count(self.directions.len())),
+            );
             let at = rel(log, self.directions[i], 1);
             if c.p.random.next_float() <= self.probability && c.is_air(at) {
                 let state = self.provider.get(c.p.region, c.p.random, at);

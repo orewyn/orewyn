@@ -14,6 +14,7 @@ mod tests;
 #[cfg(test)]
 mod worldgen_tests;
 
+use crate::worldgen::math::java;
 pub use any::{Algorithm, WorldFactory, WorldRandom};
 pub use java_random::JavaRandom;
 pub use legacy::{LegacyPositionalFactory, LegacyRandom};
@@ -57,7 +58,7 @@ pub trait RandomSource: Sized {
     /// `Util.shuffle(list, random)`: from the end, each element swaps with a drawn one below it.
     fn shuffle<T>(&mut self, list: &mut [T]) {
         for i in (1..list.len()).rev() {
-            let j = self.next_int_bounded(i as i32 + 1) as usize;
+            let j = java::index(self.next_int_bounded(java::count(i) + 1));
             list.swap(i, j);
         }
     }

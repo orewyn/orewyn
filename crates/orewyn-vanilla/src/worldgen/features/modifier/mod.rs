@@ -1,5 +1,6 @@
 //! Placement modifiers.
 
+use crate::worldgen::math::java;
 use std::sync::OnceLock;
 
 use self::scan::{count_on_every_layer, scan};
@@ -141,7 +142,7 @@ impl Modifier {
                 out.push([x + dx, y + dy, z + dz]);
             }
             Self::Rarity(chance) => {
-                if random.next_float() < 1.0 / *chance as f32 {
+                if random.next_float() < 1.0 / java::i2f(*chance) {
                     out.push(origin);
                 }
             }
@@ -200,7 +201,7 @@ impl Modifier {
                 let noise = f64::from(
                     biome_info_noise().get2(f64::from(x) / factor, f64::from(z) / factor),
                 );
-                let count = ((noise + offset) * f64::from(*ratio)).ceil() as i32;
+                let count = java::d2i(((noise + offset) * f64::from(*ratio)).ceil());
                 for _ in 0..count {
                     out.push(origin);
                 }
@@ -231,7 +232,7 @@ impl Modifier {
                 }
             }
             Self::RandomlySelected(list) => {
-                let i = random.next_int_bounded(list.len() as i32) as usize;
+                let i = java::index(random.next_int_bounded(java::count(list.len())));
                 list[i].modify(region, random, origin, biome_ok, out);
             }
             _ => {}

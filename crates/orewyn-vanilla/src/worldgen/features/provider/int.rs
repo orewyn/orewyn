@@ -1,5 +1,6 @@
 //! `IntProvider`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::int;
@@ -63,8 +64,8 @@ impl IntProvider {
                 int(v, "max_inclusive")?,
             ),
             "clamped_normal" => Self::ClampedNormal {
-                mean: v["mean"].as_f64().ok_or_else(|| bad("mean"))? as f32,
-                deviation: v["deviation"].as_f64().ok_or_else(|| bad("deviation"))? as f32,
+                mean: java::d2f(v["mean"].as_f64().ok_or_else(|| bad("mean"))?),
+                deviation: java::d2f(v["deviation"].as_f64().ok_or_else(|| bad("deviation"))?),
                 min: int(v, "min_inclusive")?,
                 max: int(v, "max_inclusive")?,
             },
@@ -94,7 +95,7 @@ impl IntProvider {
                 min + random.next_int_bounded(n + 1)
             }
             Self::Clamped(source, min, max) => {
-                i64::from(source.sample(random)).clamp(i64::from(*min), i64::from(*max)) as i32
+                java::l2i(i64::from(source.sample(random)).clamp(i64::from(*min), i64::from(*max)))
             }
             Self::ClampedNormal {
                 mean,
@@ -103,8 +104,8 @@ impl IntProvider {
                 max,
             } => {
                 // Mth.normal: mean + gaussian * deviation, in floats.
-                let value = mean + random.next_gaussian() as f32 * deviation;
-                f64::from(value).clamp(f64::from(*min), f64::from(*max)) as i32
+                let value = mean + java::d2f(random.next_gaussian()) * deviation;
+                java::d2i(f64::from(value).clamp(f64::from(*min), f64::from(*max)))
             }
             Self::WeightedList(list) => list.pick(random).map_or(0, |p| p.sample(random)),
             Self::Trapezoid { min, max, plateau } => {

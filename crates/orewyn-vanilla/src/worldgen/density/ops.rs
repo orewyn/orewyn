@@ -3,6 +3,7 @@
 use super::java_float::{clamp, lerp, signum};
 use super::node::{Binary, NoiseRef, Unary};
 use super::volume_eval::Values;
+use crate::worldgen::math::java;
 use crate::worldgen::noise::Noise;
 use crate::worldgen::volume::Volume;
 
@@ -11,7 +12,7 @@ pub(super) fn unary(op: Unary, v: f32) -> f32 {
         Unary::Abs => v.abs(),
         Unary::Square => v * v,
         Unary::Cube => v * v * v,
-        Unary::Sqrt => f64::from(v).sqrt() as f32,
+        Unary::Sqrt => java::d2f(f64::from(v).sqrt()),
         Unary::HalfNegative => {
             if v > 0.0 {
                 v

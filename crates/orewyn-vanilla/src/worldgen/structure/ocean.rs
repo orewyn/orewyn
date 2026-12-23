@@ -1,5 +1,6 @@
 //! The layout of shipwrecks and ocean ruins: which templates, where and how turned.
 
+use crate::worldgen::math::java;
 use std::rc::Rc;
 
 use serde_json::Value;
@@ -25,11 +26,11 @@ const LAYOUT_Y: i32 = 90;
 const HULL_PIVOT: Pos = [4, 0, 15];
 
 fn rotation(random: &mut LegacyRandom) -> Rotation {
-    Rotation::ALL[random.next_int_bounded(4) as usize]
+    Rotation::ALL[java::index(random.next_int_bounded(4))]
 }
 
 fn pick<'a>(random: &mut LegacyRandom, names: &[&'a str]) -> &'a str {
-    names[random.next_int_bounded(names.len() as i32) as usize]
+    names[java::index(random.next_int_bounded(java::count(names.len())))]
 }
 
 /// A template with its size, placed at `position`.
@@ -115,7 +116,9 @@ impl Ruins<'_, '_> {
             if places.is_empty() {
                 break;
             }
-            let at = places.remove(random.next_int_bounded(places.len() as i32) as usize);
+            let at = places.remove(java::index(
+                random.next_int_bounded(java::count(places.len())),
+            ));
             let turn = rotation(random);
             let end = turn.apply([5, 0, 6]);
             let next = BBox::around(at, [at[0] + end[0], at[1], at[2] + end[2]]);
@@ -160,7 +163,7 @@ fn ocean_ruin(
     let probability = |key: &str| {
         json[key]
             .as_f64()
-            .map(|p| p as f32)
+            .map(java::d2f)
             .ok_or_else(|| DataError::invalid(format!("ocean ruin: {key}")))
     };
     let warmth = match json["biome_temp"].as_str() {

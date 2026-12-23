@@ -1,5 +1,6 @@
 //! A bound must never be below a value in its box.
 
+use crate::worldgen::math::java;
 use std::path::Path;
 
 use super::{Bounds, compile};
@@ -39,9 +40,9 @@ fn vein_bounds_hold_and_skip_most_cells() {
                     assert!(*value <= upper, "{name} {cell:?}: {value} above {upper}");
                     let (lx, ly, lz) = (i / 32, i % 8, i / 8 % 4);
                     let whole = chunk.index(
-                        x as usize * 4 + lx,
-                        y as usize * 8 + ly,
-                        z as usize * 4 + lz,
+                        java::index(x) * 4 + lx,
+                        java::index(y) * 8 + ly,
+                        java::index(z) * 4 + lz,
                     );
                     assert_eq!(value.to_bits(), all[whole].to_bits(), "{name} {cell:?}");
                 }
@@ -75,7 +76,7 @@ fn unsampled_bounds_of_the_final_density_hold_and_find_the_sky() {
             for layer in 0..48 {
                 let cell = Volume::new([16, 8, 16], [chunk.min_x, -64 + layer * 8, chunk.min_z]);
                 let upper = bounds.upper(&cell);
-                let above = layer as usize * 8;
+                let above = java::index(layer) * 8;
                 for (x, z) in (0..16).flat_map(|x| (0..16).map(move |z| (x, z))) {
                     let start = chunk.index(x, above, z);
                     let worst = all[start..start + 8]

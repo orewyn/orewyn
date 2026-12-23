@@ -2,6 +2,7 @@
 
 use super::super::geom::Direction;
 use super::identify::identify_rooms;
+use crate::worldgen::math::java;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 
 pub(super) const SIZE: i32 = 11;
@@ -39,7 +40,8 @@ impl Grid {
     }
 
     fn index(x: i32, y: i32) -> Option<(usize, usize)> {
-        ((0..SIZE).contains(&x) && (0..SIZE).contains(&y)).then_some((x as usize, y as usize))
+        ((0..SIZE).contains(&x) && (0..SIZE).contains(&y))
+            .then_some((java::index(x), java::index(y)))
     }
 
     /// The cell; blocked outside the grid.
@@ -105,7 +107,7 @@ pub(super) fn recursive_corridor(
             Direction::West,
             Direction::North,
             Direction::East,
-        ][random.next_int_bounded(4) as usize];
+        ][java::index(random.next_int_bounded(4))];
         if next != heading.opposite() && (next != Direction::East || !random.next_boolean()) {
             let (one, two) = (step(ahead, next, 1), step(ahead, next, 2));
             if grid.get(one.0, one.1) == 0 && grid.get(two.0, two.1) == 0 {

@@ -1,5 +1,6 @@
 //! `underwater_magma`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -36,13 +37,15 @@ fn hidden(region: &Region, pos: [i32; 3]) -> bool {
 
 impl Magma {
     pub(super) fn parse(v: &Value) -> Result<Self, DataError> {
-        let int = |k: &str| v[k].as_i64().map(|i| i as i32).ok_or_else(|| bad(k));
+        let int = |k: &str| v[k].as_i64().map(java::l2i).ok_or_else(|| bad(k));
         Ok(Self {
             search_range: int("floor_search_range")?,
             radius: int("placement_radius_around_floor")?,
-            chance: v["placement_probability_per_valid_position"]
-                .as_f64()
-                .ok_or_else(|| bad("probability"))? as f32,
+            chance: java::d2f(
+                v["placement_probability_per_valid_position"]
+                    .as_f64()
+                    .ok_or_else(|| bad("probability"))?,
+            ),
         })
     }
 

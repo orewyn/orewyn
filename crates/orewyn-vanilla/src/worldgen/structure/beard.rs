@@ -1,5 +1,6 @@
 //! `Beardifier`: what the pieces of nearby structures add to the terrain density.
 
+use crate::worldgen::math::java;
 use std::rc::Rc;
 use std::sync::LazyLock;
 
@@ -15,14 +16,14 @@ const SIDE: usize = 24;
 
 /// `BEARD_KERNEL`, indexed `z * 576 + x * 24 + y`.
 static KERNEL: LazyLock<Vec<f32>> = LazyLock::new(|| {
-    let at = |i: usize| f64::from(i as i32 - REACH);
+    let at = |i: usize| f64::from(java::count(i) - REACH);
     let mut out = Vec::with_capacity(SIDE * SIDE * SIDE);
     for z in 0..SIDE {
         for x in 0..SIDE {
             for y in 0..SIDE {
                 let dy = at(y) + 0.5;
                 let distance = at(x) * at(x) + dy * dy + at(z) * at(z);
-                out.push(std::f64::consts::E.powf(-distance / 16.0) as f32);
+                out.push(java::d2f(std::f64::consts::E.powf(-distance / 16.0)));
             }
         }
     }
@@ -51,8 +52,8 @@ pub struct Beardifier {
 /// `Mth.fastInvSqrt`.
 fn fast_inverse_sqrt(x: f64) -> f64 {
     let half = 0.5 * x;
-    let bits = 6_910_469_410_427_058_090_i64 - (x.to_bits() as i64 >> 1);
-    let guess = f64::from_bits(bits as u64);
+    let bits = 6_910_469_410_427_058_090_i64 - (x.to_bits().cast_signed() >> 1);
+    let guess = f64::from_bits(bits.cast_unsigned());
     guess * (1.5 - half * guess * guess)
 }
 
@@ -61,7 +62,7 @@ fn bury(dx: f32, dy: f32, dz: f32) -> f32 {
     if distance >= 36.0 {
         0.0
     } else {
-        1.0 - (f64::from(distance).sqrt() as f32) / 6.0
+        1.0 - java::d2f(f64::from(distance).sqrt()) / 6.0
     }
 }
 
@@ -71,10 +72,10 @@ fn beard(dx: i32, dy: i32, dz: i32, to_ground: i32) -> f32 {
     let (Some(x), Some(y), Some(z)) = (index(dx), index(dy), index(dz)) else {
         return 0.0;
     };
-    let up = to_ground as f32 + 0.5;
-    let (fx, fz) = (dx as f32, dz as f32);
+    let up = java::i2f(to_ground) + 0.5;
+    let (fx, fz) = (java::i2f(dx), java::i2f(dz));
     let distance = fx * fx + up * up + fz * fz;
-    let value = -up * (fast_inverse_sqrt(f64::from(distance / 2.0)) as f32) / 2.0;
+    let value = -up * java::d2f(fast_inverse_sqrt(f64::from(distance / 2.0))) / 2.0;
     value
         * KERNEL
             .get((z * SIDE + x) * SIDE + y)
@@ -161,7 +162,7 @@ impl Beardifier {
             let to_ground = y - ground;
             value += match r.adaptation {
                 Adaptation::None => 0.0,
-                Adaptation::Bury => bury(dx as f32, to_ground as f32 / 2.0, dz as f32),
+                Adaptation::Bury => bury(java::i2f(dx), java::i2f(to_ground) / 2.0, java::i2f(dz)),
                 Adaptation::BeardThin => beard(dx, to_ground, dz, to_ground) * 0.8,
                 Adaptation::BeardBox => {
                     let dy = 0.max((ground - y).max(y - b.max[1]));
@@ -169,7 +170,11 @@ impl Beardifier {
                 }
                 Adaptation::Encapsulate => {
                     let dy = 0.max((b.min[1] - y).max(y - b.max[1]));
-                    bury(dx as f32 / 2.0, dy as f32 / 2.0, dz as f32 / 2.0) * 0.8
+                    bury(
+                        java::i2f(dx) / 2.0,
+                        java::i2f(dy) / 2.0,
+                        java::i2f(dz) / 2.0,
+                    ) * 0.8
                 }
             };
         }

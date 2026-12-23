@@ -1,6 +1,7 @@
 //! The blocks a chunk is filled into.
 
 use super::Block;
+use crate::worldgen::math::java;
 
 /// A chunk's blocks between two heights, and the positions that need a fluid update.
 pub struct ChunkBuffer {
@@ -39,11 +40,11 @@ impl ChunkBuffer {
     /// The highest block Y.
     #[must_use]
     pub fn max_y(&self) -> i32 {
-        self.min_y + self.height as i32 - 1
+        self.min_y + java::count(self.height) - 1
     }
 
     fn index(&self, x: i32, y: i32, z: i32) -> usize {
-        ((y - self.min_y) as usize * 16 + (z & 15) as usize) * 16 + (x & 15) as usize
+        (java::index(y - self.min_y) * 16 + java::index(z & 15)) * 16 + java::index(x & 15)
     }
 
     /// The block at a position; air outside the heights. Only X and Z modulo 16 count.
@@ -86,14 +87,15 @@ impl ChunkBuffer {
 #[cfg(test)]
 mod tests {
     use super::{Block, ChunkBuffer};
+    use crate::worldgen::math::java;
 
     #[test]
     fn a_block_reads_back_as_it_was_set() {
         let (stone, dirt) = (Block::new("minecraft:stone"), Block::new("minecraft:dirt"));
         let mut chunk = ChunkBuffer::new(-64, 384);
         for (y, block) in [stone, dirt, stone, Block::air()].into_iter().enumerate() {
-            chunk.set(1, y as i32, 2, block);
-            assert_eq!(chunk.get(1, y as i32, 2), block);
+            chunk.set(1, java::count(y), 2, block);
+            assert_eq!(chunk.get(1, java::count(y), 2), block);
         }
         assert_eq!(chunk.get(1, 0, 2), stone);
         assert_eq!(chunk.get(1, 1, 2), dirt);

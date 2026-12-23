@@ -6,6 +6,7 @@ use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::provider::FloatProvider;
 use crate::worldgen::features::region::Region;
 use crate::worldgen::features::registry::{State, flag};
+use crate::worldgen::math::java;
 use crate::worldgen::math::{cos, sin};
 use crate::worldgen::random::RandomSource;
 
@@ -42,7 +43,7 @@ impl Wind {
             return [x, y, z];
         };
         let dy = f64::from(self.origin_y - y);
-        let shift = |s: f64| ((s * dy).floor() as i32).max(-self.limit).min(self.limit);
+        let shift = |s: f64| java::d2i((s * dy).floor()).max(-self.limit).min(self.limit);
         [x + shift(sx), y, z + shift(sz)]
     }
 }
@@ -60,11 +61,11 @@ fn embedded(region: &Region, center: [i32; 3], radius: i32) -> bool {
     if hollow(region, center) {
         return false;
     }
-    let step = 6.0 / radius as f32;
+    let step = 6.0 / java::i2f(radius);
     let mut angle = 0.0f32;
     while angle < std::f32::consts::PI * 2.0 {
-        let dx = (cos(f64::from(angle)) * radius as f32) as i32;
-        let dz = (sin(f64::from(angle)) * radius as f32) as i32;
+        let dx = java::f2i(cos(f64::from(angle)) * java::i2f(radius));
+        let dz = java::f2i(sin(f64::from(angle)) * java::i2f(radius));
         if hollow(region, [center[0] + dx, center[1], center[2] + dz]) {
             return false;
         }
@@ -91,7 +92,7 @@ impl Cone {
             * (0.75 * r.powf(1.333_333_333_333_333_3)
                 - r.powf(0.666_666_666_666_666_6)
                 - 0.333_333_333_333_333_3 * r.ln());
-        (height.max(0.0) / 0.384 * radius) as i32
+        java::d2i(height.max(0.0) / 0.384 * radius)
     }
 
     /// Moves the root into stone, halving the radius when it does not fit.
@@ -117,8 +118,8 @@ impl Cone {
     pub(super) fn place(&self, ctx: &mut Ctx, wind: &Wind, base: State) {
         for dx in -self.radius..=self.radius {
             for dz in -self.radius..=self.radius {
-                let distance = f64::from(dx * dx + dz * dz).sqrt() as f32;
-                if distance > self.radius as f32 {
+                let distance = java::d2f(f64::from(dx * dx + dz * dz).sqrt());
+                if distance > java::i2f(self.radius) {
                     continue;
                 }
                 let mut height = self.height_at(distance);
@@ -127,7 +128,7 @@ impl Cone {
                 }
                 if f64::from(ctx.random.next_float()) < 0.2 {
                     let shorten = ctx.random.next_float() * (1.0 - 0.8) + 0.8;
-                    height = (height as f32 * shorten) as i32;
+                    height = java::f2i(java::i2f(height) * shorten);
                 }
                 let root = [self.root[0] + dx, self.root[1], self.root[2] + dz];
                 self.fill(ctx, wind, base, root, height);

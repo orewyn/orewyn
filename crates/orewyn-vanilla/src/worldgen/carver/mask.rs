@@ -1,5 +1,7 @@
 //! `CarverOutput` and `CarvingMask`.
 
+use crate::worldgen::math::java;
+
 /// Where a carver writes: block offsets inside the chunk, and a Y range.
 pub trait CarverOutput {
     /// `carve(x, y, z)`: `x` and `z` are 0 to 15.
@@ -23,7 +25,7 @@ impl CarvingMask {
     /// An empty mask for Y `min_y..=max_y`.
     #[must_use]
     pub fn new(min_y: i32, max_y: i32) -> Self {
-        let height = (max_y - min_y + 1).max(0) as usize;
+        let height = java::index((max_y - min_y + 1).max(0));
         Self {
             min_y,
             max_y,
@@ -33,7 +35,7 @@ impl CarvingMask {
     }
 
     fn index(&self, x: i32, y: i32, z: i32) -> usize {
-        ((z + (x << 4)) as usize) * self.height + (y - self.min_y) as usize
+        java::index(z + (x << 4)) * self.height + java::index(y - self.min_y)
     }
 
     /// Whether any block is carved.

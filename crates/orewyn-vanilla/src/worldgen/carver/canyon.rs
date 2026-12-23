@@ -1,5 +1,6 @@
 //! `CanyonWorldCarver`: ravines.
 
+use crate::worldgen::math::java;
 use std::f32::consts::{PI, TAU};
 
 use serde_json::Value;
@@ -40,11 +41,11 @@ impl CanyonCarver {
         let number = |key: &str| {
             part(key)?
                 .as_f64()
-                .map(|f| f as f32)
+                .map(java::d2f)
                 .ok_or_else(|| missing(key))
         };
         Ok(Self {
-            probability: top("probability")?.as_f64().unwrap_or_default() as f32,
+            probability: java::d2f(top("probability")?.as_f64().unwrap_or_default()),
             y: HeightProvider::parse(top("y")?)?,
             vertical_rotation: FloatProvider::parse(top("vertical_rotation")?)?,
             distance_factor: FloatProvider::parse(part("distance_factor")?)?,
@@ -77,7 +78,7 @@ impl CanyonCarver {
         let vertical_rotation = self.vertical_rotation.sample(random);
         let y_scale = f64::from(self.y_scale.sample(random));
         let thickness = self.thickness.sample(random);
-        let distance = (max_distance as f32 * self.distance_factor.sample(random)) as i32;
+        let distance = java::f2i(java::i2f(max_distance) * self.distance_factor.sample(random));
         let seed = random.next_long();
         let start = Start {
             x,
@@ -115,15 +116,15 @@ impl CanyonCarver {
         let mut y_rota = 0.0_f32;
         let mut x_rota = 0.0_f32;
         for step in 0..distance {
-            let mut horizontal_radius =
-                1.5 + f64::from(sin(f64::from(step as f32 * PI / distance as f32)) * thickness);
+            let mut horizontal_radius = 1.5
+                + f64::from(sin(f64::from(java::i2f(step) * PI / java::i2f(distance))) * thickness);
             let mut vertical_radius = horizontal_radius * y_scale;
             horizontal_radius *= f64::from(self.horizontal_radius_factor.sample(&mut random));
             vertical_radius = self.update_vertical_radius(
                 &mut random,
                 vertical_radius,
-                distance as f32,
-                step as f32,
+                java::i2f(distance),
+                java::i2f(step),
             );
             let xc = cos(f64::from(vertical_rotation));
             let xs = sin(f64::from(vertical_rotation));
@@ -143,7 +144,7 @@ impl CanyonCarver {
                 }
                 let min_y = context.min_y;
                 let skip = |xd: f64, yd: f64, zd: f64, world_y: i32| {
-                    let index = (world_y - min_y) as usize;
+                    let index = java::index(world_y - min_y);
                     (xd * xd + zd * zd) * f64::from(widths[index - 1]) + yd * yd / 6.0 >= 1.0
                 };
                 carve_ellipsoid(
@@ -161,7 +162,7 @@ impl CanyonCarver {
     }
 
     fn width_factors<R: RandomSource>(&self, context: Anchors, random: &mut R) -> Vec<f32> {
-        let mut widths = Vec::with_capacity(context.height.max(0) as usize);
+        let mut widths = Vec::with_capacity(java::index(context.height.max(0)));
         let mut factor = 1.0_f32;
         for index in 0..context.height {
             if index == 0 || random.next_int_bounded(self.width_smoothness) == 0 {

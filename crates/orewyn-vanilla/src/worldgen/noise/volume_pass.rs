@@ -19,6 +19,7 @@ mod simd;
 #[cfg(test)]
 mod tests;
 
+use crate::worldgen::math::java;
 use std::sync::LazyLock;
 
 use fearless_simd::Level;
@@ -71,8 +72,8 @@ impl Pass<'_> {
         let x = GradientNoise::wrap(f64::from(volume.block_x(ix)) * self.xz_scale) + n.offset[0];
         let z = GradientNoise::wrap(f64::from(volume.block_z(iz)) * self.xz_scale) + n.offset[2];
         let (floor_x, floor_z) = (floor(x), floor(z));
-        let rx = (x - f64::from(floor_x)) as f32;
-        let rz = (z - f64::from(floor_z)) as f32;
+        let rx = java::d2f(x - f64::from(floor_x));
+        let rz = java::d2f(z - f64::from(floor_z));
         Column {
             lattice: (n.permute(floor_x), n.permute(floor_x.wrapping_add(1))),
             floor_z,

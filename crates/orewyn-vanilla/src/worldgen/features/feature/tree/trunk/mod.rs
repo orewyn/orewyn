@@ -9,6 +9,7 @@ mod straight;
 mod upwards;
 
 use crate::worldgen::features::provider::{int, int_provider};
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::foliage::Attachment;
@@ -54,7 +55,7 @@ impl Trunk {
             "bending_trunk_placer" => Shape::Bending(
                 v.get("min_height_for_leaves")
                     .and_then(Value::as_i64)
-                    .map_or(1, |i| i as i32),
+                    .map_or(1, java::l2i),
                 int_provider(v, "bend_length")?,
             ),
             "forking_trunk_placer" => Shape::Forking,

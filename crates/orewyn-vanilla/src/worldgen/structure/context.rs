@@ -1,5 +1,6 @@
 //! What a generation point reads: terrain, heights, pools, and the biomes allowed.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeSet;
 
 use serde_json::Value;
@@ -55,7 +56,7 @@ impl Context<'_> {
     ) -> Result<i32, DataError> {
         let (min_y, above) = self.first_free_range();
         let anchor = |a: &Value| -> Result<i32, DataError> {
-            let n = |key: &str| a[key].as_i64().map(|n| n as i32);
+            let n = |key: &str| a[key].as_i64().map(java::l2i);
             n("absolute")
                 .or_else(|| n("above_bottom").map(|n| min_y + n))
                 .or_else(|| n("below_top").map(|n| above - 1 - n))

@@ -1,5 +1,6 @@
 //! `fill_section` against `biome`, block for block.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use super::{ChunkBiomes, obfuscate_seed};
@@ -36,7 +37,11 @@ fn a_filled_section_has_the_biome_of_every_block() {
             let mut out = vec![usize::MAX; 4096];
             biomes.fill_section(y0, &values, &mut out);
             for (i, picked) in out.iter().enumerate() {
-                let (x, y, z) = ((i & 15) as i32, (i >> 8) as i32, ((i >> 4) & 15) as i32);
+                let (x, y, z) = (
+                    java::count(i & 15),
+                    java::count(i >> 8),
+                    java::count((i >> 4) & 15),
+                );
                 let want = biomes.biome(cx * 16 + x, y0 + y, cz * 16 + z);
                 let got = biomes.noise_biomes().get(*picked);
                 assert_eq!(

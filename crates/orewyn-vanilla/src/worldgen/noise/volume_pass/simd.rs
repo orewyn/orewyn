@@ -8,6 +8,7 @@
     reason = "a kernel must be inlined into the function that enables its instructions"
 )]
 
+use crate::worldgen::math::java;
 use fearless_simd::prelude::*;
 
 use super::rows::{ROWS, Rows};
@@ -37,7 +38,7 @@ impl Tables {
             (column.rx, column.rz - 1.0),
             (column.rx - 1.0, column.rz - 1.0),
         ];
-        let g = |i: usize| GradientNoise::gradient(i as i32);
+        let g = |i: usize| GradientNoise::gradient(java::count(i));
         Self {
             dxz: sides.map(|(fx, fz)| std::array::from_fn(|i| g(i)[0] * fx + g(i)[2] * fz)),
             gy: std::array::from_fn(|i| g(i)[1]),

@@ -1,5 +1,6 @@
 //! The column search against the search of each point by itself.
 
+use crate::worldgen::math::java;
 use proptest::prelude::*;
 
 use super::column::ColumnMemory;
@@ -16,7 +17,7 @@ fn interval() -> impl Strategy<Value = Parameter> {
 fn entry(depths: usize) -> impl Strategy<Value = (String, ParameterPoint)> {
     let other = prop::collection::vec(interval(), 6);
     (0..depths, other, 0..40_usize).prop_map(|(depth, other, biome)| {
-        let at = 3 * depth as i64 - 3;
+        let at = 3 * i64::from(java::count(depth)) - 3;
         let space = [
             other[0],
             other[1],

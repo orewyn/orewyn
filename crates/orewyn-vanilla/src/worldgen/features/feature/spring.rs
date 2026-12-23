@@ -1,5 +1,6 @@
 //! `spring_feature`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -55,7 +56,7 @@ fn legacy_block(lib: &Library, v: &Value) -> Result<State, DataError> {
 
 impl Spring {
     pub(super) fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
-        let int = |k: &str, d: i64| v[k].as_i64().unwrap_or(d) as i32;
+        let int = |k: &str, d: i64| java::l2i(v[k].as_i64().unwrap_or(d));
         Ok(Self {
             block: legacy_block(lib, &v["state"])?,
             requires_block_below: v["requires_block_below"].as_bool().unwrap_or(true),

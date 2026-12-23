@@ -1,5 +1,6 @@
 //! `block_blob`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -39,7 +40,7 @@ impl Blob {
             let xr = ctx.random.next_int_bounded(2);
             let yr = ctx.random.next_int_bounded(2);
             let zr = ctx.random.next_int_bounded(2);
-            let tr = (xr + yr + zr) as f32 * 0.333 + 0.5;
+            let tr = java::i2f(xr + yr + zr) * 0.333 + 0.5;
             let limit = f64::from(tr * tr);
             for dz in -zr..=zr {
                 for dy in -yr..=yr {

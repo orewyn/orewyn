@@ -1,5 +1,6 @@
 //! `XoroshiroRandomSource`: Xoroshiro128++ with vanilla's seed upgrade.
 
+use crate::worldgen::math::java;
 use md5::{Digest, Md5};
 
 use super::gaussian::next_gaussian;
@@ -11,9 +12,9 @@ const SILVER_RATIO_64: i64 = 7_640_891_576_956_012_809;
 
 /// `RandomSupport.mixStafford13`.
 fn mix_stafford13(z: i64) -> i64 {
-    let z = (z ^ ((z as u64) >> 30) as i64).wrapping_mul(-4_658_895_280_553_007_687);
-    let z = (z ^ ((z as u64) >> 27) as i64).wrapping_mul(-7_723_592_293_110_705_685);
-    z ^ ((z as u64) >> 31) as i64
+    let z = (z ^ (z.cast_unsigned() >> 30).cast_signed()).wrapping_mul(-4_658_895_280_553_007_687);
+    let z = (z ^ (z.cast_unsigned() >> 27).cast_signed()).wrapping_mul(-7_723_592_293_110_705_685);
+    z ^ (z.cast_unsigned() >> 31).cast_signed()
 }
 
 /// `RandomSupport.upgradeSeedTo128bit`: the two halves for a 64-bit seed.
@@ -77,7 +78,7 @@ impl XoroshiroRandom {
 
     /// `nextBits(bits)`.
     fn next_bits(&mut self, bits: u32) -> i64 {
-        ((self.step() as u64) >> (64 - bits)) as i64
+        (self.step().cast_unsigned() >> (64 - bits)).cast_signed()
     }
 }
 
@@ -85,21 +86,21 @@ impl RandomSource for XoroshiroRandom {
     type Factory = XoroshiroFactory;
 
     fn next_int(&mut self) -> i32 {
-        self.step() as i32
+        java::l2i(self.step())
     }
 
     fn next_int_bounded(&mut self, bound: i32) -> i32 {
         if bound <= 0 {
             return 0;
         }
-        let bound_u = bound as u32;
-        let mut l = u64::from(self.next_int() as u32);
+        let bound_u = bound.cast_unsigned();
+        let mut l = u64::from(self.next_int().cast_unsigned());
         let mut m = l * u64::from(bound_u);
         let mut n = m & 0xFFFF_FFFF;
         if n < u64::from(bound_u) {
             let threshold = u64::from((!bound_u).wrapping_add(1) % bound_u);
             while n < threshold {
-                l = u64::from(self.next_int() as u32);
+                l = u64::from(self.next_int().cast_unsigned());
                 m = l * u64::from(bound_u);
                 n = m & 0xFFFF_FFFF;
             }
@@ -116,11 +117,11 @@ impl RandomSource for XoroshiroRandom {
     }
 
     fn next_float(&mut self) -> f32 {
-        self.next_bits(24) as f32 * 5.960_464_5e-8
+        java::l2f(self.next_bits(24)) * 5.960_464_5e-8
     }
 
     fn next_double(&mut self) -> f64 {
-        self.next_bits(53) as f64 * 1.110_223_024_625_156_5e-16
+        java::l2d(self.next_bits(53)) * 1.110_223_024_625_156_5e-16
     }
 
     fn next_gaussian(&mut self) -> f64 {

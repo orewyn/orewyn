@@ -1,5 +1,6 @@
 //! Block queries and marks that several features share.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeSet;
 
 use super::height::prime;
@@ -32,7 +33,7 @@ impl Region {
     /// `isFaceSturdy(level, pos, face)`.
     #[must_use]
     pub fn is_sturdy(&self, pos: [i32; 3], face: Dir) -> bool {
-        let at = Dir::ALL.iter().position(|d| *d == face).unwrap_or(0) as u32;
+        let at = java::count(Dir::ALL.iter().position(|d| *d == face).unwrap_or(0)).cast_unsigned();
         self.has(pos[0], pos[1], pos[2], 1 << (flag::STURDY_SHIFT + at))
     }
 

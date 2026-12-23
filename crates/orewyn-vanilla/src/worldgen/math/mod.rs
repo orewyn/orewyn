@@ -4,6 +4,7 @@
 mod fdlibm_log;
 mod fdlibm_sin;
 mod interp;
+pub(crate) mod java;
 mod trig;
 
 pub use fdlibm_log::log;

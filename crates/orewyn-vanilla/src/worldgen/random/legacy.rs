@@ -3,6 +3,7 @@
 use super::gaussian::next_gaussian;
 use super::support::{get_seed, java_string_hash};
 use super::{PositionalFactory, RandomSource};
+use crate::worldgen::math::java;
 
 const MULTIPLIER: i64 = 0x5_DEEC_E66D;
 const MASK: i64 = (1 << 48) - 1;
@@ -27,7 +28,7 @@ impl LegacyRandom {
     /// `next(bits)`: the top `bits` of the next 48-bit state.
     fn next(&mut self, bits: u32) -> i32 {
         self.seed = self.seed.wrapping_mul(MULTIPLIER).wrapping_add(0xB) & MASK;
-        (self.seed >> (48 - bits)) as i32
+        java::l2i(self.seed >> (48 - bits))
     }
 }
 
@@ -43,7 +44,7 @@ impl RandomSource for LegacyRandom {
             return 0;
         }
         if bound & (bound - 1) == 0 {
-            return ((i64::from(bound) * i64::from(self.next(31))) >> 31) as i32;
+            return java::l2i((i64::from(bound) * i64::from(self.next(31))) >> 31);
         }
         loop {
             let bits = self.next(31);
@@ -64,12 +65,12 @@ impl RandomSource for LegacyRandom {
     }
 
     fn next_float(&mut self) -> f32 {
-        self.next(24) as f32 * 5.960_464_5e-8
+        java::i2f(self.next(24)) * 5.960_464_5e-8
     }
 
     fn next_double(&mut self) -> f64 {
         let high = i64::from(self.next(26)) << 27;
-        (high + i64::from(self.next(27))) as f64 * 1.110_223_024_625_156_5e-16
+        java::l2d(high + i64::from(self.next(27))) * 1.110_223_024_625_156_5e-16
     }
 
     fn next_gaussian(&mut self) -> f64 {

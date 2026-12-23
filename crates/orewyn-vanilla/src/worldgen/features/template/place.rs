@@ -1,5 +1,6 @@
 //! `StructureTemplate.placeInWorld` during generation.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use orewyn_world::Compound;
@@ -39,12 +40,12 @@ pub(in crate::worldgen::features) fn place(
     placement: &Placement,
 ) -> bool {
     // The palette choice draws even when there is only one palette.
-    let count = template.palettes.len().max(1) as i32;
+    let count = java::count(template.palettes.len().max(1));
     let palette = match placement.random {
         PlaceRandom::Decoration => ctx.random.next_int_bounded(count),
         PlaceRandom::Position => LegacyRandom::new(position_seed(at)).next_int_bounded(count),
     };
-    let Some(blocks) = template.palettes.get(palette as usize) else {
+    let Some(blocks) = template.palettes.get(java::index(palette)) else {
         return false;
     };
     if blocks.is_empty() || template.size.iter().any(|&s| s < 1) {

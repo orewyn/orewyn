@@ -4,6 +4,7 @@ use super::piece::Piece;
 use crate::worldgen::features::Dir;
 use crate::worldgen::features::Region;
 use crate::worldgen::features::{State, flag};
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 use crate::worldgen::structure::coded::Brush;
 use crate::worldgen::structure::geom::Pos;
@@ -130,7 +131,8 @@ fn replaceable(region: &Region, [x, y, z]: Pos) -> bool {
 /// `canHangChainBelow`: a block whose underside holds a chain and that does not fall.
 fn holds_chain(region: &Region, [x, y, z]: Pos) -> bool {
     let state = region.get(x, y, z);
-    let at = Dir::ALL.iter().position(|d| *d == Dir::Down).unwrap_or(0) as u32;
+    let at =
+        java::count(Dir::ALL.iter().position(|d| *d == Dir::Down).unwrap_or(0)).cast_unsigned();
     region.has(x, y, z, 1 << (flag::CENTER_SHIFT + at))
         && !region.shared.registry.is_class(state, "FallingBlock")
 }

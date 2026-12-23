@@ -3,6 +3,7 @@
 use super::Noise;
 use super::gradient::GradientNoise;
 use crate::worldgen::math::floor;
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 const SQRT_3: f64 = 1.732_050_807_568_877_2;
@@ -59,7 +60,7 @@ impl Noise for SimplexNoise {
         let n0 = Self::corner_noise_3d(gi0, x0, y0, 0.0, 0.5);
         let n1 = Self::corner_noise_3d(gi1, x1, y1, 0.0, 0.5);
         let n2 = Self::corner_noise_3d(gi2, x2, y2, 0.0, 0.5);
-        (70.0 * (n0 + n1 + n2)) as f32
+        java::d2f(70.0 * (n0 + n1 + n2))
     }
 
     fn get3(&self, xin: f64, yin: f64, zin: f64) -> f32 {
@@ -112,6 +113,6 @@ impl Noise for SimplexNoise {
         let n1 = Self::corner_noise_3d(gi1, x1, y1, z1, 0.6);
         let n2 = Self::corner_noise_3d(gi2, x2, y2, z2, 0.6);
         let n3 = Self::corner_noise_3d(gi3, x3, y3, z3, 0.6);
-        (32.0 * (n0 + n1 + n2 + n3)) as f32
+        java::d2f(32.0 * (n0 + n1 + n2 + n3))
     }
 }

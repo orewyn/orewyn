@@ -1,5 +1,6 @@
 //! `Mth.sin` and `Mth.cos`: a table of 65,536 floats, as vanilla uses them.
 
+use crate::worldgen::math::java;
 use std::sync::OnceLock;
 
 use super::fdlibm_sin;
@@ -12,7 +13,7 @@ fn table() -> &'static [f32] {
     TABLE.get_or_init(|| {
         let mut table = vec![0.0_f32; 65536].into_boxed_slice();
         for (i, entry) in table.iter_mut().enumerate() {
-            *entry = fdlibm_sin::sin(i as f64 / SCALE) as f32;
+            *entry = java::d2f(fdlibm_sin::sin(f64::from(java::count(i)) / SCALE));
         }
         // Vanilla pins the four quadrant points exactly.
         table[0] = 0.0;
@@ -28,9 +29,9 @@ fn table() -> &'static [f32] {
 pub fn sin(i: f64) -> f32 {
     let t = table();
     if i >= 0.0 {
-        t[((i * SCALE + 0.5) as i64 & 65535) as usize]
+        t[java::index(java::l2i(java::d2l(i * SCALE + 0.5) & 65535))]
     } else {
-        -t[((-i * SCALE + 0.5) as i64 & 65535) as usize]
+        -t[java::index(java::l2i(java::d2l(-i * SCALE + 0.5) & 65535))]
     }
 }
 
@@ -39,8 +40,8 @@ pub fn sin(i: f64) -> f32 {
 pub fn cos(i: f64) -> f32 {
     let t = table();
     if i >= 0.0 {
-        t[((i * SCALE + 16384.0 + 0.5) as i64 & 65535) as usize]
+        t[java::index(java::l2i(java::d2l(i * SCALE + 16384.0 + 0.5) & 65535))]
     } else {
-        t[((-i * SCALE + 16384.0 + 0.5) as i64 & 65535) as usize]
+        t[java::index(java::l2i(java::d2l(-i * SCALE + 16384.0 + 0.5) & 65535))]
     }
 }

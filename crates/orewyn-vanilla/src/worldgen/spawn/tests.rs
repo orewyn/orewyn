@@ -5,6 +5,7 @@ use super::{
     spiral_chunk_offsets,
 };
 use crate::worldgen::data::WorldgenData;
+use crate::worldgen::math::java;
 use crate::worldgen::state::{Anchors, RandomState};
 
 const REFERENCE: &str = include_str!("../../../reference/spawn.txt");
@@ -25,7 +26,7 @@ fn spawn_search_matches_the_server() {
         let targets = parse_spawn_targets(&state, &settings["spawn_target"]).unwrap();
         assert_eq!(
             find_spawn_position(&targets),
-            (f[1] as i32, f[2] as i32),
+            (java::l2i(f[1]), java::l2i(f[2])),
             "{line}"
         );
         rows += 1;

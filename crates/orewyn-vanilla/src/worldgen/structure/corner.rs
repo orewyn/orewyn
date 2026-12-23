@@ -1,6 +1,7 @@
 //! Woodland mansions and end cities: the generation point, at the lowest corner of a small box,
 //! and the pieces that grow from it.
 
+use crate::worldgen::math::java;
 use std::rc::Rc;
 
 use super::context::{Context, Detail};
@@ -47,7 +48,7 @@ fn on_lowest_corner(
     random: &mut LegacyRandom,
 ) -> Option<(Pos, Rotation)> {
     let (x, z) = (cx * 16 + 7, cz * 16 + 7);
-    let rotation = Rotation::ALL[random.next_int_bounded(4) as usize];
+    let rotation = Rotation::ALL[java::index(random.next_int_bounded(4))];
     let size = match rotation {
         Rotation::None => (5, 5),
         Rotation::Clockwise90 => (-5, 5),

@@ -1,5 +1,6 @@
 //! `SurfaceExtensions`: eroded badlands pillars and frozen ocean icebergs.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use crate::worldgen::data::DataError;
@@ -62,7 +63,7 @@ impl SurfaceExtensions {
             (f64::from(self.badlands_pillar_roof.get3(fx * 0.75, 0.0, fz * 0.75)) * 1.5).abs();
         let extension_top =
             64.0 + (pillar_buffer * pillar_buffer * 2.5).min((pillar_floor * 50.0).ceil() + 24.0);
-        let max_y = column.min_block_y + column.cells.len() as i32 - 1;
+        let max_y = column.min_block_y + java::count(column.cells.len()) - 1;
         let start = floor(extension_top).min(max_y);
         if column.top_block_y() + 1 > start {
             return;
@@ -76,9 +77,9 @@ impl SurfaceExtensions {
         }
         let mut y = start;
         while y >= column.min_block_y && is_plain_air(&cell_at(column, y)) {
-            let index = (y - column.min_block_y) as usize;
+            let index = java::index(y - column.min_block_y);
             column.cells[index] = Cell::Solid;
-            column.top_index_y = column.top_index_y.max(index as i32);
+            column.top_index_y = column.top_index_y.max(java::count(index));
             y -= 1;
         }
     }
@@ -121,13 +122,14 @@ impl SurfaceExtensions {
         let max_snow_depth = 2 + random.next_int_bounded(4);
         let min_snow_height = sea + 18 + random.next_int_bounded(10);
         let mut snow_depth = 0;
-        for y in (min_surface_level..=height.max(top as i32 + 1)).rev() {
+        for y in (min_surface_level..=height.max(java::d2i(top) + 1)).rev() {
             let block = column.get_block(y);
-            let hit = (block.is_air() && y < extension_top as i32 && random.next_double() > 0.01)
-                || (block.is_water()
-                    && y > extension_bottom as i32
-                    && y < sea
-                    && random.next_double() > 0.15);
+            let hit =
+                (block.is_air() && y < java::d2i(extension_top) && random.next_double() > 0.01)
+                    || (block.is_water()
+                        && y > java::d2i(extension_bottom)
+                        && y < sea
+                        && random.next_double() > 0.15);
             if hit {
                 if snow_depth <= max_snow_depth && y > min_snow_height {
                     column.set_block(y, Block::new("minecraft:snow_block"));
@@ -143,8 +145,8 @@ impl SurfaceExtensions {
 /// `NoiseColumn.getBlock`: air outside the column.
 fn cell_at(column: &NoiseColumn, y: i32) -> Cell {
     let index = y - column.min_block_y;
-    if index >= 0 && (index as usize) < column.cells.len() {
-        column.cells[index as usize].clone()
+    if index >= 0 && java::index(index) < column.cells.len() {
+        column.cells[java::index(index)].clone()
     } else {
         Cell::Block(Block::air())
     }

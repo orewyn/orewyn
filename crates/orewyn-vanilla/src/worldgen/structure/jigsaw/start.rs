@@ -1,5 +1,6 @@
 //! The start piece (`addPieces`), and the loop that grows the structure around it.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -19,7 +20,7 @@ use crate::worldgen::structure::pool::ElementKind;
 
 /// A number, or `{key: n}`, as `max_distance_from_center` and `dimension_padding` allow.
 fn pair(v: &Value, first: &str, second: &str, default: i32) -> (i32, i32) {
-    let n = |v: &Value| v.as_i64().map_or(default, |n| n as i32);
+    let n = |v: &Value| v.as_i64().map_or(default, java::l2i);
     if v.is_object() {
         (n(&v[first]), n(&v[second]))
     } else {
@@ -38,7 +39,7 @@ pub(crate) fn start(
     let start_height = ctx.sample_height(&def["start_height"], &mut random)?;
     let position = [cx * 16, start_height, cz * 16];
     let aliases = Aliases::new(&def["pool_aliases"], position, ctx.terrain.seed());
-    let rotation = Rotation::ALL[random.next_int_bounded(4) as usize];
+    let rotation = Rotation::ALL[java::index(random.next_int_bounded(4))];
     let start_pool = full_id(def["start_pool"].as_str().unwrap_or_default());
     let pool = ctx
         .library
@@ -47,7 +48,7 @@ pub(crate) fn start(
     if pool.elements.is_empty() {
         return Ok(None);
     }
-    let pick = random.next_int_bounded(pool.elements.len() as i32) as usize;
+    let pick = java::index(random.next_int_bounded(java::count(pool.elements.len())));
     let element = Rc::clone(&pool.elements[pick]);
     if matches!(element.kind, ElementKind::Empty) {
         return Ok(None);

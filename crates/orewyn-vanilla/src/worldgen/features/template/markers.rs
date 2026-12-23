@@ -1,6 +1,7 @@
 //! The data markers and jigsaw blocks of a template, which its structure piece handles after
 //! placing it.
 
+use crate::worldgen::math::java;
 use orewyn_world::{Compound, Tag};
 
 use super::Template;
@@ -45,11 +46,11 @@ impl Template {
         placement: &'a Placement<'a>,
         name: &'static str,
     ) -> impl Iterator<Item = ([i32; 3], &'a Compound)> {
-        let count = self.palettes.len().max(1) as i32;
+        let count = java::count(self.palettes.len().max(1));
         let palette = LegacyRandom::new(position_seed(at)).next_int_bounded(count);
         let registry = &ctx.region.shared.registry;
         self.palettes
-            .get(palette as usize)
+            .get(java::index(palette))
             .into_iter()
             .flatten()
             .filter(move |b| registry.name(b.state) == name)

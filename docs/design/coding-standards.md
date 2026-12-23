@@ -47,7 +47,8 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 ## Lint exceptions
 
 - **lint** (`allow_attributes_without_reason`): every `#[allow]` or `#[expect]` has `reason = "..."`. A comment beside it is not enough.
-- **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate (as in `orewyn_vanilla::worldgen`, which copies Java's arithmetic).
+- **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate.
+- **review**: code that copies Java's arithmetic converts numbers through named functions, not `as` under a module-wide `allow` (`orewyn_vanilla::worldgen` uses its `math::java`).
 - **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
 - Generated code is exempt: its generator writes the `allow`.
 

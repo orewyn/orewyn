@@ -1,5 +1,6 @@
 //! `disk`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -23,9 +24,11 @@ impl Disk {
             state: StateProvider::parse(lib, &v["state_provider"])?,
             target: BlockPredicate::parse(&lib.shared.registry, &v["target"])?,
             radius: IntProvider::parse(&v["radius"])?,
-            half_height: v["half_height"]
-                .as_i64()
-                .ok_or_else(|| bad("half_height"))? as i32,
+            half_height: java::l2i(
+                v["half_height"]
+                    .as_i64()
+                    .ok_or_else(|| bad("half_height"))?,
+            ),
         })
     }
 

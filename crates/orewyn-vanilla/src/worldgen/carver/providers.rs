@@ -1,5 +1,6 @@
 //! The value providers that carvers use: float, int and height providers and vertical anchors.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use crate::worldgen::data::DataError;
@@ -13,7 +14,7 @@ fn bad(what: &str) -> DataError {
 fn float_field(v: &Value, key: &str) -> Result<f32, DataError> {
     v.get(key)
         .and_then(Value::as_f64)
-        .map(|f| f as f32)
+        .map(java::d2f)
         .ok_or_else(|| bad(key))
 }
 
@@ -47,7 +48,7 @@ impl FloatProvider {
     /// When the shape or the type is not one a carver uses.
     pub fn parse(v: &Value) -> Result<Self, DataError> {
         if let Some(c) = v.as_f64() {
-            return Ok(Self::Constant(c as f32));
+            return Ok(Self::Constant(java::d2f(c)));
         }
         let ty = v.get("type").and_then(Value::as_str).unwrap_or_default();
         match ty.strip_prefix("minecraft:").unwrap_or(ty) {

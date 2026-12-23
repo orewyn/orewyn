@@ -6,6 +6,7 @@ use crate::worldgen::features::feature::tree::placer::Placer;
 use crate::worldgen::features::pos::{Pos, above, below, rel};
 use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::provider::IntProvider;
+use crate::worldgen::math::java;
 use crate::worldgen::random::{RandomSource, shuffle};
 
 /// `Direction.allShuffled(random)` without the vertical directions.
@@ -31,7 +32,7 @@ pub(super) fn place(
         let dirs = shuffled_horizontal(p.random);
         if up_to - 1 == y {
             let branches = amount.sample(p.random);
-            for dir in dirs.iter().take(branches as usize) {
+            for dir in dirs.iter().take(java::index(branches)) {
                 t.place_log(p, rel(above(origin, y), *dir, 1), Some(dir.axis()));
             }
         }

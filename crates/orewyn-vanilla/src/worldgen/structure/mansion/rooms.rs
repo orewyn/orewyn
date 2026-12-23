@@ -6,6 +6,7 @@ use super::names::{Names, front_layout, side_layout};
 use super::place::{cell, corridor_sides};
 use super::{Pieces, go};
 use crate::worldgen::data::DataError;
+use crate::worldgen::math::java;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 
 /// Where a door leads out of a room: a side, or nowhere for a secret room.
@@ -171,7 +172,7 @@ pub(super) fn floor(
             let door = if sides.is_empty() {
                 (data & grid::ORIGIN_FLAG != 0).then_some(Door::Secret)
             } else {
-                let drawn = random.next_int_bounded(sides.len() as i32) as usize;
+                let drawn = java::index(random.next_int_bounded(java::count(sides.len())));
                 Some(Door::Side(sides[drawn]))
             };
             let pos = go(cell(origin, rotation, (x, y)), rotation, Direction::West, 1);

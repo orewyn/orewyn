@@ -13,6 +13,7 @@ mod providers;
 #[cfg(test)]
 mod tests;
 
+use crate::worldgen::math::java;
 pub use canyon::CanyonCarver;
 pub use cave::CaveCarver;
 pub use ellipsoid::{ChunkPos, can_reach, carve_ellipsoid};
@@ -118,7 +119,7 @@ pub fn generate_carving_mask<'a, C: IntoIterator<Item = &'a Carver>>(
             for (index, carver) in carvers_of(source).into_iter().enumerate() {
                 set_large_feature_seed(
                     &mut random,
-                    seed.wrapping_add(index as i64),
+                    seed.wrapping_add(i64::from(java::count(index))),
                     source.x,
                     source.z,
                 );

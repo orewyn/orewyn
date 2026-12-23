@@ -1,5 +1,6 @@
 //! `may_find` against the search itself: where it says no, no depth finds a wanted biome.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeSet;
 
 use super::parameters::{Parameter, ParameterPoint};
@@ -28,7 +29,7 @@ fn found(source: &BiomeSource, flat: [i64; 5], depths: &[i64]) -> BTreeSet<Strin
 /// in one of them.
 fn ruled_out(source: &BiomeSource, wanted: &[&str], columns: usize, depths: &[i64]) -> usize {
     let filter = source.filter(|b| wanted.contains(&b));
-    let mut random = LegacyRandom::new(wanted.len() as i64);
+    let mut random = LegacyRandom::new(i64::from(java::count(wanted.len())));
     let mut ruled_out = 0;
     for _ in 0..columns {
         let flat = [0; 5].map(|_| i64::from(random.next_int_bounded(24_001)) - 12_000);

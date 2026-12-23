@@ -1,6 +1,7 @@
 //! How a fortress grows from its start crossing: pieces drawn by weight and joined at the
 //! open ends of earlier ones.
 
+use crate::worldgen::math::java;
 use std::rc::Rc;
 
 use super::super::coded::Frame;
@@ -179,7 +180,7 @@ pub(crate) fn layout(
     mut random: LegacyRandom,
     (cx, cz): (i32, i32),
 ) -> Vec<Rc<dyn StructurePiece>> {
-    let facing = HORIZONTAL[random.next_int_bounded(4) as usize];
+    let facing = HORIZONTAL[java::index(random.next_int_bounded(4))];
     let corner = [cx * 16 + 2, 64, cz * 16 + 2];
     let start = Piece {
         kind: Kind::Start,
@@ -201,8 +202,8 @@ pub(crate) fn layout(
     while !builder.pending.is_empty() {
         let pick = builder
             .random
-            .next_int_bounded(builder.pending.len() as i32);
-        let next = builder.pending.remove(pick as usize);
+            .next_int_bounded(java::count(builder.pending.len()));
+        let next = builder.pending.remove(java::index(pick));
         builder.grow(next);
     }
     move_inside(&mut builder, 48, 70);

@@ -7,6 +7,7 @@ use super::interval::Interval;
 use super::node::Id;
 use super::upscale::Upscale;
 use super::volume_eval::{Values, VolumeEval};
+use crate::worldgen::math::java;
 use crate::worldgen::volume::Volume;
 
 /// The indices of the points of an axis that surround `size` blocks from `lo`.
@@ -17,8 +18,8 @@ fn span(
     size: usize,
     count: usize,
 ) -> std::ops::RangeInclusive<usize> {
-    let first = (lo - min).div_euclid(step).max(0) as usize;
-    let last = (lo + size as i32 - 1 - min).div_euclid(step).max(0) as usize + 1;
+    let first = java::index((lo - min).div_euclid(step).max(0));
+    let last = java::index((lo + java::count(size) - 1 - min).div_euclid(step).max(0)) + 1;
     first.min(count - 1)..=last.min(count - 1)
 }
 
@@ -84,8 +85,8 @@ impl Bounds {
         let grid = u.corner_grid(&self.volume);
         let cover = |min: i32, step: i32, lo: i32, size: usize, count: usize| {
             let points = span(min, step, lo, size, count);
-            let first = min + *points.start() as i32 * step;
-            let blocks = (*points.end() - *points.start()) * step as usize + 1;
+            let first = min + java::count(*points.start()) * step;
+            let blocks = (*points.end() - *points.start()) * java::index(step) + 1;
             (first, blocks)
         };
         let (x, size_x) = cover(

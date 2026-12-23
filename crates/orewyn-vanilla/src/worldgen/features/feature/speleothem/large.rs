@@ -1,5 +1,6 @@
 //! `large_speleothem`: thick columns that meet the walls of a cave.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 mod shape;
@@ -36,13 +37,13 @@ impl Large {
         lib: &Library,
         v: &Value,
     ) -> Result<Self, DataError> {
-        let float = |k: &str| v[k].as_f64().map(|f| f as f32).ok_or_else(|| bad(k));
-        let int = |k: &str| v[k].as_i64().map(|i| i as i32).ok_or_else(|| bad(k));
+        let float = |k: &str| v[k].as_f64().map(java::d2f).ok_or_else(|| bad(k));
+        let int = |k: &str| v[k].as_i64().map(java::l2i).ok_or_else(|| bad(k));
         let provider = |k: &str| FloatProvider::parse(&v[k]);
         Ok(Self {
             base: parse_state(&lib.shared.registry, &v["base_block"])?,
             replaceable: BlockSet::parse(&v["replaceable_blocks"])?,
-            search_range: v["floor_to_ceiling_search_range"].as_i64().unwrap_or(30) as i32,
+            search_range: java::l2i(v["floor_to_ceiling_search_range"].as_i64().unwrap_or(30)),
             radius: IntProvider::parse(&v["column_radius"])?,
             height_scale: provider("height_scale")?,
             ratio: float("max_column_radius_to_cave_height_ratio")?,
@@ -87,7 +88,7 @@ impl Large {
             return false;
         }
         let (min, max) = (self.radius.min_inclusive(), self.radius.max_inclusive());
-        let widest = ((height as f32 * self.ratio) as i32).clamp(min, max);
+        let widest = java::f2i(java::i2f(height) * self.ratio).clamp(min, max);
         let radius = random_between(ctx.random, min, widest);
         let [x, _, z] = origin;
         let hanging = [x, ceiling - 1, z];

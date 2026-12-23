@@ -1,5 +1,6 @@
 //! `spike`: ice spikes.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -55,12 +56,12 @@ impl Spike {
 
     fn cone(&self, ctx: &mut Ctx, [x, y, z]: [i32; 3], height: i32, width: i32) {
         for dy in 0..height {
-            let scale = (1.0 - dy as f32 / height as f32) * width as f32;
-            let reach = scale.ceil() as i32;
+            let scale = (1.0 - java::i2f(dy) / java::i2f(height)) * java::i2f(width);
+            let reach = java::f2i(scale.ceil());
             for dx in -reach..=reach {
-                let fx = dx.abs() as f32 - 0.25;
+                let fx = java::i2f(dx.abs()) - 0.25;
                 for dz in -reach..=reach {
-                    let fz = dz.abs() as f32 - 0.25;
+                    let fz = java::i2f(dz.abs()) - 0.25;
                     if (dx != 0 || dz != 0) && fx * fx + fz * fz > scale * scale {
                         continue;
                     }

@@ -1,5 +1,6 @@
 //! Directions.
 
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 /// A direction, in the order of `Direction.values()`: down, up, north, south, west, east.
@@ -61,7 +62,7 @@ impl Dir {
 
     /// `Plane.HORIZONTAL.getRandomDirection(random)`.
     pub fn random_horizontal<R: RandomSource>(random: &mut R) -> Self {
-        Self::HORIZONTAL[random.next_int_bounded(4) as usize]
+        Self::HORIZONTAL[java::index(random.next_int_bounded(4))]
     }
 
     /// The axis name of the direction, as `axis` property values spell it.

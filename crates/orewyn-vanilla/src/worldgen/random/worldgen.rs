@@ -6,6 +6,7 @@
 
 use super::gaussian::next_gaussian;
 use super::{PositionalFactory, RandomSource, XoroshiroFactory, XoroshiroRandom};
+use crate::worldgen::math::java;
 
 /// `WorldgenRandom` over a `XoroshiroRandomSource`.
 #[derive(Clone, Debug)]
@@ -26,7 +27,7 @@ impl WorldgenRandom {
 
     /// `next(bits)`: the top `bits` of the next Xoroshiro long.
     fn next(&mut self, bits: u32) -> i32 {
-        ((self.source.next_long() as u64) >> (64 - bits)) as i32
+        java::l2i((self.source.next_long().cast_unsigned() >> (64 - bits)).cast_signed())
     }
 
     /// `setDecorationSeed(seed, x, z)`: returns the decoration seed.
@@ -95,7 +96,7 @@ impl RandomSource for WorldgenRandom {
             return 0;
         }
         if bound & (bound - 1) == 0 {
-            return ((i64::from(bound) * i64::from(self.next(31))) >> 31) as i32;
+            return java::l2i((i64::from(bound) * i64::from(self.next(31))) >> 31);
         }
         loop {
             let bits = self.next(31);
@@ -116,12 +117,12 @@ impl RandomSource for WorldgenRandom {
     }
 
     fn next_float(&mut self) -> f32 {
-        self.next(24) as f32 * 5.960_464_5e-8
+        java::i2f(self.next(24)) * 5.960_464_5e-8
     }
 
     fn next_double(&mut self) -> f64 {
         let high = i64::from(self.next(26)) << 27;
-        (high + i64::from(self.next(27))) as f64 * 1.110_223_024_625_156_5e-16
+        java::l2d(high + i64::from(self.next(27))) * 1.110_223_024_625_156_5e-16
     }
 
     fn next_gaussian(&mut self) -> f64 {

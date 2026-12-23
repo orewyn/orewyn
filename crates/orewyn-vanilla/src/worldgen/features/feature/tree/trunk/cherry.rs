@@ -1,6 +1,7 @@
 //! The cherry trunk.
 
 use crate::worldgen::features::provider::int_provider;
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Trunk;
@@ -26,7 +27,7 @@ impl Cherry {
         let bound = |k: &str| {
             start[k]
                 .as_i64()
-                .map(|i| i as i32)
+                .map(java::l2i)
                 .ok_or_else(|| bad("branch_start_offset_from_top"))
         };
         Ok(Self {
@@ -64,7 +65,7 @@ impl Cherry {
             if d == 0 {
                 return Attachment::new(above(end, 1), 0, false);
             }
-            let chance = (end[1] - log[1]).abs() as f32 / d as f32;
+            let chance = java::i2f((end[1] - log[1]).abs()) / java::i2f(d);
             let grow_vertically = p.random.next_float() < chance;
             log = rel(log, if grow_vertically { vertical } else { dir }, 1);
             t.place_log(p, log, if grow_vertically { None } else { Some(axis) });

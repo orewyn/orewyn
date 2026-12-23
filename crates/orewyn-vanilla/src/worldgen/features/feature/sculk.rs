@@ -5,6 +5,7 @@ mod behaviour;
 mod cursor;
 mod vein;
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -39,7 +40,7 @@ pub struct SculkPatch {
 
 impl SculkPatch {
     pub(super) fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
-        let int = |key: &str| v[key].as_i64().map(|i| i as i32).ok_or_else(|| bad(key));
+        let int = |key: &str| v[key].as_i64().map(java::l2i).ok_or_else(|| bad(key));
         let state = |name: &str| {
             lib.shared
                 .registry

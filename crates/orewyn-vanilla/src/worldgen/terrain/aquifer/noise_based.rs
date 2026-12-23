@@ -1,5 +1,6 @@
 //! `Aquifer.NoiseBasedAquifer`: the lookup of the nearest aquifer centres.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeMap;
 
 use super::nearest::Candidates;
@@ -87,7 +88,7 @@ impl NoiseBasedAquifer {
         let grid_size_x = max_grid_x - min_grid[0] + 1;
         let grid_size_y = max_grid_y - min_grid[1] + 1;
         let grid_size_z = max_grid_z - min_grid[2] + 1;
-        let total = (grid_size_x * grid_size_y * grid_size_z) as usize;
+        let total = java::index(grid_size_x * grid_size_y * grid_size_z);
         let mut me = Self {
             c: config,
             random,
@@ -122,7 +123,7 @@ impl NoiseBasedAquifer {
             gy - self.min_grid[1],
             gz - self.min_grid[2],
         );
-        ((y * self.grid_size_z + z) * self.grid_size_x + x) as usize
+        java::index((y * self.grid_size_z + z) * self.grid_size_x + x)
     }
 
     pub(super) fn skip_sampling_above_y(&self) -> i32 {

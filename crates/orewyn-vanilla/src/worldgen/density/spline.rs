@@ -1,6 +1,7 @@
 //! `CubicSpline`: a spline whose coordinate is a density function, and whose values are
 //! constants or splines.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::compile::Builder;
@@ -65,7 +66,7 @@ impl Curve {
             let value = json
                 .as_f64()
                 .ok_or_else(|| DataError::invalid("spline: expected a number or an object"))?;
-            return Ok(Self::Constant(value as f32));
+            return Ok(Self::Constant(java::d2f(value)));
         };
         let coordinate = object
             .get("coordinate")
@@ -93,7 +94,7 @@ impl Curve {
                 point
                     .get(key)
                     .and_then(Value::as_f64)
-                    .map(|f| f as f32)
+                    .map(java::d2f)
                     .ok_or_else(|| DataError::invalid(format!("spline point: missing `{key}`")))
             };
             locations.push(number("location")?);

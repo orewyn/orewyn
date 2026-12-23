@@ -1,6 +1,7 @@
 //! Which heightmaps follow a write during decoration, what the block flags say about fluids and
 //! what a promoted chunk does with its marked blocks.
 
+use crate::worldgen::math::java;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -30,7 +31,7 @@ fn air_region(shared: Arc<Shared>) -> Region {
         Arc::from("minecraft:plains")
     });
     let air = shared.registry.default_state("minecraft:air").unwrap();
-    let states = vec![air; extent.height as usize * 256];
+    let states = vec![air; java::index(extent.height) * 256];
     let mut region = Region::new(shared, 0, extent, Anchors::OVERWORLD);
     region.insert((0, 0), ChunkData::new(states, Arc::new(biomes)));
     region

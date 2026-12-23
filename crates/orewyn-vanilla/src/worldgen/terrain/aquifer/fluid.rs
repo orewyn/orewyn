@@ -3,6 +3,7 @@
 use super::FluidStatus;
 use super::maths::{clamped_map, floor, map};
 use super::noise_based::{NoiseBasedAquifer, similarity};
+use crate::worldgen::math::java;
 use crate::worldgen::terrain::column::WAY_BELOW_MIN_Y;
 use crate::worldgen::terrain::{Block, Bound, Cell};
 use crate::worldgen::volume::Volume;
@@ -45,9 +46,9 @@ impl NoiseBasedAquifer {
         let (west_q, east_q) = (min_z >> 2, max_z >> 2);
         let mut volume = Volume::new(
             [
-                (south_q - north_q + 1) as usize,
+                java::index(south_q - north_q + 1),
                 1,
-                (east_q - west_q + 1) as usize,
+                java::index(east_q - west_q + 1),
             ],
             [north_q << 2, 0, west_q << 2],
         );
@@ -140,7 +141,7 @@ impl NoiseBasedAquifer {
         let (cx, cy, cz) = (x.div_euclid(16), y.div_euclid(40), z.div_euclid(16));
         let middle = cy * 40 + 20;
         let spread = f64::from(self.c.fluid_level_spread.sample_value(cx, cy, cz) * 10.0_f32);
-        let quantized = (spread / 3.0).floor() as i32 * 3;
+        let quantized = java::d2i((spread / 3.0).floor()) * 3;
         lowest.min(middle + quantized)
     }
 

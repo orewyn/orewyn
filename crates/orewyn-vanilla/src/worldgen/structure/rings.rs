@@ -4,6 +4,7 @@
 //! within 112 blocks. The move reads 57 by 57 biomes, so a position is moved when a caller
 //! needs it, and a chunk asks only the seats near it.
 
+use crate::worldgen::math::java;
 use std::cell::Cell;
 use std::collections::BTreeSet;
 
@@ -76,8 +77,8 @@ impl Rings {
             let dist = f64::from(4 * distance + distance * circle * 6)
                 + (random.next_double() - 0.5) * (f64::from(distance) * 2.5);
             // `Math.round`: half up.
-            let x = (angle.cos() * dist + 0.5).floor() as i32;
-            let z = (angle.sin() * dist + 0.5).floor() as i32;
+            let x = java::d2i((angle.cos() * dist + 0.5).floor());
+            let z = java::d2i((angle.sin() * dist + 0.5).floor());
             seats.push(Seat {
                 chunk: (x, z),
                 search: random.fork(),

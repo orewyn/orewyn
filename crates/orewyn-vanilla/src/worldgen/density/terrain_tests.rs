@@ -1,6 +1,7 @@
 //! Tests of `final_density` and `chunk_surface_level` against the vanilla server
 //! (`reference/TerrainReference.java`): points, and volumes through the batch path.
 
+use crate::worldgen::math::java;
 use std::path::Path;
 
 use super::compile;
@@ -48,10 +49,10 @@ fn terrain_functions_match_vanilla() {
         let state = RandomState::new(data.clone(), seed, Anchors::OVERWORLD);
         let sampler = compile(&state, &router[function]).expect("compile");
         let want: Vec<u32> = fields
-            .map(|f| f.parse::<i32>().map_or(0, |v| v as u32))
+            .map(|f| f.parse::<i32>().map_or(0, i32::cast_unsigned))
             .collect();
         let got: Vec<u32> = if kind == "point" {
-            (0..want.len() as i32)
+            (0..java::count(want.len()))
                 .map(|i| {
                     let (x, y, z) = (
                         i * 53 - 1500 + (i * i) % 17,

@@ -1,5 +1,6 @@
 //! `root_system`.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -38,7 +39,7 @@ pub struct RootSystem {
 
 impl RootSystem {
     pub(super) fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
-        let int = |k: &str| v[k].as_i64().map(|i| i as i32).ok_or_else(|| bad(k));
+        let int = |k: &str| v[k].as_i64().map(java::l2i).ok_or_else(|| bad(k));
         Ok(Self {
             tree: lib.placed_from(&v["feature"])?,
             vertical_space: int("required_vertical_space_for_tree")?,

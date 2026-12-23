@@ -1,5 +1,6 @@
 //! Reading one block of `blocks.json`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::BlockInfo;
@@ -38,7 +39,7 @@ pub(super) fn read_block(
             let v = state["properties"][key].as_str().unwrap_or_default();
             let at = all.iter().position(|x| x == v).unwrap_or(0);
             radix = radix * all.len() + at;
-            values.push(at as u8);
+            values.push(java::low_byte(at));
         }
         ids[radix] = id;
         if state["default"].as_bool().unwrap_or(false) {

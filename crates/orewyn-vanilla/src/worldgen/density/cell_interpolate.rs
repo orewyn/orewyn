@@ -2,6 +2,7 @@
 //! `upscale_fill` in the same order, so the bits are the same.
 
 use super::upscale::Upscale;
+use crate::worldgen::math::java;
 use crate::worldgen::volume::Volume;
 
 impl Upscale {
@@ -13,7 +14,7 @@ impl Upscale {
             && (0..3).all(|a| {
                 let axis = self.axes[a];
                 axis.linear
-                    && axis.cell_size as usize == points[a]
+                    && java::index(axis.cell_size) == points[a]
                     && mins[a].rem_euclid(axis.cell_size) == 0
             })
     }
@@ -27,7 +28,7 @@ impl Upscale {
         out: &mut [f32],
     ) {
         let [ax, ay, az] = self.axes;
-        let at = |lo: i32, min: i32, size: i32| ((lo - min) / size) as usize;
+        let at = |lo: i32, min: i32, size: i32| java::index((lo - min) / size);
         let (gx, gy, gz) = (
             at(cell.min_x, grid.min_x, ax.cell_size),
             at(cell.min_y, grid.min_y, ay.cell_size),
@@ -37,19 +38,19 @@ impl Upscale {
         let corners: [[f32; 2]; 4] = std::array::from_fn(|i| {
             std::array::from_fn(|x| samples[grid.index(gx + x, gy + i % 2, gz + i / 2)])
         });
-        let step_y = 1.0 / ay.cell_size as f32;
+        let step_y = 1.0 / java::i2f(ay.cell_size);
         let mut columns = out.chunks_exact_mut(cell.size_y);
         for x in 0..ax.cell_size {
-            let a = x as f32 / ax.cell_size as f32;
+            let a = java::i2f(x) / java::i2f(ax.cell_size);
             let along_x = corners.map(|[lo, hi]| (1.0 - a) * lo + a * hi);
             for z in 0..az.cell_size {
-                let a = z as f32 / az.cell_size as f32;
+                let a = java::i2f(z) / java::i2f(az.cell_size);
                 let low = (1.0 - a) * along_x[0] + a * along_x[2];
                 let high = (1.0 - a) * along_x[1] + a * along_x[3];
                 let step = (high - low) * step_y;
                 if let Some(column) = columns.next() {
                     for (y, value) in column.iter_mut().enumerate() {
-                        *value = low + step * y as f32;
+                        *value = low + step * java::i2f(java::count(y));
                     }
                 }
             }

@@ -1,5 +1,6 @@
 //! `OreVeinRule` read from a `material_rule` JSON file.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::OreVeinRule;
@@ -44,7 +45,7 @@ impl OreVeinRule {
             ore_block: block("ore_block")?,
             raw_ore_block: block("raw_ore_block")?,
             filler_block: block("filler_block")?,
-            raw_ore_chance: chance as f32,
+            raw_ore_chance: java::d2f(chance),
             density: function("density")?,
             richness: function("richness")?,
             filler_gap: function("filler_gap")?,

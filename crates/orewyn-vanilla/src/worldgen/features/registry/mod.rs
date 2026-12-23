@@ -1,6 +1,7 @@
 //! The block state registry: every state's block, properties and behaviour flags, read from the
 //! extracted `reports/blocks.json` and `reports/block_flags.json`.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -194,7 +195,7 @@ impl StateRegistry {
             return state;
         };
         let mut values = self.states[state as usize].1.clone();
-        values[at] = new as u8;
+        values[at] = java::low_byte(new);
         let mut radix = 0;
         for (i, (_, all)) in block.properties.iter().enumerate() {
             radix = radix * all.len() + values[i] as usize;

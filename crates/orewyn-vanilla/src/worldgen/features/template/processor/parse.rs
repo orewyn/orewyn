@@ -1,5 +1,6 @@
 //! Processor lists from the worldgen data.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::rules::{Modifier, PosTest};
@@ -42,7 +43,7 @@ fn one(lib: &Library, v: &Value) -> Result<Processor, DataError> {
     let ty = v["processor_type"].as_str().unwrap_or_else(|| type_of(v));
     Ok(match short(ty) {
         "block_rot" => Processor::Rot {
-            integrity: v["integrity"].as_f64().ok_or_else(|| bad("integrity"))? as f32,
+            integrity: java::d2f(v["integrity"].as_f64().ok_or_else(|| bad("integrity"))?),
             blocks: v.get("rottable_blocks").map(BlockSet::parse).transpose()?,
         },
         "protected_blocks" => Processor::Protected(BlockSet::parse(&v["value"])?),
@@ -56,13 +57,14 @@ fn one(lib: &Library, v: &Value) -> Result<Processor, DataError> {
         ),
         "capped" => Processor::Capped {
             delegate: Box::new(one(lib, &v["delegate"])?),
-            limit: v["limit"]
-                .as_u64()
-                .ok_or_else(|| bad("capped limit that is not a number"))?
-                as usize,
+            limit: java::wide_index(
+                v["limit"]
+                    .as_u64()
+                    .ok_or_else(|| bad("capped limit that is not a number"))?,
+            ),
         },
         "block_age" => Processor::Age {
-            mossiness: v["mossiness"].as_f64().ok_or_else(|| bad("mossiness"))? as f32,
+            mossiness: java::d2f(v["mossiness"].as_f64().ok_or_else(|| bad("mossiness"))?),
         },
         "lava_submerged_block" => Processor::LavaSubmerged,
         "blackstone_replace" => Processor::Blackstone,
@@ -95,8 +97,11 @@ fn position(v: &Value) -> Result<PosTest, DataError> {
         Some(other) => return Err(bad(format!("position test {other}"))),
     };
     Ok(PosTest::Linear {
-        chance: (number("min_chance") as f32, number("max_chance") as f32),
-        distance: (number("min_dist") as i32, number("max_dist") as i32),
+        chance: (
+            java::d2f(number("min_chance")),
+            java::d2f(number("max_chance")),
+        ),
+        distance: (java::d2i(number("min_dist")), java::d2i(number("max_dist"))),
         axis,
     })
 }

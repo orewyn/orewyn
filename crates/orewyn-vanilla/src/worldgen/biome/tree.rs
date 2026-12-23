@@ -1,5 +1,6 @@
 //! `Climate.RTree`: the search tree over the parameter points, built and searched as vanilla does.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use super::column::Depths;
@@ -130,10 +131,12 @@ fn bucketize(nodes: &mut Vec<Node>, sorted: &[usize]) -> Vec<usize> {
     let mut buckets = Vec::new();
     let mut run = Vec::new();
     // `Math.pow(19, Math.floor(Math.log(n - 0.01) / Math.log(19)))`
-    let exponent = (crate::worldgen::math::log(sorted.len() as f64 - 0.01)
-        / crate::worldgen::math::log(CHILDREN_PER_NODE as f64))
+    let exponent = (crate::worldgen::math::log(f64::from(java::count(sorted.len())) - 0.01)
+        / crate::worldgen::math::log(f64::from(java::count(CHILDREN_PER_NODE))))
     .floor();
-    let expected = (CHILDREN_PER_NODE as f64).powf(exponent) as usize;
+    let expected = java::index(java::d2i(
+        f64::from(java::count(CHILDREN_PER_NODE)).powf(exponent),
+    ));
     for &node in sorted {
         run.push(node);
         if run.len() >= expected {

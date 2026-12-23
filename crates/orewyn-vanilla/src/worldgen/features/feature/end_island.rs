@@ -1,6 +1,7 @@
 //! `end_island`: a cone of end stone below the origin.
 
 use super::Ctx;
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 /// `EndIslandFeature.place`.
@@ -13,19 +14,19 @@ pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     else {
         return false;
     };
-    let mut size = ctx.random.next_int_bounded(3) as f32 + 4.0;
+    let mut size = java::i2f(ctx.random.next_int_bounded(3)) + 4.0;
     let mut dy = 0;
     while size > 0.5 {
-        let (low, high) = ((-size).floor() as i32, size.ceil() as i32);
+        let (low, high) = (java::f2i((-size).floor()), java::f2i(size.ceil()));
         for dx in low..=high {
             for dz in low..=high {
-                if (dx * dx + dz * dz) as f32 <= (size + 1.0) * (size + 1.0) {
+                if java::i2f(dx * dx + dz * dz) <= (size + 1.0) * (size + 1.0) {
                     let [x, y, z] = origin;
                     ctx.region.set(x + dx, y + dy, z + dz, stone);
                 }
             }
         }
-        size -= ctx.random.next_int_bounded(2) as f32 + 0.5;
+        size -= java::i2f(ctx.random.next_int_bounded(2)) + 0.5;
         dy -= 1;
     }
     true

@@ -1,5 +1,6 @@
 //! `WorldGenRegion`: the chunks that features read and write, with their heightmaps and biomes.
 
+use crate::worldgen::math::java;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -80,7 +81,7 @@ pub struct Region {
 
 /// The index of a block in the states of a chunk that starts at `min_y`.
 fn index(min_y: i32, x: i32, y: i32, z: i32) -> usize {
-    (((y - min_y) as usize * 16) + (z & 15) as usize) * 16 + (x & 15) as usize
+    ((java::index(y - min_y) * 16) + java::index(z & 15)) * 16 + java::index(x & 15)
 }
 
 impl Region {

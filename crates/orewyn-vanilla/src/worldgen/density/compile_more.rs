@@ -1,6 +1,7 @@
 //! `compileSampler` for the composite function types: `interval_select`, `find_top_surface`,
 //! `upscale` and `old_blended_noise`.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -22,7 +23,7 @@ pub(super) fn interval_select(b: &mut Builder, v: &Value) -> Result<Node, DataEr
         .iter()
         .map(|t| {
             t.as_f64()
-                .map(|f| f as f32)
+                .map(java::d2f)
                 .ok_or_else(|| DataError::invalid("interval_select: bad threshold"))
         })
         .collect::<Result<Vec<_>, _>>()?;

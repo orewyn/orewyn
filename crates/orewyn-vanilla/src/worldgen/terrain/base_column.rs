@@ -2,6 +2,7 @@
 //! heights before any chunk is built.
 
 use super::{NoiseChunk, NoiseColumn, TerrainGenerator};
+use crate::worldgen::math::java;
 use crate::worldgen::volume::Volume;
 
 impl TerrainGenerator {
@@ -16,7 +17,7 @@ impl TerrainGenerator {
     #[must_use]
     pub fn base_column(&self, x: i32, z: i32) -> NoiseColumn {
         let anchors = self.anchors();
-        let volume = Volume::new([1, anchors.height as usize, 1], [x, anchors.min_y, z]);
+        let volume = Volume::new([1, java::index(anchors.height), 1], [x, anchors.min_y, z]);
         let aquifer = self.aquifer(&volume);
         let mut noise = NoiseChunk::new(volume, &self.final_density, aquifer);
         let mut column = NoiseColumn::new(volume.min_y, volume.size_y);

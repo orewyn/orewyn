@@ -1,5 +1,6 @@
 //! `NoiseSpawnFinder` and `SpawnTargetPoint`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use crate::worldgen::biome::{Parameter, quantize};
@@ -51,7 +52,7 @@ pub fn parse_spawn_targets(
                 let end = |i: usize| {
                     ends[i]
                         .as_f64()
-                        .map(|f| quantize(f as f32))
+                        .map(|f| quantize(java::d2f(f)))
                         .ok_or_else(|| bad("interval end"))
                 };
                 let function = compile(state, &Value::String(name.clone()))?;
@@ -99,8 +100,8 @@ fn radial_search(points: &[SpawnTargetPoint], best: &mut Best, max_radius: f32, 
     let mut radius = increment;
     let (origin_x, origin_z) = (best.x, best.z);
     while radius <= max_radius {
-        let x = origin_x + (strict_sin(f64::from(angle)) * f64::from(radius)) as i32;
-        let z = origin_z + (strict_cos(f64::from(angle)) * f64::from(radius)) as i32;
+        let x = origin_x + java::d2i(strict_sin(f64::from(angle)) * f64::from(radius));
+        let z = origin_z + java::d2i(strict_cos(f64::from(angle)) * f64::from(radius));
         let candidate = position_and_fitness(points, x, z);
         if candidate.fitness < best.fitness {
             *best = candidate;

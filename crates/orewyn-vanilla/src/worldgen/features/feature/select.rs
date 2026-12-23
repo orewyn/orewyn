@@ -1,5 +1,6 @@
 //! The features that place other placed features.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -41,7 +42,7 @@ impl Select {
             "random_selector" => {
                 let mut features = Vec::new();
                 for f in v["features"].as_array().into_iter().flatten() {
-                    let chance = f["chance"].as_f64().ok_or_else(|| bad("chance"))? as f32;
+                    let chance = java::d2f(f["chance"].as_f64().ok_or_else(|| bad("chance"))?);
                     features.push((chance, lib.placed_from(&f["feature"])?));
                 }
                 Self::Random(features, lib.placed_from(&v["default"])?)
@@ -49,7 +50,7 @@ impl Select {
             "weighted_random_selector" => {
                 let mut features = Vec::new();
                 for f in v["features"].as_array().into_iter().flatten() {
-                    let weight = f["weight"].as_i64().unwrap_or(1) as i32;
+                    let weight = java::l2i(f["weight"].as_i64().unwrap_or(1));
                     features.push((lib.placed_from(&f["data"])?, weight));
                 }
                 Self::Weighted(Weighted::new(features))
@@ -78,7 +79,7 @@ impl Select {
                 .pick(ctx.random)
                 .is_some_and(|f| place_placed(ctx, f, origin, None)),
             Self::Simple(features) => {
-                let i = ctx.random.next_int_bounded(features.len() as i32) as usize;
+                let i = java::index(ctx.random.next_int_bounded(java::count(features.len())));
                 place_placed(ctx, &features[i], origin, None)
             }
             Self::Boolean(t, f) => {

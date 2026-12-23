@@ -1,5 +1,6 @@
 //! `RuleProcessor` and its rules.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use orewyn_world::Tag;
@@ -52,7 +53,7 @@ impl PosTest {
         let apart = [0, 1, 2].map(|a| (at[a] - reference[a]).abs());
         let far = axis.map_or(apart.iter().sum(), |a| apart[a]);
         let draw = random.next_float();
-        let step = (far - distance.0) as f32 / (distance.1 - distance.0) as f32;
+        let step = java::i2f(far - distance.0) / java::i2f(distance.1 - distance.0);
         let limit = if step < 0.0 {
             chance.0
         } else if step > 1.0 {

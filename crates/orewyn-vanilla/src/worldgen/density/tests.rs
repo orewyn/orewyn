@@ -1,5 +1,6 @@
 //! Tests against the vanilla server's noise router (`reference/DensityReference.java`).
 
+use crate::worldgen::math::java;
 use std::path::Path;
 
 use super::compile;
@@ -34,13 +35,13 @@ fn climate_functions_match_vanilla() {
         assert!(sampler.is_ok(), "{name}: {:?}", sampler.as_ref().err());
         let Ok(sampler) = sampler else { continue };
         for (i, f) in fields.enumerate() {
-            let i = i as i32;
+            let i = java::count(i);
             let (x, y, z) = (
                 i * 53 - 1500 + (i * i) % 17,
                 i * 7 - 60,
                 2000 - i * 71 + (i * 3) % 11,
             );
-            let want = f.parse::<i32>().map_or(0, |v| v as u32);
+            let want = f.parse::<i32>().map_or(0, i32::cast_unsigned);
             let got = sampler.sample_value(x, y, z).to_bits();
             assert_eq!(
                 want,

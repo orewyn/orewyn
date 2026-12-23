@@ -1,5 +1,6 @@
 //! The aquifer against the vanilla server (`reference/AquiferReference.java`).
 
+use crate::worldgen::math::java;
 use std::path::Path;
 
 use super::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
@@ -28,7 +29,7 @@ fn aquifer_matches_vanilla() {
                 .and_then(|f| f.parse::<i64>().ok())
                 .unwrap_or(0)
         };
-        let (seed, cx, cz) = (next(), next() as i32, next() as i32);
+        let (seed, cx, cz) = (next(), java::l2i(next()), java::l2i(next()));
         let want = line.rsplit(' ').next().unwrap_or("");
         let state = RandomState::new(data.clone(), seed, Anchors::OVERWORLD);
         let config = Config::from_json(&state, &settings["aquifers"]).expect("config");

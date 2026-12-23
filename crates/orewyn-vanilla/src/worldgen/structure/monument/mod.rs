@@ -7,6 +7,7 @@ mod painter;
 mod rooms;
 mod shell;
 
+use crate::worldgen::math::java;
 use std::rc::Rc;
 
 use orewyn_world::Compound;
@@ -40,7 +41,7 @@ pub(super) struct Building {
 
 /// The building that starts in chunk `(cx, cz)`, drawn from the structure's random source.
 pub(super) fn building(random: &mut LegacyRandom, (cx, cz): (i32, i32)) -> Rc<dyn StructurePiece> {
-    let facing = HORIZONTAL[random.next_int_bounded(4) as usize];
+    let facing = HORIZONTAL[java::index(random.next_int_bounded(4))];
     Rc::new(Building::new(
         random,
         [cx * 16 - 29, 39, cz * 16 - 29],

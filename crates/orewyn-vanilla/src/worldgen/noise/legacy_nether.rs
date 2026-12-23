@@ -3,6 +3,7 @@
 
 use super::normal::INPUT_FACTOR;
 use super::{NoiseStack, NormalNoise, PerlinNoise};
+use crate::worldgen::math::java;
 use crate::worldgen::math::pow2;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 
@@ -16,7 +17,7 @@ impl NormalNoise {
     pub fn create_for_legacy_nether_biome(&self, random: &mut LegacyRandom) -> Option<NoiseStack> {
         let first = fbm(random, self.base_octave, &self.modifiers)?;
         let second = fbm(random, self.base_octave, &self.modifiers)?;
-        let factor = (self.normalization_factor * self.base_amplitude) as f32;
+        let factor = java::d2f(self.normalization_factor * self.base_amplitude);
         let stack = NoiseStack::builder()
             .add_stack(first, 1.0, factor)
             .add_stack(second, INPUT_FACTOR, factor);
@@ -50,7 +51,7 @@ fn fbm(random: &mut LegacyRandom, first_octave: i32, modifiers: &[f64]) -> Optio
     let mut stack = NoiseStack::builder();
     for (level, modifier) in levels.into_iter().zip(modifiers) {
         if let Some(noise) = level {
-            stack = stack.add(noise, frequency, (value * modifier) as f32);
+            stack = stack.add(noise, frequency, java::d2f(value * modifier));
         }
         frequency *= 2.0;
         value /= 2.0;

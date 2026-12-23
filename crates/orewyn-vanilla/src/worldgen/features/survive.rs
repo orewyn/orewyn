@@ -8,6 +8,7 @@ use super::predicate::Dir;
 use super::region::Region;
 use super::registry::{State, StateRegistry, flag};
 use super::tags::Tags;
+use crate::worldgen::math::java;
 
 /// What the survival rules read: a world during generation, or a running world.
 pub trait Level {
@@ -40,12 +41,12 @@ impl Level for Region {
 }
 
 fn sturdy(region: &dyn Level, state: State, dir: Dir) -> bool {
-    let at = Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0) as u32;
+    let at = java::count(Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0)).cast_unsigned();
     region.states().has(state, 1 << (flag::STURDY_SHIFT + at))
 }
 
 fn center_sturdy(region: &dyn Level, state: State, dir: Dir) -> bool {
-    let at = Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0) as u32;
+    let at = java::count(Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0)).cast_unsigned();
     region.states().has(state, 1 << (flag::CENTER_SHIFT + at))
 }
 

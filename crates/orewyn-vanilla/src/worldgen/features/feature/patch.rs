@@ -1,5 +1,6 @@
 //! `vegetation_patch` and `waterlogged_vegetation_patch`.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -33,7 +34,7 @@ pub struct Patch {
 
 impl Patch {
     pub(super) fn parse(lib: &Library, ty: &str, v: &Value) -> Result<Self, DataError> {
-        let float = |k: &str| v[k].as_f64().map(|f| f as f32).ok_or_else(|| bad(k));
+        let float = |k: &str| v[k].as_f64().map(java::d2f).ok_or_else(|| bad(k));
         Ok(Self {
             replaceable: BlockSet::parse(&v["replaceable"])?,
             ground: StateProvider::parse(lib, &v["ground_state"])?,
@@ -45,9 +46,11 @@ impl Patch {
             },
             depth: IntProvider::parse(&v["depth"])?,
             extra_bottom_chance: float("extra_bottom_block_chance")?,
-            vertical_range: v["vertical_range"]
-                .as_i64()
-                .ok_or_else(|| bad("vertical_range"))? as i32,
+            vertical_range: java::l2i(
+                v["vertical_range"]
+                    .as_i64()
+                    .ok_or_else(|| bad("vertical_range"))?,
+            ),
             vegetation_chance: float("vegetation_chance")?,
             xz_radius: IntProvider::parse(&v["xz_radius"])?,
             extra_edge_chance: float("extra_edge_column_chance")?,

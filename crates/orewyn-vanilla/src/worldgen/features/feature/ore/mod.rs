@@ -1,5 +1,6 @@
 //! `ore` and `scattered_ore`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use crate::worldgen::features::feature::Ctx;
@@ -34,8 +35,8 @@ impl Ore {
         }
         Ok(Self {
             targets,
-            size: v["size"].as_i64().unwrap_or(0) as i32,
-            discard_chance: v["discard_chance_on_air_exposure"].as_f64().unwrap_or(0.0) as f32,
+            size: java::l2i(v["size"].as_i64().unwrap_or(0)),
+            discard_chance: java::d2f(v["discard_chance_on_air_exposure"].as_f64().unwrap_or(0.0)),
         })
     }
 
@@ -69,7 +70,7 @@ impl Ore {
             let max = i.min(7);
             let axis = |random: &mut WorldgenRandom| {
                 let d = random.next_float() - random.next_float();
-                (d * max as f32 + 0.5).floor() as i32
+                java::f2i((d * java::i2f(max) + 0.5).floor())
             };
             let (dx, dy, dz) = (axis(ctx.random), axis(ctx.random), axis(ctx.random));
             let pos = [origin[0] + dx, origin[1] + dy, origin[2] + dz];
@@ -90,8 +91,8 @@ impl Ore {
     pub(super) fn place(&self, ctx: &mut Ctx, origin: [i32; 3]) -> bool {
         let random = &mut *ctx.random;
         let dir = random.next_float() * std::f32::consts::PI;
-        let spread_xy = self.size as f32 / 8.0;
-        let max_radius = f32::midpoint(self.size as f32 / 16.0 * 2.0, 1.0).ceil() as i32;
+        let spread_xy = java::i2f(self.size) / 8.0;
+        let max_radius = java::f2i(f32::midpoint(java::i2f(self.size) / 16.0 * 2.0, 1.0).ceil());
         let s = strict_sin(f64::from(dir)) * f64::from(spread_xy);
         let c = strict_cos(f64::from(dir)) * f64::from(spread_xy);
         let (ox, oy, oz) = (
@@ -102,7 +103,7 @@ impl Ore {
         let (x0, x1, z0, z1) = (ox + s, ox - s, oz + c, oz - c);
         let y0 = oy + f64::from(random.next_int_bounded(3) - 2);
         let y1 = oy + f64::from(random.next_int_bounded(3) - 2);
-        let ceil_spread = spread_xy.ceil() as i32;
+        let ceil_spread = java::f2i(spread_xy.ceil());
         let x_start = origin[0] - ceil_spread - max_radius;
         let y_start = origin[1] - 2 - max_radius;
         let z_start = origin[2] - ceil_spread - max_radius;

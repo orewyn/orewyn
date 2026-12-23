@@ -1,5 +1,7 @@
 //! `DensityVolume`: a box of sample points, and the index of each in a flat buffer.
 
+use crate::worldgen::math::java;
+
 /// A grid of sample points. Index order is Y fastest, then Z, then X, as vanilla's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Volume {
@@ -50,21 +52,21 @@ impl Volume {
     #[must_use]
     pub fn block_x(&self, x: usize) -> i32 {
         self.min_x
-            .wrapping_add((x as i32).wrapping_mul(self.step_x))
+            .wrapping_add(java::count(x).wrapping_mul(self.step_x))
     }
 
     /// The block Y of the point at index `y`.
     #[must_use]
     pub fn block_y(&self, y: usize) -> i32 {
         self.min_y
-            .wrapping_add((y as i32).wrapping_mul(self.step_y))
+            .wrapping_add(java::count(y).wrapping_mul(self.step_y))
     }
 
     /// The block Z of the point at index `z`.
     #[must_use]
     pub fn block_z(&self, z: usize) -> i32 {
         self.min_z
-            .wrapping_add((z as i32).wrapping_mul(self.step_z))
+            .wrapping_add(java::count(z).wrapping_mul(self.step_z))
     }
 
     /// The buffer index of the point at `(x, y, z)`.

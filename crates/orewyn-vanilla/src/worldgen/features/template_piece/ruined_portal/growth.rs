@@ -1,5 +1,6 @@
 //! What `RuinedPortalPiece.postProcess` grows around the placed template.
 
+use crate::worldgen::math::java;
 use serde_json::json;
 
 use super::Properties;
@@ -90,9 +91,10 @@ impl<'a, 'c> Growth<'a, 'c> {
         if self.is_air(at) || self.name_at(at) == "minecraft:vine" {
             return;
         }
-        let ([dx, dz], face, hangs) = SIDES[self.ctx.random.next_int_bounded(4) as usize % 4];
+        let ([dx, dz], face, hangs) = SIDES[java::index(self.ctx.random.next_int_bounded(4)) % 4];
         let beside = [at[0] + dx, at[1], at[2] + dz];
-        let full = flag::FULL_COLLISION | 1 << (flag::STURDY_SHIFT + face as u32);
+        let full =
+            flag::FULL_COLLISION | 1 << (flag::STURDY_SHIFT + java::count(face).cast_unsigned());
         if self.is_air(beside) && self.ctx.region.has(at[0], at[1], at[2], full) {
             self.set(beside, &format!("minecraft:vine[{hangs}=true]"));
         }
@@ -170,11 +172,11 @@ impl<'a, 'c> Growth<'a, 'c> {
         let [cx, cz] = [0, 2].map(|a| min[a] + (max[a] - min[a] + 1) / 2);
         let width = (max[0] - min[0] + 1 + max[2] - min[2] + 1) / 2;
         let adjustment = self.ctx.random.next_int_bounded((8 - width / 2).max(1));
-        let reach = SPREAD.len() as i32;
+        let reach = java::count(SPREAD.len());
         for x in cx - reach..=cx + reach {
             for z in cz - reach..=cz + reach {
                 let distance = (x - cx).abs() + (z - cz).abs();
-                let Some(&chance) = SPREAD.get((distance + adjustment).max(0) as usize) else {
+                let Some(&chance) = SPREAD.get(java::index((distance + adjustment).max(0))) else {
                     continue;
                 };
                 if self.ctx.random.next_double() >= f64::from(chance) {

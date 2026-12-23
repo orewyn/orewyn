@@ -1,6 +1,7 @@
 //! Tests against values from the vanilla server's classes (`reference/NoiseReference.java`).
 
 use super::{Noise, NormalNoise, Normalization, PerlinNoise, SmearedPerlinNoise, create_fbm_set};
+use crate::worldgen::math::java;
 use crate::worldgen::random::{LegacyRandom, RandomSource, XoroshiroRandom};
 use crate::worldgen::volume::Volume;
 
@@ -18,7 +19,7 @@ fn expected(name: &str) -> Vec<u32> {
         .split(' ')
         .filter(|f| *f != "|")
         .filter_map(|f| f.parse::<i32>().ok())
-        .map(|v| v as u32)
+        .map(i32::cast_unsigned)
         .collect()
 }
 
@@ -99,7 +100,7 @@ fn normal_noise_from_old_parameters_matches_vanilla() {
     for (i, (first, amplitudes)) in cases.iter().enumerate() {
         let noise = NormalNoise::create_parity(*first, amplitudes);
         let Some(noise) = noise else { continue };
-        let seed = 1234 + i as i64;
+        let seed = 1234 + i64::from(java::count(i));
         check(
             &format!("normal-parity {i} xoro"),
             &noise.create(&mut XoroshiroRandom::new(seed)),

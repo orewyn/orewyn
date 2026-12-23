@@ -1,5 +1,6 @@
 //! The biomes of a chunk: the noise biomes of the batch path, and the zoomed block biomes.
 
+use crate::worldgen::math::java;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -114,15 +115,15 @@ impl TerrainGenerator {
                 grids.insert((x, z), self.cached_grid((x, z)));
             }
         }
-        let rows = (extent.height / 4) as usize;
+        let rows = java::index(extent.height / 4);
         let min_quart_y = extent.min_y >> 2;
         ChunkBiomes::new(
             (cx, cz),
             (extent.min_y, extent.height),
             obfuscate_seed(self.seed),
             |qx, qy, qz| {
-                let row = ((qy - min_quart_y).max(0) as usize).min(rows - 1);
-                let (x, z) = ((qx & 3) as usize, (qz & 3) as usize);
+                let row = java::index((qy - min_quart_y).max(0)).min(rows - 1);
+                let (x, z) = (java::index(qx & 3), java::index(qz & 3));
                 grids[&(qx >> 2, qz >> 2)].get(row + (x * 4 + z) * rows)
             },
         )
@@ -132,7 +133,7 @@ impl TerrainGenerator {
     /// dimension's height, sampled over a volume as vanilla does, ordered by X, then Z, then Y.
     pub(super) fn noise_biomes(&self, cx: i32, cz: i32) -> Grid {
         let extent = self.stem.dimension;
-        let rows = (extent.height / 4) as usize;
+        let rows = java::index(extent.height / 4);
         let mut volume = Volume::new([4, rows, 4], [cx * 16, extent.min_y, cz * 16]);
         (volume.step_x, volume.step_y, volume.step_z) = (4, 4, 4);
         Grid::new(&self.biomes.grid(&volume))

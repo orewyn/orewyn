@@ -1,5 +1,6 @@
 //! Value providers of features: int, height and weighted lists.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 mod float;
@@ -32,7 +33,7 @@ pub(super) fn int_or(v: &Value, key: &str, default: i32) -> i32 {
 
 /// A required number field.
 pub(super) fn float(v: &Value, key: &str) -> Result<f32, DataError> {
-    v[key].as_f64().map(|f| f as f32).ok_or_else(|| bad(key))
+    v[key].as_f64().map(java::d2f).ok_or_else(|| bad(key))
 }
 
 /// A required int provider field.
@@ -101,7 +102,7 @@ pub fn next_int<R: RandomSource>(random: &mut R, min: i32, max: i32) -> i32 {
 /// `Util.shuffle`.
 pub fn shuffle<T, R: RandomSource>(list: &mut [T], random: &mut R) {
     for i in (2..=list.len()).rev() {
-        let to = random.next_int_bounded(i as i32) as usize;
+        let to = java::index(random.next_int_bounded(java::count(i)));
         list.swap(i - 1, to);
     }
 }

@@ -4,6 +4,7 @@ use super::Ctx;
 use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::region::Region;
 use crate::worldgen::features::registry::{State, flag};
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 use crate::worldgen::structure::coded::reorient;
 
@@ -64,7 +65,7 @@ pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     }
     let spawner = state_of(ctx, "minecraft:spawner");
     safe_set(ctx, origin, spawner);
-    let mob = MOBS[ctx.random.next_int_bounded(4) as usize];
+    let mob = MOBS[java::index(ctx.random.next_int_bounded(4))];
     ctx.region.set_spawner_mob(origin, mob);
     true
 }

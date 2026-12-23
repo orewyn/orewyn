@@ -2,6 +2,7 @@
 
 use super::registry::{State, StateRegistry, flag};
 use super::tags::Tags;
+use crate::worldgen::math::java;
 
 /// `Heightmap.Types`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -52,7 +53,9 @@ impl HeightPredicates {
     #[must_use]
     pub fn new(registry: &StateRegistry, tags: &Tags) -> Self {
         let make = |f: &dyn Fn(State) -> bool| -> Vec<bool> {
-            (0..registry.len() as u32).map(f).collect()
+            (0..java::count(registry.len()).cast_unsigned())
+                .map(f)
+                .collect()
         };
         let motion = |s: State| tags.contains("blocks_motion_in_heightmap", registry.name(s));
         let motion_no_leaves =

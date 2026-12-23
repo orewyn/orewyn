@@ -1,5 +1,6 @@
 //! `multiface_growth`: glow lichen and its like.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 pub(super) mod spread;
@@ -42,9 +43,9 @@ impl Multiface {
         }
         Ok(Self {
             block: parse_state(&lib.shared.registry, &v["block"])?,
-            search_range: v["search_range"].as_i64().unwrap_or(10) as i32,
+            search_range: java::l2i(v["search_range"].as_i64().unwrap_or(10)),
             directions,
-            spread_chance: v["chance_of_spreading"].as_f64().unwrap_or(0.5) as f32,
+            spread_chance: java::d2f(v["chance_of_spreading"].as_f64().unwrap_or(0.5)),
             placed_on: BlockSet::parse(&v["can_be_placed_on"])?,
         })
     }

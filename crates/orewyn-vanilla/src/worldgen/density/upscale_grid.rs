@@ -1,6 +1,7 @@
 //! The sample grid of an `upscale` over a volume, which its bounds read.
 
 use super::upscale::{Axis, Upscale};
+use crate::worldgen::math::java;
 use crate::worldgen::volume::Volume;
 
 impl Upscale {
@@ -9,8 +10,8 @@ impl Upscale {
         let axis = |a: Axis, min: i32, size: usize| {
             let cell = a.cell_size;
             let first = min.div_euclid(cell);
-            let last = (min + size as i32 - 1).div_euclid(cell) + 1;
-            (first * cell, (last - first + 1) as usize, cell)
+            let last = (min + java::count(size) - 1).div_euclid(cell) + 1;
+            (first * cell, java::index(last - first + 1), cell)
         };
         let [ax, ay, az] = self.axes;
         let (min_x, size_x, step_x) = axis(ax, volume.min_x, volume.size_x);

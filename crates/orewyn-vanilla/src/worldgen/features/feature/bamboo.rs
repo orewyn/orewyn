@@ -1,5 +1,6 @@
 //! `bamboo`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -20,7 +21,7 @@ impl Bamboo {
             .as_f64()
             .ok_or_else(|| bad("probability"))?;
         Ok(Self {
-            podzol_chance: chance as f32,
+            podzol_chance: java::d2f(chance),
         })
     }
 

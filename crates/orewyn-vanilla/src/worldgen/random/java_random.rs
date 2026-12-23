@@ -1,6 +1,7 @@
 //! `java.util.Random`, which a few worldgen steps use directly.
 
 use super::gaussian::next_gaussian;
+use crate::worldgen::math::java;
 
 const MULTIPLIER: i64 = 0x5_DEEC_E66D;
 const MASK: i64 = (1 << 48) - 1;
@@ -26,7 +27,7 @@ impl JavaRandom {
     /// `next(bits)`.
     pub fn next(&mut self, bits: u32) -> i32 {
         self.seed = self.seed.wrapping_mul(MULTIPLIER).wrapping_add(0xB) & MASK;
-        (self.seed >> (48 - bits)) as i32
+        java::l2i(self.seed >> (48 - bits))
     }
 
     /// `nextInt()`.
@@ -42,7 +43,7 @@ impl JavaRandom {
     /// `nextDouble()`.
     pub fn next_double(&mut self) -> f64 {
         let high = i64::from(self.next(26)) << 27;
-        (high + i64::from(self.next(27))) as f64 * 1.110_223_024_625_156_5e-16
+        java::l2d(high + i64::from(self.next(27))) * 1.110_223_024_625_156_5e-16
     }
 
     /// `nextGaussian()`.

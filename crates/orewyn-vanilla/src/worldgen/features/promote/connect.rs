@@ -3,6 +3,7 @@
 
 use super::{Dir, Region, State, removed};
 use crate::worldgen::features::registry::flag;
+use crate::worldgen::math::java;
 
 /// The new state of a fence, a pane, a torch, a ladder or a wall banner; `None` for other
 /// blocks.
@@ -50,7 +51,7 @@ pub(super) fn update(region: &Region, state: State, pos: [i32; 3], towards: Dir)
 }
 
 fn index(dir: Dir) -> u32 {
-    Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0) as u32
+    java::count(Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0)).cast_unsigned()
 }
 
 /// `isExceptionForConnection`: whether a sturdy face of `name` still joins nothing.

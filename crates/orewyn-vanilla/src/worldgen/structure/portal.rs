@@ -1,6 +1,7 @@
 //! The start of a ruined portal (`RuinedPortalStructure`), which draws its template before its
 //! height.
 
+use crate::worldgen::math::java;
 use std::rc::Rc;
 
 use serde_json::Value;
@@ -22,7 +23,7 @@ fn choose<'a>(setups: &'a [Value], random: &mut LegacyRandom) -> Option<&'a Valu
     if setups.len() < 2 {
         return setups.first();
     }
-    let weight = |s: &Value| s["weight"].as_f64().unwrap_or(0.0) as f32;
+    let weight = |s: &Value| java::d2f(s["weight"].as_f64().unwrap_or(0.0));
     let total: f32 = setups.iter().map(weight).sum();
     let mut pick = random.next_float();
     for s in setups {
@@ -90,11 +91,11 @@ pub(super) fn start(
     let Some(setup) = choose(setups, random) else {
         return Ok(None);
     };
-    let air = setup["air_pocket_probability"].as_f64().unwrap_or(0.0) as f32;
+    let air = java::d2f(setup["air_pocket_probability"].as_f64().unwrap_or(0.0));
     let air_pocket = air != 0.0 && (air >= 1.0 || random.next_float() < air);
     let name = draw_name(random);
     let size = ctx.library.template(&format!("ruined_portal/{name}"))?.size;
-    let rotation = Rotation::ALL[random.next_int_bounded(4) as usize];
+    let rotation = Rotation::ALL[java::index(random.next_int_bounded(4))];
     let mirror = if random.next_float() < 0.5 {
         Mirror::None
     } else {
@@ -141,7 +142,7 @@ pub(super) fn start(
     let flag = |key: &str| setup[key].as_bool().unwrap_or(false);
     let properties = Properties {
         cold: flag("can_be_cold") && is_cold(ctx, origin)?,
-        mossiness: setup["mossiness"].as_f64().unwrap_or(0.0) as f32,
+        mossiness: java::d2f(setup["mossiness"].as_f64().unwrap_or(0.0)),
         air_pocket,
         overgrown: flag("overgrown"),
         vines: flag("vines"),

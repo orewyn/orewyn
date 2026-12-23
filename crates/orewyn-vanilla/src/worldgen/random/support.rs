@@ -1,5 +1,7 @@
 //! `Mth.getSeed`, Java's `String.hashCode` and the seed text rule.
 
+use crate::worldgen::math::java;
+
 /// `Mth.getSeed(x, y, z)`: the seed vanilla derives from a block position.
 #[must_use]
 pub fn get_seed(x: i32, y: i32, z: i32) -> i64 {
@@ -38,7 +40,7 @@ pub fn seed_from_text(text: &str) -> Option<i64> {
 /// `Util.shuffle`: swaps from the last index down to the second.
 pub fn shuffle<T, R: super::RandomSource>(list: &mut [T], random: &mut R) {
     for i in (2..=list.len()).rev() {
-        let swap_to = random.next_int_bounded(i as i32) as usize;
+        let swap_to = java::index(random.next_int_bounded(java::count(i)));
         list.swap(i - 1, swap_to);
     }
 }

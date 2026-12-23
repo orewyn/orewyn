@@ -99,7 +99,7 @@ fn cases() -> Vec<(Vec<&'static str>, Blocks)> {
         } else {
             let n: Vec<i32> = line.split(' ').map(|v| v.parse().unwrap()).collect();
             let blocks = &mut cases.last_mut().unwrap().1;
-            blocks.insert([n[1], n[2], n[0]], n[3] as u32);
+            blocks.insert([n[1], n[2], n[0]], n[3].cast_unsigned());
         }
     }
     cases

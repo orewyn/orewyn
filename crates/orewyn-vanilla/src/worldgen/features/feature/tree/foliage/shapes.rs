@@ -3,6 +3,7 @@
 use super::{Attachment, Foliage, Shape, leaves_row, try_place_leaf};
 use crate::worldgen::features::feature::tree::placer::Placer;
 use crate::worldgen::features::pos::{Pos, above, off};
+use crate::worldgen::math::java;
 use crate::worldgen::random::{RandomSource, WorldgenRandom};
 
 /// The arguments of `createFoliage`.
@@ -34,8 +35,8 @@ fn skip(
             }
         }
         Shape::Fancy(_) => {
-            let (fx, fz) = (dx as f32 + 0.5, dz as f32 + 0.5);
-            fx * fx + fz * fz > (cr * cr) as f32
+            let (fx, fz) = (java::i2f(dx) + 0.5, java::i2f(dz) + 0.5);
+            fx * fx + fz * fz > java::i2f(cr * cr)
         }
         Shape::Pine(_) | Shape::Spruce(_) => dx == cr && dz == cr && cr > 0,
         Shape::MegaPine(_) | Shape::MegaJungle(_) => dx + dz >= 7 || dx * dx + dz * dz > cr * cr,
@@ -174,7 +175,7 @@ fn mega_pine(f: &Foliage, p: &mut Placer, a: &Args, h: i32) {
         let yo = pos[1] - yy;
         let smooth = a.leaf_radius
             + a.att.radius_offset
-            + crate::worldgen::math::floor(f64::from(yo as f32 / h as f32 * 3.5_f32));
+            + crate::worldgen::math::floor(f64::from(java::i2f(yo) / java::i2f(h) * 3.5_f32));
         let jagged = if yo > 0 && smooth == prev && (yy & 1) == 0 {
             smooth + 1
         } else {

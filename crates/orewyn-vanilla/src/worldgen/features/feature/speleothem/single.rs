@@ -1,5 +1,6 @@
 //! `speleothem`: one or two pointed blocks on a small patch of base block.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::{Blocks, Tip, open_at};
@@ -20,7 +21,7 @@ pub struct Single {
 
 /// `Direction.getRandom`.
 fn any_direction(ctx: &mut Ctx) -> Dir {
-    Dir::ALL[ctx.random.next_int_bounded(6) as usize]
+    Dir::ALL[java::index(ctx.random.next_int_bounded(6))]
 }
 
 impl Single {
@@ -28,7 +29,7 @@ impl Single {
         lib: &Library,
         v: &Value,
     ) -> Result<Self, DataError> {
-        let chance = |k: &str, d: f64| v[k].as_f64().unwrap_or(d) as f32;
+        let chance = |k: &str, d: f64| java::d2f(v[k].as_f64().unwrap_or(d));
         Ok(Self {
             blocks: Blocks::parse(lib, v)?,
             taller: chance("chance_of_taller_generation", 0.2),

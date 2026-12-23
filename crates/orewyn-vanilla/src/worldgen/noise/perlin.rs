@@ -3,6 +3,7 @@
 use super::Noise;
 use super::gradient::GradientNoise;
 use super::volume_pass::sample_volume;
+use crate::worldgen::math::java;
 use crate::worldgen::math::{floor, lerp3, smoothstep};
 use crate::worldgen::random::RandomSource;
 use crate::worldgen::volume::Volume;
@@ -77,9 +78,9 @@ impl Noise for PerlinNoise {
         let y = GradientNoise::wrap(y) + o[1];
         let z = GradientNoise::wrap(z) + o[2];
         let (fx, fy, fz) = (floor(x), floor(y), floor(z));
-        let rx = (x - f64::from(fx)) as f32;
-        let ry = (y - f64::from(fy)) as f32;
-        let rz = (z - f64::from(fz)) as f32;
+        let rx = java::d2f(x - f64::from(fx));
+        let ry = java::d2f(y - f64::from(fy));
+        let rz = java::d2f(z - f64::from(fz));
         self.sample_and_lerp(fx, fy, fz, rx, ry, rz, ry)
     }
 

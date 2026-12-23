@@ -2,6 +2,7 @@
 
 use super::{BlockColumn, MaterialSystem, SurfaceExtensions};
 use crate::worldgen::data::WorldgenData;
+use crate::worldgen::math::java;
 use crate::worldgen::state::{Anchors, RandomState};
 use crate::worldgen::terrain::{Block, Cell, NoiseColumn};
 
@@ -34,14 +35,14 @@ impl BlockColumn for Blocks {
     fn get_block(&self, y: i32) -> Block {
         let k = y + 64;
         if (0..384).contains(&k) {
-            self.0[k as usize]
+            self.0[java::index(k)]
         } else {
             Block::air()
         }
     }
 
     fn set_block(&mut self, y: i32, block: Block) {
-        self.0[(y + 64) as usize] = block;
+        self.0[java::index(y + 64)] = block;
     }
 }
 
@@ -70,12 +71,12 @@ fn surface_system_and_extensions_match_the_server() {
                 assert_eq!(system.surface_depth(x, z), int(4), "{line}");
                 let bits: i64 = f[5].parse().unwrap();
                 assert_eq!(
-                    system.surface_secondary(x, z).to_bits() as i64,
+                    system.surface_secondary(x, z).to_bits().cast_signed(),
                     bits,
                     "{line}"
                 );
                 for (k, name) in f[6..].iter().enumerate() {
-                    let y = -64 + 23 * k as i32;
+                    let y = -64 + 23 * java::count(k);
                     let want = name.trim_start_matches("block.minecraft.");
                     assert_eq!(
                         system.band(x, y, z).as_str(),
@@ -89,18 +90,18 @@ fn surface_system_and_extensions_match_the_server() {
                 let (x, z, h) = (int(2), int(3), int(4));
                 let mut column = NoiseColumn::new(-64, 384);
                 for y in -64..=h {
-                    column.cells[(y + 64) as usize] = Cell::Solid;
+                    column.cells[java::index(y + 64)] = Cell::Solid;
                     column.top_index_y = y + 64;
                 }
                 if h < 62 {
                     for y in h + 1..=62 {
-                        column.cells[(y + 64) as usize] =
+                        column.cells[java::index(y + 64)] =
                             Cell::Block(Block::new("minecraft:water"));
                         column.top_index_y = y + 64;
                     }
                 }
                 ext.extend_eroded_badlands(&mut column, x, z);
-                let codes = (-64..320).map(|y| match &column.cells[(y + 64) as usize] {
+                let codes = (-64..320).map(|y| match &column.cells[java::index(y + 64)] {
                     Cell::Solid => 9,
                     Cell::Block(b) => code(*b),
                 });

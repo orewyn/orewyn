@@ -3,6 +3,7 @@
 //! The `end_spike` feature places them; the dragon fight (milestone 0.3.6) needs the same list to
 //! reset their crystals.
 
+use crate::worldgen::math::java;
 use std::f64::consts::PI;
 
 use crate::worldgen::random::{LegacyRandom, RandomSource};
@@ -37,8 +38,8 @@ impl EndSpike {
         // The same expression as Java's, so that `floor` sees the same rounding.
         let angle = 2.0 * (-PI + std::f64::consts::FRAC_PI_2 / 5.0 * f64::from(index));
         Self {
-            center_x: (DISTANCE * angle.cos()).floor() as i32,
-            center_z: (DISTANCE * angle.sin()).floor() as i32,
+            center_x: java::d2i((DISTANCE * angle.cos()).floor()),
+            center_z: java::d2i((DISTANCE * angle.sin()).floor()),
             radius: 2 + rank / 3,
             height: 76 + rank * 3,
             guarded: rank == 1 || rank == 2,
@@ -53,5 +54,5 @@ pub fn spikes(seed: i64) -> [EndSpike; 10] {
     let key = LegacyRandom::new(seed).next_long() & 0xFFFF;
     let mut ranks: [i32; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
     LegacyRandom::new(key).shuffle(&mut ranks);
-    std::array::from_fn(|i| EndSpike::at(i as i32, ranks[i]))
+    std::array::from_fn(|i| EndSpike::at(java::count(i), ranks[i]))
 }

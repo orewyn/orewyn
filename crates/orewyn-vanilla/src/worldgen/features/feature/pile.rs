@@ -1,5 +1,6 @@
 //! `block_pile`: the hay bales, melons and other heaps of villages.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -35,7 +36,7 @@ impl BlockPile {
                 for bx in x - xr..=x + xr {
                     let (dx, dz) = (x - bx, z - bz);
                     let near = ctx.random.next_float() * 10.0 - ctx.random.next_float() * 6.0;
-                    if (dx * dx + dz * dz) as f32 <= near
+                    if java::i2f(dx * dx + dz * dz) <= near
                         || f64::from(ctx.random.next_float()) < 0.031
                     {
                         self.try_place(ctx, [bx, by, bz]);
