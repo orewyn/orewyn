@@ -176,11 +176,15 @@ Built as [ADR 0360](../adr/0360-biomes-of-a-column-are-searched-once.md), which 
 - Compute the 12 centre distances with SIMD. Skip the barrier noise when the pressure is already decided.
 - Ask the aquifer nothing above its top height, and nothing for rock.
 
+Built as [ADR 0363](../adr/0363-compile-the-surface-rules-for-what-a-chunk-holds.md): the twelve centres are kept from block to block with a branchless choice of the nearest, and the sky is air without a lookup. Not built: the shared preliminary surface.
+
 ### 8. Fill by runs, and share between chunks
 
 - Below the surface layers, the rules give the same answer for long runs. Evaluate a run once, except in the random layers of bedrock and deepslate and in cells with a vein. Write palettes directly.
 - Simulate the tunnels of a source chunk once and keep their ellipsoids, instead of simulating them for up to 289 target chunks.
 - Corner columns on a chunk edge are the same for both neighbours. Sharing them takes 25 columns down to about 18 for each chunk in a 4 by 4 batch, 28% less noise. Test first that the values are identical whatever the volume.
+
+Of this, [ADR 0363](../adr/0363-compile-the-surface-rules-for-what-a-chunk-holds.md) built something else first: a chunk's rules are compiled without those of biomes it does not have. Runs, cached tunnels and shared edges are open.
 
 ## Memory and cores
 

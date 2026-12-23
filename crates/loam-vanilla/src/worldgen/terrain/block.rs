@@ -13,6 +13,14 @@ struct State {
     name: &'static str,
     air: bool,
     fluid: bool,
+    liquid: Option<Liquid>,
+}
+
+/// What a state is when it is nothing but a fluid.
+#[derive(Debug, PartialEq, Eq)]
+enum Liquid {
+    Water,
+    Lava,
 }
 
 impl State {
@@ -27,6 +35,11 @@ impl State {
             ),
             fluid: matches!(name, "minecraft:water" | "minecraft:lava")
                 || text.contains("waterlogged=true"),
+            liquid: match name {
+                "minecraft:water" => Some(Liquid::Water),
+                "minecraft:lava" => Some(Liquid::Lava),
+                _ => None,
+            },
         }
     }
 }
@@ -41,12 +54,14 @@ static AIR: State = State {
     name: "minecraft:air",
     air: true,
     fluid: false,
+    liquid: None,
 };
 static LAVA: State = State {
     text: "minecraft:lava",
     name: "minecraft:lava",
     air: false,
     fluid: true,
+    liquid: Some(Liquid::Lava),
 };
 
 fn intern(text: &str) -> &'static State {
@@ -125,6 +140,18 @@ impl Block {
     #[must_use]
     pub fn has_fluid(&self) -> bool {
         self.0.fluid
+    }
+
+    /// Whether the block is water, ignoring properties.
+    #[must_use]
+    pub fn is_water(&self) -> bool {
+        self.0.liquid == Some(Liquid::Water)
+    }
+
+    /// Whether the block is lava, ignoring properties.
+    #[must_use]
+    pub fn is_lava(&self) -> bool {
+        self.0.liquid == Some(Liquid::Lava)
     }
 
     /// Whether the block, ignoring properties, is `name` (vanilla's `is(Block)`).
