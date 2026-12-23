@@ -32,9 +32,7 @@ spawn = [0.5, 100.0, 0.5]
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
 
 - A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of them stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
-- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does; features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla: a chunk takes about 25 ms of one core, so a large new area takes a few seconds to fill in (see [performance](../design/performance.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
-- A world with a `generator`, `storage` or `lighting` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of the three stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
-- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does; features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; the blocks of structures are not in yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla: a chunk takes about 25 ms of one core, so a large new area takes a few seconds to fill in (see [performance](../design/performance.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
+- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; the blocks of structures are not in yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in. With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
 - A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)).
 - When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
@@ -109,13 +107,11 @@ A copy starts at the end of the tick. Its changes live in memory and are gone wh
 
 See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...]` in the plugin's table. An extension with no `worlds` list runs in the default world only.
 
-## Try it
-
 ## Add a Nether world
 
 A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `vanilla:nether` and `example:flat` do, `vanilla:overworld` does not and stops the start.
 
-`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are placed, though not yet block for block as vanilla. Not in yet: structures: the decoration step runs in the parity check (`FeatureWorld`), not in the provider. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
+`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are placed, though not yet block for block as vanilla. Structures are not in yet. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
 
 ```toml
 [worlds]

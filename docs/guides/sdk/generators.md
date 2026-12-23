@@ -87,5 +87,5 @@ The four functions of the contract hand on to the helper: `loam::baked::statuses
 
 ## What to know
 
-- A WebAssembly generator has one copy, so chunks are made one at a time; a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is not asked before the plugins load, so set `spawn` in the config.
+- A WebAssembly generator runs on a copy of the plugin for each pool worker, but it is still slower than native code: a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is not asked before the plugins load, so set `spawn` in the config.
 - A plugin cannot call its own contract. Test a generator by joining a client, or by the functions as plain Rust in a unit test.
