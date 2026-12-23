@@ -1,6 +1,8 @@
 //! How a block entity keeps its items: a seam, so that the kernel reads no NBT.
 
-use super::{ItemStack, ItemTable};
+use std::collections::BTreeMap;
+
+use super::{CAMPFIRE_SLOTS, ItemStack, ItemTable};
 
 /// The timers of a furnace, in ticks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -15,6 +17,15 @@ pub struct FurnaceTimes {
     pub cook_total: u16,
 }
 
+/// How far the food on one place of a campfire is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CookingSlot {
+    /// How long it has cooked.
+    pub cooked: u16,
+    /// How long it has to cook; 0 for food that is done, or a place without food.
+    pub total: u16,
+}
+
 /// What a container block entity holds.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ContainerData {
@@ -22,6 +33,10 @@ pub struct ContainerData {
     pub items: Vec<(u8, ItemStack)>,
     /// The timers of a furnace; zero for other containers.
     pub furnace: FurnaceTimes,
+    /// How often a furnace has done each recipe since its experience was last paid.
+    pub recipes_used: BTreeMap<String, u32>,
+    /// The places of a campfire; all zero for other containers.
+    pub campfire: [CookingSlot; CAMPFIRE_SLOTS],
 }
 
 /// Reads and writes the NBT of a container block entity.

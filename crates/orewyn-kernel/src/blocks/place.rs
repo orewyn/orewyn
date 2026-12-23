@@ -44,7 +44,8 @@ impl State {
             && !(sneaking && held.is_some());
         if opens
             && self.reaches(player, used.block)
-            && (self.open_container(player, used.block)
+            && (self.use_campfire(player, used.block, hotbar)
+                || self.open_container(player, used.block)
                 || self.click_block(player, used, hotbar)?)
         {
             return Ok(());
@@ -70,6 +71,7 @@ impl State {
             cursor: used.cursor,
             yaw,
             pitch,
+            sneaking,
         };
         let states = self.placed_states(player, &placement)?;
         if states.is_empty() {

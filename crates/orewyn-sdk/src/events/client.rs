@@ -4,6 +4,9 @@
 use super::Raised;
 use super::chat::PlayerChat;
 use super::command::{CommandCall, PlayerCommand};
+use super::containers::{
+    PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
+};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -65,6 +68,10 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             data: p.data,
         }),
         a @ (pe::ClientAction::ContainerClick(_)
+        | pe::ClientAction::ContainerOpen(_)
+        | pe::ClientAction::ContainerCraft(_)
+        | pe::ClientAction::ContainerDrag(_)
+        | pe::ClientAction::ContainerClose(_)
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::Command(c2) => Raised::PlayerCommand(PlayerCommand {
@@ -93,6 +100,33 @@ fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
             button: k.button,
             mode: k.mode,
         }),
+        pe::ClientAction::ContainerOpen(b) => Raised::PlayerContainerOpen(PlayerContainerOpen {
+            player,
+            seq,
+            block: [b.x, b.y, b.z],
+        }),
+        pe::ClientAction::ContainerCraft(c) => Raised::PlayerContainerCraft(PlayerContainerCraft {
+            player,
+            seq,
+            window: c.window,
+            block: c.block.map(|b| [b.x, b.y, b.z]),
+            item: c.item,
+            count: c.count,
+            all: c.all,
+        }),
+        pe::ClientAction::ContainerDrag(d) => Raised::PlayerContainerDrag(PlayerContainerDrag {
+            player,
+            seq,
+            window: d.window,
+            block: d.block.map(|b| [b.x, b.y, b.z]),
+            slots: d.slots,
+        }),
+        pe::ClientAction::ContainerClose(c) => Raised::PlayerContainerClose(PlayerContainerClose {
+            player,
+            seq,
+            window: c.window,
+            block: [c.block.x, c.block.y, c.block.z],
+        }),
         pe::ClientAction::MenuClick(m) => Raised::PlayerMenuClick(PlayerMenuClick {
             player,
             seq,
@@ -108,7 +142,7 @@ fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
             plugin: m.plugin,
             menu: m.menu,
         }),
-        // The caller passes only the three above.
+        // The caller passes only the screen's actions above.
         _ => Raised::PlayerSwing(PlayerSwing { player, seq }),
     }
 }

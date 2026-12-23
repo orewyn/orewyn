@@ -27,6 +27,7 @@ fn targets(from: usize, _: &ItemStack) -> Vec<usize> {
     }
 }
 
+mod stations;
 mod table;
 
 struct Screen {
@@ -59,6 +60,9 @@ impl Screen {
                 recipes,
                 items,
                 spill: Vec::new(),
+                made: None,
+                taken: None,
+                dragged: Vec::new(),
             },
             drag: Drag::default(),
         }

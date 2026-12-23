@@ -1,47 +1,72 @@
 //! The output of a crafting grid and what taking it costs.
 
-use orewyn_model::item::ItemStack;
+use orewyn_model::item::{ItemStack, Made};
 
 use super::moves::fill;
-use super::{Board, Grid};
+use super::{Board, Grid, Make, is_one_of};
 
 impl Board<'_> {
     /// Puts into the output slot what the grid makes now.
     pub(crate) fn refresh(&mut self) {
-        let Some(Grid {
-            result,
-            first,
-            width,
-        }) = self.grid
-        else {
+        let Some(grid) = self.grid.clone() else {
             return;
         };
-        let ids: Vec<Option<i32>> = self
-            .slots
-            .iter()
-            .skip(first)
-            .take(width * width)
-            .map(|s| s.stack.as_ref().map(|s| s.kind.id))
-            .collect();
-        let made = self
-            .recipes
-            .craft(&ids, width)
-            .and_then(|(id, count)| ItemStack::new(self.items.by_id(id)?, count));
-        if let Some(slot) = self.slots.get_mut(result) {
-            slot.stack = made;
+        self.made = self.made_by(&grid);
+        if let Some(slot) = self.slots.get_mut(grid.result) {
+            slot.stack = self.made.as_ref().map(|m| m.stack.clone());
         }
     }
 
-    /// Takes one item of each place of the grid, and leaves what stays behind, such as a
-    /// bucket.
+    fn made_by(&self, grid: &Grid) -> Option<Made> {
+        let inputs: Vec<Option<&ItemStack>> = self
+            .slots
+            .iter()
+            .skip(grid.first)
+            .take(grid.make.inputs())
+            .map(|s| s.stack.as_ref())
+            .collect();
+        match grid.make {
+            Make::Craft(width) => self.recipes.make(&inputs, width, self.items),
+            Make::Cut(choice) => {
+                let input = inputs.first().copied().flatten()?;
+                let cut = self.recipes.cuts(input.kind.id).nth(choice?.into())?;
+                let (id, count) = cut.result;
+                ItemStack::new(self.items.by_id(id)?, count).map(Made::from)
+            }
+            // ponytail: only the copy, which needs no map data. Scaling and locking change
+            // a map's saved data, which orewyn does not have. Upgrade path: maps.
+            Make::Chart => {
+                let map = inputs.first().copied().flatten()?;
+                let other = inputs.get(1).copied().flatten()?;
+                (is_one_of(map, &["filled_map"]) && is_one_of(other, &["map"]))
+                    .then(|| map.with_count(2))
+                    .flatten()
+                    .map(Made::from)
+            }
+        }
+    }
+
+    /// Takes one item of each place of the grid that the recipe does not keep, and leaves
+    /// what stays behind, such as a bucket.
     pub(super) fn consume(&mut self) {
-        let Some(Grid { first, width, .. }) = self.grid else {
+        let Some(Grid { first, make, .. }) = self.grid else {
             return;
         };
-        for slot in self.slots.iter_mut().skip(first).take(width * width) {
+        let made = self.made.take();
+        self.taken = self
+            .taken
+            .take()
+            .or_else(|| made.as_ref().map(|m| m.stack.clone()));
+        let keep = made.map(|m| m.keep).unwrap_or_default();
+        let inputs = self.slots.iter_mut().skip(first).take(make.inputs());
+        for (i, slot) in inputs.enumerate() {
             let Some(stack) = slot.stack.take() else {
                 continue;
             };
+            if keep.contains(&i) {
+                slot.stack = Some(stack);
+                continue;
+            }
             slot.stack = stack.with_count(stack.count - 1);
             let left = stack
                 .kind

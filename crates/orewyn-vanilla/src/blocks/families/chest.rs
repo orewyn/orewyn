@@ -16,29 +16,40 @@ fn joined(half: &str, facing: Side) -> Side {
     }
 }
 
-/// Chests and their trapped and copper kinds. `ponytail:` sneaking does not keep a new chest
-/// single, because a placement does not say whether the player sneaks. Upgrade path: a field of
-/// `Placement`.
+/// Chests and their trapped and copper kinds. A new chest joins a single chest beside it,
+/// unless the player sneaks: then it joins only the one whose side was clicked.
 pub(crate) struct Chest;
 
 impl Family for Chest {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let state = cx.block()?;
-        let facing = cx.look().opposite();
-        let joins = |side: Side| {
-            cx.w.view.state(side.from(cx.pos)).is_some_and(|other| {
-                cx.w.same_block(state, other)
-                    && cx.w.prop(other, "type") == "single"
-                    && cx.w.prop(other, "facing") == look::name(facing)
-            })
+        // The facing of a single chest of the same kind on a side.
+        let single = |side: Side| {
+            let other = cx.w.view.state(side.from(cx.pos))?;
+            (cx.w.same_block(state, other) && cx.w.prop(other, "type") == "single")
+                .then(|| look::parse(cx.w.prop(other, "facing")))
         };
-        let half = if joins(look::clockwise(facing)) {
-            "left"
-        } else if joins(look::counter_clockwise(facing)) {
-            "right"
-        } else {
-            "single"
-        };
+        let mut facing = cx.look().opposite();
+        let mut half = "single";
+        if !cx.sneaking {
+            let joins = |side: Side| single(side) == Some(facing);
+            if joins(look::clockwise(facing)) {
+                half = "left";
+            } else if joins(look::counter_clockwise(facing)) {
+                half = "right";
+            }
+        } else if !look::vertical(cx.face)
+            && let Some(other) = single(cx.face.opposite())
+            && other != cx.face
+            && other != cx.face.opposite()
+        {
+            facing = other;
+            half = if look::counter_clockwise(facing) == cx.face.opposite() {
+                "right"
+            } else {
+                "left"
+            };
+        }
         let state = cx.w.with(state, "facing", look::name(facing));
         Some(vec![(cx.pos, cx.w.with(state, "type", half))])
     }

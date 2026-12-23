@@ -6,6 +6,9 @@ use alloc::vec::Vec;
 use super::block::{BlockFlow, BlockGrow, BlockSpread};
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
+use super::containers::{
+    PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
+};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -36,6 +39,14 @@ pub enum Raised {
     PlayerUseOnBlock(PlayerUseOnBlock),
     /// `orewyn:player/container-click`.
     PlayerContainerClick(PlayerContainerClick),
+    /// `orewyn:player/container-open`.
+    PlayerContainerOpen(PlayerContainerOpen),
+    /// `orewyn:player/container-craft`.
+    PlayerContainerCraft(PlayerContainerCraft),
+    /// `orewyn:player/container-drag`.
+    PlayerContainerDrag(PlayerContainerDrag),
+    /// `orewyn:player/container-close`.
+    PlayerContainerClose(PlayerContainerClose),
     /// The held item used in the air.
     PlayerUseItem(PlayerUseItem),
     /// Another hotbar slot.

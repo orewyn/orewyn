@@ -1,0 +1,7 @@
+format = 1
+id = "inventory-clicks"
+# Joins and clicks slots of its own inventory each tick. A group sets the burst.
+steps = [
+  { at = 0, do = "join" },
+  { at = 1, do = "send", packet = "inventory-click", every = 1 },
+]

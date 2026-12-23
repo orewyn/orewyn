@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use orewyn_model::item::{ContainerData, CookingKind, ItemStack};
+use orewyn_model::item::{CAMPFIRE_SLOTS, ContainerData, CookingKind, ItemStack};
 use orewyn_world::behaviour::{BlockView, Pos, Side};
 
 use crate::tick::State;
@@ -20,6 +20,10 @@ pub(crate) enum Kind {
     Grid(&'static str),
     Furnace(CookingKind),
     Crafting,
+    Stonecutter,
+    Cartography,
+    /// A campfire or soul campfire, which has places but no screen.
+    Campfire,
 }
 
 impl Kind {
@@ -37,6 +41,9 @@ impl Kind {
             "blast_furnace" => Self::Furnace(CookingKind::Blasting),
             "smoker" => Self::Furnace(CookingKind::Smoking),
             "crafting_table" => Self::Crafting,
+            "stonecutter" => Self::Stonecutter,
+            "cartography_table" => Self::Cartography,
+            "campfire" | "soul_campfire" => Self::Campfire,
             _ if name.ends_with("shulker_box") => Self::Shulker,
             _ if name == "chest" || name.ends_with("_chest") => Self::Rows("minecraft:chest"),
             _ => return None,
@@ -53,7 +60,12 @@ impl Kind {
             Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
             Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
             Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),
-            Self::Ender | Self::Crafting => None,
+            Self::Campfire | Self::Furnace(CookingKind::Campfire) =>
+            {
+                #[allow(clippy::cast_possible_truncation, reason = "four slots")]
+                Some(("minecraft:campfire", CAMPFIRE_SLOTS as u8))
+            }
+            Self::Ender | Self::Crafting | Self::Stonecutter | Self::Cartography => None,
         }
     }
 }
@@ -104,10 +116,13 @@ impl State {
     pub(crate) fn read_container(&self, world: &str, pos: Pos) -> ContainerData {
         let data = &self.inventories.data;
         let nbt = self.chunks.get(world).and_then(|c| c.block_entity(pos));
-        if let Some(active) = self.inventories.furnaces.get(world, pos)
-            && nbt.is_some()
-        {
-            return active.data();
+        if nbt.is_some() {
+            if let Some(active) = self.inventories.furnaces.get(world, pos) {
+                return active.data();
+            }
+            if let Some(active) = self.inventories.campfires.get(&(world.to_owned(), pos)) {
+                return active.clone();
+            }
         }
         match (&data.format, nbt) {
             (Some(format), Some(nbt)) => format.read(&data.table, nbt),

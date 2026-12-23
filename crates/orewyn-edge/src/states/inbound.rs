@@ -66,6 +66,13 @@ pub(super) fn incoming(
                 acted(ctx, profile, ClientAction::Confirmed(n));
             }
         }
+        Serverbound::ContainerButtonClick(c) => {
+            let action = ClientAction::ContainerButton {
+                window: c.container.0,
+                button: c.button.0,
+            };
+            acted(ctx, profile, action);
+        }
         Serverbound::ContainerClose(c) => {
             if let Some(menu) = control.menu.closed(c.container.0) {
                 acted(ctx, profile, ClientAction::MenuClosed(menu));

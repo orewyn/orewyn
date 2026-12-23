@@ -153,6 +153,36 @@ interface events {
     mode: click-mode,
   }
 
+  /// A screen of a block: the body of `orewyn:player/container-close`.
+  record opened-container {
+    window: s32,
+    block: block-position,
+  }
+
+  /// A click that takes what a crafting grid or a station made.
+  record container-craft {
+    /// The window, 0 for the player's own inventory.
+    window: s32,
+    /// The block of the open container; none for the player's own inventory.
+    block: option<block-position>,
+    /// The item that is made, such as `minecraft:chest`.
+    item: string,
+    /// How many one craft makes.
+    count: u8,
+    /// Whether the player takes as many as fit, with shift.
+    all: bool,
+  }
+
+  /// The end of a drag over several slots.
+  record container-drag {
+    /// The window, 0 for the player's own inventory.
+    window: s32,
+    /// The block of the open container; none for the player's own inventory.
+    block: option<block-position>,
+    /// The slots of the window that were dragged over, in order.
+    slots: list<s16>,
+  }
+
   /// The value of an argument of a command.
   variant command-value {
     /// A word, a choice or the rest of the line.
@@ -209,6 +239,14 @@ interface events {
     command(command-event),
     /// `orewyn:player/container-click`.
     container-click(container-click),
+    /// `orewyn:player/container-open`: the block whose screen is about to open.
+    container-open(block-position),
+    /// `orewyn:player/container-craft`.
+    container-craft(container-craft),
+    /// `orewyn:player/container-drag`.
+    container-drag(container-drag),
+    /// `orewyn:player/container-close`.
+    container-close(opened-container),
   }
 
   /// A block that is about to change by itself: the body of `orewyn:block/flow`,

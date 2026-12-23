@@ -3,7 +3,7 @@
 
 use orewyn_protocol::generated::play::Serverbound;
 use orewyn_protocol::generated::play::serverbound::{
-    ContainerClick, CustomClickAction, SetCreativeModeSlot,
+    ContainerButtonClick, ContainerClick, CustomClickAction, SetCreativeModeSlot,
 };
 use orewyn_protocol::{DecodeError, DecodeErrorKind, DecodeResult, Packet as _};
 
@@ -15,6 +15,7 @@ const BUDGET: usize = 2 * 1024 * 1024;
 pub(crate) fn decode(id: i32, body: &[u8]) -> DecodeResult<Serverbound> {
     let carries = [
         SetCreativeModeSlot::ID,
+        ContainerButtonClick::ID,
         ContainerClick::ID,
         CustomClickAction::ID,
     ];

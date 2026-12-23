@@ -21,6 +21,7 @@ pub(crate) struct Active {
     kind: CookingKind,
     slots: [Option<ItemStack>; 3],
     times: FurnaceTimes,
+    used: BTreeMap<String, u32>,
 }
 
 impl Active {
@@ -31,6 +32,8 @@ impl Active {
                 .filter_map(|(i, s)| Some((u8::try_from(i).ok()?, s.clone()?)))
                 .collect(),
             furnace: self.times,
+            recipes_used: self.used.clone(),
+            ..ContainerData::default()
         }
     }
 }
@@ -79,7 +82,13 @@ impl State {
         }
         let idle = times.lit == 0 && (slots[INPUT].is_none() || slots[FUEL].is_none());
         let key = (world.to_owned(), pos);
-        let data = Active { kind, slots, times };
+        let used = data.recipes_used.clone();
+        let data = Active {
+            kind,
+            slots,
+            times,
+            used,
+        };
         self.write_container(world, pos, Kind::Furnace(kind), &data.data());
         if idle && times.cooked == 0 {
             self.inventories.furnaces.active.remove(&key);
@@ -88,8 +97,9 @@ impl State {
         }
     }
 
-    /// Advances every active furnace by a tick.
+    /// Advances every active furnace and campfire by a tick.
     pub(crate) fn tick_furnaces(&mut self) {
+        self.tick_campfires();
         let keys: Vec<(String, Pos)> = self.inventories.furnaces.active.keys().cloned().collect();
         for (world, pos) in keys {
             let there = self.container_at(&world, pos).map(|c| c.0);
@@ -165,6 +175,13 @@ impl State {
             f.times.cooked = 0;
             let count = f.slots[OUTPUT].as_ref().map_or(0, |o| o.count);
             f.slots[OUTPUT] = made.with_count(count + 1);
+            // ponytail: players have no experience yet, so the furnace keeps counting what
+            // it owes, as vanilla reads it. Upgrade path: pay it when the output is taken,
+            // with the experience of players.
+            if let Some(recipe) = recipe {
+                let times = f.used.entry(recipe.recipe.to_string()).or_default();
+                *times = times.saturating_add(1);
+            }
             let _ = split(&mut f.slots[INPUT], 1);
             return true;
         }
@@ -235,11 +252,16 @@ impl State {
         }
         let furnaces: BTreeMap<Pos, ContainerData> = found
             .into_iter()
-            .filter(|p| matches!(self.container_at(world, *p), Some((Kind::Furnace(_), _))))
+            .filter(|p| {
+                let kind = self.container_at(world, *p).map(|c| c.0);
+                matches!(kind, Some(Kind::Furnace(_) | Kind::Campfire))
+            })
             .map(|p| (p, self.read_container(world, p)))
             .collect();
         for (pos, data) in furnaces {
-            if data.furnace.lit > 0 || data.items.len() > 1 {
+            if data.campfire.iter().any(|s| s.total > 0) {
+                self.wake_campfire(world, pos, data);
+            } else if data.furnace.lit > 0 || data.items.len() > 1 {
                 self.wake_furnace(world, pos, &data);
             }
         }

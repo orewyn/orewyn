@@ -98,7 +98,10 @@ pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) 
     Nbt::List(NbtList::new(entries).unwrap_or_default())
 }
 
+mod cooking;
 mod held;
+
+use cooking::{read_campfire, read_used, write_cooking};
 
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
@@ -153,6 +156,8 @@ impl ContainerFormat for VanillaContainers {
                 cooked,
                 cook_total,
             },
+            recipes_used: read_used(&c),
+            campfire: read_campfire(&c),
         }
     }
 
@@ -161,15 +166,7 @@ impl ContainerFormat for VanillaContainers {
         c.insert("id", Nbt::String(block_entity.to_owned()));
         let items = data.items.iter().map(|(slot, stack)| (*slot, stack));
         c.insert("Items", write_slots(items));
-        if block_entity.ends_with("furnace") || block_entity == "minecraft:smoker" {
-            let t = data.furnace;
-            for (key, value) in TIMERS
-                .iter()
-                .zip([t.lit, t.lit_total, t.cooked, t.cook_total])
-            {
-                c.insert(*key, Nbt::Short(i16::try_from(value).unwrap_or(i16::MAX)));
-            }
-        }
+        write_cooking(&mut c, block_entity, data);
         let mut out = Vec::new();
         c.encode(&mut out);
         out
@@ -213,6 +210,7 @@ mod tests {
         let data = ContainerData {
             items: vec![(4, stick)],
             furnace: FurnaceTimes::default(),
+            ..ContainerData::default()
         };
         let format = VanillaContainers;
         let nbt = format.write(&old, "minecraft:chest", &data);

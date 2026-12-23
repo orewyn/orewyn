@@ -24,6 +24,7 @@ mod block;
 mod chat;
 mod client;
 mod command;
+mod containers;
 pub(crate) mod convert;
 mod decisions;
 mod interaction;
@@ -41,6 +42,9 @@ use core::marker::PhantomData;
 pub use block::{BlockFlow, BlockGrow, BlockSpread};
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{COMMAND_FIELDS, PlayerCommand};
+pub use containers::{
+    PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
+};
 pub use convert::{RawReaction, Reaction};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use interaction::{

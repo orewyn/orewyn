@@ -1,0 +1,117 @@
+//! The stations, the special recipes and the campfire: what a client sees at each
+//! (milestone 0.2.2).
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use crate::common;
+
+use common::building::{assert_blocks, joined, start, state_of, world};
+use common::inventory::{Player, some};
+use orewyn::Instance;
+use orewyn_testclient::protocol::generated::types::ContainerInput;
+
+/// The top of the floor block under each placed block.
+const FLOOR: [i32; 3] = [2, 62, 0];
+const PLACED: [i32; 3] = [2, 63, 0];
+
+/// Ann with the items in the hotbar, in order, in survival.
+async fn ann_with(instance: &Instance, items: &[&str]) -> Player {
+    let mut ann = Player::new(joined(instance, "Ann").await);
+    for item in items {
+        instance.command(&format!("give Ann {item}"));
+        ann.wait(300).await;
+    }
+    ann
+}
+
+/// Places the first item on the floor and uses it with an empty hand.
+async fn place_and_open(ann: &mut Player) {
+    ann.use_on(FLOOR).await;
+    ann.client.select_slot(8).await.unwrap();
+    ann.use_on(PLACED).await;
+}
+
+#[tokio::test]
+async fn a_stonecutter_cuts_the_chosen_recipe() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = ann_with(&instance, &["stonecutter", "stone 10"]).await;
+    place_and_open(&mut ann).await;
+    let window = ann.window();
+    // The input, the result, 27 main slots, then the hotbar, whose second slot has the stone.
+    ann.click(window, 30, 0, ContainerInput::QuickMove).await;
+    ann.client.click_button(window, 0).await.unwrap();
+    ann.wait(400).await;
+    assert_eq!(ann.screen().at(0), some("stone", 10));
+    assert!(ann.screen().at(1).is_some(), "{:?}", ann.screen());
+    assert_eq!(ann.data.get(&0), Some(&0));
+    ann.click(window, 1, 0, ContainerInput::Pickup).await;
+    ann.wait(400).await;
+    assert!(ann.screen().cursor.is_some());
+    assert_eq!(ann.screen().at(0), some("stone", 9));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cartography_table_copies_a_map() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = ann_with(&instance, &["cartography_table", "filled_map", "map"]).await;
+    place_and_open(&mut ann).await;
+    let window = ann.window();
+    // Two inputs, the result and 27 main slots are before the hotbar.
+    ann.click(window, 31, 0, ContainerInput::QuickMove).await;
+    ann.click(window, 32, 0, ContainerInput::QuickMove).await;
+    ann.wait(400).await;
+    assert_eq!(ann.screen().at(2), some("filled_map", 2));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn leather_armour_is_dyed_in_the_inventory_grid() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = ann_with(&instance, &["leather_chestplate", "red_dye"]).await;
+    for (from, to) in [(36, 1), (37, 2)] {
+        ann.pick(from).await;
+        ann.pick(to).await;
+    }
+    ann.wait(400).await;
+    assert_eq!(ann.own.at(0), some("leather_chestplate", 1));
+    ann.pick(0).await;
+    ann.wait(300).await;
+    assert_eq!((ann.own.at(1), ann.own.at(2)), (None, None));
+    assert_eq!(ann.own.cursor, some("leather_chestplate", 1));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn food_cooks_on_a_campfire_and_is_taken_by_hand() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = ann_with(&instance, &["campfire", "beef"]).await;
+    ann.use_on(FLOOR).await;
+    ann.client.select_slot(1).await.unwrap();
+    ann.use_on(PLACED).await;
+    assert_eq!(ann.own.total(common::building::item("beef")), 0);
+    ann.client.select_slot(8).await.unwrap();
+    // 600 ticks.
+    ann.wait(32_000).await;
+    ann.use_on(PLACED).await;
+    ann.wait(300).await;
+    assert_eq!(ann.own.total(common::building::item("cooked_beef")), 1);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_sneaking_player_keeps_two_chests_apart() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = ann_with(&instance, &["chest 2"]).await;
+    ann.use_on([2, 62, 2]).await;
+    ann.client.sneak(true).await.unwrap();
+    ann.use_on([3, 62, 2]).await;
+    assert_blocks(
+        &ann.client,
+        &[
+            ([2, 63, 2], state_of("chest[facing=north,type=single]")),
+            ([3, 63, 2], state_of("chest[facing=north,type=single]")),
+        ],
+    );
+    instance.shutdown().await;
+}
