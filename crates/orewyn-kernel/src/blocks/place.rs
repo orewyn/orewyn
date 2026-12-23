@@ -40,6 +40,7 @@ impl State {
             .get(36 + usize::from(hotbar))
             .and_then(Clone::clone);
         let sneaking = self.body(player).stance.sneaking;
+        self.inside_border(player, [used.block])?;
         let opens = self.game_mode(player) != orewyn_model::GameMode::Spectator
             && !(sneaking && held.is_some());
         if opens
@@ -81,6 +82,7 @@ impl State {
         }
         let placed: Vec<u32> = states.iter().map(|(_, s)| *s).collect();
         self.may_use_game_master(player, &placed, None)?;
+        self.inside_border(player, states.iter().map(|(p, _)| *p))?;
         self.put(player, &states)?;
         self.fill_placed(player, &states, &held);
         self.swing(player, used.hand);

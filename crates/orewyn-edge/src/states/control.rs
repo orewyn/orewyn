@@ -3,7 +3,7 @@
 //! game mode, abilities)
 //! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use orewyn_model::{Abilities, Acted, ClientAction, GameMode, MenuId, PlayerCommand, WorldInfo};
+use orewyn_model::{Abilities, Acted, ClientAction, GameMode, PlayerCommand, WorldInfo};
 use orewyn_protocol::Uuid;
 use orewyn_protocol::generated::play::clientbound::PlayerPosition;
 use orewyn_protocol::generated::types::{PositionMoveRotation, Vec3d};
@@ -17,7 +17,7 @@ use crate::states::block_view;
 use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
 use crate::states::commands;
-use crate::states::menu::MenuView;
+use crate::states::menu::{MenuView, closed};
 use crate::states::others::Others;
 use crate::states::window::{self, Screens};
 use crate::states::{display, particles, world};
@@ -116,6 +116,7 @@ impl Control {
             PlayerCommand::TickEnd(tick) => world::ping(io, orewyn_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,
+            PlayerCommand::Border(border) => super::border::send(io, &border).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => {
                 self.operator_level = level;
@@ -234,12 +235,5 @@ impl Control {
             relatives: 0,
         })
         .await
-    }
-}
-
-/// Tells the kernel that a menu closed without the client's doing.
-fn closed(ctx: &EdgeContext, player: Uuid, menu: MenuId) {
-    if let Some(a) = Acted::new(player, ClientAction::MenuClosed(menu)) {
-        ctx.link.acted(a);
     }
 }

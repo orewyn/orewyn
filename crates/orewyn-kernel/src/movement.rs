@@ -68,7 +68,30 @@ impl State {
         })
     }
 
+    /// Whether a move leaves the border. A player that is already outside, as after the
+    /// border closed in, moves freely, and a spectator passes, as in vanilla.
+    pub(crate) fn leaves_border(&mut self, player: EntityId, to: [f64; 3]) -> bool {
+        let spectates = self
+            .worlds
+            .client_of(player)
+            .is_some_and(|c| c.mode == GameMode::Spectator);
+        let Some(from) = self.parts.positions.get(&player).map(Position::block) else {
+            return false;
+        };
+        let Some(bounds) = self.bounds_of(player) else {
+            return false;
+        };
+        let inside = |at| {
+            let body = Aabb::of_entity(at, WIDTH, HEIGHTS[0]);
+            bounds.contains_box(body.min[0], body.min[2], body.max[0], body.max[2])
+        };
+        !spectates && inside(from) && !inside(to)
+    }
+
     fn check(&mut self, player: EntityId, m: &Movement) -> Result<(), &'static str> {
+        if m.position.is_some_and(|to| self.leaves_border(player, to)) {
+            return Err("crossed the world border");
+        }
         let (Some(to), Some(physics), Some(from)) = (
             m.position,
             self.physics_of(player),

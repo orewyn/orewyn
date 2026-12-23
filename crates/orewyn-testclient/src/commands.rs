@@ -1,6 +1,7 @@
 //! What the instance last sent that a client keeps: the command tree and the time.
 
 use orewyn_protocol::generated::play::clientbound::Commands;
+use orewyn_protocol::generated::play::clientbound::InitializeBorder;
 
 use crate::client::TestClient;
 
@@ -9,6 +10,12 @@ impl TestClient {
     #[must_use]
     pub const fn time(&self) -> Option<(i64, i64)> {
         self.time
+    }
+
+    /// The world border that the instance last sent.
+    #[must_use]
+    pub const fn border(&self) -> Option<&InitializeBorder> {
+        self.border.as_ref()
     }
 
     /// The operator level that the instance last told the client.

@@ -92,9 +92,10 @@ impl Border {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_precision_loss,
-            reason = "Java floors to an int and hurts by it as a float; the casts saturate"
+            reason = "Java floors to an int and hurts by it as a float; the casts saturate, and `core` has no `floor`"
         )]
-        let harm = ((-beyond * self.damage_per_block).floor() as i32).max(1) as f32;
+        // Both factors make it positive, so truncating floors it.
+        let harm = ((-beyond * self.damage_per_block) as i32).max(1) as f32;
         Some(harm)
     }
 }

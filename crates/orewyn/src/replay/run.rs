@@ -144,6 +144,8 @@ fn start(
                 // ponytail: a replay starts from the default rules. Upgrade path: record
                 // the rules of each world in the header of the replay.
                 rules: std::collections::BTreeMap::new(),
+                // ponytail: nor the borders, which the header would record too.
+                borders: std::collections::BTreeMap::new(),
                 seeds: chunked.seeds,
                 ..crate::commands::env(
                     config,

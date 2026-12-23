@@ -129,6 +129,7 @@ impl TestClient {
                 let day = t.clocks.first().map_or(0, |c| c.state.total_ticks.0);
                 self.time = Some((t.game_time, day));
             }
+            Clientbound::InitializeBorder(b) => self.border = Some(b.clone()),
             Clientbound::LightUpdate(p) => {
                 let pos = ChunkPos { x: p.x.0, z: p.z.0 };
                 if let Some(chunk) = self.view.chunks.get_mut(&pos) {
