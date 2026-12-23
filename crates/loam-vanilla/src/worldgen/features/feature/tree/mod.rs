@@ -3,6 +3,7 @@
 mod decorator;
 mod fallen;
 mod foliage;
+mod leaves;
 mod placer;
 mod posset;
 mod root;
@@ -22,7 +23,6 @@ use super::Ctx;
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::library::Library;
 use crate::worldgen::features::pos::Pos;
-use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::provider::bad;
 use crate::worldgen::features::state_provider::StateProvider;
 
@@ -154,67 +154,7 @@ impl Tree {
                 d.place(&mut c);
             }
         }
-        update_leaves(&mut p);
+        leaves::update(&mut p);
         true
-    }
-}
-
-/// `updateLeaves`: the distance of the leaves around the logs.
-///
-/// ponytail: `StructureTemplate.updateShapeAtEdge` is not ported; it only schedules leaf ticks
-/// and changes a vine that lost its support. Upgrade path: port `updateShape` per block class.
-fn update_leaves(p: &mut Placer) {
-    let all: Vec<Pos> = [&p.roots, &p.trunks, &p.foliage, &p.decorations]
-        .iter()
-        .flat_map(|s| s.insertion_order().iter().copied())
-        .collect();
-    let mut lo = all[0];
-    let mut hi = all[0];
-    for q in &all {
-        for i in 0..3 {
-            lo[i] = lo[i].min(q[i]);
-            hi[i] = hi[i].max(q[i]);
-        }
-    }
-    let span = [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1];
-    let index = |q: Pos| ((q[0] - lo[0]) * span[1] + (q[1] - lo[1])) * span[2] + (q[2] - lo[2]);
-    let mut shape = vec![false; (span[0] * span[1] * span[2]) as usize];
-    for set in [&p.trunks, &p.decorations, &p.roots] {
-        for q in set.insertion_order() {
-            shape[index(*q) as usize] = true;
-        }
-    }
-    let mut check = p.trunks.java_order();
-    let mut next: Vec<Pos> = Vec::new();
-    let mut distance = 0;
-    while !check.is_empty() || !next.is_empty() {
-        if check.is_empty() {
-            check.append(&mut next);
-            distance += 1;
-        }
-        let Some(at) = check.pop() else { break };
-        let nd = distance + 1;
-        for dir in Dir::ALL {
-            let n = dir.from(at);
-            let inside = (0..3).all(|i| n[i] >= lo[i] && n[i] <= hi[i]);
-            if !inside || shape[index(n) as usize] {
-                continue;
-            }
-            let state = p.get(n);
-            let existing = p
-                .region
-                .shared
-                .registry
-                .get(state, "distance")
-                .and_then(|d| d.parse::<i32>().ok());
-            if existing.is_some_and(|e| e >= nd) {
-                let new = p.with(state, "distance", &nd.to_string());
-                p.region.set(n[0], n[1], n[2], new);
-                shape[index(n) as usize] = true;
-                if nd + 1 < 7 {
-                    next.push(n);
-                }
-            }
-        }
     }
 }

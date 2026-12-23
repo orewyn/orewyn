@@ -3,6 +3,7 @@
 
 use super::FeatureWorld;
 use crate::worldgen::data::DataError;
+use crate::worldgen::features::promote::promote;
 use crate::worldgen::features::region::{ChunkChanges, ChunkData};
 
 /// The 3 by 3 chunks around a chunk, as offsets from it.
@@ -50,6 +51,12 @@ impl FeatureWorld {
     fn loaded(&self, pos: (i32, i32)) -> Result<&ChunkData, DataError> {
         let chunk = self.region.chunk(pos);
         chunk.ok_or_else(|| DataError::invalid("decoration of a chunk that is not loaded"))
+    }
+
+    /// Updates the blocks that decoration marked in the chunk at `pos`, as vanilla does when the
+    /// chunk becomes full. A marked block at a border reads the chunk beside it, so load that.
+    pub fn promote(&mut self, pos: (i32, i32)) {
+        promote(&mut self.region, pos);
     }
 
     /// Decorates chunk `(cx, cz)`, whose 3 by 3 chunks are loaded, and returns what changed.

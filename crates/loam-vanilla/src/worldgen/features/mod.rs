@@ -18,6 +18,7 @@ mod placed;
 pub mod pos;
 mod positions;
 mod predicate;
+mod promote;
 mod provider;
 mod region;
 mod registry;
