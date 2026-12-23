@@ -24,6 +24,7 @@ pub fn run(args: &[String]) -> Result<()> {
     crate::hooks::ensure_installed()?;
     if !fast {
         vanilla_data(&root)?;
+        nextest_installed()?;
     }
     step(&root, "format", &["fmt", "--all", "--check"])?;
     step(
@@ -50,12 +51,18 @@ pub fn run(args: &[String]) -> Result<()> {
     crate::standards::check()?;
     if !fast {
         step(&root, "plugins build", &["xtask", "plugins"])?;
-        // The parity tests sample a few chunks here, and fail when a recording is missing.
+        // nextest runs every test binary at once; it does not run doc tests. The parity tests
+        // sample a few chunks, and fail when a recording is missing.
         step_with(
             &root,
             "tests",
-            &["test", "--workspace", "--all-features"],
+            &["nextest", "run", "--workspace", "--all-features"],
             &[("LOAM_PARITY_REQUIRE", "1")],
+        )?;
+        step(
+            &root,
+            "doc tests",
+            &["test", "--workspace", "--all-features", "--doc"],
         )?;
         step(&root, "templates", &["xtask", "templates"])?;
         step(
@@ -112,6 +119,20 @@ fn vanilla_data(root: &Path) -> Result<()> {
         has_version,
         "the tests need data/vanilla/<version>/: run `cargo xtask extract-data` once (Java 25 or \
          newer; `--java <path>` picks the binary)"
+    );
+    Ok(())
+}
+
+/// Fails before any building, with the fix, when nextest is missing.
+fn nextest_installed() -> Result<()> {
+    let found = Command::new(env!("CARGO"))
+        .args(["nextest", "--version"])
+        .output()
+        .is_ok_and(|o| o.status.success());
+    ensure!(
+        found,
+        "the tests need cargo-nextest: run `cargo install cargo-nextest --locked` once, or \
+         unpack https://get.nexte.st/latest/linux (or /mac) into ~/.cargo/bin"
     );
     Ok(())
 }

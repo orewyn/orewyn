@@ -18,7 +18,7 @@ The 26.4.1 server decorates inside `ChunkStatusTasks.generateFeatures`, which ca
 
 ## Consequences
 
-- The differences that the check reports are differences in what Loam places, not in when. `features_parity/baseline.txt` now lists them for each dimension until [ADR 0212](0212-features-parity-is-a-ratchet.md) is retired.
+- The differences that the check reports are differences in what Loam places, not in when. `tests/it/features_parity/baseline.txt` now lists them for each dimension until [ADR 0212](0212-features-parity-is-a-ratchet.md) is retired.
 - A recording made before the agent has no `order.txt` and must be made again.
 - A machine that runs the full check needs the `terrain` and `features` recordings of all three dimensions. `--quick` records the small sample in a few minutes.
 - The terrain and light checks still skip `order_dependent` chunks: the light check reads stored light, which this does not replay.

@@ -23,12 +23,13 @@ Rules:
 
 ## Tests in 0.0.1
 
-- **Integration tests**: `crates/loam-server/tests/`. Each test starts an instance in the same process on a free port and drives it with `loam-testclient`.
+- **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR 0282](../adr/0282-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`.
+- **Integration tests**: `crates/loam-server/tests/it/`. Each test starts an instance in the same process on a free port and drives it with `loam-testclient`.
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
 - **Capture tests**: traffic recorded from a vanilla server (`cargo xtask capture`) decodes and encodes again to the same bytes. Without a capture, the test prints a note and passes.
 - **Fuzz tests**: `fuzz/` has one target per state and direction. They must not panic or allocate above the limits.
-- **Swarm tests** (0.0.5): tests with many players use `loam_bench::Swarm` (`crates/loam-server/tests/swarm.rs`); a swarm of 64 idle players, churn, the codec check under load and the schedule hash are integration tests. Tests of the gate (`tests/gate.rs`) start the real binary as the gate does.
-- **Replay tests** (0.0.5): `crates/loam-kernel/tests/replay.rs` has property tests (record, then replay twice: the same inputs and digests; the file reads back what was written; the reader never panics on any bytes). `crates/loam-server/tests/replay.rs` records real instances: every digest matches twice; another plugin package or config is refused by name; a plugin that depends on a value that no input holds is found at its first differing tick; a failed test leaves a replay that runs again. Fuzz targets: `replay_file` and `scenario_parse`.
+- **Swarm tests** (0.0.5): tests with many players use `loam_bench::Swarm` (`crates/loam-server/tests/it/swarm.rs`); a swarm of 64 idle players, churn, the codec check under load and the schedule hash are integration tests. Tests of the gate (`tests/it/gate.rs`) start the real binary as the gate does.
+- **Replay tests** (0.0.5): `crates/loam-kernel/tests/it/replay.rs` has property tests (record, then replay twice: the same inputs and digests; the file reads back what was written; the reader never panics on any bytes). `crates/loam-server/tests/it/replay.rs` records real instances: every digest matches twice; another plugin package or config is refused by name; a plugin that depends on a value that no input holds is found at its first differing tick; a failed test leaves a replay that runs again. Fuzz targets: `replay_file` and `scenario_parse`.
 - **Failed tests save a replay** (0.0.5): the harness of `loam-server` records each instance in memory and writes `target/replays/<test>.loamrpl` when the test panics, with the config and the plugin packages ([guide](../guides/replay.md)).
 - **Benchmarks**: criterion benchmarks for encode and decode in `crates/loam-protocol/benches/` (a full chunk packet and the largest generated play packets), and for framing with compression in `crates/loam-net/benches/`. Run them with `cargo bench`; there is no target yet.
 

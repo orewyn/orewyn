@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::{flag_value, workspace_root};
 
-/// The tests of each `--set`. Without the flag all but `structures` run, which needs a recording
+/// The test modules of each `--set`, in the `it` binary of `loam-storage`. Without the flag all but `structures` run, which needs a recording
 /// of its own.
 const SETS: [(&str, &[&str]); 4] = [
     ("terrain", &["anvil_terrain_parity"]),
@@ -30,16 +30,23 @@ pub fn run(args: &[String]) -> Result<()> {
         bail!("--quick samples and --full compares every chunk: pick one");
     }
     let mut test = Command::new(env!("CARGO"));
-    test.current_dir(workspace_root())
-        .args(["test", "--release", "-p", "loam-storage"]);
+    test.current_dir(workspace_root()).args([
+        "test",
+        "--release",
+        "-p",
+        "loam-storage",
+        "--test",
+        "it",
+        "--",
+    ]);
     let wanted = SETS.iter().filter(|(name, _)| match set {
         Some(set) => *name == set,
         None => *name != "structures",
     });
-    for name in wanted.flat_map(|(_, tests)| *tests) {
-        test.args(["--test", name]);
+    for module in wanted.flat_map(|(_, modules)| *modules) {
+        test.arg(format!("{module}::"));
     }
-    test.args(["--", "--nocapture"]);
+    test.arg("--nocapture");
     if let Some(dimension) = flag_value(args, "--dimension") {
         if !["overworld", "nether", "end"].contains(&dimension) {
             bail!("unknown dimension {dimension:?}: overworld, nether or end");
