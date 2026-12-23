@@ -14,6 +14,7 @@ mod walk;
 use orewyn_protocol::{Decode, Nbt, NbtCompound, encode_to_vec};
 use orewyn_world::provider::{UPGRADE_CHUNK, UPGRADE_LEVEL, WorldUpgrader};
 
+pub(crate) use block_entities::util::list as nbt_list;
 pub use fixer::FixError;
 
 /// The oldest `DataVersion` that is upgraded: 1.18.

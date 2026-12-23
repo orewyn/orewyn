@@ -4,6 +4,30 @@
 /// Why a call was refused, in words for the plugin author.
 pub type Refused = alloc::string::String;
 
+/// One stack of a container's loot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LootStack {
+    /// The item, such as `minecraft:stick`.
+    pub item: alloc::string::String,
+    /// How many.
+    pub count: i32,
+    /// The changed components, as a JSON object in the form of vanilla's codecs.
+    pub components: alloc::string::String,
+}
+
+/// The loot that a container has still to be filled with.
+#[derive(Debug, Clone, Copy)]
+pub struct ContainerLoot<'a> {
+    /// The world of the container.
+    pub world: &'a str,
+    /// The seed of that world, which seeds the table's random sequence.
+    pub world_seed: i64,
+    /// The loot table.
+    pub table: &'a str,
+    /// The loot seed; 0 draws from the table's random sequence.
+    pub seed: i64,
+}
+
 /// Loot tables that plugins read, edit and roll.
 ///
 /// Edits are kept for each plugin and keyed, so doing one again changes nothing.
@@ -38,6 +62,17 @@ pub trait LootBook: core::fmt::Debug + Send + Sync {
     /// # Errors
     /// When there is no such table.
     fn roll(&self, table: &str, seed: i64) -> Result<alloc::string::String, Refused>;
+
+    /// Rolls the loot of a container and spreads it over its `free` slots as
+    /// vanilla does: each stack with its slot.
+    ///
+    /// # Errors
+    /// When there is no such table.
+    fn fill(
+        &self,
+        loot: ContainerLoot<'_>,
+        free: alloc::vec::Vec<usize>,
+    ) -> Result<alloc::vec::Vec<(usize, LootStack)>, Refused>;
 
     /// Drops every edit of `plugin`.
     fn forget(&self, plugin: &str);
