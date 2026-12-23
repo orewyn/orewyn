@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use super::context::Context;
 use super::data::StructureDef;
+use super::fortress;
 use super::geom::{Pos, Rotation};
 use super::heights::Surface;
 use super::jigsaw;
@@ -80,8 +81,7 @@ pub(super) fn generate(
         "ocean_monument" => monument(ctx, (cx, cz))?,
         // An end city has the point of a mansion, in the End.
         "woodland_mansion" | "end_city" => on_lowest_corner(ctx, (cx, cz), &mut random),
-        // A fortress picks its height after it is built.
-        "fortress" => Some([cx * 16, 64, cz * 16]),
+        "fortress" => return Ok(fortress_start(ctx, random, (cx, cz))),
         "nether_fossil" => nether_fossil(ctx, &def.json, (cx, cz), &mut random)?,
         "ruined_portal" => super::portal::point(ctx, def, (cx, cz), &mut random)?,
         _ => None,
@@ -90,6 +90,15 @@ pub(super) fn generate(
         point: Some(point),
         ..Made::default()
     }))
+}
+
+/// A fortress picks its height after it is built, so its generation point is at y 64.
+fn fortress_start(ctx: &Context<'_>, random: LegacyRandom, (cx, cz): (i32, i32)) -> Option<Made> {
+    let point = [cx * 16, 64, cz * 16];
+    ctx.biome_allows(point).then(|| Made {
+        pieces: fortress::layout(random, (cx, cz)),
+        point: Some(point),
+    })
 }
 
 /// `onTopOfChunkCenter`, or `None` where no height of the column has a biome of the

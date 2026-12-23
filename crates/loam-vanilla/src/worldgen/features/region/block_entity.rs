@@ -67,4 +67,13 @@ impl Region {
             entity.insert("LootTableSeed".into(), Tag::Long(seed));
         }
     }
+
+    /// `BaseSpawner.setEntityId`: what the spawner at a position spawns.
+    pub fn set_spawner_mob(&mut self, [x, y, z]: [i32; 3], mob: &str) {
+        if let Some(entity) = self.block_entity_mut(x, y, z) {
+            let id = Compound::from([("id".into(), Tag::String(mob.into()))]);
+            let data = Compound::from([("entity".into(), Tag::Compound(id))]);
+            entity.insert("SpawnData".into(), Tag::Compound(data));
+        }
+    }
 }

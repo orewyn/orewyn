@@ -1,12 +1,11 @@
 //! `monster_room`: the dungeon with its spawner and chests.
 
-use loam_world::{Compound, Tag};
-
 use super::Ctx;
 use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::region::Region;
 use crate::worldgen::features::registry::{State, flag};
 use crate::worldgen::random::RandomSource;
+use crate::worldgen::structure::coded::reoriented_chest;
 
 fn solid(region: &Region, [x, y, z]: [i32; 3]) -> bool {
     region.has(x, y, z, flag::SOLID)
@@ -44,15 +43,6 @@ const MOBS: [&str; 4] = [
     "minecraft:spider",
 ];
 
-/// `BaseSpawner.setEntityId`.
-fn set_spawner_mob(region: &mut Region, [x, y, z]: [i32; 3], mob: &str) {
-    if let Some(entity) = region.block_entity_mut(x, y, z) {
-        let id = Compound::from([("id".into(), Tag::String(mob.into()))]);
-        let data = Compound::from([("entity".into(), Tag::Compound(id))]);
-        entity.insert("SpawnData".into(), Tag::Compound(data));
-    }
-}
-
 /// The half widths of the room in x and z.
 #[derive(Clone, Copy)]
 struct Size {
@@ -75,7 +65,7 @@ pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     let spawner = state_of(ctx, "minecraft:spawner");
     safe_set(ctx, origin, spawner);
     let mob = MOBS[ctx.random.next_int_bounded(4) as usize];
-    set_spawner_mob(ctx.region, origin, mob);
+    ctx.region.set_spawner_mob(origin, mob);
     true
 }
 
@@ -140,7 +130,7 @@ fn chest(ctx: &mut Ctx, origin: [i32; 3], size: Size) {
         if walls != 1 {
             continue;
         }
-        let state = reorient(ctx, pos);
+        let state = reoriented_chest(ctx.region, pos);
         safe_set(ctx, pos, state);
         if name_is(ctx, pos, "minecraft:chest") {
             let seed = ctx.random.next_long();
@@ -148,57 +138,5 @@ fn chest(ctx: &mut Ctx, origin: [i32; 3], size: Size) {
                 .set_loot(pos, "minecraft:chests/simple_dungeon", seed);
         }
         return;
-    }
-}
-
-/// `StructurePiece.reorient`: a chest that faces away from the wall.
-fn reorient(ctx: &Ctx, pos: [i32; 3]) -> State {
-    let chest = state_of(ctx, "minecraft:chest");
-    let opaque = |d: Dir| {
-        let [x, y, z] = d.from(pos);
-        ctx.region.has(x, y, z, flag::SOLID_RENDER)
-    };
-    let mut neighbour = None;
-    for dir in Dir::HORIZONTAL {
-        if name_is(ctx, dir.from(pos), "minecraft:chest") {
-            return chest;
-        }
-        if opaque(dir) {
-            if neighbour.is_some() {
-                neighbour = None;
-                break;
-            }
-            neighbour = Some(dir);
-        }
-    }
-    let facing = neighbour.map_or_else(
-        || {
-            // The default facing is north.
-            let mut facing = Dir::North;
-            if opaque(facing) {
-                facing = facing.opposite();
-            }
-            if opaque(facing) {
-                facing = clockwise(facing);
-            }
-            if opaque(facing) {
-                facing = facing.opposite();
-            }
-            facing
-        },
-        Dir::opposite,
-    );
-    ctx.region
-        .shared
-        .registry
-        .with(chest, "facing", facing.name())
-}
-
-fn clockwise(dir: Dir) -> Dir {
-    match dir {
-        Dir::North => Dir::East,
-        Dir::East => Dir::South,
-        Dir::South => Dir::West,
-        _ => Dir::North,
     }
 }
