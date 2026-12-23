@@ -111,7 +111,7 @@ A run without `--set` records the light set too. `--set light` removes the light
 
 ## The client tests
 
-`crates/loam-server/tests/it/reference_worlds.rs` uses the `light` sets too. In each dimension a test client joins an instance that serves a copy of the recorded world without its light, and must see the recorded blocks, biomes and light exactly. In a world that the instance generates from the recorded seed, it must see the recorded biomes (checked in the Nether and the End; the overworld still differs in a few cells) and join at vanilla's world spawn. Without a recording a test says so and passes; with `LOAM_PARITY_REQUIRE=1` it fails.
+`crates/loam-server/tests/it/reference_worlds.rs` uses the `light` sets too. In each dimension a test client joins an instance that serves a copy of the recorded world without its light, and must see the recorded blocks, biomes and light exactly. In a world that the instance generates from the recorded seed, it must see the recorded biomes and join at vanilla's world spawn. Without a recording a test says so and passes; with `LOAM_PARITY_REQUIRE=1` it fails.
 
 ## Reference upgrades
 

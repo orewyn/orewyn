@@ -3,7 +3,7 @@
 //! An instance that serves the recorded world shows the client the recorded blocks, biomes and
 //! the light that vanilla computes for them, which `vanilla:lighting` computes here because the
 //! copy of the world has none. An instance that generates the world from the recorded seed shows
-//! the recorded biomes (in the Nether and the End), and a new player stands where vanilla puts
+//! the recorded biomes and a new player stands where vanilla puts
 //! the world spawn.
 //!
 //! ponytail: a generated world's blocks and light are not compared, because features are not
@@ -110,13 +110,10 @@ async fn generates(reference: &Reference, dimension_type: &str) {
         let (bx, by, bz) = (x.floor() as i32, y as i32, z.floor() as i32);
         let air = crate::common::flat::registry().state_id("minecraft:air", &[]);
         assert_ne!(client.block_at(bx, by - 1, bz), air);
-        assert!((by..320).all(|y| client.block_at(bx, y, bz) == air));
+        // The two blocks of the body may hold a plant, which vanilla stands the player in.
+        assert!((by + 2..320).all(|y| client.block_at(bx, y, bz) == air));
     }
-    // ponytail: `vanilla:overworld` breaks a tie between two biomes differently from vanilla in
-    // a few cells. The terrain work fixes it; drop this condition with that fix.
-    if dimension_type != DimensionType::OVERWORLD {
-        assert_eq!(compare(&client, reference).biomes, 0);
-    }
+    assert_eq!(compare(&client, reference).biomes, 0);
     instance.shutdown().await;
 }
 
