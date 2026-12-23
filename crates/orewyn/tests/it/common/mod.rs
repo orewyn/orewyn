@@ -40,6 +40,7 @@ pub mod manifests;
 pub mod movement;
 pub mod natives;
 pub mod plugins;
+pub mod portals;
 pub mod rcon;
 pub mod reference;
 pub mod regions;

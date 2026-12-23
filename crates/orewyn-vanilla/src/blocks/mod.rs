@@ -87,12 +87,7 @@ impl BlockBehaviour for VanillaBlocks {
         next
     }
 
-    fn use_block(
-        &self,
-        view: &dyn BlockView,
-        used: &BlockUse<'_>,
-        _: &mut TickRandom,
-    ) -> Used {
+    fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
         families::portal::use_eye(&self.world(view), used)
     }
 

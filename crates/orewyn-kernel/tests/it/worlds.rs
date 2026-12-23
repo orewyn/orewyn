@@ -68,7 +68,9 @@ async fn each_copy_gets_the_events_of_its_world_only() {
     }
     let arena = r.worlds.row("t:arena").unwrap().handle;
     let player = events.lock().unwrap()[0].1.player;
-    r.worlds.move_player(&by(None), player, arena, None).unwrap();
+    r.worlds
+        .move_player(&by(None), player, arena, None)
+        .unwrap();
     until(|| events.lock().unwrap().len() == 3).await;
     let seen = events.lock().unwrap().clone();
     // `left` in the old world, then `entered` in the new one, each only in the copy of its world.

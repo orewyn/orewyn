@@ -30,14 +30,7 @@ fn cell(w: &World<'_>, pos: Pos) -> Cell {
 }
 
 impl Family for NetherPortal {
-    fn update(
-        &self,
-        w: &World<'_>,
-        pos: Pos,
-        state: State,
-        side: Side,
-        neighbour: State,
-    ) -> State {
+    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, neighbour: State) -> State {
         let axis_x = w.prop(state, "axis") == "x";
         let along = matches!(side, Side::East | Side::West) == axis_x;
         // A change in front of or behind the portal does not touch its frame.

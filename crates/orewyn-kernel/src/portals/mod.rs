@@ -132,7 +132,11 @@ impl State {
             // A player that stays in the portal it arrived in does not go back.
             visit.cooldown = at.map_or(visit.cooldown - 1, |_| COOLDOWN);
         } else if let Some((kind, block)) = at {
-            let delay = if immune || kind == Kind::End { 0 } else { DELAY };
+            let delay = if immune || kind == Kind::End {
+                0
+            } else {
+                DELAY
+            };
             if visit.time >= delay {
                 visit.time = 0;
                 visit.cooldown = COOLDOWN;

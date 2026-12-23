@@ -24,8 +24,8 @@ mod tests;
 mod tickets;
 mod world;
 
-pub(crate) use portals::NETHER_PORTAL;
 pub use factory::{CopyRequest, TemplateWorlds};
+pub(crate) use portals::NETHER_PORTAL;
 pub(crate) use relight::Relit;
 pub use state::ChunkWorld;
 pub(crate) use state::build;

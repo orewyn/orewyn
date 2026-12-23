@@ -86,7 +86,11 @@ impl State {
         }?;
         let dimension = self.chunks.get(&to)?.dimension();
         let (journey, ideal, home) = match kind {
-            Kind::End => (Journey::End, END_SPAWN, chunks.dimension() == Dimension::END),
+            Kind::End => (
+                Journey::End,
+                END_SPAWN,
+                chunks.dimension() == Dimension::END,
+            ),
             Kind::Nether => {
                 let at = *self.parts.positions.get(&player)?;
                 let entry = Entry::new(chunks, block, at)?;
@@ -148,7 +152,10 @@ impl State {
             Journey::End => {
                 forcer::end_platform(&mut editor, END_SPAWN);
                 let [x, y, z] = END_SPAWN;
-                Some(([f64::from(x) + 0.5, f64::from(y - 1), f64::from(z) + 0.5], 0.0))
+                Some((
+                    [f64::from(x) + 0.5, f64::from(y - 1), f64::from(z) + 0.5],
+                    0.0,
+                ))
             }
             Journey::Nether(entry) => {
                 let radius = if editor.chunks.dimension() == Dimension::NETHER {
@@ -182,12 +189,15 @@ impl State {
 /// The nearest portal block, and of equally near ones the lowest (vanilla's
 /// `findClosestPortalPosition`).
 fn closest(chunks: &WorldChunks, to: Pos, radius: i32) -> Option<Pos> {
-    chunks.portal_blocks(to, radius).into_iter().min_by_key(|p| {
-        let distance: i64 = p
-            .iter()
-            .zip(to)
-            .map(|(a, b)| i64::from(a.abs_diff(b)).pow(2))
-            .sum();
-        (distance, p[1], p[0], p[2])
-    })
+    chunks
+        .portal_blocks(to, radius)
+        .into_iter()
+        .min_by_key(|p| {
+            let distance: i64 = p
+                .iter()
+                .zip(to)
+                .map(|(a, b)| i64::from(a.abs_diff(b)).pow(2))
+                .sum();
+            (distance, p[1], p[0], p[2])
+        })
 }

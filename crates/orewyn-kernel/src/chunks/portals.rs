@@ -80,7 +80,11 @@ impl WorldChunks {
         let world = &self.ctx.world;
         let found = storage.portals(world, chunks).unwrap_or_else(|| {
             let loaded = storage.load(world, chunks)?;
-            Ok(loaded.iter().flatten().flat_map(|c| c.find_blocks(is)).collect())
+            Ok(loaded
+                .iter()
+                .flatten()
+                .flat_map(|c| c.find_blocks(is))
+                .collect())
         });
         found.unwrap_or_else(|why| {
             tracing::error!(%world, "stored portals were not read: {why}");

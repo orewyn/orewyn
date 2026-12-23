@@ -1,0 +1,159 @@
+//! The setup of the portal tests: a save with all three dimensions, the items that stand in
+//! for flint and steel, and a client that waits for blocks and arrivals.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "test setup fails loudly"
+)]
+
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Duration;
+
+use orewyn::Instance;
+use orewyn_config::Config;
+use orewyn_testclient::protocol::generated::types::BlockFace;
+use orewyn_testclient::{Seen, TestClient};
+use orewyn_world::behaviour::{
+    BlockBehaviour, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+};
+use orewyn_world::ticks::{Reaction, TickRandom};
+
+use super::building::{HOTBAR, assert_blocks, item, providers, state};
+use super::logs;
+use super::worlds::seen;
+
+/// No flint and steel yet: a stick used on a block sets fire on the clicked side, and a blaze
+/// rod an end portal.
+struct Sticks {
+    fire: u32,
+    end_portal: u32,
+}
+
+impl BlockBehaviour for Sticks {
+    fn claims(&self, _: &str) -> bool {
+        false
+    }
+
+    fn place(&self, _: &dyn BlockView, _: &Placement<'_>) -> Placed {
+        Placed::NotMine
+    }
+
+    fn update_shape(&self, _: &dyn BlockView, _: Pos, state: u32, _: Side, _: u32) -> u32 {
+        state
+    }
+
+    fn use_item(&self, _: &dyn BlockView, used: &ItemUse<'_>, _: &mut TickRandom) -> Used {
+        let state = match used.item {
+            "minecraft:stick" => self.fire,
+            "minecraft:blaze_rod" => self.end_portal,
+            _ => return Used::NotMine,
+        };
+        let Some((block, side, _)) = used.clicked else {
+            return Used::NotMine;
+        };
+        Used::Done {
+            reaction: Reaction {
+                blocks: vec![(side.from(block), state)],
+                ..Reaction::default()
+            },
+            held: Held::Keep,
+        }
+    }
+
+    fn traits(&self, _: u32) -> Traits {
+        Traits {
+            hardness: 0.0,
+            needs_tool: false,
+            full_cube: false,
+            blocks_motion: false,
+            fluid: false,
+            leaves: false,
+            replaceable: false,
+        }
+    }
+}
+
+/// An overworld, its Nether and its End in one save folder.
+pub fn save(path: &Path, mode: &str) -> Config {
+    logs::capture();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let table = |id: &str, kind: &str, spawn: &str| {
+        format!(
+            "[worlds.\"{id}\"]\ntype = \"minecraft:{kind}\"\ngame-mode = \"{mode}\"\n\
+             generator = \"test:flat\"\nspawn = [{spawn}]\nstorage = \"vanilla:anvil\"\n\
+             path = {:?}\n",
+            path.display()
+        )
+    };
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
+         [worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n{}{}{}",
+        table("orewyn:world", "overworld", "0.5, 63.0, 0.5"),
+        table("orewyn:nether", "the_nether", "0.5, 127.0, 0.5"),
+        table("orewyn:end", "the_end", "0.5, 127.0, 0.5"),
+    );
+    Config::from_toml(&text).expect("test config")
+}
+
+pub async fn start(config: &Config) -> Instance {
+    let sticks = Sticks {
+        fire: state("fire").unwrap(),
+        end_portal: state("end_portal").unwrap(),
+    };
+    let providers = providers("stone").block_behaviour(Arc::new(sticks));
+    Instance::start_full(config, Vec::new(), None, &providers)
+        .await
+        .expect("instance starts")
+}
+
+async fn hold(client: &mut TestClient, name: &str) {
+    client.set_creative_slot(HOTBAR, item(name)).await.unwrap();
+}
+
+pub async fn click(client: &mut TestClient, name: &str, at: Pos, face: BlockFace) {
+    hold(client, name).await;
+    client.use_item_on(at, face, 1).await.unwrap();
+}
+
+/// Waits until the client sees `want` at `at`.
+pub async fn becomes(client: &mut TestClient, at: Pos, want: Option<u32>) {
+    let [x, y, z] = at;
+    for _ in 0..200 {
+        if client.block_at(x, y, z) == want {
+            break;
+        }
+        seen(client, 100).await;
+    }
+    assert_blocks(client, &[(at, want)]);
+}
+
+/// Where a travel put a client.
+#[derive(Debug)]
+pub struct Arrival {
+    pub dimension: String,
+    pub position: (f64, f64, f64),
+}
+
+/// Waits for the world change and the position that follows it, and confirms it.
+pub async fn arrives(client: &mut TestClient) -> Arrival {
+    let mut dimension = None;
+    for _ in 0..600 {
+        let next = client.next_seen(Duration::from_millis(100)).await.unwrap();
+        match next {
+            Some(Seen::Respawn { dimension: d, .. }) => dimension = Some(d),
+            Some(Seen::Teleport { id, position, .. }) => {
+                client.confirm_teleport(id, position).await.unwrap();
+                if let Some(dimension) = dimension {
+                    return Arrival {
+                        dimension,
+                        position,
+                    };
+                }
+            }
+            _ => {}
+        }
+    }
+    panic!("no arrival: {:#?}", logs::lines());
+}

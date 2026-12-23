@@ -10,7 +10,12 @@ use orewyn_world::DimensionType;
 
 /// The links of `world` among `worlds`.
 pub(crate) fn of(world: &WorldDef, worlds: &[WorldDef]) -> PortalLinks {
-    let save = |w: &WorldDef| Some((w.storage.clone()?, Path::new(&w.path).components().collect()));
+    let save = |w: &WorldDef| {
+        Some((
+            w.storage.clone()?,
+            Path::new(&w.path).components().collect(),
+        ))
+    };
     let sibling = |dimension: &str| {
         let own: Option<(String, std::path::PathBuf)> = save(world);
         let found = worlds

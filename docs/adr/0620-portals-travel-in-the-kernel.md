@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A portal joins two worlds. A block behaviour provider sees one world, and the chunks on the other side are not loaded when a player arrives there. Orewyn worlds are named freely in the config, so something must say which of them belong together. Vanilla keeps the positions of Nether portals in the `poi/` files, and the search for the way back reads them.
+A portal joins two worlds. A block behaviour provider sees one world, and the chunks on the other side are not loaded when a player arrives there. Worlds are named freely in the config, so something must say which of them belong together. Vanilla keeps the positions of Nether portals in the `poi/` files, and the search for the way back reads them.
 
 ## Decision
 

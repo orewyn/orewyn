@@ -107,7 +107,10 @@ fn floors(chunks: &WorldChunks, [x, z]: [i32; 2]) -> impl Iterator<Item = Pos> {
 /// nearest with room for the frame.
 fn site(chunks: &WorldChunks, ideal: Pos, frame: Frame) -> Option<Pos> {
     let distance = |p: Pos| -> i64 {
-        let squares = p.iter().zip(ideal).map(|(a, b)| i64::from(a.abs_diff(b)).pow(2));
+        let squares = p
+            .iter()
+            .zip(ideal)
+            .map(|(a, b)| i64::from(a.abs_diff(b)).pow(2));
         squares.sum()
     };
     let mut roomy: Option<(i64, Pos)> = None;
@@ -130,8 +133,31 @@ fn site(chunks: &WorldChunks, ideal: Pos, frame: Frame) -> Option<Pos> {
     roomy.or(narrow).map(|(_, at)| at)
 }
 
+/// A cleared space on a new ledge of obsidian, for a portal with no room anywhere; its corner.
+/// `None` when the dimension is too low for that.
+fn ledge(editor: &mut Editor<'_>, ideal: Pos, frame: Frame, obsidian: u32) -> Option<Pos> {
+    let dimension = editor.chunks.dimension();
+    let low = (dimension.min_y + 1).max(70);
+    let high = highest(dimension) - 9;
+    if high < low {
+        return None;
+    }
+    let start = [ideal[0], ideal[1].clamp(low, high), ideal[2]];
+    let corner = frame.at(start, -1, 0, 0);
+    let air = editor.chunks.air();
+    for front in -1..2 {
+        for across in 0..2 {
+            for up in -1..3 {
+                let state = if up < 0 { obsidian } else { air };
+                editor.set(frame.at(corner, across, front, up), state, true);
+            }
+        }
+    }
+    Some(corner)
+}
+
 /// Builds a portal near `ideal` and returns a portal block of it; with no room anywhere it
-/// stands in a cleared space on a new ledge. `None` when the dimension is too low for that.
+/// stands on a [`ledge`].
 pub(super) fn create(editor: &mut Editor<'_>, ideal: Pos, axis_x: bool) -> Option<Pos> {
     let frame = if axis_x {
         Frame {
@@ -148,28 +174,9 @@ pub(super) fn create(editor: &mut Editor<'_>, ideal: Pos, axis_x: bool) -> Optio
     let obsidian = registry.state_id("minecraft:obsidian", &[])?;
     let axis = if axis_x { "x" } else { "z" };
     let portal = registry.state_id(NETHER_PORTAL, &[("axis", axis)])?;
-    let air = editor.chunks.air();
     let corner = match site(editor.chunks, ideal, frame) {
         Some(at) => at,
-        None => {
-            let dimension = editor.chunks.dimension();
-            let low = (dimension.min_y + 1).max(70);
-            let high = highest(dimension) - 9;
-            if high < low {
-                return None;
-            }
-            let start = [ideal[0], ideal[1].clamp(low, high), ideal[2]];
-            let corner = frame.at(start, -1, 0, 0);
-            for front in -1..2 {
-                for across in 0..2 {
-                    for up in -1..3 {
-                        let state = if up < 0 { obsidian } else { air };
-                        editor.set(frame.at(corner, across, front, up), state, true);
-                    }
-                }
-            }
-            corner
-        }
+        None => ledge(editor, ideal, frame, obsidian)?,
     };
     for across in -1..3 {
         for up in -1..4 {

@@ -73,7 +73,14 @@ impl Worlds {
             return Err("unavailable in this world: it is not loaded".to_owned());
         }
         let at = at.map(|(x, y, z)| [x, y, z]);
-        self.push(by, Op::Move { entity, world: id, at })
+        self.push(
+            by,
+            Op::Move {
+                entity,
+                world: id,
+                at,
+            },
+        )
     }
 
     /// Asks to send a system message.
