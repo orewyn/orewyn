@@ -64,3 +64,9 @@ fn found(ctx: &mut Ctx, answer: &Located) {
     }
 }
 ```
+
+## Serve HTTP
+
+With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
+
+You may keep the `id` and answer in a later tick, within 30 seconds. A plugin is called only when something arrives for it, so answer from the handler of what you wait for, such as `#[orewyn::database]`.

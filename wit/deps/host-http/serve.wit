@@ -1,0 +1,14 @@
+package host:http@0.1.0;
+
+/// Serving HTTP. Needs the permission `host:http/serve` and the config key
+/// `http.enabled`. A request for `/<namespace>/<name>/...` arrives as a message
+/// from `host:http` whose sequence number is the request's number; its bytes are
+/// an `orewyn_world::http::Request`.
+///
+/// orewyn:contract host
+interface serve {
+  /// Answers a request, in this tick or a later one, with the bytes of an
+  /// `orewyn_world::http::Response`. A number that waits for no answer (answered
+  /// already, or the client gave up) is ignored.
+  respond: func(request: u64, response: list<u8>) -> result<_, string>;
+}

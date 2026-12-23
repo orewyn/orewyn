@@ -12,6 +12,7 @@ pub mod host_clients_manage;
 pub mod host_clients_read;
 pub mod host_database_query;
 pub mod host_display_write;
+pub mod host_http_serve;
 pub mod host_log_log;
 pub mod host_menus_write;
 pub mod host_npcs_write;
@@ -41,6 +42,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_clients_read::INFO,
     host_database_query::INFO,
     host_display_write::INFO,
+    host_http_serve::INFO,
     host_log_log::INFO,
     host_menus_write::INFO,
     host_npcs_write::INFO,
@@ -81,6 +83,7 @@ pub fn provide_dynamic(
         "host:clients/read" => host_clients_read::provide_dynamic(reg, plugin, provider),
         "host:database/query" => host_database_query::provide_dynamic(reg, plugin, provider),
         "host:display/write" => host_display_write::provide_dynamic(reg, plugin, provider),
+        "host:http/serve" => host_http_serve::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),

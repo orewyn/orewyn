@@ -23,6 +23,7 @@ pub mod db;
 mod dimension;
 mod error;
 mod heightmap;
+pub mod http;
 mod light;
 pub mod palette;
 pub mod physics;

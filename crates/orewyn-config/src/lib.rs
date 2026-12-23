@@ -11,6 +11,7 @@ mod defaults;
 mod events;
 mod file;
 mod forwarding;
+mod http;
 mod keys;
 mod limits;
 mod network;
@@ -25,6 +26,7 @@ mod world_table;
 mod worlds;
 
 pub use admin::{MetricsFile, RconFile, RconSettings};
+pub use http::HttpFile;
 pub use commands::CommandsFile;
 pub use create::default_file_text;
 pub use database::{DatabaseFile, DatabaseSettings, NamespaceFile};

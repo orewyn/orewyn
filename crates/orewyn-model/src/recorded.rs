@@ -52,6 +52,8 @@ pub enum Input {
     Database(Box<HostReply>),
     /// A structure search of a plugin ended; a replay searches nothing.
     Located(Box<HostReply>),
+    /// An HTTP request that reached a plugin, its secret headers redacted.
+    Http(Box<orewyn_world::http::Request>),
 }
 
 /// What the edge side keeps after it fed one [`Input`]: the places where the
@@ -107,6 +109,13 @@ impl EdgeLink {
             Input::Located(reply) => {
                 if self.located(reply).is_err() {
                     tracing::warn!("a replayed structure search found the queue full");
+                }
+                Fed::Nothing
+            }
+            Input::Http(request) => {
+                // Nobody waits for the response of a replay.
+                if self.http(*request).is_none() {
+                    tracing::warn!("a replayed HTTP request found the queue full");
                 }
                 Fed::Nothing
             }

@@ -1,0 +1,9 @@
+# The plugin of the `host:http` test: it echoes each request.
+[[plugin]]
+id = "test:http"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:http/serve"]

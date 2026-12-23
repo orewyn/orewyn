@@ -20,6 +20,7 @@
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
 //! | [`structures`] | Finding structures |
+//! | [`http`] | Serving HTTP through the instance |
 //! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
@@ -68,6 +69,7 @@ pub mod events;
 mod export;
 pub mod handles;
 pub mod hooks;
+pub mod http;
 pub mod manifest;
 pub mod menus;
 pub mod messages;

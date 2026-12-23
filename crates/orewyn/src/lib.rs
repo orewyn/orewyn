@@ -15,6 +15,7 @@ mod instance;
 mod item_data;
 pub mod metrics;
 mod player_store;
+mod plugin_http;
 mod portal_links;
 mod rcon;
 pub mod redact;

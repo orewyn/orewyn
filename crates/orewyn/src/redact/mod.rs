@@ -108,6 +108,13 @@ pub fn replay(tick: &mut TickRecord) {
                 }
                 continue;
             }
+            // Proxies name the client in headers.
+            Input::Http(request) => {
+                for (_, value) in &mut request.headers {
+                    *value = text(value);
+                }
+                continue;
+            }
             _ => continue,
         };
         anonymise(connection);

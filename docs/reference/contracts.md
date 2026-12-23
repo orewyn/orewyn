@@ -74,6 +74,12 @@ Version 0.1.0; implemented by the host.
 - `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
 
+## `host:http/serve`
+
+Version 0.1.0; implemented by the host.
+
+- `respond(request: u64, response: Vec<u8>) -> ()`
+
 ## `host:log/log`
 
 Version 0.2.0; implemented by the host.
