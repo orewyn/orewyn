@@ -189,6 +189,8 @@ permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/m
 
 On the island:
 
+- A clock tower, a boiler house, a gear workshop, market stalls, trees, a moored airship, and small rocks chained to the island, over a glowing engine underneath.
+- A billboard south of the island greets in one language after another, drawn again in blocks every three seconds with `kit::blocktext`.
 - A clock in blocks above the dock counts down to the next airship, and the boss bar shows the same.
 - A player gets a title, a sidebar, a countdown to the next airship in a boss bar, and steam and spark particles.
 - Right-click the **lectern** for the departures menu, which moves you to the clock tower, the boiler works, the airship deck or back to the plaza.
