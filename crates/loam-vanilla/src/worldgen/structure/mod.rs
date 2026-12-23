@@ -27,6 +27,7 @@ mod pool;
 mod portal;
 mod record;
 mod rings;
+mod scattered;
 #[cfg(test)]
 mod search_tests;
 mod tags;

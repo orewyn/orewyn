@@ -6,7 +6,7 @@ use loam_world::Compound;
 use super::ChunkData;
 use crate::worldgen::features::registry::State;
 
-/// The blocks and block entities that differ and the post processing marks that were added.
+/// The blocks, block entities and notes that differ and the post processing marks that were added.
 ///
 /// Whatever else decoration comes to write into [`ChunkData`] belongs here too, or a served
 /// chunk loses it.
@@ -17,6 +17,7 @@ pub struct ChunkChanges {
     post_process: Vec<[i32; 3]>,
     /// `None` where the block entity was removed.
     block_entities: Vec<([i32; 3], Option<Compound>)>,
+    notes: Vec<([i32; 3], [i32; 2])>,
 }
 
 impl ChunkChanges {
@@ -57,7 +58,14 @@ impl ChunkData {
             .keys()
             .filter(|pos| !now.contains_key(*pos))
             .map(|pos| (*pos, None));
+        let notes = self
+            .notes
+            .iter()
+            .filter(|(key, value)| before.notes.get(*key) != Some(*value))
+            .map(|(key, value)| (*key, *value))
+            .collect();
         ChunkChanges {
+            notes,
             block_entities: written.chain(removed).collect(),
             states,
             post_process: marks.unwrap_or_default().to_vec(),
@@ -73,6 +81,7 @@ impl ChunkData {
             }
         }
         self.post_process.extend_from_slice(&changes.post_process);
+        self.notes.extend(changes.notes.iter().copied());
         for (pos, data) in &changes.block_entities {
             self.replace_block_entity(*pos, data.as_ref());
         }
@@ -99,6 +108,7 @@ mod tests {
         let mut after = before.clone();
         after.states[300] = 7;
         after.post_process.push([1, 1, 1]);
+        after.notes.insert([0, 64, 0], [71, 70]);
         after.replace_block_entity([4, 5, 6], None);
         after.replace_block_entity([7, 8, 9], Some(&data("new")));
         let changes = after.changes_since(&before);
@@ -106,5 +116,6 @@ mod tests {
         assert_eq!(before.states, after.states);
         assert_eq!(before.post_process, after.post_process);
         assert_eq!(before.block_entities, after.block_entities);
+        assert_eq!(before.notes, after.notes);
     }
 }

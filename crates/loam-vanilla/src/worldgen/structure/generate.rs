@@ -10,8 +10,9 @@ use super::heights::Surface;
 use super::jigsaw;
 use super::json::full_id;
 use super::mineshaft;
-use super::piece::{Outline, StructurePiece};
+use super::piece::{AfterPlace, Outline, StructurePiece};
 use super::placement::large_feature_random;
+use super::scattered;
 use crate::worldgen::data::DataError;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 use crate::worldgen::terrain::Cell;
@@ -30,6 +31,18 @@ pub(super) struct Made {
         allow(dead_code, reason = "the piece builders of these types read it")
     )]
     pub(super) point: Option<Pos>,
+    /// What the structure does once its pieces are placed in a chunk.
+    pub(super) after_place: Option<Rc<dyn AfterPlace>>,
+}
+
+impl Made {
+    /// A start of one piece.
+    pub(super) fn of(piece: Rc<dyn StructurePiece>) -> Self {
+        Self {
+            pieces: vec![piece],
+            ..Self::default()
+        }
+    }
 }
 
 /// Tries to start `def` in chunk `(cx, cz)`.
@@ -48,7 +61,7 @@ pub(super) fn generate(
                     .into_iter()
                     .map(|p| -> Rc<dyn StructurePiece> { Rc::new(p) })
                     .collect(),
-                point: None,
+                ..Made::default()
             }));
         }
         "mineshaft" => {
@@ -60,12 +73,24 @@ pub(super) fn generate(
                         .into_iter()
                         .map(|b| -> Rc<dyn StructurePiece> { Rc::new(Outline(b)) })
                         .collect(),
-                    point: None,
+                    ..Made::default()
                 });
             return Ok(made);
         }
         "stronghold" => Some(corner),
-        "swamp_hut" | "igloo" => on_top(ctx, (cx, cz), Surface::World),
+        "swamp_hut" => {
+            let made = on_top(ctx, (cx, cz), Surface::World).filter(|&p| ctx.biome_allows(p));
+            return Ok(made.map(|_| scattered::swamp_hut(&mut random, (cx, cz))));
+        }
+        "desert_pyramid" => {
+            let made = single_piece(ctx, (cx, cz), (21, 21)).filter(|&p| ctx.biome_allows(p));
+            return Ok(made.map(|_| scattered::desert_pyramid(&mut random, (cx, cz))));
+        }
+        "jungle_temple" => {
+            let made = single_piece(ctx, (cx, cz), (12, 15)).filter(|&p| ctx.biome_allows(p));
+            return Ok(made.map(|_| scattered::jungle_temple(&mut random, (cx, cz))));
+        }
+        "igloo" => on_top(ctx, (cx, cz), Surface::World),
         "buried_treasure" | "ocean_ruin" => on_top(ctx, (cx, cz), Surface::OceanFloor),
         "shipwreck" => {
             let surface = if def.json["is_beached"].as_bool() == Some(true) {
@@ -75,8 +100,6 @@ pub(super) fn generate(
             };
             on_top(ctx, (cx, cz), surface)
         }
-        "desert_pyramid" => single_piece(ctx, (cx, cz), (21, 21)),
-        "jungle_temple" => single_piece(ctx, (cx, cz), (12, 15)),
         "ocean_monument" => monument(ctx, (cx, cz))?,
         // An end city has the point of a mansion, in the End.
         "woodland_mansion" | "end_city" => on_lowest_corner(ctx, (cx, cz), &mut random),

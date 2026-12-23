@@ -123,7 +123,7 @@ impl WorldStructures {
                     structure,
                     chunk,
                     pieces: made.pieces,
-                    after_place: None,
+                    after_place: made.after_place,
                     bounds: std::cell::OnceCell::new(),
                 }));
             }

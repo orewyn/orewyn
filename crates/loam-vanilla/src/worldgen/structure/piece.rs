@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use loam_world::structures::SavedPiece;
 
+use super::coded::Frame;
 use super::geom::{BBox, Pos};
 use super::jigsaw;
 use crate::worldgen::data::DataError;
@@ -42,6 +43,11 @@ pub trait StructurePiece: fmt::Debug {
 
     /// The jigsaw piece, which the beardifier treats differently from a coded one.
     fn as_jigsaw(&self) -> Option<&jigsaw::Piece> {
+        None
+    }
+
+    /// The frame of a coded piece, which [`Frame::restore`] puts back before it is saved.
+    fn frame(&self) -> Option<&Frame> {
         None
     }
 

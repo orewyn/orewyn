@@ -5,6 +5,7 @@
 //! writes into it, from [`FeatureWorld`], in the order of `order`. The fluid step is not here yet.
 //! With structures on, the terrain adapts around the starts that reach the chunk.
 
+mod bare;
 mod convert;
 mod decorated;
 mod locate;
@@ -168,27 +169,6 @@ impl VanillaGenerator {
             Ok(made)
         })?;
         Ok(f(&found))
-    }
-}
-
-impl VanillaGenerator {
-    /// Fills `chunk` with the terrain, biomes and heightmaps of its position.
-    fn terrain_into(&self, seed: i64, structures: bool, chunk: &mut Chunk) -> Result<(), String> {
-        let (cx, cz) = (chunk.pos.x, chunk.pos.z);
-        let failed = |e| format!("{} chunk {cx} {cz}: {e}", self.stem.id);
-        let (buffer, biomes, saved) = self.with_local(seed, structures, |local| {
-            let world = local.world.borrow();
-            let around = self.shaping(local, world.terrain(), (cx, cz))?;
-            world
-                .terrain()
-                .generate_bearded(cx, cz, around.beard.as_ref())
-                .map(|(buffer, biomes)| (buffer, biomes, around.saved))
-                .map_err(failed)
-        })??;
-        convert::fill(chunk, &buffer, &biomes, &self.blocks, &self.biomes)?;
-        chunk.prime_heightmaps(&self.blocks);
-        chunk.opaque = saved;
-        Ok(())
     }
 }
 

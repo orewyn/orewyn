@@ -8,6 +8,7 @@ use loam_world::Compound;
 mod block_entity;
 mod changes;
 mod height;
+mod notes;
 mod packed;
 mod query;
 mod random;
@@ -34,6 +35,7 @@ pub struct ChunkData {
     /// Positions of blocks that vanilla marks for post processing, as block coordinates.
     pub post_process: Vec<[i32; 3]>,
     block_entities: BTreeMap<[i32; 3], Compound>,
+    notes: BTreeMap<[i32; 3], [i32; 2]>,
 }
 
 impl ChunkData {
@@ -53,6 +55,7 @@ impl ChunkData {
             heightmaps: Default::default(),
             post_process: Vec::new(),
             block_entities: BTreeMap::new(),
+            notes: BTreeMap::new(),
         }
     }
 }

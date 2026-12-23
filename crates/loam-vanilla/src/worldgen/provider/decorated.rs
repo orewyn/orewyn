@@ -163,11 +163,6 @@ impl VanillaGenerator {
         let id = self.stem.id;
         let pos = (chunk.pos.x, chunk.pos.z);
         let (cx, cz) = pos;
-        // The structure data of this chunk is saved with it, whether or not its terrain is kept.
-        let saved = {
-            let world = local.world.borrow();
-            self.shaping(local, world.terrain(), pos)?.saved
-        };
         self.share_work(local, structures, order::writers(pos))?;
         let writers = self.decorations(local, structures, order::writers(pos))?;
         let terrain = self.undecorated(local, structures, pos)?;
@@ -209,7 +204,8 @@ impl VanillaGenerator {
             }
             chunk.heightmaps.set_map(kind, out);
         }
-        chunk.opaque = saved;
+        // The structure data of this chunk is saved with it, whether or not its terrain is kept.
+        chunk.opaque = self.saved(local, world.terrain(), pos, Some(data))?;
         Ok(())
     }
 }
