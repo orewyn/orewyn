@@ -142,7 +142,7 @@ Game rules, weather, sleeping and the world border: [world-rules.md](world-rules
 
 Decoration calls each start's pieces at their generation step, before that step's features, through one piece interface ([ADR 0330](../adr/0330-one-piece-interface-for-all-structures.md)). Jigsaw pieces place their templates with the same placement as the template features ([ADR 0331](../adr/0331-one-template-placement-for-features-and-structures.md)). Igloos and ruined portals are templates that code places ([ADR 0430](../adr/0430-template-pieces-and-their-shape-updates.md), [ADR 0451](../adr/0451-template-types-move-weather-and-grow-their-piece.md)). The height that a temple, a hut or an igloo settles on is kept in the chunks it meets ([ADR 0450](../adr/0450-a-piece-keeps-its-settled-height-in-the-chunks.md)). The witch and the cat of a swamp hut are dropped, as milestone 0.1.5 decides.
 
-The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Not done: pieces of the other structure types (strongholds, ships, monuments, fortresses, nether fossils, end cities and so on), so those neither save data nor shape the terrain.
+The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Strongholds and mineshafts place their blocks, loot chests and spawners and save their pieces; a mineshaft's chest minecarts are not spawned ([ADR 0410](../adr/0410-strongholds-and-mineshafts.md)). Not done: pieces of the other structure types (ships, monuments, fortresses, nether fossils, end cities and so on), so those neither save data nor shape the terrain.
 
 ## Sharding
 

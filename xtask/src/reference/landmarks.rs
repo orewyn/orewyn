@@ -10,9 +10,9 @@ use super::plan::Batch;
 const RADIUS: i32 = 4;
 
 /// The start chunks by seed: the villages (plains, desert, savanna, snowy, taiga), the pillager
-/// outpost, the ancient city, the trail ruins and the trial chambers, as
-/// `WorldStructures::nearest` finds them.
-const STARTS: [(i64, [(i32, i32); 9]); 3] = [
+/// outpost, the ancient city, the trail ruins, the trial chambers, the stronghold and the
+/// mineshaft, as `WorldStructures::nearest` finds them.
+const STARTS: [(i64, [(i32, i32); 11]); 3] = [
     (
         12_345,
         [
@@ -25,6 +25,8 @@ const STARTS: [(i64, [(i32, i32); 9]); 3] = [
             (-18, -18),
             (9, 87),
             (0, 14),
+            (-35, -103),
+            (-4, 1),
         ],
     ),
     (
@@ -39,6 +41,8 @@ const STARTS: [(i64, [(i32, i32); 9]); 3] = [
             (73, 85),
             (-24, -48),
             (10, 1),
+            (33, 91),
+            (-1, 1),
         ],
     ),
     (
@@ -53,6 +57,8 @@ const STARTS: [(i64, [(i32, i32); 9]); 3] = [
             (9, -167),
             (-86, -57),
             (2, 16),
+            (31, 127),
+            (-2, 3),
         ],
     ),
 ];
@@ -85,7 +91,7 @@ mod tests {
     #[test]
     fn every_reference_seed_has_its_structures() {
         for seed in SEEDS {
-            assert_eq!(batches(seed).len(), 19, "seed {seed}");
+            assert_eq!(batches(seed).len(), 21, "seed {seed}");
         }
         assert!(batches(1).is_empty());
     }

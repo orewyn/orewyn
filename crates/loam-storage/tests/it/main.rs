@@ -22,8 +22,6 @@ mod anvil_temple_parity;
 mod anvil_terrain_parity;
 mod anvil_vanilla_reference;
 mod anvil_village_parity;
-#[path = "features_parity/baseline.rs"]
-mod baseline;
 mod common;
 #[path = "reference/diff.rs"]
 mod diff;

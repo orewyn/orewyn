@@ -3,16 +3,17 @@
 
 use std::rc::Rc;
 
-use super::context::Context;
+use super::context::{Context, Detail};
 use super::data::StructureDef;
 use super::geom::{Pos, Rotation};
 use super::heights::Surface;
 use super::jigsaw;
 use super::json::full_id;
 use super::mineshaft;
-use super::piece::{AfterPlace, Outline, StructurePiece};
+use super::piece::{AfterPlace, StructurePiece};
 use super::placement::large_feature_random;
 use super::scattered;
+use super::stronghold;
 use super::templated;
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::jigsaw::JigsawStructurePiece;
@@ -74,18 +75,26 @@ pub(super) fn generate(
         }
         "mineshaft" => {
             let mesa = def.json["mineshaft_type"].as_str() == Some("mesa");
-            let made = mineshaft::layout(ctx, mesa, random, (cx, cz))
+            let made = mineshaft::layout(ctx, mesa, random, (cx, cz))?
                 .filter(|(point, _)| ctx.biome_allows(*point))
-                .map(|(_, boxes)| Made {
-                    pieces: boxes
-                        .into_iter()
-                        .map(|b| -> Rc<dyn StructurePiece> { Rc::new(Outline(b)) })
-                        .collect(),
+                .map(|(_, pieces)| Made {
+                    pieces,
                     ..Made::default()
                 });
             return Ok(made);
         }
-        "stronghold" => Some(corner),
+        "stronghold" => {
+            let found = ctx.biome_allows(corner);
+            return Ok(found.then(|| Made {
+                pieces: if ctx.detail == Detail::Pieces {
+                    stronghold::layout(ctx.terrain.seed(), (cx, cz))
+                } else {
+                    Vec::new()
+                },
+                point: Some(corner),
+                ..Made::default()
+            }));
+        }
         "swamp_hut" => {
             let made = on_top(ctx, (cx, cz), Surface::World).filter(|&p| ctx.biome_allows(p));
             return Ok(made.map(|_| scattered::swamp_hut(&mut random, (cx, cz))));

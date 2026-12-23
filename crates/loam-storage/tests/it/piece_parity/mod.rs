@@ -5,20 +5,22 @@
 //! `LOAM_PARITY_ALL=1` compares every chunk of them, which needs `--release`; the default
 //! takes the first four of each seed.
 
-use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use loam_storage::anvil::{WorldFolder, block_entity_nbt};
+use loam_storage::anvil::WorldFolder;
 use loam_vanilla::worldgen::features::FeatureWorld;
 use loam_vanilla::worldgen::stem::Stem;
 use loam_vanilla::worldgen::structure::{BBox, Catalog, Start, WorldStructures};
 
-use crate::anvil_block_entity_parity::entity;
 use crate::parity::{Case, case, read_json, vanilla_dir};
 use crate::replay::{Plan, Pos, order, pair};
 use crate::structure_nbt::same_saved_starts;
+
+mod compare;
+
+use compare::{Tally, compare, compare_entities};
 
 /// The structures of one test and how far their blocks go.
 pub struct Kinds {
@@ -43,34 +45,6 @@ impl Kinds {
     }
 }
 
-/// Plants that a feature put on ground which a later decoration replaced. Vanilla removes them
-/// in the post-processing of the chunk, which `FeatureWorld` does not run.
-///
-/// ponytail: upgrade path: run the post-processing marks in `FeatureWorld` and drop this.
-fn lost_support(mine: &str, theirs: &str, below: &str) -> bool {
-    theirs == "minecraft:air"
-        && matches!(
-            (mine, below),
-            (
-                "minecraft:short_grass" | "minecraft:azure_bluet",
-                "minecraft:sand" | "minecraft:gravel" | "minecraft:dirt_path"
-            ) | ("minecraft:seagrass", "minecraft:magma_block")
-        )
-}
-
-#[derive(Default)]
-struct Tally {
-    chunks: usize,
-    blocks: usize,
-    unsupported_plants: usize,
-    entities: usize,
-    wrong_entities: Vec<String>,
-    /// How often each pair of (generated, recorded) block names differs.
-    kinds: BTreeMap<(String, String), usize>,
-    saved: usize,
-    wrong_saved: Vec<String>,
-}
-
 /// Where the wanted pieces that reach the chunk place blocks.
 fn boxes_of(
     kinds: &Kinds,
@@ -92,90 +66,6 @@ fn boxes_of(
         .collect()
 }
 
-/// Compares the blocks of `boxes` that lie in `chunk`.
-fn compare(
-    case: &Case,
-    world: &FeatureWorld,
-    want: &loam_world::Chunk,
-    (x, z): Pos,
-    (boxes, pieces): (&[BBox], &[BBox]),
-    kinds: &Kinds,
-    tally: &mut Tally,
-) {
-    let grown = |name: &str| kinds.grows.contains(&name);
-    let counts = |[x, y, z]: [i32; 3], mine: &str, theirs: &str| {
-        kinds.grows.is_empty()
-            || grown(mine)
-            || grown(theirs)
-            || pieces.iter().any(|b| b.contains([x, y, z]))
-    };
-    tally.chunks += 1;
-    let got = |[x, y, z]: [i32; 3]| Some(world.state(x, y, z));
-    let at = loam_world::ChunkPos { x, z };
-    // What flowed or bubbled after generation is the fluid step, not the pieces.
-    let (real, _) = case.block_differences(want, at, got);
-    let real: BTreeSet<[i32; 3]> = real.into_iter().collect();
-    for b in boxes {
-        for by in b.min[1]..=b.max[1] {
-            for bz in b.min[2].max(z * 16)..=b.max[2].min(z * 16 + 15) {
-                for bx in b.min[0].max(x * 16)..=b.max[0].min(x * 16 + 15) {
-                    tally.blocks += 1;
-                    let mine = case.name_of(world.state(bx, by, bz));
-                    let theirs = case.name_of(want.block(bx, by, bz).unwrap());
-                    let at = [bx, by, bz];
-                    if mine != theirs && real.contains(&at) && counts(at, mine, theirs) {
-                        let below = case.name_of(world.state(bx, by - 1, bz));
-                        if lost_support(mine, theirs, below) {
-                            tally.unsupported_plants += 1;
-                            continue;
-                        }
-                        let kind = (mine.to_owned(), theirs.to_owned());
-                        *tally.kinds.entry(kind).or_default() += 1;
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Compares the block entities of `boxes` that lie in the chunk.
-fn compare_entities(
-    world: &FeatureWorld,
-    want: &loam_world::Chunk,
-    boxes: &[BBox],
-    tally: &mut Tally,
-) {
-    let inside = |[x, y, z]: [i32; 3]| {
-        boxes.iter().any(|b| {
-            (b.min[0]..=b.max[0]).contains(&x)
-                && (b.min[1]..=b.max[1]).contains(&y)
-                && (b.min[2]..=b.max[2]).contains(&z)
-        })
-    };
-    let data = world.region().chunk((want.pos.x, want.pos.z)).unwrap();
-    let mine: BTreeMap<_, _> = data
-        .block_entities()
-        .filter(|&(pos, _)| inside(pos))
-        .map(|(pos, data)| (pos, entity(&block_entity_nbt(data))))
-        .collect();
-    let theirs: BTreeMap<_, _> = want
-        .block_entities
-        .values()
-        .map(|e| ([e.pos.x, e.pos.y, e.pos.z], entity(&e.nbt)))
-        .filter(|&(pos, _)| inside(pos))
-        .collect();
-    tally.entities += theirs.len();
-    let positions: BTreeSet<_> = mine.keys().chain(theirs.keys()).collect();
-    for pos in positions {
-        let (got, want) = (mine.get(pos), theirs.get(pos));
-        if got != want {
-            tally
-                .wrong_entities
-                .push(format!("{pos:?}: mine {got:?} want {want:?}"));
-        }
-    }
-}
-
 /// Replays the recording up to its first `limit` chunks of the structures.
 fn compare_seed(
     kinds: &Kinds,
@@ -195,6 +85,7 @@ fn compare_seed(
     let seed = manifest["seed"].as_i64().unwrap();
     let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
     world.set_structures(Rc::clone(&structures));
+    world.remember_placements();
     let targets: Vec<Pos> = manifest["targets"]
         .as_array()
         .unwrap()

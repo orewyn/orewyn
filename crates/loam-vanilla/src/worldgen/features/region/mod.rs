@@ -1,6 +1,6 @@
 //! `WorldGenRegion`: the chunks that features read and write, with their heightmaps and biomes.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use loam_world::Compound;
@@ -74,6 +74,8 @@ pub struct Region {
     extent: Dimension,
     anchors: Anchors,
     level_random: random::LevelRandom,
+    /// What structure pieces have placed once, for a world that is decorated in one order.
+    placed_once: Option<BTreeSet<[i32; 3]>>,
 }
 
 /// The index of a block in the states of a chunk that starts at `min_y`.
@@ -99,6 +101,7 @@ impl Region {
             extent,
             anchors,
             level_random: random::LevelRandom::default(),
+            placed_once: None,
         }
     }
 

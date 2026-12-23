@@ -27,7 +27,7 @@ Where the milestones stand:
 | [0.1.2](docs/milestones/0.1.2.md): the End | Done, without the dragon fight: `vanilla:end` matches the vanilla server for the same seed. |
 | [0.1.3](docs/milestones/0.1.3.md): temporary worlds from templates | Done ([worlds guide](docs/guides/worlds.md#templates-and-copies)). |
 | [0.1.4](docs/milestones/0.1.4.md): upgrades of worlds from 1.18 on | Done ([how](docs/guides/worlds.md#open-a-world-of-an-older-version)). |
-| [0.1.5](docs/milestones/0.1.5.md): structures | In progress: structure starts in all three dimensions, the terrain around them, and the blocks of jigsaw structures, temples, swamp huts, igloos and ruined portals. |
+| [0.1.5](docs/milestones/0.1.5.md): structures | In progress: structure starts in all three dimensions, the terrain around them, and the blocks of jigsaw structures, strongholds, mineshafts, temples, swamp huts, igloos and ruined portals. |
 | 0.2.x: players, blocks, inventories, commands | In progress: walking, breaking and placing, inventories and commands work; no real vanilla client has checked them. |
 
 A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), and `loam-server convert` copies worlds between storage formats. After the 0.1.x and 0.2.x milestones come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).

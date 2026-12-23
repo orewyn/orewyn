@@ -4,7 +4,6 @@
 use loam_world::Compound;
 
 use super::{BlockSelector, BoxSpec, Ctx, Frame, Pos, Site, State};
-use crate::worldgen::features::flag;
 
 /// Writes the blocks of one piece in one chunk. Positions are local to the piece.
 pub struct Painter<'a, 'c> {
@@ -82,13 +81,11 @@ impl Painter<'_, '_> {
     /// `createChest`: a chest that turns its back to the wall, with a loot table and a seed
     /// drawn from the decoration random source. `false` outside the chunk or on a chest.
     pub fn chest(&mut self, at: Pos, table: &str) -> bool {
-        let at = self.frame.world(at);
-        if !self.site.chunk_box.contains(at) || self.is(at, "minecraft:chest") {
+        let world = self.frame.world(at);
+        if !self.site.chunk_box.contains(world) || self.is(world, "minecraft:chest") {
             return false;
         }
-        let chest = self.reorient(at);
-        self.ctx.region.set(at[0], at[1], at[2], chest);
-        self.loot(at, table);
+        self.frame.create_chest(self.ctx, self.site, at, table);
         true
     }
 
@@ -112,53 +109,6 @@ impl Painter<'_, '_> {
     fn is(&self, [x, y, z]: Pos, block: &str) -> bool {
         let state = self.ctx.region.get(x, y, z);
         self.ctx.region.shared.registry.name(state) == block
-    }
-
-    /// `StructurePiece.reorient` of a new chest at the world position `at`.
-    fn reorient(&self, at: Pos) -> State {
-        // North, east, south and west, each with its opposite two further on.
-        const SIDES: [([i32; 2], &str); 4] = [
-            ([0, -1], "north"),
-            ([1, 0], "east"),
-            ([0, 1], "south"),
-            ([-1, 0], "west"),
-        ];
-        let registry = &self.ctx.region.shared.registry;
-        let chest = self.state("chest");
-        let beside = |side: usize| {
-            let [dx, dz] = SIDES[side % 4].0;
-            self.ctx.region.get(at[0] + dx, at[1], at[2] + dz)
-        };
-        let solid = |side| registry.has(beside(side), flag::SOLID_RENDER);
-        let facing = |side: usize| registry.with(chest, "facing", SIDES[side % 4].1);
-        let mut wall = None;
-        for side in 0..4 {
-            if registry.name(beside(side)) == "minecraft:chest" {
-                return chest;
-            }
-            if solid(side) {
-                if wall.is_some() {
-                    wall = None;
-                    break;
-                }
-                wall = Some(side);
-            }
-        }
-        if let Some(wall) = wall {
-            return facing(wall + 2);
-        }
-        // A new chest faces north.
-        let mut lock = 0;
-        if solid(lock) {
-            lock += 2;
-        }
-        if solid(lock) {
-            lock += 1;
-        }
-        if solid(lock) {
-            lock += 2;
-        }
-        facing(lock)
     }
 
     /// The block entity data of the block at the world position `at`, for a kind to fill.
