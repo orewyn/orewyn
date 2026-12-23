@@ -1,6 +1,6 @@
 //! A plugin's `config.toml`, the settings that the admin gives it, which the
 //! plugin reads through `host:settings/read`
-//! ([ADR 0490](../../../docs/adr/0490-a-folder-for-each-plugin.md)).
+//! ([ADR 0500](../../../docs/adr/0500-a-folder-for-each-plugin.md)).
 
 use std::collections::BTreeMap;
 

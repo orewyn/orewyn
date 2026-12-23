@@ -14,6 +14,7 @@
 //! ```
 
 pub mod board;
+mod particles;
 
 pub use board::Team;
 
@@ -56,10 +57,11 @@ impl BarColor {
 mod calls {
     use alloc::format;
 
-    use super::BarColor;
+    use super::{BarColor, particles};
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
+    use crate::kit::fx::Frame;
     use crate::text::Text;
     use crate::world::host::display::write;
 
@@ -163,6 +165,19 @@ mod calls {
         ) -> Result<(), Error> {
             let at = format!("{x} {y} {z} {dx} {dy} {dz}");
             Ok(write::particle(player.to_wit(), particle, &at, count)?)
+        }
+
+        /// Shows a [`Frame`](crate::kit::fx::Frame) of particles to this
+        /// player: colours, options and velocities, in as few calls as fit.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, or a block state does not exist.
+        pub fn show(&mut self, player: PlayerHandle, frame: &Frame) -> Result<(), Error> {
+            for batch in particles::calls(frame) {
+                write::particles(player.to_wit(), &batch)?;
+            }
+            Ok(())
         }
 
         /// Takes the title off the screen.

@@ -1,5 +1,5 @@
 //! What each plugin reads of its folder
-//! ([ADR 0490](../../../../docs/adr/0490-a-folder-for-each-plugin.md)).
+//! ([ADR 0500](../../../../docs/adr/0500-a-folder-for-each-plugin.md)).
 
 use std::collections::BTreeMap;
 

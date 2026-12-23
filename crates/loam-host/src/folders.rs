@@ -1,5 +1,5 @@
 //! Writes the default files of each plugin into its folder and reads the
-//! folder ([ADR 0490](../../../docs/adr/0490-a-folder-for-each-plugin.md)).
+//! folder ([ADR 0500](../../../docs/adr/0500-a-folder-for-each-plugin.md)).
 //!
 //! The folder is `<plugins.dir>/<namespace>.<name>/`. A file that is there is
 //! never written again. Symbolic links inside a folder are not followed.
