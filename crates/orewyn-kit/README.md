@@ -15,6 +15,4 @@ Pure helpers for orewyn plugins. The SDK re-exports the crate as `orewyn::kit`, 
 | `patterns` | Points for particle effects: curves, surfaces, solids, text and character art, capped at `MAX_POINTS` |
 | `fx` | Animated particle effects: `Layer`, `Effect`, `Frame`, `Stage`, gradients, particle options, presets ([guide](../../docs/guides/sdk/effects.md)) |
 
-The example lobby (`plugins/example/lobby`) is a demo of every module.
-
 Rules: a helper computes and never calls the host; `no_std`; the same input gives the same output in a documented order; every helper that can yield many items has a limit and fails fast. The crate depends on no orewyn crate ([ADR 0113](../../docs/adr/0113-the-orewyn-kit-crate.md)).

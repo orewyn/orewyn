@@ -15,10 +15,12 @@ mod look;
 
 use std::path::Path;
 
+use crate::worldgen::features::flag;
+use orewyn_world::BiomeRegistry;
 use orewyn_world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Held, Placed, Placement, Pos, Side, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
 };
-use orewyn_world::ticks::{Reaction, TickRandom};
+use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
 pub use data::{Data, LoadError};
 use family::family;
@@ -39,6 +41,18 @@ impl VanillaBlocks {
         Ok(Self {
             data: Data::load(vanilla_dir)?,
         })
+    }
+
+    /// Knows the biomes by their IDs in `biomes`, for the rules that depend on one.
+    #[must_use]
+    pub fn with_biomes(mut self, biomes: &BiomeRegistry) -> Self {
+        self.data.humid = (0..u32::try_from(biomes.len()).unwrap_or(u32::MAX))
+            .map(|id| {
+                let name = biomes.name(id);
+                name.is_some_and(|n| self.data.humid_biomes.contains(n))
+            })
+            .collect();
+        self
     }
 
     fn world<'a>(&'a self, view: &'a dyn BlockView) -> World<'a> {
@@ -75,10 +89,7 @@ impl BlockBehaviour for VanillaBlocks {
         }
         let rules = family(&w, state);
         let next = rules.update(&w, pos, state, side, neighbour);
-        if !w
-            .data
-            .states
-            .has(next, crate::worldgen::features::flag::AIR)
+        if !w.data.states.has(next, flag::AIR)
             && rules.breaks_unsupported()
             && !rules.survives(&w, pos, next)
         {
@@ -87,11 +98,51 @@ impl BlockBehaviour for VanillaBlocks {
         next
     }
 
+    fn tick_after_update(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+    ) -> Option<(u32, TickPriority)> {
+        let w = self.world(view);
+        family(&w, state).tick_after_update(&w, pos, state)
+    }
+
+    fn scheduled_tick(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        random: &mut TickRandom,
+    ) -> Reaction {
+        let w = self.world(view);
+        family(&w, state).scheduled_tick(&w, pos, state, random)
+    }
+
+    fn ticks_randomly(&self, state: u32) -> bool {
+        self.data.states.has(state, flag::LAVA)
+    }
+
+    fn random_tick(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        random: &mut TickRandom,
+    ) -> Reaction {
+        if self.ticks_randomly(state) {
+            families::fire::lava::tick(&self.world(view), pos, random)
+        } else {
+            Reaction::default()
+        }
+    }
+
     fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
         let w = self.world(view);
         let state = w.get(used.pos);
+        // Doors and gates open; a lit candle goes out.
         match family(&w, state).clicked(&w, state, used.yaw) {
-            None => Used::NotMine,
+            None => families::fire::ignite::use_block(&w, used),
             Some(next) => Used::Done {
                 reaction: Reaction {
                     blocks: vec![(used.pos, next)],
@@ -100,6 +151,10 @@ impl BlockBehaviour for VanillaBlocks {
                 held: Held::Keep,
             },
         }
+    }
+
+    fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, _: &mut TickRandom) -> Used {
+        families::fire::ignite::use_item(&self.world(view), used)
     }
 
     fn traits(&self, state: u32) -> Traits {

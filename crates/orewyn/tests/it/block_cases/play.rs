@@ -58,7 +58,9 @@ fn strange(
     let mut found = BTreeMap::new();
     for seed in 0..times {
         let mut source = TickRandom::new(&[seed]);
-        let mut got = behaviour.random_tick(&view, at, state, &mut source).blocks;
+        let reaction = behaviour.random_tick(&view, at, state, &mut source);
+        let changes = reaction.changes.into_iter().flat_map(|c| c.blocks);
+        let mut got: Blocks = reaction.blocks.into_iter().chain(changes).collect();
         got.retain(|(p, s)| view.state(*p) != Some(*s));
         got.sort_by_key(|([x, y, z], _)| [*y, *z, *x]);
         if !allowed.contains(&got) {

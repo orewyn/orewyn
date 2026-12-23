@@ -58,8 +58,8 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
             })
             .collect()
     };
-    let mut approved = approve(&["example:status", "example:status/frames"], &[]);
-    approved.extend(approve(&["example:status/sample"], &["host:players/read"]));
+    let mut approved = approve(&["test:status", "test:status/frames"], &[]);
+    approved.extend(approve(&["test:status/sample"], &["host:players/read"]));
     PluginSettings {
         namespaces: BTreeMap::new(),
         approve_all: false,
@@ -78,7 +78,7 @@ fn main() {
     let dir = std::env::temp_dir().join(format!("orewyn-bench-ev-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_example_status.wasm");
+        .join("../../plugins/target/packages/orewyn_test_status.wasm");
     std::fs::copy(from, dir.join("status.wasm")).expect("run `cargo xtask plugins` first");
     let settings = settings(&dir);
     let limits = PluginLimits {

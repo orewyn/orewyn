@@ -9,7 +9,7 @@ Each plugin has a band that its manifest sets: `admin`, `protection`, `gameplay`
 Move a plugin to another band in the config:
 
 ```toml
-[plugins."example:status/sample"]
+[plugins."acme:motd"]
 band = "admin"
 ```
 
@@ -19,7 +19,7 @@ Two plugins in one band that make the same kind of decision on one field are a c
 
 ```toml
 [events]
-rank = ["example:lobby", "example:status/sample"]
+rank = ["acme:lobby", "acme:motd"]
 max-child-depth = 16
 ```
 

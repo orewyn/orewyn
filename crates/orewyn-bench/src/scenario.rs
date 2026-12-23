@@ -76,7 +76,7 @@ pub struct Group {
     pub burst: Option<Count>,
 }
 
-/// A test or example plugin package, with one manifest for each copy.
+/// A test plugin package, with one manifest for each copy.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct PluginSpec {

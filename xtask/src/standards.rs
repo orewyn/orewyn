@@ -10,7 +10,6 @@ mod file_length;
 mod lints;
 mod locks;
 mod naming;
-mod readmes;
 mod skips;
 mod test_layout;
 
@@ -47,7 +46,6 @@ pub(crate) fn check(root: &Path, members: &[Member]) -> Result<()> {
     lints::own_tables(root, members, &mut problems)?;
     adr::check(root, &mut problems)?;
     locks::check(root, &mut problems)?;
-    readmes::check(root, &mut problems)?;
     skips::check(root, members, &mut problems)?;
     naming::check(root, &mut problems)?;
     if !problems.is_empty() {

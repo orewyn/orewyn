@@ -40,6 +40,10 @@ impl BlockView for WorldChunks {
         self.sky_darken
     }
 
+    fn dimension_type(&self) -> &str {
+        &self.settings.dimension_type
+    }
+
     fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
         self.full(ChunkPos::of_block(x, z))?.biome(x, y, z)
     }

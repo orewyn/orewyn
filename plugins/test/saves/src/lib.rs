@@ -10,7 +10,7 @@ use orewyn::prelude::*;
 const WORLD: &str = "orewyn:world";
 /// Ticks between writes. The scenario saves as often, so each save finds every chunk changed.
 const PERIOD: u32 = 20;
-/// Above the ground of `example:flat`.
+/// Above the ground of `test:flat`.
 const Y: i32 = 100;
 
 #[orewyn::plugin(id = "test:saves")]

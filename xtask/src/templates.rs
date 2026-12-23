@@ -1,8 +1,7 @@
 //! `cargo xtask templates`: every template builds and passes `cargo orewyn test`
 //! after `cargo orewyn new`, the broken example fails the way it should
 //! ([ADR 0092](../../docs/adr/0092-templates.md)), the first-party SDK
-//! plugins pass clippy and `cargo orewyn test` in place, and the example plugins
-//! with their own bindings pass `cargo orewyn test`.
+//! plugins pass clippy and `cargo orewyn test` in place.
 
 use std::path::Path;
 use std::process::Command;
@@ -13,6 +12,7 @@ use crate::{cargo_orewyn, workspace_root};
 
 /// The templates that `cargo orewyn new` offers.
 const TEMPLATES: [&str; 4] = ["extension", "contract", "scoped", "foundation"];
+
 pub fn run() -> Result<()> {
     let root = workspace_root();
     let work = root.join("target/templates");
@@ -40,8 +40,7 @@ pub fn run() -> Result<()> {
             cargo_orewyn::text(&out)
         );
     }
-    wrong_scope(&root, &work)?;
-    crate::engine_examples::test(&root)
+    wrong_scope(&root, &work)
 }
 
 /// The broken example must fail, and the message must say the declaration is wrong.

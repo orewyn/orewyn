@@ -13,4 +13,4 @@ The plugin, its design documents, its decisions (0151, 0460, 0470, 0471), the re
 
 ## Consequences
 
-A change to the engine no longer runs the walk tests here. They run in assay when it moves its locked commit of this repository.
+The check for a README in each installable plugin (0283) has no package left here and is removed. A change to the engine no longer runs the walk tests here. They run in assay when it moves its locked commit of this repository.

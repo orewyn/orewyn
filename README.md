@@ -89,7 +89,11 @@ To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test and example plugins in `plugins/`. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in a repository of its own.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in this repository are the test plugins in `plugins/test/`. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in a repository of its own. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+
+### Write a plugin
+
+[`cargo orewyn new`](docs/guides/sdk/getting-started.md) makes a plugin from a template, and `cargo orewyn build` writes its package.
 
 ### Build the bundled plugins
 
@@ -98,7 +102,7 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-This builds every crate in `plugins/` for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`: `orewyn_example_status.wasm` (server list changes), and `orewyn_example_lobby.wasm` (a [steampunk skyport lobby](docs/guides/worlds.md#the-example-lobby-a-steampunk-skyport): the island, its effects and menu, and a match maker). `orewyn_example_lucky_block.wasm` is a lucky block game, set up in [examples/lucky-block](examples/lucky-block/).
+This builds the test plugins and the anti-cheat for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`. The tests load them from there.
 
 ### Install and enable a plugin
 
@@ -106,21 +110,21 @@ This builds every crate in `plugins/` for `wasm32-wasip2` and writes the package
 
    ```sh
    mkdir -p plugins
-   cp plugins/target/packages/orewyn_example_status.wasm plugins/
+   cp /path/to/my_plugin.wasm plugins/
    ```
 
-2. A plugin with no setting in the config is on. By default `plugins.approve-all-permissions = true`, so every plugin gets the permissions it asks for, and the server logs a warning at start. Set it to `false` to approve permissions one by one: a plugin then stays off until its table lists each permission it requests. For the example status plugin:
+2. A plugin with no setting in the config is on. By default `plugins.approve-all-permissions = true`, so every plugin gets the permissions it asks for, and the server logs a warning at start. Set it to `false` to approve permissions one by one: a plugin then stays off until its table lists each permission it requests:
 
    ```toml
    [plugins]
    approve-all-permissions = false
 
-   [plugins."example:status/sample"]
+   [plugins."namespace:name"]
    enabled = true
    permissions = { approved = ["host:players/read"] }
    ```
 
-   Turn a plugin off with `"example:status" = false` under `[plugins]`. [`plugins/example/bedwars`](plugins/example/bedwars/README.md) is a minigame with its own map; build it with `cargo orewyn build` in its folder. A full config for the example plugins is in [examples/example-plugins](examples/example-plugins/).
+   Turn a plugin off with `"namespace:name" = false` under `[plugins]`.
 3. Start the server. The log names each plugin that starts, and why one does not.
 
 See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, scope and worlds.
