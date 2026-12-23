@@ -31,6 +31,8 @@ pub trait Instance: Any {
     fn database(&mut self, ctx: &mut Ctx, reply: &crate::db::Reply);
     /// See [`Handlers::located`].
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located);
+    /// Gives the plugin a rendered picture.
+    fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::images::Rendered);
     /// See [`Handlers::http`].
     fn http(&mut self, ctx: &mut Ctx, request: &crate::http::Incoming);
     /// See [`Handlers::fetched`].
@@ -80,6 +82,10 @@ impl<P: Plugin + Handlers + StateHooks + RegionHooks> Instance for P {
     }
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located) {
         Handlers::located(self, ctx, reply);
+    }
+
+    fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::images::Rendered) {
+        Handlers::rendered(self, ctx, reply);
     }
     fn http(&mut self, ctx: &mut Ctx, request: &crate::http::Incoming) {
         Handlers::http(self, ctx, request);

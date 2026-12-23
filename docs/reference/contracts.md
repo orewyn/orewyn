@@ -85,6 +85,12 @@ Version 0.1.0; implemented by the host.
 
 - `respond(request: u64, response: Vec<u8>) -> ()`
 
+## `host:images/render`
+
+Version 0.1.0; implemented by the host.
+
+- `render(target: Handle, view: Vec<u8>) -> u64`
+
 ## `host:log/log`
 
 Version 0.2.0; implemented by the host.

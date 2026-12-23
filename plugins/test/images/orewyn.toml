@@ -1,0 +1,13 @@
+# Renders a picture when a player asks, for the harness test of `host:images`.
+[[plugin]]
+id = "test:images"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:images/render",
+    "host:players/message",
+    "host:worlds/read",
+]
