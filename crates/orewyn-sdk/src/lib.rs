@@ -24,6 +24,7 @@
 //! | [`images`] | Rendering pictures of a world |
 //! | [`loot`] | Loot tables |
 //! | [`http`] | Serving HTTP through the instance |
+//! | [`instance`] | Facts about the instance: offline mode |
 //! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
@@ -74,6 +75,7 @@ pub mod handles;
 pub mod hooks;
 pub mod http;
 pub mod images;
+pub mod instance;
 pub mod loot;
 pub mod manifest;
 pub mod menus;

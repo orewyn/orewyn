@@ -5,10 +5,11 @@ use orewyn_world::{Chunk, ChunkPos};
 use super::Case;
 
 /// The blocks without collision that generation places and a fluid breaks when it flows in.
-const WASHABLE: [&str; 10] = [
+const WASHABLE: [&str; 11] = [
     "minecraft:short_grass",
     "minecraft:tall_grass",
     "minecraft:fern",
+    "minecraft:leaf_litter",
     "minecraft:wildflowers",
     "minecraft:moss_carpet",
     "minecraft:gray_carpet",

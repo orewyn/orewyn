@@ -14,6 +14,7 @@ pub mod host_database_query;
 pub mod host_display_write;
 pub mod host_http_serve;
 pub mod host_images_render;
+pub mod host_instance_read;
 pub mod host_log_log;
 pub mod host_loot_tables;
 pub mod host_menus_write;
@@ -47,6 +48,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_display_write::INFO,
     host_http_serve::INFO,
     host_images_render::INFO,
+    host_instance_read::INFO,
     host_log_log::INFO,
     host_loot_tables::INFO,
     host_menus_write::INFO,
@@ -91,6 +93,7 @@ pub fn provide_dynamic(
         "host:display/write" => host_display_write::provide_dynamic(reg, plugin, provider),
         "host:http/serve" => host_http_serve::provide_dynamic(reg, plugin, provider),
         "host:images/render" => host_images_render::provide_dynamic(reg, plugin, provider),
+        "host:instance/read" => host_instance_read::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
         "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),

@@ -17,6 +17,9 @@ pub(crate) const STRUCTURES: &str = "host:structures/query";
 /// The contract that the linker answers with the render thread.
 pub(crate) const IMAGES: &str = "host:images/render";
 
+/// The contract that the linker answers with the facts of the instance.
+pub(crate) const INSTANCE: &str = "host:instance/read";
+
 /// Each host contract with the permission that its manifest must ask for.
 pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:log/log", "host:log/write"),
@@ -39,6 +42,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (STRUCTURES, "host:structures/read"),
     (IMAGES, "host:images/render"),
     ("host:http/serve", "host:http/serve"),
+    (INSTANCE, "host:instance/read"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -57,6 +61,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:clients/read"
             | "host:settings/read"
             | "host:blocks/read"
+            | INSTANCE
     )
 }
 

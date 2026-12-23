@@ -1,4 +1,4 @@
-# 0672. Plugins edit loot tables through keyed edits
+# 0681. Plugins edit loot tables through keyed edits
 
 Status: accepted
 

@@ -28,7 +28,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
 | `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
 | `fill <from> <to> <block> replace [<filter> [destroy|hollow|outline|strict]]` | 2 | Changes the blocks of a box that the filter names |
-| `locate structure <structure or #tag>`, `locate biome <biome or #tag>` | 2 | Finds the nearest one |
+| `locate structure <structure or #tag>`, `locate biome <biome or #tag>`, `locate poi <type or #tag>` | 2 | Finds the nearest one |
 | `seed` | 2 | Shows the seed of the world |
 | `time set <day|noon|night|midnight|ticks>`, `time add <ticks>`, `time query <daytime|gametime|day>` | 2 | The time of your world |
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
@@ -54,7 +54,9 @@ A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without sp
 
 ## Locate
 
-`locate` searches as far as vanilla does: 100 placement cells for a structure and 6400 blocks for a biome. It reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. `locate poi` is not there yet, and the position in the answer cannot be clicked.
+`locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in the answer cannot be clicked.
+
+`locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
 
 ## Time
 

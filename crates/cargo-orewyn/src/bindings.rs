@@ -38,6 +38,7 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:structures/read",
         "host:images/render",
         "host:http/serve",
+        "host:instance/read",
     ]
     .iter()
     .any(|p| wants(p))

@@ -31,6 +31,7 @@ mod light;
 pub mod loot;
 pub mod palette;
 pub mod physics;
+pub mod poi;
 pub mod portal;
 mod pos;
 mod prime;

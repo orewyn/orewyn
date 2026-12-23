@@ -3,11 +3,13 @@
 
 use orewyn_world::behaviour::{BlockView, Pos};
 use orewyn_world::game_rules::ALLOW_ENTERING_NETHER_USING_PORTALS;
+use orewyn_world::poi::poi_type;
 use orewyn_world::{ChunkPos, Dimension};
 
 use super::arrive::Entry;
 use super::{Kind, forcer};
 use crate::blocks::write::Editor;
+use crate::chunks::NETHER_PORTAL;
 use crate::chunks::WorldChunks;
 use crate::store::EntityId;
 use crate::tick::State;
@@ -195,15 +197,17 @@ impl State {
 /// The nearest portal block, and of equally near ones the lowest (vanilla's
 /// `findClosestPortalPosition`).
 fn closest(chunks: &WorldChunks, to: Pos, radius: i32) -> Option<Pos> {
-    chunks
-        .portal_blocks(to, radius)
-        .into_iter()
-        .min_by_key(|p| {
-            let distance: i64 = p
-                .iter()
-                .zip(to)
-                .map(|(a, b)| i64::from(a.abs_diff(b)).pow(2))
-                .sum();
-            (distance, p[1], p[0], p[2])
-        })
+    let found = chunks.survey(to, radius, poi_type(NETHER_PORTAL).into_iter().collect())?;
+    let found = found.finish().unwrap_or_else(|why| {
+        tracing::error!("stored portals were not read: {why}");
+        Vec::new()
+    });
+    found.into_iter().map(|p| p.pos).min_by_key(|p| {
+        let distance: i64 = p
+            .iter()
+            .zip(to)
+            .map(|(a, b)| i64::from(a.abs_diff(b)).pow(2))
+            .sum();
+        (distance, p[1], p[0], p[2])
+    })
 }

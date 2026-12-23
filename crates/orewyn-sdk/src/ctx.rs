@@ -69,6 +69,11 @@ pub struct Ctx {
     /// The large builds that still have blocks to write, oldest first.
     #[cfg(orewyn_worlds)]
     pub(crate) builds: alloc::collections::VecDeque<crate::blocks::build::Job>,
+    /// Writes the next part of the oldest build; set by the first build. The runtime calls
+    /// through it, so that only a plugin that builds imports the write calls of
+    /// `host:blocks`, which the host refuses to link without the permission.
+    #[cfg(orewyn_worlds)]
+    pub(crate) advance_builds: Option<fn(&mut Self)>,
 }
 
 impl Ctx {
@@ -84,6 +89,8 @@ impl Ctx {
             event_world: String::new(),
             #[cfg(orewyn_worlds)]
             builds: alloc::collections::VecDeque::new(),
+            #[cfg(orewyn_worlds)]
+            advance_builds: None,
         }
     }
 

@@ -122,9 +122,9 @@ async fn a_plugin_gets_the_deadline_it_asks_for_only_with_raise_limits() {
     let slow = format!("{slow}\n[limits]\nhard-deadline-ms = 1000\n");
     let dir = stage(&[("orewyn_test_behaviors", &[slow])]);
     let short = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 2\n";
-    let allowed = "[plugins.\"test:slow\"]\nraise-limits = true\n";
-    for (extra, motd) in [("", "An orewyn server"), (allowed, "slow but done")] {
-        let instance = plugins::start(&dir, &format!("{short}{extra}")).await;
+    let allowed = dir.clone().set("test:slow", "raise-limits = true");
+    for (dir, motd) in [(dir, "An orewyn server"), (allowed, "slow but done")] {
+        let instance = plugins::start(&dir, short).await;
         assert_eq!(status(&instance).await["description"]["text"], motd);
         instance.shutdown().await;
     }

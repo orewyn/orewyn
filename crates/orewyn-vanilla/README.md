@@ -186,7 +186,7 @@ Public API:
 - `LootContext`, `Entity`, `BlockState`, `LootWorld`: what the caller knows about the cause of the loot, as borrowed data.
 - `LootRandom`, `RandomSequences`: the random source. Pass `LegacyRandom::new(seed)` for a loot seed other than 0, else `sequences.get(table.random_sequence())`.
 - `fill(stacks, free_slots, random)`: where vanilla puts the stacks in a container.
-- `Book`: the tables with the edits of plugins, as `orewyn_world::loot::LootBook` ([ADR 0672](../../docs/adr/0672-plugins-edit-loot-tables-through-keyed-edits.md)).
+- `Book`: the tables with the edits of plugins, as `orewyn_world::loot::LootBook` ([ADR 0681](../../docs/adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
 - `LootTables::put` and `remove`: change one table after the load.
 - `ItemStack`, `Components`, `Id`: the neutral result ([ADR 0170](../../docs/adr/0170-the-loot-crate-and-its-item-stack.md)).
 
