@@ -37,6 +37,12 @@ impl State {
                 let data = self.read_container(world, pos);
                 self.wake_furnace(world, pos, &data);
             }
+            // So does a campfire.
+            if matches!(self.container_at(world, pos), Some((Kind::Campfire, _))) {
+                self.inventories.campfires.remove(&(world.to_owned(), pos));
+                let data = self.read_container(world, pos);
+                self.wake_campfire(world, pos, data);
+            }
             self.show_viewers(world, pos, None);
         }
     }
