@@ -17,6 +17,9 @@ pub struct RegistrySync {
     /// Each synchronized registry with its entry names, in the order the
     /// client numbers them.
     pub registries: Vec<(String, Vec<String>)>,
+    /// Each registry that the client has built in, with its entry names in the order of
+    /// their IDs. Item components name entries of them.
+    pub builtin: Vec<(String, Vec<String>)>,
     /// Each registry with tags, and each tag with its entry IDs.
     pub tags: Vec<(String, Vec<Tag>)>,
 }

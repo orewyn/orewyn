@@ -117,7 +117,7 @@ pub(super) fn incoming(
             }
         }
         p => {
-            if let Some(action) = interact::action(&p) {
+            if let Some(action) = interact::action(&ctx.components, &p) {
                 acted(ctx, profile, action);
             } else {
                 tracing::trace!(packet = p.name(), "play packet");

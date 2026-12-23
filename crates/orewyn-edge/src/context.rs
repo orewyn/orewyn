@@ -9,6 +9,7 @@ use orewyn_net::auth::session::SessionService;
 use orewyn_protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
+use crate::components::ComponentCodec;
 use crate::error::EdgeError;
 use crate::forwarding::ForwardingSecret;
 use crate::frame_cache::FrameCache;
@@ -99,6 +100,8 @@ pub struct EdgeContext {
     pub(crate) roster: crate::roster::Roster,
     /// The connection of each player in play.
     pub(crate) sessions: crate::sessions::Sessions,
+    /// Item components between their stored and packet forms.
+    pub(crate) components: ComponentCodec,
     /// The login budget of each address.
     pub(crate) logins: crate::throttle::LoginThrottle,
     /// Players in the play state.
@@ -130,6 +133,10 @@ impl EdgeContext {
                     .compression
                     .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
             )?,
+            // A synchronized registry replaces a built-in one: the client has its order.
+            components: ComponentCodec::new(
+                registries.builtin.iter().chain(&registries.registries),
+            ),
             logins: crate::throttle::LoginThrottle::new(settings.max_logins_per_address_per_minute),
             settings,
             auth,

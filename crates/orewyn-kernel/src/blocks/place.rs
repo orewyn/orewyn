@@ -53,11 +53,6 @@ impl State {
             return Ok(());
         };
         let creative = self.may_build(player, used.block)?;
-        // ponytail: a box keeps its items in the item's component, which placing does not
-        // read. Upgrade path: the `container` component of 0.5.0.
-        if held.kind.name.ends_with("shulker_box") && !held.components.is_empty() {
-            return Err("a filled shulker box cannot be placed yet".to_owned());
-        }
         let at = self
             .parts
             .positions
@@ -83,6 +78,7 @@ impl State {
         let placed: Vec<u32> = states.iter().map(|(_, s)| *s).collect();
         self.may_use_game_master(player, &placed, None)?;
         self.put(player, &states)?;
+        self.fill_placed(player, &states, &held);
         if !creative {
             self.inventory(player).use_one(hotbar);
             self.show_window(player);

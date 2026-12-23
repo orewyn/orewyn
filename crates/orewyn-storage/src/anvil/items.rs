@@ -98,6 +98,8 @@ pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) 
     Nbt::List(NbtList::new(entries).unwrap_or_default())
 }
 
+mod held;
+
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct VanillaContainers;
@@ -153,6 +155,21 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
+        held::to_item(table, nbt)
+    }
+
+    fn from_item(
+        &self,
+        table: &ItemTable,
+        old: &[u8],
+        block_entity: &str,
+        size: u8,
+        components: &[u8],
+    ) -> Option<Vec<u8>> {
+        held::from_item(table, old, block_entity, size, components)
     }
 }
 

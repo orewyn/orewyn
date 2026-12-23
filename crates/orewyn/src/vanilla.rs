@@ -41,7 +41,30 @@ pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
         })
         .collect::<anyhow::Result<_>>()
         .with_context(|| path.display().to_string())?;
-    Ok(RegistrySync { registries, tags })
+    Ok(RegistrySync {
+        registries,
+        builtin: builtin(data_dir)?,
+        tags,
+    })
+}
+
+/// Every registry of the report, each with its names in the order of their IDs.
+fn builtin(data_dir: &Path) -> anyhow::Result<Vec<(String, Vec<String>)>> {
+    let report = report(data_dir)?;
+    let registries = report
+        .as_object()
+        .context("the registry report is no object")?;
+    registries
+        .keys()
+        .map(|registry| {
+            let mut entries: Vec<_> = entries(&report, registry)?.into_iter().collect();
+            entries.sort_by_key(|(_, id)| *id);
+            Ok((
+                registry.clone(),
+                entries.into_iter().map(|(n, _)| n).collect(),
+            ))
+        })
+        .collect()
 }
 
 /// Reads the item registry of `<data_dir>/<version>/reports/registries.json`:
@@ -65,17 +88,21 @@ pub(crate) fn entity_types(data_dir: &Path) -> anyhow::Result<[i32; 2]> {
     Ok([id("minecraft:player")?, id("minecraft:falling_block")?])
 }
 
-/// The protocol ID of each entry of a registry in the report.
-fn registry_ids(data_dir: &Path, registry: &str) -> anyhow::Result<BTreeMap<String, i32>> {
+/// `reports/registries.json`.
+fn report(data_dir: &Path) -> anyhow::Result<Value> {
     let path = data_dir.join(VERSION_NAME).join("reports/registries.json");
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    let doc: Value = serde_json::from_str(&text).with_context(|| path.display().to_string())?;
-    let entries = doc
+    serde_json::from_str(&text).with_context(|| path.display().to_string())
+}
+
+/// The protocol ID of each entry of one registry of the report.
+fn entries(report: &Value, registry: &str) -> anyhow::Result<BTreeMap<String, i32>> {
+    let entries = report
         .get(registry)
         .and_then(|r| r.get("entries"))
         .and_then(Value::as_object)
-        .with_context(|| format!("{} has no {registry} registry", path.display()))?;
+        .with_context(|| format!("the registry report has no {registry} registry"))?;
     entries
         .iter()
         .map(|(name, entry)| {
@@ -87,6 +114,10 @@ fn registry_ids(data_dir: &Path, registry: &str) -> anyhow::Result<BTreeMap<Stri
             Ok((name.clone(), id))
         })
         .collect()
+}
+
+fn registry_ids(data_dir: &Path, registry: &str) -> anyhow::Result<BTreeMap<String, i32>> {
+    entries(&report(data_dir)?, registry)
 }
 
 fn object<'a>(doc: &'a Value, key: &str) -> anyhow::Result<&'a Map<String, Value>> {

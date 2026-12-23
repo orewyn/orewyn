@@ -58,7 +58,7 @@ Advancements and statistics are player data outside the store, in [`orewyn_vanil
 
 ## Item stacks (0.2.2)
 
-An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0245](../adr/0245-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A container's items live in its block entity ([ADR 0247](../adr/0247-items-in-the-vanilla-format.md)); only burning furnaces are also held in memory.
+An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0245](../adr/0245-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A container's items live in its block entity ([ADR 0247](../adr/0247-items-in-the-vanilla-format.md)); only burning furnaces are also held in memory. The edge converts the components between that NBT and the packets, and a shulker box keeps its contents as an item ([ADR 0581](../adr/0581-component-codec-on-the-packet-types.md)).
 
 ## Player movement (0.2.0)
 
