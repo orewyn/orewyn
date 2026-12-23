@@ -8,11 +8,11 @@ Water, lava, falling blocks, fire, growth and buckets are built in separate piec
 
 ## Decision
 
-- `loam:block-behaviour/api` gains, each with a default: the fluid of a state, the fluid tick that a state wants and what it does, `use_block` for a click on a block with any hand (doors, cauldrons), asked after containers and before placing, and `use_item` for an item used on a block or in the air. `BlockView` also gives light, sky darkening and biome.
+- `orewyn:block-behaviour/api` gains, each with a default: the fluid of a state, the fluid tick that a state wants and what it does, `use_block` for a click on a block with any hand (doors, cauldrons), asked after containers and before placing, and `use_item` for an item used on a block or in the air. `BlockView` also gives light, sky darkening and biome.
 - A tick or a use returns a `Reaction`: states to set, `changes` that plugins decide on, block ticks, fluid ticks and blocks that fall. A change has a cause (flow, spread, grow), a source and states that are set all or none.
 - Fluid ticks run after block ticks, from the queue of [ADR 0281](0281-scheduled-and-random-ticks.md), by the fluid's name as vanilla saves it.
-- Plugins cancel `loam:block/flow`, `loam:block/spread` and `loam:block/grow`. A change whose event no plugin watches applies at once. One that is watched waits for the next tick, because plugins decide at the start of a tick, and applies only if the first block has not changed.
-- Item use has its events already. `loam:player/use-item` gains a cancel, and the kernel now acknowledges it after the change.
+- Plugins cancel `orewyn:block/flow`, `orewyn:block/spread` and `orewyn:block/grow`. A change whose event no plugin watches applies at once. One that is watched waits for the next tick, because plugins decide at the start of a tick, and applies only if the first block has not changed.
+- Item use has its events already. `orewyn:player/use-item` gains a cancel, and the kernel now acknowledges it after the change.
 
 ## Alternatives
 

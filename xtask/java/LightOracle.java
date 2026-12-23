@@ -37,7 +37,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
- * The oracle for `loam_vanilla::light`: random worlds of 3 by 3 chunks, lit by the vanilla light engine.
+ * The oracle for `orewyn_vanilla::light`: random worlds of 3 by 3 chunks, lit by the vanilla light engine.
  *
  * Writes `scene-<n>.bin` for each scene: big-endian, the chunk x and z of the middle chunk, then
  * the block state IDs of the 9 chunks (rows of z, then x, each 24 chunk sections of 4096 in

@@ -12,7 +12,7 @@ macro_rules! packet_target {
     ($any:ty) => {
         libfuzzer_sys::fuzz_target!(|data: &[u8]| {
             let mut input = data;
-            let Ok(id) = loam_protocol::read_varint(&mut input) else {
+            let Ok(id) = orewyn_protocol::read_varint(&mut input) else {
                 return;
             };
             let Ok(packet) = <$any>::decode(id, input) else {

@@ -1,5 +1,0 @@
-error: the handler is for `loam:player/login`, but loam.toml does not subscribe plugin `acme:fail` to it; add [plugin.events."loam:player/login"]
- --> tests/ui/handler_for_an_unsubscribed_event.rs:8:16
-  |
-8 |     #[loam::on("loam:player/login")]
-  |                ^^^^^^^^^^^^^^^^^^^

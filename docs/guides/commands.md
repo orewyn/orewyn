@@ -43,7 +43,7 @@ A player is named by name, `@s`, `@p` (both the sender) or, where many fit, `@a`
 
 ## Time
 
-Each world has its own day cycle, 24000 ticks long. A world with storage keeps its time in `loam-time.json` in its folder. This is Loam's own file: vanilla does not read it.
+Each world has its own day cycle, 24000 ticks long. A world with storage keeps its time in `orewyn-time.json` in its folder. This is orewyn's own file: vanilla does not read it.
 
 ## Turn commands off and change levels
 
@@ -63,4 +63,4 @@ In online mode, only players who are online can be named by `op`, `ban` and `whi
 
 ## Commands of plugins
 
-A plugin adds commands in its code with `#[loam::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input and RCON cannot run a plugin command.
+A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input and RCON cannot run a plugin command.

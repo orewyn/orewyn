@@ -15,7 +15,7 @@ gate-ticks = 20
 config = "bench/instances/void.toml"
 
 [[instance.plugins]]
-package = "loam-test-behaviors"
+package = "orewyn-test-behaviors"
 id = "test:bench/rows-{i}"
 copies = 1
 manifest = '''

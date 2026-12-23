@@ -2,28 +2,28 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 // Checks that the manifest requires or lists the contract, and brings its calls in scope.
-loam::contract!("acme:template/greeter@1.0");
+orewyn::contract!("acme:template/greeter@1.0");
 
-#[loam::plugin]
+#[orewyn::plugin]
 struct Consumer {
     line: String,
 }
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl Consumer {
     /// A decide handler may call only read-only contracts, so the call is made
     /// by a system, which runs each tick, and the handler shows the last answer.
-    #[loam::tick]
+    #[orewyn::tick]
     fn refresh(&mut self, _ctx: &mut Ctx) {
         // The call can fail: the provider may be off. Fall back, do not trap.
-        self.line = loam::contracts::call(greeter::greet("server list"))
+        self.line = orewyn::contracts::call(greeter::greet("server list"))
             .unwrap_or_else(|_| String::from("Hello (no greeter)"));
     }
 
-    #[loam::on("loam:status/ping")]
+    #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, _ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
         Decisions::new().set_motd(Text::plain(self.line.clone()))
     }

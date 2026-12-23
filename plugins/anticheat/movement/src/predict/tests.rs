@@ -1,6 +1,6 @@
 //! Players that keep to the vanilla rules pass, and each kind of cheat does
 //! not. The recorded traces of the real client are in the integration test of
-//! `loam-server`; here the client is a few lines of arithmetic.
+//! `orewyn`; here the client is a few lines of arithmetic.
 
 use alloc::vec::Vec;
 

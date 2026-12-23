@@ -20,7 +20,7 @@ Region files were opened on first use and never closed: a player who flies far w
 **Data that depends only on the vanilla files is read once for the process, shared, and stored in the form that is used.**
 
 - `BlockRegistry` is a handle on shared tables: a clone costs nothing and never copies. A state's properties are a `Properties` list that states with equal properties share, and each name and value is stored once (37,840 states, 6,496 lists, 238 texts). `StateInfo::pairs` gives them as `(&str, &str)`.
-- `loam_vanilla_gen::shared::Shared` holds one value for each key while somebody uses it. The biome source (by report path) and the data files (by folder) go through it, so every generator of every worker uses the same ones. This is the upgrade path that ADR 0125 names. Generators still share no state that changes while chunks generate: the file cache is locked only when a file is first read.
+- `orewyn_vanilla_gen::shared::Shared` holds one value for each key while somebody uses it. The biome source (by report path) and the data files (by folder) go through it, so every generator of every worker uses the same ones. This is the upgrade path that ADR 0125 names. Generators still share no state that changes while chunks generate: the file cache is locked only when a file is first read.
 - Reports are read with typed deserialisers, entry by entry, never as a `serde_json::Value` of the whole file.
 - The biome search tree keeps only the nodes that the root reaches, a node's children side by side. The order of the children does not change, so a search gives the same biome.
 - A cached biome grid is a short list of its biomes and two bytes for each quart: 1.6 KB.
@@ -32,7 +32,7 @@ Region files were opened on first use and never closed: a player who flies far w
 
 **The allocator is not tuned in code.** With glibc, `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072` halves the resident size under load for about a tenth more CPU while chunks generate. The server forbids `unsafe`, so it cannot call `mallopt` or `malloc_trim`; the setting is the operator's, and [the run guide](../guides/run.md) names it.
 
-**The gate.** `crates/loam-server/tests/memory_cost.rs` counts, with a counting allocator, the bytes that stay allocated for the tables, for the first and the next generator and for a loaded chunk, and fails over a budget. The figures do not depend on the machine.
+**The gate.** `crates/orewyn/tests/memory_cost.rs` counts, with a counting allocator, the bytes that stay allocated for the tables, for the first and the next generator and for a loaded chunk, and fails over a budget. The figures do not depend on the machine.
 
 ## Consequences
 

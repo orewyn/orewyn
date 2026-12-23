@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A plugin that watches `loam:player/move` turns every move packet into an event. With 1,000 players that is 1,000 events in a tick. `cargo bench -p loam-host --bench load` measures this tick in the headless host, and a sampling profile of it showed where the time went that was not the plugin call:
+A plugin that watches `orewyn:player/move` turns every move packet into an event. With 1,000 players that is 1,000 events in a tick. `cargo bench -p orewyn-host --bench load` measures this tick in the headless host, and a sampling profile of it showed where the time went that was not the plugin call:
 
 - The inspector's memory buffer is always on ([ADR 0049](0049-the-inspector-format.md)). Each event writes six state records. Each record looked two names up in an ordered set, cloned two shared strings, and dropped two when the ring pushed the oldest record out: 20 % of the tick.
 - An event is a value that moves through typed states ([ADR 0044](0044-typestate-events.md)). It held its identity, input and decisions inline, several hundred bytes, and moved about ten times on its way to Done: 18 % of the tick was `memcpy`.

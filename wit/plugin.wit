@@ -1,9 +1,9 @@
-package loam:plugin@0.4.0;
+package orewyn:plugin@0.4.0;
 
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
-  use loam:status/ping@0.3.0.{ping-request, span, sample-entry};
-  use loam:player/events@0.1.0.{login-request, join-request, client-event, block-change};
+  use orewyn:status/ping@0.3.0.{ping-request, span, sample-entry};
+  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -60,7 +60,7 @@ interface types {
     region-key: u64,
   }
 
-  /// A world event: `loam:world/player-entered` or `loam:world/player-left`.
+  /// A world event: `orewyn:world/player-entered` or `orewyn:world/player-left`.
   /// `other-world` is the world the player came from (entered) or goes to (left),
   /// or empty at join and at disconnect. After a disconnect the player
   /// handle is stale.
@@ -282,13 +282,13 @@ world world-plugin {
 /// A plugin that keeps memory state across a hot reload and after a trap.
 world stateful-plugin {
   include logging-extension;
-  export loam:lifecycle/state@0.1.0;
+  export orewyn:lifecycle/state@0.1.0;
 }
 
 /// A plugin that also migrates the rows of a component whose layout it changes.
 world migrating-plugin {
   include stateful-plugin;
-  export loam:lifecycle/migrate@0.1.0;
+  export orewyn:lifecycle/migrate@0.1.0;
 }
 
 /// A region-scope plugin that keeps state across merges and splits of
@@ -325,5 +325,5 @@ world unroutable-provider {
 /// reload or a trap (save and restore).
 world scoped-plugin {
   include region-plugin;
-  export loam:lifecycle/state@0.1.0;
+  export orewyn:lifecycle/state@0.1.0;
 }

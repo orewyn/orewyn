@@ -16,7 +16,7 @@ config = "bench/instances/void.toml"
 worlds = 8
 
 [[instance.plugins]]
-package = "loam-test-worlds"
+package = "orewyn-test-worlds"
 id = "test:world-bus"
 copies = 1
 manifest = '''
@@ -24,8 +24,8 @@ manifest = '''
 safe = ["world"]
 [permissions]
 request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
-[events."loam:world/player-entered"]
-[events."loam:world/player-left"]
+[events."orewyn:world/player-entered"]
+[events."orewyn:world/player-left"]
 '''
 config = '''scope = "world"
 worlds = {worlds}'''

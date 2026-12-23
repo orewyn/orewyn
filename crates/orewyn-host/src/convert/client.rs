@@ -1,0 +1,157 @@
+//! What a client did, from the kernel's types to the bindings. A new client
+//! event adds one arm here.
+
+use orewyn_kernel::events::wire::{BlockChange, ClientEvent, CommandCall, CommandValue};
+use orewyn_model::item::ClickMode;
+use orewyn_model::{ClientAction, DigStage, Face, Hand};
+
+use super::events::handle_to_wit;
+use crate::bindings::orewyn::player::events as pe;
+
+fn hand(h: Hand) -> pe::Hand {
+    match h {
+        Hand::Main => pe::Hand::Main,
+        Hand::Off => pe::Hand::Off,
+    }
+}
+
+fn face(f: Face) -> pe::BlockFace {
+    match f {
+        Face::Down => pe::BlockFace::Down,
+        Face::Up => pe::BlockFace::Up,
+        Face::North => pe::BlockFace::North,
+        Face::South => pe::BlockFace::South,
+        Face::West => pe::BlockFace::West,
+        Face::East => pe::BlockFace::East,
+    }
+}
+
+fn block([x, y, z]: [i32; 3]) -> pe::BlockPosition {
+    pe::BlockPosition { x, y, z }
+}
+
+fn rotation([yaw, pitch]: [f32; 2]) -> pe::Rotation {
+    pe::Rotation { yaw, pitch }
+}
+
+fn click_mode(mode: ClickMode) -> pe::ClickMode {
+    match mode {
+        ClickMode::Pickup => pe::ClickMode::Pickup,
+        ClickMode::QuickMove => pe::ClickMode::QuickMove,
+        ClickMode::Swap => pe::ClickMode::Swap,
+        ClickMode::Clone => pe::ClickMode::Clone,
+        ClickMode::Throw => pe::ClickMode::Throw,
+        ClickMode::QuickCraft => pe::ClickMode::QuickCraft,
+        ClickMode::PickupAll => pe::ClickMode::PickupAll,
+    }
+}
+
+fn action(action: &ClientAction) -> pe::ClientAction {
+    match action {
+        ClientAction::Move(m) => pe::ClientAction::Movement(pe::Movement {
+            position: m.position.map(|[x, y, z]| pe::Position { x, y, z }),
+            rotation: m.rotation.map(rotation),
+            on_ground: m.on_ground,
+            horizontal_collision: m.horizontal_collision,
+        }),
+        ClientAction::Pong(id) => pe::ClientAction::Pong(*id),
+        ClientAction::Swing => pe::ClientAction::Swing,
+        ClientAction::Dig(dig) => pe::ClientAction::Dig(pe::Dig {
+            stage: match dig.stage {
+                DigStage::Start => pe::DigStage::Start,
+                DigStage::Abort => pe::DigStage::Abort,
+                DigStage::Finish => pe::DigStage::Finish,
+            },
+            block: block(dig.block),
+            face: face(dig.face),
+        }),
+        ClientAction::UseOnBlock(on) => pe::ClientAction::UseOnBlock(pe::UseOnBlock {
+            hand: hand(on.hand),
+            block: block(on.block),
+            face: face(on.face),
+            cursor: {
+                let [x, y, z] = on.cursor.map(f64::from);
+                pe::Position { x, y, z }
+            },
+            inside: on.inside,
+        }),
+        ClientAction::UseItem(used) => pe::ClientAction::UseItem(pe::UseItem {
+            hand: hand(used.hand),
+            rotation: rotation(used.rotation),
+        }),
+        ClientAction::HeldSlot(slot) => pe::ClientAction::HeldSlot(*slot),
+        ClientAction::Payload(payload) => pe::ClientAction::Payload(pe::Payload {
+            channel: payload.channel.clone(),
+            data: payload.data.clone(),
+        }),
+        ClientAction::MenuClick(m) => pe::ClientAction::MenuClick(pe::MenuClick {
+            plugin: m.menu.plugin.clone(),
+            menu: m.menu.number,
+            slot: m.slot,
+            button: m.button,
+            shift: m.shift,
+        }),
+        ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
+            window: c.window,
+            block: c.block.map(block),
+            slot: c.slot,
+            button: c.button,
+            mode: click_mode(c.mode),
+        }),
+        ClientAction::MenuClosed(m) => pe::ClientAction::MenuClosed(pe::MenuClosed {
+            plugin: m.plugin.clone(),
+            menu: m.number,
+        }),
+        ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
+        ClientAction::Command(line) => command(line, None),
+        // Not events: the kernel never raises them.
+        ClientAction::Confirmed(_)
+        | ClientAction::Suggest { .. }
+        | ClientAction::CreativeSlot { .. }
+        | ClientAction::ContainerClosed(_)
+        | ClientAction::SwapHands
+        | ClientAction::Drop => pe::ClientAction::Pong(0),
+    }
+}
+
+fn command(line: &str, call: Option<&CommandCall>) -> pe::ClientAction {
+    pe::ClientAction::Command(pe::CommandEvent {
+        line: line.to_owned(),
+        call: call.map(|c| pe::CommandCall {
+            pattern: c.pattern.clone(),
+            args: c.args.iter().map(command_value).collect(),
+        }),
+    })
+}
+
+fn command_value(value: &CommandValue) -> pe::CommandValue {
+    match value {
+        CommandValue::Text(t) => pe::CommandValue::Text(t.clone()),
+        CommandValue::Int(i) => pe::CommandValue::Int(*i),
+        CommandValue::Bool(b) => pe::CommandValue::Flag(*b),
+        CommandValue::Players(p) => {
+            pe::CommandValue::Players(p.iter().map(|h| handle_to_wit(*h)).collect())
+        }
+        CommandValue::Position([x, y, z]) => pe::CommandValue::Position((*x, *y, *z)),
+    }
+}
+
+pub(super) fn block_to_wit(change: &BlockChange) -> pe::BlockChange {
+    let (to, state) = change.blocks.first().copied().unwrap_or_default();
+    pe::BlockChange {
+        from: block(change.from),
+        to: block(to),
+        state,
+    }
+}
+
+pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
+    pe::ClientEvent {
+        player: handle_to_wit(c.player),
+        seq: c.seq,
+        action: match &c.action {
+            ClientAction::Command(line) => command(line, c.command.as_ref()),
+            other => action(other),
+        },
+    }
+}

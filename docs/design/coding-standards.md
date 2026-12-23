@@ -1,12 +1,12 @@
 # Coding standards
 
-This file says how Loam's Rust is written and which check enforces each rule. [principles.md](principles.md) holds the design principles; this file turns them into rules that a machine can check. A rule without a check is marked **review**: a reviewer or an agent applies it by hand until a check exists.
+This file says how orewyn's Rust is written and which check enforces each rule. [principles.md](principles.md) holds the design principles; this file turns them into rules that a machine can check. A rule without a check is marked **review**: a reviewer or an agent applies it by hand until a check exists.
 
 The order of preference for a new rule is: the type system, a lint, a `cargo xtask check` step, a test, and only then prose ([ADR 0126](../adr/0126-coding-standards-and-their-guardrails.md)).
 
 ## The picture of the best project
 
-A change to Loam is good when all of this holds:
+A change to orewyn is good when all of this holds:
 
 1. **Wrong code does not compile.** States, IDs and units are types. A value that passed a boundary is valid for the rest of its life.
 2. **The compiler and clippy carry the rules.** The lint set lives in one place, every crate inherits it, and every exception states its reason next to the code.
@@ -18,23 +18,28 @@ A change to Loam is good when all of this holds:
 8. **One source of truth for each fact**, with generated code and docs checked against it.
 9. **Every commit passes the checks of what it changes**, the latest main passes every check, and the checks run without anyone remembering to run them.
 
+## The name
+
+The project is **orewyn**, written in lower case everywhere: in prose, at the start of a sentence, in headings and titles, and in text a player or an admin sees. Code follows the casing its language asks for, and only there: `OrewynExports` for a type, `OREWYN_PACKAGE` for a constant or an environment variable. The check step "coding standards" refuses a capitalised `orewyn` and the old name ([ADR 0490](../adr/0490-rename-the-project-to-orewyn.md)).
+
 ## Where the rules are enforced
 
 | Guardrail | Where | What it holds |
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
-| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `loam-guest` and `loam-sdk` repeat the table apart from `unsafe_code`; the anti-cheat plugins, outside the workspace, repeat all of it; a crate's own `clippy.toml` repeats the root file |
-| Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-loam` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0214](../adr/0214-plugin-builds-deny-warnings.md)) |
+| The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds the old name or a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
+| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn-guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; the anti-cheat plugins, outside the workspace, repeat all of it; a crate's own `clippy.toml` repeats the root file |
+| Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0214](../adr/0214-plugin-builds-deny-warnings.md)) |
 | Dependency versions | `cargo xtask check`, step "coding standards" | An external dependency has the same version requirement in every workspace manifest |
 | Lock files | `cargo xtask check`, step "coding standards" | The lock files under `plugins/` and `skills/` use the versions of the root `Cargo.lock`; `cargo xtask sync-locks` fixes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR 0283](../adr/0282-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
 | Plugin READMEs | `cargo xtask check`, step "coding standards" | Each package of `plugins/example/` and `plugins/anticheat/` has a `README.md` for users that names its plugin IDs ([ADR 0283](../adr/0283-every-plugin-has-a-readme.md)) |
-| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `loam-vanilla`, `loam-storage` or `loam-net` may use ([ADR 0222](../adr/0222-fewer-crates.md)) |
+| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn-vanilla`, `orewyn-storage` or `orewyn-net` may use ([ADR 0222](../adr/0222-fewer-crates.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
-| Security | lints, `crates/loam-config/tests/it/secure_defaults.rs`, `crates/loam-server/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
+| Security | lints, `crates/orewyn-config/tests/it/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Growth curves | the bench gate | A scenario's cost class does not get worse |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
@@ -44,7 +49,7 @@ A change to Loam is good when all of this holds:
 ## Lint exceptions
 
 - **lint** (`allow_attributes_without_reason`): every `#[allow]` or `#[expect]` has `reason = "..."`. A comment beside it is not enough.
-- **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate (as in `loam_vanilla::worldgen`, which copies Java's arithmetic).
+- **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate (as in `orewyn_vanilla::worldgen`, which copies Java's arithmetic).
 - **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
 - Generated code is exempt: its generator writes the `allow`.
 
@@ -73,10 +78,10 @@ A change to Loam is good when all of this holds:
 - **lint** (`rc_buffer`, `rc_mutex`): `Arc<[T]>` and `Arc<str>` instead of `Arc<Vec<T>>` and `Arc<String>`.
 - **lint** (`large_include_file`): no large file compiled into a binary.
 - **lint** (`disallowed-methods` in `clippy.toml`): no `tokio::sync::mpsc::unbounded_channel`, and no `reqwest` body read without a limit (`Response::text`, `json`, `bytes`).
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `loam-protocol`, `loam-net`, `loam-edge`, `loam_net::auth` and `loam-config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `orewyn-protocol`, `orewyn-net`, `orewyn-edge`, `orewyn_net::auth` and `orewyn-config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
 - **review**: every collection that lives longer than one request or tick has a stated bound and a path that removes entries. Every channel is bounded. Every length from the network or a file is checked against a limit before memory is reserved for it.
 - **review**: no reference cycle. A back-pointer is a `Weak` or an ID.
-- **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `loam_kernel::spawn_thread` (**lint** in `loam-kernel` and `loam-host`).
+- **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `orewyn_kernel::spawn_thread` (**lint** in `orewyn-kernel` and `orewyn-host`).
 
 ## Efficiency
 
@@ -96,7 +101,7 @@ A change to Loam is good when all of this holds:
 ## Determinism
 
 - **lint** (`disallowed-types` in `clippy.toml`): no `HashMap` or `HashSet`; `BTreeMap` and `BTreeSet` give the same order in every run.
-- **lint** (`disallowed-methods` in the `clippy.toml` of `loam-kernel` and `loam-host`): no clock, unseeded hasher or thread start outside the one module that owns each.
+- **lint** (`disallowed-methods` in the `clippy.toml` of `orewyn-kernel` and `orewyn-host`): no clock, unseeded hasher or thread start outside the one module that owns each.
 - **lint** (`float_cmp_const`, `lossy_float_literal`, `mixed_read_write_in_expression`): no float literal that silently loses precision and no expression whose result depends on evaluation order.
 
 ## Tests
@@ -112,12 +117,12 @@ These rules are measured and wanted, but turning them on today would touch too m
 
 | Rule | Lint | Hits | Way in |
 |---|---|---|---|
-| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `loam-protocol`, `loam-net`, `loam-edge`, `loam_net::auth`, `loam-config`. Next: `loam_storage::anvil` and `loam-world`, which read files |
-| No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `loam-sdk` and `xtask/src/skills` with `split_at_checked` and `strip_prefix` |
+| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn-protocol`, `orewyn-net`, `orewyn-edge`, `orewyn_net::auth`, `orewyn-config`. Next: `orewyn_storage::anvil` and `orewyn-world`, which read files |
+| No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` and `xtask/src/skills` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
 | No `eprintln!` in a library | `clippy::print_stderr` | 81 | Use `tracing` in libraries; allow it in the command-line tools |
-| No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `loam-protocol`, `loam-net` and `loam-edge`, through a crate-level attribute |
+| No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn-protocol`, `orewyn-net` and `orewyn-edge`, through a crate-level attribute |
 | The same lints for the other `plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 
 ## Sources

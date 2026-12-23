@@ -8,13 +8,13 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use loam_guest::logging_extension::exports::loam::plugin::entry::{
+use orewyn_guest::logging_extension::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::logging_extension::loam::status::ping::Span;
-use loam_guest::state::Single;
+use orewyn_guest::logging_extension::orewyn::status::ping::Span;
+use orewyn_guest::state::Single;
 
-loam_guest::ping_decisions!(logging_extension);
+orewyn_guest::ping_decisions!(logging_extension);
 
 static STATE: Single<u32> = Single::new();
 
@@ -58,4 +58,4 @@ impl Guest for Plain {
     }
 }
 
-loam_guest::logging_extension::export!(Plain with_types_in loam_guest::logging_extension);
+orewyn_guest::logging_extension::export!(Plain with_types_in orewyn_guest::logging_extension);

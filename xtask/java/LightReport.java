@@ -15,7 +15,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Writes the light properties of every block state for Loam's lighting engine:
+ * Writes the light properties of every block state for orewyn's lighting engine:
  * emission, dampening, flags (1: the shape counts, 2: the state is air) and the occlusion shape
  * of each face as a 16 by 16 bit mask. Run by `cargo xtask extract-data`; the output is not committed.
  */

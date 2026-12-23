@@ -2,7 +2,7 @@ package host:worlds@0.4.0;
 
 /// Reads worlds. Needs the permission `host:worlds/read`.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface read {
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
@@ -34,7 +34,7 @@ interface read {
 
 /// Creates, unloads and moves. Needs the permission `host:worlds/manage`.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface manage {
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
@@ -47,7 +47,7 @@ interface manage {
   create: func(world-name: string, spawn: string, template: string, generator: string, seed: string) -> result<world-handle, string>;
 
   /// Drops the changes of a copy of a template, at the end of the tick. Raises
-  /// `loam:world/reset`.
+  /// `orewyn:world/reset`.
   reset: func(target: world-handle) -> result<_, string>;
 
   /// Unloads a temporary world. Its players go to the default world.

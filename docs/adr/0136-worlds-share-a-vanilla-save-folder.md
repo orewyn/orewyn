@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A vanilla save holds the overworld, the Nether and the End in one folder, with one `level.dat` and one `session.lock`. In Loam each is a world with its own config table.
+A vanilla save holds the overworld, the Nether and the End in one folder, with one `level.dat` and one `session.lock`. In orewyn each is a world with its own config table.
 
 ## Decision
 

@@ -1,6 +1,6 @@
-# Contributing to Loam
+# Contributing to orewyn
 
-Thank you for helping Loam grow.
+Thank you for helping orewyn grow.
 
 ## Before you start
 

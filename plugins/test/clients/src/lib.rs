@@ -2,7 +2,7 @@
 //! each acts on a player who joins.
 #![no_std]
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 mod board;
 mod chat;
@@ -25,12 +25,12 @@ fn joined(event: &WorldEvent) -> bool {
 }
 
 /// Kicks every player who joins.
-#[loam::plugin(id = "test:kicker")]
+#[orewyn::plugin(id = "test:kicker")]
 struct Kicker;
 
-#[loam::handlers(id = "test:kicker")]
+#[orewyn::handlers(id = "test:kicker")]
 impl Kicker {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if joined(event) {
             let _ = ctx.kick(event.player, "Flying is not enabled on this server");
@@ -40,15 +40,15 @@ impl Kicker {
 
 /// Moves every player who joins back to a fixed point, and 20 ticks later
 /// says where the player is.
-#[loam::plugin(id = "test:setback")]
+#[orewyn::plugin(id = "test:setback")]
 #[derive(Default)]
 struct Setback {
     sent: Vec<(PlayerHandle, u64)>,
 }
 
-#[loam::handlers(id = "test:setback")]
+#[orewyn::handlers(id = "test:setback")]
 impl Setback {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if joined(event)
             && ctx
@@ -59,7 +59,7 @@ impl Setback {
         }
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let now = ctx.tick();
         let Some(here) = ctx.query("here") else {
@@ -81,23 +81,23 @@ impl Setback {
 }
 
 /// Makes every player who joins creative, then says what it reads back.
-#[loam::plugin(id = "test:creative")]
+#[orewyn::plugin(id = "test:creative")]
 #[derive(Default)]
 struct Creative {
     waiting: Vec<PlayerHandle>,
     flying: Vec<PlayerHandle>,
 }
 
-#[loam::handlers(id = "test:creative")]
+#[orewyn::handlers(id = "test:creative")]
 impl Creative {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if joined(event) && ctx.set_game_mode(event.player, GameMode::Creative).is_ok() {
             self.waiting.push(event.player);
         }
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let waiting = core::mem::take(&mut self.waiting);
         for p in waiting {
@@ -122,15 +122,15 @@ impl Creative {
 }
 
 /// Says what each client said about itself, then that its latency is known.
-#[loam::plugin(id = "test:info")]
+#[orewyn::plugin(id = "test:info")]
 #[derive(Default)]
 struct Info {
     waiting: Vec<PlayerHandle>,
 }
 
-#[loam::handlers(id = "test:info")]
+#[orewyn::handlers(id = "test:info")]
 impl Info {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !joined(event) {
             return;
@@ -148,7 +148,7 @@ impl Info {
         self.waiting.push(event.player);
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let waiting = core::mem::take(&mut self.waiting);
         for p in waiting {
@@ -162,12 +162,12 @@ impl Info {
 }
 
 /// Says its settings to each player who joins.
-#[loam::plugin(id = "test:settings")]
+#[orewyn::plugin(id = "test:settings")]
 struct Settings;
 
-#[loam::handlers(id = "test:settings")]
+#[orewyn::handlers(id = "test:settings")]
 impl Settings {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         let speed = ctx.setting_as::<f64>("max-speed");
         let text = format!(
@@ -181,12 +181,12 @@ impl Settings {
 }
 
 /// Shows each player who joins a styled message, an action bar and a title.
-#[loam::plugin(id = "test:display")]
+#[orewyn::plugin(id = "test:display")]
 struct Display;
 
-#[loam::handlers(id = "test:display")]
+#[orewyn::handlers(id = "test:display")]
 impl Display {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !joined(event) {
             return;
@@ -202,15 +202,15 @@ impl Display {
 
 /// Shows each player who joins a boss bar, changes it 5 ticks later and
 /// takes it away 10 ticks later.
-#[loam::plugin(id = "test:bossbar")]
+#[orewyn::plugin(id = "test:bossbar")]
 #[derive(Default)]
 struct Bossbar {
     shown: Vec<(PlayerHandle, u64)>,
 }
 
-#[loam::handlers(id = "test:bossbar")]
+#[orewyn::handlers(id = "test:bossbar")]
 impl Bossbar {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         let name = Text::plain("Round 1");
         if joined(event)
@@ -222,7 +222,7 @@ impl Bossbar {
         }
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let now = ctx.tick();
         let shown = core::mem::take(&mut self.shown);
@@ -239,29 +239,29 @@ impl Bossbar {
     }
 }
 
-loam::export!(
+orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
     Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide
 );
 
 /// Waits until the chunk around a joined player is loaded, then tells the player what the blocks
 /// of the world are at some positions (milestone 0.1.0).
-#[loam::plugin(id = "test:blocks")]
+#[orewyn::plugin(id = "test:blocks")]
 #[derive(Default)]
 struct Blocks {
     waiting: Vec<(PlayerHandle, String)>,
 }
 
-#[loam::handlers(id = "test:blocks")]
+#[orewyn::handlers(id = "test:blocks")]
 impl Blocks {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, _: &mut Ctx, event: &WorldEvent) {
         if joined(event) {
             self.waiting.push((event.player, event.world.clone()));
         }
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         for (player, name) in core::mem::take(&mut self.waiting) {
             let Ok(world) = ctx.world(&name) else {

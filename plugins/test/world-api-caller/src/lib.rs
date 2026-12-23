@@ -9,15 +9,15 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use loam_guest::world_api_caller::exports::loam::plugin::entry::{
+use orewyn_guest::world_api_caller::exports::orewyn::plugin::entry::{
     Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::world_api_caller::host::players::message;
-use loam_guest::world_api_caller::host::types::handles::PlayerHandle;
-use loam_guest::world_api_caller::loam::status::ping::Span;
-use loam_guest::world_api_caller::test::world_api::api;
+use orewyn_guest::world_api_caller::host::players::message;
+use orewyn_guest::world_api_caller::host::types::handles::PlayerHandle;
+use orewyn_guest::world_api_caller::orewyn::status::ping::Span;
+use orewyn_guest::world_api_caller::test::world_api::api;
 
-loam_guest::ping_decisions!(world_api_caller);
+orewyn_guest::ping_decisions!(world_api_caller);
 
 /// What the host says to a contract call and to a writing host call in Decide.
 /// The handle points at nobody: the host refuses before it looks at it.
@@ -58,7 +58,7 @@ impl Entry for Caller {
         for e in input
             .events
             .iter()
-            .filter(|e| e.event == "loam:world/player-entered")
+            .filter(|e| e.event == "orewyn:world/player-entered")
         {
             let text = match api::where_is(e.player) {
                 Ok(w) => format!("api answers from {w}"),
@@ -75,4 +75,4 @@ impl Entry for Caller {
     }
 }
 
-loam_guest::world_api_caller::export!(Caller with_types_in loam_guest::world_api_caller);
+orewyn_guest::world_api_caller::export!(Caller with_types_in orewyn_guest::world_api_caller);

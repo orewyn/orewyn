@@ -9,7 +9,7 @@ Converting a chunk of generated terrain to and from NBT took about 0.55 ms to lo
 
 ## Decision
 
-- Containers are read and written whole (`loam_world::{pack, unpack}`, `PalettedContainer::first_seen`), a palette entry at a time.
+- Containers are read and written whole (`orewyn_world::{pack, unpack}`, `PalettedContainer::first_seen`), a palette entry at a time.
 - A loaded container keeps the palette and the packed words of the disk up to 256 entries, unused entries included, as vanilla does. It used to build a new palette, which changed the order of the palette that the client got.
 - A save writes the data of a batch of chunks, syncs once, points the header at them, and syncs again (`RegionFile::write_chunks`). Old sectors are free only after the second sync. `AnvilStorage` encodes 64 chunks at a time.
 - zlib in region files is `zlib-rs` through `flate2`, at level 6 as before. It is pure Rust.

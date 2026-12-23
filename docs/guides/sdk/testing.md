@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-`cargo loam test` builds the package, then runs your `tests/` with the harness (`loam-sdk-test`). The harness starts a real core in the test process, loads your package (`LOAM_PACKAGE`) and any others, connects simulated players on the real protocol and records what they see. It is not a mock of the host: a passing test means the real host did it ([design](../../design/testing.md)).
+`cargo orewyn test` builds the package, then runs your `tests/` with the harness (`orewyn-sdk-test`). The harness starts a real core in the test process, loads your package (`OREWYN_PACKAGE`) and any others, connects simulated players on the real protocol and records what they see. It is not a mock of the host: a passing test means the real host did it ([design](../../design/testing.md)).
 
 ```rust,ignore
 // templates/extension/tests/scenario.rs
@@ -20,7 +20,7 @@ Scenario::new()
 
 ## The scenario
 
-A scenario holds **inputs only**: `seed`, `worlds`, `player`, `client(player, brand, channels)`, `operator(player, level)`, `setting(plugin_id, key, value)`, `at(step, player, action)`, `status_at(step)`, `plugin(path)`, `package_under_test(path)` (a package that `cargo loam test` did not build), `steps`, `reload_at`, `generator(plugin_id)` (a generator for every world, so players get chunks), `generated_world(world, generator, seed)` (a generator and world seed of its own for one world) and `observe_block(step, player, x, y, z)` (the block as the player's client holds it: `x,y,z name[properties]`, or `unloaded`; read it back with `view.blocks("alice")`). What happens is a step: three server ticks. All players join in the same tick, step 1 starts 12 ticks later, and an observation belongs to the step of the tick that sent it, so a slow machine does not move it to the next step; a block that `observe_block` asks for belongs to the step it names ([ADR 0134](../../adr/0134-the-harness-files-observations-by-tick.md)). The last step also holds the ticks that the run waits for late effects (two steps). The result is an **observation log**: what each player saw (system messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, respawns, disconnects, setback teleports, game mode and abilities changes, pings, menus with their items) and what the server list looked like, sorted by step ([ADR 0090](../../adr/0090-the-observation-log.md)). Internal state is not an observation.
+A scenario holds **inputs only**: `seed`, `worlds`, `player`, `client(player, brand, channels)`, `operator(player, level)`, `setting(plugin_id, key, value)`, `at(step, player, action)`, `status_at(step)`, `plugin(path)`, `package_under_test(path)` (a package that `cargo orewyn test` did not build), `steps`, `reload_at`, `generator(plugin_id)` (a generator for every world, so players get chunks), `generated_world(world, generator, seed)` (a generator and world seed of its own for one world) and `observe_block(step, player, x, y, z)` (the block as the player's client holds it: `x,y,z name[properties]`, or `unloaded`; read it back with `view.blocks("alice")`). What happens is a step: three server ticks. All players join in the same tick, step 1 starts 12 ticks later, and an observation belongs to the step of the tick that sent it, so a slow machine does not move it to the next step; a block that `observe_block` asks for belongs to the step it names ([ADR 0134](../../adr/0134-the-harness-files-observations-by-tick.md)). The last step also holds the ticks that the run waits for late effects (two steps). The result is an **observation log**: what each player saw (system messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, respawns, disconnects, setback teleports, game mode and abilities changes, pings, menus with their items) and what the server list looked like, sorted by step ([ADR 0090](../../adr/0090-the-observation-log.md)). Internal state is not an observation.
 
 A plugin call may take 250 ms in a test, where an instance stops it after `plugin-limits.hard-deadline-ms` (20 ms by default), so that a busy machine does not fail a test. A call that never returns still traps. The soft deadline is the same as in an instance.
 
@@ -33,7 +33,7 @@ A simulated player confirms each setback, as a vanilla client does, and `Action:
 `.at_every_declared_scope()` runs the scenario at instance scope, then at each scope in the manifest's `[scaling] safe`, with regions forced to merge and split ([ADR 0091](../../adr/0091-how-the-harness-forces-regions-merges-and-splits.md)). If the logs differ, the test fails, names both values and writes two replay files to `target/replays/`. Play one again with:
 
 ```sh
-cargo loam test --replay target/replays/<test>-region.loamrpl
+cargo orewyn test --replay target/replays/<test>-region.orewynrpl
 ```
 
 The scope applies to every plugin of the package under test: put plugins that declare different scopes in separate packages. At region scope the harness places the players with client moves, thousands of blocks apart, so a plugin that checks how far a player moves sees those moves too.
@@ -48,4 +48,4 @@ A plugin that traps or runs out of time is turned off by the host. The harness r
 
 ## Faster feedback
 
-Tests start an instance each, about a second apiece. The first `cargo loam test` builds the host crates (a few minutes); later runs are incremental.
+Tests start an instance each, about a second apiece. The first `cargo orewyn test` builds the host crates (a few minutes); later runs are incremental.

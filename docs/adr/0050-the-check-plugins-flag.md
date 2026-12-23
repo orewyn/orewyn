@@ -8,7 +8,7 @@ An admin changes a config and wants to know whether the instance will start befo
 
 ## Decision
 
-`loam-server --check-plugins` loads the plugins, resolves the graph, runs the conflict report, prints it and exits with status 0 when there are no errors, without binding the port. Warnings do not change the status.
+`orewyn --check-plugins` loads the plugins, resolves the graph, runs the conflict report, prints it and exits with status 0 when there are no errors, without binding the port. Warnings do not change the status.
 
 ## Consequences
 

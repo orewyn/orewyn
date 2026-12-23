@@ -1,5 +1,0 @@
-error: the code calls the contract `acme:economy/api`, but loam.toml does not require it; add it to [plugin.requires] or [plugin.optional]
- --> tests/ui/call_to_an_undeclared_contract.rs:2:17
-  |
-2 | loam::contract!("acme:economy/api@1.0");
-  |                 ^^^^^^^^^^^^^^^^^^^^^^

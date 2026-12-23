@@ -7,17 +7,17 @@
 
 extern crate alloc;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
-#[loam::plugin]
+#[orewyn::plugin]
 struct WrongScope {
     ticks: u32,
 }
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl WrongScope {
     /// Every 10 ticks, tell each player how many players this copy can see.
-    #[loam::tick]
+    #[orewyn::tick]
     fn count(&mut self, ctx: &mut Ctx) {
         self.ticks += 1;
         if self.ticks % 10 != 0 {

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Vanilla seeds the level's random source and its block picker from the clock, so its weather cannot be reproduced. Loam wants the same result from every run ([coding standards](../design/coding-standards.md)).
+Vanilla seeds the level's random source and its block picker from the clock, so its weather cannot be reproduced. orewyn wants the same result from every run ([coding standards](../design/coding-standards.md)).
 
 ## Decision
 

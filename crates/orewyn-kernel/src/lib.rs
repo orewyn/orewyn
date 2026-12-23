@@ -1,0 +1,95 @@
+//! The kernel: the entity and component store, the 20 TPS tick loop, the
+//! queries that give plugins their data, and the plugin scheduler.
+//!
+//! The kernel knows no Java packet and no Wasmtime. The edge reaches it
+//! through the bounded channels of `orewyn-model`; plugins reach it through
+//! the [`PluginInstance`] trait
+//! ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+mod actions;
+pub mod blocks;
+mod chat;
+mod chunks;
+mod client_ops;
+mod clock;
+pub mod combat;
+mod commands;
+mod config;
+mod copies;
+mod copy_ops;
+pub mod entity_tracking;
+mod event_settings;
+pub mod events;
+mod falling;
+pub mod grid;
+mod handles;
+mod inventory;
+mod kernel;
+mod lifecycle;
+mod movement;
+mod npcs;
+mod pace;
+mod partition;
+pub mod path;
+mod pipeline;
+mod player_settings;
+mod plugin;
+mod plugin_input;
+mod presence;
+mod query;
+pub mod region;
+pub mod reload;
+pub mod replay;
+mod saving;
+mod slot;
+mod stats;
+mod store;
+mod tick;
+mod ticks;
+mod tracking;
+mod traps;
+mod world_plugin;
+mod worlds;
+mod writes;
+
+pub mod players;
+
+/// The sender of the message that carries a database reply to a copy. No
+/// world has this name: the namespace `host` is not a plugin's.
+pub const DATABASE_SENDER: &str = "host:database";
+
+/// The sender of the message that carries the answer of a structure search.
+pub const STRUCTURES_SENDER: &str = "host:structures";
+
+pub use worlds::Searchable;
+
+pub use chunks::{
+    ChunkWorld, CopyRequest, Providers, Report, Settings, Template, TemplateWorlds, WorldChunks,
+    storage_key,
+};
+pub use commands::CommandEnv;
+pub use config::KernelConfig;
+pub use event_settings::EventSettings;
+pub use handles::{SharedHandles, Target};
+pub use kernel::{Kernel, KernelParts, Recording};
+pub use lifecycle::{ENTERED, LEFT};
+pub use orewyn_contracts::Registry;
+pub use pace::Pace;
+pub use player_settings::PlayerSettings;
+pub use plugin::{
+    BusMessage, ColumnInput, Command, CopyFactory, Hook, PluginFault, PluginInstance, QueryInput,
+    ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,
+};
+pub use query::{QueryState, matching_rows, pack_column};
+pub use slot::PluginSlot;
+pub use stats::{Gauges, KernelStats, PluginTime, TICK_BUCKETS_NS};
+pub use store::{ComponentArray, EntityId, Store, StoreError};
+pub use tick::pool::{Pool, spawn_thread};
+pub use tick::{JOIN, LOGIN, PING};
+pub use world_plugin::WorldPlugin;
+pub use worlds::{
+    BoxMove, Catalog, ClientOp, ClientRow, Sender, Sent, WorldLimits, WorldRow, Worlds,
+    check_template_path,
+};

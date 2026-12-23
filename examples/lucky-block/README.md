@@ -7,10 +7,10 @@ From the repository root:
 ```sh
 cargo xtask plugins
 mkdir -p examples/lucky-block/plugins
-cp plugins/target/packages/loam_example_flat.wasm examples/lucky-block/plugins/
-cp plugins/target/packages/loam_example_lucky_block.wasm examples/lucky-block/plugins/
+cp plugins/target/packages/orewyn_example_flat.wasm examples/lucky-block/plugins/
+cp plugins/target/packages/orewyn_example_lucky_block.wasm examples/lucky-block/plugins/
 cd examples/lucky-block
-../../target/release/loam-server
+../../target/release/orewyn
 ```
 
 The plugin and its two settings are described in [its README](../../plugins/example/lucky-block/README.md).

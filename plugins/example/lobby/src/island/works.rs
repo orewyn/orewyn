@@ -2,7 +2,7 @@
 
 use alloc::string::String;
 
-use loam::kit::shapes::{self, Fill};
+use orewyn::kit::shapes::{self, Fill};
 
 use super::brush::{at, stairs};
 use super::house::House;
