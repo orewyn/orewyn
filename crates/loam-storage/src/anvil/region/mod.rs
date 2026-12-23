@@ -85,8 +85,10 @@ impl RegionFile {
             .map_err(|e| AnvilError::io(path, e))?;
         let have = read_up_to(&mut file, &mut header).map_err(|e| AnvilError::io(path, e))?;
         let words: Vec<u32> = header
-            .chunks_exact(4)
-            .map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| u32::from_be_bytes(*b))
             .collect();
         let (locations, timestamps) = words.split_at(ENTRIES);
         let mut this = Self {

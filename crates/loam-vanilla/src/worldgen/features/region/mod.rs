@@ -6,15 +6,21 @@ use std::sync::Arc;
 use loam_world::Compound;
 
 mod block_entity;
+mod changes;
 mod height;
+mod packed;
 mod query;
+mod random;
 mod shared;
 
+pub use changes::ChunkChanges;
+pub use packed::PackedChunk;
+pub use random::LEVEL_RANDOM;
 pub use shared::Shared;
 
 use self::height::{prime, update_height};
 use super::heightmap::Heightmap;
-use super::registry::{State, flag};
+use super::registry::State;
 use crate::worldgen::biome::ChunkBiomes;
 use crate::worldgen::state::Anchors;
 use loam_world::Dimension;
@@ -64,6 +70,7 @@ pub struct Region {
     void_air: State,
     extent: Dimension,
     anchors: Anchors,
+    level_random: random::LevelRandom,
 }
 
 /// The index of a block in the states of a chunk that starts at `min_y`.
@@ -88,6 +95,7 @@ impl Region {
             void_air,
             extent,
             anchors,
+            level_random: random::LevelRandom::default(),
         }
     }
 
@@ -210,20 +218,6 @@ impl Region {
             || Arc::from("minecraft:plains"),
             |c| c.biomes.biome(x, y, z),
         )
-    }
-}
-
-impl Region {
-    /// Whether the state at a position has a flag.
-    #[must_use]
-    pub fn has(&self, x: i32, y: i32, z: i32, flag: u64) -> bool {
-        self.shared.registry.has(self.get(x, y, z), flag)
-    }
-
-    /// `isAir` at a position.
-    #[must_use]
-    pub fn is_air(&self, x: i32, y: i32, z: i32) -> bool {
-        self.has(x, y, z, flag::AIR)
     }
 }
 

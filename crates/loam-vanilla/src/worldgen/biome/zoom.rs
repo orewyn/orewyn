@@ -52,12 +52,36 @@ fn fiddles(seed: i64, qx: i32, qy: i32, qz: i32) -> [f64; 3] {
     out
 }
 
+/// For each quart of `noise`, whether it and the seven quarts after it, one step along
+/// each axis, have the same biome. `false` for the last quart of an axis.
+fn uniform_cells(noise: &[Arc<str>], y_size: usize) -> Vec<bool> {
+    let same = |a: &Arc<str>, b: &Arc<str>| Arc::ptr_eq(a, b) || a == b;
+    let (step_x, step_z) = (6 * y_size, y_size);
+    (0..noise.len())
+        .map(|i| {
+            let (x, z, y) = (i / step_x, i / step_z % 6, i % y_size);
+            x < 5
+                && z < 5
+                && y + 1 < y_size
+                && (1..8).all(|corner| {
+                    let at = i
+                        + usize::from(corner & 4 != 0) * step_x
+                        + usize::from(corner & 2 != 0)
+                        + usize::from(corner & 1 != 0) * step_z;
+                    same(&noise[i], &noise[at])
+                })
+        })
+        .collect()
+}
+
 /// The noise biomes around a chunk (a margin of one quart on each side) and their jitters.
 pub struct ChunkBiomes {
     min_quart: [i32; 3],
     y_size: usize,
     noise: Vec<Arc<str>>,
     fiddle: Vec<[f64; 3]>,
+    /// For each parent quart, whether the eight around a block there have one biome.
+    uniform: Vec<bool>,
     min_y: i32,
     max_y: i32,
 }
@@ -97,9 +121,11 @@ impl ChunkBiomes {
                 }
             }
         }
+        let uniform = uniform_cells(&noise, y_size);
         Self {
             min_quart,
             y_size,
+            uniform,
             noise,
             fiddle: jitter,
             min_y,
@@ -121,6 +147,11 @@ impl ChunkBiomes {
             (abs_y >> 2) - self.min_quart[1],
             (abs_z >> 2) - self.min_quart[2],
         ];
+        // Most blocks have one biome all around, whichever quart the jitter picks.
+        let own = self.index(parent[0], parent[1], parent[2]);
+        if self.uniform[own] {
+            return Arc::clone(&self.noise[own]);
+        }
         let fract = [
             f64::from(abs_x & 3) / 4.0,
             f64::from(abs_y & 3) / 4.0,

@@ -25,8 +25,15 @@ pub struct SequenceRule(pub Vec<Box<dyn MaterialRule>>);
 
 impl MaterialRule for SequenceRule {
     fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator> {
-        let rules: Vec<_> = self.0.iter().map(|r| r.compile(ctx)).collect();
-        Box::new(Sequence(rules))
+        let mut rules: Vec<_> = self.0.iter().map(|r| r.compile(ctx)).collect();
+        rules.retain(|r| !r.never());
+        match rules.pop() {
+            Some(only) if rules.is_empty() => only,
+            last => {
+                rules.extend(last);
+                Box::new(Sequence(rules))
+            }
+        }
     }
 }
 
@@ -35,6 +42,10 @@ struct Sequence(Vec<Box<dyn RuleEvaluator>>);
 impl RuleEvaluator for Sequence {
     fn try_apply(&mut self, ctx: &MaterialContext, x: i32, y: i32, z: i32) -> Option<Block> {
         self.0.iter_mut().find_map(|r| r.try_apply(ctx, x, y, z))
+    }
+
+    fn never(&self) -> bool {
+        self.0.is_empty()
     }
 }
 
@@ -48,10 +59,15 @@ pub struct ConditionRule {
 
 impl MaterialRule for ConditionRule {
     fn compile(&self, ctx: &mut MaterialContext) -> Box<dyn RuleEvaluator> {
-        Box::new(Conditional {
-            condition: self.condition.compile(ctx),
-            then_run: self.then_run.compile(ctx),
-        })
+        let condition = self.condition.compile(ctx);
+        match condition.constant() {
+            Some(false) => Box::new(Sequence(Vec::new())),
+            Some(true) => self.then_run.compile(ctx),
+            None => Box::new(Conditional {
+                condition,
+                then_run: self.then_run.compile(ctx),
+            }),
+        }
     }
 }
 

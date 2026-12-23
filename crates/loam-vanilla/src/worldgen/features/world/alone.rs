@@ -1,38 +1,80 @@
-//! One decorated chunk that depends on nothing generated before it, for a served world.
+//! One decoration at a time over chunks that the caller loads, for a served world: the caller
+//! keeps what each decoration changed and chooses what every chunk holds before the next one.
 
 use super::FeatureWorld;
 use crate::worldgen::data::DataError;
-use crate::worldgen::features::region::ChunkData;
+use crate::worldgen::features::promote::promote;
+use crate::worldgen::features::region::{ChunkChanges, ChunkData};
 
-/// Where the undecorated chunk at a position comes from: made with
-/// [`FeatureWorld::undecorated`], or kept from an earlier request.
-pub type Terrain<'a> = dyn FnMut(&FeatureWorld, (i32, i32)) -> Result<ChunkData, DataError> + 'a;
+/// The 3 by 3 chunks around a chunk, as offsets from it.
+fn offsets() -> impl Iterator<Item = (i32, i32)> {
+    (-1..=1).flat_map(|dz| (-1..=1).map(move |dx| (dx, dz)))
+}
+
+/// What decorating one chunk changed in the 3 by 3 chunks around it.
+pub struct Decoration {
+    /// In the order of [`offsets`].
+    chunks: Vec<ChunkChanges>,
+}
+
+impl Decoration {
+    /// The changes to the chunk at `offset` from the decorated chunk, if it is one of the 9.
+    #[must_use]
+    pub fn of(&self, offset: (i32, i32)) -> Option<&ChunkChanges> {
+        let at = offsets().position(|o| o == offset)?;
+        self.chunks.get(at)
+    }
+}
 
 impl FeatureWorld {
-    /// Decorates chunk `(cx, cz)` as [`Self::generate`] does, but from undecorated chunks
-    /// each time, so the answer depends only on the seed and the position, whatever was asked
-    /// before and on which worker.
-    ///
-    /// # Errors
-    /// When the data of the terrain or of a feature is missing or malformed.
-    // ponytail: each request decorates 9 chunks to keep one. Upgrade path: keep what each
-    // chunk's decoration wrote and replay it for the neighbours.
-    pub fn generate_alone(
+    /// Forgets every chunk.
+    pub fn clear(&mut self) {
+        self.retain(|_| false);
+    }
+
+    /// Adds the chunk at `pos`: its terrain, then what `earlier` decorations changed in it, in
+    /// the order in which they ran.
+    pub fn load<'a>(
         &mut self,
-        cx: i32,
-        cz: i32,
-        terrain: &mut Terrain<'_>,
-    ) -> Result<(), DataError> {
-        self.region.retain(|_| false);
-        self.decorated.clear();
-        self.biomes.clear();
-        for dz in -2..=2 {
-            for dx in -2..=2 {
-                let pos = (cx + dx, cz + dz);
-                let chunk = terrain(self, pos)?;
-                self.insert_chunk(pos, chunk);
+        pos: (i32, i32),
+        terrain: ChunkData,
+        earlier: impl IntoIterator<Item = &'a ChunkChanges>,
+    ) {
+        self.insert_chunk(pos, terrain);
+        if let Some(chunk) = self.region.chunk_mut(pos) {
+            for changes in earlier {
+                chunk.apply(changes);
             }
         }
-        self.generate(cx, cz)
+    }
+
+    fn loaded(&self, pos: (i32, i32)) -> Result<&ChunkData, DataError> {
+        let chunk = self.region.chunk(pos);
+        chunk.ok_or_else(|| DataError::invalid("decoration of a chunk that is not loaded"))
+    }
+
+    /// Updates the blocks that decoration marked in the chunk at `pos`, as vanilla does when the
+    /// chunk becomes full. A marked block at a border reads the chunk beside it, so load that.
+    pub fn promote(&mut self, pos: (i32, i32)) {
+        promote(&mut self.region, pos);
+    }
+
+    /// Decorates chunk `(cx, cz)`, whose 3 by 3 chunks are loaded, and returns what changed.
+    ///
+    /// # Errors
+    /// When the data of a feature is missing or malformed, or a chunk is not loaded.
+    pub fn record(&mut self, cx: i32, cz: i32) -> Result<Decoration, DataError> {
+        let around: Vec<(i32, i32)> = offsets().map(|(dx, dz)| (cx + dx, cz + dz)).collect();
+        let before = around
+            .iter()
+            .map(|pos| self.loaded(*pos).cloned())
+            .collect::<Result<Vec<_>, _>>()?;
+        self.decorate_chunk(cx, cz)?;
+        let chunks = around
+            .iter()
+            .zip(&before)
+            .map(|(pos, then)| Ok(self.loaded(*pos)?.changes_since(then)))
+            .collect::<Result<_, DataError>>()?;
+        Ok(Decoration { chunks })
     }
 }

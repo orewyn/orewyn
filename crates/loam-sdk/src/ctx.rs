@@ -36,7 +36,7 @@ impl<'a> Query<'a> {
 
     /// The player handle of each row, if the rows are players.
     pub fn players(&self) -> impl Iterator<Item = PlayerHandle> + use<'a> {
-        self.data.handles.chunks_exact(8).map(|c| {
+        self.data.handles.as_chunks::<8>().0.iter().map(|c| {
             let word = |b: &[u8]| b.try_into().map_or(0, u32::from_le_bytes);
             PlayerHandle::new(word(&c[..4]), word(&c[4..]))
         })

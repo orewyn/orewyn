@@ -35,12 +35,23 @@ use crate::worldgen::terrain::Block;
 pub trait RuleEvaluator {
     /// The block for the solid cell at `(x, y, z)`, or `None` to leave it to the next rule.
     fn try_apply(&mut self, ctx: &MaterialContext, x: i32, y: i32, z: i32) -> Option<Block>;
+
+    /// Whether the rule gives no block anywhere in the chunk, so that it can be left out.
+    fn never(&self) -> bool {
+        false
+    }
 }
 
 /// A condition on the context position.
 pub trait ConditionEvaluator {
     /// Whether the condition holds at the context position.
     fn test(&mut self, ctx: &MaterialContext) -> bool;
+
+    /// The answer, when it is the same everywhere in the chunk. A rule then compiles
+    /// without the condition.
+    fn constant(&self) -> Option<bool> {
+        None
+    }
 }
 
 /// A rule that compiles into an evaluator.

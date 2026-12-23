@@ -1,14 +1,15 @@
-//! The world generator of `example:lobby`: a floating steampunk island. The island's rock is
-//! computed column by column; everything built on it is a [`Model`] made once with `loam::kit`
-//! and copied into chunks.
+//! The world generator of `example:lobby`: a floating steampunk island. The land is computed
+//! column by column; everything built on it is a [`Model`] drawn with `loam::kit` over it.
 
 mod airship;
 mod billboard;
 mod brush;
+mod canvas;
 mod connect;
 mod gardens;
 mod gears;
 mod house;
+mod land;
 mod model;
 mod plaza;
 mod terrain;
@@ -21,9 +22,9 @@ use alloc::vec::Vec;
 
 use loam::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
 use loam::chunks::{Chunk, HeightmapKind, Status, StatusPlan};
-use loam::world::host::blocks::read;
 use loam::world::host::types::handles::WorldHandle;
 
+use self::canvas::Canvas;
 use self::model::Model;
 // `provides` implements the contract for the exports type that `loam::export!` declares.
 use crate::__LoamExports;
@@ -40,7 +41,7 @@ type Builder = fn(&mut Model) -> Result<(), String>;
 /// Each builder with the columns that it draws in, as `[[west, east], [north, south]]`, so
 /// that a chunk runs only the builders that can reach it.
 const BUILDERS: [([[i32; 2]; 2], Builder); 8] = [
-    ([[-48, 48], [-48, 48]], terrain::build),
+    ([[-66, 68], [-44, 42]], terrain::build),
     ([[-36, 36], [-36, 36]], plaza::build),
     ([[-27, 31], [-30, 30]], gardens::build),
     ([[-7, 7], [-29, -15]], tower::build),
@@ -62,31 +63,16 @@ fn model_of(cx: i32, cz: i32) -> Result<Model, String> {
 }
 
 impl Island {
-    fn id(&mut self, name: &str) -> Result<u32, String> {
-        if let Some(id) = self.ids.get(name) {
-            return Ok(*id);
-        }
-        let id = read::state_id(name)?;
-        self.ids.insert(name.to_string(), id);
-        Ok(id)
-    }
-
-    /// Writes the blocks of one chunk, and returns the height of each column (blocks above
-    /// the bottom of the world, plus one).
+    /// Writes the blocks of one chunk, and returns the height of each column: the land, then
+    /// what is built on it.
     fn fill(&mut self, chunk: &mut Chunk) -> Result<[u16; 256], String> {
         let model = model_of(chunk.pos.x, chunk.pos.z)?;
-        let bottom = chunk.dimension.min_y;
-        let mut heights = [0_u16; 256];
+        let mut canvas = Canvas::new(chunk, &mut self.ids);
+        land::paint(&mut canvas);
         for (p, name) in model.chunk() {
-            let id = self.id(name)?;
-            chunk.set_block(p.x, p.y, p.z, id);
-            let column = usize::try_from((p.z & 15) * 16 + (p.x & 15)).unwrap_or(0);
-            let height = u16::try_from(p.y - bottom + 1).unwrap_or(0);
-            if let Some(h) = heights.get_mut(column) {
-                *h = (*h).max(height);
-            }
+            canvas.set(p.x, p.y, p.z, name);
         }
-        Ok(heights)
+        canvas.finish()
     }
 }
 

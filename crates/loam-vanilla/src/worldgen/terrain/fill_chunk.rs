@@ -1,7 +1,7 @@
 //! `ChunkTerrainBuilder.fillChunk`: every column of a chunk, with the surface extensions.
 
 use super::buffer::ChunkBuffer;
-use super::builder::{fill_column, has_fluid};
+use super::builder::fill_column;
 use super::material::{MaterialContext, RuleEvaluator, SurfaceEnv};
 use super::surface::{BlockColumn, SurfaceExtensions};
 use super::{Block, NoiseChunk};
@@ -26,7 +26,7 @@ impl BlockColumn for Column<'_> {
             .carving
             .is_some_and(|m| m.is_carved(self.x & 15, y, self.z & 15));
         if y >= min && y <= max && !carved {
-            if has_fluid(&block) {
+            if block.has_fluid() {
                 self.chunk.mark(self.x, y, self.z);
             }
             self.chunk.set(self.x, y, self.z, block);
@@ -49,11 +49,12 @@ pub fn fill_chunk(
     env: &SurfaceEnv,
 ) -> Result<(), crate::worldgen::data::DataError> {
     let volume = *noise.volume();
+    let mut column = super::NoiseColumn::new(volume.min_y, volume.size_y);
     for x in 0..volume.size_x {
         let block_x = volume.block_x(x);
         for z in 0..volume.size_z {
             let block_z = volume.block_z(z);
-            let mut column = noise.prepare_column(x, z);
+            noise.prepare_column(x, z, &mut column);
             let initial_height = column.top_block_y() + 1;
             let biome = env.biome(block_x, initial_height, block_z);
             if &*biome == "minecraft:eroded_badlands" {

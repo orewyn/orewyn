@@ -13,7 +13,7 @@ fn state(seed: i64) -> Option<RandomState> {
         .then(|| RandomState::new(WorldgenData::new(&dir), seed, Anchors::OVERWORLD))
 }
 
-fn code(block: &Block) -> i64 {
+fn code(block: Block) -> i64 {
     match block.as_str() {
         s if block.is_air() && s.starts_with("minecraft:") => 0,
         "minecraft:water" => 1,
@@ -102,7 +102,7 @@ fn surface_system_and_extensions_match_the_server() {
                 ext.extend_eroded_badlands(&mut column, x, z);
                 let codes = (-64..320).map(|y| match &column.cells[(y + 64) as usize] {
                     Cell::Solid => 9,
-                    Cell::Block(b) => code(b),
+                    Cell::Block(b) => code(*b),
                 });
                 assert_eq!(hash(codes).to_string(), f[5], "{line}");
                 assert_eq!(column.top_index_y.to_string(), f[6], "{line}");
@@ -125,7 +125,11 @@ fn surface_system_and_extensions_match_the_server() {
                         .collect(),
                 );
                 ext.extend_frozen_ocean(h - 6, || melt, &mut blocks, x, z, 64);
-                assert_eq!(hash(blocks.0.iter().map(code)).to_string(), f[7], "{line}");
+                assert_eq!(
+                    hash(blocks.0.iter().copied().map(code)).to_string(),
+                    f[7],
+                    "{line}"
+                );
                 counts[2] += 1;
             }
         }

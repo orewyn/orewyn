@@ -23,7 +23,7 @@ fn span(
 }
 
 /// The range of the values at the grid points around `cell`.
-fn around(grid: &Volume, values: &Values, cell: &Volume) -> Interval {
+pub(super) fn around(grid: &Volume, values: &Values, cell: &Volume) -> Interval {
     let xs = span(
         grid.min_x,
         grid.step_x,

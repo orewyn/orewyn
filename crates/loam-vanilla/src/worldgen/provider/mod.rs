@@ -1,13 +1,14 @@
 //! The vanilla generators as native providers of `loam:world-gen/api`, one for each [`Stem`].
 //!
 //! One step takes a chunk from `empty` to `features`: terrain, surface, carvers and the jittered
-//! biomes from [`TerrainGenerator`], then the decoration of the chunk and its neighbours from
-//! [`FeatureWorld`]. The fluid step is not here yet.
+//! biomes from [`TerrainGenerator`], then what the decoration of the chunk and its neighbours
+//! writes into it, from [`FeatureWorld`], in the order of `order`. The fluid step is not here yet.
 //! With structures on, the terrain adapts around the starts that reach the chunk.
 
 mod convert;
 mod decorated;
-mod kept;
+mod memo;
+mod order;
 mod spawn;
 mod structures;
 
@@ -21,10 +22,19 @@ use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use loam_world::structures::ChunkStructures;
 use loam_world::{BiomeRegistry, BlockRegistry, Chunk, Compound, Status, StatusPlan};
 
-use crate::worldgen::features::FeatureWorld;
+use crate::worldgen::features::{Decoration, FeatureWorld, PackedChunk};
 use crate::worldgen::stem::Stem;
 use crate::worldgen::structure::{Catalog, WorldStructures};
 use crate::worldgen::terrain::TerrainGenerator;
+
+/// Seed, whether structures shape the terrain, and chunk position.
+type Key3 = (i64, bool, (i32, i32));
+
+/// The most undecorated chunks kept, about 60 MB for the overworld.
+const KEPT_TERRAIN: usize = 1024;
+/// The most decorations kept, about 130 MB: those of an area of about 45 by 45 chunks. One
+/// that was dropped is made again, the same, when it is needed.
+const KEPT_DECORATIONS: usize = 2048;
 
 /// Data directory, stem ID, seed and whether structures shape the terrain.
 type Key = (PathBuf, &'static str, i64, bool);
@@ -57,8 +67,12 @@ pub struct VanillaGenerator {
     encode: Option<EncodeStructures>,
     /// Turns a generated block entity into NBT.
     encode_entity: Option<EncodeBlockEntity>,
-    /// Undecorated chunks, shared by the workers.
-    kept: kept::Kept,
+    /// Undecorated chunks, shared by the workers: each is read by the decoration of the 9
+    /// chunks around it, and its terrain costs far more than keeping it.
+    terrain: memo::Memo<Key3, PackedChunk>,
+    /// What decorating each chunk changed, shared by the workers, so that a chunk is decorated
+    /// once.
+    decorations: memo::Memo<Key3, Decoration>,
 }
 
 /// Turns a chunk's structure data into the opaque part that storage writes back.
@@ -94,8 +108,15 @@ impl VanillaGenerator {
             catalog: OnceLock::new(),
             encode: None,
             encode_entity: None,
-            kept: kept::Kept::default(),
+            terrain: memo::Memo::new(KEPT_TERRAIN),
+            decorations: memo::Memo::new(KEPT_DECORATIONS),
         }
+    }
+
+    /// How many chunk decorations this generator has run.
+    #[must_use]
+    pub fn decorations_made(&self) -> u64 {
+        self.decorations.made()
     }
 
     /// Saves the structure starts and references of each chunk, as `encode` writes them.

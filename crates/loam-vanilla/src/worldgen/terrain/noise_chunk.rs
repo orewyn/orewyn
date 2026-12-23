@@ -2,7 +2,7 @@
 
 use super::aquifer::Aquifer;
 use super::column::{Cell, NoiseColumn};
-use crate::worldgen::density::{Bounds, Sampler};
+use crate::worldgen::density::{Bounds, CellDensity, Density, Sampler};
 use crate::worldgen::structure::Beardifier;
 use crate::worldgen::volume::Volume;
 
@@ -10,7 +10,7 @@ use crate::worldgen::volume::Volume;
 pub struct NoiseChunk {
     volume: Volume,
     aquifer: Aquifer,
-    density: Vec<f32>,
+    density: CellDensity,
     column_max_ys: Vec<i32>,
 }
 
@@ -32,10 +32,7 @@ impl NoiseChunk {
     ) -> Self {
         // With a beard the value matters everywhere, not only its sign.
         let sign_only = beard.map_or_else(|| aquifer.sign_only_above_y(), |_| i32::MAX);
-        let mut density = sample_density(&volume, final_density, sign_only);
-        if let Some(beard) = beard {
-            add_beard(&mut density, &volume, beard);
-        }
+        let density = sample_density(&volume, final_density, sign_only, beard);
         let mut column_max_ys = vec![-1; volume.size_x * volume.size_z];
         for z in 0..volume.size_z {
             for x in 0..volume.size_x {
@@ -73,23 +70,27 @@ impl NoiseChunk {
         self.volume.min_y + top
     }
 
-    /// `prepareColumn`: the cells of column `(x, z)`, in volume indices.
-    pub fn prepare_column(&mut self, x: usize, z: usize) -> NoiseColumn {
+    /// `prepareColumn`: the cells of column `(x, z)`, in volume indices, into `column`,
+    /// which has the height of the volume.
+    pub fn prepare_column(&mut self, x: usize, z: usize, column: &mut NoiseColumn) {
         let v = self.volume;
         let top = self.max_y(x, z);
-        let mut column = NoiseColumn::new(v.min_y, v.size_y);
+        column.reset();
         column.top_index_y = top;
         let (x_hi, x_lo) = ((x + 1).min(v.size_x - 1), x.saturating_sub(1));
         let (z_hi, z_lo) = ((z + 1).min(v.size_z - 1), z.saturating_sub(1));
         column.surface_gradient_x = self.max_y(x_hi, z) - self.max_y(x_lo, z);
         column.surface_gradient_z = self.max_y(x, z_hi) - self.max_y(x, z_lo);
         let (bx, bz) = (v.block_x(x), v.block_z(z));
-        for y in 0..=top.max(-1) {
-            let y = y as usize;
-            let density = f64::from(self.density[v.index(x, y, z)]);
-            let cell = self
-                .aquifer
-                .compute_substance(bx, v.block_y(y), bz, density);
+        let cells = self.density.column(x, z, v.size_y);
+        for (y, density) in cells.take((top + 1) as usize) {
+            let cell = match density {
+                Density::Solid => Cell::Solid,
+                Density::Value(d) => {
+                    self.aquifer
+                        .compute_substance(bx, v.block_y(y), bz, f64::from(d))
+                }
+            };
             if !cell.is_plain_air() {
                 if cell != Cell::Solid && self.aquifer.should_schedule_fluid_update() {
                     column.fluid_updates[y] = true;
@@ -97,7 +98,6 @@ impl NoiseChunk {
                 column.cells[y] = cell;
             }
         }
-        column
     }
 }
 
@@ -123,57 +123,45 @@ fn height_to_sample(volume: &Volume, final_density: &Sampler, sign_only_above_y:
     height
 }
 
-/// Adds what the structures around the chunk add to the density.
-fn add_beard(density: &mut [f32], volume: &Volume, beard: &Beardifier) {
-    for x in 0..volume.size_x {
-        for z in 0..volume.size_z {
-            for y in 0..volume.size_y {
-                density[volume.index(x, y, z)] +=
-                    beard.sample(volume.block_x(x), volume.block_y(y), volume.block_z(z));
-            }
-        }
-    }
-}
-
-/// `final_density` over `volume`; where only the sign matters and is known, -1.
-fn sample_density(volume: &Volume, final_density: &Sampler, sign_only_above_y: i32) -> Vec<f32> {
+/// `final_density` over `volume`, with what the structures around it add.
+fn sample_density(
+    volume: &Volume,
+    final_density: &Sampler,
+    sign_only_above_y: i32,
+    beard: Option<&Beardifier>,
+) -> CellDensity {
     // The interpolation and the bounds work on blocks.
     let height = if volume.step_y == 1 {
         height_to_sample(volume, final_density, sign_only_above_y)
     } else {
         volume.size_y
     };
-    let mut density = vec![-1.0; volume.size()];
-    if height == 0 {
-        return density;
-    }
     let lower = Volume {
         size_y: height,
         ..*volume
     };
-    let mut values = vec![0.0; lower.size()];
-    final_density.sample_volume(&mut values, &lower);
-    for x in 0..volume.size_x {
-        for z in 0..volume.size_z {
-            let (to, from) = (volume.index(x, 0, z), lower.index(x, 0, z));
-            density[to..to + height].copy_from_slice(&values[from..from + height]);
-        }
-    }
-    density
+    let add = beard.map(|beard| move |x, y, z| beard.sample(x, y, z));
+    let add: Option<&dyn Fn(i32, i32, i32) -> f32> = match &add {
+        Some(add) => Some(add),
+        None => None,
+    };
+    CellDensity::sample(final_density, &lower, sign_only_above_y, add)
 }
 
 fn find_column_max_y(
     volume: &Volume,
     x: usize,
     z: usize,
-    density: &[f32],
+    density: &CellDensity,
     aquifer: &mut Aquifer,
 ) -> i32 {
     let (bx, bz) = (volume.block_x(x), volume.block_z(z));
-    for y in (0..volume.size_y).rev() {
-        let d = f64::from(density[volume.index(x, y, z)]);
+    for (y, found) in density.column(x, z, volume.size_y).rev() {
+        let Density::Value(d) = found else {
+            return y as i32;
+        };
         if !aquifer
-            .compute_substance(bx, volume.block_y(y), bz, d)
+            .compute_substance(bx, volume.block_y(y), bz, f64::from(d))
             .is_plain_air()
         {
             return y as i32;

@@ -59,7 +59,7 @@ impl Faults {
             }
         }
         self.seen += 1;
-        if self.seen % self.every == 0 {
+        if self.seen.is_multiple_of(self.every) {
             for player in players {
                 let _ = ctx.tell(player, &text!("seen {}", self.seen).plain_text());
             }

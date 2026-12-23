@@ -63,7 +63,9 @@ pub struct Handle {
 /// Reads the handles out of the eight-byte rows of a handle column.
 #[must_use]
 pub fn handles(data: &[u8]) -> Vec<Handle> {
-    data.chunks_exact(8)
+    data.as_chunks::<8>()
+        .0
+        .iter()
         .map(|c| {
             let word = |b: &[u8]| b.try_into().map_or(0, u32::from_le_bytes);
             Handle {

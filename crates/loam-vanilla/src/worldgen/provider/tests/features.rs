@@ -7,6 +7,8 @@ use loam_world::{Chunk, Status};
 
 use super::{empty, setup};
 
+mod trees;
+
 #[test]
 fn a_chunk_has_ores_and_is_the_same_whatever_was_generated_before() {
     let Some((g, blocks, biomes)) = setup() else {

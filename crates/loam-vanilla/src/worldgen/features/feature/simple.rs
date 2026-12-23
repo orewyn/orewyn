@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use super::Ctx;
+use super::{Ctx, mossy};
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::library::Library;
 use crate::worldgen::features::region::Region;
@@ -69,8 +69,7 @@ impl SimpleBlock {
             }
             place_double_plant(ctx.region, state, origin);
         } else if reg.is_class(state, "MossyCarpetBlock") {
-            // ponytail: placed as a plain block. Upgrade path: port `MossyCarpetBlock.placeAt`.
-            ctx.region.set(origin[0], origin[1], origin[2], state);
+            mossy::place_at(ctx.region, origin);
         } else {
             ctx.region.set(origin[0], origin[1], origin[2], state);
         }
