@@ -9,8 +9,8 @@ The example lobby is a steampunk island that shows off `loam::kit`. No plugin ca
 ## Decision
 
 - One package, `plugins/example/lobby`, holds the island and the game logic. It is built by `cargo loam build`, which makes the bindings of the engine contract.
-- Inside it the generator keeps its own ID, `example:lobby-island`. It is not a child (`example:lobby/island`), because a child takes the parent's `scope = "world"`. One ID for both does not work: a world asks its generator while it loads, before a world-scope copy exists, so the start fails with "unavailable in this world"; and one copy would make the lobby's tick and chunk generation wait for each other.
-- `example:matches` stays a third ID in the package, because it runs at instance scope.
+- `example:lobby` is both the generator and the extension that plays on the island, so a world sets `generator = "example:lobby"`. The host gives the generator a copy of its own ([0351](0351-a-generator-at-world-scope-has-its-own-copy.md)).
+- `example:matches` stays a second ID in the package, because it runs at instance scope.
 - A lobby world without the island gets one message for each player and a warning in the log, which name the missing `generator` line.
 - The match maker takes players who right-click the lamp at the dock, not every two players who join, which would take them off the island as they arrive.
 - The market stall is a Sponge schematic, to show `kit::schematic`; any export of a world editor can replace it.

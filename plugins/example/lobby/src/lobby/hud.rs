@@ -40,7 +40,11 @@ pub fn clear(ctx: &mut Ctx, player: PlayerHandle) {
 }
 
 /// Once a second, moves the countdown to the next airship; at zero it casts off.
-pub fn departure<'a>(ctx: &mut Ctx, players: impl Iterator<Item = &'a PlayerHandle>) {
+pub fn departure<'a>(
+    ctx: &mut Ctx,
+    world: Option<WorldHandle>,
+    players: impl Iterator<Item = &'a PlayerHandle>,
+) {
     let tick = ctx.tick();
     if tick % seconds(1) != 0 {
         return;
@@ -54,11 +58,11 @@ pub fn departure<'a>(ctx: &mut Ctx, players: impl Iterator<Item = &'a PlayerHand
             let _ = ctx.action_bar(*player, &Text::plain("All aboard! The airship casts off."));
         }
     }
-    if anyone {
-        board::countdown(ctx, seconds_left(tick));
+    if let Some(world) = world.filter(|_| anyone) {
+        board::countdown(ctx, world, seconds_left(tick));
         let second = tick / seconds(1);
         if second % GREETING_SECONDS == 0 {
-            board::greet(ctx, second / GREETING_SECONDS);
+            board::greet(ctx, world, second / GREETING_SECONDS);
         }
     }
 }
