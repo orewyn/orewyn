@@ -1,4 +1,4 @@
-# 0490. Performance does not block merges
+# 0500. Performance does not block merges
 
 Status: accepted (changes [ADR 0058](0058-the-bench-gate-in-the-commit-checks.md) and [ADR 0360](0360-check-what-changed-and-watch-main.md))
 
