@@ -88,6 +88,10 @@ fn compare(
                 "nether_fossil",
                 "woodland_mansion",
                 "end_city",
+                "ocean_monument",
+                "ocean_ruin",
+                "shipwreck",
+                "buried_treasure",
             ]
             .contains(&&*s.kind)
         })

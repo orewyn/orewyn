@@ -163,6 +163,10 @@ fn overworld_structures_match_the_reference_chunks() {
                 "minecraft:mineshaft",
             ],
             &["minecraft:mansion"],
+            &["minecraft:monument"],
+            &["minecraft:ocean_ruin_"],
+            &["minecraft:shipwreck"],
+            &["minecraft:buried_treasure"],
         ],
     );
 }

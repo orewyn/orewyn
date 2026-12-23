@@ -50,6 +50,15 @@ impl BBox {
         }
     }
 
+    /// The box with the two corners, in any order (`fromCorners`).
+    #[must_use]
+    pub fn around(a: Pos, b: Pos) -> Self {
+        Self {
+            min: [0, 1, 2].map(|i| a[i].min(b[i])),
+            max: [0, 1, 2].map(|i| a[i].max(b[i])),
+        }
+    }
+
     /// The smallest box that holds both.
     #[must_use]
     pub fn union(self, o: Self) -> Self {

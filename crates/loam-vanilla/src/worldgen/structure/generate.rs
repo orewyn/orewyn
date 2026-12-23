@@ -12,6 +12,7 @@ use super::heights::Surface;
 use super::jigsaw;
 use super::json::full_id;
 use super::mineshaft;
+use super::ocean;
 use super::piece::{AfterPlace, StructurePiece};
 use super::placement::large_feature_random;
 use super::stronghold;
@@ -89,18 +90,26 @@ pub(super) fn generate(
             }));
         }
         "swamp_hut" | "igloo" => on_top(ctx, (cx, cz), Surface::World),
-        "buried_treasure" | "ocean_ruin" => on_top(ctx, (cx, cz), Surface::OceanFloor),
-        "shipwreck" => {
-            let surface = if def.json["is_beached"].as_bool() == Some(true) {
-                Surface::World
-            } else {
-                Surface::OceanFloor
-            };
-            on_top(ctx, (cx, cz), surface)
+        "buried_treasure" => {
+            let top = on_top(ctx, (cx, cz), Surface::OceanFloor);
+            let made = top.filter(|&p| ctx.biome_allows(p)).map(|_| Made {
+                pieces: vec![super::buried_treasure::piece((cx, cz))],
+                point: None,
+                after_place: None,
+            });
+            return Ok(made);
         }
+        "ocean_ruin" | "shipwreck" => return ocean::start(ctx, def, (cx, cz), &mut random),
         "desert_pyramid" => single_piece(ctx, (cx, cz), (21, 21)),
         "jungle_temple" => single_piece(ctx, (cx, cz), (12, 15)),
-        "ocean_monument" => monument(ctx, (cx, cz))?,
+        "ocean_monument" => {
+            let made = monument(ctx, (cx, cz))?.map(|_| Made {
+                pieces: vec![super::monument::building(&mut random, (cx, cz))],
+                point: None,
+                after_place: None,
+            });
+            return Ok(made);
+        }
         // An end city has the point of a mansion, in the End.
         "woodland_mansion" | "end_city" => return on_corner(ctx, def, (cx, cz), random),
         "fortress" => return Ok(fortress_start(ctx, random, (cx, cz))),
@@ -146,7 +155,7 @@ fn fossil_start(
 
 /// `onTopOfChunkCenter`, or `None` where no height of the column has a biome of the
 /// structure, which saves the height.
-fn on_top(ctx: &Context<'_>, (cx, cz): (i32, i32), surface: Surface) -> Option<Pos> {
+pub(super) fn on_top(ctx: &Context<'_>, (cx, cz): (i32, i32), surface: Surface) -> Option<Pos> {
     let (x, z) = (cx * 16 + 8, cz * 16 + 8);
     if !ctx.may_allow_over_surface(x, z, -1) {
         return None;
@@ -186,7 +195,8 @@ fn monument(ctx: &Context<'_>, (cx, cz): (i32, i32)) -> Result<Option<Pos>, Data
             }
         }
     }
-    Ok(on_top(ctx, (cx, cz), Surface::OceanFloor))
+    let top = on_top(ctx, (cx, cz), Surface::OceanFloor);
+    Ok(top.filter(|&p| ctx.biome_allows(p)))
 }
 
 /// The point of a nether fossil: down from a drawn height to the first air over solid
