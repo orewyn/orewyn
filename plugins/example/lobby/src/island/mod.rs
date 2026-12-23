@@ -3,11 +3,17 @@
 //! and copied into chunks.
 
 mod airship;
-mod machines;
+mod billboard;
+mod brush;
+mod connect;
+mod gardens;
+mod gears;
+mod house;
 mod model;
 mod plaza;
 mod terrain;
 mod tower;
+mod works;
 
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
@@ -22,20 +28,36 @@ use self::model::Model;
 // `provides` implements the contract for the exports type that `loam::export!` declares.
 use crate::__LoamExports;
 
-/// The generator. It keeps the model and the block state IDs it has asked for.
+/// The generator. It keeps the block state ID of each name that it has asked for.
 #[loam::plugin(id = "example:lobby-island")]
 #[derive(Default)]
 pub struct Island {
-    model: Option<Model>,
-    ids: BTreeMap<&'static str, u32>,
+    ids: BTreeMap<String, u32>,
 }
 
-fn build_model() -> Result<Model, String> {
-    let mut model = Model::default();
-    plaza::build(&mut model)?;
-    tower::build(&mut model)?;
-    machines::build(&mut model)?;
-    airship::build(&mut model)?;
+type Builder = fn(&mut Model) -> Result<(), String>;
+
+/// Each builder with the columns that it draws in, as `[[west, east], [north, south]]`, so
+/// that a chunk runs only the builders that can reach it.
+const BUILDERS: [([[i32; 2]; 2], Builder); 8] = [
+    ([[-48, 48], [-48, 48]], terrain::build),
+    ([[-36, 36], [-36, 36]], plaza::build),
+    ([[-27, 31], [-30, 30]], gardens::build),
+    ([[-7, 7], [-29, -15]], tower::build),
+    ([[-29, 28], [6, 23]], works::build),
+    ([[8, 31], [-26, -9]], gears::build),
+    ([[-70, -28], [-11, 11]], airship::build),
+    ([[-31, 31], [44, 49]], billboard::build),
+];
+
+fn model_of(cx: i32, cz: i32) -> Result<Model, String> {
+    let mut model = Model::of_chunk(cx, cz);
+    for ([x, z], build) in BUILDERS {
+        if !model.xs(x[0], x[1]).is_empty() && !model.zs(z[0], z[1]).is_empty() {
+            build(&mut model)?;
+        }
+    }
+    connect::join(&mut model);
     Ok(model)
 }
 
@@ -43,38 +65,26 @@ fn build_model() -> Result<Model, String> {
 impl Island {}
 
 impl Island {
-    fn id(&mut self, name: &'static str) -> Result<u32, String> {
+    fn id(&mut self, name: &str) -> Result<u32, String> {
         if let Some(id) = self.ids.get(name) {
             return Ok(*id);
         }
         let id = read::state_id(name)?;
-        self.ids.insert(name, id);
+        self.ids.insert(name.to_string(), id);
         Ok(id)
     }
 
-    /// Writes the rock and then the buildings of one chunk, and returns the height of each
-    /// column (blocks above the bottom of the world, plus one).
+    /// Writes the blocks of one chunk, and returns the height of each column (blocks above
+    /// the bottom of the world, plus one).
     fn fill(&mut self, chunk: &mut Chunk) -> Result<[u16; 256], String> {
-        let model = match self.model.take() {
-            Some(m) => m,
-            None => build_model()?,
-        };
-        let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
+        let model = model_of(chunk.pos.x, chunk.pos.z)?;
         let bottom = chunk.dimension.min_y;
         let mut heights = [0_u16; 256];
-        let mut blocks = Vec::new();
-        for z in z0..z0 + 16 {
-            for x in x0..x0 + 16 {
-                terrain::column(x, z, |y, name| blocks.push((x, y, z, name)));
-            }
-        }
-        blocks.extend(model.chunk(chunk.pos.x, chunk.pos.z));
-        self.model = Some(model);
-        for (x, y, z, name) in blocks {
+        for (p, name) in model.chunk() {
             let id = self.id(name)?;
-            chunk.set_block(x, y, z, id);
-            let column = usize::try_from((z - z0) * 16 + (x - x0)).unwrap_or(0);
-            let height = u16::try_from(y - bottom + 1).unwrap_or(0);
+            chunk.set_block(p.x, p.y, p.z, id);
+            let column = usize::try_from((p.z & 15) * 16 + (p.x & 15)).unwrap_or(0);
+            let height = u16::try_from(p.y - bottom + 1).unwrap_or(0);
             if let Some(h) = heights.get_mut(column) {
                 *h = (*h).max(height);
             }

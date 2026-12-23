@@ -6,7 +6,7 @@ use loam::kit::geom::{BlockPos, Vec3};
 /// The top block of the island; players stand one above.
 pub const DECK: i32 = 100;
 /// The radius of the island.
-pub const RADIUS: i32 = 30;
+pub const RADIUS: i32 = 34;
 
 /// Where a player arrives (the world's `spawn` in the config).
 pub const SPAWN: [f64; 3] = [0.5, 101.0, 0.5];
@@ -14,18 +14,24 @@ pub const SPAWN: [f64; 3] = [0.5, 101.0, 0.5];
 pub const FALL_LINE: f64 = 70.0;
 
 /// The base of the clock tower, north of the plaza.
-pub const TOWER: BlockPos = BlockPos::new(0, DECK + 1, -20);
+pub const TOWER: BlockPos = BlockPos::new(0, DECK + 1, -22);
 /// The centre of the copper boiler, south-west.
-pub const BOILER: BlockPos = BlockPos::new(-15, DECK + 5, 13);
-/// The bases of the two chimneys, south-east, with their heights.
+pub const BOILER: BlockPos = BlockPos::new(-17, DECK + 4, 15);
+/// The bases of the two chimneys on the boiler house, south-east, with their heights.
 pub const CHIMNEYS: [(BlockPos, u32); 2] = [
-    (BlockPos::new(17, DECK + 1, 8), 9),
-    (BlockPos::new(21, DECK + 1, 14), 13),
+    (BlockPos::new(20, DECK + 1, 19), 15),
+    (BlockPos::new(25, DECK + 1, 10), 19),
 ];
-/// The centre of the great gear, north-east.
-pub const GEAR: BlockPos = BlockPos::new(16, DECK + 7, -14);
-/// The centre of the airship's balloon, moored west.
-pub const BALLOON: BlockPos = BlockPos::new(-45, DECK + 14, 0);
+/// The hub of the great gear on the workshop, north-east.
+pub const GEAR: BlockPos = BlockPos::new(17, DECK + 9, -13);
+/// The centre of the airship's envelope, moored west.
+pub const BALLOON: BlockPos = BlockPos::new(-53, DECK + 19, 0);
+
+/// The top of the greeting on the floating billboard south of the island, at its middle. A
+/// player on the plaza reads it facing south.
+pub const GREETING: BlockPos = BlockPos::new(0, DECK + 15, 46);
+/// The most blocks a greeting is wide.
+pub const GREETING_WIDTH: i32 = 54;
 
 /// The top left of the departure clock as a player on the island reads it, facing east. The
 /// clock is `CLOCK_WIDTH` blocks wide towards north and 8 tall.

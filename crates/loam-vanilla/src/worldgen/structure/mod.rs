@@ -7,6 +7,8 @@ mod beard;
 mod beard_tests;
 mod context;
 mod data;
+#[cfg(test)]
+mod dimension_tests;
 mod draw;
 mod generate;
 mod geom;
