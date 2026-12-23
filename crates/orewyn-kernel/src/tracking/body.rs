@@ -122,7 +122,11 @@ impl State {
             .crack_stages()
             .map(|(id, block, stage)| (id, (block, stage)))
             .collect();
-        let stopped = self.tracking.bodies.cracks.extract_if(.., |id, _| !mining.contains_key(id));
+        let stopped = self
+            .tracking
+            .bodies
+            .cracks
+            .extract_if(.., |id, _| !mining.contains_key(id));
         for (id, crack) in stopped {
             for client in crack.told {
                 let (id, block, stage) = (id.0, crack.block, None);
@@ -131,17 +135,29 @@ impl State {
         }
         for (id, (block, stage)) in mining {
             let near = self.near(players, id, block);
-            let crack = self.tracking.bodies.cracks.entry(id).or_insert_with(|| Crack {
-                block,
-                stage,
-                told: BTreeSet::new(),
-            });
+            let crack = self
+                .tracking
+                .bodies
+                .cracks
+                .entry(id)
+                .or_insert_with(|| Crack {
+                    block,
+                    stage,
+                    told: BTreeSet::new(),
+                });
             let moved = (crack.block, crack.stage) != (block, stage);
             (crack.block, crack.stage) = (block, stage);
             for client in near {
                 if crack.told.insert(client) || moved {
                     let stage = Some(stage);
-                    out.then(client, Tracked::Cracks { id: id.0, block, stage });
+                    out.then(
+                        client,
+                        Tracked::Cracks {
+                            id: id.0,
+                            block,
+                            stage,
+                        },
+                    );
                 }
             }
         }

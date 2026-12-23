@@ -31,7 +31,9 @@ pub async fn walk_as_vanilla(client: &mut TestClient, moves: &[Tick]) -> Vec<(us
     let (mut sent, mut quiet) = ([f64::NAN; 3], 0);
     let mut due = Instant::now();
     for (i, t) in moves.iter().enumerate() {
-        due += PACE;
+        // A client that was held up does not send what it missed in one burst:
+        // that many moves in a tick look like a player who is too fast.
+        due = (due + PACE).max(Instant::now() + PACE);
         let left = due.saturating_duration_since(Instant::now());
         let seen = client.seen_for(left).await.unwrap();
         got.extend(seen.into_iter().map(|s| (i, s)));

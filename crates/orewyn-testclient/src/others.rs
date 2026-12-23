@@ -5,12 +5,13 @@ use std::time::Duration;
 use orewyn_protocol::generated::play::Clientbound;
 use orewyn_protocol::generated::play::serverbound::{KeepAlive, PlayerCommand, PlayerInput};
 use orewyn_protocol::generated::types::{
-    EntityDataValue, InteractionHand, ItemStack, PlayerCommandKind, PlayerInputFlags, PositionPath,
+    EntityDataValue, PlayerCommandKind, PlayerInputFlags, PositionPath,
 };
 use orewyn_protocol::{Uuid, VarInt};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
+use crate::gestures::gesture;
 
 /// Something the instance showed about another player.
 #[derive(Debug, Clone, PartialEq)]
@@ -62,8 +63,7 @@ pub enum Other {
         /// The vanilla pose number: 0 standing, 1 fall flying, 3 swimming, 5 crouching.
         pose: u8,
     },
-    /// What an entity holds and wears: by equipment slot, 0 main hand to 5 head, the item's
-    /// registry ID, or `None` for an empty slot.
+    /// Equipment by slot, 0 main hand to 5 head: the item's registry ID, or `None` when empty.
     Equipped {
         /// The entity ID.
         id: i32,
@@ -170,27 +170,7 @@ fn other(packet: &Clientbound) -> Option<Other> {
             vehicle: p.vehicle.0,
             riders: p.passengers.iter().map(|v| v.0).collect(),
         },
-        Clientbound::SetEquipment(e) => {
-            let item = |stack: &ItemStack| match stack {
-                ItemStack::Stack { item, .. } => Some(item.0),
-                ItemStack::Empty | _ => None,
-            };
-            let slots = e.slots.items().iter();
-            Other::Equipped {
-                id: e.entity.0,
-                slots: slots.map(|(slot, stack)| (*slot, item(stack))).collect(),
-            }
-        }
-        Clientbound::SwingAnimation(s) => Other::Swung {
-            id: s.entity.0,
-            off_hand: s.hand == InteractionHand::OffHand,
-        },
-        Clientbound::BlockDestruction(d) => Other::Cracked {
-            id: d.id.0,
-            block: [d.pos.x(), d.pos.y(), d.pos.z()],
-            stage: d.progress,
-        },
-        _ => return None,
+        _ => return gesture(packet),
     })
 }
 

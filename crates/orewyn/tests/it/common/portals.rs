@@ -86,8 +86,17 @@ pub const INSIDE: [Pos; 6] = [
 ];
 /// An overworld, its Nether and its End in one save folder.
 pub fn save(path: &Path, mode: &str) -> Config {
-    logs::capture();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
+        worlds(path, mode)
+    );
+    Config::from_toml(&text).expect("test config")
+}
+
+/// The `[worlds]` tables of [`save`].
+pub fn worlds(path: &Path, mode: &str) -> String {
+    logs::capture();
     let table = |id: &str, kind: &str, spawn: &str| {
         format!(
             "[worlds.\"{id}\"]\ntype = \"minecraft:{kind}\"\ngame-mode = \"{mode}\"\n\
@@ -96,14 +105,12 @@ pub fn save(path: &Path, mode: &str) -> Config {
             path.display()
         )
     };
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
-         [worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n{}{}{}",
+    format!(
+        "[worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n{}{}{}",
         table("orewyn:world", "overworld", "0.5, 63.0, 0.5"),
         table("orewyn:nether", "the_nether", "0.5, 127.0, 0.5"),
         table("orewyn:end", "the_end", "0.5, 127.0, 0.5"),
-    );
-    Config::from_toml(&text).expect("test config")
+    )
 }
 
 pub async fn start(config: &Config) -> Instance {

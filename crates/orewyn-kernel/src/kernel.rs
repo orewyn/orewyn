@@ -16,7 +16,7 @@ use crate::config::KernelConfig;
 use crate::events::inspector::Inspector;
 
 use crate::handles::SharedHandles;
-use crate::replay::{Recorder, Stepper, clock};
+use crate::replay::{Recorder, clock};
 use crate::slot::PluginSlot;
 use crate::stats::KernelStats;
 use crate::store::Store;
@@ -154,7 +154,7 @@ fn ranks(list: &[orewyn_plugin::PluginId]) -> BTreeMap<orewyn_plugin::PluginId, 
 }
 
 /// Builds the state of a kernel: the store, the host components, the worlds.
-fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
+pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     parts
         .slots
         .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
@@ -235,17 +235,4 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     st.publish_commands();
     st.publish_templates();
     st
-}
-
-impl Stepper {
-    /// Builds a kernel that the caller drives tick by tick, with no thread,
-    /// no pacing and no recorder. `full` keeps the outputs of each tick as
-    /// text in its record.
-    #[must_use]
-    pub fn new(mut parts: KernelParts, full: bool) -> Self {
-        parts.recording = None;
-        let mut state = build_state(parts, &Arc::new(KernelStats::default()));
-        state.tap = Some(crate::replay::Tap::new(full, None));
-        Self { state }
-    }
 }

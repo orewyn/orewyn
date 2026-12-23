@@ -6,6 +6,7 @@ use orewyn_model::{ClientAction, ConnectionInfo, PlayerProfile, SampleEntry, Sta
 use orewyn_plugin::DecisionKind;
 
 pub use super::command_call::{CommandCall, CommandValue};
+pub use super::portal_call::{PortalKind, PortalTravel};
 
 /// The value of a field.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -157,6 +158,8 @@ pub enum Body {
     Client(ClientEvent),
     /// A block that is about to change by itself.
     Block(BlockChange),
+    /// A player about to travel through a portal.
+    Portal(PortalTravel),
     /// The payload of an event that a plugin defines.
     Custom(Vec<u8>),
     /// A world event; it has no field and reaches react handlers only.
