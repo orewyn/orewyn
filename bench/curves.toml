@@ -1,6 +1,6 @@
 # The expected growth class of each scenario and metric, and the margins of
 # the gate. A curve in a class above its expected class fails
-# `cargo xtask bench --gate` (two of three repeats). Review a change here like code.
+# `cargo xtask check` (two of three repeats). Review a change here like code.
 #
 # `default` is the class that no metric of the scenario may exceed. A metric
 # can name a lower class. Margins are the rise over the baseline of the same

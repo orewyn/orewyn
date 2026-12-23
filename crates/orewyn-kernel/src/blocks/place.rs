@@ -80,6 +80,8 @@ impl State {
         if states.is_empty() {
             return Ok(());
         }
+        let placed: Vec<u32> = states.iter().map(|(_, s)| *s).collect();
+        self.may_use_game_master(player, &placed, None)?;
         self.put(player, &states)?;
         if !creative {
             self.inventory(player).use_one(hotbar);
