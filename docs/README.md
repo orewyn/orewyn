@@ -53,5 +53,6 @@ Guides:
 - [commands.md](guides/commands.md): commands, operator levels, bans and the whitelist
 - [plugins.md](guides/plugins.md): install, toggle, approve and limit plugins; build the test plugins
 - [database.md](guides/database.md): the shared database of the plugins: set it up, namespaces and migrations
+- [client-check.md](guides/client-check.md): drive the real Minecraft client on an instance and take screenshots
 - [velocity.md](guides/velocity.md): run an instance behind a Velocity proxy
 - [events.md](guides/events.md): bands, ranks, conflict reports and the event inspector

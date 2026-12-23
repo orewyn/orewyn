@@ -124,6 +124,9 @@ pub struct WorldChunks {
     pub(super) relight: BTreeSet<ChunkPos>,
     /// The template that this world is a copy of.
     pub(super) template: Option<Arc<Template>>,
+    /// How much the time of day darkens the sky; `ponytail:` always day. Upgrade path: the
+    /// growth rules of 0.2.3 set it from the world clock.
+    pub(super) sky_darken: u8,
     /// Scheduled and random ticks.
     pub(crate) ticks: WorldTicks,
     /// In a replay: the jobs of the next tick, in place of the budget.
@@ -156,6 +159,7 @@ impl WorldChunks {
             tick: 0,
             relight: BTreeSet::new(),
             template: None,
+            sky_darken: 0,
             ticks: WorldTicks::default(),
             counted: None,
             ran: 0,

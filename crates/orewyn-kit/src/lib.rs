@@ -13,7 +13,7 @@
 //! | [`shapes`] | Block positions of cuboids, spheres, cylinders, circles and lines |
 //! | [`patterns`] | Points for particle effects: circles, helices, lines, spheres, polygons |
 //! | [`schematic`] | Read Sponge schematics (`.schem`, versions 2 and 3) |
-//! | [`blocktext`] | Text to blocks: a string in an 8×8 font on a wall or a floor |
+//! | [`blocktext`] | Text to blocks: a string in a bitmap font on a wall or a floor |
 //! | [`cooldowns`] | Cooldowns and rate limits in ticks |
 //! | [`fx`] | Animated particle effects: layers, keyframes, gradients, presets |
 //!

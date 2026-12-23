@@ -4,8 +4,13 @@
 //! for the blocks it claims. The kernel owns the changes; a provider only reads the world through
 //! [`BlockView`] and returns states. The first-party provider is `vanilla:blocks` (`orewyn_vanilla::blocks`).
 
-use crate::prelude::*;
 use crate::ticks::{Reaction, TickPriority, TickRandom};
+
+mod placement;
+mod use_item;
+
+pub use placement::{Placed, Placement};
+pub use use_item::{BlockUse, Held, ItemUse, Used};
 
 /// A block position `[x, y, z]`.
 pub type Pos = [i32; 3];
@@ -74,34 +79,21 @@ impl Side {
 pub trait BlockView {
     /// The block state at a position, or `None` outside the loaded, buildable world.
     fn state(&self, pos: Pos) -> Option<u32>;
-}
 
-/// A player using an item that places blocks.
-#[derive(Debug, Clone, Copy)]
-pub struct Placement<'a> {
-    /// The item, such as `minecraft:torch`.
-    pub item: &'a str,
-    /// The block that was clicked.
-    pub against: Pos,
-    /// The clicked side.
-    pub face: Side,
-    /// Where on the clicked block, from its lowest corner.
-    pub cursor: [f32; 3],
-    /// Where the player looks, in degrees.
-    pub yaw: f32,
-    /// Degrees up (negative) or down (positive).
-    pub pitch: f32,
-}
+    /// The stored sky light and block light at a position, or `None` where neither is known.
+    fn light(&self, _pos: Pos) -> Option<(u8, u8)> {
+        None
+    }
 
-/// What an item does when it is used on a block.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Placed {
-    /// The provider does not know the item; the next one is asked.
-    NotMine,
-    /// The item places blocks, but not here.
-    Refused,
-    /// The states to set, the block that the player placed first.
-    Blocks(Vec<(Pos, u32)>),
+    /// How much the time of day darkens the sky light, 0 to 11.
+    fn sky_darken(&self) -> u8 {
+        0
+    }
+
+    /// The biome ID at a position, or `None` outside the loaded world.
+    fn biome(&self, _pos: Pos) -> Option<u32> {
+        None
+    }
 }
 
 /// What the kernel needs to know about a block state.
@@ -177,6 +169,57 @@ pub trait BlockBehaviour: Send + Sync {
         _random: &mut TickRandom,
     ) -> Reaction {
         Reaction::default()
+    }
+
+    /// The fluid of a state, as fluid ticks name it, such as `minecraft:flowing_water`.
+    /// A waterlogged block holds `minecraft:water`.
+    fn fluid_of(&self, _state: u32) -> Option<&'static str> {
+        None
+    }
+
+    /// Like [`Self::tick_after_update`], for the fluid at `pos`: called for every state that
+    /// [`Self::fluid_of`] names.
+    fn fluid_tick_after_update(
+        &self,
+        _view: &dyn BlockView,
+        _pos: Pos,
+        _state: u32,
+    ) -> Option<(u32, TickPriority)> {
+        None
+    }
+
+    /// The scheduled tick of the fluid at `pos` is due.
+    fn fluid_tick(
+        &self,
+        _view: &dyn BlockView,
+        _pos: Pos,
+        _state: u32,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        Reaction::default()
+    }
+
+    /// A player clicks a block of this provider, such as a door or a cauldron: vanilla's
+    /// `useItemOn` and `useWithoutItem`. Asked after containers open and before
+    /// [`Self::use_item`] and [`Self::place`]; not when the player sneaks with an item in hand.
+    fn use_block(
+        &self,
+        _view: &dyn BlockView,
+        _used: &BlockUse<'_>,
+        _random: &mut TickRandom,
+    ) -> Used {
+        Used::NotMine
+    }
+
+    /// A player uses an item: on a block, such as bone meal, or in the air at what it looks
+    /// at, such as a bucket. Asked before [`Self::place`] when a block was clicked.
+    fn use_item(
+        &self,
+        _view: &dyn BlockView,
+        _used: &ItemUse<'_>,
+        _random: &mut TickRandom,
+    ) -> Used {
+        Used::NotMine
     }
 
     /// Whether random ticks can reach this state. The kernel asks once for each state.

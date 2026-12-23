@@ -20,6 +20,7 @@
 //! let _ = Decisions::<StatusPing>::new().cancel();
 //! ```
 
+mod block;
 mod chat;
 mod client;
 mod command;
@@ -37,6 +38,7 @@ mod tests;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 
+pub use block::{BlockFlow, BlockGrow, BlockSpread};
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{COMMAND_FIELDS, PlayerCommand};
 pub use convert::{RawReaction, Reaction};

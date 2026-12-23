@@ -1,7 +1,7 @@
 //! What a client did, from the kernel's types to the bindings. A new client
 //! event adds one arm here.
 
-use orewyn_kernel::events::wire::{ClientEvent, CommandCall, CommandValue};
+use orewyn_kernel::events::wire::{BlockChange, ClientEvent, CommandCall, CommandValue};
 use orewyn_model::item::ClickMode;
 use orewyn_model::{ClientAction, DigStage, Face, Hand};
 
@@ -133,6 +133,15 @@ fn command_value(value: &CommandValue) -> pe::CommandValue {
             pe::CommandValue::Players(p.iter().map(|h| handle_to_wit(*h)).collect())
         }
         CommandValue::Position([x, y, z]) => pe::CommandValue::Position((*x, *y, *z)),
+    }
+}
+
+pub(super) fn block_to_wit(change: &BlockChange) -> pe::BlockChange {
+    let (to, state) = change.blocks.first().copied().unwrap_or_default();
+    pe::BlockChange {
+        from: block(change.from),
+        to: block(to),
+        state,
     }
 }
 
