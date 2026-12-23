@@ -73,6 +73,7 @@ mod plugins_worlds;
 mod plugins_worlds_bus;
 mod plugins_worlds_faults;
 mod plugins_worlds_more;
+mod reference_worlds;
 mod reload_components;
 mod reload_players;
 mod reload_replay;
