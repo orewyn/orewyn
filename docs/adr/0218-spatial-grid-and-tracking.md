@@ -1,6 +1,6 @@
 # 0218. A grid of points per region, and tracking that reports once per entity
 
-Status: accepted
+Status: accepted; [ADR 0665](0665-tracking-in-the-tick.md) wires it and gives each world, not each region, its tracker
 
 ## Context
 

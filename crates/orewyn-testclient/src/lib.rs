@@ -20,6 +20,7 @@ mod login;
 mod markup;
 mod menu;
 mod others;
+mod placed;
 mod play;
 mod shown;
 mod status;

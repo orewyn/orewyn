@@ -96,6 +96,13 @@ impl Store {
         id
     }
 
+    /// The next ID, for a thing that clients see but that has no components, such as a
+    /// falling block. It is not a live entity, so queries never see it.
+    pub(crate) fn reserve(&mut self) -> EntityId {
+        self.next = self.next.saturating_add(1);
+        EntityId(self.next)
+    }
+
     /// Removes an entity and all its components. Returns whether it existed.
     pub fn despawn(&mut self, id: EntityId) -> bool {
         let Ok(at) = self.live.binary_search(&id) else {

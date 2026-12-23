@@ -144,7 +144,7 @@ impl Instance {
                 chunked.blocks,
                 access,
                 spawns,
-                vanilla::entity_types(&config.data_dir)?,
+                vanilla::player_type(&config.data_dir)?,
             ),
             auth,
             link,
@@ -183,6 +183,11 @@ impl Instance {
         natives: Vec<Box<dyn NativeFoundation>>,
     ) -> Result<orewyn_plugin::Report, orewyn_host::BootError> {
         Host::check_plugins(&config.plugins, &config.events, natives)
+    }
+
+    /// Spawns, moves or removes an entity that is no player, at the end of the running tick.
+    pub fn entity(&self, op: orewyn_kernel::EntityOp) {
+        self.host.entity(op);
     }
 
     /// What loaded and what did not.

@@ -29,9 +29,6 @@ fn chunk(v: f64) -> f64 {
 
 /// Whether the watcher sees an entity at `position` that reaches `reach`
 /// blocks. The distance is horizontal.
-///
-/// ponytail: vanilla also waits until the entity's chunk has been sent to the
-/// player; the wiring must hold back spawns for chunks still queued.
 pub(super) fn sees(watcher: &Watcher, position: [f64; 3], reach: f64) -> bool {
     let view = f64::from(watcher.view_distance);
     let limit = reach.min(view * CHUNK_BLOCKS);

@@ -1,4 +1,4 @@
-//! What a client sees of the other players, and what it says about its own body.
+//! What a client sees of others, and what it says about its own body.
 
 use std::time::Duration;
 
@@ -44,7 +44,7 @@ pub enum Other {
         /// Type-specific data, such as the state of a falling block.
         data: i32,
     },
-    /// A player moved.
+    /// An entity moved.
     Moved {
         /// The entity ID.
         id: i32,
@@ -64,6 +64,20 @@ pub enum Other {
     },
     /// Entities went away.
     Removed(Vec<i32>),
+    /// An entity took a velocity, in blocks per tick.
+    Velocity {
+        /// The entity ID.
+        id: i32,
+        /// The velocity.
+        velocity: (f64, f64, f64),
+    },
+    /// Who rides an entity now.
+    Passengers {
+        /// The entity that is ridden.
+        vehicle: i32,
+        /// Its riders, in seat order.
+        riders: Vec<i32>,
+    },
 }
 
 fn other(packet: &Clientbound) -> Option<Other> {
@@ -124,12 +138,20 @@ fn other(packet: &Clientbound) -> Option<Other> {
         Clientbound::RemoveEntities(r) => {
             Other::Removed(r.entity_ids.iter().map(|v| v.0).collect())
         }
+        Clientbound::SetEntityMotion(m) => Other::Velocity {
+            id: m.id.0,
+            velocity: m.movement.to_xyz(),
+        },
+        Clientbound::SetPassengers(p) => Other::Passengers {
+            vehicle: p.vehicle.0,
+            riders: p.passengers.iter().map(|v| v.0).collect(),
+        },
         _ => return None,
     })
 }
 
 impl TestClient {
-    /// Everything about other players that arrives within `time`, in order.
+    /// Everything about others that arrives within `time`, in order.
     /// Keep-alives are answered; other packets are dropped.
     ///
     /// # Errors
@@ -145,7 +167,7 @@ impl TestClient {
             };
             if let Clientbound::KeepAlive(k) = packet {
                 self.send_packet(&KeepAlive { id: k.id }).await?;
-            } else if let Some(o) = other(&packet) {
+            } else if let Some(o) = self.placed.follow(&packet).or_else(|| other(&packet)) {
                 out.push(o);
             }
         }
