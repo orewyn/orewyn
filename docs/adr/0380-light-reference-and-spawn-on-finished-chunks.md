@@ -16,4 +16,4 @@ Separately, the world spawn search read terrain without features. Vanilla reads 
 
 ## Consequences
 
-The light check no longer depends on the load order: all 3,264 overworld and all 3,264 Nether chunks can be compared once all seeds are recorded. Recording needs one more, short, server run. The spawn search costs the decoration of the chunks it walks, once at start, as in vanilla.
+The light check no longer depends on the load order: all 3,264 chunks of each dimension are compared, and all match. Recording needs one more, short, server run. The spawn search costs the decoration of the chunks it walks, once at start, as in vanilla.
