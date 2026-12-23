@@ -42,7 +42,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
-| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | No merge while the full check fails on main, but for its fix ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
+| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, and no ADR number that main already uses ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
 
 ## Lint exceptions
 

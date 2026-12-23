@@ -1,6 +1,6 @@
 # 0621. No tests run before a push or a merge
 
-Status: accepted (changes [ADR 0360](0360-check-what-changed-and-watch-main.md))
+Status: accepted (changes [ADR 0360](0360-check-what-changed-and-watch-main.md); its pause of merges is removed by [ADR 0673](0673-a-failing-main-does-not-pause-merges.md))
 
 ## Context
 

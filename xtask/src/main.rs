@@ -45,9 +45,7 @@ tasks:
   check [--changed] [--fast]
                           every check (--changed: only what differs from origin/main, as the git hooks do;
                           --fast: no tests); installs the git hooks
-  merge <number>          squash merge a pull request, unless main is failing
-  main <status | red <reason> | green>
-                          say whether main passes the full check; red pauses merges
+  merge <number>          squash merge a pull request
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
   bench --gate            the bench gate: growth curves and codecs, on a lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
@@ -111,7 +109,6 @@ fn main() -> Result<()> {
     match task {
         "check" => check::run(rest),
         "merge" => merge::run(rest),
-        "main" => merge::main_state(rest),
         "commit-msg" => commit_msg::run(rest),
         "install-hooks" => hooks::install(),
         "codegen" => codegen::run(rest),
