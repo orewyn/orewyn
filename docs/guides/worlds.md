@@ -166,6 +166,7 @@ On the island:
 - A clock tower, a boiler house, a gear workshop, market stalls, trees, a moored airship, and small rocks chained to the island, over a glowing engine underneath.
 - A billboard south of the island greets in one language after another, drawn again in blocks every three seconds with `kit::blocktext`.
 - A clock in blocks above the dock counts down to the next airship, and the boss bar shows the same.
+- Three staff NPCs from `kit::npc` stand by the lectern, under the clock tower and at the airship dock, and turn to look at whoever comes near.
 - A player gets a title, a sidebar, a countdown to the next airship in a boss bar, and steam and spark particles.
 - Right-click the **lectern** for the departures menu, which moves you to the clock tower, the boiler works, the airship deck or back to the plaza.
 - Right-click the **bell** to ring it for everyone (three times in twenty seconds at most).

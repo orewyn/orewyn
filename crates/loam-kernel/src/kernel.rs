@@ -178,6 +178,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         bodies: BTreeMap::new(),
         moves: BTreeMap::new(),
         tracking: crate::tracking::Tracking::default(),
+        npcs: crate::npcs::Npcs::default(),
         rank,
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,
