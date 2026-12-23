@@ -1,6 +1,7 @@
 //! `cargo xtask behaviour-record`: run the circuit cases of `orewyn_vanilla::redstone` in the vanilla
 //! server and commit what each watched block shows on each tick (ADR 0133).
-//! `cargo xtask movement-record` does the same for the movement cases of the anti-cheat (ADR 0460).
+//! `cargo xtask movement-record` does the same for the movement cases of a folder
+//! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
 
 use std::fs;
 use std::process::Command;
@@ -30,7 +31,11 @@ pub fn run(args: &[String]) -> Result<()> {
 
 /// Records the walks of a vanilla player.
 pub fn movement(args: &[String]) -> Result<()> {
-    record(args, "MovementOracle", &["crates/orewyn/tests/movement"])
+    let dir = flag_value(args, "--dir")
+        .context("usage: cargo xtask movement-record --accept-eula --dir <folder with cases/>")?;
+    // An absolute path replaces the root that `record` joins it to.
+    let dir = std::path::absolute(dir)?.display().to_string();
+    record(args, "MovementOracle", &[&dir])
 }
 
 /// Runs an oracle of `xtask/java` on test directories: it plays the `cases` of each and writes

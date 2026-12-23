@@ -1,0 +1,23 @@
+{
+"blocks": [
+ {"at": [-6, 99, -6], "to": [60, 99, 10], "state": "minecraft:stone"},
+ {"at": [4, 100, -5], "to": [24, 108, -5], "state": "minecraft:glass"},
+ {"at": [4, 100, 9], "to": [24, 108, 9], "state": "minecraft:glass"},
+ {"at": [4, 100, -4], "to": [4, 108, 8], "state": "minecraft:glass"},
+ {"at": [25, 100, -4], "to": [25, 108, 8], "state": "minecraft:glass"},
+ {"at": [5, 100, -4], "to": [24, 106, 8], "state": "minecraft:water[level=0]"},
+ {"at": [8, 100, -4], "to": [11, 106, 8], "state": "minecraft:bubble_column[drag=false]"},
+ {"at": [16, 100, -4], "to": [19, 106, 8], "state": "minecraft:bubble_column[drag=true]"},
+ {"at": [-4, 100, -4], "to": [3, 106, 8], "state": "minecraft:stone"}
+],
+"start": [0.5, 107.0, 2.5],
+"keys": [
+ {"ticks": 3, "hold": "", "look": [-90.0, 0.0]},
+ {"ticks": 40, "hold": "forward sprint"},
+ {"ticks": 80, "hold": "forward"},
+ {"ticks": 60, "hold": ""},
+ {"ticks": 60, "hold": "forward"},
+ {"ticks": 60, "hold": "forward jump"},
+ {"ticks": 40, "hold": "back sneak"}
+]
+}

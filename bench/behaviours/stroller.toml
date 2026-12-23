@@ -1,0 +1,7 @@
+format = 1
+id = "stroller"
+# Joins and walks on the floor, out from the spawn point and back: one position packet each tick.
+steps = [
+  { at = 0, do = "join" },
+  { at = 1, do = "move", every = 1, stroll = true },
+]

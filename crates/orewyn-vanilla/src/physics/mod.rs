@@ -1,10 +1,18 @@
-//! `vanilla:physics`: the collision of a box with the blocks, as vanilla
-//! does it ([ADR 0198](../../../docs/adr/0198-collision-shapes-and-vanilla-physics.md)).
+//! `vanilla:physics`: the collision of a box with the blocks, and the
+//! movement of a player through them, as vanilla does both
+//! ([ADR 0198](../../../docs/adr/0198-collision-shapes-and-vanilla-physics.md),
+//! [ADR 0540](../../../docs/adr/0540-player-movement-in-vanilla-physics.md)).
 
+mod block;
 mod collide;
+mod player;
+
+use self::collide::Who;
+
+use std::collections::BTreeMap;
 
 use orewyn_world::BlockRegistry;
-use orewyn_world::physics::{Aabb, BlockReader, Physics};
+use orewyn_world::physics::{Aabb, BlockReader, Keys, Mover, Physics};
 
 /// Why the collision report could not be read.
 #[derive(Debug, thiserror::Error)]
@@ -21,6 +29,8 @@ pub enum PhysicsError {
 struct Report {
     shapes: Vec<Vec<[f64; 6]>>,
     states: Vec<usize>,
+    /// Friction, speed, jump and bounce of the blocks that differ.
+    factors: BTreeMap<String, [f32; 4]>,
 }
 
 /// The collision shapes of every block state.
@@ -28,7 +38,7 @@ struct Report {
 pub struct VanillaPhysics {
     shapes: Vec<Vec<Aabb>>,
     states: Vec<usize>,
-    water: Vec<bool>,
+    traits: Vec<block::Traits>,
 }
 
 impl VanillaPhysics {
@@ -55,13 +65,18 @@ impl VanillaPhysics {
                     .collect()
             })
             .collect();
-        let water = (0..report.states.len())
-            .map(|id| u32::try_from(id).is_ok_and(|id| holds_water(blocks, id)))
+        let traits = (0..report.states.len())
+            .map(|id| {
+                u32::try_from(id).map_or_else(
+                    |_| block::Traits::default(),
+                    |id| block::Traits::of(blocks, id, &report.factors),
+                )
+            })
             .collect();
         Ok(Self {
             shapes,
             states: report.states,
-            water,
+            traits,
         })
     }
 
@@ -75,13 +90,23 @@ impl VanillaPhysics {
     }
 }
 
-fn holds_water(blocks: &BlockRegistry, id: u32) -> bool {
-    matches!(
-        blocks.block_name(id),
-        Some("minecraft:water" | "minecraft:bubble_column")
-    ) || blocks
-        .state(id)
-        .is_some_and(|s| s.pairs().any(|pair| pair == ("waterlogged", "true")))
+/// A box of which only its place is known: it stands on the scaffolding
+/// below its feet.
+fn standing(body: Aabb) -> Who {
+    Who {
+        bottom: body.min[1],
+        descending: false,
+        fall: 0.0,
+    }
+}
+
+/// Whether a box may be where it is: nobody knows here that it sneaks its way
+/// down through scaffolding, so it may.
+fn sinking(body: Aabb) -> Who {
+    Who {
+        descending: true,
+        ..standing(body)
+    }
 }
 
 impl Physics for VanillaPhysics {
@@ -93,28 +118,38 @@ impl Physics for VanillaPhysics {
         step: f64,
         on_ground: bool,
     ) -> [f64; 3] {
-        self.walk(blocks, body, motion, step, on_ground)
+        #[expect(clippy::cast_possible_truncation, reason = "a step height")]
+        let step = step as f32;
+        self.walk(
+            blocks,
+            body,
+            motion,
+            step,
+            (on_ground, Some(standing(body))),
+        )
     }
 
     fn is_free(&self, blocks: &dyn BlockReader, body: Aabb) -> bool {
         let body = body.shrunk(collide::EPSILON);
-        self.around(blocks, body)
-            .iter()
-            .all(|block| !block.iter().any(|b| b.intersects(&body)))
+        self.no_collision(blocks, body, Some(sinking(body)))
     }
 
     fn enters(&self, blocks: &dyn BlockReader, from: Aabb, to: Aabb) -> bool {
         // As vanilla: per block, with both boxes shrunk by 1e-5.
         let (from, to) = (from.shrunk(1.0e-5), to.shrunk(1.0e-5));
-        self.around(blocks, to).iter().any(|block| {
-            block.iter().any(|b| b.intersects(&to)) && !block.iter().any(|b| b.intersects(&from))
-        })
+        self.around(blocks, to, Some(sinking(to)))
+            .iter()
+            .any(|(_, block)| {
+                block.iter().any(|b| b.intersects(&to))
+                    && !block.iter().any(|b| b.intersects(&from))
+            })
+    }
+
+    fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys) {
+        self.player_tick(blocks, body, keys);
     }
 
     fn is_water(&self, state: u32) -> bool {
-        usize::try_from(state)
-            .ok()
-            .and_then(|s| self.water.get(s))
-            .is_some_and(|w| *w)
+        self.traits_of(Some(state)).fluid.is_some_and(|f| !f.lava)
     }
 }

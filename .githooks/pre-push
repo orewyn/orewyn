@@ -1,4 +1,0 @@
-#!/bin/sh
-# Every push passes the checks of what it changes; one thread runs the full
-# check on main. Tests need data/vanilla (`cargo xtask extract-data`).
-exec cargo xtask check --changed

@@ -1,0 +1,122 @@
+//! `vanilla:physics` moves a player as the vanilla game does: every recorded
+//! course, to the last digit, on each tick
+//! ([ADR 0540](../../../../docs/adr/0540-player-movement-in-vanilla-physics.md)).
+
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
+
+use std::sync::Arc;
+
+use crate::common;
+
+use common::clients::only;
+use common::inventory::wear_elytra;
+use common::movement::{PATIENCE, teleport};
+use common::traces::{Blocks, Course, Trace, names};
+use common::walking::{turns, walk_as_vanilla};
+use common::worlds::{join, seen};
+use orewyn::{Instance, WorldProviders};
+use orewyn_testclient::Seen;
+use orewyn_vanilla::physics::VanillaPhysics;
+use orewyn_world::physics::{Build, Mover, Physics};
+
+fn physics() -> VanillaPhysics {
+    let report = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/vanilla/26.4.1/reports/collision.json"
+    );
+    let report = std::fs::read_to_string(report).unwrap();
+    VanillaPhysics::from_report(&report, &common::flat::registry()).unwrap()
+}
+
+/// The first tick of a course that the physics gets wrong.
+fn differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
+    let trace = Trace::read(name);
+    assert_eq!(trace.steering.len(), trace.moves.len(), "{name}");
+    let blocks = Blocks::of(&trace);
+    let mut body = Mover::at(Build::PLAYER, trace.start);
+    body.glider = trace.elytra;
+    body.flying = trace.fly;
+    for (tick, (steering, vanilla)) in trace.steering.iter().zip(&trace.moves).enumerate() {
+        [body.yaw, body.pitch] = steering.rot;
+        physics.tick(&blocks, &mut body, steering.keys);
+        let got = (
+            body.pos,
+            body.on_ground,
+            body.wall,
+            body.sprinting,
+            body.gliding,
+        );
+        let want = (
+            vanilla.pos,
+            vanilla.ground,
+            vanilla.wall,
+            vanilla.sprint,
+            vanilla.glide,
+        );
+        if got != want {
+            return Some(format!("{name} tick {tick}: {got:?} is not {want:?}"));
+        }
+    }
+    None
+}
+
+/// Walks a course on an instance that only has its own checks, and gives the
+/// setbacks.
+async fn setbacks(name: String) -> (String, Vec<Seen>) {
+    let trace = Trace::read(&name);
+    let providers = WorldProviders::default().generator("test:course", Course::of(&trace));
+    let mode = if trace.fly { "creative" } else { "survival" };
+    let extra = format!(
+        "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
+         [worlds]\ndefault = \"orewyn:course\"\nview-distance = 4\n\
+         [worlds.\"orewyn:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\n\
+         spawn = {:?}\ngame-mode = \"{mode}\"\n",
+        trace.start
+    );
+    let dir = only("", "");
+    let config = common::plugins::config(&dir, &extra);
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert!(ann.wait_for_chunks(81, PATIENCE).await.unwrap());
+    seen(&mut ann, 300).await;
+    if trace.elytra {
+        wear_elytra(&instance, &mut ann, "Ann").await;
+    }
+    let mut got: Vec<Seen> = walk_as_vanilla(&mut ann, &trace.moves)
+        .await
+        .into_iter()
+        .map(|(_, s)| s)
+        .collect();
+    got.extend(seen(&mut ann, 500).await);
+    got.retain(teleport);
+    instance.shutdown().await;
+    (name, got)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_instance_refuses_no_move_of_a_recorded_course() {
+    let mut walks = tokio::task::JoinSet::new();
+    let turns = turns();
+    for name in names() {
+        let turns = Arc::clone(&turns);
+        walks.spawn(async move {
+            let _turn = turns.acquire_owned().await.unwrap();
+            setbacks(name).await
+        });
+    }
+    let mut refused = walks.join_all().await;
+    refused.retain(|(_, got)| !got.is_empty());
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+#[test]
+fn every_recorded_course_is_walked_as_vanilla_walks_it() {
+    let physics = physics();
+    let wrong: Vec<String> = names()
+        .iter()
+        .filter_map(|name| differs(&physics, name))
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

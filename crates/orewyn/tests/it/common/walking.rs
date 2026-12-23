@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, reason = "test setup fails loudly")]
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use orewyn_testclient::protocol::generated::play::serverbound::{
@@ -9,6 +10,7 @@ use orewyn_testclient::protocol::generated::play::serverbound::{
 };
 use orewyn_testclient::protocol::generated::types::MoveFlags;
 use orewyn_testclient::{Seen, TestClient};
+use tokio::sync::Semaphore;
 
 use super::traces::Tick;
 
@@ -95,4 +97,10 @@ async fn send(client: &mut TestClient, t: &Tick, was: &Tick, moved: bool, turned
         (false, false) => Ok(()),
     }
     .unwrap();
+}
+
+/// How many recorded walks run at once: each has an instance of its own, and
+/// a machine that falls behind gets their moves late.
+pub fn turns() -> Arc<Semaphore> {
+    Arc::new(Semaphore::new(4))
 }

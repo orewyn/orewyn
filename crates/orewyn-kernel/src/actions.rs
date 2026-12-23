@@ -147,9 +147,13 @@ impl State {
         let body = self.body(player);
         body.on_ground = m.on_ground;
         // Landing ends a glide.
+        let landed = m.on_ground && body.stance.gliding;
         body.stance.gliding &= !m.on_ground;
         if let Some(old) = self.parts.positions.get(&player).copied() {
             self.set_position(player, old.moved(m.position, m.rotation));
+        }
+        if landed {
+            self.resend_stance(player);
         }
     }
 

@@ -1,9 +1,10 @@
 //! The git hooks in `.githooks/` and how they are installed.
 //!
-//! `pre-commit` runs `cargo xtask check --changed --fast`, `pre-push` runs
-//! `cargo xtask check --changed`, `commit-msg` runs `cargo xtask commit-msg`.
-//! Git uses them once `core.hooksPath` points at `.githooks`, which a fresh
-//! clone does not do, so `cargo xtask check` sets it on every run.
+//! `pre-commit` runs `cargo xtask check --changed --fast` and `commit-msg` runs
+//! `cargo xtask commit-msg`. No hook runs tests
+//! ([ADR 0621](../../docs/adr/0621-no-tests-before-a-push.md)). Git uses them
+//! once `core.hooksPath` points at `.githooks`, which a fresh clone does not do,
+//! so `cargo xtask check` sets it on every run.
 
 use std::path::Path;
 use std::process::Command;
