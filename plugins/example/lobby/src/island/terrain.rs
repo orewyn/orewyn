@@ -1,5 +1,4 @@
-//! The floating rock: a ragged disc that hangs down in crags, the small rocks around it, and
-//! the engine that holds it up.
+//! The small rocks moored around the island and the engine that holds it up.
 
 use alloc::string::String;
 
@@ -8,7 +7,7 @@ use loam::kit::shapes::{self, Fill};
 
 use super::brush::{CHAIN, HANGING, at, hash, leaves, log, mix};
 use super::model::Model;
-use crate::layout::{DECK, RADIUS};
+use crate::layout::DECK;
 
 /// How far a column of a rock with this radius reaches below its top, or `None` outside it.
 fn depth(x: i32, z: i32, radius: i32, deepest: i32) -> Option<i32> {
@@ -113,7 +112,7 @@ fn islet(m: &mut Model, x: i32, y: i32, z: i32, radius: i32) {
         radius * 2 + 2,
         "minecraft:grass_block[snowy=false]",
     );
-    mooring(m, at(x, y, z), at(x * 26 / 45, DECK - 6, z * 26 / 45));
+    mooring(m, at(x, y, z), at(x * 3 / 5, DECK - 8, z * 3 / 5));
     for dy in 1..=4 {
         m.put(at(x, y + dy, z), &log("spruce", "y"));
     }
@@ -192,9 +191,8 @@ fn circle_points(r: i32) -> impl Iterator<Item = (i32, i32, i32)> {
 }
 
 pub fn build(m: &mut Model) -> Result<(), String> {
-    rock(m, (0, DECK, 0), RADIUS, 26, "minecraft:stone_bricks");
-    islet(m, 36, DECK - 8, -30, 6);
-    islet(m, -34, DECK - 3, -34, 5);
-    islet(m, 42, DECK + 4, 22, 4);
+    islet(m, 62, DECK - 8, -20, 6);
+    islet(m, -56, DECK - 3, -30, 5);
+    islet(m, 56, DECK + 4, 30, 4);
     engine(m, DECK - 40)
 }
