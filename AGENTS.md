@@ -37,7 +37,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `examples` | Example configurations, one directory each; `crates/orewyn/tests/it/examples.rs` starts them |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `plugins` | Test plugins and the anti-cheat, outside the workspace |
-| `plugins/anticheat` | The first-party anti-cheat: `gate`, `client` and `movement`, each its own SDK crate |
+| `plugins/anticheat` | The first-party anti-cheat: one SDK crate and plugin, `anticheat:core`, with a module for each feature |
 | `xtask` | `codegen`, `extract-data`, `docs` |
 | `schema/java` | Packet schema, the source of truth for packets |
 | `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |
@@ -81,7 +81,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 ## Rules
 
-Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](docs/adr/0014-pre-commit-checks-instead-of-ci.md), [ADR 0147](docs/adr/0147-hooks-install-themselves.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines per function), the same lints in every crate, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
+Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](docs/adr/0014-pre-commit-checks-instead-of-ci.md), [ADR 0147](docs/adr/0147-hooks-install-themselves.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines per function), the same lints in every crate, dependencies stated only in the workspace, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
 
 
 - A change to the SDK, `cargo-orewyn`, the templates, the manifest, WIT contracts or the SDK guides updates the affected skills in the same commit. `cargo xtask skills` names them.
@@ -91,6 +91,8 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
 - Never edit `crates/orewyn-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
 - Only `orewyn-protocol` and `orewyn-edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+- A dependency is stated in `[workspace.dependencies]`; a crate takes it with `workspace = true`.
+- A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.
 - A new integration test is a module in `tests/it/` of its crate, never a file of its own at the top of `tests/` ([ADR 0282](docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `xtask/src/layering/rules.rs` if it must stay apart from its siblings.
@@ -116,12 +118,17 @@ One thread watches main; every other thread checks only what it changed ([ADR 03
 - The pull request that fixes main takes the label `fixes-main` (`gh api repos/{owner}/{repo}/issues/<number>/labels -f 'labels[]=fixes-main'`), so `cargo xtask merge` lets it through.
 - `cargo xtask main status` says whether merges are paused.
 
+## Template
+
+This repository follows [orewyn/template](https://github.com/orewyn/template) with [copier](https://copier.readthedocs.io/) ([ADR 0620](docs/adr/0620-follow-the-orewyn-template.md)). A change that every orewyn Rust repository should have goes into the template, then comes here with `copier update`, run with a clean working tree; `.copier-answers.yml` records the version and is never edited by hand. Where this repository is stricter or more specific than the template, its own text and code stay.
+
 ## Where documents go
 
 | Kind | Place |
 |---|---|
 | Design, one topic per file | `docs/design/` |
-| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/0000-template.md); take the next free number, `cargo xtask check` refuses a number used twice |
+| Background: problem, domain, constraints, research | `docs/context/` |
+| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/.TEMPLATE.md); take the next free number, `cargo xtask check` refuses a number used twice |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | How to report a flaw | `SECURITY.md` |

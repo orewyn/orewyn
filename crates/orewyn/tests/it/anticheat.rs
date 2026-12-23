@@ -22,9 +22,9 @@ type Cheat = fn(f64) -> [f64; 3];
 /// Starts an instance with the world of a trace and the anti-cheat.
 async fn start(trace: &Trace, settings: &str) -> (Instance, Dir) {
     let providers = WorldProviders::default().generator("test:course", Course::of(trace));
-    let dir = package_of("orewyn_anticheat_movement")
-        .set("anticheat:movement", "worlds = [\"orewyn:*\"]")
-        .settings("anticheat:movement", settings);
+    let dir = package_of("orewyn_anticheat")
+        .set("anticheat:core", "worlds = [\"orewyn:*\"]")
+        .settings("anticheat:core", settings);
     let extra = format!(
         "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
          [worlds]\ndefault = \"orewyn:course\"\nview-distance = 4\n\

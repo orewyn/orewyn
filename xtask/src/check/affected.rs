@@ -35,12 +35,13 @@ const AUTHOR_SURFACE: [&str; 11] = [
 const TEMPLATE_PATHS: [&str; 1] = ["plugins/"];
 
 /// Paths that only the static checks read.
-const STATIC_ONLY: [&str; 6] = [
+const STATIC_ONLY: [&str; 7] = [
     ".claude/",
     ".githooks/",
     "docs/",
     "fuzz/",
     ".gitignore",
+    ".copier-answers.yml",
     "LICENSE",
 ];
 

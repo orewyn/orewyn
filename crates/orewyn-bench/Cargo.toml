@@ -16,22 +16,22 @@ name = "orewyn-bench"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = "1.0.105"
+anyhow = { workspace = true }
 orewyn-storage = { version = "0.0.1", path = "../orewyn-storage" }
 orewyn-model = { version = "0.0.1", path = "../orewyn-model" }
 orewyn-plugin = { version = "0.0.1", path = "../orewyn-plugin" }
 orewyn-testclient = { version = "0.0.1", path = "../orewyn-testclient" }
 orewyn-world = { version = "0.0.1", path = "../orewyn-world" }
-rlimit = "0.12.0"
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
-sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
-thiserror = "2.0.21"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "time", "process", "signal", "net", "sync", "io-util"] }
-toml = "1.2.3"
+rlimit = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sysinfo = { workspace = true, features = ["system"] }
+thiserror = { workspace = true, features = ["default"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time", "process", "signal", "net", "sync", "io-util"] }
+toml = { workspace = true }
 
 [lints]
 workspace = true
 
 [dev-dependencies]
-proptest = "1.12.0"
+proptest = { workspace = true }

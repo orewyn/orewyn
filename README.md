@@ -89,7 +89,7 @@ To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test plugins in `plugins/test/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): a login gate against bot attacks and client checks against self-announcing cheat clients (game or proxy), and movement checks (game) that predict each move from the vanilla rules, refuse the impossible ones and kick repeat offenders. Build each with `cargo orewyn build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in the repository today are the test plugins in `plugins/test/`, and the first-party anti-cheat in [plugins/anticheat](plugins/anticheat/README.md): one plugin with a login gate against bot attacks and client checks against self-announcing cheat clients (game or proxy), and movement checks (game) that predict each move from the vanilla rules, refuse the impossible ones and kick repeat offenders. Build it with `cargo orewyn build` in its folder. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Write a plugin
 

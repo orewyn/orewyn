@@ -95,7 +95,7 @@ A plugin that only fails to load (it imports something its manifest does not dec
 
 ## The plugins in this repository
 
-[anti-cheat](../../plugins/anticheat/README.md) is the first-party plugin: a login gate, client checks and movement checks. Its packages build with `cargo orewyn build` in their own folders. The other crates in `plugins/test/` are fixtures of the tests, not plugins to install.
+[anti-cheat](../../plugins/anticheat/README.md) is the first-party plugin: one plugin with a login gate, client checks and movement checks. It builds with `cargo orewyn build` in its folder. The other crates in `plugins/test/` are fixtures of the tests, not plugins to install.
 
 ## Build the test plugins
 
@@ -105,6 +105,8 @@ cargo xtask plugins
 ```
 
 The command builds the test plugins and the anti-cheat for `wasm32-wasip2` and writes packages to `plugins/target/packages/`, where the tests load them from.
+
+## Write a plugin
 
 Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The templates in `templates/` are written on it, and so is the anti-cheat. Most test plugins in `plugins/test/*` use `orewyn-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 

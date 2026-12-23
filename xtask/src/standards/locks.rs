@@ -17,7 +17,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail, ensure};
 use toml::Value;
 
-use super::lints::read;
+use super::read;
 
 /// The folders that hold the plugin crates.
 const ROOTS: [&str; 2] = ["plugins", "skills"];

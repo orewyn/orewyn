@@ -15,7 +15,7 @@ const FIXTURES: &[(&str, &str)] = &[
 ];
 
 /// The first-party plugins that an integration test of `orewyn` runs, in the same form.
-const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat/movement", "orewyn-anticheat-movement")];
+const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat", "orewyn-anticheat")];
 
 /// Builds each test fixture and first-party plugin and writes its package to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
