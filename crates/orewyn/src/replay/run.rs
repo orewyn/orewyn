@@ -159,7 +159,11 @@ fn start(
             config_path: None,
             recording: None,
             chunk_worlds: chunked.worlds,
-            templates: chunked.templates,
+            // A replay writes nothing, so an export fails in it.
+            templates: orewyn_kernel::TemplateWorlds {
+                exporter: None,
+                ..chunked.templates
+            },
             generators: chunked.generators.into_values().collect(),
             players,
             items,

@@ -9,6 +9,7 @@
 
 mod copy;
 mod edit;
+mod export;
 mod factory;
 mod jobs;
 mod load;
@@ -19,6 +20,7 @@ mod read;
 mod relight;
 mod save;
 mod state;
+mod stored;
 mod stream;
 mod template;
 #[cfg(test)]
@@ -26,6 +28,7 @@ mod tests;
 mod tickets;
 mod world;
 
+pub use export::{ExportFormat, ExportJob, Exporter, Region};
 pub use factory::{CopyRequest, TemplateWorlds};
 pub(crate) use portals::NETHER_PORTAL;
 pub use providers::Providers;

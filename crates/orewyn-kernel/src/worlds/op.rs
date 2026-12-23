@@ -55,6 +55,25 @@ pub enum Op {
         /// Its folder.
         path: String,
     },
+    /// Save the changed chunks of a world now.
+    SaveWorld {
+        /// The world ID.
+        world: String,
+    },
+    /// Load stored chunks for the write that follows.
+    LoadStored {
+        /// The world ID.
+        world: String,
+        /// The chunks.
+        chunks: Vec<orewyn_world::ChunkPos>,
+    },
+    /// Write a world in another format.
+    Export {
+        /// The world ID.
+        world: String,
+        /// What to write.
+        request: super::ExportRequest,
+    },
     /// End a temporary world.
     Unload {
         /// Its ID.

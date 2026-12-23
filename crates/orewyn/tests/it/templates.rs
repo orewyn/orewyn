@@ -14,6 +14,7 @@ use common::plugins;
 use common::templates::make_template;
 use common::worlds::join;
 use orewyn::{Instance, WorldProviders};
+use orewyn_satchel::schematic::Schematic;
 use orewyn_testclient::{Seen, TestClient};
 
 /// Where the plugin saves the copy, relative to the crate folder.
@@ -139,6 +140,48 @@ async fn copies_of_a_template_change_reset_and_save_alone() {
     instance.shutdown().await;
     assert_eq!(files(&template), before, "the template was written");
     std::fs::remove_dir_all("target/test-templates").unwrap();
+}
+
+#[tokio::test]
+async fn a_plugin_writes_stored_chunks_and_exports_them() {
+    common::logs::capture();
+    let out = "target/test-templates-export";
+    let _ = std::fs::remove_dir_all(out);
+    let tmp = tempfile::tempdir().unwrap();
+    let lobby = tmp.path().join("lobby");
+    make_template(&lobby).await;
+    let dir = plugins::package_of("orewyn_test_templates")
+        .set("test:templates", "worlds = [\"orewyn:lobby\"]")
+        .settings("test:templates", &format!("export-to = {out:?}"));
+    let worlds = format!(
+        "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n\
+         storage = \"vanilla:anvil\"\npath = '{}'\n",
+        lobby.display()
+    );
+    let config = plugins::config(&dir, &worlds);
+    let providers = WorldProviders::default();
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;
+
+    let file = Path::new(out).join("spawn.schem");
+    let until = tokio::time::Instant::now() + Duration::from_secs(20);
+    while !file.exists() {
+        assert!(
+            tokio::time::Instant::now() < until,
+            "no export: {:#?}",
+            common::logs::lines()
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let schematic = Schematic::read(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!(schematic.block(1, 0, 1), Some("minecraft:gold_block"));
+    assert_eq!(schematic.block(0, 0, 0), Some("minecraft:air"));
+
+    instance.shutdown().await;
+    std::fs::remove_dir_all(out).unwrap();
 }
 
 #[tokio::test]
