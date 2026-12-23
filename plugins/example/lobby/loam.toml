@@ -1,11 +1,10 @@
 # Both plugins are one component, so each asks for everything that it imports.
-# The island is its own package, `plugins/example/skyport`.
 # The lobby: welcome, sidebar, boss bar, particles, a departures menu, a steam burst
 # and island protection. It is world-safe: one copy for each world where the admin
 # enables it.
 [[plugin]]
 id = "example:lobby"
-version = "0.0.3"
+version = "0.1.0"
 kind = "extension"
 roles = ["game"]
 
@@ -39,6 +38,31 @@ sets = ["cancel"]
 # A query on the players gives the plugin a call every tick.
 [plugin.queries.here]
 read = ["host:player/position"]
+
+# The island: the world generator. A world picks it with `generator = "example:lobby-island"`.
+# It has its own copy, so that making chunks never waits for the lobby's tick.
+[[plugin]]
+id = "example:lobby-island"
+version = "0.1.0"
+kind = "foundation"
+
+[plugin.provides]
+"loam:world-gen/api" = "0.1"
+
+[plugin.permissions]
+request = [
+  "host:log/write",
+  "host:worlds/read",
+  "host:worlds/manage",
+  "host:players/message",
+  "host:players/read",
+  "host:display/write",
+  "host:menus/write",
+  "host:clients/manage",
+  "host:blocks/read",
+  "host:blocks/write",
+  "host:settings/read",
+]
 
 # The match maker: a player who right-clicks the boarding lamp at the airship dock joins
 # the list. Two players on the list go to a temporary world, which unloads when both have

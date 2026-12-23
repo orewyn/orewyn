@@ -13,7 +13,7 @@ const EXAMPLES: &[(&str, &str)] = &[
     ("plugins/example/flat", "loam-example-flat"),
     ("plugins/example/mob-arena", "loam-example-mob-arena"),
     ("plugins/example/bedwars", "loam-example-bedwars"),
-    ("plugins/example/skyport", "loam-example-skyport"),
+    ("plugins/example/lobby", "loam-example-lobby"),
     ("plugins/example/skyblock", "loam-example-skyblock"),
 ];
 

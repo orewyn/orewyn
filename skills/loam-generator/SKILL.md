@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Write a world generator
 
-A world generator is a foundation that provides `loam:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `plugins/example/flat`; `plugins/example/skyport` builds a whole island with `loam::kit`. `plugins/example/skyblock` shows a void world with islands: blocks with properties, heightmaps from the blocks, and a chest with items as a block entity.
+A world generator is a foundation that provides `loam:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `plugins/example/flat`; `plugins/example/lobby` builds a whole island with `loam::kit`, in one package with the game logic on it. `plugins/example/skyblock` shows a void world with islands: blocks with properties, heightmaps from the blocks, and a chest with items as a block entity.
 
 ## Steps
 

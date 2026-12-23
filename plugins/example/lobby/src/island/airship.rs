@@ -11,7 +11,7 @@ use super::model::Model;
 use crate::layout::{BALLOON, CLOCK, CLOCK_WIDTH, DECK, RADIUS};
 
 /// A Sponge schematic, as `WorldEdit` saves it. Replace the file to change the ship.
-const GONDOLA: &[u8] = include_bytes!("../assets/gondola.schem");
+const GONDOLA: &[u8] = include_bytes!("../../assets/gondola.schem");
 /// The lowest north-west corner of the gondola.
 const MOORING: BlockPos = BlockPos::new(-51, DECK, -3);
 
