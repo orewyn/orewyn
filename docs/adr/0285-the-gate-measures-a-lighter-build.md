@@ -1,4 +1,4 @@
-# 0284. The bench gate measures a lighter build
+# 0285. The bench gate measures a lighter build
 
 Status: accepted (amends [ADR 0054](0054-the-instance-runs-as-a-child-process.md) and [ADR 0058](0058-the-bench-gate-in-the-commit-checks.md))
 
