@@ -20,6 +20,9 @@ use serde_json::Value;
 use crate::files::copy_dir;
 use crate::{flag_value, workspace_root};
 
+/// Written next to the data, which is Mojang's and in no licence of orewyn.
+const NOTICE: &str = include_str!("NOTICE");
+
 /// Reports that orewyn uses.
 const REPORTS: [&str; 3] = ["packets.json", "blocks.json", "registries.json"];
 
@@ -52,6 +55,7 @@ pub fn run(args: &[String]) -> Result<()> {
         fs::remove_dir_all(&out)?;
     }
     write_output(&root, &jar, &generated, &out)?;
+    fs::write(root.join("data/vanilla/NOTICE"), NOTICE)?;
     light::run(&java, &cache, &id, &out)?;
     structures::run(&cache, &id, &out)?;
     eprintln!("wrote {}", out.display());

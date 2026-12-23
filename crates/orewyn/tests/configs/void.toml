@@ -1,7 +1,6 @@
 # One void world: no terrain, nothing generated or saved. Needs no plugins.
 motd = "An orewyn lobby"
 max-players = 100
-data-dir = "../../data/vanilla"
 
 [worlds."orewyn:lobby"]
 spawn = [0.5, 64.0, 0.5]

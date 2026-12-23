@@ -1,6 +1,6 @@
 # Configure an instance
 
-An instance reads `orewyn.toml` from the folder it runs in, or the file given with `--config`. The first start writes the file with every key at its default and a comment on each. Every key is optional. The [config reference](../reference/config.md) lists them all; this guide says which to set for what. The [examples](../../examples/) are whole files to copy.
+An instance reads `orewyn.toml` from the folder it runs in, or the file given with `--config`. The first start writes the file with every key at its default and a comment on each. Every key is optional. The [config reference](../reference/config.md) lists them all; this guide says which to set for what.
 
 ## Who can join
 
