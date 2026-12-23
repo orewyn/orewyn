@@ -1,5 +1,5 @@
 //! What plugins decide before a travel starts: `orewyn:player/portal`
-//! ([ADR 0662](../../../../docs/adr/0662-plugins-decide-portal-travel.md)). A travel that no
+//! ([ADR 0663](../../../../docs/adr/0663-plugins-decide-portal-travel.md)). A travel that no
 //! plugin watches starts at once; a watched one waits for the next tick.
 
 use orewyn_world::behaviour::Pos;

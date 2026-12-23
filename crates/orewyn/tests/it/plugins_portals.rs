@@ -12,7 +12,7 @@ use crate::common;
 use common::building::{joined, state};
 use common::clients::only;
 use common::plugins;
-use common::portals::{Arrival, arrives, becomes, build_frame, click, light, start, worlds};
+use common::portals::{Arrival, becomes, build_frame, click, light, start, worlds};
 use common::worlds::seen;
 
 /// Instance, world and region scope.
