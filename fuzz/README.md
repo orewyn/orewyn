@@ -23,3 +23,5 @@ Since 0.8.1: `slime_world` fuzzes the reader of Slime worlds, both as a file and
 Since 0.8.2: `linear_region` fuzzes the Linear reader, both layouts behind their signatures.
 
 Since 0.8.0: `polar_file` fuzzes the Polar reader (any bytes are an error or a world that can be written and read again).
+
+Since 0.7.0: `management_message` fuzzes what `orewyn-net` reads from a management client: any text is a request, an error or a close, never a panic.

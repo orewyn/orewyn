@@ -97,6 +97,8 @@ pub struct Config {
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
     pub rcon: Option<RconSettings>,
+    /// The management protocol, when it is on.
+    pub management: Option<crate::management::ManagementSettings>,
     /// Where the HTTP listener of the plugins listens, when it is on.
     pub http: Option<SocketAddr>,
     /// Where the Query protocol is answered, when it is on.
@@ -231,6 +233,7 @@ impl Config {
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,
+            management: crate::management::settings(f.management)?,
             http: crate::http::settings(&f.http)?,
             query: crate::query::settings(&f.query, f.port)?,
             forwarding: crate::forwarding::settings(f.forwarding)?,
