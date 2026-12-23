@@ -166,5 +166,6 @@ mod guides {
     guide!(Testing, "testing.md");
     guide!(Limits, "limits.md");
     guide!(Kit, "kit.md");
+    guide!(Effects, "effects.md");
     guide!(Generators, "generators.md");
 }

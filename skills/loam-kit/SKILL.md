@@ -1,6 +1,6 @@
 ---
 name: loam-kit
-description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, schematics, and what waits for host features.
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns and animated particle effects, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, schematics, and what waits for host features.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -43,6 +43,23 @@ let sign = blocktext::render("GO", BlockPos::new(0, 70, 5), Facing::North, 1, Sp
 assert!(sign.is_ok_and(|b| b.iter().all(|p| p.z == 5)));
 ```
 
+## Particle effects
+
+`loam::kit::fx` animates points: a `Layer` (points, a `Particle`, modifiers such as `spin`, `scale`, `reveal`, `morph`, `fly`, `colors`), an `Effect` of layers, a `Stage` that runs effects, `presets`. Show a frame with `ctx.show(player, &frame)`, not one `ctx.particle` per point. Guide: [docs/guides/sdk/effects.md](../../docs/guides/sdk/effects.md).
+
+```rust,fn
+use loam::kit::fx::{Anchor, Color, Effect, Layer, Particle};
+use loam::kit::geom::Vec3;
+use loam::kit::patterns;
+
+let ring = patterns::circle(Vec3::default(), 1.5, 32).unwrap_or_default();
+let halo = Layer::new(ring, Particle::dust(Color::hex(0xff_cc00), 1.0))
+    .lasts(100)
+    .spin(Vec3::new(0.0, 1.0, 0.0), 5.0);
+let frame = Effect::new().layer(halo).frame(0, &Anchor::at(Vec3::new(0.5, 66.0, 0.5)));
+assert_eq!(frame.dots().len(), 32);
+```
+
 ## Cooldowns
 
 `loam::kit::cooldowns::Cooldowns` and `loam::kit::cooldowns::RateLimit` count in ticks: pass `ctx.tick()` as `now`, and `seconds(n)` for a duration. `try_use` fails with the ticks left and changes nothing. Call `prune` now and then; save `iter()` in `#[loam::save]` if cooldowns must survive a reload (`loam-reload`).
@@ -82,7 +99,7 @@ assert_eq!(config.plain_text(), "Red alert");
 
 ## What waits for the host
 
-Set the blocks of a shape with `ctx.set_blocks` (`loam-extension`): at most 32768 a tick, so spread a large shape over ticks; the kit has no wrapper for it yet. Menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`loam-extension`): draw a particle pattern with `ctx.particle` for each point. Do not work around them with a plugin of your own; the design lists each one.
+Set the blocks of a shape with `ctx.set_blocks` (`loam-extension`): at most 32768 a tick, so spread a large shape over ticks; the kit has no wrapper for it yet. Menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`loam-extension`): draw particles with `ctx.show`. Do not work around them with a plugin of your own; the design lists each one.
 
 ## Does not cover
 

@@ -67,8 +67,14 @@ fn aura(feet: Vec3, yaw: f64) -> Result<Vec<Vec3>, TooMany> {
 | `sphere(centre, radius, points)` | Spread evenly over the surface, bottom to top |
 | `polygon(centre, radius, sides, per_side)` | The outline of a regular polygon |
 | `rotate(points, pivot, yaw)` | Turns points about a vertical line, as a player turns |
+| `arc`, `polyline`, `bezier`, `spline`, `star`, `spiral`, `heart`, `rose`, `lissajous`, `lightning` | Curves and figures |
+| `disc`, `dome`, `torus`, `cone`, `cylinder`, `box_edges`, `ball` | Surfaces, solids and clouds |
+| `text(message, pixel)`, `art(rows, ink, pixel)` | Upright pictures, readable from `+z` |
+| `sample(points, formula)` | Any formula over 0 to 1 |
 
 Show the points with `ctx.particle(player, "flame", [p.x, p.y, p.z], [0.0; 3], 1)` for each point `p`, or a larger spread and count for a cloud ([0.0.11](../../milestones/0.0.11.md)).
+
+To animate and colour these points (timelines, keyframes, gradients, presets) use `kit::fx`: [particle effects](effects.md).
 
 ## Text to blocks
 

@@ -14,6 +14,7 @@
 //! | [`schematic`] | Read Sponge schematics (`.schem`, versions 2 and 3) |
 //! | [`blocktext`] | Text to blocks: a string in an 8×8 font on a wall or a floor |
 //! | [`cooldowns`] | Cooldowns and rate limits in ticks |
+//! | [`fx`] | Animated particle effects: layers, keyframes, gradients, presets |
 //!
 //! ```
 //! use loam_kit::geom::BlockPos;
@@ -32,7 +33,9 @@ extern crate alloc;
 pub mod blocktext;
 pub mod blueprint;
 pub mod cooldowns;
+pub mod fx;
 pub mod geom;
+mod hash;
 pub mod patterns;
 pub mod schematic;
 pub mod shapes;
