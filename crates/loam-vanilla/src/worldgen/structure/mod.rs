@@ -32,6 +32,7 @@ mod scattered;
 mod search_tests;
 mod tags;
 mod template;
+mod templated;
 #[cfg(test)]
 mod tests;
 mod turn;

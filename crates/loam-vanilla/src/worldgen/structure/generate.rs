@@ -13,6 +13,7 @@ use super::mineshaft;
 use super::piece::{AfterPlace, Outline, StructurePiece};
 use super::placement::large_feature_random;
 use super::scattered;
+use super::templated;
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
@@ -97,7 +98,12 @@ pub(super) fn generate(
             let made = single_piece(ctx, (cx, cz), (12, 15)).filter(|&p| ctx.biome_allows(p));
             return Ok(made.map(|_| scattered::jungle_temple(&mut random, (cx, cz))));
         }
-        "igloo" => on_top(ctx, (cx, cz), Surface::World),
+        "igloo" => {
+            let made = on_top(ctx, (cx, cz), Surface::World).filter(|&p| ctx.biome_allows(p));
+            return made
+                .map(|_| templated::igloo(ctx, &mut random, (cx, cz)))
+                .transpose();
+        }
         "buried_treasure" | "ocean_ruin" => on_top(ctx, (cx, cz), Surface::OceanFloor),
         "shipwreck" => {
             let surface = if def.json["is_beached"].as_bool() == Some(true) {
@@ -113,7 +119,7 @@ pub(super) fn generate(
         // A fortress picks its height after it is built.
         "fortress" => Some([cx * 16, 64, cz * 16]),
         "nether_fossil" => nether_fossil(ctx, &def.json, (cx, cz), &mut random)?,
-        "ruined_portal" => super::portal::point(ctx, def, (cx, cz), &mut random)?,
+        "ruined_portal" => return templated::ruined_portal(ctx, def, (cx, cz), &mut random),
         _ => None,
     };
     Ok(point.filter(|&p| ctx.biome_allows(p)).map(|point| Made {

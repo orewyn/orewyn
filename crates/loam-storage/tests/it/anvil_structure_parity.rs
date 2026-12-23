@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::structure_nbt::{mine, same_jigsaw_starts, vanilla_references, vanilla_starts};
+use crate::structure_nbt::{mine, same_saved_starts, vanilla_references, vanilla_starts};
 use loam_protocol::Nbt;
 use loam_storage::anvil::WorldFolder;
 use loam_vanilla::worldgen::stem::Stem;
@@ -74,11 +74,11 @@ fn compare(
     seed_dir: &Path,
     totals: &mut Totals,
 ) {
-    // The types whose piece boxes are compared.
+    // The types whose piece boxes are compared: those whose boxes do not move when placed.
     let laid_out: BTreeSet<String> = catalog
         .structures
         .iter()
-        .filter(|s| s.kind == "jigsaw" || s.kind == "mineshaft")
+        .filter(|s| matches!(s.kind.as_str(), "jigsaw" | "mineshaft" | "ruined_portal"))
         .map(|s| s.id.clone())
         .collect();
     let limit = if std::env::var_os("LOAM_PARITY_ALL").is_some() {
@@ -113,7 +113,7 @@ fn compare(
         compared += 1;
         let want = vanilla_starts(&nbt, &laid_out);
         let own = structures.starts(&terrain, (x, z)).unwrap();
-        let got = mine(&structures, &own);
+        let got = mine(&structures, &own, &laid_out);
         for id in want.keys() {
             *totals.found.entry(id.clone()).or_default() += 1;
         }
@@ -122,8 +122,15 @@ fn compare(
                 "{name} seed {seed} chunk ({x}, {z}): {want:?} != {got:?}"
             ));
         }
+        // A coded piece saves where it settled, which only a decorated world knows: the piece
+        // parity compares those.
+        let jigsaws: Vec<_> = own
+            .iter()
+            .filter(|s| structures.catalog().structures[s.structure].kind == "jigsaw")
+            .cloned()
+            .collect();
         totals.saved +=
-            same_jigsaw_starts(&structures, &own, &nbt, (seed, x, z), &mut totals.wrong);
+            same_saved_starts(&structures, &jigsaws, &nbt, (seed, x, z), &mut totals.wrong);
         // References exist from `structure_references` on; vanilla fills them for every
         // chunk at least at `biomes`.
         let status = nbt.get("status").and_then(Nbt::as_str).unwrap_or_default();

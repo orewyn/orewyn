@@ -6,10 +6,10 @@ use std::rc::Rc;
 
 use loam_world::structures::SavedPiece;
 
-use super::coded::Frame;
 use super::geom::{BBox, Pos};
 use super::jigsaw;
 use crate::worldgen::data::DataError;
+use crate::worldgen::features::ChunkData;
 use crate::worldgen::features::feature::Ctx;
 
 /// What `postProcess` is told about the chunk being decorated.
@@ -46,10 +46,9 @@ pub trait StructurePiece: fmt::Debug {
         None
     }
 
-    /// The frame of a coded piece, which [`Frame::restore`] puts back before it is saved.
-    fn frame(&self) -> Option<&Frame> {
-        None
-    }
+    /// Puts back what placing settled, such as the height of the piece, as `chunk` keeps it,
+    /// before the piece is saved.
+    fn restore(&self, _: Option<&ChunkData>) {}
 
     /// The piece as a chunk saves it, or `None` while its saved form is not ported; a start
     /// with such a piece is not saved.

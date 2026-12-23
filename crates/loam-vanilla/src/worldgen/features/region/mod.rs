@@ -179,8 +179,13 @@ impl Region {
         let Some(chunk) = self.chunks.get_mut(&(x >> 4, z >> 4)) else {
             return false;
         };
-        chunk.states[index(extent.min_y, x, y, z)] = state;
-        chunk.replace_block_entity([x, y, z], shared.registry.new_block_entity(state));
+        let at = index(extent.min_y, x, y, z);
+        let old = std::mem::replace(&mut chunk.states[at], state);
+        let same_block = shared.registry.name(old) == shared.registry.name(state);
+        // A block keeps its entity (a chest its loot) when only its state changes.
+        if !same_block {
+            chunk.replace_block_entity([x, y, z], shared.registry.new_block_entity(state));
+        }
         // Every status from `terrain` on keeps the final heightmaps and not the `_WG` ones
         // (`ChunkStatus.heightmapsAfter`). A map that is not primed yet needs no update.
         for map in [

@@ -2,6 +2,8 @@
 //! which hold almost none: the nearest to the origin of each kind whose blocks Loam builds, for
 //! each seed. A new kind adds its positions here.
 
+mod scattered;
+
 use super::plan::Batch;
 
 /// How far around its start chunk a structure is recorded.
@@ -57,13 +59,20 @@ const STARTS: [(i64, [(i32, i32); 9]); 3] = [
 
 /// The batches around the structures of `seed`; none for a seed that is not listed.
 pub fn batches(seed: i64) -> Vec<Batch> {
-    STARTS
+    let large = STARTS
         .iter()
-        .filter(|(listed, _)| *listed == seed)
-        .flat_map(|(_, starts)| starts)
-        .map(|&(x, z)| Batch {
-            min: (x - RADIUS, z - RADIUS),
-            max: (x + RADIUS, z + RADIUS),
+        .map(|(listed, starts)| (listed, &starts[..], RADIUS));
+    let small = scattered::STARTS
+        .iter()
+        .map(|(listed, starts)| (listed, &starts[..], scattered::RADIUS));
+    large
+        .chain(small)
+        .filter(|(listed, ..)| **listed == seed)
+        .flat_map(|(_, starts, radius)| {
+            starts.iter().map(move |&(x, z)| Batch {
+                min: (x - radius, z - radius),
+                max: (x + radius, z + radius),
+            })
         })
         .collect()
 }
@@ -76,7 +85,7 @@ mod tests {
     #[test]
     fn every_reference_seed_has_its_structures() {
         for seed in SEEDS {
-            assert_eq!(batches(seed).len(), 9, "seed {seed}");
+            assert_eq!(batches(seed).len(), 19, "seed {seed}");
         }
         assert!(batches(1).is_empty());
     }

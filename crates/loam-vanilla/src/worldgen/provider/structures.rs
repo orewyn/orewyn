@@ -75,8 +75,8 @@ impl VanillaGenerator {
         let failed = |e| format!("{id} chunk {} {}: {e}", chunk.0, chunk.1);
         let near = structures.references(terrain, chunk).map_err(failed)?;
         let own = structures.starts(terrain, chunk).map_err(failed)?;
-        for frame in own.iter().flat_map(|s| &s.pieces).filter_map(|p| p.frame()) {
-            frame.restore(data);
+        for piece in own.iter().flat_map(|s| &s.pieces) {
+            piece.restore(data);
         }
         Ok(encode(&chunk_structures(structures.catalog(), &own, &near)))
     }

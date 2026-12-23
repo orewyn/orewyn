@@ -19,6 +19,7 @@ use super::generate::Made;
 use super::geom::{BBox, Direction, Pos};
 use super::piece::{Site, StructurePiece};
 use crate::worldgen::data::DataError;
+use crate::worldgen::features::ChunkData;
 use crate::worldgen::features::feature::Ctx;
 use crate::worldgen::random::RandomSource;
 
@@ -83,8 +84,8 @@ impl<L: Layout + Default> StructurePiece for Scattered<L> {
         Ok(())
     }
 
-    fn frame(&self) -> Option<&Frame> {
-        Some(&self.frame)
+    fn restore(&self, chunk: Option<&ChunkData>) {
+        self.frame.restore(chunk);
     }
 
     fn save(&self) -> Option<SavedPiece> {

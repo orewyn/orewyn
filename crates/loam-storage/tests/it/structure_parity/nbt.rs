@@ -39,13 +39,18 @@ pub fn vanilla_starts(chunk: &NbtCompound, laid_out: &BTreeSet<String>) -> Start
     out
 }
 
-pub fn mine(structures: &WorldStructures, starts: &[std::rc::Rc<Start>]) -> Starts {
+pub fn mine(
+    structures: &WorldStructures,
+    starts: &[std::rc::Rc<Start>],
+    laid_out: &BTreeSet<String>,
+) -> Starts {
     starts
         .iter()
         .map(|s| {
             let id = structures.catalog().structures[s.structure].id.clone();
             let boxes = s
                 .piece_boxes()
+                .filter(|_| laid_out.contains(&id))
                 .map(|b| b.min.iter().chain(&b.max).copied().collect())
                 .collect();
             (id, boxes)
@@ -62,9 +67,9 @@ pub fn vanilla_references(chunk: &NbtCompound, id: &str) -> BTreeSet<(i32, i32)>
     }
 }
 
-/// Compares what Loam would save for the jigsaw starts of a chunk with vanilla's NBT, piece
+/// Compares what Loam would save for the starts of a chunk with vanilla's NBT, piece
 /// for piece. `liquid_settings` is not written. Returns how many starts it compared.
-pub fn same_jigsaw_starts(
+pub fn same_saved_starts(
     structures: &WorldStructures,
     own: &[std::rc::Rc<Start>],
     chunk: &NbtCompound,

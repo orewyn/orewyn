@@ -88,10 +88,16 @@ impl WorldgenData {
         self.json(&self.root.join(registry), id)
     }
 
-    /// The structure template `id`, which sits beside the `worldgen` directory.
+    /// The `data/vanilla/<version>` folder that this reads.
+    #[must_use]
+    pub fn vanilla_dir(&self) -> &Path {
+        self.root.ancestors().nth(3).unwrap_or(&self.root)
+    }
+
+    /// The structure template `id`.
     ///
     /// # Errors
-    /// When the file is missing or is not JSON.
+    /// When the file is missing or malformed.
     pub fn structure(&self, id: &str) -> Result<Arc<Value>, DataError> {
         self.json(&self.root.with_file_name("structure"), id)
     }

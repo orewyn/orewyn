@@ -84,3 +84,24 @@ fn a_promoted_chunk_updates_only_its_marked_blocks() {
     assert_eq!(region.get(1, 71, 0), grass);
     assert_eq!(region.get(2, 71, 0), grass);
 }
+
+#[test]
+fn a_block_keeps_its_entity_when_only_its_state_changes() {
+    let Some(shared) = shared() else {
+        return;
+    };
+    let chest = shared.registry.parse("minecraft:chest[facing=north]");
+    let turned = shared.registry.parse("minecraft:chest[facing=east]");
+    let stone = shared.registry.parse("minecraft:stone");
+    let mut region = air_region(shared);
+    region.set(1, 4, 1, chest.unwrap_or_default());
+    region.set_loot([1, 4, 1], "minecraft:chests/igloo_chest", 7);
+    region.set(1, 4, 1, turned.unwrap_or_default());
+    assert!(
+        region
+            .block_entity(1, 4, 1)
+            .is_some_and(|e| e.contains_key("LootTable"))
+    );
+    region.set(1, 4, 1, stone.unwrap_or_default());
+    assert!(region.block_entity(1, 4, 1).is_none());
+}
