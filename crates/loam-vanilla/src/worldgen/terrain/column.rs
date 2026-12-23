@@ -59,6 +59,15 @@ impl NoiseColumn {
         }
     }
 
+    /// Makes the column all air again, so that one serves a whole chunk.
+    pub fn reset(&mut self) {
+        self.cells.fill(Cell::Block(Block::air()));
+        self.fluid_updates.fill(false);
+        self.top_index_y = -1;
+        self.surface_gradient_x = 0;
+        self.surface_gradient_z = 0;
+    }
+
     /// The block Y of the cell at `index_y`.
     #[must_use]
     pub fn block_y(&self, index_y: usize) -> i32 {
