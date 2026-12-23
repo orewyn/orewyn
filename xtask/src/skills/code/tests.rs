@@ -10,7 +10,7 @@ fn a_build_of_another_work_folder_does_not_hide_an_error() {
     let bad = root.join("target/skills-check-race-bad");
     let good = root.join("target/skills-check-race-good");
     let src = Out {
-        source: "use loam::no_such_thing;\n".to_owned(),
+        source: "use orewyn::no_such_thing;\n".to_owned(),
         origins: vec![(String::new(), String::new(), 1)],
     };
     write_project(&root, &bad, &src.source).unwrap_or_else(|e| panic!("{e}"));

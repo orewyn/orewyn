@@ -2,42 +2,42 @@
 resolver = "3"
 exclude = ["plugins", "fuzz"]
 members = [
-    "crates/loam-protocol",
-    "crates/loam-net",
-    "crates/loam-link",
-    "crates/loam-net",
-    "crates/loam-storage",
-    "crates/loam-vanilla",
-    "crates/loam-storage",
-    "crates/loam-vanilla",
-    "crates/loam-storage",
-    "crates/loam-vanilla",
-    "crates/loam-edge",
-    "crates/loam-config",
-    "crates/loam-server",
-    "crates/loam-testclient",
-    "crates/loam-bench",
-    "crates/loam-model",
-    "crates/loam-vanilla",
-    "crates/loam-world",
-    "crates/loam-vanilla",
-    "crates/loam-vanilla",
-    "crates/loam-vanilla",
-    "crates/loam-vanilla",
-    "crates/loam-vanilla",
-    "crates/loam-vanilla",
-    "crates/loam-kernel",
-    "crates/loam-plugin",
-    "crates/loam-host",
-    "crates/loam-contracts",
-    "crates/loam-guest",
-    "crates/loam-witgen",
-    "crates/loam-kit",
-    "crates/loam-vanilla",
-    "crates/loam-sdk",
-    "crates/loam-sdk-macros",
-    "crates/cargo-loam",
-    "crates/loam-sdk-test",
+    "crates/orewyn-protocol",
+    "crates/orewyn-net",
+    "crates/orewyn-link",
+    "crates/orewyn-net",
+    "crates/orewyn-storage",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-storage",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-storage",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-edge",
+    "crates/orewyn-config",
+    "crates/orewyn",
+    "crates/orewyn-testclient",
+    "crates/orewyn-bench",
+    "crates/orewyn-model",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-world",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-kernel",
+    "crates/orewyn-plugin",
+    "crates/orewyn-host",
+    "crates/orewyn-contracts",
+    "crates/orewyn-guest",
+    "crates/orewyn-witgen",
+    "crates/orewyn-kit",
+    "crates/orewyn-vanilla",
+    "crates/orewyn-sdk",
+    "crates/orewyn-sdk-macros",
+    "crates/cargo-orewyn",
+    "crates/orewyn-sdk-test",
     "xtask",
 ]
 
@@ -46,11 +46,11 @@ version = "0.0.1"
 edition = "2024"
 rust-version = "1.98"
 license = "MIT"
-repository = "https://github.com/ImTomEddy/loam"
+repository = "https://github.com/orewyn/orewyn"
 publish = false
 
 # The lint set is part of the coding standards (docs/design/coding-standards.md,
-# ADR 0126). `cargo xtask check` denies every warning. loam-guest repeats this
+# ADR 0126). `cargo xtask check` denies every warning. orewyn-guest repeats this
 # table without `unsafe_code`, and `cargo xtask check` keeps the two equal.
 [workspace.lints.rust]
 unsafe_code = "forbid"

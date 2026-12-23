@@ -3,7 +3,7 @@
 
 use alloc::string::String;
 
-use loam::kit::shapes;
+use orewyn::kit::shapes;
 
 use super::brush::{CHAIN, LANTERN, at, lamp_post, slab, stairs};
 use super::model::Model;

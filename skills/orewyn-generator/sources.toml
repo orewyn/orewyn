@@ -1,0 +1,25 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept orewyn-generator`.
+sources = ["docs/guides/sdk/generators.md", "wit/deps/orewyn-world-gen/**", "plugins/example/flat/**", "plugins/example/skyblock/**", "crates/orewyn-world/src/codec/**", "crates/orewyn-world/src/status.rs"]
+
+[fingerprint]
+"crates/orewyn-world/src/codec/chunk.rs" = "6d5b96aaf76c5814"
+"crates/orewyn-world/src/codec/light.rs" = "c2827f1f7e8f5eff"
+"crates/orewyn-world/src/codec/lists.rs" = "905e7ff18954601b"
+"crates/orewyn-world/src/codec/mod.rs" = "e7fa5aa0800a2757"
+"crates/orewyn-world/src/codec/reader.rs" = "818d8d5fe6d0f224"
+"crates/orewyn-world/src/codec/ticks.rs" = "ca7d9d0979f5daa8"
+"crates/orewyn-world/src/status.rs" = "e4f3730ed24ba385"
+"docs/guides/sdk/generators.md" = "2c5d207129cb26bb"
+"plugins/example/flat/Cargo.toml" = "89313f3f90a8acab"
+"plugins/example/flat/README.md" = "fe7b3feeeb12d5e7"
+"plugins/example/flat/orewyn.toml" = "79d4353bb085140c"
+"plugins/example/flat/src/lib.rs" = "535b96343b9d4980"
+"plugins/example/skyblock/Cargo.toml" = "8143866de8542f18"
+"plugins/example/skyblock/README.md" = "cb55ad251d0e3ec2"
+"plugins/example/skyblock/orewyn.toml" = "d2dd46e863d68f79"
+"plugins/example/skyblock/src/chest.rs" = "380660dcc41d95c3"
+"plugins/example/skyblock/src/islands.rs" = "32b15539880d8b1e"
+"plugins/example/skyblock/src/lib.rs" = "f587f0331506306c"
+"wit/deps/orewyn-world-gen/api.wit" = "f74c20f6b7061afe"

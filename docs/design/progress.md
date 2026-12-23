@@ -1,6 +1,6 @@
 # Advancements and statistics
 
-`loam_vanilla::progress` is the core of [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-loam-progress-crate.md)). The kernel does not feed it yet, no packet is sent and no file is stored by a running instance.
+`orewyn_vanilla::progress` is the core of [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). The kernel does not feed it yet, no packet is sent and no file is stored by a running instance.
 
 ## Parts
 
@@ -12,7 +12,7 @@
 
 A trigger event is a `Trigger` and a tree of facts ([ADR 0181](../adr/0181-triggers-as-a-table-with-three-valued-conditions.md)). Each file in `trigger/types/` names the facts of its trigger. A fact that is missing leaves a condition undecided; it is never guessed. Criteria are indexed by the subject of the event ([ADR 0182](../adr/0182-criteria-are-indexed-by-subject.md)).
 
-Not checked yet: the item component predicates in `crates/loam-vanilla/tests/progress/unsupported.txt`. Because of them four vanilla advancements cannot be earned: `adventure/play_jukebox_in_meadows`, `adventure/voluntary_exile`, `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest`.
+Not checked yet: the item component predicates in `crates/orewyn-vanilla/tests/progress/unsupported.txt`. Because of them four vanilla advancements cannot be earned: `adventure/play_jukebox_in_meadows`, `adventure/voluntary_exile`, `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest`.
 
 ## Visibility
 
@@ -24,8 +24,8 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Performance
 
-`cargo bench -p loam-vanilla --bench dispatch` measures dispatch of four events for each of 1 to 512 players. It grows linearly. It has not been compared with a Java server.
+`cargo bench -p orewyn-vanilla --bench dispatch` measures dispatch of four events for each of 1 to 512 players. It grows linearly. It has not been compared with a Java server.
 
 ## Left for later
 
-The kernel's events, plugin-added advancements through the SDK, packets, rewards (experience, loot, recipes, functions), storage of the files, the recipe book, and a `triggers` scenario in `loam-bench`.
+The kernel's events, plugin-added advancements through the SDK, packets, rewards (experience, loot, recipes, functions), storage of the files, the recipe book, and a `triggers` scenario in `orewyn-bench`.

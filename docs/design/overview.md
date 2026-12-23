@@ -1,10 +1,10 @@
 # Overview
 
-Source: the Loam technical design (TDD). This folder splits it into one topic per file.
+Source: the orewyn technical design (TDD). This folder splits it into one topic per file.
 
 ## Scope and goals
 
-Loam is a modular Minecraft server platform, written in Rust. The core accepts and authenticates clients. Plugins supply all game features.
+orewyn is a modular Minecraft server platform, written in Rust. The core accepts and authenticates clients. Plugins supply all game features.
 
 First user: the author, who runs a survival server. The platform is open source.
 

@@ -2,8 +2,8 @@
 
 use alloc::collections::{BTreeMap, BTreeSet};
 
-use loam::kit::blueprint::Blueprint;
-use loam::prelude::*;
+use orewyn::kit::blueprint::Blueprint;
+use orewyn::prelude::*;
 
 use crate::map::{self, TEAMS};
 use crate::rules::{HEALTH, Purse};

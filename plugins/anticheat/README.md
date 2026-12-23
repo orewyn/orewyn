@@ -1,8 +1,8 @@
-# Loam anti-cheat
+# orewyn anti-cheat
 
 Preview: this API changes before 0.7.3.
 
-The first-party anti-cheat for Loam, built on the Rust SDK. It is three plugin packages, so an admin can run each where it fits:
+The first-party anti-cheat for orewyn, built on the Rust SDK. It is three plugin packages, so an admin can run each where it fits:
 
 | Package | Plugin ID | Runs on | Scope | What it does |
 |---|---|---|---|---|
@@ -17,12 +17,12 @@ The design, and what the host must offer before the anti-cheat can do more, is i
 Each package has its own README with how to install and configure it:
 [gate](gate/README.md), [client](client/README.md), [movement](movement/README.md).
 
-`cargo loam test` in a package's folder runs its tests, and `cargo xtask check` runs clippy and
+`cargo orewyn test` in a package's folder runs its tests, and `cargo xtask check` runs clippy and
 the tests on all three.
 
 ## The checks
 
-The ideas come from open-source anti-cheats and anti-bot plugins (Grim, NoCheatPlus, Sonar and others). Those are GPL-3.0 and Loam is MIT, so no code is copied: each check is written here from a public description of the idea.
+The ideas come from open-source anti-cheats and anti-bot plugins (Grim, NoCheatPlus, Sonar and others). Those are GPL-3.0 and orewyn is MIT, so no code is copied: each check is written here from a public description of the idea.
 
 | Check | Catches | How | False positives |
 |---|---|---|---|

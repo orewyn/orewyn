@@ -2,16 +2,16 @@
 
 ## The chunk model (0.1.0)
 
-The chunk model is the crate `loam-world` ([ADR 0105](../adr/0105-the-chunk-model-and-its-crate.md)). It has no I/O and no threads and knows no Java packet types. Generation, storage and lighting depend on it, not on each other.
+The chunk model is the crate `orewyn-world` ([ADR 0105](../adr/0105-the-chunk-model-and-its-crate.md)). It has no I/O and no threads and knows no Java packet types. Generation, storage and lighting depend on it, not on each other.
 
 - A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 4096 biomes (one for each block, as vanilla 26.4.1 stores and sends them) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
 - A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR 0106](../adr/0106-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
-- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that Loam writes back unchanged.
+- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that orewyn writes back unchanged.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. Anvil saves them by vanilla's names ([ADR 0138](../adr/0138-vanilla-chunk-status-names-in-anvil.md)). A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
 ## Dimension types (0.1.1, [ADR 0135](../adr/0135-dimension-types-in-the-world-config.md))
 
-A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`loam_world::Dimension`), so light, storage and the edge need no other lookup: in a dimension without sky light the light engine computes only block light (the sky layer is zero, which counts as lit), Anvil saves no sky light, and the edge sends no sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0136](../adr/0136-worlds-share-a-vanilla-save-folder.md)).
+A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`orewyn_world::Dimension`), so light, storage and the edge need no other lookup: in a dimension without sky light the light engine computes only block light (the sky layer is zero, which counts as lit), Anvil saves no sky light, and the edge sends no sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0136](../adr/0136-worlds-share-a-vanilla-save-folder.md)).
 
 ## The End (0.1.2)
 
@@ -23,15 +23,15 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 
 | Contract | What it does | First-party provider |
 |---|---|---|
-| `loam:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
-| `loam:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
-| `loam:lighting/api` | `light` | `vanilla:lighting` |
+| `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
+| `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
+| `orewyn:lighting/api` | `light` | `vanilla:lighting` |
 
-A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `loam_world::codec`; native providers implement the typed traits in `loam_world::provider` and skip the bytes.
+A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `orewyn_world::codec`; native providers implement the typed traits in `orewyn_world::provider` and skip the bytes.
 
 ## Lighting (0.1.0)
 
-`vanilla:lighting` is the module `loam_vanilla::light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla leaves sky light out of a save where it can derive it, so in a dimension with sky light `vanilla:anvil` reads a missing layer above the highest stored one as full sky light, and one below it in an empty chunk section as a copy of the lowest layer of the section above (the void under the islands of the End). A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it, as does the light parity check on recorded chunks of all three dimensions ([ADR 0380](../adr/0380-light-reference-and-spawn-on-finished-chunks.md)). There are no updates after a block change until 0.2.1.
+`vanilla:lighting` is the module `orewyn_vanilla::light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, as a pool job after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla leaves sky light out of a save where it can derive it, so in a dimension with sky light `vanilla:anvil` reads a missing layer above the highest stored one as full sky light, and one below it in an empty chunk section as a copy of the lowest layer of the section above (the void under the islands of the End). A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it, as does the light parity check on recorded chunks of all three dimensions ([ADR 0380](../adr/0380-light-reference-and-spawn-on-finished-chunks.md)). There are no updates after a block change until 0.2.1.
 
 ## Block entities
 
@@ -41,7 +41,7 @@ A generator gives each block that has a block entity vanilla's data for a new on
 
 A client digs and places in creative and survival mode (the `game-mode` key of its world; the default world is survival, and a world with no key leaves players as spectators). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
 
-What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); `vanilla:blocks` is the module `loam_vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
+What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); `vanilla:blocks` is the module `orewyn_vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
 
 Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and tick ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
 
@@ -51,7 +51,7 @@ Not built: block entities of placed or written blocks, drops, tools, the off han
 
 Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks.
 
-- Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in Loam.
+- Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in orewyn.
 - Fluid ticks are loaded and saved, and run once fluids exist.
 - Random ticks pick `tick.random-tick-speed` positions in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
 - A block behaviour provider says which of its blocks want ticks and what a tick does.
@@ -67,11 +67,11 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 ### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
 
-A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `example:flat` is the reference.
+A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes an `orewyn_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `orewyn_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `orewyn:world-gen/api`. `orewyn-world` is `no_std` and the SDK re-exports it as `orewyn::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `example:flat` is the reference.
 
 ## Templates and copies (0.1.3)
 
-A template is a named, read-only world, declared by the admin in config and opened read-only through `loam:world-storage/api` ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
+A template is a named, read-only world, declared by the admin in config and opened read-only through `orewyn:world-storage/api` ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
 
 - A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0224](../adr/0224-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
@@ -81,7 +81,7 @@ A template is a named, read-only world, declared by the admin in config and open
 
 ## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
 
-Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `loam_storage::anvil` reads and writes both. An entity keeps every field that Loam does not type, so saving never drops data. A point of interest has a type, a block and free tickets; `loam_storage::anvil::poi::PoiIndex` answers queries over loaded chunks and claims and releases tickets. The entity framework (0.3.0) and the region ownership of the index (0.3.7) are not built yet.
+Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn_storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data. A point of interest has a type, a block and free tickets; `orewyn_storage::anvil::poi::PoiIndex` answers queries over loaded chunks and claims and releases tickets. The entity framework (0.3.0) and the region ownership of the index (0.3.7) are not built yet.
 
 ## World storage
 
@@ -101,7 +101,7 @@ World storage is an exclusive slot for each world. The default foundation is van
 
 ## The upgrade foundation (0.1.4)
 
-`loam:world-upgrade/api` is a shared engine contract ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). `vanilla:upgrade` is the module `loam_storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that Loam writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-loam.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
+`orewyn:world-upgrade/api` is a shared engine contract ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). `vanilla:upgrade` is the module `orewyn_storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that orewyn writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
 
 `vanilla:anvil` calls it when it opens an older world (`level.dat` and the folder layout) and when it loads an older chunk. As vanilla does on load, it then makes the biomes of each block from the 4x4x4 biomes and the world seed, builds missing heightmaps, and has the chunk lit again. Originals are kept in a backup ([ADR 0145](../adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)). The known differences from vanilla are in [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
 
@@ -109,13 +109,13 @@ Planned build order: the chunk model, generation, storage and lighting contracts
 
 ## Whole-world formats
 
-`loam-storage` holds the formats that keep a world in one file ([ADR 0190](../adr/0190-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.
+`orewyn-storage` holds the formats that keep a world in one file ([ADR 0190](../adr/0190-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.
 
-`slime:storage` is Slime ([ADR 0192](../adr/0192-the-slime-format.md)): versions 12 and 13 are read and 13 is written. Chunks go through `loam_storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. No file of a real Slime tool has been checked yet.
+`slime:storage` is Slime ([ADR 0192](../adr/0192-the-slime-format.md)): versions 12 and 13 are read and 13 is written. Chunks go through `orewyn_storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. No file of a real Slime tool has been checked yet.
 
 ### Polar (0.8.0, [ADR 0191](../adr/0191-the-polar-storage.md))
 
-`polar:storage` is in the crate `loam-storage`. It reads Polar versions 1 to 8 and writes version 8, as the reference implementation of Hollow Cube does at commit `12568e87`. The whole world is one file: it is decoded into memory when the world opens and written whole, to a temporary file that is renamed, when chunks are saved. Chunks that are not finished are not written. Unknown block states and biomes, a newer version, data from before 1.18 and a file with another height than the world's dimension type are refused. Lengths are limited (64 Ki chunks, 512 MiB of world data).
+`polar:storage` is in the crate `orewyn-storage`. It reads Polar versions 1 to 8 and writes version 8, as the reference implementation of Hollow Cube does at commit `12568e87`. The whole world is one file: it is decoded into memory when the world opens and written whole, to a temporary file that is renamed, when chunks are saved. Chunks that are not finished are not written. Unknown block states and biomes, a newer version, data from before 1.18 and a file with another height than the world's dimension type are refused. Lengths are limited (64 Ki chunks, 512 MiB of world data).
 
 #### Numbers
 
@@ -128,7 +128,7 @@ Planned build order: the chunk model, generation, storage and lighting contracts
 | Save all chunks | 1.03 s | 84 to 109 ms |
 | Resident memory with all chunks loaded | 9.6 MiB | 9.9 to 10.1 MiB |
 
-The Anvil save compresses each chunk with zlib and syncs the region file after each one; the Polar save is one zstd pass and one file sync. To measure a world of your own, convert it to each format and run `cargo run --release -p loam-server --example storage_bench -- <storage> <path> [copy-to]`.
+The Anvil save compresses each chunk with zlib and syncs the region file after each one; the Polar save is one zstd pass and one file sync. To measure a world of your own, convert it to each format and run `cargo run --release -p orewyn --example storage_bench -- <storage> <path> [copy-to]`.
 
 ## World rules
 
@@ -137,7 +137,7 @@ Game rules, weather, sleeping and the world border: [world-rules.md](world-rules
 
 `vanilla:overworld`, `vanilla:nether` and `vanilla:end` place vanilla's structures for the seed. Jigsaw structures, Nether fortresses, nether fossils, woodland mansions, end cities and the ocean structures build their blocks; the other structure types do not yet. What a world with structures does today:
 
-1. **Starts.** `loam_vanilla::worldgen::structure::WorldStructures` answers which structures start in a chunk: the placements of all structure sets (random spread, concentric rings, exclusion zones, frequency reducers), the weighted choice within a set, the generation point of each type and the biome test there. A dimension tries only the sets that have a biome it can give ([ADR 0350](../adr/0350-structure-starts-in-the-nether-and-the-end.md)). Jigsaw structures, bastion remnants among them, are assembled into pieces; mineshafts have piece boxes ([ADR 0167](../adr/0167-structure-starts-and-templates.md)).
+1. **Starts.** `orewyn_vanilla::worldgen::structure::WorldStructures` answers which structures start in a chunk: the placements of all structure sets (random spread, concentric rings, exclusion zones, frequency reducers), the weighted choice within a set, the generation point of each type and the biome test there. A dimension tries only the sets that have a biome it can give ([ADR 0350](../adr/0350-structure-starts-in-the-nether-and-the-end.md)). Jigsaw structures, bastion remnants among them, are assembled into pieces; mineshafts have piece boxes ([ADR 0167](../adr/0167-structure-starts-and-templates.md)).
 2. **Terrain adaptation.** The starts up to 8 chunks away that reach a chunk shape its noise step (`beard_thin`, `beard_box`, `bury`, `encapsulate`).
 3. **Chunk data.** `structures.starts` and `structures.References` are written for jigsaw structures, fortresses, nether fossils, woodland mansions and end cities ([ADR 0420](../adr/0420-what-a-saved-fortress-piece-says.md), [ADR 0168](../adr/0168-structure-data-in-chunks-and-the-lookup.md)).
 4. **Lookup.** `WorldStructures::nearest` is vanilla's `/locate` search. It asks each candidate chunk only whether the structure can start there, and rules most chunks out by their climate without a terrain height ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)). Plugins call it through `host:structures/query`: the search runs on a thread of its own and the answer arrives in a later tick ([ADR 0390](../adr/0390-structure-searches-run-beside-the-tick.md)).

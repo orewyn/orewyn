@@ -1,6 +1,6 @@
-//! Scenario tests: run with `cargo loam test`, which builds both packages first.
+//! Scenario tests: run with `cargo orewyn test`, which builds both packages first.
 
-use loam_sdk_test::prelude::*;
+use orewyn_sdk_test::prelude::*;
 
 /// The caller calls both contracts and shows the answers in the version text; the plugin
 /// sets the MOTD. Both must be the same at every scope the plugin declares.

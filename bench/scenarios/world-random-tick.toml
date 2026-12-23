@@ -18,9 +18,9 @@ gate-repeats = 1
 config = "bench/instances/flat.toml"
 extra = '''
 [worlds]
-default = "loam:world"
+default = "orewyn:world"
 view-distance = 4
-[worlds."loam:world"]
+[worlds."orewyn:world"]
 spawn = [0.5, 160.0, 0.5]
 generator = "vanilla:overworld"
 lighting = "vanilla:lighting"

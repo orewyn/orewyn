@@ -2,7 +2,7 @@
 
 # Benchmark files
 
-Files under `bench/`, read by `loam-bench` ([guide](../guides/benchmarks.md)). Unknown keys are errors. Every file has `format = 1`.
+Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)). Unknown keys are errors. Every file has `format = 1`.
 
 ## Scenario (`bench/scenarios/*.toml`)
 
@@ -67,5 +67,6 @@ Files under `bench/`, read by `loam-bench` ([guide](../guides/benchmarks.md)). U
 | `world:explore-vanilla` | players | player | [1, 2, 4, 8] |
 | `world:explore` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:join-burst` | players | player | [1, 2, 4, 8, 16, 32, 64] |
+| `world:random-tick` | players far apart | player | [1, 2, 4, 8] |
 | `world:save` | changed chunks | chunk | [64, 128, 256, 512, 1024] |
 | `world:template-copies` | copies | copy | [1, 2, 4, 8, 16, 32, 64, 128, 256] |

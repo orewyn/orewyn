@@ -1,0 +1,53 @@
+//! The answer of a host service that does not answer in the call: the database and the
+//! structure search.
+
+use std::sync::mpsc::TrySendError;
+
+use crate::link::{EdgeEvent, EdgeLink};
+
+/// The answer to one request, on its way to the copy that asked.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct HostReply {
+    /// The plugin ID.
+    pub plugin: String,
+    /// The world of the copy; empty at instance scope.
+    pub world: String,
+    /// The region key of the copy; 0 below region scope.
+    pub region: u64,
+    /// The number that the request got.
+    pub ticket: u64,
+    /// The reply in the form of the service: `orewyn_world::db` or
+    /// `orewyn_world::structures`.
+    pub bytes: Vec<u8>,
+}
+
+impl EdgeLink {
+    /// Gives the kernel the answer of the database.
+    ///
+    /// # Errors
+    ///
+    /// The reply, when the queue is full: the caller tries again, because a
+    /// plugin waits for it.
+    pub fn database(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::Database(reply))
+    }
+
+    /// Gives the kernel the answer of a structure search.
+    ///
+    /// # Errors
+    ///
+    /// As [`EdgeLink::database`].
+    pub fn located(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::Located(reply))
+    }
+
+    fn send_reply(&self, event: EdgeEvent) -> Result<(), Box<HostReply>> {
+        match self.presence.try_send(event) {
+            Err(TrySendError::Full(EdgeEvent::Database(reply) | EdgeEvent::Located(reply))) => {
+                Err(reply)
+            }
+            _ => Ok(()),
+        }
+    }
+}

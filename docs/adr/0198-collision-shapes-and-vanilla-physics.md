@@ -9,8 +9,8 @@ Status: accepted
 ## Decision
 
 - `cargo xtask extract-data` runs `xtask/java/CollisionReport.java` against the vanilla server and writes `reports/collision.json`: the distinct shapes, each a list of boxes, and one shape index for each block state.
-- `loam:physics/api` is the `Physics` trait in `loam-world`, a Rust trait like the other world engine contracts, not a WIT contract: it is called for every move, and no plugin provides it yet. It takes a box and a `BlockReader`, so it knows nothing of players.
-- `vanilla:physics` is the crate `loam-physics`. It collides and steps up with the arithmetic of the game.
+- `orewyn:physics/api` is the `Physics` trait in `orewyn-world`, a Rust trait like the other world engine contracts, not a WIT contract: it is called for every move, and no plugin provides it yet. It takes a box and a `BlockReader`, so it knows nothing of players.
+- `vanilla:physics` is the crate `orewyn-physics`. It collides and steps up with the arithmetic of the game.
 - A world names its provider with the `physics` key. The default world of an empty config uses `vanilla:physics`; a world table that the admin writes has none by default. A world with physics keeps its chunks loaded around players.
 - `ponytail:` collision and step-up only, and each state has one shape: that of an empty world, with no entity and no position offset. Friction, fluids, climbing, ice, slime, honey, soul sand, cobweb, powder snow, bubble columns, elytra and creative flight are not modelled; upgrade path: add them when the instance has to predict motion, not only check it.
 

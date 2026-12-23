@@ -1,5 +1,0 @@
-error[E0080]: evaluation panicked: the event type of this handler is not the event that #[loam::on] names
- --> tests/ui/handler_with_the_wrong_event_type.rs:6:1
-  |
-6 | #[loam::handlers]
-  | ^^^^^^^^^^^^^^^^^ evaluation of `<Fail as loam::plugin::Handlers>::decide::_` failed here

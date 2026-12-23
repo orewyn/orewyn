@@ -1,9 +1,9 @@
-//! Check 3 and the compile half of check 2: Rust blocks, `loam::` paths and manifest blocks.
+//! Check 3 and the compile half of check 2: Rust blocks, `orewyn::` paths and manifest blocks.
 //!
-//! A `rust` block holds items and compiles in a module with `use loam::prelude::*;`. A
+//! A `rust` block holds items and compiles in a module with `use orewyn::prelude::*;`. A
 //! `rust,fn` block holds statements. A `rust,ignore` block quotes a file of an example
 //! (`// <path>` first), which check 6 builds. A `toml manifest` block parses with
-//! `loam-plugin`.
+//! `orewyn-plugin`.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -12,7 +12,7 @@ use std::process::Command;
 
 use anyhow::{Context, Result};
 
-use super::names::{Known, loam_paths};
+use super::names::{Known, orewyn_paths};
 use super::skill::Skill;
 
 /// Where a line of the generated file came from: `(skill, file, line)`.
@@ -51,7 +51,7 @@ pub fn check(
     for skill in skills {
         for (file, text) in &skill.docs {
             for (i, line) in text.lines().enumerate() {
-                for path in loam_paths(line) {
+                for path in orewyn_paths(line) {
                     paths.insert((skill.name.clone(), file.clone(), i + 1, path));
                 }
             }
@@ -90,7 +90,7 @@ fn blocks(skill: &Skill, out: &mut Out, problems: &mut Vec<String>, root: &Path)
                     line,
                 );
                 out.line(
-                    "#[allow(unused_imports)] use loam::prelude::*;",
+                    "#[allow(unused_imports)] use orewyn::prelude::*;",
                     name,
                     file,
                     line,
@@ -119,15 +119,15 @@ fn blocks(skill: &Skill, out: &mut Out, problems: &mut Vec<String>, root: &Path)
 
 fn manifest(text: &str, at: &str, problems: &mut Vec<String>) {
     let parsed = if text.contains("[[plugin]]") {
-        loam_plugin::documents_from_loam_toml(text)
+        orewyn_plugin::documents_from_orewyn_toml(text)
             .map_err(|e| e.to_string())
             .and_then(|docs| {
-                loam_plugin::manifests_from_section(docs.as_bytes())
+                orewyn_plugin::manifests_from_section(docs.as_bytes())
                     .map(|_| ())
                     .map_err(|e| e.to_string())
             })
     } else {
-        loam_plugin::Manifest::parse(text)
+        orewyn_plugin::Manifest::parse(text)
             .map(|_| ())
             .map_err(|e| e.to_string())
     };
@@ -190,9 +190,9 @@ fn write_project(root: &Path, dir: &Path, source: &str) -> Result<()> {
         dir.join("Cargo.toml"),
         format!(
             "[package]\nname = \"{}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
-             [workspace]\n\n[dependencies]\nloam = {{ package = \"loam-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
+             [workspace]\n\n[dependencies]\norewyn = {{ package = \"orewyn-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\"] }}\n",
             package_name(dir),
-            root.join("crates/loam-sdk").display()
+            root.join("crates/orewyn-sdk").display()
         ),
     )?;
     let _ = fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"));
@@ -228,7 +228,7 @@ fn cargo_check(root: &Path, dir: &Path, src: &Out, problems: &mut Vec<String>) -
             .cloned()
             .unwrap_or_default();
         problems.push(format!(
-            "skills/{skill}/{file}:{md}: {message}; fix the name or the code (the SDK is in crates/loam-sdk)"
+            "skills/{skill}/{file}:{md}: {message}; fix the name or the code (the SDK is in crates/orewyn-sdk)"
         ));
     }
     if problems.is_empty() {

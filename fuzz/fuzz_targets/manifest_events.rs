@@ -8,9 +8,9 @@ fuzz_target!(|text: &str| {
     let body = format!(
         "id = \"f:z\"\nversion = \"1.0.0\"\nkind = \"extension\"\n[events.defines.\"f:z/e\"]\n{text}"
     );
-    let _ = loam_plugin::Manifest::parse(&body);
+    let _ = orewyn_plugin::Manifest::parse(&body);
     let body = format!(
-        "id = \"f:z\"\nversion = \"1.0.0\"\nkind = \"extension\"\n[events.\"loam:status/ping\"]\n{text}"
+        "id = \"f:z\"\nversion = \"1.0.0\"\nkind = \"extension\"\n[events.\"orewyn:status/ping\"]\n{text}"
     );
-    let _ = loam_plugin::Manifest::parse(&body);
+    let _ = orewyn_plugin::Manifest::parse(&body);
 });

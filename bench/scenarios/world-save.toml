@@ -19,10 +19,10 @@ gate-repeats = 1
 config = "bench/instances/flat.toml"
 extra = '''
 [worlds]
-default = "loam:world"
+default = "orewyn:world"
 view-distance = 16
 save-interval = 20
-[worlds."loam:world"]
+[worlds."orewyn:world"]
 spawn = [0.5, 64.0, 0.5]
 generator = "example:flat"
 storage = "vanilla:anvil"
@@ -30,11 +30,11 @@ path = "{dir}/world"
 '''
 
 [[instance.plugins]]
-package = "loam-example-flat"
+package = "orewyn-example-flat"
 id = "example:flat"
 
 [[instance.plugins]]
-package = "loam-test-saves"
+package = "orewyn-test-saves"
 id = "test:saves"
 config = 'settings = { chunks = "{size}" }'
 

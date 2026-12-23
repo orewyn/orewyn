@@ -1,7 +1,7 @@
 //! The departures board: a menu that takes a player to one of the island's sights.
 
-use loam::prelude::*;
-use loam::text::mini;
+use orewyn::prelude::*;
+use orewyn::text::mini;
 
 use crate::layout::STOPS;
 

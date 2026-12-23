@@ -1,8 +1,8 @@
 //! `cargo xtask contracts [--check]`: generate the contract code from `wit/`.
 //!
 //! Output: for each contract one Rust trait, a guard, an adapter and a proxy
-//! in `crates/loam-contracts/src/generated/`, and the guest bindings of
-//! each world in `crates/loam-guest/src/generated/`
+//! in `crates/orewyn-contracts/src/generated/`, and the guest bindings of
+//! each world in `crates/orewyn-guest/src/generated/`
 //! ([ADR 0028](../../../docs/adr/0028-contract-generator-output.md)).
 
 use std::collections::BTreeMap;
@@ -11,7 +11,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use loam_witgen::{emit, guest, model, rustfmt};
+use orewyn_witgen::{emit, guest, model, rustfmt};
 
 use crate::codegen::files::list_rs;
 use crate::workspace_root;
@@ -28,8 +28,11 @@ pub fn run(args: &[String]) -> Result<()> {
     let guest = guest::files(&mut wit)?;
     verify_guest_features(&root, &wit)?;
     let targets = [
-        (root.join("crates/loam-contracts/src/generated"), contracts),
-        (root.join("crates/loam-guest/src/generated"), guest),
+        (
+            root.join("crates/orewyn-contracts/src/generated"),
+            contracts,
+        ),
+        (root.join("crates/orewyn-guest/src/generated"), guest),
     ];
     for (dir, files) in &targets {
         if check {
@@ -75,15 +78,15 @@ fn write_dir(dir: &Path, files: &BTreeMap<String, String>) -> Result<()> {
     Ok(())
 }
 
-/// Each world needs a feature of the same name in `loam-guest`.
+/// Each world needs a feature of the same name in `orewyn-guest`.
 fn verify_guest_features(root: &Path, wit: &model::Wit) -> Result<()> {
-    let manifest = fs::read_to_string(root.join("crates/loam-guest/Cargo.toml"))?;
+    let manifest = fs::read_to_string(root.join("crates/orewyn-guest/Cargo.toml"))?;
     let doc: toml::Table = toml::from_str(&manifest)?;
     let features = doc.get("features").and_then(toml::Value::as_table);
     for (name, _) in &wit.worlds {
         ensure!(
             features.is_some_and(|f| f.contains_key(name)),
-            "crates/loam-guest/Cargo.toml needs the feature `{name}` for the world of that name"
+            "crates/orewyn-guest/Cargo.toml needs the feature `{name}` for the world of that name"
         );
     }
     Ok(())

@@ -1,4 +1,4 @@
-//! Checks 6 and 7: each example builds and passes `cargo loam test`; `cargo loam new`
+//! Checks 6 and 7: each example builds and passes `cargo orewyn test`; `cargo orewyn new`
 //! installs the skills with working links and pinned doc links. Both build real crates, so
 //! `cargo xtask check --fast` skips them.
 
@@ -7,11 +7,11 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::{cargo_loam, workspace_root};
+use crate::{cargo_orewyn, workspace_root};
 
 pub fn run() -> Result<()> {
     let root = workspace_root();
-    cargo_loam::build(&root)?;
+    cargo_orewyn::build(&root)?;
     for skill in sorted(&root.join("skills"))? {
         let examples = skill.join("examples");
         for example in sorted(&examples).unwrap_or_default() {
@@ -19,12 +19,12 @@ pub fn run() -> Result<()> {
                 "check: skill example {}",
                 example.strip_prefix(&root)?.display()
             );
-            let out = cargo_loam::run(&root, &example, &["test"])?;
+            let out = cargo_orewyn::run(&root, &example, &["test"])?;
             ensure!(
                 out.status.success(),
-                "the example {} does not pass `cargo loam test`:\n{}",
+                "the example {} does not pass `cargo orewyn test`:\n{}",
                 example.display(),
-                cargo_loam::text(&out)
+                cargo_orewyn::text(&out)
             );
         }
     }
@@ -32,19 +32,19 @@ pub fn run() -> Result<()> {
 }
 
 fn install(root: &Path) -> Result<()> {
-    eprintln!("check: cargo loam new installs the skills");
+    eprintln!("check: cargo orewyn new installs the skills");
     let work = root.join("target/skills-install");
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work)?;
-    let out = cargo_loam::run(
+    let out = cargo_orewyn::run(
         root,
         &work,
         &["new", "installed", "--template", "extension"],
     )?;
     ensure!(
         out.status.success(),
-        "cargo loam new failed:\n{}",
-        cargo_loam::text(&out)
+        "cargo orewyn new failed:\n{}",
+        cargo_orewyn::text(&out)
     );
     let krate = work.join("installed");
     let mut problems = Vec::new();
@@ -54,7 +54,7 @@ fn install(root: &Path) -> Result<()> {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        let maintain = name == "loam-skills-maintain";
+        let maintain = name == "orewyn-skills-maintain";
         for folder in [".claude/skills", ".agent/skills"] {
             let link = krate.join(folder).join(&name);
             if maintain == link.exists() {
@@ -72,27 +72,27 @@ fn install(root: &Path) -> Result<()> {
             problems.push(format!("skills/{name}/SKILL.md is not installed"));
         }
     }
-    let rev = fs::read_to_string(krate.join("skills/.loam-rev")).unwrap_or_default();
+    let rev = fs::read_to_string(krate.join("skills/.orewyn-rev")).unwrap_or_default();
     if rev.trim().is_empty() {
-        problems.push("skills/.loam-rev is missing".to_owned());
+        problems.push("skills/.orewyn-rev is missing".to_owned());
     }
     let text_of =
-        fs::read_to_string(krate.join("skills/loam-extension/SKILL.md")).unwrap_or_default();
+        fs::read_to_string(krate.join("skills/orewyn-extension/SKILL.md")).unwrap_or_default();
     if text_of.contains("](../../docs/") || !text_of.contains(&format!("blob/{}/docs/", rev.trim()))
     {
         problems.push(
-            "skills/loam-extension/SKILL.md: doc links are not pinned to the rev of .loam-rev"
+            "skills/orewyn-extension/SKILL.md: doc links are not pinned to the rev of .orewyn-rev"
                 .to_owned(),
         );
     }
-    let out = cargo_loam::run(root, &work, &["new", "bare", "--no-skills"])?;
-    ensure!(out.status.success(), "cargo loam new --no-skills failed");
+    let out = cargo_orewyn::run(root, &work, &["new", "bare", "--no-skills"])?;
+    ensure!(out.status.success(), "cargo orewyn new --no-skills failed");
     if work.join("bare/skills").exists() {
         problems.push("--no-skills still installed skills".to_owned());
     }
     if !problems.is_empty() {
         bail!(
-            "cargo loam new does not install the skills right:\n  {}",
+            "cargo orewyn new does not install the skills right:\n  {}",
             problems.join("\n  ")
         );
     }

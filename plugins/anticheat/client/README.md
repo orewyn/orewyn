@@ -1,7 +1,7 @@
 # Anti-cheat: client checks
 
 Kicks cheat clients that name themselves in their brand or channels, and logs spoofed brands and
-impossible client settings. Part of the [Loam anti-cheat](../README.md), which explains how each
+impossible client settings. Part of the [orewyn anti-cheat](../README.md), which explains how each
 check works and when it is wrong.
 
 | Plugin ID | Runs on | Permissions |
@@ -10,11 +10,11 @@ check works and when it is wrong.
 
 ## Install
 
-[Install `cargo loam`](../../../docs/guides/sdk/getting-started.md) once, then in this folder:
+[Install `cargo orewyn`](../../../docs/guides/sdk/getting-started.md) once, then in this folder:
 
 ```sh
-cargo loam build --release
-cp target/loam/loam-anticheat-client.wasm /path/to/instance/plugins/
+cargo orewyn build --release
+cp target/orewyn/orewyn-anticheat-client.wasm /path/to/instance/plugins/
 ```
 
 ## Configure
@@ -23,7 +23,7 @@ The plugin checks the worlds in `worlds`. **Without it, only the default world i
 
 ```toml
 [plugins."anticheat:client"]
-worlds = ["loam:*"]       # every world whose name starts with loam:
+worlds = ["orewyn:*"]       # every world whose name starts with orewyn:
 # scope = "world"         # one copy in each world, in place of one for the instance
 # Only needed with `approve-all-permissions = false`.
 permissions = { approved = ["host:log/write", "host:players/read", "host:clients/read", "host:clients/manage", "host:settings/read"] }

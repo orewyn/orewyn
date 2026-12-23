@@ -6,17 +6,17 @@ Served at `/metrics` in the Prometheus text format when `metrics.enabled` is tru
 
 | Name | Type | Label | What it is |
 |---|---|---|---|
-| `loam_ticks_total` | counter |  | Ticks run. |
-| `loam_tick_duration_seconds` | histogram |  | Time the kernel thread spent on each tick. |
-| `loam_players` | gauge |  | Players online. |
-| `loam_chunks_loaded` | gauge |  | Chunks held in memory, over all worlds. |
-| `loam_entities` | gauge |  | Entities in the kernel's store. |
-| `loam_plugins_disabled` | gauge |  | Plugins turned off while running, for example after repeated traps. |
-| `loam_plugin_time_seconds_total` | counter | `plugin` | Time spent in the tick calls of each plugin, over all its copies. Calls that a plugin makes into another count for the caller. |
-| `loam_plugin_calls_total` | counter | `plugin` | Tick calls of each plugin, over all its copies. |
-| `loam_packets_in_total` | counter |  | Frames read from clients. Only in a build with the `metrics` feature. |
-| `loam_bytes_in_total` | counter |  | Bytes read from client sockets. Only in a build with the `metrics` feature. |
-| `loam_packets_out_total` | counter |  | Frames written to clients. Only in a build with the `metrics` feature. |
-| `loam_bytes_out_total` | counter |  | Bytes written to client sockets. Only in a build with the `metrics` feature. |
-| `loam_allocations_total` | counter |  | Heap allocations. Only in a build with the `metrics` feature. |
-| `loam_allocated_bytes_total` | counter |  | Heap bytes allocated. Only in a build with the `metrics` feature. |
+| `orewyn_ticks_total` | counter |  | Ticks run. |
+| `orewyn_tick_duration_seconds` | histogram |  | Time the kernel thread spent on each tick. |
+| `orewyn_players` | gauge |  | Players online. |
+| `orewyn_chunks_loaded` | gauge |  | Chunks held in memory, over all worlds. |
+| `orewyn_entities` | gauge |  | Entities in the kernel's store. |
+| `orewyn_plugins_disabled` | gauge |  | Plugins turned off while running, for example after repeated traps. |
+| `orewyn_plugin_time_seconds_total` | counter | `plugin` | Time spent in the tick calls of each plugin, over all its copies. Calls that a plugin makes into another count for the caller. |
+| `orewyn_plugin_calls_total` | counter | `plugin` | Tick calls of each plugin, over all its copies. |
+| `orewyn_packets_in_total` | counter |  | Frames read from clients. Only in a build with the `metrics` feature. |
+| `orewyn_bytes_in_total` | counter |  | Bytes read from client sockets. Only in a build with the `metrics` feature. |
+| `orewyn_packets_out_total` | counter |  | Frames written to clients. Only in a build with the `metrics` feature. |
+| `orewyn_bytes_out_total` | counter |  | Bytes written to client sockets. Only in a build with the `metrics` feature. |
+| `orewyn_allocations_total` | counter |  | Heap allocations. Only in a build with the `metrics` feature. |
+| `orewyn_allocated_bytes_total` | counter |  | Heap bytes allocated. Only in a build with the `metrics` feature. |

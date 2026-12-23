@@ -8,7 +8,7 @@ Milestone 0.2.3 grows crops and trees, spreads grass and vines, decays leaves, m
 
 ## Decision
 
-- Each rule is a port of the `randomTick` and `tick` of a 26.4.1 class, in `loam_vanilla::blocks`, chosen by the class as the placement families are. The chances are vanilla's and the random numbers are not, so a case is compared by the set of outcomes that vanilla can give for one tick.
+- Each rule is a port of the `randomTick` and `tick` of a 26.4.1 class, in `orewyn_vanilla::blocks`, chosen by the class as the placement families are. The chances are vanilla's and the random numbers are not, so a case is compared by the set of outcomes that vanilla can give for one tick.
 - A block that grows or spreads answers with a change that names why (`grow` or `spread`), which plugins can cancel as a whole; a tree is one change. Ageing that only counts (cane, cactus and farmland moisture), decay and melting set blocks with no event.
 - A sapling runs the tree features of world generation on a copy of the 3 by 3 chunks around it, 64 blocks high, and sets what differs. Where a block of the tree would fall outside the running world, nothing changes.
 - A provider reads light and the darkening of the time of day through `BlockView`.

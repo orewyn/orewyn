@@ -8,7 +8,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-loam.workspace = true
+orewyn.workspace = true
 
 [dev-dependencies]
-loam-sdk-test.workspace = true
+orewyn-sdk-test.workspace = true
