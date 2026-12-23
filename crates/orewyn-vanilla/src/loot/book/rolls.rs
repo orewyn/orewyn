@@ -1,0 +1,90 @@
+//! Rolling the tables of a book: the plugin's test roll and the fill of a container.
+
+use std::fmt::Write as _;
+
+use orewyn_world::loot::{ContainerLoot, LootStack, Refused};
+use serde_json::{Map, Value};
+
+use super::State;
+use crate::loot::context::{Entity, LootContext};
+use crate::loot::fill::fill;
+use crate::loot::item::{ItemStack, id};
+use crate::loot::random::{LootRandom, RandomSequences};
+use crate::worldgen::random::LegacyRandom;
+
+fn neutral(stack: &ItemStack) -> LootStack {
+    let components = stack.components.iter();
+    let components = components.map(|(k, v)| (k.to_string(), Value::clone(v)));
+    LootStack {
+        item: stack.item.to_string(),
+        count: stack.count,
+        components: Value::Object(components.collect::<Map<_, _>>()).to_string(),
+    }
+}
+
+impl State {
+    /// [`LootBook::roll`](orewyn_world::loot::LootBook::roll).
+    pub(super) fn lines(&self, table: &str, seed: i64) -> Result<String, Refused> {
+        let name = id(table);
+        let table = self
+            .tables
+            .get(&name)
+            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
+        let mut out = Vec::new();
+        let mut random = LegacyRandom::new(seed);
+        let context = LootContext::default();
+        self.tables
+            .roller()
+            .roll(table, &context, &mut random, &mut out);
+        let mut lines = String::new();
+        for stack in out.iter().map(neutral) {
+            let LootStack {
+                item,
+                count,
+                components,
+            } = stack;
+            // Writing to a `String` cannot fail.
+            let _ = writeln!(lines, "{item}\t{count}\t{components}");
+        }
+        Ok(lines)
+    }
+
+    /// `RandomizableContainer.unpackLootTable`, without the player's luck.
+    pub(super) fn fill(
+        &mut self,
+        loot: ContainerLoot<'_>,
+        free: Vec<usize>,
+    ) -> Result<Vec<(usize, LootStack)>, Refused> {
+        let name = id(loot.table);
+        let table = self
+            .tables
+            .get(&name)
+            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
+        let mut seeded;
+        let random: &mut dyn LootRandom = if loot.seed == 0 {
+            let sequences = self
+                .sequences
+                .entry(loot.world.to_owned())
+                .or_insert_with(|| RandomSequences::new(loot.world_seed));
+            sequences.get(table.random_sequence().unwrap_or(&name))
+        } else {
+            seeded = LegacyRandom::new(loot.seed);
+            &mut seeded
+        };
+        // ponytail: the context has no luck and no world, so a treasure map stays blank and
+        // luck adds nothing. Upgrade path: pass both when luck effects and structure maps exist.
+        let opener = Entity {
+            entity_type: "minecraft:player",
+            living: true,
+            ..Entity::default()
+        };
+        let context = LootContext {
+            this_entity: Some(&opener),
+            ..LootContext::default()
+        };
+        let mut out = Vec::new();
+        self.tables.roller().roll(table, &context, random, &mut out);
+        let placed = fill(out, free, random);
+        Ok(placed.iter().map(|(at, s)| (*at, neutral(s))).collect())
+    }
+}

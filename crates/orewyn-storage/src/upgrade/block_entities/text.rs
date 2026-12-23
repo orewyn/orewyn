@@ -4,10 +4,11 @@
 use orewyn_protocol::{Nbt, NbtCompound};
 use serde_json::Value;
 
+use crate::json::from_json;
 use crate::upgrade::fixer::FixError;
 use crate::upgrade::nbt::{child, each};
 
-use super::util::{bool_tag, compound, list, map_list, text_tag};
+use super::util::map_list;
 
 /// The JSON of the component that shows nothing.
 pub(crate) const EMPTY: &str = "{\"text\":\"\"}";
@@ -75,55 +76,6 @@ pub(crate) fn unflatten(tag: &mut Nbt) {
     {
         *tag = nbt;
     }
-}
-
-/// JSON as vanilla converts it: the smallest number type that holds the value.
-fn from_json(value: &Value) -> Option<Nbt> {
-    Some(match value {
-        Value::Null => return None,
-        Value::Bool(b) => bool_tag(*b),
-        Value::Number(n) => number(n)?,
-        Value::String(s) => text_tag(s.clone()),
-        Value::Array(items) => list(items.iter().filter_map(from_json).collect()),
-        // Sorted, so the result does not depend on the `preserve_order` feature of serde_json.
-        Value::Object(map) => {
-            let mut entries: Vec<_> = map.iter().collect();
-            entries.sort_by_key(|(k, _)| k.as_str());
-            compound(
-                entries
-                    .into_iter()
-                    .filter_map(|(k, v)| Some((k.as_str(), from_json(v)?))),
-            )
-        }
-    })
-}
-
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "a number gets the narrowest tag that holds it exactly"
-)]
-fn number(n: &serde_json::Number) -> Option<Nbt> {
-    let integer = n.as_i64().or_else(|| {
-        let d = n.as_f64()?;
-        (d.fract() == 0.0 && d.abs() < i64::MAX as f64).then_some(d as i64)
-    });
-    if let Some(v) = integer {
-        return Some(if let Ok(b) = i8::try_from(v) {
-            Nbt::Byte(b)
-        } else if let Ok(s) = i16::try_from(v) {
-            Nbt::Short(s)
-        } else {
-            i32::try_from(v).map_or(Nbt::Long(v), Nbt::Int)
-        });
-    }
-    let d = n.as_f64()?;
-    Some(if f64::from(d as f32) == d {
-        Nbt::Float(d as f32)
-    } else {
-        Nbt::Double(d)
-    })
 }
 
 /// Calls `f` for the component `tag` and each component in it, the inner ones first.

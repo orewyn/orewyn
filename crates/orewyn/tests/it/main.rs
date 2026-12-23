@@ -50,6 +50,7 @@ mod hostile;
 mod items;
 mod locate_poi;
 mod login;
+mod loot_chests;
 mod movement;
 mod movement_physics;
 mod movement_unloaded;

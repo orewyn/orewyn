@@ -100,6 +100,7 @@ pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) 
 
 mod cooking;
 mod held;
+mod loot;
 
 use cooking::{read_campfire, read_used, write_cooking};
 
@@ -170,6 +171,20 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn take_loot(&self, nbt: &[u8]) -> Option<(String, i64, Vec<u8>)> {
+        loot::take(decode(nbt))
+    }
+
+    fn loot_stack(
+        &self,
+        table: &ItemTable,
+        item: &str,
+        count: i32,
+        components: &str,
+    ) -> Option<ItemStack> {
+        loot::stack(table, item, count, components)
     }
 
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
