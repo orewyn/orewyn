@@ -51,6 +51,10 @@ cargo xtask reference-chunks --accept-eula --verify worlds/world --dimension end
 
 The task copies the world (vanilla never changes yours), starts the vanilla server on the copy, loads every chunk that the region files of the dimension store, and prints the warnings and errors that the server logged. It ignores the offline-mode notice and "Can't keep up". It passes when nothing else is logged. Its server has a port of its own (25599), so it can run next to a recording. Stop the Loam instance first or the copy carries nothing of its `session.lock`.
 
+## The storage round trip
+
+The `anvil_vanilla_reference` test of `loam-storage` reads recorded chunks into the chunk model, writes them and reads them again. It takes a sample of each recording: 1,024 overworld chunks, 256 of the Nether and the End. `LOAM_PARITY_ALL=1` takes them all, which takes longer than the check's time limit on full recordings.
+
 ## The terrain parity check
 
 `cargo xtask parity` runs the `anvil_terrain_parity` test of `loam-storage` in a release build. It generates each target chunk of the recorded `terrain` sets with the generator of the dimension and compares every block state and biome with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to the same fluid is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk. A dimension with no recording says so and passes.

@@ -59,9 +59,10 @@ fn contents(c: &Chunk) -> Vec<Vec<u32>> {
 }
 
 /// The recordings of a dimension under `reference/`, the dimension and its height, and how many
-/// chunks of each seed to read. The Nether recordings are large, so only a sample of them.
+/// chunks of each recording to read. A full recording holds 50,000 chunks a seed, so only a
+/// sample is read; `LOAM_PARITY_ALL=1` reads them all.
 const DIMENSIONS: [(&str, &str, Dimension, usize); 3] = [
-    ("", "minecraft:overworld", Dimension::OVERWORLD, usize::MAX),
+    ("", "minecraft:overworld", Dimension::OVERWORLD, 1024),
     ("the_nether", "minecraft:the_nether", Dimension::NETHER, 256),
     ("the_end", "minecraft:the_end", Dimension::END, 256),
 ];
@@ -116,6 +117,10 @@ fn every_vanilla_reference_chunk_survives_the_model() {
         let codec = ChunkCodec {
             dimension,
             ..codec(&dir)
+        };
+        let limit = match std::env::var_os("LOAM_PARITY_ALL") {
+            Some(_) => usize::MAX,
+            None => limit,
         };
         let checked: usize = seeds.iter().map(|s| survive(&codec, s, id, limit)).sum();
         assert!(checked > 0, "no {id} chunk in {seeds:?}");
