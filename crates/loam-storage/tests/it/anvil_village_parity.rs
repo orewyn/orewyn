@@ -18,6 +18,7 @@ use std::sync::Arc;
 use loam_storage::anvil::{WorldFolder, block_entity_nbt};
 use loam_vanilla::worldgen::features::FeatureWorld;
 use loam_vanilla::worldgen::structure::{BBox, Catalog, WorldStructures};
+use loam_world::ChunkPos;
 
 use crate::anvil_block_entity_parity::entity;
 use crate::parity::{Case, case, read_json, vanilla_dir};
@@ -76,26 +77,45 @@ fn compare(
     tally: &mut Tally,
 ) {
     tally.chunks += 1;
-    for b in boxes {
-        for by in b.min[1]..=b.max[1] {
-            for bz in b.min[2].max(z * 16)..=b.max[2].min(z * 16 + 15) {
-                for bx in b.min[0].max(x * 16)..=b.max[0].min(x * 16 + 15) {
-                    tally.blocks += 1;
-                    let mine = case.name_of(world.state(bx, by, bz));
-                    let theirs = case.name_of(want.block(bx, by, bz).unwrap());
-                    if mine != theirs {
-                        let below = case.name_of(world.state(bx, by - 1, bz));
-                        if lost_support(mine, theirs, below) {
-                            tally.unsupported_plants += 1;
-                            continue;
-                        }
-                        let kind = (mine.to_owned(), theirs.to_owned());
-                        *tally.kinds.entry(kind).or_default() += 1;
-                    }
-                }
-            }
+    let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
+    tally.blocks += blocks_in(boxes, (x, z));
+    // Vanilla ticks fluids and magma after generation, which the shared comparison excuses.
+    let (differ, _) = case.block_differences(want, ChunkPos { x, z }, |[x, y, z]| {
+        Some(world.state(x, y, z))
+    });
+    for [bx, by, bz] in differ.into_iter().filter(|&at| inside(at)) {
+        let mine = case.name_of(world.state(bx, by, bz));
+        let theirs = case.name_of(want.block(bx, by, bz).unwrap());
+        let below = case.name_of(world.state(bx, by - 1, bz));
+        if mine == theirs {
+            continue;
         }
+        if lost_support(mine, theirs, below) {
+            tally.unsupported_plants += 1;
+            continue;
+        }
+        let kind = (mine.to_owned(), theirs.to_owned());
+        *tally.kinds.entry(kind).or_default() += 1;
     }
+}
+
+fn within(b: &BBox, [x, y, z]: [i32; 3]) -> bool {
+    (b.min[0]..=b.max[0]).contains(&x)
+        && (b.min[1]..=b.max[1]).contains(&y)
+        && (b.min[2]..=b.max[2]).contains(&z)
+}
+
+/// How many blocks of the chunk the boxes hold, counting a block once for each box.
+fn blocks_in(boxes: &[BBox], (x, z): Pos) -> usize {
+    let span = |min: i32, max: i32| usize::try_from(max - min + 1).unwrap_or(0);
+    boxes
+        .iter()
+        .map(|b| {
+            span(b.min[0].max(x * 16), b.max[0].min(x * 16 + 15))
+                * span(b.min[1], b.max[1])
+                * span(b.min[2].max(z * 16), b.max[2].min(z * 16 + 15))
+        })
+        .sum()
 }
 
 /// Compares the block entities of `boxes` that lie in the chunk.
@@ -105,13 +125,7 @@ fn compare_entities(
     boxes: &[BBox],
     tally: &mut Tally,
 ) {
-    let inside = |[x, y, z]: [i32; 3]| {
-        boxes.iter().any(|b| {
-            (b.min[0]..=b.max[0]).contains(&x)
-                && (b.min[1]..=b.max[1]).contains(&y)
-                && (b.min[2]..=b.max[2]).contains(&z)
-        })
-    };
+    let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
     let data = world.region().chunk((want.pos.x, want.pos.z)).unwrap();
     let mine: BTreeMap<_, _> = data
         .block_entities()
