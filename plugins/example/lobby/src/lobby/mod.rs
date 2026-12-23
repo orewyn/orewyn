@@ -4,6 +4,7 @@ mod ambience;
 mod board;
 mod hud;
 mod menu;
+mod npcs;
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -226,6 +227,9 @@ impl Lobby {
             }
         }
         ambience::tick(ctx, self.players.keys());
+        if let (Some(world), Some(true)) = (self.world, self.island_built) {
+            npcs::tick(ctx, world, self.players.values());
+        }
         hud::departure(ctx, self.world, self.players.keys());
     }
 }

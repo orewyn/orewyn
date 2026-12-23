@@ -55,6 +55,13 @@ pub enum Op {
         /// The text.
         text: Text,
     },
+    /// Spawn or change an NPC, or remove it.
+    Npc {
+        /// Which.
+        key: super::NpcKey,
+        /// The NPC; `None` removes it.
+        npc: Option<loam_model::Npc>,
+    },
     /// A change of a player's client: kick, teleport, game mode, abilities.
     Client {
         /// The player.

@@ -32,6 +32,7 @@ struct View {
     listed: BTreeMap<EntityId, (Uuid, GameMode)>,
     listed_at: u64,
     shown: BTreeMap<EntityId, Shown>,
+    npcs: crate::npcs::Shown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,7 +50,6 @@ pub(crate) struct Tracking {
     version: u64,
 }
 
-/// One player this tick.
 struct Player {
     entity: EntityId,
     uuid: Uuid,
@@ -60,7 +60,6 @@ struct Player {
 }
 
 type Cell = (i64, i64);
-
 #[allow(clippy::cast_possible_truncation, reason = "a grid cell; saturates")]
 fn cell(p: &Position, size: f64) -> Cell {
     ((p.x / size).floor() as i64, (p.z / size).floor() as i64)
@@ -224,6 +223,7 @@ impl State {
                 // The respawn of a world change made the client forget them all.
                 view.world.clone_from(&me.world);
                 view.shown.clear();
+                view.npcs.clear();
             }
             let mut out = Vec::new();
             relist(view, me.entity, &self.tracking, &mut out);
@@ -236,6 +236,8 @@ impl State {
                 .filter(|other| sees(me, other, range))
                 .collect();
             follow(view, &visible, &mut out);
+            let (world, at) = (&me.world, &me.position);
+            self.npcs.follow(&mut view.npcs, world, at, range, &mut out);
             if !out.is_empty() {
                 commands.push((me.entity, PlayerCommand::Others(out)));
             }

@@ -80,6 +80,8 @@ struct Queue {
     tickets: BTreeMap<(String, String, u64), u64>,
     /// The structure searches of each plugin that have no answer yet.
     searches: BTreeMap<String, u32>,
+    /// The NPCs that each plugin has or asked for.
+    npcs: std::collections::BTreeSet<NpcKey>,
 }
 
 /// Limits of the bus and of the world count.
@@ -209,6 +211,7 @@ mod blocks;
 mod clients;
 mod collide;
 mod copies;
+mod npcs;
 mod op;
 pub use copies::{Catalog, check_template_path};
 pub use op::Op;
@@ -218,6 +221,7 @@ mod settings;
 mod structures;
 pub use clients::{ClientOp, ClientRow};
 pub use collide::BoxMove;
+pub use npcs::NpcKey;
 pub use structures::Searchable;
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;

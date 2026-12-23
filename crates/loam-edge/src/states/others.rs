@@ -5,31 +5,27 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use loam_model::{GameMode, Stance, Tracked};
 use loam_protocol::generated::play::clientbound::{
-    AddEntity, EntityPositionSync, PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities, RotateHead,
+    EntityPositionSync, PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities, RotateHead,
     SetEntityData,
 };
 use loam_protocol::generated::types::{
-    EntityDataValue, GameType, PlayerInfoAdd, PlayerInfoEntry, Pose, PositionPath, Vec3d,
+    GameType, PlayerInfoAdd, PlayerInfoEntry, PositionPath, Vec3d,
 };
-use loam_protocol::{
-    Angle, LpVec3, Masked, MaskedVec, PrefixedVec, Terminated, Uuid, VarInt, marker,
-};
+use loam_protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
 
+use super::entity::{add_entity, angle, data, stance_data};
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
-
-/// Entity data indexes: the shared flags, the pose and the visible skin parts.
-const FLAGS: u8 = 0;
-const POSE: u8 = 6;
-const SKIN_PARTS: u8 = 16;
 
 /// What this client knows about the others.
 #[derive(Debug, Default)]
 pub(crate) struct Others {
     listed: BTreeSet<Uuid>,
     /// The entity ID of each player that the client shows.
-    shown: BTreeMap<Uuid, i32>,
+    pub(super) shown: BTreeMap<Uuid, i32>,
+    /// The NPCs that have a profile on the client.
+    pub(super) npcs: BTreeSet<Uuid>,
 }
 
 pub(crate) const fn game_type(mode: GameMode) -> GameType {
@@ -39,41 +35,6 @@ pub(crate) const fn game_type(mode: GameMode) -> GameType {
         GameMode::Adventure => GameType::Adventure,
         GameMode::Spectator => GameType::Spectator,
     }
-}
-
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "an angle in 256ths of a turn wraps"
-)]
-fn angle(degrees: f32) -> Angle {
-    Angle((degrees.rem_euclid(360.0) * (256.0 / 360.0)) as u32 as u8)
-}
-
-fn data(
-    entries: Vec<(u8, EntityDataValue)>,
-) -> Result<Terminated<EntityDataValue, 255, 256>, EdgeError> {
-    Terminated::new(entries).ok_or_else(|| EdgeError::Setup("entity data".into()))
-}
-
-fn stance_data(s: Stance) -> Vec<(u8, EntityDataValue)> {
-    let flags = i8::from(s.sneaking) << 1
-        | i8::from(s.sprinting) << 3
-        | i8::from(s.swimming) << 4
-        | if s.gliding { i8::MIN } else { 0 };
-    let pose = if s.gliding {
-        Pose::FallFlying
-    } else if s.swimming {
-        Pose::Swimming
-    } else if s.sneaking {
-        Pose::Crouching
-    } else {
-        Pose::Standing
-    };
-    vec![
-        (FLAGS, EntityDataValue::Byte { value: flags }),
-        (POSE, EntityDataValue::Pose { value: pose }),
-    ]
 }
 
 impl Others {
@@ -105,6 +66,16 @@ impl Others {
                     stance,
                 } => {
                     self.spawn(io, ctx, uuid, position, rotation, stance)
+                        .await?;
+                }
+                Tracked::SpawnNpc {
+                    uuid,
+                    look,
+                    position,
+                    rotation,
+                    stance,
+                } => {
+                    self.spawn_npc(io, ctx, uuid, &look, (position, rotation, stance))
                         .await?;
                 }
                 Tracked::Move {
@@ -147,6 +118,7 @@ impl Others {
                             .map_err(|_| EdgeError::Setup("entity removal".into()))?;
                         io.send(&RemoveEntities { entity_ids }).await?;
                     }
+                    self.forget_npc(io, uuid).await?;
                 }
             }
         }
@@ -197,40 +169,15 @@ impl Others {
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         uuid: Uuid,
-        [x, y, z]: [f64; 3],
-        [yaw, pitch]: [f32; 2],
+        position: [f64; 3],
+        rotation: [f32; 2],
         stance: Stance,
     ) -> Result<(), EdgeError> {
         let Some(member) = ctx.roster.get(uuid) else {
             return Ok(());
         };
-        let id = VarInt(member.entity_id);
-        io.send(&AddEntity {
-            id,
-            uuid,
-            entity_type: VarInt(ctx.settings.player_type),
-            x,
-            y,
-            z,
-            movement: LpVec3::default(),
-            x_rot: angle(pitch),
-            y_rot: angle(yaw),
-            y_head_rot: angle(yaw),
-            data: VarInt(0),
-        })
-        .await?;
-        let mut values = stance_data(stance);
-        values.push((
-            SKIN_PARTS,
-            EntityDataValue::Byte {
-                value: member.skin_parts.cast_signed(),
-            },
-        ));
-        io.send(&SetEntityData {
-            id,
-            values: data(values)?,
-        })
-        .await?;
+        let at = (position, rotation, stance);
+        add_entity(io, ctx, member.entity_id, uuid, member.skin_parts, at).await?;
         self.shown.insert(uuid, member.entity_id);
         Ok(())
     }

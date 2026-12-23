@@ -14,6 +14,7 @@ pub mod host_database_query;
 pub mod host_display_write;
 pub mod host_log_log;
 pub mod host_menus_write;
+pub mod host_npcs_write;
 pub mod host_players_message;
 pub mod host_scope_region_hooks;
 pub mod host_settings_read;
@@ -42,6 +43,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_display_write::INFO,
     host_log_log::INFO,
     host_menus_write::INFO,
+    host_npcs_write::INFO,
     host_players_message::INFO,
     host_scope_region_hooks::INFO,
     host_settings_read::INFO,
@@ -81,6 +83,7 @@ pub fn provide_dynamic(
         "host:display/write" => host_display_write::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
+        "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)

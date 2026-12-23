@@ -29,6 +29,7 @@ mod host_clients;
 mod host_database;
 mod host_display;
 mod host_menus;
+mod host_npcs;
 mod host_structures;
 mod host_worlds;
 mod lifecycle;
