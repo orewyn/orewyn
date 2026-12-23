@@ -186,6 +186,8 @@ pub enum PlayerCommand {
     HeldSlot(u8),
     /// Changes what the client knows about the other players.
     Others(Vec<crate::tracking::Tracked>),
+    /// Shows many particles with options.
+    Particles(crate::particles::ParticleBatch),
     /// Shows particles.
     Particle {
         /// A vanilla particle with no options, without `minecraft:`.

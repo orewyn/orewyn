@@ -74,6 +74,45 @@ impl Vec3 {
         let (s, c) = (libm::sin(r), libm::cos(r));
         Self::new(self.x * c - self.z * s, self.y, self.x * s + self.z * c)
     }
+
+    /// The length of the point taken as a vector from the origin.
+    #[must_use]
+    pub fn length(self) -> f64 {
+        self.distance(Self::default())
+    }
+
+    /// The vector of length 1 in the same direction; zero stays zero.
+    #[must_use]
+    pub fn normalized(self) -> Self {
+        let l = self.length();
+        if l > 0.0 { self * (1.0 / l) } else { self }
+    }
+
+    /// The point part of the way to `to`: `t` 0 is `self`, 1 is `to`.
+    #[must_use]
+    pub fn lerp(self, to: Self, t: f64) -> Self {
+        self + (to - self) * t
+    }
+
+    /// The point turned by `degrees` about `axis` through the origin,
+    /// counterclockwise when the axis points at the viewer. A zero axis
+    /// leaves the point where it is.
+    #[must_use]
+    pub fn rotate_about(self, axis: Self, degrees: f64) -> Self {
+        let k = axis.normalized();
+        if k == Self::default() {
+            return self;
+        }
+        let r = degrees.to_radians();
+        let (s, c) = (libm::sin(r), libm::cos(r));
+        let cross = Self::new(
+            k.y * self.z - k.z * self.y,
+            k.z * self.x - k.x * self.z,
+            k.x * self.y - k.y * self.x,
+        );
+        let dot = k.x * self.x + k.y * self.y + k.z * self.z;
+        self * c + cross * s + k * (dot * (1.0 - c))
+    }
 }
 
 impl core::ops::Add for Vec3 {

@@ -19,7 +19,7 @@ use crate::states::commands;
 use crate::states::menu::MenuView;
 use crate::states::others::Others;
 use crate::states::window::{self, Screens};
-use crate::states::{display, world};
+use crate::states::{display, particles, world};
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
@@ -158,12 +158,13 @@ impl Control {
             | PlayerCommand::ClearTitle
             | PlayerCommand::BossBar { .. }
             | PlayerCommand::RemoveBossBar(_)) => display::show(io, &mut self.bars, &c).await,
+            PlayerCommand::Particles(batch) => particles::batch(io, batch).await,
             PlayerCommand::Particle {
                 name,
                 position,
                 spread,
                 count,
-            } => display::particles(io, &name, position, spread, count).await,
+            } => particles::spread(io, &name, position, spread, count).await,
             c @ (PlayerCommand::Sidebar { .. }
             | PlayerCommand::ClearSidebar
             | PlayerCommand::Team { .. }
