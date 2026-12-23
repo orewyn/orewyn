@@ -26,3 +26,11 @@ pub(super) fn pool(workers: usize) -> crate::tick::pool::Pool {
         crate::tick::pool::Pool::single()
     })
 }
+
+/// The rank of each plugin, by its place in the list of the config.
+pub(super) fn ranks(list: &[orewyn_plugin::PluginId]) -> BTreeMap<orewyn_plugin::PluginId, u32> {
+    list.iter()
+        .enumerate()
+        .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
+        .collect()
+}

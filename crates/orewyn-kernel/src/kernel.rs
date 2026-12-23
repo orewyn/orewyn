@@ -146,14 +146,6 @@ fn tap(r: Recording) -> crate::replay::Tap {
     crate::replay::Tap::new(r.full, Some(r.recorder))
 }
 
-/// The rank of each plugin, by its place in the list of the config.
-fn ranks(list: &[orewyn_plugin::PluginId]) -> BTreeMap<orewyn_plugin::PluginId, u32> {
-    list.iter()
-        .enumerate()
-        .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
-        .collect()
-}
-
 /// Builds the state of a kernel: the store, the host components, the worlds.
 fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     parts
@@ -185,7 +177,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         tracking: crate::tracking::Tracking::default(),
         entities: crate::entities::Entities::default(),
         npcs: crate::npcs::Npcs::default(),
-        rank: ranks(&parts.events_settings.rank),
+        rank: declared::ranks(&parts.events_settings.rank),
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,
         store: Store::new(),
