@@ -1,6 +1,7 @@
 //! From the generator's blocks and biome names to the chunk model's IDs, a whole chunk
 //! section at a time.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use orewyn_world::{BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, Chunk, PaletteKind};
@@ -128,7 +129,7 @@ pub(super) fn states_into(
             *slot = match (id == air, kept) {
                 (false, _) => id,
                 (true, Some(kept)) => kept,
-                (true, None) => section.blocks.get(i as usize),
+                (true, None) => section.blocks.get(java::index(i)),
             };
         }
         section.blocks.set_all(&ids);

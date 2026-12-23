@@ -1,6 +1,7 @@
 //! `TerrainGenerator`: the `noise` status of a dimension, from a seed to the blocks of a
 //! chunk: climate and biomes, carving mask, aquifer, ore veins, surface rules and stone.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -179,7 +180,7 @@ impl TerrainGenerator {
     ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
         let anchors = self.anchors();
         let volume = Volume::new(
-            [16, anchors.height as usize, 16],
+            [16, java::index(anchors.height), 16],
             [cx * 16, anchors.min_y, cz * 16],
         );
         let aquifer = self.aquifer(&volume);
@@ -199,7 +200,7 @@ impl TerrainGenerator {
         ctx.set_preliminary_surface(levels, surface);
         ctx.set_chunk(volume);
         let mut evaluator = self.rule.compile(&mut ctx);
-        let mut chunk = ChunkBuffer::new(anchors.min_y, anchors.height as usize);
+        let mut chunk = ChunkBuffer::new(anchors.min_y, java::index(anchors.height));
         fill_chunk(
             &mut chunk,
             &mut noise,

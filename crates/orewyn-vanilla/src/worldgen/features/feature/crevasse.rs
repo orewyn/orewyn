@@ -2,6 +2,7 @@
 
 mod columns;
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -34,8 +35,8 @@ pub struct Crevasse {
 
 impl Crevasse {
     pub(super) fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
-        let int = |key: &str| v[key].as_i64().map(|i| i as i32).ok_or_else(|| bad(key));
-        let float = |key: &str| v[key].as_f64().map(|f| f as f32).ok_or_else(|| bad(key));
+        let int = |key: &str| v[key].as_i64().map(java::l2i).ok_or_else(|| bad(key));
+        let float = |key: &str| v[key].as_f64().map(java::d2f).ok_or_else(|| bad(key));
         let predicate = |key: &str| BlockPredicate::parse(&lib.shared.registry, &v[key]);
         Ok(Self {
             max_width: int("max_width")?,
@@ -65,7 +66,7 @@ impl Crevasse {
         let fill_depth = self.fill_depth.sample(ctx.random);
         let mut columns = Columns::new();
         for direction in 0..2 {
-            let yaw = yaw + direction as f32 * std::f32::consts::PI;
+            let yaw = yaw + java::i2f(direction) * std::f32::consts::PI;
             self.branch(ctx, &mut columns, origin, depth, yaw);
         }
         columns::keep_connected(&mut columns, origin);
@@ -114,17 +115,17 @@ impl Crevasse {
         for step in 0..length {
             cursor_x += f64::from(yaw).cos();
             cursor_z += f64::from(yaw).sin();
-            let turn = ctx.random.next_gaussian() as f32;
+            let turn = java::d2f(ctx.random.next_gaussian());
             let magnitude = ctx.random.next_float();
             acceleration = acceleration * 0.5 + turn * magnitude * self.twistiness;
             yaw += acceleration * self.turn_factor;
-            let [x, z] = [cursor_x.floor() as i32, cursor_z.floor() as i32];
+            let [x, z] = [java::d2i(cursor_x.floor()), java::d2i(cursor_z.floor())];
             let Some(at) = self.surface(ctx, [x, previous_y, z], self.cursor_search) else {
                 continue;
             };
-            let taper = 1.0 - step as f32 / length as f32 * self.tapering;
-            let radius = (self.max_width as f32 * 0.5 * taper).max(0.5);
-            let depth = ((carve_depth as f32 * taper) as i32).max(1);
+            let taper = 1.0 - java::i2f(step) / java::i2f(length) * self.tapering;
+            let radius = (java::i2f(self.max_width) * 0.5 * taper).max(0.5);
+            let depth = java::f2i(java::i2f(carve_depth) * taper).max(1);
             self.widen(ctx, columns, at, radius, depth);
             previous_y = at[1];
         }
@@ -139,10 +140,10 @@ impl Crevasse {
         radius: f32,
         max_depth: i32,
     ) {
-        let reach = radius.ceil() as i32;
+        let reach = java::f2i(radius.ceil());
         for x in at[0] - reach..=at[0] + reach {
             for z in at[2] - reach..=at[2] + reach {
-                let [dx, dz] = [(x - at[0]) as f32, (z - at[2]) as f32];
+                let [dx, dz] = [java::i2f(x - at[0]), java::i2f(z - at[2])];
                 if dx * dx + dz * dz > radius * radius || columns.contains_key(&(x, z)) {
                     continue;
                 }

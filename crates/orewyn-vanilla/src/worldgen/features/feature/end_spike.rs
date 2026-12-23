@@ -1,5 +1,6 @@
 //! `end_spike`: the obsidian columns of the End, their cages, and what is under each crystal.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -33,7 +34,7 @@ fn block(lib: &Library, name: &str) -> Result<State, DataError> {
 }
 
 fn parse_spike(v: &Value) -> Spike {
-    let int = |key: &str| v[key].as_i64().unwrap_or(0) as i32;
+    let int = |key: &str| java::l2i(v[key].as_i64().unwrap_or(0));
     Spike {
         center_x: int("centerX"),
         center_z: int("centerZ"),

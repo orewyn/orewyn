@@ -1,5 +1,6 @@
 //! Reading a placement modifier from JSON.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::{BlockPredicate, Dir, HeightProvider, Heightmap, IntProvider, Modifier};
@@ -21,8 +22,9 @@ impl Modifier {
         let heightmap = |key: &str| {
             Heightmap::parse(v[key].as_str().unwrap_or_default()).ok_or_else(|| bad("heightmap"))
         };
-        let int =
-            |key: &str, default: i64| v.get(key).and_then(Value::as_i64).unwrap_or(default) as i32;
+        let int = |key: &str, default: i64| {
+            java::l2i(v.get(key).and_then(Value::as_i64).unwrap_or(default))
+        };
         Ok(match type_of(v) {
             "biome" => Self::Biome,
             "in_square" => Self::InSquare,
@@ -39,7 +41,7 @@ impl Modifier {
                 offset_provider(v, "z")?,
             ),
             "rarity_filter" => Self::Rarity(int("chance", 1)),
-            "random_chance" => Self::RandomChance(v["chance"].as_f64().unwrap_or(0.0) as f32),
+            "random_chance" => Self::RandomChance(java::d2f(v["chance"].as_f64().unwrap_or(0.0))),
             "surface_water_depth_filter" => Self::SurfaceWaterDepth(int("max_water_depth", 0)),
             "environment_scan" => Self::EnvironmentScan {
                 direction: Dir::parse(v["direction_of_search"].as_str().unwrap_or_default())
@@ -77,7 +79,7 @@ impl Modifier {
                     .as_array()
                     .into_iter()
                     .flatten()
-                    .map(|p| [0, 1, 2].map(|i| p[i].as_i64().unwrap_or(0) as i32))
+                    .map(|p| [0, 1, 2].map(|i| java::l2i(p[i].as_i64().unwrap_or(0))))
                     .collect(),
             ),
             "randomly_selected" => Self::RandomlySelected(

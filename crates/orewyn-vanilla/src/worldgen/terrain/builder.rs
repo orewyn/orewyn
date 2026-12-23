@@ -5,6 +5,7 @@ use super::buffer::ChunkBuffer;
 use super::material::{MaterialContext, RuleEvaluator};
 use super::{Block, Cell, NoiseColumn};
 use crate::worldgen::carver::CarvingMask;
+use crate::worldgen::math::java;
 
 /// `block.is(BlockTags.UNCARVABLE)`.
 // ponytail: the tag is bedrock only in 26.4.1. Upgrade path: read `tags/block/uncarvable.json`.
@@ -36,10 +37,10 @@ pub fn fill_column(
     let mut carved_top = false;
     let (lx, lz) = (block_x & 15, block_z & 15);
     for y in (0..=column.top_index_y).rev() {
-        let block_y = column.block_y(y as usize);
+        let block_y = column.block_y(java::index(y));
         let in_range = block_y >= chunk.min_y() && block_y <= chunk.max_y();
         let carved = carving.is_some_and(|m| m.is_carved(lx, block_y, lz));
-        let cell = &column.cells[y as usize];
+        let cell = &column.cells[java::index(y)];
         if cell.is_plain_air() {
             solid_above = 0;
             fluid_height = i32::MIN;
@@ -50,14 +51,14 @@ pub fn fill_column(
             }
             if in_range {
                 chunk.set(block_x, block_y, block_z, *fluid);
-                if column.fluid_updates[y as usize] {
+                if column.fluid_updates[java::index(y)] {
                     chunk.mark(block_x, block_y, block_z);
                 }
             }
             carved_top &= carved;
         } else {
             if y <= next_ceiling {
-                next_ceiling = column.ceiling_below_index(y as usize);
+                next_ceiling = column.ceiling_below_index(java::index(y));
             }
             solid_above += 1;
             if !in_range {

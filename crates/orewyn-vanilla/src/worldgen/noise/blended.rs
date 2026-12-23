@@ -1,6 +1,7 @@
 //! The octave stacks of `BlendedNoise`, the terrain's base noise.
 
 use super::{NoiseStack, SmearedPerlinNoise};
+use crate::worldgen::math::java;
 use crate::worldgen::math::pow2;
 use crate::worldgen::random::RandomSource;
 
@@ -24,7 +25,7 @@ pub fn create_fbm<R: RandomSource>(
         stack = stack.add(
             SmearedPerlinNoise::new(random, smear_scale_y * factor),
             factor,
-            value_factor as f32,
+            java::d2f(value_factor),
         );
         factor /= 2.0;
         value_factor *= 2.0;

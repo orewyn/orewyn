@@ -1,13 +1,14 @@
 //! The `Mth` helpers that noise uses, on `f32` as vanilla does. The blends also take SIMD
 //! vectors of `f32`, so that the noise kernels share their order of operations.
 
+use crate::worldgen::math::java;
 use std::ops::{Add, Mul, Sub};
 
 /// `Mth.floor(double)`: `(int) Math.floor(v)`, saturating like Java's cast.
 #[must_use]
 pub fn floor(v: f64) -> i32 {
     // The cast rounds toward zero and saturates. Without a call to libm, unlike `f64::floor`.
-    let i = v as i32;
+    let i = java::d2i(v);
     i.saturating_sub(i32::from(v < f64::from(i)))
 }
 
@@ -67,5 +68,5 @@ pub fn smoothstep(x: f32) -> f32 {
 /// `Math.pow(2.0, n)` for `-1022 <= n <= 1023`, exact.
 #[must_use]
 pub fn pow2(n: i32) -> f64 {
-    f64::from_bits(u64::from((1023 + n.clamp(-1022, 1023)) as u32) << 52)
+    f64::from_bits(u64::from((1023 + n.clamp(-1022, 1023)).cast_unsigned()) << 52)
 }

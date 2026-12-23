@@ -5,6 +5,7 @@ use super::Ctx;
 use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::region::Region;
 use crate::worldgen::features::registry::{State, flag};
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 /// `maxHorizontalSpread` of the feature.
@@ -66,7 +67,7 @@ impl Plant {
                 stems += 1;
             }
             for _ in 0..stems {
-                let dir = Dir::HORIZONTAL[ctx.random.next_int_bounded(4) as usize];
+                let dir = Dir::HORIZONTAL[java::index(ctx.random.next_int_bounded(4))];
                 let target = dir.from(top);
                 if target[0].abs_diff(self.start[0]) < SPREAD
                     && target[2].abs_diff(self.start[2]) < SPREAD

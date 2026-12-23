@@ -1,5 +1,6 @@
 //! The density functions that the End uses: `end_outer_islands`, `distance_to_point` and `slice`.
 
+use crate::worldgen::math::java;
 use std::fmt;
 use std::sync::Arc;
 
@@ -47,15 +48,15 @@ fn height_value(noise: &SimplexNoise, x: i32, z: i32) -> f32 {
             let total_z = i64::from(cell_z + dz);
             // The main island fills the middle, so there are no outer islands there.
             if total_x * total_x + total_z * total_z <= 4096
-                || noise.get2(total_x as f64, total_z as f64) >= -0.9
+                || noise.get2(java::l2d(total_x), java::l2d(total_z)) >= -0.9
             {
                 continue;
             }
             let size =
-                ((total_x as f32).abs() * 3439.0 + (total_z as f32).abs() * 147.0) % 13.0 + 9.0;
-            let xd = (sub_x - dx * 2) as f32;
-            let zd = (sub_z - dz * 2) as f32;
-            let value = 100.0 - f64::from(xd * xd + zd * zd).sqrt() as f32 * size;
+                (java::l2f(total_x).abs() * 3439.0 + java::l2f(total_z).abs() * 147.0) % 13.0 + 9.0;
+            let xd = java::i2f(sub_x - dx * 2);
+            let zd = java::i2f(sub_z - dz * 2);
+            let value = 100.0 - java::d2f(f64::from(xd * xd + zd * zd).sqrt()) * size;
             best = best.max(value.clamp(-100.0, 80.0));
         }
     }
@@ -80,7 +81,7 @@ impl Metric {
     pub(super) fn compute(self, x: f32, y: f32, z: f32) -> f32 {
         let squared = x * x + y * y + z * z;
         match self {
-            Self::Euclidean => f64::from(squared).sqrt() as f32,
+            Self::Euclidean => java::d2f(f64::from(squared).sqrt()),
             Self::EuclideanSquared => squared,
             Self::Manhattan => x.abs() + y.abs() + z.abs(),
             Self::Chebyshev => x.abs().max(y.abs()).max(z.abs()),

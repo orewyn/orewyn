@@ -1,5 +1,6 @@
 //! The `fallen_tree` feature (`FallenTreeFeature`): a stump and a log lying next to it.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -34,7 +35,7 @@ fn decorators(lib: &Library, v: &Value, key: &str) -> Result<Vec<Decorator>, Dat
 
 /// `isOverSolidGround`: the block below has a sturdy top face.
 fn over_solid_ground(p: &Placer, pos: Pos) -> bool {
-    let up = Dir::ALL.iter().position(|d| *d == Dir::Up).unwrap_or(1) as u32;
+    let up = java::count(Dir::ALL.iter().position(|d| *d == Dir::Up).unwrap_or(1)).cast_unsigned();
     p.region
         .shared
         .registry

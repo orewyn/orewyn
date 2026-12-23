@@ -1,6 +1,7 @@
 //! Where the decoration of a chunk places structures: `applyBiomeDecoration` walks the
 //! generation steps and, in each, every structure of that step before the step's features.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -118,7 +119,7 @@ fn set_order(keys: &[i64]) -> Vec<usize> {
             zero = Some(i);
             continue;
         }
-        let mut at = (mix(key) as usize) & (size - 1);
+        let mut at = java::wide_index(mix(key)) & (size - 1);
         while table[at].is_some() {
             at = (at + 1) & (size - 1);
         }

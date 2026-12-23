@@ -7,6 +7,7 @@ use crate::worldgen::features::feature::multiface::spread::has_face;
 use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::provider::shuffle;
 use crate::worldgen::features::registry::flag;
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 // `SculkSpreader.createWorldGenSpreader`.
@@ -74,7 +75,7 @@ impl Blocks {
         if spread_veins && self.place_sculk(ctx, pos) {
             charge - 1
         } else if ctx.random.next_int_bounded(CHARGE_DECAY_RATE) == 0 {
-            (charge as f32 * 0.5).floor() as i32
+            java::f2i((java::i2f(charge) * 0.5).floor())
         } else {
             charge
         }
@@ -142,8 +143,8 @@ fn can_grow(ctx: &Ctx, [x, y, z]: [i32; 3]) -> bool {
 
 /// `getDecayPenalty`, from the squared distance to the origin.
 fn penalty(distance: i64, charge: i32) -> i32 {
-    let outer = (distance as f64).sqrt() as f32 - NO_GROWTH_RADIUS as f32;
-    let reach = (24 - NO_GROWTH_RADIUS).pow(2) as f32;
+    let outer = java::d2f(java::l2d(distance).sqrt()) - java::i2f(NO_GROWTH_RADIUS);
+    let reach = java::i2f((24 - NO_GROWTH_RADIUS).pow(2));
     let factor = (outer * outer / reach).min(1.0);
-    ((charge as f32 * factor * 0.5) as i32).max(1)
+    java::f2i(java::i2f(charge) * factor * 0.5).max(1)
 }

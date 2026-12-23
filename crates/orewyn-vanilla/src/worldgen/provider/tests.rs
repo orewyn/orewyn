@@ -1,5 +1,6 @@
 //! The provider against the terrain generator it wraps.
 
+use crate::worldgen::math::java;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -231,7 +232,7 @@ fn chunk_cost() {
                 for &(x, z) in positions {
                     g.generate(
                         world,
-                        empty(blocks, biomes, x + 200 * (w as i32 + 1), z),
+                        empty(blocks, biomes, x + 200 * (java::count(w) + 1), z),
                         Status::Carvers,
                         &[],
                     )

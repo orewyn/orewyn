@@ -1,6 +1,7 @@
 //! The Y part of a volume pass, the same for every column.
 
 use super::{Pass, compute_fudge_y};
+use crate::worldgen::math::java;
 use crate::worldgen::math::{floor, smoothstep};
 use crate::worldgen::noise::gradient::GradientNoise;
 
@@ -42,8 +43,8 @@ impl Rows {
             let fudge = pass
                 .fudge_y_scale
                 .map_or(0.0, |s| compute_fudge_y(original_y, ry, s));
-            *out_y = (ry - fudge) as f32;
-            *alpha = smoothstep(ry as f32);
+            *out_y = java::d2f(ry - fudge);
+            *alpha = smoothstep(java::d2f(ry));
         }
         rows
     }

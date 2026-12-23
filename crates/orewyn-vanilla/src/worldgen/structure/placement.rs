@@ -1,5 +1,6 @@
 //! Structure placements: which chunks of a set may hold a start, from the seed alone.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -109,11 +110,11 @@ impl Placement {
                 int(z, "chunk_count", what)?,
             )),
         };
-        let offset = |i: usize| v["locate_offset"][i].as_i64().unwrap_or(0) as i32;
+        let offset = |i: usize| java::l2i(v["locate_offset"][i].as_i64().unwrap_or(0));
         Ok(Self {
             grid,
             salt: int(v, "salt", what)?,
-            frequency: v["frequency"].as_f64().unwrap_or(1.0) as f32,
+            frequency: java::d2f(v["frequency"].as_f64().unwrap_or(1.0)),
             reducer,
             exclusion,
             locate_offset: [offset(0), offset(1), offset(2)],
@@ -175,7 +176,7 @@ fn frequent_enough(p: &Placement, seed: i64, (x, z): (i32, i32)) -> bool {
             let mixed = (x >> 4) ^ ((z >> 4) << 4);
             let mut random = LegacyRandom::new(i64::from(mixed) ^ seed);
             random.next_int();
-            random.next_int_bounded((1.0 / p.frequency) as i32) == 0
+            random.next_int_bounded(java::f2i(1.0 / p.frequency)) == 0
         }
         Reducer::LegacyType2 => salted_random(seed, x, z, 10_387_320).next_float() < p.frequency,
         Reducer::LegacyType3 => {

@@ -1,5 +1,6 @@
 //! `huge_brown_mushroom` and `huge_red_mushroom`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -29,7 +30,7 @@ impl Mushroom {
             stem: StateProvider::parse(lib, &v["stem_provider"])?,
             radius: v["foliage_radius"]
                 .as_i64()
-                .map(|r| r as i32)
+                .map(java::l2i)
                 .or_else(|| red.then_some(2))
                 .ok_or_else(|| bad("foliage_radius"))?,
             can_place_on: BlockPredicate::parse(&lib.shared.registry, &v["can_place_on"])?,

@@ -1,6 +1,7 @@
 //! `IglooPieces`: the dome, and in half of the igloos the ladder shaft and the laboratory
 //! below it. The structure starts at Y 90 and each placement moves it onto the ground.
 
+use crate::worldgen::math::java;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -59,7 +60,7 @@ pub(crate) fn pieces(
     (cx, cz): (i32, i32),
     size: impl Fn(&str) -> Result<Pos, DataError>,
 ) -> Result<Vec<Rc<dyn StructurePiece>>, DataError> {
-    let rotation = Rotation::ALL[random.next_int_bounded(4) as usize % 4];
+    let rotation = Rotation::ALL[java::index(random.next_int_bounded(4)) % 4];
     let mut parts = Vec::new();
     if random.next_double() < 0.5 {
         let depth = random.next_int_bounded(8) + 4;

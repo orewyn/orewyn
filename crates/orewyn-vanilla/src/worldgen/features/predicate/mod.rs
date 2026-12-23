@@ -1,5 +1,6 @@
 //! Block predicates and rule tests.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::blockset::{BlockSet, parse_state};
@@ -19,16 +20,18 @@ pub use rule_test::RuleTest;
 
 fn offset(v: &Value) -> [i32; 3] {
     let at = |i: usize| {
-        v.get("offset")
-            .and_then(|o| o.get(i))
-            .and_then(Value::as_i64)
-            .unwrap_or(0) as i32
+        java::l2i(
+            v.get("offset")
+                .and_then(|o| o.get(i))
+                .and_then(Value::as_i64)
+                .unwrap_or(0),
+        )
     };
     [at(0), at(1), at(2)]
 }
 
 fn corner(v: &Value, key: &str) -> Result<[i32; 3], DataError> {
-    let at = |i: usize| v[key][i].as_i64().map(|n| n as i32).ok_or_else(|| bad(key));
+    let at = |i: usize| v[key][i].as_i64().map(java::l2i).ok_or_else(|| bad(key));
     Ok([at(0)?, at(1)?, at(2)?])
 }
 

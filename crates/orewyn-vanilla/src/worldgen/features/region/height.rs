@@ -1,5 +1,6 @@
 //! `Heightmap.primeHeightmaps` and `Heightmap.update`.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use orewyn_world::Dimension;
@@ -27,7 +28,7 @@ pub(super) fn prime(
                     break;
                 }
             }
-            out[(z * 16 + x) as usize] = top as i16;
+            out[java::index(z * 16 + x)] = java::i2s(top);
         }
     }
     out
@@ -47,14 +48,14 @@ pub(super) fn update_height(
     state: State,
 ) {
     let min_y = extent.min_y;
-    let slot = (z * 16 + x) as usize;
+    let slot = java::index(z * 16 + x);
     let first_available = i32::from(heights[slot]) + min_y;
     if y <= first_available - 2 {
         return;
     }
     if shared.heights.opaque(map, state) {
         if y >= first_available {
-            heights[slot] = (y + 1 - min_y) as i16;
+            heights[slot] = java::i2s(y + 1 - min_y);
         }
     } else if first_available - 1 == y {
         let mut found = min_y;
@@ -67,7 +68,7 @@ pub(super) fn update_height(
                 break;
             }
         }
-        heights[slot] = (found - min_y) as i16;
+        heights[slot] = java::i2s(found - min_y);
     }
 }
 
@@ -85,7 +86,7 @@ impl Region {
         }
         let h = chunk.heightmaps[map.index()]
             .as_ref()
-            .map_or(0, |h| h[((z & 15) * 16 + (x & 15)) as usize]);
+            .map_or(0, |h| h[java::index((z & 15) * 16 + (x & 15))]);
         i32::from(h) + extent.min_y
     }
 }

@@ -4,6 +4,7 @@ use super::super::geom::{Direction, Pos, Rotation, add};
 use super::grid::{self, CORRIDOR, ENTRANCE, Grid, HORIZONTAL, Plan};
 use super::{Pieces, go, roof, rooms};
 use crate::worldgen::data::DataError;
+use crate::worldgen::math::java;
 use crate::worldgen::random::LegacyRandom;
 
 /// The cell that the entrance leads to.
@@ -187,7 +188,7 @@ pub(super) fn mansion(
     )?;
     roof::roof(pieces, add(origin, [0, 27, 0]), rotation, &plan.third, None)?;
     for floor in 0..3 {
-        let height = 8 * floor as i32 + if floor == 2 { 3 } else { 0 };
+        let height = 8 * java::count(floor) + if floor == 2 { 3 } else { 0 };
         let base = add(origin, [0, height, 0]);
         corridors(pieces, plan, floor, (base, rotation))?;
         rooms::floor(pieces, plan, floor, (base, rotation), random)?;

@@ -5,6 +5,7 @@ use crate::worldgen::features::feature::tree::foliage::Attachment;
 use crate::worldgen::features::feature::tree::placer::Placer;
 use crate::worldgen::features::pos::{Pos, above, below, off};
 use crate::worldgen::math;
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 struct Coords {
@@ -18,11 +19,11 @@ fn floor(v: f64) -> i32 {
 
 /// `treeShape`.
 fn tree_shape(height: i32, y: i32) -> f32 {
-    if (y as f32) < height as f32 * 0.3_f32 {
+    if java::i2f(y) < java::i2f(height) * 0.3_f32 {
         return -1.0;
     }
-    let radius = height as f32 / 2.0;
-    let adjacent = radius - y as f32;
+    let radius = java::i2f(height) / 2.0;
+    let adjacent = radius - java::i2f(y);
     let mut distance = (radius * radius - adjacent * adjacent).sqrt();
     if adjacent == 0.0 {
         distance = radius;
@@ -54,11 +55,11 @@ fn make_limb(t: &Trunk, p: &mut Placer, start: Pos, end: Pos, do_place: bool) ->
     }
     let delta = off(end, -start[0], -start[1], -start[2]);
     let n = steps(delta);
-    let dx = delta[0] as f32 / n as f32;
-    let dy = delta[1] as f32 / n as f32;
-    let dz = delta[2] as f32 / n as f32;
+    let dx = java::i2f(delta[0]) / java::i2f(n);
+    let dy = java::i2f(delta[1]) / java::i2f(n);
+    let dz = java::i2f(delta[2]) / java::i2f(n);
     for i in 0..=n {
-        let fi = i as f32;
+        let fi = java::i2f(i);
         let pos = off(
             start,
             floor(f64::from(0.5 + fi * dx)),
@@ -108,7 +109,7 @@ pub(super) fn place(t: &Trunk, p: &mut Placer, tree_height: i32, origin: Pos) ->
                     let branch_top = if branch_height > f64::from(trunk_top) {
                         trunk_top
                     } else {
-                        branch_height as i32
+                        java::d2i(branch_height)
                     };
                     let base = [origin[0], branch_top, origin[2]];
                     if make_limb(t, p, base, start, false) {

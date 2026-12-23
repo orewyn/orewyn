@@ -1,6 +1,7 @@
 //! The volume path: a buffer for every point of a [`Volume`]. Each node is computed once for
 //! each volume it is asked for, and a node that does not depend on Y on one layer only.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeMap;
 use std::ptr;
 use std::rc::Rc;
@@ -110,7 +111,7 @@ impl<'g> VolumeEval<'g> {
             Node::Gradient(g) => ops::each_point(volume, |x, y, z| g.sample(x, y, z)),
             Node::EndIslands(e) => ops::each_point(volume, |x, _, z| e.sample_value(x, z)),
             Node::DistanceToPoint([px, py, pz], metric) => ops::each_point(volume, |x, y, z| {
-                metric.compute((px - x) as f32, (py - y) as f32, (pz - z) as f32)
+                metric.compute(java::i2f(px - x), java::i2f(py - y), java::i2f(pz - z))
             }),
             Node::Spline(s) => {
                 let coordinates: Vec<Values> = s
@@ -139,7 +140,7 @@ impl<'g> VolumeEval<'g> {
         let mut i = 0;
         ops::each_point(volume, |x, _, z| {
             i += 1;
-            f.find_surface_from(upper[i - 1], |y| eval.value(f.density, x, y, z)) as f32
+            java::i2f(f.find_surface_from(upper[i - 1], |y| eval.value(f.density, x, y, z)))
         })
     }
 

@@ -1,6 +1,7 @@
 //! What a decoration changed in one chunk, so that it can be written again into a fresh copy of
 //! the chunk without running the decoration.
 
+use crate::worldgen::math::java;
 use orewyn_world::Compound;
 
 use super::ChunkData;
@@ -41,7 +42,9 @@ impl ChunkData {
             if now == then {
                 continue;
             }
-            for (i, (new, old)) in (layer * LAYER as u32..).zip(now.iter().zip(then)) {
+            for (i, (new, old)) in
+                (layer * java::count(LAYER).cast_unsigned()..).zip(now.iter().zip(then))
+            {
                 if new != old {
                     states.push((i, *new));
                 }

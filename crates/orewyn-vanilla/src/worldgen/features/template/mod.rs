@@ -8,6 +8,7 @@ mod processor;
 mod settings;
 mod shapes;
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use orewyn_world::{Compound, Tag};
@@ -43,7 +44,7 @@ pub(super) struct Template {
 fn triple(v: &Value) -> Result<[i32; 3], DataError> {
     let at = |i: usize| {
         v[i].as_i64()
-            .map(|n| n as i32)
+            .map(java::l2i)
             .ok_or_else(|| bad("template position"))
     };
     Ok([at(0)?, at(1)?, at(2)?])
@@ -62,7 +63,7 @@ fn blocks(lib: &Library, json: &Value, palette: &Value) -> Result<Vec<Block>, Da
     for entry in json["blocks"].as_array().into_iter().flatten() {
         let state = entry["state"]
             .as_u64()
-            .and_then(|i| states.get(i as usize))
+            .and_then(|i| states.get(java::wide_index(i)))
             .copied()
             .ok_or_else(|| bad("template state"))?;
         let nbt = match entry.get("nbt") {

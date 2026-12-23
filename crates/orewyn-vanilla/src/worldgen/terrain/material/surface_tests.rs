@@ -1,6 +1,7 @@
 //! The overworld material rules (without ore veins) against the vanilla server
 //! (`reference/MaterialReference.java`), over synthetic columns.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use super::{Loader, MaterialContext, SurfaceEnv};
@@ -74,16 +75,16 @@ fn column(x: i32, z: i32) -> (i32, NoiseColumn) {
     let h = 40 + (x * 7 + z * 13).rem_euclid(50) + (x * z).rem_euclid(11);
     let mut column = NoiseColumn::new(-64, 384);
     for y in -64..=h.max(62) {
-        let index = (y + 64) as usize;
+        let index = java::index(y + 64);
         if y <= h {
             let cave = y > -50 && y < h - 3 && (y * 7 + x * 3 + z * 5).rem_euclid(61) < 4;
             if !cave {
                 column.cells[index] = Cell::Solid;
-                column.top_index_y = index as i32;
+                column.top_index_y = java::count(index);
             }
         } else {
             column.cells[index] = Cell::Block(Block::new("minecraft:water"));
-            column.top_index_y = index as i32;
+            column.top_index_y = java::count(index);
         }
     }
     column.surface_gradient_x = (x * 5 + z).rem_euclid(9) - 4;
@@ -107,7 +108,7 @@ fn overworld_material_rules_match_the_server() {
             MaterialSystem::new(&state, 63).unwrap(),
             Box::new(|x, y, z| {
                 let i = ((x >> 3) * 7 + (z >> 3) * 13 + (y >> 5) * 3).rem_euclid(40);
-                Arc::from(format!("minecraft:{}", BIOMES[i as usize]))
+                Arc::from(format!("minecraft:{}", BIOMES[java::index(i)]))
             }),
             Box::new(move |x, z| surface.sample_value(x, 0, z)),
         ));
@@ -140,8 +141,8 @@ fn check_column(
     let (mut above, mut fluid_height, mut next_ceiling) = (0, i32::MIN, i32::MAX);
     let mut hash = 7_i64;
     for index in (0..=column.top_index_y).rev() {
-        let block_y = column.block_y(index as usize);
-        match &column.cells[index as usize] {
+        let block_y = column.block_y(java::index(index));
+        match &column.cells[java::index(index)] {
             Cell::Block(b) if b.is_air() => {
                 above = 0;
                 fluid_height = i32::MIN;
@@ -153,7 +154,7 @@ fn check_column(
             }
             Cell::Solid => {
                 if index <= next_ceiling {
-                    next_ceiling = column.ceiling_below_index(index as usize);
+                    next_ceiling = column.ceiling_below_index(java::index(index));
                 }
                 above += 1;
                 ctx.update_y(above, index - next_ceiling + 1, fluid_height, block_y);

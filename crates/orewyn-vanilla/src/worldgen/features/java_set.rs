@@ -9,6 +9,7 @@ mod tree;
 #[cfg(test)]
 mod tests;
 
+use crate::worldgen::math::java;
 use tree::Nodes;
 
 /// The chain length that turns a bucket into a tree.
@@ -31,7 +32,7 @@ fn spread([x, y, z]: [i32; 3]) -> i32 {
         .wrapping_add(z.wrapping_mul(31))
         .wrapping_mul(31)
         .wrapping_add(x);
-    hash ^ (hash as u32 >> 16) as i32
+    hash ^ (hash.cast_unsigned() >> 16).cast_signed()
 }
 
 /// `positions` (distinct, in insertion order) in the order a `HashSet` iterates them.
@@ -39,7 +40,7 @@ pub(super) fn java_set_order(positions: &[[i32; 3]]) -> Vec<[i32; 3]> {
     let mut nodes = Nodes::new(positions.iter().map(|&p| spread(p)).collect());
     let mut bins = vec![Bin::default(); 16];
     for index in 0..positions.len() {
-        let at = nodes.hash(index) as usize & (bins.len() - 1);
+        let at = java::index(nodes.hash(index)) & (bins.len() - 1);
         if bins[at].tree {
             nodes.put(&mut bins[at].chain, index);
         } else {
@@ -70,7 +71,7 @@ fn resize(nodes: &mut Nodes, bins: Vec<Bin>) -> Vec<Bin> {
         let (low, high): (Vec<usize>, Vec<usize>) = bin
             .chain
             .into_iter()
-            .partition(|&i| nodes.hash(i) as usize & old == 0);
+            .partition(|&i| java::index(nodes.hash(i)) & old == 0);
         let split = !low.is_empty() && !high.is_empty();
         for (to, mut chain) in [(at, low), (at + old, high)] {
             let tree = bin.tree && chain.len() > UNTREEIFY;

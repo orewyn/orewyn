@@ -6,11 +6,6 @@
 //! rules: wrapping integer arithmetic, no fused multiply-add, and fdlibm
 //! functions where Java uses `StrictMath`.
 #![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss,
-    clippy::cast_lossless,
-    clippy::cast_precision_loss,
     clippy::many_single_char_names,
     clippy::excessive_precision,
     clippy::float_cmp,

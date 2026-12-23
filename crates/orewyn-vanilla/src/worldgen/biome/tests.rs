@@ -1,5 +1,6 @@
 //! Tests against the vanilla server's biome search (`reference/BiomeReference.java`).
 
+use crate::worldgen::math::java;
 use std::path::Path;
 
 use super::{BiomeSource, SearchMemory, TargetPoint, quantize};
@@ -95,9 +96,9 @@ fn climate_at_quart_positions_matches_vanilla() {
             let want = numbers(&f[5..11]);
             for (sampler, index) in &samplers {
                 let value = sampler.sample_value(
-                    (q[0] << 2) as i32,
-                    (q[1] << 2) as i32,
-                    (q[2] << 2) as i32,
+                    java::l2i(q[0] << 2),
+                    java::l2i(q[1] << 2),
+                    java::l2i(q[2] << 2),
                 );
                 let got = TargetPoint::from_floats([value; 6]).values[0];
                 assert_eq!(got, want[*index], "{line} parameter {index}");
@@ -130,7 +131,11 @@ fn biome_temperature_matches_vanilla() {
             f[4].parse().unwrap(),
         );
         let bits: i32 = f[5].parse().unwrap();
-        assert_eq!(temperature.at(x, y, z, 63).to_bits() as i32, bits, "{line}");
+        assert_eq!(
+            temperature.at(x, y, z, 63).to_bits().cast_signed(),
+            bits,
+            "{line}"
+        );
         assert_eq!(
             temperature.cold_enough_to_snow(x, y, z, 63).to_string(),
             f[6],

@@ -5,7 +5,7 @@ const LOG: &str = include_str!("../../../reference/math-log.txt");
 fn bits(field: Option<&str>) -> u64 {
     field
         .and_then(|f| f.parse::<i64>().ok())
-        .map_or(0, |v| v as u64)
+        .map_or(0, i64::cast_unsigned)
 }
 
 #[test]

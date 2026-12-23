@@ -1,5 +1,6 @@
 //! `CaveWorldCarver`: caves, rooms and the Nether's caves.
 
+use crate::worldgen::math::java;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use serde_json::Value;
@@ -60,7 +61,7 @@ impl CaveCarver {
                 .ok_or_else(|| DataError::invalid(format!("cave carver: missing {key}")))
         };
         Ok(Self {
-            probability: field("probability")?.as_f64().unwrap_or_default() as f32,
+            probability: java::d2f(field("probability")?.as_f64().unwrap_or_default()),
             y: HeightProvider::parse(field("y")?)?,
             count: IntProvider::parse(field("count")?)?,
             thickness: FloatProvider::parse(field("thickness")?)?,
@@ -178,7 +179,7 @@ fn create_tunnel(t: &Tunnel<'_>, seed: i64, head: Head, output: &mut dyn CarverO
     let mut x_rota = 0.0_f32;
     for current in step..dist {
         let horizontal_radius =
-            1.5 + f64::from(sin(f64::from(PI * current as f32 / dist as f32)) * thickness);
+            1.5 + f64::from(sin(f64::from(PI * java::i2f(current) / java::i2f(dist))) * thickness);
         let vertical_radius = horizontal_radius * y_scale;
         let cos_x = cos(f64::from(vertical_rotation));
         x += f64::from(cos(f64::from(horizontal_rotation)) * cos_x);

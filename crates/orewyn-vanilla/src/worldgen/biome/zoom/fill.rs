@@ -1,6 +1,7 @@
 //! The block biomes of a whole chunk section at once: the answers of [`ChunkBiomes::biome`],
 //! computed for each group of blocks that share their eight noise biomes.
 
+use crate::worldgen::math::java;
 use std::ops::Range;
 
 use super::ChunkBiomes;
@@ -111,11 +112,11 @@ fn nearest(squares: &Squares, fract: [usize; 3]) -> usize {
 /// Calls `f` with the section index of each block of a group and its position in its quart.
 fn each_block(gx: &Group, gy: &Group, gz: &Group, mut f: impl FnMut(usize, [usize; 3])) {
     // A block two above the start of its parent quart has position 0.
-    let fract = |block: i32| ((block - 2) & 3) as usize;
+    let fract = |block: i32| java::index((block - 2) & 3);
     for y in gy.blocks.clone() {
         for z in gz.blocks.clone() {
             for x in gx.blocks.clone() {
-                let index = ((y << 8) | (z << 4) | x) as usize;
+                let index = java::index((y << 8) | (z << 4) | x);
                 f(index, [fract(x), fract(y), fract(z)]);
             }
         }

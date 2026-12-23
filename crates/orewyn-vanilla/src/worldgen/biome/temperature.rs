@@ -1,5 +1,6 @@
 //! `Biome.getTemperature` and the snow and ice questions built on it.
 
+use crate::worldgen::math::java;
 use std::sync::OnceLock;
 
 use serde_json::Value;
@@ -60,7 +61,7 @@ impl BiomeTemperature {
             .and_then(Value::as_f64)
             .ok_or_else(|| DataError::invalid("biome: missing temperature"))?;
         let frozen = json.get("temperature_modifier").and_then(Value::as_str) == Some("frozen");
-        Ok(Self::new(base as f32, frozen))
+        Ok(Self::new(java::d2f(base), frozen))
     }
 
     /// The temperature of the biome `id`.
@@ -95,10 +96,11 @@ impl BiomeTemperature {
         let adjusted = self.modified(x, z);
         let snow_level = sea_level + 17;
         if y > snow_level {
-            let v = temperature_noise()
-                .get2(f64::from(x as f32 / 8.0_f32), f64::from(z as f32 / 8.0_f32))
-                * 8.0_f32;
-            adjusted - (v + y as f32 - snow_level as f32) * 0.05_f32 / 40.0_f32
+            let v = temperature_noise().get2(
+                f64::from(java::i2f(x) / 8.0_f32),
+                f64::from(java::i2f(z) / 8.0_f32),
+            ) * 8.0_f32;
+            adjusted - (v + java::i2f(y) - java::i2f(snow_level)) * 0.05_f32 / 40.0_f32
         } else {
             adjusted
         }

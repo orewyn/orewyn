@@ -5,6 +5,7 @@ use super::gradient::GradientNoise;
 use super::perlin::PerlinNoise;
 use super::volume_pass::{compute_fudge_y, sample_volume};
 use crate::worldgen::math::floor;
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 use crate::worldgen::volume::Volume;
 
@@ -41,12 +42,12 @@ impl Noise for SmearedPerlinNoise {
         let y = GradientNoise::wrap(oy) + o[1];
         let z = GradientNoise::wrap(oz) + o[2];
         let (fx, fy, fz) = (floor(x), floor(y), floor(z));
-        let rx = (x - f64::from(fx)) as f32;
+        let rx = java::d2f(x - f64::from(fx));
         let ry = y - f64::from(fy);
-        let rz = (z - f64::from(fz)) as f32;
-        let fudged = (ry - compute_fudge_y(oy, ry, self.fudge_y_scale)) as f32;
+        let rz = java::d2f(z - f64::from(fz));
+        let fudged = java::d2f(ry - compute_fudge_y(oy, ry, self.fudge_y_scale));
         self.perlin
-            .sample_and_lerp(fx, fy, fz, rx, fudged, rz, ry as f32)
+            .sample_and_lerp(fx, fy, fz, rx, fudged, rz, java::d2f(ry))
     }
 
     fn add_to_volume(

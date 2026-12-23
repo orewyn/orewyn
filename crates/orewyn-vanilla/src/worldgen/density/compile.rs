@@ -1,5 +1,6 @@
 //! `compileSampler`: turns a density function JSON into a [`Sampler`].
 
+use crate::worldgen::math::java;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -96,7 +97,7 @@ impl Builder<'_> {
 
     pub(super) fn node(&mut self, value: &Value) -> Result<Compiled, DataError> {
         match value {
-            Value::Number(n) => Ok(self.constant(n.as_f64().map_or(0.0, |f| f as f32))),
+            Value::Number(n) => Ok(self.constant(n.as_f64().map_or(0.0, java::d2f))),
             // A reference is a HolderHolder, not a ConstantFunction: no literal.
             Value::String(name) => {
                 if let Some(&id) = self.named.get(name) {
@@ -118,7 +119,7 @@ impl Builder<'_> {
 pub(super) fn float(v: &Value, key: &str, what: &str) -> Result<f32, DataError> {
     v.get(key)
         .and_then(Value::as_f64)
-        .map(|f| f as f32)
+        .map(java::d2f)
         .ok_or_else(|| DataError::invalid(format!("{what}: missing number `{key}`")))
 }
 

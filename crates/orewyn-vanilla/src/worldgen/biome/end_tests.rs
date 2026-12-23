@@ -1,5 +1,6 @@
 //! The End islands and biomes against the vanilla server (`reference/EndReference.java`).
 
+use crate::worldgen::math::java;
 use std::path::Path;
 
 use super::EndBiomeSource;
@@ -36,7 +37,7 @@ fn end_islands_and_biomes_match_vanilla() {
         let Ok(erosion) = erosion else { continue };
         let source = EndBiomeSource::new(erosion.clone());
         for (i, want) in fields.enumerate() {
-            let i = i as i32;
+            let i = java::count(i);
             let (x, z) = (point(i, 0), point(i, 1));
             if kind == "islands" {
                 let got = erosion.sample_value(x, 0, z).to_bits().cast_signed();

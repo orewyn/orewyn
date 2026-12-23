@@ -1,5 +1,6 @@
 //! The cell path must give the values of the volume path.
 
+use crate::worldgen::math::java;
 use std::path::Path;
 
 use serde_json::json;
@@ -72,7 +73,7 @@ fn an_addition_reaches_every_block() {
     let volume = Volume::new([16, 384, 16], [48, -64, -32]);
     let mut all = vec![0.0; volume.size()];
     sampler.sample_volume(&mut all, &volume);
-    let add = |x: i32, y: i32, z: i32| (x + y + z) as f32 * 1.0e-3;
+    let add = |x: i32, y: i32, z: i32| java::i2f(x + y + z) * 1.0e-3;
     let cells = CellDensity::sample(&sampler, &volume, 80, Some(&add));
     for x in 0..volume.size_x {
         for z in 0..volume.size_z {

@@ -1,5 +1,7 @@
 //! fdlibm's `__ieee754_log`, as `StrictMath.log` runs it.
 
+use crate::worldgen::math::java;
+
 const LN2_HI: f64 = 6.931_471_803_691_238_164_90e-01;
 const LN2_LO: f64 = 1.908_214_929_270_587_700_02e-10;
 const TWO54: f64 = 1.801_439_850_948_198_400_00e+16;
@@ -16,17 +18,17 @@ fn high(x: f64) -> i32 {
 }
 
 fn with_high(x: f64, hi: i32) -> f64 {
-    f64::from_bits((u64::from(hi as u32) << 32) | (x.to_bits() & 0xFFFF_FFFF))
+    f64::from_bits((u64::from(hi.cast_unsigned()) << 32) | (x.to_bits() & 0xFFFF_FFFF))
 }
 
 /// `StrictMath.log(x)`.
 #[must_use]
 pub fn log(mut x: f64) -> f64 {
     let mut hx = high(x);
-    let lx = x.to_bits() as u32;
+    let lx = java::l2i(x.to_bits().cast_signed()).cast_unsigned();
     let mut k: i32 = 0;
     if hx < 0x0010_0000 {
-        if ((hx & 0x7fff_ffff) as u32 | lx) == 0 {
+        if ((hx & 0x7fff_ffff).cast_unsigned() | lx) == 0 {
             return f64::NEG_INFINITY;
         }
         if hx < 0 {

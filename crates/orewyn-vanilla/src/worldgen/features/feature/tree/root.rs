@@ -1,5 +1,6 @@
 //! Root placers: the mangrove root placer.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::placer::{Kind, Placer};
@@ -34,9 +35,11 @@ impl Root {
         let on_top = match v.get("above_root_placement") {
             Some(a) => Some((
                 StateProvider::parse(lib, &a["above_root_provider"])?,
-                a["above_root_placement_chance"]
-                    .as_f64()
-                    .ok_or_else(|| bad("above_root_placement_chance"))? as f32,
+                java::d2f(
+                    a["above_root_placement_chance"]
+                        .as_f64()
+                        .ok_or_else(|| bad("above_root_placement_chance"))?,
+                ),
             )),
             None => None,
         };
@@ -47,11 +50,13 @@ impl Root {
             can_grow_through: BlockSet::parse(&m["can_grow_through"])?,
             muddy_roots_in: BlockSet::parse(&m["muddy_roots_in"])?,
             muddy_roots_provider: StateProvider::parse(lib, &m["muddy_roots_provider"])?,
-            max_width: m["max_root_width"].as_i64().ok_or_else(|| bad("width"))? as i32,
-            max_length: m["max_root_length"].as_i64().ok_or_else(|| bad("length"))? as i32,
-            skew_chance: m["random_skew_chance"]
-                .as_f64()
-                .ok_or_else(|| bad("skew"))? as f32,
+            max_width: java::l2i(m["max_root_width"].as_i64().ok_or_else(|| bad("width"))?),
+            max_length: java::l2i(m["max_root_length"].as_i64().ok_or_else(|| bad("length"))?),
+            skew_chance: java::d2f(
+                m["random_skew_chance"]
+                    .as_f64()
+                    .ok_or_else(|| bad("skew"))?,
+            ),
         })
     }
 
@@ -113,7 +118,7 @@ impl Root {
         out: &mut Vec<Pos>,
         layer: i32,
     ) -> bool {
-        if layer == self.max_length || out.len() as i32 > self.max_length {
+        if layer == self.max_length || java::count(out.len()) > self.max_length {
             return false;
         }
         for next in self.potential(p, pos, dir, origin) {

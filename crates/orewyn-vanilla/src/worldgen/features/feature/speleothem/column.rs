@@ -8,6 +8,7 @@ use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::provider::{clamped_normal, random_between};
 use crate::worldgen::features::region::Region;
 use crate::worldgen::features::registry::{State, flag};
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 /// The surfaces of a column: the Y of the first solid block below and above.
@@ -163,8 +164,13 @@ impl Cluster {
         }
         let t = (f64::from(distance) / f64::from(self.bias_distance)).clamp(0.0, 1.0);
         let top = f64::from(max) / 2.0;
-        let mean = (top + t * (0.0 - top)) as f32;
-        clamped_normal(ctx.random, mean, self.deviation as f32, (0.0, max as f32)) as i32
+        let mean = java::d2f(top + t * (0.0 - top));
+        java::f2i(clamped_normal(
+            ctx.random,
+            mean,
+            java::i2f(self.deviation),
+            (0.0, java::i2f(max)),
+        ))
     }
 
     /// `canPlacePool`: stone or water on every side and below, and no water above.

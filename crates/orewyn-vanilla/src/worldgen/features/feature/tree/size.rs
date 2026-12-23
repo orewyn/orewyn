@@ -1,6 +1,7 @@
 //! `FeatureSize`: how wide a tree needs free space at each height.
 
 use crate::worldgen::features::provider::int_or;
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use crate::worldgen::data::DataError;
@@ -50,7 +51,7 @@ impl Size {
             min_clipped_height: v
                 .get("min_clipped_height")
                 .and_then(Value::as_i64)
-                .map(|i| i as i32),
+                .map(java::l2i),
         })
     }
 

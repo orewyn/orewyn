@@ -4,6 +4,7 @@
 
 use super::node::Id;
 use super::volume_eval::Values;
+use crate::worldgen::math::java;
 use crate::worldgen::volume::Volume;
 
 /// One axis of an upscale: its mode and cell size.
@@ -26,7 +27,7 @@ impl Axis {
 
     /// `planUpsample`: how this axis samples for an output of the given range, or `None`.
     fn plan(self, out_min: i32, out_size: usize, mut out_step: i32) -> Option<Plan> {
-        let size = out_size as i32;
+        let size = java::count(out_size);
         if size == 1 {
             out_step = self.cell_size;
         }
@@ -67,10 +68,10 @@ impl Axis {
         Some(Plan {
             linear: self.linear,
             exactly_aligned: false,
-            sample_count: (max_sample - min_sample + 1) as usize,
+            sample_count: java::index(max_sample - min_sample + 1),
             sample_min: min_sample * cell,
             sample_step: cell,
-            cell_output_count: (max_cell - min_cell + 1) as usize,
+            cell_output_count: java::index(max_cell - min_cell + 1),
             min_cell_output,
             cell_size: cell_size_output,
         })
@@ -80,7 +81,7 @@ impl Axis {
     pub(super) fn table(linear: bool, cell_size: i32) -> Vec<[f32; 2]> {
         (0..cell_size)
             .map(|i| {
-                let alpha = i as f32 / cell_size as f32;
+                let alpha = java::i2f(i) / java::i2f(cell_size);
                 if linear {
                     [1.0 - alpha, alpha]
                 } else {
@@ -183,9 +184,9 @@ impl Upscale {
         }
         // The fallback: upscale every block of the box, then pick the points.
         let block = Volume {
-            size_x: (volume.size_x - 1) * volume.step_x as usize + 1,
-            size_y: (volume.size_y - 1) * volume.step_y as usize + 1,
-            size_z: (volume.size_z - 1) * volume.step_z as usize + 1,
+            size_x: (volume.size_x - 1) * java::index(volume.step_x) + 1,
+            size_y: (volume.size_y - 1) * java::index(volume.step_y) + 1,
+            size_z: (volume.size_z - 1) * java::index(volume.step_z) + 1,
             step_x: 1,
             step_y: 1,
             step_z: 1,
@@ -205,9 +206,9 @@ impl Upscale {
             for z in 0..volume.size_z {
                 for y in 0..volume.size_y {
                     let at = block.index(
-                        x * volume.step_x as usize,
-                        y * volume.step_y as usize,
-                        z * volume.step_z as usize,
+                        x * java::index(volume.step_x),
+                        y * java::index(volume.step_y),
+                        z * java::index(volume.step_z),
                     );
                     out[volume.index(x, y, z)] = buffer[at];
                 }

@@ -1,6 +1,7 @@
 //! The upwards branching trunk.
 
 use crate::worldgen::features::provider::int_provider;
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::{Trunk, block_set};
@@ -25,10 +26,11 @@ impl Upwards {
     pub(super) fn parse(v: &Value) -> Result<Self, DataError> {
         Ok(Self {
             extra_steps: int_provider(v, "extra_branch_steps")?,
-            branch_chance: v["place_branch_per_log_probability"]
-                .as_f64()
-                .ok_or_else(|| bad("place_branch_per_log_probability"))?
-                as f32,
+            branch_chance: java::d2f(
+                v["place_branch_per_log_probability"]
+                    .as_f64()
+                    .ok_or_else(|| bad("place_branch_per_log_probability"))?,
+            ),
             extra_length: int_provider(v, "extra_branch_length")?,
             can_grow_through: block_set(v, "can_grow_through")?,
         })

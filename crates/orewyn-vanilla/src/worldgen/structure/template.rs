@@ -1,6 +1,7 @@
 //! What assembly reads of a structure template, in the JSON that `extract-data` writes
 //! (ADR 0211): `size`, `palette` or `palettes`, and `blocks` with `pos`, `state` and `nbt`.
 
+use crate::worldgen::math::java;
 use std::path::Path;
 
 use serde_json::Value;
@@ -69,8 +70,8 @@ fn jigsaw(pos: Pos, state: &Value, nbt: &Value) -> Option<Jigsaw> {
         name: Some(id("name")),
         pool: id("pool"),
         target: id("target"),
-        placement_priority: nbt["placement_priority"]["int"].as_i64().unwrap_or(0) as i32,
-        selection_priority: nbt["selection_priority"]["int"].as_i64().unwrap_or(0) as i32,
+        placement_priority: java::l2i(nbt["placement_priority"]["int"].as_i64().unwrap_or(0)),
+        selection_priority: java::l2i(nbt["selection_priority"]["int"].as_i64().unwrap_or(0)),
     })
 }
 
@@ -100,7 +101,7 @@ impl Template {
         let mut jigsaws = Vec::new();
         for block in json["blocks"].as_array().ok_or_else(bad)? {
             let state = number(&block["state"])
-                .and_then(|i| palette.get(i as usize))
+                .and_then(|i| palette.get(java::index(i)))
                 .ok_or_else(bad)?;
             if either(state, "Name", "id") != "minecraft:jigsaw" {
                 continue;

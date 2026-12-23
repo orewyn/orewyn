@@ -6,6 +6,7 @@ mod fill;
 #[cfg(test)]
 mod fill_tests;
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use sha2::{Digest, Sha256};
@@ -31,7 +32,7 @@ pub fn obfuscate_seed(seed: i64) -> i64 {
 
 /// `BiomeManager.getFiddle`.
 fn fiddle(rval: i64) -> f64 {
-    let uniform = f64::from(((rval >> 24).rem_euclid(1024)) as i32) / 1024.0;
+    let uniform = f64::from(java::l2i((rval >> 24).rem_euclid(1024))) / 1024.0;
     (uniform - 0.5) * 0.9
 }
 
@@ -109,12 +110,12 @@ impl ChunkBiomes {
         mut noise_biome: impl FnMut(i32, i32, i32) -> Arc<str>,
     ) -> Self {
         let min_quart = [cx * 4 - 1, (min_y >> 2) - 1, cz * 4 - 1];
-        let y_size = (height / 16 * 4 + 2) as usize;
+        let y_size = java::index(height / 16 * 4 + 2);
         let mut noise = Vec::with_capacity(6 * y_size * 6);
         let mut jitter = Vec::with_capacity(6 * y_size * 6);
         for x in 0..6 {
             for z in 0..6 {
-                for y in 0..y_size as i32 {
+                for y in 0..java::count(y_size) {
                     let (qx, qy, qz) = (min_quart[0] + x, min_quart[1] + y, min_quart[2] + z);
                     noise.push(noise_biome(qx, qy, qz));
                     jitter.push(fiddles(zoom_seed, qx, qy, qz));
@@ -134,7 +135,7 @@ impl ChunkBiomes {
     }
 
     fn index(&self, qx: i32, qy: i32, qz: i32) -> usize {
-        ((qx * 6 + qz) as usize) * self.y_size + qy as usize
+        java::index(qx * 6 + qz) * self.y_size + java::index(qy)
     }
 
     /// `ChunkAccess.getBiome`: the biome of the block, with Y clamped to the chunk.

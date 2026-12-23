@@ -1,6 +1,7 @@
 //! `NoiseColumn`: what the noise says about one column, from the bottom up.
 
 use super::Block;
+use crate::worldgen::math::java;
 
 /// What the noise made of one block of a column.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,7 +72,7 @@ impl NoiseColumn {
     /// The block Y of the cell at `index_y`.
     #[must_use]
     pub fn block_y(&self, index_y: usize) -> i32 {
-        self.min_block_y + index_y as i32
+        self.min_block_y + java::count(index_y)
     }
 
     /// `getCeilingBelowIndex`: the index just above the nearest non-solid cell below `index_y`.
@@ -79,7 +80,7 @@ impl NoiseColumn {
     pub fn ceiling_below_index(&self, index_y: usize) -> i32 {
         for probe in (0..index_y).rev() {
             if self.cells[probe] != Cell::Solid {
-                return probe as i32 + 1;
+                return java::count(probe) + 1;
             }
         }
         WAY_BELOW_MIN_Y

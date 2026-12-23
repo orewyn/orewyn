@@ -1,6 +1,7 @@
 //! `single_block_pillar` (`SingleBlockPillarFeature`): basalt pillars, with a cap feature at
 //! their end.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -35,7 +36,7 @@ impl Pillar {
                 .as_str()
                 .and_then(Dir::parse)
                 .ok_or_else(|| bad("direction"))?,
-            chance_to_continue: v["chance_to_continue"].as_f64().unwrap_or(1.0) as f32,
+            chance_to_continue: java::d2f(v["chance_to_continue"].as_f64().unwrap_or(1.0)),
             cap: v
                 .get("cap_feature")
                 .map(|f| lib.placed_from(f))

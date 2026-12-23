@@ -1,5 +1,6 @@
 //! The served world decorates each chunk once, in one order, on any number of workers.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeSet;
 
 use orewyn_world::provider::{WorldCtx, WorldGenerator};
@@ -150,7 +151,7 @@ fn features_cost() {
             first.0,
             first.1,
             started.elapsed() / chunks,
-            (g.decorations_made() - first.1) as f64 / f64::from(chunks),
+            java::l2d((g.decorations_made() - first.1).cast_signed()) / f64::from(chunks),
         );
     }
 }

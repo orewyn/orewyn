@@ -1,6 +1,7 @@
 //! Which kind of room each cell of the grid becomes (the `MonumentRoomFitter`s).
 
 use super::grid::{CELLS, EAST, Grid, NORTH, Node, SOURCE, SOUTH, UP, WEST};
+use crate::worldgen::math::java;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 use crate::worldgen::structure::coded::Frame;
 use crate::worldgen::structure::geom::{BBox, Direction};
@@ -52,7 +53,7 @@ impl Room {
     /// A room of `size` in cells, placed at its cell relative to the building's grid.
     fn at(cell: usize, facing: Direction, kind: Kind) -> Self {
         let [w, h, d] = size(kind);
-        let i = cell as i32;
+        let i = java::count(cell);
         let (x, y, z) = (i % 5, i / 25, i / 5 % 5);
         let bbox = Frame::oriented_box([0, 0, 0], facing, [w * 8, h * 4, d * 8]);
         let by = match facing {

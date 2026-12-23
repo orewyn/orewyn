@@ -1,6 +1,7 @@
 //! `PolymorphicUpscaler.doUpscale`: interpolates a grid of cell samples into the output volume.
 
 use super::upscale::Axis;
+use crate::worldgen::math::java;
 use crate::worldgen::volume::Volume;
 
 use super::upscale::Plan;
@@ -43,9 +44,9 @@ pub(super) fn upscale(
     let mut scratch_z = vec![0.0_f32; stride_z];
     let cell_index = |sx: usize, sy: usize, sz: usize| cells.index(sx, sy, sz);
     for cz in 0..z.cell_output_count {
-        let out_z = z.min_cell_output + cz as i32 * z.cell_size;
+        let out_z = z.min_cell_output + java::count(cz) * z.cell_size;
         for cx in 0..x.cell_output_count {
-            let out_x = x.min_cell_output + cx as i32 * x.cell_size;
+            let out_x = x.min_cell_output + java::count(cx) * x.cell_size;
             for ox in 0..counts[0] {
                 let sx = (cx + ox).min(cells.size_x - 1);
                 for oz in 0..counts[2] {
@@ -73,7 +74,7 @@ pub(super) fn upscale(
                 &mut scratch_z,
             );
             for cy in 1..y.cell_output_count {
-                let out_y = y.min_cell_output + cy as i32 * y.cell_size;
+                let out_y = y.min_cell_output + java::count(cy) * y.cell_size;
                 let last_oy = counts[1] - 1;
                 let next_sy = (cy + last_oy).min(cells.size_y - 1);
                 for ox in 0..counts[0] {
@@ -127,7 +128,7 @@ impl Fill<'_> {
             if p.cell_size == 1 {
                 0
             } else {
-                p.cell_size.min(size as i32 - o) - 1
+                p.cell_size.min(java::count(size) - o) - 1
             }
         };
         let (x0, y0, z0) = (lo(px, ox), lo(py, oy), lo(pz, oz));
@@ -138,9 +139,13 @@ impl Fill<'_> {
         );
         let vol_stride_x = v.size_z * v.size_y;
         let vol_stride_z = v.size_y;
-        let mut index = v.index((ox + x0) as usize, (oy + y0) as usize, (oz + z0) as usize);
+        let mut index = v.index(
+            java::index(ox + x0),
+            java::index(oy + y0),
+            java::index(oz + z0),
+        );
         for x in x0..=x1 {
-            let c = self.tables.x[x as usize];
+            let c = self.tables.x[java::index(x)];
             for (i, slot) in sx.iter_mut().enumerate().take(self.strides[0]) {
                 *slot = mul(c, px.linear, samples, i, self.strides[0]);
             }
@@ -162,15 +167,15 @@ impl Fill<'_> {
         let (z0, z1, y0, y1) = range;
         if pz.linear && !py.linear {
             let (v0, v1) = (samples[0], samples[1]);
-            let step = (v1 - v0) * (1.0 / pz.cell_size as f32);
+            let step = (v1 - v0) * (1.0 / java::i2f(pz.cell_size));
             for z in z0..=z1 {
-                sz[0] = v0 + step * z as f32;
+                sz[0] = v0 + step * java::i2f(z);
                 self.y(sz, (y0, y1), index);
                 index += stride_z;
             }
         } else {
             for z in z0..=z1 {
-                let c = self.tables.z[z as usize];
+                let c = self.tables.z[java::index(z)];
                 for (i, slot) in sz.iter_mut().enumerate().take(self.strides[2]) {
                     *slot = mul(c, pz.linear, samples, i, self.strides[2]);
                 }
@@ -186,9 +191,9 @@ impl Fill<'_> {
         let (y0, y1) = range;
         if py.linear {
             let (v0, v1) = (samples[0], samples[self.strides[1]]);
-            let step = (v1 - v0) * (1.0 / py.cell_size as f32);
+            let step = (v1 - v0) * (1.0 / java::i2f(py.cell_size));
             for y in y0..=y1 {
-                self.out[index] = v0 + step * y as f32;
+                self.out[index] = v0 + step * java::i2f(y);
                 index += 1;
             }
         } else {

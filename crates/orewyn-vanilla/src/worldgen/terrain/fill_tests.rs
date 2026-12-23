@@ -1,6 +1,7 @@
 //! Whole chunks against the vanilla `ChunkTerrainBuilder` (`reference/ChunkFillReference.java`):
 //! aquifer, ore veins and stone, no carvers.
 
+use crate::worldgen::math::java;
 use std::fmt::Write;
 use std::path::Path;
 
@@ -48,7 +49,7 @@ fn filled_chunks_match_vanilla() {
                 .and_then(|f| f.parse::<i64>().ok())
                 .unwrap_or(0)
         };
-        let (seed, cx, cz) = (next(), next() as i32, next() as i32);
+        let (seed, cx, cz) = (next(), java::l2i(next()), java::l2i(next()));
         let want = line.splitn(4, ' ').nth(3).unwrap_or("");
         let state = RandomState::new(data.clone(), seed, Anchors::OVERWORLD);
         let volume = Volume::new([16, 384, 16], [cx * 16, -64, cz * 16]);

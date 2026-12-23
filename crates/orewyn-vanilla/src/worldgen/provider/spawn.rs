@@ -2,6 +2,7 @@
 //! ceiling the first floor that a player can stand on. Vanilla walks finished chunks, so the
 //! walk reads decorated ones: a player can spawn on a tree.
 
+use crate::worldgen::math::java;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -84,7 +85,8 @@ impl SpawnColumns for Columns<'_> {
         };
         let value = self
             .with(x, z, |c| {
-                c.heightmaps.get(kind, (x & 15) as usize, (z & 15) as usize)
+                c.heightmaps
+                    .get(kind, java::index(x & 15), java::index(z & 15))
             })
             .flatten()
             .unwrap_or(0);

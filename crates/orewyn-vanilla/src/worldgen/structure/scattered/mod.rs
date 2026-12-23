@@ -8,6 +8,7 @@ mod desert_pyramid;
 mod jungle_temple;
 mod swamp_hut;
 
+use crate::worldgen::math::java;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
@@ -64,7 +65,7 @@ impl<L: Layout + Default> Scattered<L> {
             Direction::South,
             Direction::West,
         ];
-        let facing = HORIZONTAL[random.next_int_bounded(4) as usize % 4];
+        let facing = HORIZONTAL[java::index(random.next_int_bounded(4)) % 4];
         let bbox = Frame::oriented_box([cx * 16, 64, cz * 16], facing, L::SIZE);
         Self {
             frame: Frame::new(bbox, Some(facing), 0),

@@ -4,6 +4,7 @@
 //! such a box block after block, so the candidates are kept for the next block.
 
 use super::noise_based::{NoiseBasedAquifer, grid_x, grid_y};
+use crate::worldgen::math::java;
 
 /// The twelve candidate centres of one anchor cell, in vanilla's order.
 #[derive(Default)]
@@ -31,7 +32,7 @@ impl NoiseBasedAquifer {
         for (i, key) in keys.iter_mut().enumerate() {
             let (dx, dy, dz) = (c.x[i] - bx, c.y[i] - by, c.z[i] - bz);
             let distance = dx * dx + dy * dy + dz * dz;
-            *key = (distance.cast_unsigned() << 4) | (15 - i as u32);
+            *key = (distance.cast_unsigned() << 4) | (15 - java::count(i).cast_unsigned());
         }
         let mut best = [u32::MAX; 4];
         for mut key in keys {

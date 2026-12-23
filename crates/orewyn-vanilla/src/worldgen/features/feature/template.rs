@@ -1,5 +1,6 @@
 //! `template`: a structure template placed as a feature (desert wells, sulfur springs).
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -48,7 +49,7 @@ impl TemplateFeature {
                 template: Template::load(lib, id)?,
                 rotations,
             };
-            entries.push((entry, e["weight"].as_i64().unwrap_or(1) as i32));
+            entries.push((entry, java::l2i(e["weight"].as_i64().unwrap_or(1))));
         }
         let processors = match v.get("processors") {
             Some(list) => parse_processors(lib, list)?,
@@ -64,11 +65,11 @@ impl TemplateFeature {
         let Some(entry) = self.templates.pick(ctx.random) else {
             return false;
         };
-        let count = entry.rotations.len() as i32;
+        let count = java::count(entry.rotations.len());
         if count == 0 {
             return false;
         }
-        let index = ctx.random.next_int_bounded(count) as usize;
+        let index = java::index(ctx.random.next_int_bounded(count));
         let Some(&rotation) = entry.rotations.get(index) else {
             return false;
         };

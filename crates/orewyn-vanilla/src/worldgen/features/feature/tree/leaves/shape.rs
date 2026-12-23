@@ -2,6 +2,7 @@
 
 use crate::worldgen::features::pos::Pos;
 use crate::worldgen::features::predicate::Dir;
+use crate::worldgen::math::java;
 
 /// The filled cells of a box.
 pub(super) struct Shape {
@@ -14,14 +15,14 @@ impl Shape {
     /// An empty shape of the box from `lo` to `hi`, both inside.
     pub(super) fn new(lo: Pos, hi: Pos) -> Self {
         let span = [0, 1, 2].map(|i| hi[i] - lo[i] + 1);
-        let cells = vec![false; (span[0] * span[1] * span[2]) as usize];
+        let cells = vec![false; java::index(span[0] * span[1] * span[2])];
         Self { lo, span, cells }
     }
 
     fn index(&self, q: Pos) -> Option<usize> {
         let at = [0, 1, 2].map(|i| q[i] - self.lo[i]);
         let inside = (0..3).all(|i| (0..self.span[i]).contains(&at[i]));
-        inside.then(|| ((at[0] * self.span[1] + at[1]) * self.span[2] + at[2]) as usize)
+        inside.then(|| java::index((at[0] * self.span[1] + at[1]) * self.span[2] + at[2]))
     }
 
     /// Whether the cell at `q` is filled; `None` outside the box.

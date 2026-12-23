@@ -1,5 +1,6 @@
 //! `GradientFunction`: a value that changes along one axis.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::interval::Interval;
@@ -93,7 +94,7 @@ impl Gradient {
         let value = |key: &str| {
             get(key)?
                 .as_f64()
-                .map(|f| f as f32)
+                .map(java::d2f)
                 .ok_or_else(|| DataError::invalid(format!("gradient: bad `{key}`")))
         };
         let from = coordinate(get("from_coordinate")?, anchors)?;
@@ -111,7 +112,7 @@ impl Gradient {
             max: from.max(to),
             range,
             from_value,
-            factor: (to_value - from_value) / range as f32,
+            factor: (to_value - from_value) / java::i2f(range),
         })
     }
 
@@ -121,19 +122,19 @@ impl Gradient {
         match self.tiling {
             Tiling::ClampToEdge => {
                 let relative = c.clamp(self.min, self.max) - self.from;
-                self.from_value + relative as f32 * self.factor
+                self.from_value + java::i2f(relative) * self.factor
             }
             Tiling::Repeat => {
-                self.from_value + (c - self.from).rem_euclid(self.range) as f32 * self.factor
+                self.from_value + java::i2f((c - self.from).rem_euclid(self.range)) * self.factor
             }
             Tiling::MirroredRepeat => {
                 let relative = c - self.from;
                 let tile = relative.div_euclid(self.range);
                 let local = relative - tile * self.range;
                 if tile & 1 == 0 {
-                    self.from_value + local as f32 * self.factor
+                    self.from_value + java::i2f(local) * self.factor
                 } else {
-                    self.from_value + (self.range - local) as f32 * self.factor
+                    self.from_value + java::i2f(self.range - local) * self.factor
                 }
             }
         }

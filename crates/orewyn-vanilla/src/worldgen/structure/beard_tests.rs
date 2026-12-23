@@ -39,7 +39,7 @@ fn beardifier_matches_vanilla() {
             "sample" => {
                 let beard = beard.as_ref().expect("a beard line first");
                 let value = beard.sample(number(f[1]), number(f[2]), number(f[3]));
-                assert_eq!(value.to_bits(), number(f[4]) as u32, "{line}");
+                assert_eq!(value.to_bits(), number(f[4]).cast_unsigned(), "{line}");
                 samples += 1;
             }
             _ => {}

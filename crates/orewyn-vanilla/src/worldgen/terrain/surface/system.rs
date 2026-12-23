@@ -1,5 +1,6 @@
 //! `MaterialSystem`: the noises and tables that the surface conditions read.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use crate::worldgen::data::DataError;
@@ -49,7 +50,7 @@ impl MaterialSystem {
     pub fn surface_depth(&self, x: i32, z: i32) -> i32 {
         let noise = self.surface_noise.get3(f64::from(x), 0.0, f64::from(z));
         let jitter = self.noise_random.at(x, 0, z).next_double();
-        (f64::from(noise) * 2.75 + 3.0 + jitter * 0.25) as i32
+        java::d2i(f64::from(noise) * 2.75 + 3.0 + jitter * 0.25)
     }
 
     /// `getSurfaceSecondary`.
@@ -68,8 +69,8 @@ impl MaterialSystem {
             .clay_bands_offset_noise
             .get3(f64::from(x), 0.0, f64::from(z));
         // `Math.round(float)`: floor(x + 0.5), exact in double.
-        let offset = (f64::from(noise * 4.0_f32) + 0.5).floor() as i32;
-        let len = BAND_COUNT as i32;
+        let offset = java::d2i((f64::from(noise * 4.0_f32) + 0.5).floor());
+        let len = java::count(BAND_COUNT);
         // Java's `%` keeps the sign of the dividend; the sum below is never negative for
         // vanilla's noise range, and `rem_euclid` matches it there.
         self.clay_bands[((y + offset + len).rem_euclid(len)) as usize]
@@ -90,7 +91,7 @@ fn generate_bands<R: RandomSource>(random: &mut R) -> Vec<Block> {
     let mut bands = vec![terracotta(""); BAND_COUNT];
     let mut i = 0;
     while i < BAND_COUNT {
-        i += random.next_int_bounded(5) as usize + 1;
+        i += java::index(random.next_int_bounded(5)) + 1;
         if i < BAND_COUNT {
             bands[i] = terracotta("orange_");
         }
@@ -110,7 +111,7 @@ fn generate_bands<R: RandomSource>(random: &mut R) -> Vec<Block> {
             bands[start + 1] = terracotta("light_gray_");
         }
         n += 1;
-        start += random.next_int_bounded(16) as usize + 4;
+        start += java::index(random.next_int_bounded(16)) + 4;
     }
     bands
 }
@@ -118,8 +119,8 @@ fn generate_bands<R: RandomSource>(random: &mut R) -> Vec<Block> {
 fn make_bands<R: RandomSource>(random: &mut R, bands: &mut [Block], base_width: i32, state: Block) {
     let count = random.next_int_between_inclusive(6, 15);
     for _ in 0..count {
-        let width = (base_width + random.next_int_bounded(3)) as usize;
-        let start = random.next_int_bounded(BAND_COUNT as i32) as usize;
+        let width = java::index(base_width + random.next_int_bounded(3));
+        let start = java::index(random.next_int_bounded(java::count(BAND_COUNT)));
         for p in 0..width {
             if start + p < BAND_COUNT {
                 bands[start + p] = state;

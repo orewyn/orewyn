@@ -4,6 +4,7 @@ use super::StateProvider;
 use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::region::Region;
 use crate::worldgen::features::registry::State;
+use crate::worldgen::math::java;
 use crate::worldgen::random::{RandomSource, WorldgenRandom};
 
 impl StateProvider {
@@ -37,7 +38,7 @@ impl StateProvider {
         match self {
             Self::Simple(s) => *s,
             Self::RandomBlock(states) => {
-                states[random.next_int_bounded(states.len() as i32) as usize]
+                states[java::index(random.next_int_bounded(java::count(states.len())))]
             }
             Self::Weighted(w) => w.pick(random).copied().unwrap_or(0),
             Self::Noise {
@@ -69,9 +70,9 @@ impl StateProvider {
                     f64::from(pos[2]) * s,
                 );
                 if value < *threshold {
-                    low[random.next_int_bounded(low.len() as i32) as usize]
+                    low[java::index(random.next_int_bounded(java::count(low.len())))]
                 } else if random.next_float() < *high_chance {
-                    high[random.next_int_bounded(high.len() as i32) as usize]
+                    high[java::index(random.next_int_bounded(java::count(high.len())))]
                 } else {
                     *default
                 }
@@ -79,7 +80,7 @@ impl StateProvider {
             Self::DualNoise { .. } => self.dual_noise(pos),
             Self::Rotated(source, direction) => {
                 let dir =
-                    direction.unwrap_or_else(|| Dir::ALL[random.next_int_bounded(6) as usize]);
+                    direction.unwrap_or_else(|| Dir::ALL[java::index(random.next_int_bounded(6))]);
                 let mut state = source.get(region, random, pos);
                 let reg2 = &region.shared.registry;
                 state = reg2.with(state, "axis", dir.axis());
@@ -127,7 +128,7 @@ impl StateProvider {
         };
         let t = (f64::from(slow_at(pos)).clamp(-1.0, 1.0) + 1.0) / 2.0;
         let (lo, hi) = (f64::from(variety.0), f64::from(variety.1 + 1));
-        let count = (lo + t * (hi - lo)) as i32;
+        let count = java::d2i(lo + t * (hi - lo));
         let mut possible = Vec::new();
         for i in 0..count {
             let p = [pos[0] + i * 54545, pos[1], pos[2] + i * 34234];
@@ -146,5 +147,5 @@ impl StateProvider {
 /// `getRandomState(states, noiseValue)`.
 fn random_state(states: &[State], noise: f32) -> State {
     let placement = ((1.0 + noise) / 2.0).clamp(0.0, 0.9999);
-    states[(placement * states.len() as f32) as usize]
+    states[java::index(java::f2i(placement * java::i2f(java::count(states.len()))))]
 }

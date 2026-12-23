@@ -5,6 +5,8 @@
 //! before any of the next. Two chunks of one colour are 3 apart, so their 3 by 3 chunks never
 //! meet, and the order between them does not matter.
 
+use crate::worldgen::math::java;
+
 /// The turn of each colour, indexed `(x mod 3) * 3 + z mod 3`: of all 9! orders, this one needs
 /// the fewest other decorations for one chunk (84).
 const TURNS: [u8; 9] = [0, 1, 2, 4, 5, 3, 7, 6, 8];
@@ -13,7 +15,7 @@ const TURNS: [u8; 9] = [0, 1, 2, 4, 5, 3, 7, 6, 8];
 const REACH: i32 = 2;
 
 fn turn((x, z): (i32, i32)) -> u8 {
-    TURNS[(x.rem_euclid(3) * 3 + z.rem_euclid(3)) as usize]
+    TURNS[java::index(x.rem_euclid(3) * 3 + z.rem_euclid(3))]
 }
 
 /// The chunks within `radius` of `pos`, in the order of their turns.

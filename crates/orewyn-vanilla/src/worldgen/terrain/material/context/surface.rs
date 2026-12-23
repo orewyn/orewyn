@@ -1,6 +1,7 @@
 //! The accessors that surface conditions use: surface depth, the preliminary surface,
 //! the biome, the sea level and the world state.
 
+use crate::worldgen::math::java;
 use std::sync::Arc;
 
 use super::MaterialContext;
@@ -100,9 +101,9 @@ impl MaterialContext {
             let (rx, rz) = (self.block_x - volume.min_x, self.block_z - volume.min_z);
             if rx >= 0
                 && rz >= 0
-                && (rx as usize) < volume.size_x
-                && (rz as usize) < volume.size_z
-                && let Some(value) = values.get(volume.index(rx as usize, 0, rz as usize))
+                && java::index(rx) < volume.size_x
+                && java::index(rz) < volume.size_z
+                && let Some(value) = values.get(volume.index(java::index(rx), 0, java::index(rz)))
             {
                 return *value;
             }

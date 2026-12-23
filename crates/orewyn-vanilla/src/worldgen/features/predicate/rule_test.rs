@@ -1,5 +1,6 @@
 //! `RuleTest`, as ore targets use it.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use crate::worldgen::data::DataError;
@@ -51,7 +52,7 @@ impl RuleTest {
                 .collect()
         };
         let block = |key: &str| parse_state(registry, &v[key]);
-        let prob = || v["probability"].as_f64().unwrap_or(0.0) as f32;
+        let prob = || java::d2f(v["probability"].as_f64().unwrap_or(0.0));
         Ok(match ty {
             "always_true" => Self::AlwaysTrue,
             "block_match" => Self::Block(block("block")?),
@@ -66,8 +67,8 @@ impl RuleTest {
             "random_block_match" => Self::RandomBlock(block("block")?, prob()),
             "random_blockstate_match" => Self::RandomState(block("block_state")?, prob()),
             "height_match" => Self::Height(
-                v["min_inclusive"].as_i64().unwrap_or(0) as i32,
-                v["max_inclusive"].as_i64().unwrap_or(0) as i32,
+                java::l2i(v["min_inclusive"].as_i64().unwrap_or(0)),
+                java::l2i(v["max_inclusive"].as_i64().unwrap_or(0)),
             ),
             "all_of" => Self::AllOf(list()?),
             "any_of" => Self::AnyOf(list()?),

@@ -1,5 +1,6 @@
 //! `HeightProvider`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::int;
@@ -33,8 +34,11 @@ impl HeightProvider {
     /// For an unknown type or a missing field.
     pub fn parse(v: &Value) -> Result<Self, DataError> {
         let anchor = |key: &str| VerticalAnchor::parse(v.get(key).ok_or_else(|| bad(key))?);
-        let inner =
-            || Ok::<i32, DataError>(v.get("inner").and_then(Value::as_i64).unwrap_or(1) as i32);
+        let inner = || {
+            Ok::<i32, DataError>(java::l2i(
+                v.get("inner").and_then(Value::as_i64).unwrap_or(1),
+            ))
+        };
         if v.get("type").is_none() {
             return Ok(Self::Constant(VerticalAnchor::parse(v)?));
         }
@@ -44,7 +48,7 @@ impl HeightProvider {
             "trapezoid" => Self::Trapezoid(
                 anchor("min_inclusive")?,
                 anchor("max_inclusive")?,
-                v.get("plateau").and_then(Value::as_i64).unwrap_or(0) as i32,
+                java::l2i(v.get("plateau").and_then(Value::as_i64).unwrap_or(0)),
             ),
             "biased_to_bottom" => {
                 Self::BiasedToBottom(anchor("min_inclusive")?, anchor("max_inclusive")?, inner()?)

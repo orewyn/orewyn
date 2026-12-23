@@ -1,6 +1,7 @@
 //! `projected_random_patchy_square` (`ProjectedRandomPatchySquare`): a ragged square dropped
 //! onto the ground, thinner towards its corners.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::{Ctx, int, predicate};
@@ -24,10 +25,11 @@ impl PatchySquare {
         Ok(Self {
             block: StateProvider::parse(lib, &v["block"])?,
             size: int(v, "size")?,
-            max_projection_height: v["max_projection_height"]
-                .as_i64()
-                .ok_or_else(|| bad("max_projection_height"))?
-                as i32,
+            max_projection_height: java::l2i(
+                v["max_projection_height"]
+                    .as_i64()
+                    .ok_or_else(|| bad("max_projection_height"))?,
+            ),
             project_through: predicate(lib, v, "project_through")?,
         })
     }

@@ -1,5 +1,6 @@
 //! `FloatProvider`.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::{bad, type_of};
@@ -42,7 +43,7 @@ pub fn clamped_normal<R: RandomSource>(
     deviation: f32,
     (min, max): (f32, f32),
 ) -> f32 {
-    let value = mean + random.next_gaussian() as f32 * deviation;
+    let value = mean + java::d2f(random.next_gaussian()) * deviation;
     value.max(min).min(max)
 }
 
@@ -53,9 +54,9 @@ impl FloatProvider {
     /// For an unknown type or a missing field.
     pub fn parse(v: &Value) -> Result<Self, DataError> {
         if let Some(c) = v.as_f64() {
-            return Ok(Self::Constant(c as f32));
+            return Ok(Self::Constant(java::d2f(c)));
         }
-        let number = |k: &str| v[k].as_f64().map(|f| f as f32).ok_or_else(|| bad(k));
+        let number = |k: &str| v[k].as_f64().map(java::d2f).ok_or_else(|| bad(k));
         Ok(match type_of(v) {
             "constant" => Self::Constant(number("value")?),
             "uniform" => Self::Uniform(number("min_inclusive")?, number("max_exclusive")?),

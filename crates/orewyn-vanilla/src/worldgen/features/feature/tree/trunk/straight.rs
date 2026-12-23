@@ -6,6 +6,7 @@ use crate::worldgen::features::feature::tree::placer::Placer;
 use crate::worldgen::features::pos::{Pos, above, below, off};
 use crate::worldgen::features::provider::IntProvider;
 use crate::worldgen::math;
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 pub(super) fn place(
@@ -68,8 +69,8 @@ pub(super) fn mega_jungle(
         let angle = p.random.next_float() * (std::f32::consts::PI * 2.0);
         let (mut bx, mut bz) = (0, 0);
         for b in 0..5 {
-            bx = (1.5_f32 + math::cos(f64::from(angle)) * b as f32) as i32;
-            bz = (1.5_f32 + math::sin(f64::from(angle)) * b as f32) as i32;
+            bx = java::f2i(1.5_f32 + math::cos(f64::from(angle)) * java::i2f(b));
+            bz = java::f2i(1.5_f32 + math::sin(f64::from(angle)) * java::i2f(b));
             t.place_log(p, off(origin, bx, branch_height - 3 + b / 2, bz), None);
         }
         attachments.push(Attachment::new(

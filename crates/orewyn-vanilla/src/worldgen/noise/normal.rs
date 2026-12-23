@@ -1,6 +1,7 @@
 //! `NormalNoise`: the noise that biomes and terrain parameters sample.
 
 use super::{NoiseStack, PerlinNoise};
+use crate::worldgen::math::java;
 use crate::worldgen::math::pow2;
 use crate::worldgen::random::{PositionalFactory, RandomSource};
 
@@ -63,7 +64,7 @@ fn build_octaves(
     let mut frequency = pow2(base_octave);
     let mut amplitude = base_amplitude;
     if normalize {
-        let n = count as i32;
+        let n = java::count(count);
         amplitude = base_amplitude * (pow2(n - 1) / (pow2(n) - 1.0));
     }
     let mut octaves = Vec::with_capacity(count);
@@ -71,7 +72,7 @@ fn build_octaves(
         let modifier = amplitude_modifier(modifiers, i);
         if modifier != 0.0 {
             octaves.push(Octave {
-                index: base_octave + i as i32,
+                index: base_octave + java::count(i),
                 frequency,
                 amplitude: amplitude * modifier,
             });
@@ -108,7 +109,7 @@ fn parity_normalization_factor(base_amplitude: f64, count: usize, modifiers: &[f
     }
     // Vanilla's min/max start at MAX/MIN, so with no octave the span is negative.
     let width = span.map_or(i32::MIN.wrapping_sub(i32::MAX), |(lo, hi)| {
-        hi as i32 - lo as i32
+        java::count(hi) - java::count(lo)
     });
     base_amplitude * 0.5 * TARGET_DEVIATION / (0.1 * (1.0 + 1.0 / f64::from(width + 1)))
 }
@@ -187,7 +188,7 @@ impl NormalNoise {
             let seed = octave.seed();
             let mut first_random = first.with_hash_of(&seed);
             let mut second_random = second.with_hash_of(&seed);
-            let value_factor = (self.normalization_factor * octave.amplitude) as f32;
+            let value_factor = java::d2f(self.normalization_factor * octave.amplitude);
             stack = stack.add(
                 PerlinNoise::new(&mut first_random),
                 octave.frequency,

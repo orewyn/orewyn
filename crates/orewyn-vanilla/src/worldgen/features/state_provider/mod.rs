@@ -1,5 +1,6 @@
 //! Block state providers.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 mod get;
@@ -154,7 +155,7 @@ impl StateProvider {
             "weighted_state_provider" | "weighted" => {
                 let mut items = Vec::new();
                 for e in v["entries"].as_array().into_iter().flatten() {
-                    let weight = e["weight"].as_i64().unwrap_or(1) as i32;
+                    let weight = java::l2i(e["weight"].as_i64().unwrap_or(1));
                     items.push((parse_state(&lib.shared.registry, &e["data"])?, weight));
                 }
                 Self::Weighted(Weighted::new(items))
@@ -179,14 +180,18 @@ impl StateProvider {
                 slow: SeededNoise::new(seed()?, &v["slow_noise"])?,
                 slow_scale: float(v, "slow_scale")?,
                 variety: (
-                    v["variety"]["min_inclusive"]
-                        .as_i64()
-                        .or_else(|| v["variety"][0].as_i64())
-                        .unwrap_or(1) as i32,
-                    v["variety"]["max_inclusive"]
-                        .as_i64()
-                        .or_else(|| v["variety"][1].as_i64())
-                        .unwrap_or(1) as i32,
+                    java::l2i(
+                        v["variety"]["min_inclusive"]
+                            .as_i64()
+                            .or_else(|| v["variety"][0].as_i64())
+                            .unwrap_or(1),
+                    ),
+                    java::l2i(
+                        v["variety"]["max_inclusive"]
+                            .as_i64()
+                            .or_else(|| v["variety"][1].as_i64())
+                            .unwrap_or(1),
+                    ),
                 ),
                 states: states(lib, &v["states"])?,
             },

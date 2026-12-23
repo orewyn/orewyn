@@ -1,5 +1,6 @@
 //! `stone_depth`: how far a block is from the open air above or below the stone.
 
+use crate::worldgen::math::java;
 use crate::worldgen::terrain::material::{
     ConditionEvaluator, LazyY, MaterialCondition, MaterialContext,
 };
@@ -56,7 +57,7 @@ impl ConditionEvaluator for Eval {
             } else {
                 // `Mth.map(secondary, -1, 1, 0, range)`, truncated.
                 let alpha = (ctx.surface_secondary() - -1.0) / (1.0 - -1.0);
-                (0.0 + alpha * (f64::from(range) - 0.0)) as i32
+                java::d2i(0.0 + alpha * (f64::from(range) - 0.0))
             };
             stone <= 1 + offset + surface + secondary
         })

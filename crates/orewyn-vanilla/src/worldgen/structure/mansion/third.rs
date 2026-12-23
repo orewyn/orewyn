@@ -5,6 +5,7 @@ use super::grid::{
     BLOCKED, CORRIDOR_FLAG, DOOR_FLAG, HORIZONTAL, ID_MASK, Plan, ROOM_1X2, SIZE, STAIRS_FLAG,
     START_ROOM, TYPE_MASK, clean_edges, recursive_corridor, step,
 };
+use crate::worldgen::math::java;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 
 impl Plan {
@@ -24,7 +25,7 @@ impl Plan {
         if with_door.is_empty() {
             return self.block_third();
         }
-        let room = with_door[random.next_int_bounded(with_door.len() as i32) as usize];
+        let room = with_door[java::index(random.next_int_bounded(java::count(with_door.len())))];
         let data = self.rooms[1].get(room.0, room.1);
         self.rooms[1].set(room.0, room.1, data | STAIRS_FLAG);
         let Some(dir) = self.half_of(room, 1, data & ID_MASK) else {
@@ -55,7 +56,7 @@ impl Plan {
             self.rooms[1].set(room.0, room.1, data);
             return;
         }
-        let way = ways[random.next_int_bounded(ways.len() as i32) as usize];
+        let way = ways[java::index(random.next_int_bounded(java::count(ways.len())))];
         recursive_corridor(&mut self.third, random, step(end, way, 1), way, 4);
         while clean_edges(&mut self.third) {}
     }

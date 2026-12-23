@@ -1,6 +1,7 @@
 //! `ChunkGenerator.applyBiomeDecoration`: the features of a chunk, step by step, from the
 //! per-chunk decoration seed.
 
+use crate::worldgen::math::java;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -104,7 +105,11 @@ impl Decorator {
         let decoration_seed = random.set_decoration_seed(self.seed, origin[0], origin[2]);
         for step_index in 0..STRUCTURE_STEPS.max(self.steps.len()) {
             for placed in structures.iter().filter(|p| p.step == step_index) {
-                random.set_feature_seed(decoration_seed, placed.index as i32, step_index as i32);
+                random.set_feature_seed(
+                    decoration_seed,
+                    java::count(placed.index),
+                    java::count(step_index),
+                );
                 for start in &placed.starts {
                     let mut ctx = Ctx {
                         region,
@@ -130,7 +135,11 @@ impl Decorator {
             }
             for index in wanted {
                 let name = &step.features[index];
-                random.set_feature_seed(decoration_seed, index as i32, step_index as i32);
+                random.set_feature_seed(
+                    decoration_seed,
+                    java::count(index),
+                    java::count(step_index),
+                );
                 // Data that is not ported yet (a predicate or provider of a later track) costs
                 // that feature, not the chunk; the parity check lists it.
                 let placed = match self.lib.placed(name) {

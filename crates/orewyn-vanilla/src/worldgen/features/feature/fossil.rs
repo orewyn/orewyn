@@ -1,5 +1,6 @@
 //! `fossil`: a buried skeleton with coal or diamond ore grown over it.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
@@ -42,16 +43,17 @@ impl Fossil {
             pairs: bases.into_iter().zip(overlays).collect(),
             skeleton_processors: parse_processors(lib, &v["fossil_processors"])?,
             overlay_processors: parse_processors(lib, &v["overlay_processors"])?,
-            max_empty_corners: v["max_empty_corners_allowed"]
-                .as_u64()
-                .ok_or_else(|| bad("max_empty_corners_allowed"))?
-                as usize,
+            max_empty_corners: java::wide_index(
+                v["max_empty_corners_allowed"]
+                    .as_u64()
+                    .ok_or_else(|| bad("max_empty_corners_allowed"))?,
+            ),
         })
     }
 
     pub(super) fn place(&self, ctx: &mut Ctx, origin: [i32; 3]) -> bool {
-        let turn = ctx.random.next_int_bounded(4) as usize;
-        let index = ctx.random.next_int_bounded(self.pairs.len() as i32) as usize;
+        let turn = java::index(ctx.random.next_int_bounded(4));
+        let index = java::index(ctx.random.next_int_bounded(java::count(self.pairs.len())));
         let (Some(&rotation), Some((base, overlay))) =
             (Rotation::ALL.get(turn), self.pairs.get(index))
         else {

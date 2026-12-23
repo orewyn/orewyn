@@ -3,6 +3,7 @@
 use super::aquifer::Aquifer;
 use super::column::{Cell, NoiseColumn};
 use crate::worldgen::density::{Bounds, CellDensity, Density, Sampler};
+use crate::worldgen::math::java;
 use crate::worldgen::structure::Beardifier;
 use crate::worldgen::volume::Volume;
 
@@ -83,7 +84,7 @@ impl NoiseChunk {
         column.surface_gradient_z = self.max_y(x, z_hi) - self.max_y(x, z_lo);
         let (bx, bz) = (v.block_x(x), v.block_z(z));
         let cells = self.density.column(x, z, v.size_y);
-        for (y, density) in cells.take((top + 1) as usize) {
+        for (y, density) in cells.take(java::index(top + 1)) {
             let cell = match density {
                 Density::Solid => Cell::Solid,
                 Density::Value(d) => {
@@ -158,13 +159,13 @@ fn find_column_max_y(
     let (bx, bz) = (volume.block_x(x), volume.block_z(z));
     for (y, found) in density.column(x, z, volume.size_y).rev() {
         let Density::Value(d) = found else {
-            return y as i32;
+            return java::count(y);
         };
         if !aquifer
             .compute_substance(bx, volume.block_y(y), bz, f64::from(d))
             .is_plain_air()
         {
-            return y as i32;
+            return java::count(y);
         }
     }
     -1

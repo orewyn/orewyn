@@ -2,6 +2,7 @@
 
 use super::node::Id;
 use crate::worldgen::math::floor;
+use crate::worldgen::math::java;
 
 /// `IntervalSelectFunction`: picks one of several functions by which interval the input is in.
 #[derive(Debug)]
@@ -37,7 +38,7 @@ impl FindTop {
         upper_bound: f32,
         mut density: impl FnMut(i32) -> f32,
     ) -> i32 {
-        let top = floor(f64::from(upper_bound / self.cell_height as f32)) * self.cell_height;
+        let top = floor(f64::from(upper_bound / java::i2f(self.cell_height))) * self.cell_height;
         if top <= self.lower_bound {
             return self.lower_bound;
         }

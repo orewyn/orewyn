@@ -1,6 +1,7 @@
 //! `generateRoomGraph`: a 5 by 3 by 5 grid of possible rooms, with openings that are closed
 //! at random while every room keeps a way to the entry.
 
+use crate::worldgen::math::java;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 
 /// `Direction.get3DDataValue`; the opposite of a direction is `d ^ 1`.
@@ -47,7 +48,7 @@ pub(super) struct Grid {
 
 /// The index of the cell at room coordinates.
 const fn index(x: i32, y: i32, z: i32) -> usize {
-    (y * 25 + z * 5 + x) as usize
+    java::index(y * 25 + z * 5 + x)
 }
 
 /// The entry room.
@@ -159,7 +160,7 @@ impl Grid {
             let (mut closed, mut tries) = (0, 0);
             while closed < 2 && tries < 5 {
                 tries += 1;
-                let d = random.next_int_bounded(6) as usize;
+                let d = java::index(random.next_int_bounded(6));
                 let (true, Some(other)) = (self.cells[id].open[d], self.cells[id].next[d]) else {
                     continue;
                 };

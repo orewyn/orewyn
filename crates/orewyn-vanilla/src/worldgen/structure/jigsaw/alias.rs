@@ -1,5 +1,6 @@
 //! `PoolAliasLookup`: the pools a jigsaw structure swaps for others, drawn once per start.
 
+use crate::worldgen::math::java;
 use std::collections::BTreeMap;
 
 use serde_json::Value;
@@ -62,7 +63,7 @@ impl Aliases {
 /// `WeightedList.getRandomOrThrow` over `[{data, weight}]`.
 fn pick<'a>(entries: &'a Value, random: &mut LegacyRandom) -> Option<&'a Value> {
     let entries = entries.as_array()?;
-    let weight = |e: &Value| e["weight"].as_i64().unwrap_or(0) as i32;
+    let weight = |e: &Value| java::l2i(e["weight"].as_i64().unwrap_or(0));
     let total: i32 = entries.iter().map(weight).sum();
     let mut choice = random.next_int_bounded(total);
     for e in entries {

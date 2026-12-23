@@ -2,6 +2,7 @@
 
 use super::graph::Graph;
 use super::node::{Id, Node};
+use crate::worldgen::math::java;
 use crate::worldgen::volume::Volume;
 
 /// The cell of the first `upscale` under `root`, else the overworld's.
@@ -13,7 +14,7 @@ pub(super) fn cell_size(graph: &Graph, root: Id) -> [usize; 3] {
             continue;
         }
         match graph.node(id) {
-            Node::Upscale(u) => return u.axes.map(|a| a.cell_size.clamp(1, 16) as usize),
+            Node::Upscale(u) => return u.axes.map(|a| java::index(a.cell_size.clamp(1, 16))),
             Node::ConstAdd(i, _)
             | Node::ConstMul(i, _)
             | Node::ConstMin(i, _)
@@ -47,7 +48,7 @@ pub(super) fn each_point(volume: &Volume, out: &mut [f32], f: impl Fn(i32, i32, 
 
 /// The part of the values of `volume` that `cell` covers.
 pub(super) fn slice(values: &[f32], volume: &Volume, cell: &Volume, out: &mut [f32]) {
-    let index = |min: i32, lo: i32, step: i32| ((lo - min) / step) as usize;
+    let index = |min: i32, lo: i32, step: i32| java::index((lo - min) / step);
     let (x0, y0, z0) = (
         index(volume.min_x, cell.min_x, volume.step_x),
         index(volume.min_y, cell.min_y, volume.step_y),

@@ -2,6 +2,7 @@
 
 use crate::worldgen::features::region::Shared;
 use crate::worldgen::features::registry::{State, StateRegistry};
+use crate::worldgen::math::java;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 
 /// The properties that stairs, slabs and walls can share with their replacement.
@@ -32,8 +33,8 @@ fn like(registry: &StateRegistry, name: &str, from: State) -> State {
 /// Stairs of `name` with a random facing and half.
 fn random_stairs(registry: &StateRegistry, name: &str, random: &mut LegacyRandom) -> State {
     let state = registry.default_state(name).unwrap_or_default();
-    let facing = ["north", "east", "south", "west"][random.next_int_bounded(4) as usize];
-    let half = ["top", "bottom"][random.next_int_bounded(2) as usize];
+    let facing = ["north", "east", "south", "west"][java::index(random.next_int_bounded(4))];
+    let half = ["top", "bottom"][java::index(random.next_int_bounded(2))];
     registry.with(registry.with(state, "facing", facing), "half", half)
 }
 
@@ -48,7 +49,7 @@ fn either(
     } else {
         plain
     };
-    from[random.next_int_bounded(2) as usize]
+    from[java::index(random.next_int_bounded(2))]
 }
 
 /// The block as `block_age` leaves it.

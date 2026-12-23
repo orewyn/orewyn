@@ -2,6 +2,7 @@
 //! not computed). Each node keeps its value at the last position, and a node that does not
 //! depend on Y keeps it for the whole column.
 
+use crate::worldgen::math::java;
 use std::ptr;
 
 use super::graph::Graph;
@@ -97,7 +98,7 @@ impl<'g> PointEval<'g> {
             Node::Gradient(g) => g.sample(x, y, z),
             Node::EndIslands(e) => e.sample_value(x, z),
             Node::DistanceToPoint([px, py, pz], metric) => {
-                metric.compute((px - x) as f32, (py - y) as f32, (pz - z) as f32)
+                metric.compute(java::i2f(px - x), java::i2f(py - y), java::i2f(pz - z))
             }
             Node::Spline(s) => s.sample(&mut |i| at(s.coordinates()[i])),
             Node::IntervalSelect(s) => {
@@ -106,7 +107,7 @@ impl<'g> PointEval<'g> {
             }
             Node::FindTop(f) => {
                 let upper = at(f.upper_bound);
-                f.find_surface_from(upper, |probe| self.value(f.density, x, probe, z)) as f32
+                java::i2f(f.find_surface_from(upper, |probe| self.value(f.density, x, probe, z)))
             }
             Node::SliceY(i, y) => self.value(*i, x, *y, z),
             Node::Upscale(u) => match u.cell_of(x, y, z) {

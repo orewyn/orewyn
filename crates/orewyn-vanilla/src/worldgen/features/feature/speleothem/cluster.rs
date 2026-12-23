@@ -1,5 +1,6 @@
 //! `speleothem_cluster`: columns of stalactites and stalagmites around a point.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::{Blocks, open_at};
@@ -54,7 +55,7 @@ impl Cluster {
         lib: &Library,
         v: &Value,
     ) -> Result<Self, DataError> {
-        let int = |k: &str| v[k].as_i64().map(|i| i as i32).ok_or_else(|| bad(k));
+        let int = |k: &str| v[k].as_i64().map(java::l2i).ok_or_else(|| bad(k));
         let options = &v["placement_options"];
         let mode = match options["placement_mode"].as_str() {
             Some("floor_only") => Mode::Floor,
@@ -71,9 +72,11 @@ impl Cluster {
             thickness: IntProvider::parse(&v["speleothem_block_layer_thickness"])?,
             density: FloatProvider::parse(&v["density"])?,
             wetness: FloatProvider::parse(&v["wetness"])?,
-            edge_chance: v["chance_of_speleothem_at_max_distance_from_center"]
-                .as_f64()
-                .ok_or_else(|| bad("edge chance"))? as f32,
+            edge_chance: java::d2f(
+                v["chance_of_speleothem_at_max_distance_from_center"]
+                    .as_f64()
+                    .ok_or_else(|| bad("edge chance"))?,
+            ),
             edge_distance: int("max_distance_from_edge_affecting_chance_of_speleothem")?,
             bias_distance: int("max_distance_from_center_affecting_height_bias")?,
             options: Options {
@@ -105,7 +108,7 @@ impl Cluster {
         for dx in -x_radius..=x_radius {
             for dz in -z_radius..=z_radius {
                 let edge = (x_radius - dx.abs()).min(z_radius - dz.abs());
-                let t = (edge as f32 / self.edge_distance as f32).clamp(0.0, 1.0);
+                let t = (java::i2f(edge) / java::i2f(self.edge_distance)).clamp(0.0, 1.0);
                 let chance = f64::from(self.edge_chance + t * (1.0 - self.edge_chance));
                 let pos = [origin[0] + dx, origin[1], origin[2] + dz];
                 self.column(ctx, pos, (dx.abs() + dz.abs(), chance), draw);

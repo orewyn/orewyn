@@ -1,5 +1,6 @@
 //! `GradientNoise`: the permutation table, the offsets and the gradient vectors.
 
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 /// `GradientNoise.GRADIENT`: the 16 gradient vectors.
@@ -45,10 +46,10 @@ impl GradientNoise {
         ];
         let mut perms = [0u8; 256];
         for (i, p) in perms.iter_mut().enumerate() {
-            *p = i as u8;
+            *p = java::low_byte(i);
         }
         for i in 0..256usize {
-            let at = random.next_int_bounded(256 - i as i32) as usize;
+            let at = java::index(random.next_int_bounded(256 - java::count(i)));
             perms.swap(i, i + at);
         }
         Self { perms, offset }
@@ -56,22 +57,22 @@ impl GradientNoise {
 
     /// `permute(x)`: the table entry of `x & 255`.
     pub(super) fn permute(&self, x: i32) -> i32 {
-        i32::from(self.perms[(x & 0xFF) as usize])
+        i32::from(self.perms[java::index(x & 0xFF)])
     }
 
     /// `GRADIENT[index]`.
     pub(super) fn gradient(index: i32) -> [f32; 3] {
-        GRADIENT[index as usize]
+        GRADIENT[java::index(index)]
     }
 
     /// `permuteToGrad(x)`: the gradient vector for `x`.
     pub(super) fn permute_to_grad(&self, x: i32) -> [f32; 3] {
-        GRADIENT[(self.permute(x) & 15) as usize]
+        GRADIENT[java::index(self.permute(x) & 15)]
     }
 
     /// `gradDot(hash, x, y, z)` on floats.
     pub(super) fn grad_dot(hash: i32, x: f32, y: f32, z: f32) -> f32 {
-        let g = GRADIENT[(hash & 15) as usize];
+        let g = GRADIENT[java::index(hash & 15)];
         g[0] * x + g[1] * y + g[2] * z
     }
 

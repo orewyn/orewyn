@@ -4,13 +4,16 @@ use super::Geode;
 use crate::worldgen::features::feature::Ctx;
 use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::registry::{State, flag};
+use crate::worldgen::math::java;
 use crate::worldgen::random::RandomSource;
 
 impl Geode {
     pub(super) fn crystals(&self, ctx: &mut Ctx, positions: &[[i32; 3]]) {
         for &pos in positions {
-            let pick = ctx.random.next_int_bounded(self.placements.len() as i32);
-            let mut state: State = self.placements[pick as usize];
+            let pick = ctx
+                .random
+                .next_int_bounded(java::count(self.placements.len()));
+            let mut state: State = self.placements[java::index(pick)];
             for dir in Dir::ALL {
                 state = ctx.region.shared.registry.with(state, "facing", dir.name());
                 let at = dir.from(pos);

@@ -3,6 +3,8 @@
 //! `Mth` builds its sine table with `Math.sin`. A `HotSpot` intrinsic computes that, and
 //! it agrees with fdlibm to the last bit of the double for these arguments in practice;
 //! the table test compares every entry with the vanilla server.
+use crate::worldgen::math::java;
+
 // ponytail: only the medium-size argument reduction of `__ieee754_rem_pio2` (the first
 // four multiples of pi/2 are enough for the table's range). Upgrade path: the large
 // argument branch if another caller needs arguments beyond 12.
@@ -45,12 +47,12 @@ fn high(x: f64) -> i32 {
 }
 
 fn from_high(x: f64, high: i32) -> f64 {
-    f64::from_bits((u64::from(high as u32) << 32) | (x.to_bits() & 0xFFFF_FFFF))
+    f64::from_bits((u64::from(high.cast_unsigned()) << 32) | (x.to_bits() & 0xFFFF_FFFF))
 }
 
 fn k_sin(x: f64, y: f64, iy: i32) -> f64 {
     let ix = high(x) & 0x7FFF_FFFF;
-    if ix < 0x3E40_0000 && x as i32 == 0 {
+    if ix < 0x3E40_0000 && java::d2i(x) == 0 {
         return x;
     }
     let z = x * x;
@@ -65,7 +67,7 @@ fn k_sin(x: f64, y: f64, iy: i32) -> f64 {
 
 fn k_cos(x: f64, y: f64) -> f64 {
     let ix = high(x) & 0x7FFF_FFFF;
-    if ix < 0x3E40_0000 && x as i32 == 0 {
+    if ix < 0x3E40_0000 && java::d2i(x) == 0 {
         return 1.0;
     }
     let z = x * x;
@@ -106,11 +108,11 @@ fn rem_pio2(x: f64) -> (i32, f64, f64) {
         return (if hx > 0 { 1 } else { -1 }, y0, y1);
     }
     let t = x.abs();
-    let n = (t * INVPIO2 + 0.5) as i32;
+    let n = java::d2i(t * INVPIO2 + 0.5);
     let fnn = f64::from(n);
     let mut r = t - fnn * PIO2_1;
     let mut w = fnn * PIO2_1T;
-    let y0 = if n < 9 && ix != NPIO2_HW[(n - 1) as usize] {
+    let y0 = if n < 9 && ix != NPIO2_HW[java::index(n - 1)] {
         r - w
     } else {
         let j = ix >> 20;

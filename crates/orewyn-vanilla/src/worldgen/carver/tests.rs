@@ -2,6 +2,7 @@
 
 use super::{Carver, CarverOutput, ChunkPos, set_large_feature_seed};
 use crate::worldgen::data::WorldgenData;
+use crate::worldgen::math::java;
 use crate::worldgen::random::LegacyRandom;
 use crate::worldgen::state::Anchors;
 
@@ -74,7 +75,12 @@ fn carvers_match_the_server() {
                     x: chunk.x + dx,
                     z: chunk.z + dz,
                 };
-                set_large_feature_seed(&mut random, seed + index as i64, src.x, src.z);
+                set_large_feature_seed(
+                    &mut random,
+                    seed + i64::from(java::count(index)),
+                    src.x,
+                    src.z,
+                );
                 if carvers[index].is_start_chunk(&mut random) {
                     started += 1;
                     carvers[index].carve(Anchors::OVERWORLD, &mut random, chunk, src, &mut out);
@@ -93,7 +99,9 @@ fn sine_and_cosine_tables_match_the_server() {
     let hash = |f: fn(f64) -> f32| {
         (0..65536).fold(1_125_899_906_842_597_i64, |h, k| {
             h.wrapping_mul(31).wrapping_add(i64::from(
-                f(f64::from(k) / 10_430.378_350_470_453).to_bits() as i32,
+                f(f64::from(k) / 10_430.378_350_470_453)
+                    .to_bits()
+                    .cast_signed(),
             ))
         })
     };

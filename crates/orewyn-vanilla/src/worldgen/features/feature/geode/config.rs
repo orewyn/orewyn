@@ -1,5 +1,6 @@
 //! Reading the config of `geode`, with vanilla's defaults.
 
+use crate::worldgen::math::java;
 use serde_json::Value;
 
 use super::{BlockSet, DataError, Geode, IntProvider, Library, StateProvider, bad, parse_state};
@@ -41,9 +42,9 @@ impl Geode {
             ],
             crack_chance: number("crack", "generate_crack_chance", 1.0),
             crack_size: number("crack", "base_crack_size", 2.0),
-            crack_offset: number("crack", "crack_point_offset", 2.0) as i32,
-            potential_chance: top("use_potential_placements_chance", 0.35) as f32,
-            alternate_chance: top("use_alternate_layer0_chance", 0.0) as f32,
+            crack_offset: java::d2i(number("crack", "crack_point_offset", 2.0)),
+            potential_chance: java::d2f(top("use_potential_placements_chance", 0.35)),
+            alternate_chance: java::d2f(top("use_alternate_layer0_chance", 0.0)),
             require_alternate: v["placements_require_layer0_alternate"]
                 .as_bool()
                 .unwrap_or(true),
@@ -51,14 +52,15 @@ impl Geode {
             points: ints("distribution_points", 3, 4)?,
             point_offset: ints("point_offset", 1, 2)?,
             offsets: (
-                top("min_gen_offset", -16.0) as i32,
-                top("max_gen_offset", 16.0) as i32,
+                java::d2i(top("min_gen_offset", -16.0)),
+                java::d2i(top("max_gen_offset", 16.0)),
             ),
             noise_multiplier: top("noise_multiplier", 0.05),
-            invalid_threshold: v["invalid_blocks_threshold"]
-                .as_i64()
-                .ok_or_else(|| bad("invalid_blocks_threshold"))?
-                as i32,
+            invalid_threshold: java::l2i(
+                v["invalid_blocks_threshold"]
+                    .as_i64()
+                    .ok_or_else(|| bad("invalid_blocks_threshold"))?,
+            ),
         })
     }
 }

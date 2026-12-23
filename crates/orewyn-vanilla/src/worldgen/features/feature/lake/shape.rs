@@ -1,5 +1,6 @@
 //! The blob of cells that a lake takes: a 16 by 8 by 16 box.
 
+use crate::worldgen::math::java;
 use crate::worldgen::random::{RandomSource, WorldgenRandom};
 
 /// Which cells are inside, indexed `(x * 16 + z) * 8 + y`.
@@ -24,7 +25,7 @@ impl Shape {
                         let yd = (f64::from(y) - yp) / (yr / 2.0);
                         let zd = (f64::from(z) - zp) / (zr / 2.0);
                         if xd * xd + yd * yd + zd * zd < 1.0 {
-                            grid[((x * 16 + z) * 8 + y) as usize] = true;
+                            grid[java::index((x * 16 + z) * 8 + y)] = true;
                         }
                     }
                 }
@@ -37,7 +38,7 @@ impl Shape {
         (0..16).contains(&x)
             && (0..8).contains(&y)
             && (0..16).contains(&z)
-            && self.0[((x * 16 + z) * 8 + y) as usize]
+            && self.0[java::index((x * 16 + z) * 8 + y)]
     }
 
     /// The cells of the box in vanilla's loop order: x, then z, then y.

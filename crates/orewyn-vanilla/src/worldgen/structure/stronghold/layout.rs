@@ -3,6 +3,7 @@
 mod children;
 mod factory;
 
+use crate::worldgen::math::java;
 use std::rc::Rc;
 
 use super::door::Door;
@@ -47,7 +48,7 @@ fn attempt(random: LegacyRandom, (cx, cz): (i32, i32)) -> Builder {
         Direction::East,
         Direction::South,
         Direction::West,
-    ][builder.random.next_int_bounded(4) as usize];
+    ][java::index(builder.random.next_int_bounded(4))];
     let corner = [cx * 16 + 2, 64, cz * 16 + 2];
     let bbox = Frame::oriented_box(corner, facing, [5, 11, 5]);
     builder.pieces.push(Piece {
@@ -57,8 +58,8 @@ fn attempt(random: LegacyRandom, (cx, cz): (i32, i32)) -> Builder {
     });
     builder.children(0);
     while !builder.pending.is_empty() {
-        let bound = builder.pending.len() as i32;
-        let at = builder.random.next_int_bounded(bound) as usize;
+        let bound = java::count(builder.pending.len());
+        let at = java::index(builder.random.next_int_bounded(bound));
         let next = builder.pending.remove(at);
         builder.children(next);
     }

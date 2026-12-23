@@ -2,11 +2,12 @@
 //! of ten-thousandths.
 
 use crate::worldgen::data::DataError;
+use crate::worldgen::math::java;
 
 /// `Climate.quantizeCoord`: `(long) (coord * 10000.0F)`.
 #[must_use]
 pub fn quantize(coord: f32) -> i64 {
-    (coord * 10000.0_f32) as i64
+    java::f2l(coord * 10000.0_f32)
 }
 
 /// `Climate.Parameter`: a closed interval of quantized values.
@@ -71,7 +72,7 @@ impl TargetPoint {
 
 fn float(v: &serde_json::Value, what: &str) -> Result<f32, DataError> {
     v.as_f64()
-        .map(|f| f as f32)
+        .map(java::d2f)
         .ok_or_else(|| DataError::invalid(format!("biome parameters: bad {what}")))
 }
 

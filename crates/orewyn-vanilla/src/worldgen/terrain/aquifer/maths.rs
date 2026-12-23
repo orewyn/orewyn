@@ -1,7 +1,9 @@
 //! The `Mth` helpers the aquifer uses, on doubles.
 
+use crate::worldgen::math::java;
+
 pub(super) fn floor(v: f32) -> i32 {
-    f64::from(v).floor() as i32
+    java::d2i(f64::from(v).floor())
 }
 
 /// `Mth.lerp` on doubles.
