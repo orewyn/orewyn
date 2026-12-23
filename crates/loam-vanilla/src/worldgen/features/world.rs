@@ -153,15 +153,13 @@ impl FeatureWorld {
         Ok(())
     }
 
-    /// Decorates chunk `(cx, cz)` alone, if it is not decorated yet: the terrain of the 3 by 3
-    /// chunks around it must exist or is generated, and its features write into those chunks.
-    /// The caller chooses the order of the chunks.
+    /// Decorates chunk `(cx, cz)` once, over the terrain of the 3 by 3 chunks around it, which it
+    /// reads and writes. A caller that replays another order than [`Self::generate`]'s calls this.
     ///
     /// # Errors
     /// When the data of a feature is missing or malformed.
     pub fn decorate_chunk(&mut self, cx: i32, cz: i32) -> Result<(), DataError> {
-        let pos = (cx, cz);
-        if self.decorated.contains(&pos) {
+        if self.decorated.contains(&(cx, cz)) {
             return Ok(());
         }
         for oz in -1..=1 {
@@ -179,9 +177,17 @@ impl FeatureWorld {
                 }
             }
         }
-        self.decorator.decorate(&mut self.region, pos, &distinct)?;
-        self.decorated.insert(pos);
+        self.decorator
+            .decorate(&mut self.region, (cx, cz), &distinct)?;
+        self.decorated.insert((cx, cz));
         Ok(())
+    }
+
+    /// Drops the chunks that `keep` refuses, with what is known about them.
+    pub fn retain(&mut self, keep: impl Fn((i32, i32)) -> bool) {
+        self.region.retain(&keep);
+        self.biomes.retain(|p, _| keep(*p));
+        self.decorated.retain(|p| keep(*p));
     }
 
     /// The block state at a position of a generated chunk.
@@ -202,13 +208,8 @@ impl FeatureWorld {
         &self.region.shared.registry
     }
 
-    /// Drops chunks that are no longer needed, keeping the 7 by 7 chunks around `(cx, cz)`.
+    /// Drops chunks that are no longer needed, keeping the 13 by 13 chunks around `(cx, cz)`.
     pub fn retain_near(&mut self, (cx, cz): (i32, i32)) {
-        self.region
-            .retain(|p| (p.0 - cx).abs() <= 6 && (p.1 - cz).abs() <= 6);
-        self.biomes
-            .retain(|p, _| (p.0 - cx).abs() <= 6 && (p.1 - cz).abs() <= 6);
-        self.decorated
-            .retain(|p| (p.0 - cx).abs() <= 6 && (p.1 - cz).abs() <= 6);
+        self.retain(|p| (p.0 - cx).abs() <= 6 && (p.1 - cz).abs() <= 6);
     }
 }

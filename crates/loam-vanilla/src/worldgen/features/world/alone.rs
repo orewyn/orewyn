@@ -28,9 +28,7 @@ impl Decoration {
 impl FeatureWorld {
     /// Forgets every chunk.
     pub fn clear(&mut self) {
-        self.region.retain(|_| false);
-        self.decorated.clear();
-        self.biomes.clear();
+        self.retain(|_| false);
     }
 
     /// Adds the chunk at `pos`: its terrain, then what `earlier` decorations changed in it, in
