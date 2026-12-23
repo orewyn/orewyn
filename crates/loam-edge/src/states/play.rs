@@ -60,7 +60,11 @@ pub(crate) async fn run(
     show_in_tab_list(&mut io, profile).await?;
     world::arrive(&mut io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
-    let mut ticker = tokio::time::interval(s.keep_alive_interval);
+    // The first keep-alive waits one interval, as in vanilla. A vanilla client reads play
+    // packets before it can send them, and answers a keep-alive on the spot: one sent at once
+    // fails in its encoder and ends the connection (ADR 0285).
+    let period = s.keep_alive_interval;
+    let mut ticker = tokio::time::interval_at(tokio::time::Instant::now() + period, period);
     let mut pending: Option<(i64, Instant)> = None;
     let mut chunk_tick = tokio::time::interval(std::time::Duration::from_millis(50));
     // The interval only runs while chunks wait: ticks missed meanwhile are not made up for.
