@@ -59,9 +59,11 @@ fn contents(c: &Chunk) -> Vec<Vec<u32>> {
 }
 
 /// The recordings of a dimension under `reference/`, the dimension and its height, and how many
-/// chunks of each seed to read. The Nether recordings are large, so only a sample of them.
+/// chunks of each seed to read. A recording holds about 50,000 chunks, so only a sample of each
+/// is read: all of them take longer than the test run allows. `LOAM_PARITY_ALL=1` reads every
+/// overworld chunk.
 const DIMENSIONS: [(&str, &str, Dimension, usize); 3] = [
-    ("", "minecraft:overworld", Dimension::OVERWORLD, usize::MAX),
+    ("", "minecraft:overworld", Dimension::OVERWORLD, 2048),
     ("the_nether", "minecraft:the_nether", Dimension::NETHER, 256),
     ("the_end", "minecraft:the_end", Dimension::END, 256),
 ];
@@ -105,7 +107,13 @@ fn every_vanilla_reference_chunk_survives_the_model() {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
     };
+    let all = std::env::var_os("LOAM_PARITY_ALL").is_some();
     for (folder, id, dimension, limit) in DIMENSIONS {
+        let limit = if all && folder.is_empty() {
+            usize::MAX
+        } else {
+            limit
+        };
         let seeds = recordings(&dir.join("reference").join(folder));
         if seeds.is_empty() {
             eprintln!(
