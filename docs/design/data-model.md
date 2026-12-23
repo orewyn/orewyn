@@ -35,6 +35,7 @@ Both are in `orewyn-kernel` and run in every tick, after the changes of the tick
 - `entity_tracking::Tracker`: one for each world. It takes the entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
 - Players, NPCs, falling blocks and other entities all go through the tracker. An entity that is none of the first three is changed with `EntityOp` (spawn, move, push, describe, ride, remove).
 - The update of an entity is one value that every watcher gets; the edge builds its packets once.
+- The viewers of a player are also told what it holds and wears, its arm swings and the cracks in the block that it mines ([ADR 0711](../adr/0711-equipment-swings-and-cracks.md)). Equipment is every filled slot at first sight and then the slots that changed; cracks reach the viewers within 32 blocks of the block.
 
 ## Determinism
 

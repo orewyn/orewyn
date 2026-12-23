@@ -6,6 +6,7 @@
 //! `ponytail:` one command for each watcher, built on the tick thread. Upgrade path: a tracker for
 //! each region on the pool, when tracking shows up in tick times.
 
+mod body;
 mod deliver;
 mod scene;
 mod source;
@@ -45,6 +46,8 @@ pub(crate) struct Tracking {
     falls: BTreeMap<(String, u64), EntityId>,
     /// The entity ID and look of each NPC. A new look is a new entity.
     npcs: BTreeMap<Uuid, (EntityId, Arc<NpcLook>)>,
+    /// What others see the players' bodies do.
+    bodies: body::Bodies,
 }
 
 impl State {
@@ -66,7 +69,12 @@ impl State {
         let mut outbox = self.tab_list_changes(&players);
         let scenes = self.scenes(&players);
         self.fill_grids(&scenes);
+        self.update_worn(&players);
+        // The viewers are those of the last tick: who sees a miner that has only now come
+        // into view hears of its cracks a tick later.
+        self.show_cracks(&players, &mut outbox);
         self.deliver(scenes, &mut outbox);
+        self.tracking.bodies.swings.clear();
         for (entity, commands) in outbox.into_commands() {
             self.send_command(entity, PlayerCommand::Others(commands));
         }

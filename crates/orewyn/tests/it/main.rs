@@ -44,6 +44,7 @@ mod forwarding;
 mod game_master_blocks;
 mod game_rules;
 mod gate;
+mod gestures;
 mod growth;
 mod hostile;
 mod items;
