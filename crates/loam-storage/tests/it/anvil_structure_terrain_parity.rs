@@ -57,7 +57,10 @@ fn adapted_terrain_matches_the_reference_chunks() {
     let (mut chunks, mut changed, mut agree, mut plain_agree) = (0, 0, 0, 0);
     // The same, but only asking whether the block is solid, which ores and dirt blobs keep.
     let (mut shape, mut plain_shape) = (0, 0);
-    for seed_dir in seeds.flatten() {
+    // In seed order: the sample is the same on every file system.
+    let mut seeds: Vec<_> = seeds.flatten().collect();
+    seeds.sort_by_key(std::fs::DirEntry::file_name);
+    for seed_dir in seeds {
         let manifest: serde_json::Value = serde_json::from_str(
             &std::fs::read_to_string(seed_dir.path().join("manifest.json")).unwrap(),
         )

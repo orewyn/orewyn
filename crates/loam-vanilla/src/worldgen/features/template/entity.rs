@@ -7,13 +7,14 @@ use crate::worldgen::features::registry::State;
 use crate::worldgen::random::RandomSource;
 
 /// The block classes that are a `RandomizableContainer`: placing one draws its loot seed.
-const CONTAINERS: [&str; 6] = [
+const CONTAINERS: [&str; 7] = [
     "ChestBlock",
     "BarrelBlock",
     "DispenserBlock",
     "HopperBlock",
     "ShulkerBoxBlock",
     "CrafterBlock",
+    "DecoratedPotBlock",
 ];
 
 /// Writes the data of a placed block's entity. A container draws its loot seed first.

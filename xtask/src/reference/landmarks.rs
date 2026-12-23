@@ -72,11 +72,48 @@ const NETHER_STARTS: [(i64, [(i32, i32); 3]); 3] = [
     (424_242_424_242, [(-22, -17), (11, 5), (4, -4)]),
 ];
 
+/// A camp is small, so less is recorded around it.
+const CAMP_RADIUS: i32 = 2;
+
+/// One abandoned camp of each of the 18 kinds, on the seed whose nearest one is closest to
+/// the origin, in the order of the structure set.
+const CAMPS: [(i64, &[(i32, i32)]); 3] = [
+    (
+        12_345,
+        &[
+            (-343, -17),
+            (-201, -121),
+            (41, 45),
+            (-11, 130),
+            (39, -28),
+            (-290, -290),
+        ],
+    ),
+    (-7_788_990_011, &[(195, 4), (-34, 12), (53, -13), (-20, 47)]),
+    (
+        424_242_424_242,
+        &[
+            (44, 50),
+            (10, -51),
+            (21, -106),
+            (-100, -63),
+            (21, 22),
+            (-120, 42),
+            (-93, 102),
+            (-13, 80),
+        ],
+    ),
+];
+
 /// The batches around the structures of `seed` in a dimension; none for a seed that is not
 /// listed.
 pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
     match dimension {
-        "minecraft:overworld" => around(&STARTS, seed, RADIUS),
+        "minecraft:overworld" => {
+            let mut batches = around(&STARTS, seed, RADIUS);
+            batches.extend(around_each(&CAMPS, seed, CAMP_RADIUS));
+            batches
+        }
         "minecraft:the_nether" => around(&NETHER_STARTS, seed, NETHER_RADIUS),
         _ => Vec::new(),
     }
@@ -87,11 +124,24 @@ fn around<const N: usize>(table: &[(i64, [(i32, i32); N])], seed: i64, radius: i
         .iter()
         .filter(|(listed, _)| *listed == seed)
         .flat_map(|(_, starts)| starts)
-        .map(|&(x, z)| Batch {
-            min: (x - radius, z - radius),
-            max: (x + radius, z + radius),
-        })
+        .map(|&at| batch(at, radius))
         .collect()
+}
+
+fn around_each(table: &[(i64, &[(i32, i32)])], seed: i64, radius: i32) -> Vec<Batch> {
+    table
+        .iter()
+        .filter(|(listed, _)| *listed == seed)
+        .flat_map(|(_, starts)| starts.iter())
+        .map(|&at| batch(at, radius))
+        .collect()
+}
+
+fn batch((x, z): (i32, i32), radius: i32) -> Batch {
+    Batch {
+        min: (x - radius, z - radius),
+        max: (x + radius, z + radius),
+    }
 }
 
 #[cfg(test)]
@@ -101,17 +151,10 @@ mod tests {
 
     #[test]
     fn every_reference_seed_has_its_structures() {
+        let counts = SEEDS.map(|seed| batches("minecraft:overworld", seed).len());
+        assert_eq!(counts, [11 + 6, 11 + 4, 11 + 8]);
         for seed in SEEDS {
-            assert_eq!(
-                batches("minecraft:overworld", seed).len(),
-                11,
-                "seed {seed}"
-            );
-            assert_eq!(
-                batches("minecraft:the_nether", seed).len(),
-                3,
-                "seed {seed}"
-            );
+            assert_eq!(batches("minecraft:the_nether", seed).len(), 3, "seed {seed}");
         }
         assert!(batches("minecraft:overworld", 1).is_empty());
         assert!(batches("minecraft:the_end", SEEDS[0]).is_empty());

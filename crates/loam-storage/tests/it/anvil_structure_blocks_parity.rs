@@ -146,11 +146,18 @@ fn check(stem: Stem, groups: &[&[&str]]) {
 fn overworld_structures_match_the_reference_chunks() {
     check(
         Stem::OVERWORLD,
-        &[&[
-            "minecraft:village_",
-            "minecraft:stronghold",
-            "minecraft:mineshaft",
-        ]],
+        &[
+            &[
+                "minecraft:village_",
+                "minecraft:stronghold",
+                "minecraft:mineshaft",
+            ],
+            &["minecraft:pillager_outpost"],
+            &["minecraft:ancient_city"],
+            &["minecraft:trail_ruins"],
+            &["minecraft:trial_chambers"],
+            &["minecraft:abandoned_camp_"],
+        ],
     );
 }
 
