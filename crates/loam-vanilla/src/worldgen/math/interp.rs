@@ -1,20 +1,31 @@
-//! The `Mth` helpers that noise uses, on `f32` as vanilla does.
+//! The `Mth` helpers that noise uses, on `f32` as vanilla does. The blends also take SIMD
+//! vectors of `f32`, so that the noise kernels share their order of operations.
+
+use std::ops::{Add, Mul, Sub};
 
 /// `Mth.floor(double)`: `(int) Math.floor(v)`, saturating like Java's cast.
 #[must_use]
 pub fn floor(v: f64) -> i32 {
-    v.floor() as i32
+    // The cast rounds toward zero and saturates. Without a call to libm, unlike `f64::floor`.
+    let i = v as i32;
+    i.saturating_sub(i32::from(v < f64::from(i)))
 }
 
 /// `Mth.lerp(alpha, p0, p1)` on floats.
 #[must_use]
-pub fn lerp(alpha: f32, p0: f32, p1: f32) -> f32 {
+pub fn lerp<T>(alpha: T, p0: T, p1: T) -> T
+where
+    T: Copy + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+{
     p0 + alpha * (p1 - p0)
 }
 
 /// `Mth.lerp2` on floats.
 #[must_use]
-pub fn lerp2(a1: f32, a2: f32, x00: f32, x10: f32, x01: f32, x11: f32) -> f32 {
+pub fn lerp2<T>(a1: T, a2: T, x00: T, x10: T, x01: T, x11: T) -> T
+where
+    T: Copy + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+{
     lerp(a2, lerp(a1, x00, x10), lerp(a1, x01, x11))
 }
 
@@ -24,19 +35,22 @@ pub fn lerp2(a1: f32, a2: f32, x00: f32, x10: f32, x01: f32, x11: f32) -> f32 {
     clippy::too_many_arguments,
     reason = "the eight corners and three alphas are vanilla's signature"
 )]
-pub fn lerp3(
-    a1: f32,
-    a2: f32,
-    a3: f32,
-    x000: f32,
-    x100: f32,
-    x010: f32,
-    x110: f32,
-    x001: f32,
-    x101: f32,
-    x011: f32,
-    x111: f32,
-) -> f32 {
+pub fn lerp3<T>(
+    a1: T,
+    a2: T,
+    a3: T,
+    x000: T,
+    x100: T,
+    x010: T,
+    x110: T,
+    x001: T,
+    x101: T,
+    x011: T,
+    x111: T,
+) -> T
+where
+    T: Copy + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+{
     lerp(
         a3,
         lerp2(a1, a2, x000, x100, x010, x110),

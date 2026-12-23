@@ -4,6 +4,7 @@
 mod config;
 mod fluid;
 mod maths;
+mod nearest;
 mod noise_based;
 mod pressure;
 #[cfg(test)]
@@ -38,6 +39,11 @@ impl FluidStatus {
 pub trait FluidPicker {
     /// The fluid at a position.
     fn compute_fluid(&self, x: i32, y: i32, z: i32) -> FluidStatus;
+
+    /// The Y from which up the block at a position is always air.
+    fn air_from_y(&self) -> i32 {
+        i32::MAX
+    }
 }
 
 /// The overworld's picker (`NoiseBasedChunkGenerator.createFluidPicker`): lava below
@@ -71,6 +77,10 @@ impl FluidPicker for SeaFluidPicker {
         } else {
             self.sea.clone()
         }
+    }
+
+    fn air_from_y(&self) -> i32 {
+        self.sea.fluid_level
     }
 }
 

@@ -338,16 +338,14 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 
 | Unit cost | Value |
 |---|---|
-| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | 23 to 27 ms; 33 to 40 ms in the same session with the sky sampled (step 3 of the [speed design](terrain-generation-speed.md)) |
-| The same on 4 workers | about 10 to 13 ms a chunk of wall time |
-| Memory allocated for one chunk | 10 MB in 2,900 calls (17 MB with the sky sampled, 20 MB in 81,500 calls before block states were interned and the rules read once, 53 MB before the ore veins); gated by `cargo test -p loam-vanilla --test terrain_cost` |
-| Instructions for one chunk, terrain only (the five chunks of `terrain_cost`, callgrind) | about 145 M; 195 M before carver source biomes were cached and neighbours' biomes were sampled only where a chunk reads them |
+| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | about 5 ms on a 2.1 GHz Xeon with AVX-512, `cargo test --release -p loam-vanilla --test worldgen terrain_time -- --ignored --nocapture` |
+| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before [density was kept by cell](../adr/0362-density-is-kept-by-cell.md), 53 MB before the ore veins); gated by `cargo test -p loam-vanilla --test terrain_cost` |
 | Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p loam-vanilla --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** `reference/JavaBench.java` in `loam_vanilla::worldgen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, on the same machine: 16 to 18 ms of one core and about 1.3 MB allocated for a chunk (seed 1, areas of 8 by 8 chunks; Loam takes 23 to 27 ms and 10 MB). The older figure of 6 ms is vanilla's fill alone. **`vanilla:overworld` costs about one and a half times vanilla's time and 8 times its allocation.** The [0.1.0 target](../milestones/0.1.0.md) is the opposite: at least 2 times less than vanilla. Run it with Java 25 after `cargo xtask extract-data`:
+**Against vanilla.** `reference/JavaBench.java` in `loam_vanilla::worldgen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, Loam about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [0.1.0 target](../milestones/0.1.0.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. Run it with Java 25 after `cargo xtask extract-data`:
 
 ```sh
 CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
@@ -357,7 +355,15 @@ java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
-**Features in the served world.** A chunk is now decorated too. In a forest near the spawn of seed 12345 one core takes about 240 ms for each chunk (8 by 8 chunks, release build, a busy 4-core machine), against about 40 ms for the terrain alone: each request decorates the 9 chunks around it to keep one, and keeps up to 192 undecorated chunks (about 80 MB) so that their terrain is computed once. This is far from the 2x target. The next steps are to replay what each chunk's decoration wrote instead of decorating 9 times, and to let the kernel hold the neighbouring `carvers` chunks.
+**Features in the served world.** Each chunk is decorated once, in a fixed order, and what its decoration changed is kept and written into the 9 chunks around it ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). Measured with `cargo test --release -p loam-vanilla features_cost -- --ignored --nocapture` on a 4-core container, 16 by 16 chunks of the forest at seed 12345, terrain and features together:
+
+| Work | 1 worker | 4 workers |
+|---|---|---|
+| Wall time for each chunk of the area | 50 to 65 ms | 22 to 24 ms |
+| Decorations for each chunk of the area | 1.93 (the area's edge; 1 as the area grows) | 1.93 |
+| The first chunk of a world, which needs 84 decorations | 3 to 4 s | the same, unless its neighbours are asked for with it |
+
+Before, a chunk took about 240 ms of one core, because each request decorated 9 chunks to keep one. The server keeps up to 1,024 undecorated chunks (packed by chunk section) and 2,048 decorations (62 KB on average, the largest seen 132 KB). Vanilla's features are not measured, so the ratio to vanilla is still open.
 
 ### Lighting, chunk packets and region files
 

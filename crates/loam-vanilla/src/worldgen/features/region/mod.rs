@@ -6,11 +6,15 @@ use std::sync::Arc;
 use loam_world::Compound;
 
 mod block_entity;
+mod changes;
 mod height;
+mod packed;
 mod query;
 mod random;
 mod shared;
 
+pub use changes::ChunkChanges;
+pub use packed::PackedChunk;
 pub use random::LEVEL_RANDOM;
 pub use shared::Shared;
 

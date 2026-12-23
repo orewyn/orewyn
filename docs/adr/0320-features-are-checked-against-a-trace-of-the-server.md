@@ -25,3 +25,5 @@ The features parity check could not tell a wrong feature from a different load o
 - What the parity check still reports on these seeds comes from the order of decoration. Replaying the recorded order makes it exact.
 - An existing `data/vanilla` extract must be made again.
 - A tree now walks the faces of its box after its leaves.
+
+A served chunk is promoted too. It loads the chunks beside it that its marks at the border look into, with only the decorations that also write into it (a `ponytail:` comment in `provider/decorated.rs` names the upgrade).

@@ -70,7 +70,7 @@ impl SurfaceExtensions {
         for y in (column.min_block_y..=start).rev() {
             match cell_at(column, y) {
                 Cell::Solid => break,
-                Cell::Block(b) if b.is("minecraft:water") => return,
+                Cell::Block(b) if b.is_water() => return,
                 Cell::Block(_) => {}
             }
         }
@@ -124,7 +124,7 @@ impl SurfaceExtensions {
         for y in (min_surface_level..=height.max(top as i32 + 1)).rev() {
             let block = column.get_block(y);
             let hit = (block.is_air() && y < extension_top as i32 && random.next_double() > 0.01)
-                || (block.is("minecraft:water")
+                || (block.is_water()
                     && y > extension_bottom as i32
                     && y < sea
                     && random.next_double() > 0.15);

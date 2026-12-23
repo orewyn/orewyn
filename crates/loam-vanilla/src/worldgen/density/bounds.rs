@@ -4,13 +4,12 @@
 
 use std::collections::BTreeMap;
 
-use super::bounds_ops::{binary, unary};
+use super::bounds_ops::combine;
 use super::graph::Graph;
 use super::interval::Interval;
 use super::node::{Id, Node};
 use super::sampler::Sampler;
 use super::volume_eval::Values;
-use crate::worldgen::noise::Noise;
 use crate::worldgen::volume::Volume;
 
 /// The bounds of one [`Sampler`] over the boxes of one volume.
@@ -63,58 +62,10 @@ impl Bounds {
         if self.unsampled && graph.y_free(id) {
             return self.layer(graph, id, cell, grid);
         }
-        let unsampled = self.unsampled;
-        let mut of = |id: &Id| self.of(graph, *id, cell, grid);
         match graph.node(id) {
-            Node::Constant(v) => Interval::point(*v),
-            Node::Gradient(g) => g.bounds(cell),
-            Node::Upscale(u) if unsampled => self.unsampled_upscale(graph, u, cell),
+            Node::Upscale(u) if self.unsampled => self.unsampled_upscale(graph, u, cell),
             Node::Upscale(u) => self.upscale(graph, id, u, cell),
-            Node::Noise { noise, .. } => {
-                let bound = noise.0.bound();
-                Interval {
-                    lo: -bound,
-                    hi: bound,
-                }
-                .widened()
-            }
-            Node::ConstAdd(i, c) => of(i).add(Interval::point(*c)),
-            Node::ConstSub(c, i) => Interval::point(*c).sub(of(i)),
-            Node::ConstMul(i, c) => of(i).mul(Interval::point(*c)),
-            Node::ConstMin(i, c) => of(i).min(Interval::point(*c)),
-            Node::ConstMax(i, c) => of(i).max(Interval::point(*c)),
-            Node::Unary(op, i) => unary(*op, of(i)),
-            Node::Clamp(i, lo, hi) => of(i).max(Interval::point(*lo)).min(Interval::point(*hi)),
-            Node::Binary(op, l, r) => binary(*op, of(l), of(r)),
-            Node::Lerp(alpha, first, second) => {
-                let a = of(alpha);
-                if a.lo >= 0.0 && a.hi <= 0.0 {
-                    of(first)
-                } else if a.lo >= 1.0 && a.hi <= 1.0 {
-                    of(second)
-                } else if a.lo >= 0.0 && a.hi <= 1.0 {
-                    of(first).union(of(second)).widened()
-                } else {
-                    Interval::ALL
-                }
-            }
-            Node::RangeChoice {
-                input,
-                min,
-                max,
-                inside,
-                outside,
-            } => {
-                let chooser = of(input);
-                if chooser.lo >= *min && chooser.hi < *max {
-                    of(inside)
-                } else if chooser.hi < *min || chooser.lo >= *max {
-                    of(outside)
-                } else {
-                    of(inside).union(of(outside))
-                }
-            }
-            _ => Interval::ALL,
+            node => combine(node, cell, |id| self.of(graph, id, cell, grid)),
         }
     }
 }

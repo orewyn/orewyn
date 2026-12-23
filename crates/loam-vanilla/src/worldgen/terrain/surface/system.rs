@@ -96,9 +96,9 @@ fn generate_bands<R: RandomSource>(random: &mut R) -> Vec<Block> {
         }
         i += 1;
     }
-    make_bands(random, &mut bands, 1, &terracotta("yellow_"));
-    make_bands(random, &mut bands, 2, &terracotta("brown_"));
-    make_bands(random, &mut bands, 1, &terracotta("red_"));
+    make_bands(random, &mut bands, 1, terracotta("yellow_"));
+    make_bands(random, &mut bands, 2, terracotta("brown_"));
+    make_bands(random, &mut bands, 1, terracotta("red_"));
     let white_count = random.next_int_between_inclusive(9, 15);
     let (mut n, mut start) = (0, 0_usize);
     while n < white_count && start < BAND_COUNT {
@@ -115,19 +115,14 @@ fn generate_bands<R: RandomSource>(random: &mut R) -> Vec<Block> {
     bands
 }
 
-fn make_bands<R: RandomSource>(
-    random: &mut R,
-    bands: &mut [Block],
-    base_width: i32,
-    state: &Block,
-) {
+fn make_bands<R: RandomSource>(random: &mut R, bands: &mut [Block], base_width: i32, state: Block) {
     let count = random.next_int_between_inclusive(6, 15);
     for _ in 0..count {
         let width = (base_width + random.next_int_bounded(3)) as usize;
         let start = random.next_int_bounded(BAND_COUNT as i32) as usize;
         for p in 0..width {
             if start + p < BAND_COUNT {
-                bands[start + p] = *state;
+                bands[start + p] = state;
             }
         }
     }

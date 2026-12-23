@@ -23,6 +23,7 @@ pub struct SurfaceEnv {
     pub system: MaterialSystem,
     biome_at: BiomeLookup,
     preliminary_surface_at: SurfaceLookup,
+    chunk_biomes: Option<Vec<Arc<str>>>,
     temperatures: Mutex<BTreeMap<String, BiomeTemperature>>,
 }
 
@@ -46,8 +47,23 @@ impl SurfaceEnv {
             system,
             biome_at,
             preliminary_surface_at,
+            chunk_biomes: None,
             temperatures: Mutex::new(BTreeMap::new()),
         }
+    }
+
+    /// For the environment of one chunk: every biome that the lookup can answer for its
+    /// blocks, so that rules of other biomes are left out.
+    #[must_use]
+    pub fn with_chunk_biomes(mut self, biomes: Vec<Arc<str>>) -> Self {
+        self.chunk_biomes = Some(biomes);
+        self
+    }
+
+    /// The biomes of [`Self::with_chunk_biomes`].
+    #[must_use]
+    pub fn chunk_biomes(&self) -> Option<&[Arc<str>]> {
+        self.chunk_biomes.as_deref()
     }
 
     /// The biome id at a block.
