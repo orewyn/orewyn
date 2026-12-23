@@ -76,13 +76,13 @@ to give that memory back: about half the resident size, for about a tenth more C
 
 ## Check with a real client
 
-Every test so far uses orewyn's own test client, which shares orewyn's packet definitions. These packets were compared with the vanilla server, but nobody has yet joined with the Minecraft client. Before you show it to anyone:
+[`cargo xtask client-check`](client-check.md) starts the Minecraft 26.4.1 client on an instance, walks, swims, climbs, flies, builds, uses a chest, a crafting table and a furnace, chats and runs commands, and writes a screenshot and a result for each. Run it after a change to anything a player sees.
+
+It runs in offline mode with one player and a software renderer. Check these by hand before you show the instance to anyone:
 
 1. The server list shows the entry and a ping.
 2. You join with a real account in online mode.
-3. Terrain appears and there is no kick or client error. Look at the client's `logs/latest.log` for chunk or packet errors.
-4. Lighting looks right on the surface, in caves and high above the terrain.
-5. Walk, sprint, jump and swim, then fly a few hundred blocks in creative: you are never set back without reason, and chunks load ahead of you.
-6. With a second player: you see each other, chat arrives, and a block that one breaks or places shows for both. Try `/gamemode`, `/time set night` and `/tp`.
-7. Stay connected for 15 minutes.
-8. Restart the instance and join again: the same terrain is there.
+3. Lighting looks right on the surface, in caves and high above the terrain.
+4. With a second player: you see each other, chat arrives, and a block that one breaks or places shows for both.
+5. Stay connected for 15 minutes.
+6. Restart the instance and join again: the same terrain is there.
