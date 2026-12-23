@@ -75,6 +75,10 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes an `orewyn_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `orewyn_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `orewyn:world-gen/api`. `orewyn-world` is `no_std` and the SDK re-exports it as `orewyn::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `test:flat` is the reference.
 
+## Saving and exporting from plugins ([ADR 0630](../adr/0630-exporting-and-writing-worlds.md))
+
+`host:storage/write` lets a plugin save a persistent world now, set blocks in stored chunks that are not loaded, and export a world as `anvil`, `polar`, `slime` or `schem`. An export reads the stored chunks with the loaded ones over them and runs beside the tick.
+
 ## Templates and copies (0.1.3)
 
 A template is a named, read-only world, declared by the admin in config and opened read-only through `orewyn:world-storage/api` ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.

@@ -1,5 +1,5 @@
-//! What temporary worlds are made from: the templates and the generators, and the save of a
-//! copy as a new template.
+//! What temporary worlds are made from: the templates and the generators, the save of a copy
+//! as a new template, and the writer of exports.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -9,6 +9,7 @@ use orewyn_world::physics::Physics;
 use orewyn_world::provider::{Lighting, WorldCtx, WorldGenerator};
 
 use super::Providers;
+use super::export::Exporter;
 use super::template::Template;
 use super::world::{Settings, WorldChunks};
 use crate::tick::pool::Pool;
@@ -42,6 +43,8 @@ pub struct TemplateWorlds {
     pub physics: Option<Arc<dyn Physics>>,
     /// The most chunks that a template can have.
     pub max_chunks: usize,
+    /// Writes the exports of plugins; `None` refuses them.
+    pub exporter: Option<Arc<dyn Exporter>>,
 }
 
 impl TemplateWorlds {

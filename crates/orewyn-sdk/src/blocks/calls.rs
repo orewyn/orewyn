@@ -26,6 +26,15 @@ fn words(bytes: &[u8]) -> impl Iterator<Item = u32> + '_ {
         .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
 }
 
+/// Blocks as the host contracts take them: 16 bytes each.
+pub(crate) fn block_bytes(blocks: &[([i32; 3], BlockState)]) -> Vec<u8> {
+    blocks
+        .iter()
+        .flat_map(|([x, y, z], s)| [*x, *y, *z, s.0.cast_signed()].map(i32::to_le_bytes))
+        .flatten()
+        .collect()
+}
+
 impl Ctx {
     /// The block state with this name, such as `minecraft:oak_log[axis=y]`. Without
     /// properties it is the default state of the block; with properties, give all of them.
@@ -115,12 +124,7 @@ impl Ctx {
         blocks: &[([i32; 3], BlockState)],
         updates: bool,
     ) -> Result<(), Error> {
-        let bytes: Vec<u8> = blocks
-            .iter()
-            .flat_map(|([x, y, z], s)| [*x, *y, *z, s.0.cast_signed()].map(i32::to_le_bytes))
-            .flatten()
-            .collect();
-        Ok(write::set(world.to_wit(), &bytes, updates)?)
+        Ok(write::set(world.to_wit(), &block_bytes(blocks), updates)?)
     }
 
     /// The biomes at positions, in order; `None` where the chunk is neither

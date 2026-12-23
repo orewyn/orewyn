@@ -125,6 +125,8 @@ pub struct Worlds {
     searchable: RwLock<BTreeMap<String, Searchable>>,
     /// The physics of each world that has one.
     physics: RwLock<collide::Physics>,
+    /// Which worlds storage is written for, and the exports.
+    storage: Mutex<storage::Storage>,
     /// Each item name with its ID, for menus.
     items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
 }
@@ -153,6 +155,7 @@ impl Worlds {
             physics: RwLock::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
+            storage: Mutex::default(),
         }
     }
 
@@ -236,3 +239,5 @@ pub use structures::Searchable;
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod requests;
+mod storage;
+pub use storage::{ExportRequest, MAX_STORED_CHUNKS};

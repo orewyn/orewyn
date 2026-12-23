@@ -19,7 +19,7 @@ fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
 }
 
-fn ints<const N: usize>(bytes: &[u8]) -> Result<Vec<[i32; N]>, ContractError> {
+pub(crate) fn ints<const N: usize>(bytes: &[u8]) -> Result<Vec<[i32; N]>, ContractError> {
     let size = N * 4;
     if !bytes.len().is_multiple_of(size) {
         return Err(failed(format!("positions are {size} bytes each")));
@@ -149,6 +149,14 @@ pub(crate) fn fetch(
         .map_err(failed)
 }
 
+/// The blocks of a write: a position and a state ID in 16 bytes each.
+pub(crate) fn blocks(bytes: &[u8]) -> Result<Vec<([i32; 3], u32)>, ContractError> {
+    Ok(ints::<4>(bytes)?
+        .into_iter()
+        .map(|[x, y, z, state]| ([x, y, z], state.cast_unsigned()))
+        .collect())
+}
+
 /// Answers `host:blocks/write.set`.
 pub(crate) fn write(
     worlds: &Worlds,
@@ -157,10 +165,7 @@ pub(crate) fn write(
     bytes: &[u8],
     updates: bool,
 ) -> Result<Value, ContractError> {
-    let blocks = ints::<4>(bytes)?
-        .into_iter()
-        .map(|[x, y, z, state]| ([x, y, z], state.cast_unsigned()))
-        .collect();
+    let blocks = blocks(bytes)?;
     worlds
         .set_blocks(by, world, blocks, updates)
         .map(|()| Value::Unit)
