@@ -45,15 +45,20 @@ For each seed the recorder first starts the server once to read the world spawn 
 
 ## What the full check needs
 
-`cargo xtask check` sets `LOAM_PARITY_REQUIRE=1`, so it fails while a recording is missing ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)). Record the small set of each once:
+`cargo xtask check` sets `LOAM_PARITY_REQUIRE=1`, so it fails while a recording is missing ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)). Record the small set of each, then the whole `structures` sets, because the small ones hold no village:
 
 ```
 cargo xtask reference-chunks --accept-eula --quick
 cargo xtask reference-chunks --accept-eula --quick --dimension nether
 cargo xtask reference-chunks --accept-eula --quick --dimension end
+cargo xtask reference-chunks --accept-eula --set structures
+cargo xtask reference-chunks --accept-eula --set structures --dimension nether
+cargo xtask reference-chunks --accept-eula --set structures --dimension end
 cargo xtask reference-chunks --accept-eula --entities
 cargo xtask reference-upgrades --accept-eula
 ```
+
+`cargo xtask extract-data` removes the recordings, so record them again after it.
 
 ## Check that vanilla opens a Loam world
 

@@ -14,5 +14,5 @@ A test that compares with vanilla needs a recording that is never committed, so 
 
 ## Consequences
 
-- The machine that runs the full check records all of them once: `reference-chunks --accept-eula --quick` for each dimension, `--entities`, and `reference-upgrades --accept-eula`. A full check there fails until it has.
+- The machine that runs the full check records all of them once: `reference-chunks --accept-eula --quick` for each dimension, the whole `structures` sets, `--entities`, and `reference-upgrades --accept-eula`. A full check there fails until it has.
 - A pass of the full check means that every comparison with vanilla ran.
