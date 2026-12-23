@@ -39,6 +39,7 @@ pub fn run() -> Result<()> {
             "cargo loam new {template} failed:\n{}",
             cargo_loam::text(&out)
         );
+        cargo_loam::lock_like_workspace(&root, &work.join(&name))?;
         let out = cargo_loam::run(&root, &work.join(&name), &["test"])?;
         ensure!(
             out.status.success(),
@@ -56,9 +57,10 @@ fn sdk_plugins(root: &Path) -> Result<()> {
     for plugin in SDK_PLUGINS {
         let dir = root.join(plugin);
         eprintln!("check: plugin {plugin}: clippy, build, test");
-        let out = Command::new(env!("CARGO"))
+        // Its lock file is not committed, so give it the workspace's versions.
+        cargo_loam::lock_like_workspace(root, &dir)?;
+        let out = cargo_loam::nested(root, &mut Command::new(env!("CARGO")))
             .current_dir(&dir)
-            .env("CARGO_TARGET_DIR", root.join("target/templates-target"))
             .args(["clippy", "--quiet", "--all-targets", "--", "-D", "warnings"])
             .output()
             .context("cargo clippy")?;
@@ -86,6 +88,7 @@ fn wrong_scope(root: &Path, work: &Path) -> Result<()> {
     eprintln!("check: template wrong-scope fails with \"the declaration is wrong\"");
     let to = work.join("wrong-scope");
     cargo_loam::copy_wrong_scope(root, &to)?;
+    cargo_loam::lock_like_workspace(root, &to)?;
     let out = cargo_loam::run(root, &to, &["test"])?;
     let all = cargo_loam::text(&out);
     if out.status.success() {
