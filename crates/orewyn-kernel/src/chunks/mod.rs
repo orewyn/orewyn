@@ -14,6 +14,7 @@ mod jobs;
 mod load;
 mod plan;
 mod portals;
+mod read;
 mod relight;
 mod save;
 mod state;

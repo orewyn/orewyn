@@ -1,5 +1,5 @@
-//! `host:blocks`: a plugin reads the blocks, biomes and heights of loaded chunks (milestone 0.1.0)
-//! and sets blocks in bounded batches (milestone 0.2.1).
+//! `host:blocks`: a plugin reads the blocks, biomes and heights of loaded chunks (milestone 0.1.0),
+//! fetches chunks that are not loaded, and sets blocks in bounded batches (milestone 0.2.1).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -11,16 +11,79 @@ use common::worlds::{join, seen};
 use orewyn::{Instance, WorldProviders};
 use orewyn_config::Config;
 use orewyn_testclient::Seen;
+use orewyn_world::codec::WorldMeta;
+use orewyn_world::provider::WorldStorage;
+use orewyn_world::{
+    BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, DimensionType, Formats, SectionLight,
+    Status, Strategy,
+};
+use std::sync::Arc;
 
-const WORLDS: &str =
-    "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n";
+const WORLDS: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
+     generator = \"test:flat\"\nstorage = \"test:far\"\npath = \"unused\"\n";
+
+/// Stores one chunk, far from every player: glowstone with a block entity and full light.
+struct Far;
+
+impl WorldStorage for Far {
+    fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {
+        Ok(WorldMeta::default())
+    }
+
+    fn load(&self, _: &str, at: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
+        Ok(at
+            .iter()
+            .map(|p| (*p == ChunkPos { x: 1000, z: 1000 }).then(|| far(*p)))
+            .collect())
+    }
+
+    fn save(&self, _: &str, _: &[Chunk]) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn close(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+fn far(pos: ChunkPos) -> Chunk {
+    let registry = common::flat::registry();
+    let formats = Formats {
+        blocks: Strategy::Blocks {
+            global_bits: registry.global_bits(),
+        },
+        biomes: Strategy::Biomes { global_bits: 7 },
+    };
+    let mut chunk = Chunk::empty(pos, Dimension::OVERWORLD, formats, 0, 0);
+    chunk.status = Status::Full;
+    let glowstone = registry
+        .state_id("minecraft:glowstone", &[])
+        .expect("a block of the report");
+    let _ = chunk.set_block(16_000, 0, 16_000, glowstone);
+    let at = BlockPos {
+        x: 16_000,
+        y: 0,
+        z: 16_000,
+    };
+    let entity = BlockEntity {
+        pos: at,
+        nbt: vec![10, 0],
+    };
+    chunk.block_entities.insert(at, entity);
+    for layer in [&mut chunk.light.sky, &mut chunk.light.block] {
+        layer.fill(SectionLight::Uniform(15));
+    }
+    chunk
+}
 
 #[tokio::test]
 async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
     let dir = only("test:blocks", "");
     let text = plugins::config_text(&dir, WORLDS);
     let config = Config::from_toml(&text).expect("test config");
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
+    let providers = WorldProviders::default()
+        .generator("test:flat", common::flat::flat())
+        .storage("test:far", Arc::new(Far));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
         .expect("instance starts");
@@ -44,6 +107,9 @@ async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
             "bad true",
             "wrote true, over the limit: Some(Error { message: \"a plugin writes at most 32768 blocks in one \
              tick; 1 wait and 32768 more were asked\" })",
+            "fetched Ok([true, false]) Some(\"minecraft:glowstone\")",
+            "light Some([Some(Light { sky: 15, block: 15 })]), entities Some(1)",
+            "after Some(None)",
         ]
     );
     let air = common::flat::registry().state_id("minecraft:air", &[]);
