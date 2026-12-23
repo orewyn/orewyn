@@ -7,12 +7,14 @@
 use crate::prelude::*;
 use crate::ticks::{Reaction, TickPriority, TickRandom};
 
+mod effects;
 mod fall;
 mod placement;
 mod traits;
 mod use_item;
 mod view;
 
+pub use effects::{BREAK, END_PORTAL, EYE, Effect, FIZZ, Lid, Sound, TRAVEL};
 pub use fall::{Fall, Landing};
 pub use placement::{Placed, Placement};
 pub use traits::Traits;
@@ -222,6 +224,27 @@ pub trait BlockBehaviour: Send + Sync {
         None
     }
 
-    /// What the kernel needs to know about a state that this provider claims.
+    /// The place sound of a state.
+    fn place_sound(&self, _state: u32) -> Option<Sound> {
+        None
+    }
+
+    /// What players hear of a block that changes from `old` to `new` by a click, a tick or
+    /// redstone, such as a door that opens. Not asked for blocks that are placed or broken.
+    fn change_effect(&self, _old: u32, _new: u32) -> Option<Effect> {
+        None
+    }
+
+    /// What players see and hear when a neighbour change breaks the block of `state`.
+    fn break_effect(&self, state: u32) -> Option<Effect> {
+        Effect::broken(state)
+    }
+
+    /// What a container does when its screen opens or closes.
+    fn lid(&self, _state: u32, _open: bool) -> Option<Lid> {
+        None
+    }
+
+    /// What the kernel needs to know of a claimed state.
     fn traits(&self, state: u32) -> Traits;
 }

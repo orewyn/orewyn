@@ -139,18 +139,11 @@ fn run(state: &mut State, stop: &AtomicBool) {
     state.save_players();
     state.flush_chunks();
     state.save_clocks();
+    state.save_borders();
 }
 
 fn tap(r: Recording) -> crate::replay::Tap {
     crate::replay::Tap::new(r.full, Some(r.recorder))
-}
-
-/// The rank of each plugin, by its place in the list of the config.
-fn ranks(list: &[orewyn_plugin::PluginId]) -> BTreeMap<orewyn_plugin::PluginId, u32> {
-    list.iter()
-        .enumerate()
-        .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
-        .collect()
 }
 
 /// Builds the state of a kernel: the store, the host components, the worlds.
@@ -160,7 +153,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
     let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
     stats.set_inspector(Arc::clone(&inspector));
-    let rank = ranks(&parts.events_settings.rank);
     let (catalog, components) = declared::declared(&parts);
     let mut st = State {
         pool: declared::pool(parts.config.workers),
@@ -185,7 +177,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         tracking: crate::tracking::Tracking::default(),
         entities: crate::entities::Entities::default(),
         npcs: crate::npcs::Npcs::default(),
-        rank,
+        rank: declared::ranks(&parts.events_settings.rank),
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,
         store: Store::new(),
@@ -218,6 +210,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         locating: None,
         clocks: crate::clock::Clocks::default(),
         rules: crate::rules::WorldRules::default(),
+        borders: crate::border::Borders::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
         loot_load: true,

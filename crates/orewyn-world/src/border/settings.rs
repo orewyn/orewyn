@@ -32,14 +32,14 @@ pub struct SettingsError {
     pub center: (f64, f64),
 }
 
-impl std::fmt::Display for SettingsError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for SettingsError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let (x, z) = self.center;
         write!(f, "world border centre ({x}, {z}) is out of range")
     }
 }
 
-impl std::error::Error for SettingsError {}
+impl core::error::Error for SettingsError {}
 
 impl Border {
     /// What to save.

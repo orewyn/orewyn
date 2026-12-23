@@ -3,14 +3,15 @@
 //! predicts what a click does to its items, so after every click the edge
 //! sends the contents again: a click never moves an item.
 
-use orewyn_model::{Menu, MenuClick, MenuId, MenuItem};
+use orewyn_model::{Acted, ClientAction, Menu, MenuClick, MenuId, MenuItem};
 use orewyn_protocol::generated::play::clientbound::{
     ContainerClose, ContainerSetContent, OpenScreen,
 };
 use orewyn_protocol::generated::play::serverbound::ContainerClick;
 use orewyn_protocol::generated::types::{ComponentPatch, ContainerInput, DataComponent, ItemStack};
-use orewyn_protocol::{Patch, PrefixedVec, VarInt, marker};
+use orewyn_protocol::{Patch, PrefixedVec, Uuid, VarInt, marker};
 
+use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::window::PLAYER_SLOTS;
@@ -179,4 +180,11 @@ fn stack(item: &MenuItem) -> Result<ItemStack, EdgeError> {
             },
         },
     })
+}
+
+/// Tells the kernel that a menu closed without the client's doing.
+pub(super) fn closed(ctx: &EdgeContext, player: Uuid, menu: MenuId) {
+    if let Some(a) = Acted::new(player, ClientAction::MenuClosed(menu)) {
+        ctx.link.acted(a);
+    }
 }

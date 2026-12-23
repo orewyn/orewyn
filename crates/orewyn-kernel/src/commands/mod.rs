@@ -17,6 +17,7 @@ mod players;
 mod talk;
 mod tree;
 mod world;
+mod worldborder;
 
 use std::collections::BTreeMap;
 

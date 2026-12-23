@@ -125,6 +125,8 @@ pub(crate) struct State {
     pub clocks: crate::clock::Clocks,
     /// The game rules of each world.
     pub rules: crate::rules::WorldRules,
+    /// The world border of each world.
+    pub borders: crate::border::Borders,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::replay::Tap>,
 }
@@ -175,6 +177,7 @@ impl State {
             })
             .collect();
         self.tick_clocks();
+        self.tick_borders();
         self.poll_locate();
         let changed = self.tick_chunks();
         for (world, report) in &changed {

@@ -55,6 +55,24 @@ Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and t
 
 Not built: block entities of placed or written blocks, drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
+## Sounds and block effects
+
+Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back.
+
+| What happens | What others get |
+|---|---|
+| A block is placed | Its place sound |
+| A player breaks a block, or it loses its support | Level event 2001 with its state (none for fire that loses its support) |
+| A door, trapdoor, fence gate, button or lever switches | Its sound |
+| A chest, ender chest or shulker box gets or loses a viewer | A block event with the number of viewers, and a sound for the first and the last |
+| A barrel gets its first or loses its last viewer | Its sound, and its `open` state |
+| Flint and steel or a fire charge lights something | Its sound |
+| Lava turns to stone or washes a block away | Level event 1501 |
+| An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
+| A player goes through a portal | Level event 1032, to that player alone |
+
+Not built: pressure plates, note blocks, pistons, dispensers, buckets and bone meal, the sound of a block that a random or scheduled tick removes, steps and hits, and random pitch (the middle of vanilla's range is sent).
+
 ## Ticks (0.2.3, [ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
 
 Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks. A test can freeze both and run one tick at a time.
@@ -128,6 +146,10 @@ World storage is an exclusive slot for each world. The default foundation is van
 `vanilla:anvil` calls it when it opens an older world (`level.dat` and the folder layout) and when it loads an older chunk. As vanilla does on load, it then makes the biomes of each block from the 4x4x4 biomes and the world seed, builds missing heightmaps, and has the chunk lit again. Originals are kept in a backup ([ADR 0145](../adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)). The known differences from vanilla are in [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
+
+## Linear region files ([ADR 0695](../adr/0695-linear-region-files.md))
+
+`linear:storage` is `vanilla:anvil` with `r.<x>.<z>.linear` in place of `region/r.<x>.<z>.mca`. Everything else of the world folder is as Anvil has it. Behind both is the trait `orewyn_storage::anvil::RegionContainer`. A Linear file is rewritten whole, to a temporary file that is renamed, so a kill leaves the old one. An open region keeps its chunks compressed in buckets of 16, and only changed buckets are compressed again.
 
 ## Whole-world formats
 

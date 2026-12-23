@@ -25,7 +25,7 @@ impl Outbox {
         self.first.entry(client).or_default()
     }
 
-    fn then(&mut self, client: EntityId, what: Tracked) {
+    pub(super) fn then(&mut self, client: EntityId, what: Tracked) {
         self.then.entry(client).or_default().push(what);
     }
 
@@ -53,6 +53,7 @@ impl State {
                 self.tell(&scene, report, entry, out, &mut reseat);
             }
             self.seat(&scene, tracker, &changed, &reseat, out);
+            self.tracking.bodies.tell(&scene, tracker, out);
             if scene.entities.is_empty() {
                 trackers.remove(&world);
             }
@@ -103,8 +104,13 @@ impl State {
             let ridden = self.entities.all.get(&id);
             let vehicle =
                 ridden.and_then(|e| e.vehicle.or_else(|| (!e.riders.is_empty()).then_some(id)));
+            let slots = self.tracking.bodies.filled(id);
             for &client in report.appeared(entry) {
                 out.then(client, Tracked::Spawn(Box::new(spawn.clone())));
+                if !slots.is_empty() {
+                    let slots = slots.clone();
+                    out.then(client, Tracked::Equipment { id: id.0, slots });
+                }
                 if let Some(vehicle) = vehicle {
                     reseat.entry(vehicle).or_default().insert(client);
                 }

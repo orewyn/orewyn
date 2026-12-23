@@ -44,7 +44,9 @@ impl AnvilStorage {
             folder.dimension_read_only(&dimension.id)?
         } else {
             folder.dimension(&dimension.id, true)?
-        };
+        }
+        .with_format(self.format);
+        regions.refuse_other_format()?;
         let sidecars = Sidecars::open(&folder, &dimension.id, read_only)?;
         let overworld = dimension.id == DimensionType::OVERWORLD;
         let meta = WorldMeta {

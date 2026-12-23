@@ -9,10 +9,9 @@
 //! Randomness comes from a [`crate::worldgen::random::RandomSource`] that the
 //! caller seeds, so a run can be repeated.
 
-pub mod border;
 mod pos;
 pub mod sleep;
 pub mod weather;
 
-pub use orewyn_world::game_rules;
+pub use orewyn_world::{border, game_rules};
 pub use pos::BlockPos;

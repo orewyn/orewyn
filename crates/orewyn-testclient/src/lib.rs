@@ -14,6 +14,7 @@ mod codec;
 mod commands;
 mod configuration;
 mod error;
+mod gestures;
 mod interact;
 mod inventory;
 mod login;

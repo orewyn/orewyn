@@ -1,3 +1,5 @@
+use alloc::string::ToString as _;
+
 use super::*;
 
 /// A box of one block by one block around a point, as a player's.

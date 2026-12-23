@@ -1,18 +1,25 @@
 //! The region files of one dimension.
 
+mod open;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use orewyn_protocol::NbtCompound;
 
 use crate::anvil::compression::Compression;
+use crate::anvil::container::{RegionContainer, RegionFormat};
 use crate::anvil::error::AnvilError;
-use crate::anvil::region::{ChunkData, REGION_CHUNKS, RegionFile};
+use crate::anvil::region::{ChunkData, REGION_CHUNKS};
 
 /// The most region files of one dimension that stay open. A file holds a descriptor and its
 /// 8 KiB header; every write is synced when it is made, so closing one loses nothing. A view
 /// distance of 32 touches at most nine regions for each place where players are.
 pub const OPEN_FILES: usize = 64;
+
+/// The most chunk data that the open region files of one dimension keep in memory. Anvil
+/// keeps none; a Linear region keeps its compressed chunks. The file in use stays open.
+pub const HELD_BYTES: usize = 256 << 20;
 
 /// The region files of one dimension, opened when first used. At most [`OPEN_FILES`] stay open:
 /// the one that was used longest ago closes for the next.
@@ -21,8 +28,9 @@ pub struct Regions {
     dir: PathBuf,
     create: bool,
     read_only: bool,
+    format: RegionFormat,
     /// Each open file with the count of [`Self::uses`] when it was last used.
-    files: BTreeMap<(i32, i32), (u64, RegionFile)>,
+    files: BTreeMap<(i32, i32), (u64, Box<dyn RegionContainer>)>,
     uses: u64,
 }
 
@@ -32,6 +40,7 @@ impl Regions {
             dir,
             create,
             read_only: false,
+            format: RegionFormat::Anvil,
             files: BTreeMap::new(),
             uses: 0,
         }
@@ -43,6 +52,28 @@ impl Regions {
             read_only: true,
             ..Self::new(dir, false)
         }
+    }
+
+    /// The same folder with region files of another format.
+    #[must_use]
+    pub fn with_format(mut self, format: RegionFormat) -> Self {
+        self.format = format;
+        self
+    }
+
+    /// Fails if the folder holds region files of the other format: reading past them
+    /// would generate the world again over what they hold.
+    pub(crate) fn refuse_other_format(&self) -> Result<(), AnvilError> {
+        let other = self.format.other();
+        if self.keys(other).is_empty() {
+            return Ok(());
+        }
+        Err(AnvilError::Invalid(format!(
+            "{} holds .{} region files: use the storage of that format, \
+             or convert the world with `orewyn convert`",
+            self.dir.display(),
+            other.extension()
+        )))
     }
 
     /// How many region files are open now.
@@ -59,7 +90,7 @@ impl Regions {
     }
 
     fn path(&self, key: (i32, i32)) -> PathBuf {
-        self.dir.join(format!("r.{}.{}.mca", key.0, key.1))
+        self.dir.join(self.format.file_name(key))
     }
 
     /// The chunk's NBT, or `None` if it is not stored.
@@ -137,8 +168,8 @@ impl Regions {
     pub fn delete_chunk(&mut self, cx: i32, cz: i32) -> Result<(), AnvilError> {
         let (key, x, z) = split(cx, cz);
         match self.file(key, false)? {
-            Some(file) if file.has_chunk(x, z) => file.delete_chunk(x, z),
-            _ => Ok(()),
+            Some(file) => file.delete_chunk(x, z),
+            None => Ok(()),
         }
     }
 
@@ -148,57 +179,15 @@ impl Regions {
     ///
     /// Fails if the folder or a region file cannot be read.
     pub fn chunks(&mut self) -> Result<Vec<(i32, i32)>, AnvilError> {
-        let mut keys = Vec::new();
-        if let Ok(entries) = std::fs::read_dir(&self.dir) {
-            for entry in entries.flatten() {
-                let name = entry.file_name();
-                if let Some(key) = region_key(&name.to_string_lossy()) {
-                    keys.push(key);
-                }
-            }
-        }
-        keys.sort_unstable();
         let mut out = Vec::new();
-        for key in keys {
+        for key in self.keys(self.format) {
             if let Some(file) = self.file(key, false)? {
-                for (x, z) in file.chunks() {
+                for (x, z) in file.chunks()? {
                     out.push((key.0 * REGION_CHUNKS + x, key.1 * REGION_CHUNKS + z));
                 }
             }
         }
         Ok(out)
-    }
-
-    /// The region file, opened on first use; `for_write` creates a missing one in a writable dimension.
-    fn file(
-        &mut self,
-        key: (i32, i32),
-        for_write: bool,
-    ) -> Result<Option<&mut RegionFile>, AnvilError> {
-        if !self.files.contains_key(&key) {
-            let path = self.path(key);
-            let file = if self.create && for_write {
-                RegionFile::open_or_create(&path)?
-            } else if !path.exists() {
-                return Ok(None);
-            } else if self.read_only {
-                RegionFile::open_read_only(&path)?
-            } else {
-                RegionFile::open(&path)?
-            };
-            if self.files.len() >= OPEN_FILES {
-                let oldest = self.files.iter().min_by_key(|(_, (used, _))| *used);
-                if let Some(oldest) = oldest.map(|(key, _)| *key) {
-                    self.files.remove(&oldest);
-                }
-            }
-            self.files.insert(key, (0, file));
-        }
-        self.uses += 1;
-        Ok(self.files.get_mut(&key).map(|(used, file)| {
-            *used = self.uses;
-            file
-        }))
     }
 }
 
@@ -209,10 +198,4 @@ const fn split(cx: i32, cz: i32) -> ((i32, i32), i32, i32) {
         cx.rem_euclid(REGION_CHUNKS),
         cz.rem_euclid(REGION_CHUNKS),
     )
-}
-
-fn region_key(name: &str) -> Option<(i32, i32)> {
-    let rest = name.strip_prefix("r.")?.strip_suffix(".mca")?;
-    let (x, z) = rest.split_once('.')?;
-    Some((x.parse().ok()?, z.parse().ok()?))
 }

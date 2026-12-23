@@ -13,6 +13,7 @@ pub mod counters;
 mod error;
 pub mod frame;
 mod listener;
+pub mod query;
 mod varint;
 mod zlib;
 

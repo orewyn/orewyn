@@ -72,6 +72,10 @@ impl WorldStorage for DetachedWorlds {
         self.inner.saves_whole()
     }
 
+    fn rewrites_regions(&self) -> bool {
+        self.inner.rewrites_regions()
+    }
+
     fn close(&self, world: &str) -> Result<(), String> {
         self.inner.close(world)
     }

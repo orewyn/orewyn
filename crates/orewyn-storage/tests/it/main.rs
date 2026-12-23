@@ -24,6 +24,8 @@ mod anvil_vanilla_reference;
 mod common;
 #[path = "reference/diff.rs"]
 mod diff;
+mod linear_reference;
+mod linear_storage;
 mod parity;
 mod read_only;
 #[path = "features_parity/replay.rs"]

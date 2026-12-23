@@ -18,6 +18,7 @@ const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
 const ANVIL: &str = "vanilla:anvil";
 const SLIME: &str = "slime:storage";
 const POLAR: &str = "polar:storage";
+const LINEAR: &str = "linear:storage";
 
 fn config(storage: &str, path: &Path, generator: &str) -> Config {
     let text = format!(
@@ -122,4 +123,14 @@ async fn anvil_to_polar() {
 #[tokio::test]
 async fn polar_to_anvil() {
     round_trip((POLAR, "from.polar"), (ANVIL, "to")).await;
+}
+
+#[tokio::test]
+async fn anvil_to_linear() {
+    round_trip((ANVIL, "from"), (LINEAR, "to")).await;
+}
+
+#[tokio::test]
+async fn linear_to_anvil() {
+    round_trip((LINEAR, "from"), (ANVIL, "to")).await;
 }

@@ -44,6 +44,7 @@ mod forwarding;
 mod game_master_blocks;
 mod game_rules;
 mod gate;
+mod gestures;
 mod growth;
 mod hostile;
 mod items;
@@ -93,6 +94,7 @@ mod plugins_worlds_faults;
 mod plugins_worlds_more;
 mod portals;
 mod portals_rules;
+mod query;
 mod read_only;
 #[path = "../../../orewyn-storage/tests/it/common/recordings.rs"]
 mod recordings;
@@ -109,6 +111,7 @@ mod replay_chunks;
 mod replay_failed;
 mod replay_regions;
 mod shutdown;
+mod sounds;
 mod status;
 #[path = "upgrade_world/support.rs"]
 mod support;
@@ -118,3 +121,4 @@ mod templates_far;
 mod together;
 mod upgrade_world;
 mod vanilla_world;
+mod world_border;

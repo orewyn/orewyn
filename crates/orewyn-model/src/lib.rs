@@ -11,6 +11,7 @@ mod action;
 mod client;
 mod client_info;
 pub mod command;
+mod effect;
 mod entity;
 mod experience;
 mod hash;
@@ -41,6 +42,7 @@ mod world;
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
+pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
 };
@@ -62,5 +64,5 @@ pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
-pub use tracking::{Stance, Tracked};
+pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
 pub use world::{ChunkChange, PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};

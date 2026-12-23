@@ -117,7 +117,7 @@ Result: a playable creative server, ready for minigames.
 
 - 0.8.0: Polar ([prompt](../milestones/0.8.0.md)). The storage, the converter and templates from Polar are in. Older Polar versions with upgrades, and interoperation with the reference implementation, are not proven yet.
 - 0.8.1: Slime ([prompt](../milestones/0.8.1.md)). Built, not done: no file of a current tool has been loaded in either direction, and maps of older Minecraft versions wait for upgrade fixers.
-- 0.8.2: Linear ([prompt](../milestones/0.8.2.md)).
+- 0.8.2: Linear ([prompt](../milestones/0.8.2.md)). Built: `linear:storage` and the converter. The full check on main decides when it is done.
 
 Formats in 0.8.x must fit the world-storage contract that 0.7.3 freezes.
 

@@ -224,6 +224,10 @@ A named world wins over the shared folder, and its portals lead back to the over
 - A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
 - An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
 
+## World border
+
+Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
+
 ## A generator that is a plugin
 
 `generator` can also name a plugin that provides `orewyn:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `test/plugins/flat` is the smallest.
@@ -264,6 +268,27 @@ spawn   = [0.5, 64.0, 0.5]
 - The dimension type must have the same height as the file.
 - Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
 - A Polar file can be a template.
+
+## Linear worlds
+
+`linear:storage` keeps the terrain of a world in [Linear](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools) region files. Use it for large survival worlds: in one world of 50020 generated chunks the region files were 24 MB, against 215 MB as Anvil. The rest of the folder (`level.dat`, entities, points of interest, players) is as with `vanilla:anvil`, and upgrades work the same way.
+
+```toml
+[worlds."orewyn:world"]
+storage = "linear:storage"
+path    = "worlds/world"
+```
+
+- To move an Anvil world, convert it into a new folder; `orewyn` refuses to open a folder whose region files are of the other format.
+
+  ```sh
+  orewyn convert --from vanilla:anvil world --to linear:storage world-linear
+  ```
+
+  Convert each dimension with `--dimension`. The converter copies chunks with their entities and points of interest; copy the `players` and `data` folders yourself.
+- A save rewrites each region file that has a changed chunk, a few megabytes for a full region. Disks with little write endurance and very frequent `save-interval`s suit Anvil better.
+- orewyn reads both layouts of the format and writes the grid layout (`linearv2` tools). Tools that only read version 1 cannot open its files.
+- Vanilla and most map tools cannot read Linear. Convert back with `--to vanilla:anvil`.
 
 ## Convert a world
 

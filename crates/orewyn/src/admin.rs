@@ -1,5 +1,5 @@
-//! What listens on the network beside the game: the metrics endpoint, RCON and
-//! the HTTP listener of the plugins. All are off unless the config turns them on.
+//! What listens on the network beside the game: the metrics endpoint, RCON, the
+//! HTTP listener of the plugins and the Query protocol. All are off unless the config turns them on.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -8,18 +8,19 @@ use anyhow::Context as _;
 use orewyn_config::Config;
 use orewyn_kernel::KernelStats;
 use orewyn_model::EdgeLink;
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, UdpSocket};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::metrics::{alloc_stats, http};
-use crate::{plugin_http, rcon};
+use crate::{plugin_http, query, rcon};
 
 /// The bound listeners, before the kernel runs.
 pub(crate) struct Listeners {
     metrics: Option<TcpListener>,
     rcon: Option<(TcpListener, String)>,
     http: Option<TcpListener>,
+    query: Option<UdpSocket>,
 }
 
 /// The running tools.
@@ -27,6 +28,7 @@ pub(crate) struct Admin {
     metrics: Option<SocketAddr>,
     rcon: Option<SocketAddr>,
     http: Option<SocketAddr>,
+    query: Option<SocketAddr>,
     stop: CancellationToken,
     tasks: TaskTracker,
 }
@@ -51,16 +53,30 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
         Some(addr) => Some(bind(addr, "the HTTP listener").await?),
         None => None,
     };
+    let query = match config.query {
+        Some(addr) => Some(
+            UdpSocket::bind(addr)
+                .await
+                .with_context(|| format!("binding Query to {addr}"))?,
+        ),
+        None => None,
+    };
     Ok(Listeners {
         metrics,
         rcon,
         http,
+        query,
     })
 }
 
 impl Listeners {
     /// Starts serving.
-    pub(crate) fn serve(self, console: EdgeLink, stats: Arc<KernelStats>) -> Admin {
+    pub(crate) fn serve(
+        self,
+        console: EdgeLink,
+        stats: Arc<KernelStats>,
+        game: query::Game,
+    ) -> Admin {
         let stop = CancellationToken::new();
         let tasks = TaskTracker::new();
         let metrics = self.metrics.as_ref().and_then(|l| l.local_addr().ok());
@@ -101,10 +117,16 @@ impl Listeners {
                 tasks.clone(),
             ));
         }
+        let query = self.query.as_ref().and_then(|s| s.local_addr().ok());
+        if let (Some(socket), Some(addr)) = (self.query, query) {
+            tracing::info!(%addr, "answering Query");
+            tasks.spawn(query::serve(socket, game, stop.clone()));
+        }
         Admin {
             metrics,
             rcon,
             http,
+            query,
             stop,
             tasks,
         }
@@ -122,6 +144,10 @@ impl Admin {
 
     pub(crate) const fn http_addr(&self) -> Option<SocketAddr> {
         self.http
+    }
+
+    pub(crate) const fn query_addr(&self) -> Option<SocketAddr> {
+        self.query
     }
 
     /// Stops them and lets answers that are being written go out.

@@ -5,8 +5,9 @@
 //! effects, out of water. Upgrade path: the enchantments and effects of 0.5.0.
 
 use orewyn_model::{Dig, DigStage};
-use orewyn_world::behaviour::{BlockView, Pos, Traits};
+use orewyn_world::behaviour::{BREAK, BlockView, Effect, Pos, Traits};
 
+use super::effects::Cue;
 use super::write::Editor;
 use crate::store::EntityId;
 use crate::tick::State;
@@ -71,8 +72,26 @@ impl State {
         }
     }
 
+    /// Who digs what in survival mode, and how far it is: vanilla's stages 0 to 9.
+    pub(crate) fn crack_stages(&self) -> impl Iterator<Item = (EntityId, Pos, u8)> + '_ {
+        let digging = self.blocks.digging.iter();
+        digging.filter_map(|(&player, &(pos, since))| {
+            let traits = self.breakable(player, pos).ok()?;
+            let (tool_speed, correct) = self.mining(player, pos);
+            let speed = per_tick(traits, tool_speed, correct)?;
+            #[allow(
+                clippy::cast_precision_loss,
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a positive share of a block, held to 9"
+            )]
+            let stage = (speed * (self.tick - since + 1) as f64 * 10.0).min(9.0) as u8;
+            Some((player, pos, stage))
+        })
+    }
+
     /// The mining speed of the held item against a block, and whether it is the right tool.
-    fn mining(&mut self, player: EntityId, pos: Pos) -> (f32, bool) {
+    fn mining(&self, player: EntityId, pos: Pos) -> (f32, bool) {
         let world = self.members.get(&player);
         let block = world.and_then(|w| {
             let chunks = self.chunks.get(w)?;
@@ -139,7 +158,23 @@ impl State {
         let state = editor.chunks.state(pos).ok_or("the chunk is not loaded")?;
         let air = editor.chunks.air();
         let left = editor.left_behind(state, air);
+        let before = editor.changed.cues.len();
         editor.set(pos, left, true);
+        // The other half of a door or a bed breaks with it; the digger's client has both.
+        let block = |s: u32| editor.chunks.registry().and_then(|r| r.block_name(s));
+        let broken = block(state);
+        for cue in editor.changed.cues.iter_mut().skip(before) {
+            if let Effect::Level { event: BREAK, data } = cue.effect
+                && u32::try_from(data).ok().and_then(block) == broken
+            {
+                cue.except = Some(player);
+            }
+        }
+        // The digger's client has broken the block itself.
+        if let Some(effect) = Effect::broken(state) {
+            let cue = Cue::new(pos, effect).except(Some(player));
+            editor.changed.cues.push(cue);
+        }
         Ok(())
     }
 }

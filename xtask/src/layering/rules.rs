@@ -115,8 +115,12 @@ pub(super) const MODULES: [(&str, &[ModuleRule]); 3] = [
         ],
     ),
     // The container formats do not know each other or the upgrader; the converter and the
-    // whole-world storage at the root use all of them.
-    ("orewyn-storage", &[("anvil", &[]), ("upgrade", &[])]),
+    // whole-world storage at the root use all of them. Linear, in `anvil`, writes its
+    // files whole and compresses them with zstd, as the root's formats do.
+    (
+        "orewyn-storage",
+        &[("anvil", &["file", "zstd"]), ("upgrade", &[])],
+    ),
     ("orewyn-net", &[("auth", &[])]),
 ];
 

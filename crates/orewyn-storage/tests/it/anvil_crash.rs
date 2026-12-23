@@ -1,4 +1,4 @@
-//! `kill -9` in the middle of writes leaves every chunk readable.
+//! `kill -9` in the middle of writes leaves every chunk readable, in both region formats.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use orewyn_protocol::{Nbt, NbtCompound};
-use orewyn_storage::anvil::{Compression, RegionFile};
+use orewyn_storage::anvil::{Compression, LinearRegion, RegionContainer, RegionFile, RegionFormat};
 
 fn nbt(fill: usize, tag: i32) -> Vec<u8> {
     let mut out = Vec::new();
@@ -25,18 +25,32 @@ fn nbt(fill: usize, tag: i32) -> Vec<u8> {
     out
 }
 
+fn open(path: &std::path::Path, create: bool) -> Box<dyn RegionContainer> {
+    if path
+        .extension()
+        .is_some_and(|e| e == RegionFormat::Linear.extension())
+    {
+        Box::new(LinearRegion::open(path, create).unwrap())
+    } else if create {
+        Box::new(RegionFile::open_or_create(path).unwrap())
+    } else {
+        Box::new(RegionFile::open(path).unwrap())
+    }
+}
+
 /// Run as a child: rewrites 16 chunks over and over, with sizes that move chunks around.
 #[test]
 fn writer() {
     let Ok(path) = std::env::var("OREWYN_CRASH_FILE") else {
         return;
     };
-    let mut file = RegionFile::open_or_create(std::path::Path::new(&path)).unwrap();
+    let mut file = open(std::path::Path::new(&path), true);
     println!("started");
     for round in 0..=i32::MAX {
         for i in 0..16 {
             let size = 1_000 + usize::try_from((round * 7 + i) % 9).unwrap() * 3_000;
-            file.write_chunk(i % 4, i / 4, &nbt(size, round), Compression::Zlib, 1)
+            let bytes = nbt(size, round);
+            file.write_chunks(&[(i % 4, i / 4, &bytes)], Compression::Zlib, 1)
                 .unwrap();
         }
     }
@@ -44,8 +58,14 @@ fn writer() {
 
 #[test]
 fn a_killed_writer_leaves_every_chunk_readable() {
+    for format in [RegionFormat::Anvil, RegionFormat::Linear] {
+        kill_writers(format);
+    }
+}
+
+fn kill_writers(format: RegionFormat) {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("r.0.0.mca");
+    let path = dir.path().join(format!("r.0.0.{}", format.extension()));
     for delay in [20, 50, 90, 140] {
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([this_test("writer").as_str(), "--exact", "--nocapture"])
@@ -62,8 +82,8 @@ fn a_killed_writer_leaves_every_chunk_readable() {
         std::thread::sleep(Duration::from_millis(delay));
         child.kill().unwrap();
         child.wait().unwrap();
-        let mut file = RegionFile::open(&path).unwrap();
-        for (x, z) in file.chunks() {
+        let mut file = open(&path, false);
+        for (x, z) in file.chunks().unwrap() {
             let c = file.read_nbt(x, z).unwrap().unwrap();
             let Some(Nbt::Int(tag)) = c.get("tag") else {
                 panic!("chunk ({x}, {z}) has no tag");
