@@ -195,7 +195,7 @@ impl Control {
                 {
                     closed(ctx, player, menu);
                 }
-                self.screens.show(io, *w).await
+                self.screens.show(io, &ctx.components, *w).await
             }
             PlayerCommand::CloseWindow(id) => self.screens.close(io, id).await,
             PlayerCommand::HeldSlot(slot) => window::held_slot(io, slot).await,

@@ -11,6 +11,7 @@ mod client;
 mod codegen;
 mod commit_msg;
 mod compare;
+mod components;
 mod contracts;
 mod docs;
 mod engine_plugins;
@@ -86,6 +87,8 @@ tasks:
   falling-record [options]   drop the falling block cases in the vanilla server and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
+  components-record [options] record what vanilla saves and sends for each item component
+      --version <id>, --java <path>  as for extract-data
   reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>      one old version instead of the fixed list
@@ -116,6 +119,7 @@ fn main() -> Result<()> {
         "behaviour-record" => behaviour::run(rest),
         "movement-record" => behaviour::movement(rest),
         "falling-record" => behaviour::falling(rest),
+        "components-record" => components::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "parity" => parity::run(rest),

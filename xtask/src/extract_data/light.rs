@@ -95,7 +95,7 @@ pub fn classpath(cache: &Path, id: &str) -> Result<OsString> {
     Ok(std::env::join_paths(classpath)?)
 }
 
-fn run_java(java: &str, classpath: &OsStr, class: &str, args: &[&OsStr]) -> Result<()> {
+pub(crate) fn run_java(java: &str, classpath: &OsStr, class: &str, args: &[&OsStr]) -> Result<()> {
     let out = Command::new(java)
         .arg("-cp")
         .arg(classpath)

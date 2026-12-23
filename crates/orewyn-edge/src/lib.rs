@@ -10,6 +10,7 @@
 #![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 mod chunk_wire;
+mod components;
 mod context;
 mod driver;
 mod error;
@@ -25,6 +26,7 @@ mod text;
 mod throttle;
 
 pub use chunk_wire::chunk_payload;
+pub use components::ComponentCodec;
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;

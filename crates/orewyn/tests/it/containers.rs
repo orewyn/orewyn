@@ -5,10 +5,10 @@
 
 use crate::common;
 
-use common::building::{assert_blocks, item, joined, start, state_of, world};
+use common::building::{assert_blocks, dig, item, joined, start, state_of, world};
 use common::inventory::{Player, some};
 use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::ContainerInput;
+use orewyn_testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 
 /// The top of the floor block under each placed block.
 const FLOOR: [i32; 3] = [2, 62, 0];
@@ -192,5 +192,47 @@ async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
     ann.use_on(PLACED).await;
     assert_eq!(ann.screen().at(2), some("iron_ingot", 1));
     assert_eq!(ann.screen().at(0), some("raw_iron", 1));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_filled_shulker_box_is_broken_and_placed_elsewhere_without_loss() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = world("creative", 0.5, Some(&dir.path().join("world")));
+    let instance = start(&config, "stone").await;
+    let mut ann = survivor(&instance, "Ann").await;
+    instance.command("give Ann shulker_box");
+    instance.command("give Ann stone 10");
+    ann.wait(300).await;
+    ann.use_on(FLOOR).await;
+    ann.client.select_slot(8).await.unwrap();
+    ann.use_on(PLACED).await;
+    // The stone is in the hotbar's second slot, as in the chest above.
+    ann.click(ann.window(), 55, 0, ContainerInput::QuickMove)
+        .await;
+    ann.wait(300).await;
+    assert_eq!(ann.screen().at(0), some("stone", 10));
+    ann.close().await;
+    dig(
+        &mut ann.client,
+        PlayerActionKind::StartDestroyBlock,
+        PLACED,
+        9,
+    )
+    .await;
+    ann.wait(300).await;
+    assert_blocks(&ann.client, &[(PLACED, state_of("air"))]);
+    // The box with the stone takes the free slot that the stone left.
+    assert_eq!(ann.own.at(37), some("shulker_box", 1));
+    drop(ann);
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let mut ann = survivor(&instance, "Ann").await;
+    ann.client.select_slot(1).await.unwrap();
+    ann.use_on([3, 62, 2]).await;
+    ann.client.select_slot(8).await.unwrap();
+    ann.use_on([3, 63, 2]).await;
+    assert_eq!(ann.screen().at(0), some("stone", 10));
     instance.shutdown().await;
 }
