@@ -28,6 +28,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("blocks", true),
         ("biomes", true),
         ("height", true),
+        ("collide", true),
     ],
 };
 
@@ -63,6 +64,12 @@ pub trait BlocksRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn height(&self, target: Handle, kind: u8, columns: Vec<u8>) -> Result<Vec<u8>, ContractError>;
+    /// `collide`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn collide(&self, target: Handle, moves: Vec<u8>) -> Result<Vec<u8>, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -95,6 +102,12 @@ impl BlocksRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.height(target, kind, columns)
+    }
+    fn collide(&self, target: Handle, moves: Vec<u8>) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.collide(target, moves)
     }
 }
 
@@ -138,6 +151,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.height(target, kind, columns).map(Value::from)
             }
+            "collide" => {
+                let mut a = Args::new("collide", args);
+                let target = a.handle()?;
+                let moves = a.bytes()?;
+                a.done()?;
+                self.0.collide(target, moves).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -170,6 +190,12 @@ impl BlocksRead for Proxy {
             "height",
             vec![Value::from(target), Value::from(kind), Value::from(columns)],
         )?)
+    }
+    fn collide(&self, target: Handle, moves: Vec<u8>) -> Result<Vec<u8>, ContractError> {
+        from_value(
+            self.0
+                .call("collide", vec![Value::from(target), Value::from(moves)])?,
+        )
     }
 }
 

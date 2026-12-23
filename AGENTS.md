@@ -64,6 +64,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/loam-vanilla/tests/redstone/cases`) |
+| Record vanilla movement | `cargo xtask movement-record --accept-eula` (after `extract-data`; after a change to a case in `crates/loam-server/tests/movement/cases`) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [fuzz/README.md](fuzz/README.md)) |
 | Licences, advisories (by hand) | `cargo deny check` |

@@ -1,6 +1,6 @@
 # Anti-cheat
 
-Status: the login gate, the client checks and the tick-sampled movement checks exist, with setback and kick through `host:clients` ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)) ([plugins/anticheat](../../plugins/anticheat/README.md), [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md)). The events of [0.0.12](../milestones/0.0.12.md) (each move, pings, swings, digging, placing) have landed since; the checks that use them are the next step. "Needs" below names what a check still waits for.
+Status: the login gate, the client checks, the tick-sampled movement checks and the movement prediction exist, with setback and kick through `host:clients` ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)) ([plugins/anticheat](../../plugins/anticheat/README.md), [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md), [ADR 0450](../adr/0450-predictive-movement-checks.md)). The checks on swings, digging and placing are not built. "Needs" below names what a check still waits for.
 
 ## Goal
 
@@ -12,11 +12,11 @@ Stop cheats at the source: refuse the action before it changes the world, not pu
 |---|---|---|---|
 | Login gate | `loam:player/login` | proxy or game | Cancelling the login |
 | Client checks | client info (brand, channels, settings) | proxy or game | Kicking on the first tick in play (exists) |
-| Movement | each movement packet | game | Setting the player back and kicking (exists, tick-sampled); cancelling each move (`loam:player/move` exists, not used for this yet) |
+| Movement | each movement packet | game | Cancelling the move, which sets the player back, and kicking (exists) |
 | Interaction | attack, use, dig, place, slot | game | Cancelling the action (dig and use-on-block events exist, not used yet; attack needs 0.3.1) |
 | Statistics | tick systems over components | game | Alerts and kicks over many ticks |
 
-The login gate, the client checks, the tick-sampled movement checks with setback and kick, and the statistics exist today.
+The login gate, the client checks, the movement checks and the statistics on aim exist today.
 
 ## What current cheat clients do, and what catches it
 
@@ -26,29 +26,59 @@ The open-source anti-cheats (Grim, NoCheatPlus, Vulcan's public docs, Sonar for 
 |---|---|---|---|
 | Bot floods, reconnect spam | Bot tools, crash bots | Login gate: bursts per address, lockdown on floods | Exists |
 | Pitch past ±90° | Kill aura, derp, crashers | Pitch range | Exists (tick-sampled) |
-| Teleport, blink, fast fly | Fly, speed, blink, freecam leaks | Distance per tick against a limit from the abilities, then setback | Exists, coarse |
+| Teleport, blink, fast fly | Fly, speed, blink, freecam leaks | Prediction of each move; for a player who may fly, distance per tick against a limit from the abilities | Exists |
 | Computed rotations | Aimbot, kill aura, aim assist | Sensitivity step (GCD) of pitch changes | Exists (tick-sampled) |
 | Self-announcing clients | Meteor, Wurst, LiquidBounce and others register channels or send a brand; a vanilla brand with Fabric channels is a spoof | Brand and `minecraft:register` lists | Exists; translation-key probes need signs (0.2.1) |
 | Fly without permission | Fly hacks that set the client's abilities | The client's flying flag against `may_fly` | Exists |
-| Packet speed-up | Timer | Movement packets per second against the tick clock, with lag compensation | Ready to build: `loam:player/move`, `ctx.ping` |
-| Ground spoof | NoFall, criticals | `on_ground` against collision | Collisions (0.2.0); the flag exists |
-| Impossible movement | Speed, fly, step, jesus, no slow | Vanilla movement prediction: replay the player's possible inputs and accept only reachable positions | Effects, collisions (0.2.0) |
+| Packet speed-up | Timer | Movement packets per second against the tick clock, with lag compensation | The arrival time of a move: the tick clock drops ticks under load, so counting moves by tick would flag honest players |
+| Ground spoof | NoFall, criticals | `on_ground` against collision | Ready to build: the prediction knows the ground. It matters once there is fall damage (0.3.1) |
+| Impossible movement | Speed, fly, high jump, step, spider, jesus, elytra fly | [Movement prediction](#how-the-prediction-works): accept only positions that the vanilla client can reach | Exists. Effects, attributes, knockback and vehicles when the host has them |
+| Full speed where vanilla is slow | No slow, sneak speed | A tighter bound from the held item and the pose | The use of an item (0.2.2); `ctx.stance` exists |
 | Long reach | Reach | Distance from eye to the target's hit box, at the target's position the client saw | Attack event, entity positions (0.3.0, 0.3.1), latency |
 | Multi-target and through-wall hits | Kill aura | Hit angle, line of sight, targets per tick | Attack event, ray casts (0.3.1) |
 | Click patterns | Autoclicker | Clicks per second, spread and kurtosis of the intervals | Ready to build: `loam:player/swing` with `seq` |
 | Fast or impossible building | Scaffold, fast place, nuker, fast break | Placement against look direction, break time against the tool | Block changes (0.2.1), held item (0.2.2); the dig and use-on-block events exist |
 | Inventory while moving | Inventory move, auto armour | Clicks while the inventory is closed | Container events (0.2.2) |
 
+## How the prediction works
+
+`anticheat:movement` keeps, for each player, the position and what the last move leaves of its speed. For each `loam:player/move` it asks which moves the vanilla client can make from there ([ADR 0450](../adr/0450-predictive-movement-checks.md)). It reads only what the instance knows: blocks (`ctx.blocks`), collision (`ctx.collide`), and whether the player glides (`ctx.stance`).
+
+| Part | Rule | Compared |
+|---|---|---|
+| Sideways | The carried speed plus the push of the keys along the yaw, for the best of eight directions; sprinting is assumed. The push and the drag depend on the block under the feet (ice, slime), on air or fluid, and on a jump. | On each axis anywhere from zero to that sum: whatever slows a player is allowed |
+| In the air | `(speed - 0.08) * 0.98`, then collision | Exact, both ways |
+| From the ground | A jump of 0.42, or a step of 0.6 found by collision | Exact. The ground is the one that collision finds, not the one that the client claims |
+| Climbing | Up 0.1176, down 0.15 | Anything between |
+| Water and lava | The swim keys, the look of a swimmer, a current, a hop at a wall that is there | Up only: sinking is free |
+| Slime, beds | Up to the speed of the fall that ended there | Anything below |
+| Webs, berry bushes, honey | They hold a player back | Anything between nothing and the usual |
+| Elytra | The glide formula of the client | At most that speed on each axis |
+
+The attempt that comes closest decides what the player did, and with it the speed of the next move. A move within 0.001 blocks fits. The distance past that is a debt: each move that fits pays back 0.001 blocks, and past `predict-allowance` the move is cancelled, the client is set back and the debt starts again.
+
+Three things look like a cheat and are not, so the plugin knows them:
+
+- **A move without a packet.** The client sends nothing for a tick in which it moved less than 0.0002 blocks. Where that is possible, the tick after it is allowed too.
+- **A block that the instance does not have yet.** A client stands on a block in the tick in which it places it. A move that did not fit is judged again in the next tick, and if it fits then, the debt is taken back.
+- **A block that the client does not know to be gone.** If the last good move no longer fits, the blocks changed, and a wrong height is forgiven for one round trip (`latency-cap-ms` at most).
+
+The modules in `plugins/anticheat/movement/src/predict` know nothing of the host. The courses in `crates/loam-server/tests/movement` are walks of the vanilla player, and every one of their moves has to fit with no allowance.
+
+### What it costs
+
+About 9 µs for each judged move, measured in a whole instance ([figures](performance.md#the-anti-cheat-predicts-each-move-020)). A move asks the host two or three questions: the materials around the feet, how far the box gets for each way that the player may have moved, and sometimes whether it stands.
+
 ## Latency
 
-A real player is behind by their round trip. Grim-style anti-cheats send a ping (or transaction) with each world change and accept the client's actions against the state it had seen when it answered. Without it every threshold must be loose. `ctx.latency` gives the round trip, and `ctx.ping` with `loam:player/pong` lets a plugin bracket a change ([ADR 0132](../adr/0132-client-events.md)). The movement checks use only the round trip so far.
+A real player is behind by their round trip. Grim-style anti-cheats send a ping (or transaction) with each world change and accept the client's actions against the state it had seen when it answered. Without it every threshold must be loose. `ctx.latency` gives the round trip, and `ctx.ping` with `loam:player/pong` lets a plugin bracket a change ([ADR 0132](../adr/0132-client-events.md)). The movement checks use only the round trip so far, to forgive changed blocks and to widen the distance limit.
 
 ## Host and SDK gaps
 
 These were reported while building the first version. They belong on the critical path, not in the anti-cheat.
 
 1. Done: kick, setback, game mode and abilities (`host:clients`, ADR 0111). Effects are still missing.
-2. Done: a cancellable event for each movement packet (`loam:player/move`, ADR 0132). The movement checks use it to tell a move of the client from one of the host.
+2. Done: a cancellable event for each movement packet (`loam:player/move`, ADR 0132). The movement checks judge each move, and tell a move of the client from one of the host.
 3. Done: client info (brand, registered channels, settings) and the keep-alive round trip (`ctx.client_info`, `ctx.latency`).
 4. Done: a ping and its answer (`ctx.ping`, ADR 0132).
 5. Done: arm swing, dig, place, held slot and payload events ([ADR 0127](../adr/0127-interaction-and-payload-events.md)). Attack and use entity are missing (0.3.1).
@@ -57,10 +87,13 @@ These were reported while building the first version. They belong on the critica
 8. Test harness: `.at_every_declared_scope()` sets the scope of every plugin of the package, so plugins with different scopes need separate packages; region placement uses client moves; a refused login is not an observation. Done: setbacks are confirmed, a scenario sets brands, channels and settings, and a kick is an observation.
 9. A package with several plugins must request, for each plugin, every permission that any of them imports.
 
+10. Done: collision and the pose of a player for plugins (`ctx.collide`, `ctx.stance`, ADR 0450).
+11. An arrival time on `loam:player/move`, for the timer check.
+
 ## Next steps
 
-In this order, because each uses only what the host has today:
-
-1. Judge each `loam:player/move` and cancel the bad one, with a limit for each packet and a budget of one packet a tick. It replaces the latency allowance, and is the timer check at the same time.
+1. The timer check, with the arrival time: one move for each 50 ms, with credit for a late connection.
 2. Click patterns from `loam:player/swing`.
 3. Alerts to operators instead of the flagged player.
+4. Ask the host for the blocks and the collision of all moves of a batch in one call, if the cost of the calls matters with many players.
+5. Tell the prediction about each push that the host learns to send: knockback, effects, attributes, vehicles.

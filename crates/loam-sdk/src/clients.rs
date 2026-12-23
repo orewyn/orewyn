@@ -20,7 +20,9 @@ use alloc::format;
 use alloc::string::String;
 
 mod info;
+mod stance;
 pub use info::ClientInfo;
+pub use stance::Stance;
 
 /// A game mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

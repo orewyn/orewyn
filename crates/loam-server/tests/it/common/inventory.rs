@@ -7,6 +7,7 @@
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 
+use loam_server::Instance;
 use loam_testclient::protocol::generated::types::{BlockFace, ContainerInput};
 use loam_testclient::{Screen, Seen, Stack, TestClient};
 
@@ -114,4 +115,15 @@ pub fn some(name: &str, count: i32) -> Option<Stack> {
         count,
         damage: 0,
     })
+}
+
+/// Gives a player with nothing an elytra, which it puts on with a shift click.
+pub async fn wear_elytra(instance: &Instance, client: &mut TestClient, name: &str) {
+    instance.command(&format!("give {name} elytra"));
+    seen(client, 300).await;
+    client
+        .click(0, 36, 0, ContainerInput::QuickMove)
+        .await
+        .unwrap();
+    seen(client, 300).await;
 }

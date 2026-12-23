@@ -1,5 +1,6 @@
 //! `cargo xtask behaviour-record`: run the circuit cases of `loam_vanilla::redstone` in the vanilla
 //! server and commit what each watched block shows on each tick (ADR 0133).
+//! `cargo xtask movement-record` does the same for the movement cases of the anti-cheat (ADR 0450).
 
 use std::fs;
 use std::process::Command;
@@ -14,7 +15,22 @@ use crate::{flag_value, workspace_root};
 /// server while no player is on it.
 const PROPERTIES: &str = "level-type=minecraft\\:flat\npause-when-empty-seconds=-1\n";
 
+/// Records the circuits.
 pub fn run(args: &[String]) -> Result<()> {
+    record(
+        args,
+        "BehaviourOracle",
+        "crates/loam-vanilla/tests/redstone",
+    )
+}
+
+/// Records the walks of a vanilla player.
+pub fn movement(args: &[String]) -> Result<()> {
+    record(args, "MovementOracle", "crates/loam-server/tests/movement")
+}
+
+/// Runs an oracle of `xtask/java` on the `cases` of a test directory; it writes the `recordings`.
+fn record(args: &[String], oracle: &str, tests: &str) -> Result<()> {
     if !args.iter().any(|a| a == "--accept-eula") {
         bail!(
             "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
@@ -30,11 +46,11 @@ pub fn run(args: &[String]) -> Result<()> {
         .map(String::from)
         .or_else(|| std::env::var("JAVA").ok())
         .unwrap_or_else(|| "java".to_owned());
-    let tests = root.join("crates/loam-vanilla/tests/redstone");
+    let tests = root.join(tests);
     let recordings = tests.join("recordings");
     fs::create_dir_all(&recordings)?;
     let cache = root.join(".cache");
-    let dir = cache.join(format!("behaviour-{version}"));
+    let dir = cache.join(format!("{oracle}-{version}"));
     // A fresh world: nothing of an earlier run is left.
     if dir.exists() {
         fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))?;
@@ -43,7 +59,7 @@ pub fn run(args: &[String]) -> Result<()> {
     command
         .args(["--add-opens", "java.base/java.lang=ALL-UNNAMED", "-cp"])
         .arg(classpath(&cache, &version)?)
-        .arg(root.join("xtask/java/BehaviourOracle.java"))
+        .arg(root.join(format!("xtask/java/{oracle}.java")))
         .arg(tests.join("cases"))
         .arg(&recordings)
         .arg(&version);

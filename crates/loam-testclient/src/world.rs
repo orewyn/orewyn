@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use loam_net::NetError;
 use loam_protocol::generated::play::Clientbound;
 use loam_protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
 
@@ -206,7 +207,8 @@ impl TestClient {
         }
     }
 
-    /// Every thing seen within `time`, in order.
+    /// Every thing seen within `time`, in order. A connection that closes after something was
+    /// seen ends the wait, and the next call fails.
     ///
     /// # Errors
     ///
@@ -215,9 +217,11 @@ impl TestClient {
         let deadline = tokio::time::Instant::now() + time;
         let mut out = Vec::new();
         while let Some(left) = deadline.checked_duration_since(tokio::time::Instant::now()) {
-            match self.next_seen(left).await? {
-                Some(s) => out.push(s),
-                None => break,
+            match self.next_seen(left).await {
+                Ok(Some(s)) => out.push(s),
+                Ok(None) => break,
+                Err(ClientError::Net(NetError::Closed)) if !out.is_empty() => break,
+                Err(e) => return Err(e),
             }
         }
         Ok(out)

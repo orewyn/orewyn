@@ -115,6 +115,8 @@ pub struct Worlds {
     day_times: RwLock<BTreeMap<String, u64>>,
     /// What can search each world for structures.
     searchable: RwLock<BTreeMap<String, Searchable>>,
+    /// The physics of each world that has one.
+    physics: RwLock<collide::Physics>,
     /// Each item name with its ID, for menus.
     items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
 }
@@ -139,6 +141,7 @@ impl Worlds {
             catalog: RwLock::default(),
             items: RwLock::default(),
             searchable: RwLock::default(),
+            physics: RwLock::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
         }
@@ -204,6 +207,7 @@ impl Worlds {
 
 mod blocks;
 mod clients;
+mod collide;
 mod copies;
 mod op;
 pub use copies::{Catalog, check_template_path};
@@ -213,6 +217,7 @@ mod permissions;
 mod settings;
 mod structures;
 pub use clients::{ClientOp, ClientRow};
+pub use collide::BoxMove;
 pub use structures::Searchable;
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;

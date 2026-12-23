@@ -24,6 +24,9 @@ pub enum Flag {
     /// The client says it flies, but the player may not fly: vanilla only
     /// starts flying when the host allows it (fly hacks).
     Fly,
+    /// The player went this many blocks past what the vanilla client can do
+    /// (see [`predict`](crate::predict)).
+    Predict(f64),
 }
 
 impl Flag {
@@ -35,6 +38,7 @@ impl Flag {
             Self::Speed(_) => "speed",
             Self::Aim(_) => "aim",
             Self::Fly => "fly",
+            Self::Predict(_) => "movement",
         }
     }
 }

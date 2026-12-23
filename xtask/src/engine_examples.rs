@@ -17,6 +17,9 @@ const EXAMPLES: &[(&str, &str)] = &[
     ("plugins/example/skyblock", "loam-example-skyblock"),
 ];
 
+/// The first-party plugins that an integration test of `loam-server` runs, in the same form.
+const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat/movement", "loam-anticheat-movement")];
+
 /// Runs `cargo loam test` in each example that has a `tests` directory. The `cargo-loam`
 /// binary and the extracted vanilla data must be there.
 pub fn test(root: &Path) -> Result<()> {
@@ -36,14 +39,14 @@ pub fn test(root: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Builds each example and writes its package to `out`.
+/// Builds each example and first-party plugin and writes its package to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
         .args(["build", "--quiet", "-p", "cargo-loam"])
         .status()?;
     ensure!(status.success(), "building cargo-loam failed");
-    for (dir, name) in EXAMPLES {
+    for (dir, name) in EXAMPLES.iter().chain(FIRST_PARTY) {
         eprintln!("plugin: {name}");
         let mut command = Command::new(root.join("target/debug/cargo-loam"));
         let status = deny_warnings(nested(root, &mut command))
