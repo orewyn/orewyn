@@ -1,4 +1,4 @@
-# 0360. The biomes of a column are searched once
+# 0364. The biomes of a column are searched once
 
 Status: accepted
 
