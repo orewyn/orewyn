@@ -1,4 +1,4 @@
-# 0610. Fire follows vanilla's rules, from extracted odds
+# 0611. Fire follows vanilla's rules, from extracted odds
 
 Status: accepted
 
