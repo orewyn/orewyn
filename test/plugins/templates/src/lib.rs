@@ -12,6 +12,9 @@ use orewyn::prelude::*;
 const TEMPLATE: &str = "test:arena";
 /// A block in the template's chunks, above its ground.
 const AT: [i32; 3] = [1, 70, 1];
+/// Where the far-write test writes, and the spawn point beside it.
+const FAR: [i32; 3] = [4000, 70, 1];
+const BY_FAR: &str = "4000.5 71 0.5";
 /// A spawn point far outside the template.
 const OUTSIDE: &str = "80.5 70 0.5";
 
@@ -20,6 +23,8 @@ const OUTSIDE: &str = "80.5 70 0.5";
 struct Templates {
     joined: u32,
     first: Option<(WorldHandle, PlayerHandle)>,
+    /// The void world and the generated one of the far-write test.
+    far: Option<(WorldHandle, WorldHandle)>,
 }
 
 fn options(template: &str, generator: Option<&str>, spawn: &str) -> WorldOptions {
@@ -61,6 +66,32 @@ impl Templates {
         let path = format!("{dir}/spawn.schem");
         let region = Some(([0, 70, 0], [1, 70, 1]));
         ctx.export_world(lobby, ExportFormat::Schem, &path, region)
+    }
+
+    /// For the far-write test: makes a void world and a generated one, writes into both while
+    /// nobody is near, then sends a player to each.
+    fn write_far(&mut self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+        let gold = ctx.block_state("minecraft:gold_block")?;
+        match (self.joined, self.far) {
+            (1, _) => {
+                let mut options = WorldOptions {
+                    spawn: String::from(BY_FAR),
+                    ..WorldOptions::default()
+                };
+                let void = ctx.create_world_from("test:void-far", &options)?;
+                options.generator = Some(String::from("test:other"));
+                let made = ctx.create_world_from("test:made-far", &options)?;
+                self.far = Some((void, made));
+            }
+            (2, Some((void, made))) => {
+                ctx.set_blocks(void, &[(FAR, gold)], false)?;
+                ctx.set_blocks(made, &[(FAR, gold)], false)?;
+            }
+            (3, Some((void, _))) => ctx.move_player(player, void)?,
+            (_, Some((_, made))) => ctx.move_player(player, made)?,
+            _ => {}
+        }
+        Ok(())
     }
 
     fn step(&mut self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
@@ -115,6 +146,8 @@ impl Templates {
         self.joined += 1;
         let done = if let Some(dir) = ctx.setting("export-to") {
             Self::export(ctx, &dir)
+        } else if ctx.setting("far").is_some() {
+            self.write_far(ctx, event.player)
         } else if ctx.setting("bench").is_some() {
             self.own_copy(ctx, event.player)
         } else {

@@ -125,6 +125,8 @@ pub struct WorldChunks {
     pub(super) links: crate::portals::Links,
     /// The blocks in the air.
     pub(crate) falls: Fallers,
+    /// The writes that wait for the generator.
+    pub(super) held: super::held::Held,
     /// In a replay: the jobs of the next tick, in place of the budget.
     pub(super) counted: Option<u32>,
     /// The jobs that the last tick ran.
@@ -161,6 +163,7 @@ impl WorldChunks {
             ticks: WorldTicks::default(),
             links: crate::portals::Links::default(),
             falls: Fallers::default(),
+            held: super::held::Held::default(),
             counted: None,
             ran: 0,
         };

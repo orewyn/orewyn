@@ -104,6 +104,36 @@ impl WorldChunks {
         }
     }
 
+    /// Wants one chunk at `full` with no viewer, until [`Self::unpin`].
+    pub(super) fn pin(&mut self, chunk: ChunkPos) {
+        for (pos, status) in plan::required(&self.pipeline, [chunk]) {
+            let e = self.entries.entry(pos).or_insert_with(|| {
+                self.unloaded.push(pos);
+                Entry::default()
+            });
+            e.wants.change(status, true);
+            let near = e.queued.unwrap_or_else(|| nearest(&self.viewers, pos));
+            queue(&mut self.behind, pos, e, near);
+        }
+    }
+
+    pub(super) fn unpin(&mut self, chunk: ChunkPos) {
+        let due = self.tick.saturating_add(self.settings.unload_delay);
+        for (pos, status) in plan::required(&self.pipeline, [chunk]) {
+            let Some(e) = self.entries.get_mut(&pos) else {
+                continue;
+            };
+            e.wants.change(status, false);
+            if !e.is_behind() {
+                queue(&mut self.behind, pos, e, 0);
+            }
+            if e.wants.status().is_none() {
+                e.leaves_at = due;
+                self.leaving.insert((due, pos));
+            }
+        }
+    }
+
     /// Puts a chunk that changed in the queue of the chunks with steps to take, or takes it out.
     pub(super) fn requeue(&mut self, pos: ChunkPos) {
         if let Some(e) = self.entries.get_mut(&pos) {

@@ -6,25 +6,15 @@ use crate::common;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::time::Duration;
 
-use common::flat::{Flat, flat, registry};
+use common::flat::registry;
 use common::plugins;
-use common::templates::{ANVIL, Format, POLAR, SLIME, make_template};
+use common::templates::{ANVIL, Format, POLAR, SLIME, expect, make_template, other};
 use common::worlds::join;
 use orewyn::{Instance, WorldProviders};
 use orewyn_testclient::{Seen, TestClient};
 use satchel::schematic::Schematic;
-
-fn other() -> Arc<Flat> {
-    let f = flat();
-    Arc::new(Flat {
-        bedrock: f.stone,
-        stone: f.bedrock,
-        glowstone: f.glowstone,
-    })
-}
 
 /// Every file of a stored world: the file itself, or the files of its folder.
 fn files(path: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
@@ -77,22 +67,6 @@ async fn start(
     let providers = WorldProviders::default().generator("test:other", other());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers).await?;
     Ok((instance, dir))
-}
-
-/// Reads until the client sees `state` at `at`, or fails.
-async fn expect(client: &mut TestClient, at: [i32; 3], state: &str) {
-    let want = registry().state_id(state, &[]);
-    let [x, y, z] = at;
-    let until = tokio::time::Instant::now() + Duration::from_secs(20);
-    while client.block_at(x, y, z) != want {
-        assert!(
-            tokio::time::Instant::now() < until,
-            "{at:?} is {:?}, not {state}: {:#?}",
-            client.block_at(x, y, z),
-            common::logs::lines()
-        );
-        let _ = client.next_seen(Duration::from_millis(100)).await.unwrap();
-    }
 }
 
 async fn expect_message(client: &mut TestClient, part: &str) {
