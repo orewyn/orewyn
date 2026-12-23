@@ -10,6 +10,7 @@ mod double;
 mod facing;
 mod gate;
 mod grass;
+mod hanging;
 mod multiface;
 mod plain;
 mod plant;
@@ -22,6 +23,7 @@ mod wall;
 pub(crate) use plain::Plain;
 
 use crate::blocks::family::Family;
+use crate::worldgen::features::{State, StateRegistry};
 
 /// Java classes and their families. The first class that a block is of wins, so a more specific
 /// class stands before its base. A block of none of them is plain.
@@ -43,8 +45,8 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("AbstractBannerBlock", &torch::Sign),
     ("AbstractSkullBlock", &torch::Skull),
     ("BaseCoralFanBlock", &torch::CoralFan),
-    ("CeilingHangingSignBlock", &torch::HangingSign),
-    ("WallHangingSignBlock", &torch::HangingSign),
+    ("CeilingHangingSignBlock", &hanging::HangingSign),
+    ("WallHangingSignBlock", &hanging::HangingSign),
     ("LadderBlock", &attached::Ladder),
     ("FaceAttachedHorizontalDirectionalBlock", &attached::OnFace),
     ("LanternBlock", &attached::Lantern),
@@ -81,3 +83,36 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("ShulkerBoxBlock", &facing::Clicked),
     ("CampfireBlock", &facing::Campfire),
 ];
+
+/// The row of [`TABLE`] of each state, or its length for a plain block: the classes of a block
+/// are compared by name once, when the data is read, and not on every call.
+pub(crate) struct ByState(Vec<u8>);
+
+/// No row: the block is plain.
+const PLAIN: u8 = u8::MAX;
+
+impl ByState {
+    pub fn new(states: &StateRegistry) -> Self {
+        let mut rows: Vec<u8> = Vec::with_capacity(states.len());
+        let mut block = None;
+        let mut row = PLAIN;
+        for state in 0..states.len() {
+            let state = State::try_from(state).unwrap_or(State::MAX);
+            // The states of a block follow each other.
+            let of = states.block_index(state);
+            if block != Some(of) {
+                block = Some(of);
+                let at = TABLE.iter().position(|(c, _)| states.is_class(state, c));
+                row = at.and_then(|i| u8::try_from(i).ok()).unwrap_or(PLAIN);
+            }
+            rows.push(row);
+        }
+        Self(rows)
+    }
+
+    /// The class that picks the family of a state, and the family.
+    pub fn of(&self, state: State) -> Option<(&'static str, &'static dyn Family)> {
+        let row = *self.0.get(state as usize)?;
+        TABLE.get(usize::from(row)).copied()
+    }
+}

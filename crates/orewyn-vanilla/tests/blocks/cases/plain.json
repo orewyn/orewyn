@@ -1,0 +1,22 @@
+{
+  "blocks": [
+    {"at": [-3, 0, 0], "state": "minecraft:water[level=0]"},
+    {"at": [-3, 0, 1], "state": "minecraft:water[level=0]"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:stone", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:carved_pumpkin", "against": [1, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:loom", "against": [2, -1, 0], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:piston", "against": [3, -1, 0], "face": "up", "yaw": 0, "pitch": 80},
+    {"do": "use", "item": "minecraft:sticky_piston", "against": [3, -1, 1], "face": "up", "yaw": 90, "pitch": 0},
+    {"do": "use", "item": "minecraft:lectern", "against": [-1, -1, 0], "face": "up", "yaw": 180, "pitch": 30},
+    {"do": "use", "item": "minecraft:stonecutter", "against": [-2, -1, 0], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:conduit", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:barrier", "against": [-3, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glass", "against": [0, -1, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:dirt", "against": [0, 0, 2], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [-3, 0, 0]},
+    {"do": "break", "at": [0, 0, 0]}
+  ]
+}

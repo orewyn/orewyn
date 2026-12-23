@@ -10,6 +10,7 @@
 mod anticheat;
 mod anvil_light;
 mod anvil_world;
+mod block_cases;
 mod block_entities;
 mod block_ticks;
 mod block_uses;

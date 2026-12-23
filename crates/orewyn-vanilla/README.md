@@ -109,6 +109,38 @@ Must not depend on: the kernel, the edge or the host.
 
 The shapes are read from `reports/collision.json`, which `cargo xtask extract-data` writes. Friction, fluids, climbing, the block effects on movement and elytra flight are not here yet.
 
+### Block cases
+
+`tests/blocks/cases/` holds what a creative player does with blocks, and `tests/blocks/recordings/` what the vanilla
+server did ([ADR 0520](../../docs/adr/0520-block-cases-are-recorded-from-vanilla.md)). The runner is in
+`orewyn`, so each case goes through a real instance:
+
+```sh
+cargo nextest run -p orewyn block_cases
+```
+
+A case is one JSON file. Positions are relative: the layer `y = -1` is stone and the player stands at
+`(0.5, 0, -3.5)`, so what it clicks or breaks must be within reach of there.
+
+```json
+{
+  "blocks": [{"at": [3, 0, 0], "state": "minecraft:stone"}],
+  "steps": [
+    {"do": "use", "item": "minecraft:oak_stairs", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [0, 0, 0]},
+    {"do": "step", "ticks": 5},
+    {"do": "random", "at": [3, 0, 0], "times": 200}
+  ]
+}
+```
+
+`use` without an `item` is a click with the empty hand; `cursor` and `sneak` are optional. `"ignore": ["age"]` leaves
+out a property that vanilla draws at random. After adding or changing a case, record it:
+
+```sh
+cargo xtask behaviour-record --accept-eula
+```
+
 ## `redstone`
 
 The parity redstone engine of `vanilla:redstone`: dust, torches, repeaters, comparators, levers,

@@ -47,7 +47,9 @@ import net.minecraft.world.phys.AABB;
  * Runs orewyn's circuit cases in a vanilla server with the tick frozen, steps it one tick at a
  * time and writes what each watched block shows. Run by {@code cargo xtask behaviour-record}.
  *
- * <p>Arguments: the case directory, the output directory and the version.
+ * <p>Arguments: the directory of the circuit cases, the directory of the block cases (played by
+ * {@link BlockOracle}) and the version. Each directory holds {@code cases} and
+ * {@code recordings}.
  */
 public final class BehaviourOracle {
     private static final Direction[] DIRS = {
@@ -55,8 +57,8 @@ public final class BehaviourOracle {
     };
     private static final SupportType[] SUPPORTS = {SupportType.FULL, SupportType.RIGID, SupportType.CENTER};
 
-    private final MinecraftServer server;
-    private final ServerLevel level;
+    final MinecraftServer server;
+    final ServerLevel level;
     private final Map<String, JsonObject> facts = new TreeMap<>();
 
     private BehaviourOracle(MinecraftServer server) {
@@ -76,13 +78,24 @@ public final class BehaviourOracle {
                 server.tickRateManager().setFrozen(true);
                 return null;
             });
-            try (Stream<Path> cases = Files.list(Path.of(args[0]))) {
-                for (Path file : cases.sorted().toList()) {
-                    oracle.record(file, Path.of(args[1]).resolve(file.getFileName()), args[2]);
-                }
-            }
+            String version = args[2];
+            each(Path.of(args[0]), (file, out) -> oracle.record(file, out, version));
+            BlockOracle blocks = new BlockOracle(oracle);
+            each(Path.of(args[1]), (file, out) -> blocks.record(file, out, version));
         } finally {
             server.halt(false);
+        }
+    }
+
+    private interface Recorder {
+        void record(Path file, Path out) throws Exception;
+    }
+
+    private static void each(Path tests, Recorder recorder) throws Exception {
+        try (Stream<Path> cases = Files.list(tests.resolve("cases"))) {
+            for (Path file : cases.sorted().toList()) {
+                recorder.record(file, tests.resolve("recordings").resolve(file.getFileName()));
+            }
         }
     }
 
@@ -107,16 +120,16 @@ public final class BehaviourOracle {
         throw new IllegalStateException("no server in the server thread");
     }
 
-    private <T> T run(Supplier<T> task) {
+    <T> T run(Supplier<T> task) {
         return server.submit(task).join();
     }
 
-    private static BlockPos pos(JsonElement e) {
+    static BlockPos pos(JsonElement e) {
         JsonArray a = e.getAsJsonArray();
         return new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
     }
 
-    private BlockState parse(String text) {
+    BlockState parse(String text) {
         try {
             return BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK), text, false)
                     .blockState();
@@ -129,7 +142,7 @@ public final class BehaviourOracle {
         return p.getName(state.getValue(p));
     }
 
-    private static String describe(BlockState state) {
+    static String describe(BlockState state) {
         String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
         String props = state.getProperties().stream()
                 .sorted(Comparator.comparing((Property<?> p) -> p.getName()))
@@ -238,7 +251,7 @@ public final class BehaviourOracle {
         return box.inflatedBy(2);
     }
 
-    private void step() throws InterruptedException {
+    void step() throws InterruptedException {
         long before = run(level::getGameTime);
         run(() -> server.tickRateManager().stepGameIfPaused(1));
         while (run(level::getGameTime) == before || run(server.tickRateManager()::isSteppingForward)) {
@@ -246,9 +259,8 @@ public final class BehaviourOracle {
         }
     }
 
-    private void record(Path file, Path out, String version) throws IOException, InterruptedException {
-        JsonObject spec = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-        BoundingBox box = area(spec);
+    /** Loads the chunks of the area and lets them settle. */
+    void load(BoundingBox box) throws InterruptedException {
         ChunkPos low = ChunkPos.containing(new BlockPos(box.minX(), 0, box.minZ()));
         ChunkPos high = ChunkPos.containing(new BlockPos(box.maxX(), 0, box.maxZ()));
         run(() -> {
@@ -262,6 +274,12 @@ public final class BehaviourOracle {
         for (int i = 0; i < 5; i++) {
             step();
         }
+    }
+
+    private void record(Path file, Path out, String version) throws IOException, InterruptedException {
+        JsonObject spec = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        BoundingBox box = area(spec);
+        load(box);
         facts.clear();
         run(() -> {
             for (JsonElement b : spec.getAsJsonArray("blocks")) {
