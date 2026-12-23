@@ -3,7 +3,7 @@
 
 mod forwarded;
 mod online;
-mod slot;
+pub(crate) mod slot;
 
 use std::net::IpAddr;
 

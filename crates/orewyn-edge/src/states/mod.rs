@@ -14,6 +14,7 @@ pub(crate) mod chunks;
 mod clicks;
 pub(crate) mod client_info;
 pub(crate) mod commands;
+pub(crate) mod conduct;
 pub(crate) mod configuration;
 pub(crate) mod control;
 mod dimension;

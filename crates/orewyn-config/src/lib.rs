@@ -12,6 +12,7 @@ mod events;
 mod file;
 mod forwarding;
 mod http;
+mod join;
 mod keys;
 mod limits;
 mod management;
@@ -36,6 +37,7 @@ pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;
 pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
 pub use http::HttpFile;
+pub use join::{ConductSettings, JoinFile, JoinSettings};
 pub use keys::KEYS;
 pub use limits::{LimitsFile, PluginLimits};
 pub use management::{
