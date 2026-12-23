@@ -129,7 +129,7 @@ fn main() {
     let dir = std::env::temp_dir().join(format!("orewyn-bench-w-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let wasm = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/wasm32-wasip2/release/orewyn_test_worlds.wasm");
+        .join("../../test/plugins/target/wasm32-wasip2/release/orewyn_test_worlds.wasm");
     let bytes = std::fs::read(&wasm).expect("run `cargo xtask plugins` first");
     let manifest = format!(
         "id = \"{ID}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\

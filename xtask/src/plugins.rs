@@ -14,17 +14,17 @@ use anyhow::{Context, Result, bail, ensure};
 use crate::cargo_orewyn::deny_warnings;
 use crate::workspace_root;
 
-/// Builds every plugin of `plugins/` and writes the packages.
+/// Builds every plugin of `test/plugins/` and writes the packages.
 pub fn run(_args: &[String]) -> Result<()> {
     ensure_target()?;
-    let root = workspace_root().join("plugins");
+    let root = workspace_root().join("test/plugins");
     let manifest = fs::read_to_string(root.join("Cargo.toml"))?;
     let doc: toml::Table = toml::from_str(&manifest)?;
     let members = doc
         .get("workspace")
         .and_then(|w| w.get("members"))
         .and_then(toml::Value::as_array)
-        .context("plugins/Cargo.toml has no workspace members")?;
+        .context("test/plugins/Cargo.toml has no workspace members")?;
     let out = root.join("target/packages");
     fs::create_dir_all(&out)?;
     for member in members.iter().filter_map(toml::Value::as_str) {

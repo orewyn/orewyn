@@ -7,7 +7,7 @@ use orewyn_sdk_test::prelude::*;
 
 fn package() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_test_images.wasm")
+        .join("../../test/plugins/target/packages/orewyn_test_images.wasm")
 }
 
 fn scenario(command: &str) -> Scenario {

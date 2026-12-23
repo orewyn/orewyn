@@ -89,7 +89,7 @@ To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The plugins in this repository are the test plugins in `plugins/test/`. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in a repository of its own. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in this repository are the test plugins in `test/plugins/`. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in a repository of its own. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Write a plugin
 
@@ -102,7 +102,7 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-This builds the test plugins for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`. The tests load them from there.
+This builds the test plugins for `wasm32-wasip2` and writes the packages to `test/plugins/target/packages/`. The tests load them from there.
 
 ### Install and enable a plugin
 

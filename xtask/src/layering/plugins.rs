@@ -20,10 +20,10 @@ fn plugin_may_use(table: &str, name: &str) -> bool {
         || (table == "dev-dependencies" && name == "orewyn-sdk-test")
 }
 
-/// Errors for every plugin crate under `plugins/`.
+/// Errors for every plugin crate under `test/plugins/`.
 pub fn errors(root: &Path) -> Result<Vec<String>> {
     let mut errors = Vec::new();
-    let dir = root.join("plugins/test");
+    let dir = root.join("test/plugins");
     if dir.exists() {
         for entry in fs::read_dir(&dir)? {
             let manifest = entry?.path().join("Cargo.toml");

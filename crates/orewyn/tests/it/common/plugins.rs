@@ -129,7 +129,7 @@ impl Dir {
 
 pub(super) fn built(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/wasm32-wasip2/release")
+        .join("../../test/plugins/target/wasm32-wasip2/release")
         .join(format!("{name}.wasm"));
     std::fs::read(&path)
         .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", path.display()))

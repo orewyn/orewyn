@@ -21,7 +21,7 @@ pub const PERMS: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:pl
 
 pub fn wasm(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
-        "../../plugins/target/wasm32-wasip2/release/{name}.wasm"
+        "../../test/plugins/target/wasm32-wasip2/release/{name}.wasm"
     ));
     std::fs::read(path).expect("run `cargo xtask plugins` first")
 }

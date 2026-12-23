@@ -7,7 +7,7 @@ use orewyn_sdk_test::prelude::*;
 
 fn status_package() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_test_status.wasm")
+        .join("../../test/plugins/target/packages/orewyn_test_status.wasm")
 }
 
 fn scenario() -> Scenario {
@@ -47,7 +47,7 @@ fn the_plugin_under_test_needs_cargo_orewyn_test() {
 
 fn flat_package() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_test_flat.wasm")
+        .join("../../test/plugins/target/packages/orewyn_test_flat.wasm")
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn a_player_observes_the_blocks_that_a_generator_made() {
 
 fn harness_package() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_test_harness.wasm")
+        .join("../../test/plugins/target/packages/orewyn_test_harness.wasm")
 }
 
 #[test]

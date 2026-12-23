@@ -214,7 +214,7 @@ A named world wins over the shared folder, and its portals lead back to the over
 
 ## A generator that is a plugin
 
-`generator` can also name a plugin that provides `orewyn:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `plugins/test/flat` is the smallest.
+`generator` can also name a plugin that provides `orewyn:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `test/plugins/flat` is the smallest.
 
 ## Slime worlds
 

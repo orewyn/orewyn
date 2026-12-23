@@ -10,15 +10,15 @@ use anyhow::{Context, Result};
 
 use crate::workspace;
 
-/// The top-level folders that tests or builds of a crate can read.
+/// The folders that tests or builds of a crate can read.
 pub(super) const INPUT_DIRS: [&str; 8] = [
     "bench",
     "docs",
     "examples",
-    "plugins",
     "schema",
     "skills",
     "templates",
+    "test/plugins",
     "wit",
 ];
 
@@ -126,8 +126,8 @@ mod tests {
     #[test]
     fn a_folder_in_a_path_is_found() {
         assert!(names("include_str!(\"../../../wit/a.toml\")", "wit"));
-        assert!(names("root.join(\"plugins\")", "plugins"));
-        assert!(!names("the plugins of a world", "plugins"));
+        assert!(names("root.join(\"test/plugins\")", "test/plugins"));
+        assert!(!names("the plugins of a world", "test/plugins"));
     }
 
     /// The inputs that are easy to lose: if one of these fails, the scan no
@@ -136,7 +136,7 @@ mod tests {
     fn the_real_workspace_has_its_known_readers() {
         let graph = load(&crate::workspace_root()).unwrap_or_default();
         for (name, dir) in [
-            ("orewyn", "plugins"),
+            ("orewyn", "test/plugins"),
             ("orewyn", "examples"),
             ("orewyn-bench", "bench"),
             ("orewyn-plugin", "wit"),
