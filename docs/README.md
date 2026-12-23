@@ -28,7 +28,7 @@ Design topics:
 - [worlds.md](design/worlds.md): world storage and sharding
 - [world-rules.md](design/world-rules.md): game rules, weather, sleeping and the world border
 - [progress.md](design/progress.md): advancements and statistics
-- [loot.md](design/loot.md): the vanilla loot table engine (0.5.0, in progress)
+- [loot.md](design/loot.md): the vanilla loot table engine and how plugins edit its tables (0.5.0, in progress)
 - [security.md](design/security.md): the threat model, the security rules and their checks, the secure defaults, what later milestones must keep
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics

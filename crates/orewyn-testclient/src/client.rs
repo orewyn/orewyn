@@ -34,6 +34,8 @@ pub struct TestClient {
     /// The received frames, when recording.
     recording: Option<Vec<Captured>>,
     pub(crate) view: crate::chunks::View,
+    /// Where each entity that the client shows is, for its relative moves.
+    pub(crate) placed: crate::placed::Placed,
     /// The container ID of the last menu opened.
     pub(crate) menu: i32,
     /// Chunks per tick that the client asks for after each chunk batch.
@@ -74,6 +76,7 @@ impl TestClient {
             chunk_rate: crate::chunks::CHUNK_RATE,
             hello: crate::configuration::Hello::default(),
             view: crate::chunks::View::default(),
+            placed: crate::placed::Placed::default(),
             menu: 0,
             entity_id: None,
             operator_level: None,

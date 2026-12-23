@@ -1,6 +1,6 @@
 # Commands, operators and access lists
 
-Players type commands with `/`. Standard input takes the same lines, without or with the `/`, at operator level 4. So does [RCON](operations.md#rcon), which shows the answer.
+Players type commands with `/`. The [console](operations.md#console) takes the same lines, without or with the `/`, at operator level 4, with history and Tab completion. So does [RCON](operations.md#rcon), which shows the answer.
 
 ## Become an operator
 

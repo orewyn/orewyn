@@ -1,114 +1,211 @@
-//! The packets of one player entity, of a player or of an NPC.
+//! The packets of one entity: its spawn, its updates and its riders.
 
-use orewyn_model::Stance;
-use orewyn_protocol::generated::play::clientbound::{AddEntity, SetEntityData};
-use orewyn_protocol::generated::types::{EntityDataValue, Pose};
-use orewyn_protocol::{Angle, LpVec3, Terminated, Uuid, VarInt, marker};
+use orewyn_model::{EntityUpdate, Metadata, MetadataValue, Moved, Pose as ModelPose};
+use orewyn_protocol::generated::play::clientbound::{
+    AddEntity, EntityPositionSync, MoveEntityPos, MoveEntityPosRot, MoveEntityRot, RotateHead,
+    SetEntityData, SetEntityMotion,
+};
+use orewyn_protocol::generated::types::{EntityDataValue, Pose, PositionPath, Vec3d};
+use orewyn_protocol::{
+    Angle, Delta, Encode, LpVec3, MoveDelta, Movement, Packet, Terminated, Uuid, VarInt, marker,
+};
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
 
-/// Entity data indexes: the shared flags, the pose and the visible skin parts.
-const FLAGS: u8 = 0;
-const POSE: u8 = 6;
+/// The entity data index of the visible skin parts of a player.
 const SKIN_PARTS: u8 = 16;
 
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "an angle in 256ths of a turn wraps"
-)]
-pub(super) fn angle(degrees: f32) -> Angle {
-    Angle((degrees.rem_euclid(360.0) * (256.0 / 360.0)) as u32 as u8)
+/// Kernel IDs count up from 1, and so do the IDs that the edge gives to players: entities that
+/// are not players take theirs from the upper half.
+const OBJECT_IDS: i32 = 0x4000_0000;
+
+/// The client's ID of an entity that is not a player: the same for every client.
+pub(super) fn object_id(id: u64) -> i32 {
+    let low = id.to_le_bytes();
+    OBJECT_IDS | (i32::from_le_bytes([low[0], low[1], low[2], low[3]]) & (OBJECT_IDS - 1))
 }
 
-pub(super) fn data(
-    entries: Vec<(u8, EntityDataValue)>,
-) -> Result<Terminated<EntityDataValue, 255, 256>, EdgeError> {
-    Terminated::new(entries).ok_or_else(|| EdgeError::Setup("entity data".into()))
+fn value(value: MetadataValue) -> EntityDataValue {
+    match value {
+        MetadataValue::Byte(value) => EntityDataValue::Byte { value },
+        MetadataValue::Int(value) => EntityDataValue::Int {
+            value: VarInt(value),
+        },
+        MetadataValue::Float(value) => EntityDataValue::Float { value },
+        MetadataValue::Bool(value) => EntityDataValue::Boolean { value },
+        MetadataValue::Pose(pose) => EntityDataValue::Pose {
+            value: match pose {
+                ModelPose::Standing => Pose::Standing,
+                ModelPose::FallFlying => Pose::FallFlying,
+                ModelPose::Swimming => Pose::Swimming,
+                ModelPose::Crouching => Pose::Crouching,
+            },
+        },
+    }
 }
 
-pub(super) fn stance_data(s: Stance) -> Vec<(u8, EntityDataValue)> {
-    let flags = i8::from(s.sneaking) << 1
-        | i8::from(s.sprinting) << 3
-        | i8::from(s.swimming) << 4
-        | if s.gliding { i8::MIN } else { 0 };
-    let pose = if s.gliding {
-        Pose::FallFlying
-    } else if s.swimming {
-        Pose::Swimming
-    } else if s.sneaking {
-        Pose::Crouching
-    } else {
-        Pose::Standing
-    };
-    vec![
-        (FLAGS, EntityDataValue::Byte { value: flags }),
-        (POSE, EntityDataValue::Pose { value: pose }),
-    ]
+pub(super) fn data(id: i32, entries: &[Metadata]) -> Result<SetEntityData, EdgeError> {
+    let values = entries.iter().map(|&(i, v)| (i, value(v))).collect();
+    Ok(SetEntityData {
+        id: VarInt(id),
+        values: Terminated::new(values).ok_or_else(|| EdgeError::Setup("entity data".into()))?,
+    })
 }
 
-/// Adds a falling block, which the client then moves by itself.
-pub(super) async fn add_falling(
-    io: &mut Io<marker::Play>,
-    ctx: &EdgeContext,
-    (entity_id, uuid): (i32, Uuid),
-    state: u32,
-    ([x, y, z], [dx, dy, dz]): ([f64; 3], [f64; 3]),
-) -> Result<(), EdgeError> {
+/// What an `add_entity` packet says.
+pub(super) struct Added {
+    pub id: i32,
+    pub uuid: Uuid,
+    pub kind: i32,
+    pub data: i32,
+    pub position: [f64; 3],
+    pub velocity: [f64; 3],
+    /// Packed yaw, pitch and head yaw.
+    pub angles: [u8; 3],
+}
+
+pub(super) async fn add(io: &mut Io<marker::Play>, what: Added) -> Result<(), EdgeError> {
+    let [x, y, z] = what.position;
+    let [dx, dy, dz] = what.velocity;
+    let [yaw, pitch, head] = what.angles;
     io.send(&AddEntity {
-        id: VarInt(entity_id),
-        uuid,
-        entity_type: VarInt(ctx.settings.falling_block_type),
+        id: VarInt(what.id),
+        uuid: what.uuid,
+        entity_type: VarInt(what.kind),
         x,
         y,
         z,
         movement: LpVec3::from_xyz(dx, dy, dz),
-        x_rot: angle(0.0),
-        y_rot: angle(0.0),
-        y_head_rot: angle(0.0),
-        data: VarInt(i32::try_from(state).map_err(|_| EdgeError::Setup("block state".into()))?),
+        x_rot: Angle(pitch),
+        y_rot: Angle(yaw),
+        y_head_rot: Angle(head),
+        data: VarInt(what.data),
     })
-    .await?;
-    Ok(())
+    .await
 }
 
-/// Adds a player entity, of a player or of an NPC, with its stance and skin layers.
-pub(super) async fn add_entity(
+/// Adds a player entity, of a player or of an NPC, with its skin layers and stance.
+pub(super) async fn add_player(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
-    entity_id: i32,
-    uuid: Uuid,
+    mut what: Added,
     skin_parts: u8,
-    ([x, y, z], [yaw, pitch], stance): ([f64; 3], [f32; 2], Stance),
+    mut metadata: Vec<Metadata>,
 ) -> Result<(), EdgeError> {
-    let id = VarInt(entity_id);
-    io.send(&AddEntity {
-        id,
-        uuid,
-        entity_type: VarInt(ctx.settings.player_type),
-        x,
-        y,
-        z,
-        movement: LpVec3::default(),
-        x_rot: angle(pitch),
-        y_rot: angle(yaw),
-        y_head_rot: angle(yaw),
-        data: VarInt(0),
-    })
-    .await?;
-    let mut values = stance_data(stance);
-    values.push((
-        SKIN_PARTS,
-        EntityDataValue::Byte {
-            value: skin_parts.cast_signed(),
-        },
-    ));
-    io.send(&SetEntityData {
-        id,
-        values: data(values)?,
-    })
-    .await?;
-    Ok(())
+    what.kind = ctx.settings.player_type;
+    let id = what.id;
+    add(io, what).await?;
+    metadata.push((SKIN_PARTS, MetadataValue::Byte(skin_parts.cast_signed())));
+    io.send(&data(id, &metadata)?).await
+}
+
+fn push<P: Packet + Encode>(ctx: &EdgeContext, frames: &mut Vec<u8>, packet: &P) {
+    let mut payload = Vec::new();
+    crate::io::payload_into(&mut payload, packet);
+    let threshold = ctx.settings.compression;
+    let threshold = threshold.map(|t| usize::try_from(t).unwrap_or(usize::MAX));
+    frames.extend(orewyn_net::frame::encode(&payload, threshold));
+}
+
+fn push_movement(ctx: &EdgeContext, frames: &mut Vec<u8>, entity_id: VarInt, movement: Moved) {
+    match movement {
+        Moved::Sync {
+            position: [x, y, z],
+            yaw,
+            pitch,
+            on_ground,
+            ..
+        } => push(
+            ctx,
+            frames,
+            &EntityPositionSync {
+                id: entity_id,
+                position: PositionPath::Linear {
+                    end: Vec3d { x, y, z },
+                },
+                y_rot: yaw,
+                x_rot: pitch,
+                y_head_rot: yaw,
+                on_ground,
+            },
+        ),
+        Moved::Delta {
+            delta: [x, y, z],
+            rotation,
+            on_ground,
+        } => {
+            let delta = MoveDelta {
+                on_ground,
+                movement: Movement::Linear(Delta { x, y, z }),
+            };
+            match rotation {
+                Some([yaw, pitch]) => push(
+                    ctx,
+                    frames,
+                    &MoveEntityPosRot {
+                        entity_id,
+                        delta,
+                        y_rot: Angle(yaw),
+                        x_rot: Angle(pitch),
+                    },
+                ),
+                None => push(ctx, frames, &MoveEntityPos { entity_id, delta }),
+            }
+        }
+        Moved::Rotate {
+            rotation: [yaw, pitch],
+            on_ground,
+        } => push(
+            ctx,
+            frames,
+            &MoveEntityRot {
+                entity_id,
+                on_ground,
+                y_rot: Angle(yaw),
+                x_rot: Angle(pitch),
+            },
+        ),
+    }
+}
+
+/// The framed packets of an update, in vanilla's order: velocity, movement, head, data.
+pub(super) fn update_frames(
+    ctx: &EdgeContext,
+    id: i32,
+    update: &EntityUpdate,
+) -> Result<Vec<u8>, String> {
+    let entity_id = VarInt(id);
+    let mut frames = Vec::new();
+    if let Some([x, y, z]) = update.velocity {
+        let movement = LpVec3::from_xyz(x, y, z);
+        push(
+            ctx,
+            &mut frames,
+            &SetEntityMotion {
+                id: entity_id,
+                movement,
+            },
+        );
+    }
+    if let Some(movement) = update.movement {
+        push_movement(ctx, &mut frames, entity_id, movement);
+    }
+    if let Some(head) = update.head_yaw {
+        let y_head_rot = Angle(head);
+        push(
+            ctx,
+            &mut frames,
+            &RotateHead {
+                entity_id,
+                y_head_rot,
+            },
+        );
+    }
+    if !update.metadata.is_empty() {
+        let metadata = data(id, &update.metadata).map_err(|e| e.to_string())?;
+        push(ctx, &mut frames, &metadata);
+    }
+    Ok(frames)
 }

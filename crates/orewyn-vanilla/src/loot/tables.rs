@@ -18,7 +18,8 @@ use crate::loot::roll::Roller;
 pub struct LootTables {
     pub(crate) data: LootData,
     pub(crate) tables: Vec<LootTable>,
-    index: BTreeMap<Id, usize>,
+    pub(crate) index: BTreeMap<Id, usize>,
+    pub(crate) predicates: BTreeMap<Id, Value>,
 }
 
 impl LootTables {
@@ -46,8 +47,9 @@ impl LootTables {
             .enumerate()
             .map(|(i, (name, _))| (Id::clone(name), i))
             .collect();
+        let predicates: BTreeMap<Id, Value> = predicates.into_iter().collect();
         let parser = Parser {
-            predicates: Predicates::new(predicates.into_iter().collect(), &data),
+            predicates: Predicates::new(predicates.clone(), &data),
             tables: index,
         };
         let parsed = files.iter().map(|(name, file)| parser.table(name, file));
@@ -58,6 +60,7 @@ impl LootTables {
             data,
             tables,
             index,
+            predicates,
         })
     }
 
@@ -67,9 +70,11 @@ impl LootTables {
         self.index.get(id).and_then(|i| self.tables.get(*i))
     }
 
-    /// Every table, in ID order.
+    /// Every table: the loaded ones in ID order, then the added ones.
     pub fn iter(&self) -> impl Iterator<Item = &LootTable> {
-        self.tables.iter()
+        self.tables
+            .iter()
+            .filter(|t| self.index.contains_key(&t.id))
     }
 
     /// A roller over these tables. Keep it to reuse its buffers.
@@ -86,6 +91,11 @@ fn no_cycles(tables: &[LootTable]) -> Result<(), LootError> {
         visit(tables, at, &mut Vec::new(), &mut done)?;
     }
     Ok(())
+}
+
+/// Rejects the table at `at` when it reaches itself.
+pub(crate) fn no_cycle_at(tables: &[LootTable], at: usize) -> Result<(), LootError> {
+    visit(tables, at, &mut Vec::new(), &mut vec![false; tables.len()])
 }
 
 fn visit(

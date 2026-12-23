@@ -1,0 +1,7 @@
+# The loot tables of the instance are ready for edits. Raised in the first tick and after each
+# reload. It has no field: plugins react and change tables with `host:loot/tables`
+# (docs/adr/0681-plugins-edit-loot-tables-through-keyed-edits.md). It has no world, so
+# instance-scope copies get it.
+
+[event."orewyn:loot/load"]
+world = false

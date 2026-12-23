@@ -1,4 +1,5 @@
-//! The framed chunk packet of each chunk, built once and sent to every client that sees it.
+//! The framed packets of each chunk and of each entity update, built once and sent to every
+//! client that sees it.
 //!
 //! A chunk behind an [`Arc`] never changes: a changed chunk is a new `Arc`. So the address of a
 //! chunk names its content for as long as this cache holds a weak pointer to it, which keeps the
@@ -16,32 +17,49 @@ const FIRST_PURGE: usize = 256;
 
 type Frame = Arc<OnceLock<Result<Arc<[u8]>, String>>>;
 
-#[derive(Debug, Default)]
-struct Entries {
-    by_chunk: BTreeMap<usize, (Weak<Chunk>, Frame)>,
+#[derive(Debug)]
+struct Entries<T> {
+    by_chunk: BTreeMap<usize, (Weak<T>, Frame)>,
     /// Drop the entries of chunks that are gone when there are this many.
     purge_at: usize,
 }
 
-/// One frame for each live chunk that was sent.
-#[derive(Debug, Default)]
-pub(crate) struct FrameCache {
-    entries: Mutex<Entries>,
+impl<T> Default for Entries<T> {
+    fn default() -> Self {
+        Self {
+            by_chunk: BTreeMap::new(),
+            purge_at: 0,
+        }
+    }
 }
 
-impl FrameCache {
+/// One frame for each live chunk that was sent.
+#[derive(Debug)]
+pub(crate) struct FrameCache<T = Chunk> {
+    entries: Mutex<Entries<T>>,
+}
+
+impl<T> Default for FrameCache<T> {
+    fn default() -> Self {
+        Self {
+            entries: Mutex::default(),
+        }
+    }
+}
+
+impl<T> FrameCache<T> {
     /// The frame of `chunk`: the one that was built before, or `build`'s. Clients that ask for
     /// the same chunk at once wait for one build.
     pub(crate) fn frame(
         &self,
-        chunk: &Arc<Chunk>,
+        chunk: &Arc<T>,
         build: impl FnOnce() -> Result<Vec<u8>, String>,
     ) -> Result<Arc<[u8]>, String> {
         let slot = self.slot(chunk);
         slot.get_or_init(|| build().map(Arc::from)).clone()
     }
 
-    fn slot(&self, chunk: &Arc<Chunk>) -> Frame {
+    fn slot(&self, chunk: &Arc<T>) -> Frame {
         // A panic elsewhere leaves the map whole: carry on.
         let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
         if entries.by_chunk.len() >= entries.purge_at.max(FIRST_PURGE) {

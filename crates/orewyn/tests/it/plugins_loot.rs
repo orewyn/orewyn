@@ -1,0 +1,66 @@
+//! `host:loot`: a plugin changes loot tables in `orewyn:loot/load`, and a client is told what
+//! a roll gives.
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use crate::common;
+
+use common::plugins;
+use common::reload;
+use common::worlds::{join, seen};
+use orewyn_testclient::Seen;
+
+const EDITOR: &str = "test:loot";
+
+/// What a player sees: the three tables, then the refusal of the wrong edit.
+fn assert_tells(got: &[Seen], tables: [&str; 3]) {
+    let texts: Vec<String> = got
+        .iter()
+        .map(|s| match s {
+            Seen::Message(text) => text.clone(),
+            other => format!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(texts.get(..3).unwrap_or_default(), tables, "{texts:?}");
+    assert_eq!(texts.len(), 4, "{texts:?}");
+    assert!(texts[3].contains("unknown item"), "{texts:?}");
+}
+
+const CHANGED: [&str; 3] = [
+    "minecraft:blocks/dirt: minecraft:dirt x1, minecraft:diamond x1",
+    "test:gift: minecraft:stick x1",
+    "minecraft:blocks/sand: minecraft:glass x1",
+];
+
+const VANILLA: [&str; 3] = [
+    "minecraft:blocks/dirt: minecraft:dirt x1",
+    "there is no loot table `test:gift`",
+    "minecraft:blocks/sand: minecraft:sand x1",
+];
+
+#[tokio::test]
+async fn a_plugin_changes_tables_and_its_removal_undoes_them() {
+    common::logs::capture();
+    let dir = plugins::package_of("orewyn_test_loot");
+    let extra = format!("keep-alive-interval-ms = 100\n{}", reload::FAST);
+    let mut running = reload::start(dir, &extra).await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    assert_tells(&seen(&mut ann, 1000).await, CHANGED);
+
+    // Turned off, the editor's edits go.
+    let from = common::logs::lines().len();
+    running.dir.toggles.push((EDITOR.to_owned(), false));
+    running.save_config();
+    assert!(running.reload_applied(from, EDITOR).await);
+    let (mut bob, _) = join(&running.instance, "Bob").await;
+    assert_tells(&seen(&mut bob, 1000).await, VANILLA);
+
+    // Turned on again, it is asked for its edits again.
+    let from = common::logs::lines().len();
+    running.dir.toggles.push((EDITOR.to_owned(), true));
+    running.save_config();
+    assert!(running.reload_applied(from, EDITOR).await);
+    let (mut cara, _) = join(&running.instance, "Cara").await;
+    assert_tells(&seen(&mut cara, 1000).await, CHANGED);
+    running.shutdown().await;
+}

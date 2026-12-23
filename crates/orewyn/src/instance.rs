@@ -2,6 +2,7 @@
 
 mod accept;
 mod operators;
+pub use operators::Completer;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -129,6 +130,7 @@ impl Instance {
                 commands,
                 players: crate::player_store::settings(config, chunked.physics, &items)?,
                 items: Arc::clone(&items),
+                loot: Some(vanilla::loot(&config.data_dir)),
                 services,
             },
         )?;
@@ -144,7 +146,7 @@ impl Instance {
                 chunked.blocks,
                 access,
                 spawns,
-                vanilla::entity_types(&config.data_dir)?,
+                vanilla::player_type(&config.data_dir)?,
             ),
             auth,
             link,
@@ -183,6 +185,11 @@ impl Instance {
         natives: Vec<Box<dyn NativeFoundation>>,
     ) -> Result<orewyn_plugin::Report, orewyn_host::BootError> {
         Host::check_plugins(&config.plugins, &config.events, natives)
+    }
+
+    /// Spawns, moves or removes an entity that is no player, at the end of the running tick.
+    pub fn entity(&self, op: orewyn_kernel::EntityOp) {
+        self.host.entity(op);
     }
 
     /// What loaded and what did not.
