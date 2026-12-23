@@ -39,6 +39,17 @@ pub enum Op {
     /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
     /// whether the neighbours react.
     SetBlocks(String, Vec<([i32; 3], u32)>, bool),
+    /// Block entities to set, from `host:blocks/write`: the world, positions with NBT.
+    SetBlockEntities(String, Vec<([i32; 3], Vec<u8>)>),
+    /// A copy to wake in the next tick: plugin ID, its world and region key.
+    Wake {
+        /// The plugin of the copy.
+        plugin: String,
+        /// Its world; empty at instance scope.
+        world: String,
+        /// Its region key; 0 below region scope.
+        region: u64,
+    },
     /// Chunks to bring to the reads, from `host:blocks/read.fetch`.
     Fetch(Fetch),
     /// Put a copy back to its template.

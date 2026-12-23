@@ -5,12 +5,12 @@ use std::collections::BTreeMap;
 
 use orewyn_model::ChunkChange;
 use orewyn_protocol::generated::play::clientbound::{
-    BlockChangedAck, BlockEntityData, BlockUpdate, LightUpdate, SectionBlocksUpdate,
+    BlockChangedAck, BlockUpdate, LightUpdate, SectionBlocksUpdate,
 };
 use orewyn_protocol::{Position, PrefixedVec, VarInt, VarLong, marker};
 use orewyn_world::{BlockRegistry, ChunkLight, SectionLight};
 
-use crate::chunk_wire::{light_data, update};
+use crate::chunk_wire::{block_entity_update as update, light_data};
 use crate::error::EdgeError;
 use crate::io::Io;
 
@@ -49,7 +49,7 @@ fn section_pos(x: i32, y: i32, z: i32) -> i64 {
 pub(crate) async fn changes(
     io: &mut Io<marker::Play>,
     change: &ChunkChange,
-    registry: Option<&BlockRegistry>,
+    reg: Option<&BlockRegistry>,
 ) -> Result<(), EdgeError> {
     let mut sections: BTreeMap<i32, Vec<Block>> = BTreeMap::new();
     for b in &change.blocks {
@@ -74,37 +74,12 @@ pub(crate) async fn changes(
         })
         .await?;
     }
-    block_entities(io, change, registry).await?;
-    light(io, change).await
-}
-
-/// The data of the changed block entities that the client sees, such as the food on a
-/// campfire.
-async fn block_entities(
-    io: &mut Io<marker::Play>,
-    change: &ChunkChange,
-    registry: Option<&BlockRegistry>,
-) -> Result<(), EdgeError> {
-    for ([x, y, z], _) in &change.blocks {
-        let at = orewyn_world::BlockPos {
-            x: *x,
-            y: *y,
-            z: *z,
-        };
-        let entity = change.chunk.block_entities.get(&at);
-        let Some((block_entity_type, data)) = entity.zip(registry).and_then(|(e, r)| update(e, r))
-        else {
-            continue;
-        };
-        let pos = Position::new(*x, *y, *z).map_err(|e| EdgeError::Setup(e.to_string()))?;
-        io.send(&BlockEntityData {
-            pos,
-            block_entity_type,
-            data,
-        })
-        .await?;
+    for at in &change.entities {
+        if let Some(packet) = update(&change.chunk, reg, *at)? {
+            io.send(&packet).await?;
+        }
     }
-    Ok(())
+    light(io, change).await
 }
 
 /// The changed light sections of a chunk.

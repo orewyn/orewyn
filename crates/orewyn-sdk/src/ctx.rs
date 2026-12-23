@@ -66,6 +66,9 @@ pub struct Ctx {
     pub(crate) messages: Vec<Message>,
     pub(crate) event_id: u64,
     pub(crate) event_world: String,
+    /// The large builds that still have blocks to write, oldest first.
+    #[cfg(orewyn_worlds)]
+    pub(crate) builds: alloc::collections::VecDeque<crate::blocks::build::Job>,
 }
 
 impl Ctx {
@@ -79,6 +82,8 @@ impl Ctx {
             messages: Vec::new(),
             event_id: 0,
             event_world: String::new(),
+            #[cfg(orewyn_worlds)]
+            builds: alloc::collections::VecDeque::new(),
         }
     }
 

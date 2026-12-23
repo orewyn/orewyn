@@ -44,6 +44,7 @@ impl State {
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
         for (world, chunks) in &mut self.chunks {
+            chunks.set_day_time(self.worlds.day_time(world));
             let mut active = BTreeSet::new();
             for at in viewers.remove(world).unwrap_or_default() {
                 let side = |c: i32| c.saturating_sub(distance)..=c.saturating_add(distance);

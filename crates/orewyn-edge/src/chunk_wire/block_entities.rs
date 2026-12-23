@@ -1,9 +1,12 @@
 //! The block entities of a chunk packet: their type and what of their data the client sees,
 //! which is each type's `getUpdateTag` in the vanilla server.
 
+use orewyn_protocol::generated::play::clientbound::BlockEntityData;
 use orewyn_protocol::generated::types::ChunkBlockEntity;
-use orewyn_protocol::{Nbt, NbtCompound, OptionalNbt, VarInt};
-use orewyn_world::{BlockEntity, BlockRegistry, Chunk};
+use orewyn_protocol::{Nbt, NbtCompound, OptionalNbt, Position, VarInt};
+use orewyn_world::{BlockEntity, BlockPos, BlockRegistry, Chunk};
+
+use crate::error::EdgeError;
 
 /// The saved keys that name a block entity or hold what `getUpdateTag` leaves out.
 const NEVER: [&str; 6] = ["id", "x", "y", "z", "components", "keepPacked"];
@@ -40,9 +43,8 @@ fn sent(kind: &str, key: &str) -> bool {
     }
 }
 
-/// The type of a block entity and what of its data the client sees, or `None` for data that
-/// names no known type.
-fn tag(entity: &BlockEntity, reg: &BlockRegistry) -> Option<(VarInt, Option<NbtCompound>)> {
+/// One entry of the packet, or `None` for data that names no known type.
+fn entry(entity: &BlockEntity, reg: &BlockRegistry) -> Option<ChunkBlockEntity> {
     let data = NbtCompound::decode_stored(&mut entity.nbt.as_slice()).ok()?;
     let Some(Nbt::String(kind)) = data.get("id") else {
         return None;
@@ -52,28 +54,37 @@ fn tag(entity: &BlockEntity, reg: &BlockRegistry) -> Option<(VarInt, Option<NbtC
         update.insert(key, value.clone());
     }
     let empty = update.iter().next().is_none();
-    Some((
-        VarInt(reg.block_entity_type(kind)?),
-        (!empty).then_some(update),
-    ))
-}
-
-/// The update of a block entity whose client sees any of its data.
-pub(crate) fn update(entity: &BlockEntity, reg: &BlockRegistry) -> Option<(VarInt, NbtCompound)> {
-    let (kind, data) = tag(entity, reg)?;
-    Some((kind, data?))
-}
-
-/// One entry of the chunk packet.
-fn entry(entity: &BlockEntity, reg: &BlockRegistry) -> Option<ChunkBlockEntity> {
-    let (block_entity_type, data) = tag(entity, reg)?;
     let pos = entity.pos;
     Some(ChunkBlockEntity {
         packed_xz: u8::try_from(((pos.x & 15) << 4) | (pos.z & 15)).ok()?,
         y: i16::try_from(pos.y).ok()?,
-        block_entity_type,
-        data: OptionalNbt(data.map(Nbt::Compound)),
+        block_entity_type: VarInt(reg.block_entity_type(kind)?),
+        data: OptionalNbt((!empty).then_some(Nbt::Compound(update))),
     })
+}
+
+/// The packet that tells a client that has the chunk about the block entity at `at`; `None`
+/// where there is none that the client is told of.
+pub(crate) fn update(
+    chunk: &Chunk,
+    reg: Option<&BlockRegistry>,
+    [x, y, z]: [i32; 3],
+) -> Result<Option<BlockEntityData>, EdgeError> {
+    let at = BlockPos { x, y, z };
+    let Some(sent) = reg
+        .zip(chunk.block_entities.get(&at))
+        .and_then(|(reg, entity)| entry(entity, reg))
+    else {
+        return Ok(None);
+    };
+    Ok(Some(BlockEntityData {
+        pos: Position::new(x, y, z).map_err(|e| EdgeError::Setup(e.to_string()))?,
+        block_entity_type: sent.block_entity_type,
+        data: match sent.data.0 {
+            Some(Nbt::Compound(c)) => c,
+            _ => NbtCompound::new(),
+        },
+    }))
 }
 
 /// The block entities of `chunk` that the client is told of.

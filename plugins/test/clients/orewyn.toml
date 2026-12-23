@@ -330,6 +330,21 @@ react = true
 decide = { cancel = ["cancel"], message = ["set"], format = ["set"], recipients = ["remove"] }
 
 [[plugin]]
+id = "test:builds"
+version = "0.2.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:npcs/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."orewyn:player/chat"]
+react = true
+
+[[plugin]]
 id = "test:commands"
 version = "0.2.4"
 kind = "extension"
