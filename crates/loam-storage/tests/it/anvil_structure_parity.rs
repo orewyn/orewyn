@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::common::recordings;
-use crate::structure_nbt::{mine, same_jigsaw_starts, vanilla_references, vanilla_starts};
+use crate::structure_nbt::{mine, same_saved_starts, vanilla_references, vanilla_starts};
 use loam_protocol::Nbt;
 use loam_storage::anvil::WorldFolder;
 use loam_vanilla::worldgen::stem::Stem;
@@ -80,14 +80,16 @@ fn compare(
         .structures
         .iter()
         .filter(|s| {
-            let ported = [
+            [
                 "jigsaw",
                 "mineshaft",
                 "stronghold",
+                "fortress",
+                "nether_fossil",
                 "woodland_mansion",
                 "end_city",
-            ];
-            ported.contains(&s.kind.as_str())
+            ]
+            .contains(&&*s.kind)
         })
         .map(|s| s.id.clone())
         .collect();
@@ -144,8 +146,7 @@ fn compare(
                 "{name} seed {seed} chunk ({x}, {z}): {want:?} != {got:?}"
             ));
         }
-        totals.saved +=
-            same_jigsaw_starts(&structures, &own, &nbt, (seed, x, z), &mut totals.wrong);
+        totals.saved += same_saved_starts(&structures, &own, &nbt, (seed, x, z), &mut totals.wrong);
         // References exist from `structure_references` on; vanilla fills them for every
         // chunk at least at `biomes`.
         let status = nbt.get("status").and_then(Nbt::as_str).unwrap_or_default();
@@ -209,7 +210,7 @@ fn structures_match_the_reference_chunks() {
         wrong,
     } = totals;
     eprintln!(
-        "{chunks} chunks compared, {saved} saved jigsaw starts, {referenced} references, starts: {found:?}"
+        "{chunks} chunks compared, {saved} saved starts, {referenced} references, starts: {found:?}"
     );
     assert!(
         wrong.is_empty(),

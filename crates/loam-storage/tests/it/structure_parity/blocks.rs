@@ -1,4 +1,4 @@
-//! The comparison of one chunk's blocks and block entities inside the boxes of structure pieces.
+//! The blocks and block entities inside structure pieces, Loam's against a recorded chunk.
 
 use std::collections::{BTreeMap, BTreeSet};
 

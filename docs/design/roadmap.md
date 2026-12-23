@@ -24,7 +24,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 - 0.1.2: The End, without the dragon fight ([prompt](../milestones/0.1.2.md)). Done.
 - 0.1.3: Temporary worlds and templates (Anvil), with copy-on-write chunks ([prompt](../milestones/0.1.3.md)). Done.
 - 0.1.4: World upgrade foundation for older Anvil data, from 1.18 on ([prompt](../milestones/0.1.4.md)). Done.
-- 0.1.5: Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/0.1.5.md)). In progress: structure starts in all three dimensions, references, terrain adaptation and the blocks of villages, strongholds and mineshafts.
+- 0.1.5: Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/0.1.5.md)). In progress: structure starts in all three dimensions, references and terrain adaptation, and the blocks of jigsaw structures, strongholds, mineshafts, Nether fortresses and nether fossils.
 
 The 0.1.x milestones overlap. Each prompt has a "Can start" section; in short:
 

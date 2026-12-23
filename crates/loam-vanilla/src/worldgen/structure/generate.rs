@@ -4,18 +4,19 @@
 use std::rc::Rc;
 
 use super::context::{Context, Detail};
+use super::corner::on_corner;
 use super::data::StructureDef;
-use super::end_city;
-use super::geom::{Pos, Rotation};
+use super::fortress;
+use super::geom::Pos;
 use super::heights::Surface;
 use super::jigsaw;
 use super::json::full_id;
-use super::mansion;
 use super::mineshaft;
 use super::piece::{AfterPlace, StructurePiece};
 use super::placement::large_feature_random;
 use super::stronghold;
 use crate::worldgen::data::DataError;
+use crate::worldgen::features::fossil_piece;
 use crate::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 use crate::worldgen::terrain::Cell;
@@ -102,15 +103,44 @@ pub(super) fn generate(
         "ocean_monument" => monument(ctx, (cx, cz))?,
         // An end city has the point of a mansion, in the End.
         "woodland_mansion" | "end_city" => return on_corner(ctx, def, (cx, cz), random),
-        // A fortress picks its height after it is built.
-        "fortress" => Some([cx * 16, 64, cz * 16]),
-        "nether_fossil" => nether_fossil(ctx, &def.json, (cx, cz), &mut random)?,
+        "fortress" => return Ok(fortress_start(ctx, random, (cx, cz))),
+        "nether_fossil" => return fossil_start(ctx, &def.json, (cx, cz), random),
         "ruined_portal" => super::portal::point(ctx, def, (cx, cz), &mut random)?,
         _ => None,
     };
     Ok(point.filter(|&p| ctx.biome_allows(p)).map(|point| Made {
         point: Some(point),
         ..Made::default()
+    }))
+}
+
+/// A fortress picks its height after it is built, so its generation point is at y 64.
+fn fortress_start(ctx: &Context<'_>, random: LegacyRandom, (cx, cz): (i32, i32)) -> Option<Made> {
+    let point = [cx * 16, 64, cz * 16];
+    ctx.biome_allows(point).then(|| Made {
+        pieces: fortress::layout(random, (cx, cz)),
+        point: Some(point),
+        after_place: None,
+    })
+}
+
+/// The biome is checked at the point, before the rotation and the template are drawn.
+fn fossil_start(
+    ctx: &Context<'_>,
+    json: &serde_json::Value,
+    chunk: (i32, i32),
+    mut random: LegacyRandom,
+) -> Result<Option<Made>, DataError> {
+    let Some(point) =
+        nether_fossil(ctx, json, chunk, &mut random)?.filter(|&p| ctx.biome_allows(p))
+    else {
+        return Ok(None);
+    };
+    let size = |name: &str| ctx.library.template(name).map(|t| t.size);
+    Ok(Some(Made {
+        pieces: vec![fossil_piece::nether_fossil(&mut random, point, size)?],
+        point: Some(point),
+        after_place: None,
     }))
 }
 
@@ -126,7 +156,7 @@ fn on_top(ctx: &Context<'_>, (cx, cz): (i32, i32), surface: Surface) -> Option<P
 }
 
 /// `getLowestY`: the lowest surface under the four corners of a box.
-fn lowest_y(ctx: &Context<'_>, x: i32, z: i32, (sx, sz): (i32, i32)) -> i32 {
+pub(super) fn lowest_y(ctx: &Context<'_>, x: i32, z: i32, (sx, sz): (i32, i32)) -> i32 {
     [(x, z), (x, z + sz), (x + sx, z), (x + sx, z + sz)]
         .map(|(px, pz)| ctx.heights.first_free(ctx.terrain, px, pz, Surface::World) - 1)
         .into_iter()
@@ -157,55 +187,6 @@ fn monument(ctx: &Context<'_>, (cx, cz): (i32, i32)) -> Result<Option<Pos>, Data
         }
     }
     Ok(on_top(ctx, (cx, cz), Surface::OceanFloor))
-}
-
-/// A woodland mansion or an end city with its pieces.
-fn on_corner(
-    ctx: &Context<'_>,
-    def: &StructureDef,
-    chunk: (i32, i32),
-    mut random: LegacyRandom,
-) -> Result<Option<Made>, DataError> {
-    let found = on_lowest_corner(ctx, chunk, &mut random);
-    let Some((point, rotation)) = found.filter(|&(p, _)| ctx.biome_allows(p)) else {
-        return Ok(None);
-    };
-    let mut made = Made {
-        point: Some(point),
-        ..Made::default()
-    };
-    if ctx.detail == Detail::Point {
-        return Ok(Some(made));
-    }
-    if def.kind == "end_city" {
-        made.pieces = end_city::layout(ctx.library, point, rotation, random)?;
-    } else {
-        made.pieces = mansion::layout(ctx.library, point, rotation, random)?;
-        made.after_place = Some(Rc::new(mansion::Foundation));
-    }
-    Ok(Some(made))
-}
-
-/// The point of a woodland mansion and of an end city: the lowest corner of a 5 by 5 box
-/// turned by a drawn rotation, from Y 60 up.
-fn on_lowest_corner(
-    ctx: &Context<'_>,
-    (cx, cz): (i32, i32),
-    random: &mut LegacyRandom,
-) -> Option<(Pos, Rotation)> {
-    let (x, z) = (cx * 16 + 7, cz * 16 + 7);
-    let rotation = Rotation::ALL[random.next_int_bounded(4) as usize];
-    let size = match rotation {
-        Rotation::None => (5, 5),
-        Rotation::Clockwise90 => (-5, 5),
-        Rotation::Clockwise180 => (-5, -5),
-        Rotation::Counterclockwise90 => (5, -5),
-    };
-    if !ctx.may_allow_over_surface(x, z, -1) {
-        return None;
-    }
-    let y = lowest_y(ctx, x, z, size);
-    (y >= 60).then_some(([x, y, z], rotation))
 }
 
 /// The point of a nether fossil: down from a drawn height to the first air over solid

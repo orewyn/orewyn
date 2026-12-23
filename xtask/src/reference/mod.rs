@@ -162,7 +162,7 @@ fn record_one(
     let spawn = run::probe_spawn(forward)?;
     let mut batches = plan::batches(forward.seed, spawn, quick);
     if forward.set == Set::Structures && !quick {
-        batches.extend(landmarks::batches(forward.seed, forward.dimension.id));
+        batches.extend(landmarks::batches(forward.dimension.id, forward.seed));
     }
     let reversed: Vec<_> = batches.iter().rev().copied().collect();
     eprintln!("{} {}: forward run", forward.set.name(), forward.seed);

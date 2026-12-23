@@ -7,11 +7,13 @@ mod beard;
 mod beard_tests;
 pub mod coded;
 mod context;
+mod corner;
 mod data;
 #[cfg(test)]
 mod dimension_tests;
 mod draw;
 mod end_city;
+mod fortress;
 mod generate;
 mod geom;
 mod heights;
