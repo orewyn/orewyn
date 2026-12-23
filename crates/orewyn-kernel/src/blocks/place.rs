@@ -42,7 +42,11 @@ impl State {
         let sneaking = self.body(player).stance.sneaking;
         let opens = self.game_mode(player) != orewyn_model::GameMode::Spectator
             && !(sneaking && held.is_some());
-        if opens && self.reaches(player, used.block) && self.open_container(player, used.block) {
+        if opens
+            && self.reaches(player, used.block)
+            && (self.open_container(player, used.block)
+                || self.click_block(player, used, hotbar)?)
+        {
             return Ok(());
         }
         let Some(held) = held else {
@@ -59,13 +63,18 @@ impl State {
             .positions
             .get(&player)
             .ok_or("the player is nowhere")?;
+        let (yaw, pitch) = (at.yaw, at.pitch);
+        let clicked = Some((used.block, used.face, used.cursor));
+        if self.use_held(player, hotbar, clicked, (yaw, pitch))? {
+            return Ok(());
+        }
         let placement = Placement {
             item: &held.kind.name,
             against: used.block,
             face: side(used.face),
             cursor: used.cursor,
-            yaw: at.yaw,
-            pitch: at.pitch,
+            yaw,
+            pitch,
         };
         let states = self.placed_states(player, &placement)?;
         if states.is_empty() {

@@ -3,7 +3,7 @@
 use orewyn::prelude::*;
 
 /// Says what the client did, with the order of the events. Cancels digs and
-/// uses of blocks past x = 50.
+/// uses of blocks past x = 50, items used looking up, and flows to x < 0.
 #[orewyn::plugin(id = "test:hands")]
 #[derive(Default)]
 pub(crate) struct Hands {
@@ -20,6 +20,22 @@ impl Hands {
 
 #[orewyn::handlers(id = "test:hands")]
 impl Hands {
+    #[orewyn::on("orewyn:player/use-item")]
+    fn using(&mut self, _: &mut Ctx, ev: &PlayerUseItem) -> Decisions<PlayerUseItem> {
+        match ev.rotation {
+            [_, pitch] if pitch < -80.0 => Decisions::new().cancel(),
+            _ => Decisions::new(),
+        }
+    }
+
+    #[orewyn::on("orewyn:block/flow")]
+    fn flow(&mut self, _: &mut Ctx, ev: &BlockFlow) -> Decisions<BlockFlow> {
+        match ev.to {
+            [x, ..] if x < 0 => Decisions::new().cancel(),
+            _ => Decisions::new(),
+        }
+    }
+
     #[orewyn::on("orewyn:player/dig")]
     fn dig(&mut self, _: &mut Ctx, ev: &PlayerDig) -> Decisions<PlayerDig> {
         match ev.block {
