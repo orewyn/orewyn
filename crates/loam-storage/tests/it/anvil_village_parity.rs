@@ -1,6 +1,6 @@
-//! The blocks of villages against the chunks the vanilla server wrote with structures
+//! The blocks of villages, strongholds and mineshafts against the chunks the vanilla server wrote with structures
 //! (`cargo xtask reference-chunks --set structures`): every block and block entity inside the box
-//! of a village piece, in a world decorated in the order that vanilla recorded. Without a recording the test
+//! of their pieces, in a world decorated in the order that vanilla recorded. Without a recording the test
 //! says so and passes. `LOAM_PARITY_ALL=1` compares every village chunk, which needs
 //! `--release`; the default takes the first four of each seed.
 #![allow(
@@ -18,6 +18,7 @@ use std::sync::Arc;
 use loam_storage::anvil::{WorldFolder, block_entity_nbt};
 use loam_vanilla::worldgen::features::FeatureWorld;
 use loam_vanilla::worldgen::structure::{BBox, Catalog, WorldStructures};
+use loam_world::ChunkPos;
 
 use crate::anvil_block_entity_parity::entity;
 use crate::parity::{Case, case, read_json, vanilla_dir};
@@ -47,15 +48,20 @@ struct Tally {
     kinds: BTreeMap<(String, String), usize>,
 }
 
-/// The boxes of the village pieces that reach the chunk.
+/// Whether the blocks of a structure are compared: the ones that Loam builds.
+fn compared(id: &str) -> bool {
+    id.starts_with("minecraft:village_")
+        || matches!(
+            id,
+            "minecraft:stronghold" | "minecraft:mineshaft" | "minecraft:mineshaft_mesa"
+        )
+}
+
+/// The boxes of the compared pieces that reach the chunk.
 fn village_boxes(structures: &WorldStructures, world: &FeatureWorld, chunk: Pos) -> Vec<BBox> {
     let near = structures.references(world.terrain(), chunk).unwrap();
     near.iter()
-        .filter(|s| {
-            structures.catalog().structures[s.structure]
-                .id
-                .starts_with("minecraft:village_")
-        })
+        .filter(|s| compared(&structures.catalog().structures[s.structure].id))
         .flat_map(|s| s.piece_boxes().collect::<Vec<_>>())
         .filter(|b| b.meets_chunk(chunk.0, chunk.1, 0))
         .collect()
@@ -71,26 +77,45 @@ fn compare(
     tally: &mut Tally,
 ) {
     tally.chunks += 1;
-    for b in boxes {
-        for by in b.min[1]..=b.max[1] {
-            for bz in b.min[2].max(z * 16)..=b.max[2].min(z * 16 + 15) {
-                for bx in b.min[0].max(x * 16)..=b.max[0].min(x * 16 + 15) {
-                    tally.blocks += 1;
-                    let mine = case.name_of(world.state(bx, by, bz));
-                    let theirs = case.name_of(want.block(bx, by, bz).unwrap());
-                    if mine != theirs {
-                        let below = case.name_of(world.state(bx, by - 1, bz));
-                        if lost_support(mine, theirs, below) {
-                            tally.unsupported_plants += 1;
-                            continue;
-                        }
-                        let kind = (mine.to_owned(), theirs.to_owned());
-                        *tally.kinds.entry(kind).or_default() += 1;
-                    }
-                }
-            }
+    let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
+    tally.blocks += blocks_in(boxes, (x, z));
+    // Vanilla ticks fluids and magma after generation, which the shared comparison excuses.
+    let (differ, _) = case.block_differences(want, ChunkPos { x, z }, |[x, y, z]| {
+        Some(world.state(x, y, z))
+    });
+    for [bx, by, bz] in differ.into_iter().filter(|&at| inside(at)) {
+        let mine = case.name_of(world.state(bx, by, bz));
+        let theirs = case.name_of(want.block(bx, by, bz).unwrap());
+        let below = case.name_of(world.state(bx, by - 1, bz));
+        if mine == theirs {
+            continue;
         }
+        if lost_support(mine, theirs, below) {
+            tally.unsupported_plants += 1;
+            continue;
+        }
+        let kind = (mine.to_owned(), theirs.to_owned());
+        *tally.kinds.entry(kind).or_default() += 1;
     }
+}
+
+fn within(b: &BBox, [x, y, z]: [i32; 3]) -> bool {
+    (b.min[0]..=b.max[0]).contains(&x)
+        && (b.min[1]..=b.max[1]).contains(&y)
+        && (b.min[2]..=b.max[2]).contains(&z)
+}
+
+/// How many blocks of the chunk the boxes hold, counting a block once for each box.
+fn blocks_in(boxes: &[BBox], (x, z): Pos) -> usize {
+    let span = |min: i32, max: i32| usize::try_from(max - min + 1).unwrap_or(0);
+    boxes
+        .iter()
+        .map(|b| {
+            span(b.min[0].max(x * 16), b.max[0].min(x * 16 + 15))
+                * span(b.min[1], b.max[1])
+                * span(b.min[2].max(z * 16), b.max[2].min(z * 16 + 15))
+        })
+        .sum()
 }
 
 /// Compares the block entities of `boxes` that lie in the chunk.
@@ -100,13 +125,7 @@ fn compare_entities(
     boxes: &[BBox],
     tally: &mut Tally,
 ) {
-    let inside = |[x, y, z]: [i32; 3]| {
-        boxes.iter().any(|b| {
-            (b.min[0]..=b.max[0]).contains(&x)
-                && (b.min[1]..=b.max[1]).contains(&y)
-                && (b.min[2]..=b.max[2]).contains(&z)
-        })
-    };
+    let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
     let data = world.region().chunk((want.pos.x, want.pos.z)).unwrap();
     let mine: BTreeMap<_, _> = data
         .block_entities()
@@ -149,6 +168,7 @@ fn compare_seed(
     let seed = manifest["seed"].as_i64().unwrap();
     let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
     world.set_structures(Rc::clone(&structures));
+    world.remember_placements();
     let targets: Vec<Pos> = manifest["targets"]
         .as_array()
         .unwrap()
@@ -171,7 +191,7 @@ fn compare_seed(
 }
 
 #[test]
-fn villages_match_the_reference_chunks() {
+fn structure_pieces_match_the_reference_chunks() {
     let Some(dir) = vanilla_dir() else {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
@@ -210,7 +230,7 @@ fn villages_match_the_reference_chunks() {
         eprintln!("{line}");
     }
     eprintln!(
-        "{} village chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
+        "{} structure chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
         tally.chunks,
         tally.blocks,
         tally.unsupported_plants,
@@ -219,7 +239,7 @@ fn villages_match_the_reference_chunks() {
     );
     assert!(
         tally.chunks > 0,
-        "the recording holds no village: record it again"
+        "the recording holds no structure: record it again"
     );
     assert_eq!(wrong, 0);
     assert!(tally.wrong_entities.is_empty());

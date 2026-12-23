@@ -64,23 +64,3 @@ pub trait AfterPlace: fmt::Debug {
         pieces: &[Rc<dyn StructurePiece>],
     ) -> Result<(), DataError>;
 }
-
-/// The box of a piece whose blocks are not ported: it shapes where the structure is, and
-/// places and saves nothing.
-// ponytail: only mineshafts use it. Upgrade path: their ported pieces replace it.
-#[derive(Debug)]
-pub struct Outline(pub BBox);
-
-impl StructurePiece for Outline {
-    fn bounding_box(&self) -> BBox {
-        self.0
-    }
-
-    fn post_process(&self, _: &mut Ctx<'_>, _: &Site) -> Result<(), DataError> {
-        Ok(())
-    }
-
-    fn save(&self) -> Option<SavedPiece> {
-        None
-    }
-}

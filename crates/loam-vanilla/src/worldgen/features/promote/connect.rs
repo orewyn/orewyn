@@ -1,0 +1,94 @@
+//! `updateShape` of the blocks that structures place: fences, iron bars, torches and ladders.
+
+use super::{Dir, Region, State, removed};
+use crate::worldgen::features::registry::flag;
+
+/// The new state of a fence, a pane, a torch or a ladder; `None` for other blocks.
+pub(super) fn update(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> Option<State> {
+    let reg = &region.shared.registry;
+    let fence = reg.is_class(state, "FenceBlock");
+    if fence || reg.is_class(state, "IronBarsBlock") {
+        if !Dir::HORIZONTAL.contains(&towards) {
+            return Some(state);
+        }
+        let joins = if fence {
+            fence_joins(region, state, pos, towards)
+        } else {
+            bars_join(region, pos, towards)
+        };
+        let joins = if joins { "true" } else { "false" };
+        return Some(reg.with(state, towards.name(), joins));
+    }
+    // Where the block that holds it is, and the face of that block it hangs on.
+    let (holder, face) =
+        if reg.is_class(state, "WallTorchBlock") || reg.is_class(state, "LadderBlock") {
+            let facing = Dir::parse(reg.get(state, "facing")?)?;
+            (facing.opposite(), facing)
+        } else if reg.is_class(state, "TorchBlock") {
+            (Dir::Down, Dir::Up)
+        } else {
+            return None;
+        };
+    if towards != holder {
+        return Some(state);
+    }
+    let at = holder.from(pos);
+    let held = if holder == Dir::Down {
+        region.has(at[0], at[1], at[2], 1 << (flag::CENTER_SHIFT + index(face)))
+    } else {
+        region.is_sturdy(at, face)
+    };
+    Some(if held { state } else { removed(region, state) })
+}
+
+fn index(dir: Dir) -> u32 {
+    Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0) as u32
+}
+
+/// `isExceptionForConnection`: whether a sturdy face of `name` still joins nothing.
+fn never_joins(region: &Region, state: State) -> bool {
+    let reg = &region.shared.registry;
+    reg.is_class(state, "LeavesBlock")
+        || matches!(
+            reg.name(state),
+            "minecraft:barrier"
+                | "minecraft:carved_pumpkin"
+                | "minecraft:jack_o_lantern"
+                | "minecraft:melon"
+                | "minecraft:pumpkin"
+        )
+        || region
+            .shared
+            .blocks
+            .contains("shulker_boxes", reg.name(state))
+}
+
+/// `FenceBlock.connectsTo`.
+fn fence_joins(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> bool {
+    let reg = &region.shared.registry;
+    let tags = &region.shared.blocks;
+    let at = towards.from(pos);
+    let other = region.get(at[0], at[1], at[2]);
+    let name = reg.name(other);
+    let wooden = |n: &str| tags.contains("wooden_fences", n);
+    let same = tags.contains("fences", name) && wooden(name) == wooden(reg.name(state));
+    // A gate joins the fences it closes between.
+    let gate = reg.is_class(other, "FenceGateBlock")
+        && reg
+            .get(other, "facing")
+            .and_then(Dir::parse)
+            .is_some_and(|facing| facing != towards && facing != towards.opposite());
+    let solid = region.is_sturdy(at, towards.opposite()) && !never_joins(region, other);
+    solid || same || gate
+}
+
+/// `IronBarsBlock.attachsTo`.
+fn bars_join(region: &Region, pos: [i32; 3], towards: Dir) -> bool {
+    let reg = &region.shared.registry;
+    let at = towards.from(pos);
+    let other = region.get(at[0], at[1], at[2]);
+    let solid = region.is_sturdy(at, towards.opposite()) && !never_joins(region, other);
+    solid
+        || reg.is_class(other, "IronBarsBlock")
+        || region.shared.blocks.contains("walls", reg.name(other))
+}

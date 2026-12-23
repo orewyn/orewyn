@@ -1,6 +1,8 @@
 //! Terrain heights before any chunk exists (`getFirstFreeHeight` and `getBaseColumn`),
 //! with the columns asked for last kept.
 
+use super::geom::BBox;
+use crate::worldgen::random::RandomSource;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -61,4 +63,19 @@ impl Heights {
                 .map_or(column.min_block_y, |i| column.block_y(i) + 1),
         }
     }
+}
+
+/// `StructurePiecesBuilder.moveBelowSeaLevel`: how far to move pieces whose union is `all` so
+/// that their top lies 10 blocks under the sea, or lower by a draw.
+pub(super) fn drop_below_sea(
+    random: &mut impl RandomSource,
+    all: BBox,
+    (sea_level, min_y): (i32, i32),
+) -> i32 {
+    let max = sea_level - 10;
+    let mut top = all.y_span() + min_y + 1;
+    if top < max {
+        top += random.next_int_bounded(max - top);
+    }
+    top - all.max[1]
 }
