@@ -23,7 +23,8 @@ pub(super) struct Depths {
     /// For each node, a bit for each range that a leaf at or below it has.
     masks: Vec<u8>,
     /// For each node, its place in tree order, the order in which a search meets leaves.
-    order: Vec<usize>,
+    /// Four bytes each: a source has thousands of nodes, and the memory gate counts them.
+    order: Vec<u32>,
 }
 
 impl Depths {
@@ -53,7 +54,7 @@ impl Depths {
         }
         let mut order = vec![0; nodes.len()];
         let mut open = vec![nodes.len().saturating_sub(1)];
-        let mut next = 0;
+        let mut next: u32 = 0;
         while let Some(at) = open.pop() {
             order[at] = next;
             next += 1;
@@ -121,7 +122,7 @@ impl BiomeSource {
         self.visit_column(self.nodes.len() - 1, &target, &mut best);
         memory.0 = best.map(|b| b.leaf);
         for depth in depths {
-            let mut nearest = (i64::MAX, usize::MAX, 0);
+            let mut nearest = (i64::MAX, u32::MAX, 0);
             for (range, found) in ranges.iter().zip(&best) {
                 let Some(leaf) = found.leaf else { continue };
                 let d = range.distance(depth);

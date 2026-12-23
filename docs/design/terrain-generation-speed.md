@@ -168,7 +168,7 @@ Built as [ADR 0362](../adr/0362-density-is-kept-by-cell.md): bytes for each chun
 - Cache the carver biome of each source chunk. It is found 289 times for each chunk today, and neighbours ask for the same ones.
 - Skip the block biome jitter where all biomes around a position are equal. A fifth to two fifths of the sampled chunks have one biome.
 
-Built as [ADR 0360](../adr/0364-biomes-of-a-column-are-searched-once.md), which also gives the tie rule: the biome before wins, as in vanilla. The search went from about 23 million instructions a chunk to about 4 million.
+Built as [ADR 0364](../adr/0364-biomes-of-a-column-are-searched-once.md), which also gives the tie rule: the biome before wins, as in vanilla. The search went from about 23 million instructions a chunk to about 4 million.
 
 ### 7. Aquifer in batches
 
