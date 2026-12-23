@@ -55,6 +55,12 @@ fn provide_all(
         let provider: Arc<dyn loam_contracts::DynContract> = match cell {
             Some(cell) => Arc::new(WasmProvider {
                 cell: Arc::clone(cell),
+                spares: Arc::clone(
+                    &cell
+                        .lock()
+                        .map_err(|_| "the plugin lock is poisoned".to_owned())?
+                        .spares,
+                ),
                 contract: contract.clone(),
                 version,
             }),
