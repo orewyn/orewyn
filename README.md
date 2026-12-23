@@ -9,7 +9,7 @@ orewyn is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4
 - see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
 - join the default world, a vanilla overworld (terrain, caves, biomes, ores, trees and plants for the seed) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
-- join a Nether or End world (`type = "minecraft:the_nether"` or `"minecraft:the_end"`);
+- join a Nether or End world (`type = "minecraft:the_nether"` or `"minecraft:the_end"`), and travel there through Nether and end portals;
 - break and place blocks in creative and survival mode, and use a survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, crafting, furnaces and tools;
 - chat and use vanilla commands;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
