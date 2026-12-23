@@ -38,6 +38,7 @@ mod example_lucky_block;
 mod examples;
 mod fire;
 mod forwarding;
+mod game_master_blocks;
 mod gate;
 mod hostile;
 mod items;
