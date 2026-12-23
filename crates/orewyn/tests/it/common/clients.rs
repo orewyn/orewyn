@@ -5,7 +5,7 @@
 use super::plugins::{self, Dir};
 use super::worlds::WORLD_SCOPE;
 
-const ALL: [&str; 19] = [
+const ALL: [&str; 20] = [
     "test:kicker",
     "test:setback",
     "test:creative",
@@ -25,6 +25,7 @@ const ALL: [&str; 19] = [
     "test:chat",
     "test:commands",
     "test:npc",
+    "test:builds",
 ];
 
 /// Each test runs at instance, world and region scope.

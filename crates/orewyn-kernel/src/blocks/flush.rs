@@ -1,6 +1,6 @@
 //! The end of a tick: what changed goes to the clients, then the acknowledgements.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use orewyn_model::{ChunkChange, PlayerCommand};
@@ -12,20 +12,34 @@ use crate::chunks::Relit;
 use crate::store::EntityId;
 use crate::tick::State;
 
-/// The changes of each chunk: blocks, then the masks of the light sections.
-type ByChunk = BTreeMap<ChunkPos, (Vec<(Pos, u32)>, u64, u64)>;
+/// What changed in one chunk.
+#[derive(Default)]
+struct Delta {
+    blocks: Vec<(Pos, u32)>,
+    entities: Vec<Pos>,
+    sky_light: u64,
+    block_light: u64,
+}
 
-fn by_chunk(changed: Changed, relit: &[Relit]) -> ByChunk {
+type ByChunk = BTreeMap<ChunkPos, Delta>;
+
+fn by_chunk(changed: Changed, entities: BTreeSet<Pos>, relit: &[Relit]) -> ByChunk {
     let mut out = ByChunk::new();
     for (pos, state) in changed {
         out.entry(ChunkPos::of_block(pos[0], pos[2]))
             .or_default()
-            .0
+            .blocks
             .push((pos, state));
     }
+    for pos in entities {
+        out.entry(ChunkPos::of_block(pos[0], pos[2]))
+            .or_default()
+            .entities
+            .push(pos);
+    }
     for r in relit {
-        let change = out.entry(r.pos).or_default();
-        (change.1, change.2) = (r.sky, r.block);
+        let delta = out.entry(r.pos).or_default();
+        (delta.sky_light, delta.block_light) = (r.sky, r.block);
     }
     out
 }
@@ -35,6 +49,7 @@ impl State {
     /// the clients that have them and acknowledges the block changes of the tick.
     pub(crate) fn flush_blocks(&mut self) {
         let mut all = std::mem::take(&mut self.blocks.changed);
+        let mut all_entities = std::mem::take(&mut self.blocks.entities);
         let worlds: Vec<String> = self.chunks.keys().cloned().collect();
         for world in worlds {
             let Some(chunks) = self.chunks.get_mut(&world) else {
@@ -42,18 +57,20 @@ impl State {
             };
             let relit = chunks.relight(&self.pool);
             let changed = all.remove(&world).unwrap_or_default();
-            if changed.is_empty() && relit.is_empty() {
+            let entities = all_entities.remove(&world).unwrap_or_default();
+            if changed.is_empty() && entities.is_empty() && relit.is_empty() {
                 continue;
             }
-            let messages: Vec<(ChunkPos, ChunkChange)> = by_chunk(changed, &relit)
+            let messages: Vec<(ChunkPos, ChunkChange)> = by_chunk(changed, entities, &relit)
                 .into_iter()
-                .filter_map(|(pos, (blocks, sky_light, block_light))| {
+                .filter_map(|(pos, delta)| {
                     let chunk = chunks.full(pos)?;
                     let change = ChunkChange {
                         chunk,
-                        blocks,
-                        sky_light,
-                        block_light,
+                        blocks: delta.blocks,
+                        entities: delta.entities,
+                        sky_light: delta.sky_light,
+                        block_light: delta.block_light,
                     };
                     Some((pos, change))
                 })

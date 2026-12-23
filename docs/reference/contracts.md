@@ -23,6 +23,8 @@ Version 0.2.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
+- `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
+- `wake() -> ()`
 
 ## `host:bus/send`
 

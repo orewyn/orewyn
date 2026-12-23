@@ -47,6 +47,11 @@ impl Furnaces {
     pub(crate) fn get(&self, world: &str, pos: Pos) -> Option<&Active> {
         self.active.get(&(world.to_owned(), pos))
     }
+
+    /// Stops keeping the furnace at `pos`, so that its block entity is read again.
+    pub(crate) fn forget(&mut self, world: &str, pos: Pos) {
+        self.active.remove(&(world.to_owned(), pos));
+    }
 }
 
 impl State {
