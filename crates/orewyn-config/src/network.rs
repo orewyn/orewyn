@@ -80,6 +80,14 @@ fn is_loopback(host: &str) -> bool {
             .is_ok_and(|ip| ip.is_loopback())
 }
 
+/// A count that cannot be zero.
+pub(crate) fn positive(key: &'static str, n: u32) -> Result<usize, ConfigError> {
+    if n == 0 {
+        return Err(value(key, "must be at least 1"));
+    }
+    usize::try_from(n).map_err(|_| value(key, "too large"))
+}
+
 #[cfg(test)]
 mod tests {
     use crate::Config;

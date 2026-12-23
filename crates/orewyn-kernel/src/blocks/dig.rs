@@ -72,8 +72,26 @@ impl State {
         }
     }
 
+    /// Who digs what in survival mode, and how far it is: vanilla's stages 0 to 9.
+    pub(crate) fn crack_stages(&self) -> impl Iterator<Item = (EntityId, Pos, u8)> + '_ {
+        let digging = self.blocks.digging.iter();
+        digging.filter_map(|(&player, &(pos, since))| {
+            let traits = self.breakable(player, pos).ok()?;
+            let (tool_speed, correct) = self.mining(player, pos);
+            let speed = per_tick(traits, tool_speed, correct)?;
+            #[allow(
+                clippy::cast_precision_loss,
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a positive share of a block, held to 9"
+            )]
+            let stage = (speed * (self.tick - since + 1) as f64 * 10.0).min(9.0) as u8;
+            Some((player, pos, stage))
+        })
+    }
+
     /// The mining speed of the held item against a block, and whether it is the right tool.
-    fn mining(&mut self, player: EntityId, pos: Pos) -> (f32, bool) {
+    fn mining(&self, player: EntityId, pos: Pos) -> (f32, bool) {
         let world = self.members.get(&player);
         let block = world.and_then(|w| {
             let chunks = self.chunks.get(w)?;
