@@ -135,14 +135,11 @@ default = "linear"
 # 16 ms with two and 30 ms with four. A tick with chunks to make lasts one wave of generation
 # (about 13 ms for a Nether chunk), and from two players on more than half of the ticks have one.
 # Before light cost 0.1 ms in place of 4 ms for a chunk the median was that long at every size, so
-# it read as constant. The longest tick is such a step too, of more than a second: with one player
-# the wave of the join can fall in the warmup, so the same run reads as constant or as quadratic.
-# The expected classes say what is seen; they go back to linear when a tick no longer waits for a
-# wave.
+# it read as constant. The expected class says what is seen; it goes back to linear when a tick no
+# longer waits for a wave.
 [scenario."world:explore-nether"]
 default = "linear"
 tick-median-ms = "quadratic"
-tick-p99-ms = "quadratic"
 
 [scenario."world:template-copies"]
 default = "linear"
