@@ -114,6 +114,7 @@ impl WorldChunks {
         let entry = self.entries.get_mut(&job.pos)?;
         Arc::make_mut(entry.chunk.as_mut()?).light = light;
         entry.version += 1;
+        entry.written = true;
         Some(Relit {
             pos: job.pos,
             sky,

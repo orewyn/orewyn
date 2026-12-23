@@ -48,6 +48,8 @@ pub struct Settings {
     pub unload_delay: u64,
     /// Ticks between saves; 0 saves only when chunks unload and at shutdown.
     pub save_interval: u64,
+    /// Never saves: changed chunks stay in memory until the world is dropped.
+    pub read_only: bool,
     /// How long the jobs of one tick may run; `None` runs every job that is ready.
     pub job_budget: Option<Duration>,
 }
@@ -80,7 +82,7 @@ pub(super) struct Entry {
     pub version: u64,
     pub saved: u64,
     pub reported: bool,
-    /// A block in it changed: a copy keeps it until it is reset.
+    /// Something in it changed: a copy and a read-only world keep it in memory.
     pub written: bool,
 }
 

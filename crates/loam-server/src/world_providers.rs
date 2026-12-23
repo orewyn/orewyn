@@ -189,11 +189,11 @@ fn one_world(
     }
     let dimension = read_dimension_type(&config.data_dir, &w.dimension)?;
     let meta = match &providers.storage {
-        Some(s) => s
-            .open(&w.id, &w.path, &dimension)
-            .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?,
-        None => loam_world::codec::WorldMeta::default(),
-    };
+        Some(s) if w.read_only => s.open_read_only(&w.id, &w.path, &dimension),
+        Some(s) => s.open(&w.id, &w.path, &dimension),
+        None => Ok(loam_world::codec::WorldMeta::default()),
+    }
+    .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?;
     let recorded = replay.and_then(|seeds| seeds.get(&w.id).copied());
     let seed = recorded.unwrap_or_else(|| world_seed(&w.id, &w.seed, meta.seed));
     let mut spawn: Spawn = None;
@@ -218,11 +218,12 @@ fn one_world(
         found_spawn = found;
         spawn = found.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
     }
-    if let Some(s) = &providers.storage {
+    if let Some(s) = providers.storage.as_ref().filter(|_| !w.read_only) {
         s.world_ready(&w.id, seed, found_spawn)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
-    let settings = crate::templates::settings(sh, dimension.extent)?;
+    let mut settings = crate::templates::settings(sh, dimension.extent)?;
+    settings.read_only = w.read_only;
     Ok((
         ChunkWorld {
             providers,
