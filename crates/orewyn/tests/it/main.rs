@@ -45,6 +45,7 @@ mod gate;
 mod growth;
 mod hostile;
 mod items;
+mod locate_poi;
 mod login;
 mod movement;
 mod movement_physics;

@@ -1,0 +1,12 @@
+# Puts what `host:instance` says into the MOTD.
+[[plugin]]
+id = "test:instance"
+version = "0.0.2"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[plugin.permissions]
+request = ["host:instance/read"]
+
+[plugin.events."orewyn:status/ping"]
+sets = ["motd"]

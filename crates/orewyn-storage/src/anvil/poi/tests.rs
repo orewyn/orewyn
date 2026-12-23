@@ -3,8 +3,9 @@
 
 use orewyn_protocol::{Nbt, NbtCompound};
 use orewyn_world::BlockPos;
+use orewyn_world::poi::Point;
 
-use super::{Occupancy, POI_TYPES, PoiChunk, PoiIndex, poi_type};
+use super::{Occupancy, POI_TYPES, PoiChunk, PoiIndex, PoiRecord, poi_type};
 use crate::anvil::world::WorldFolder;
 
 mod files;
@@ -25,7 +26,7 @@ fn index(points: &[(BlockPos, &str)]) -> PoiIndex {
     index
 }
 
-fn positions<'a>(records: impl Iterator<Item = &'a super::PoiRecord>) -> Vec<(i32, i32, i32)> {
+fn positions<'a>(records: impl Iterator<Item = &'a PoiRecord>) -> Vec<(i32, i32, i32)> {
     records.map(|r| (r.pos.x, r.pos.y, r.pos.z)).collect()
 }
 
@@ -169,4 +170,32 @@ fn changed_chunks_are_reported_once() {
         Some(true)
     );
     assert_eq!(index.get(at(0, 0, 0)), None);
+}
+
+#[test]
+fn the_points_of_a_chunk_follow_its_blocks_and_keep_their_claims() {
+    let record = |x, kind: &str, free_tickets| PoiRecord {
+        pos: at(x, 0, 0),
+        kind: kind.to_owned(),
+        free_tickets,
+    };
+    let point = |x, kind| Point {
+        pos: [x, 0, 0],
+        kind: poi_type(kind).unwrap(),
+    };
+    let mut chunk = PoiChunk::default();
+    let section = chunk.sections.entry(0).or_default();
+    section.insert(record(0, "minecraft:home", 0));
+    section.insert(record(1, "minecraft:lodestone", 0));
+    section.insert(record(2, "mod:shrine", 3));
+    assert!(chunk.set_points(&[point(0, "home"), point(3, "meeting")]));
+    let got: Vec<PoiRecord> = chunk.sections[&0].records().cloned().collect();
+    // A claimed home stays claimed, and a type that orewyn does not know stays.
+    let want = [
+        record(0, "minecraft:home", 0),
+        record(2, "mod:shrine", 3),
+        record(3, "minecraft:meeting", 32),
+    ];
+    assert_eq!(got, want);
+    assert!(!chunk.set_points(&[point(0, "home"), point(3, "meeting")]));
 }

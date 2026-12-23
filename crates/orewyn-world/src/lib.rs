@@ -30,6 +30,7 @@ pub mod images;
 mod light;
 pub mod palette;
 pub mod physics;
+pub mod poi;
 pub mod portal;
 mod pos;
 mod prime;

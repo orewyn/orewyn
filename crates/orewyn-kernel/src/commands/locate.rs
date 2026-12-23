@@ -1,16 +1,20 @@
-//! `locate structure` and `locate biome`. A player's search runs on a thread of its own, so the
-//! tick goes on; standard input and RCON wait for the answer, which they collect at once.
+//! `locate structure`, `locate biome` and `locate poi`. A player's search runs on a thread of
+//! its own, so the tick goes on; standard input and RCON wait for the answer, which they collect
+//! at once.
 
 use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
 
 use orewyn_model::command::Invocation;
 use orewyn_model::{PlayerCommand, Text};
+use orewyn_world::behaviour::Pos;
 use orewyn_world::provider::{Found, Sought};
 
 use super::Source;
 use super::block_arg::full_id;
 use crate::store::EntityId;
 use crate::tick::State;
+
+mod poi;
 
 /// A search of a player that runs.
 #[derive(Debug)]
@@ -20,32 +24,38 @@ pub(crate) struct Locating {
     answer: Receiver<Result<Option<Found>, String>>,
 }
 
+/// What `locate` looks for, by the name of its argument.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum What {
+    Structure,
+    Biome,
+    Poi,
+}
+
+/// The work of one search, which may run on another thread.
+type Search = Box<dyn FnOnce() -> Result<Option<Found>, String> + Send>;
+
 /// What the answer repeats.
 #[derive(Debug, Clone)]
 struct Asked {
     name: String,
-    biome: bool,
+    what: What,
     from: [i32; 3],
 }
 
 impl Asked {
     /// What the sender is told, in vanilla's words.
     fn say(&self, answer: Result<Option<Found>, String>) -> String {
-        let Self { name, biome, from } = self;
+        let Self { name, what, from } = self;
         let found = match answer {
             Err(why) => return why,
-            Ok(None) if *biome => {
-                return format!(
-                    "Could not find a biome of type \"{name}\" within a reasonable distance"
-                );
-            }
-            Ok(None) => return format!("Could not find a structure of type \"{name}\" nearby"),
+            Ok(None) => return self.nothing(),
             Ok(Some(found)) => found,
         };
         let [x, y, z] = found.at;
         let gap = |a: usize| (f64::from(found.at[a]) - f64::from(from[a])).powi(2);
-        // A structure has no height of its own.
-        let (height, squared) = if *biome {
+        // Only a biome is found at a height: vanilla shows `~` for the others.
+        let (height, squared) = if *what == What::Biome {
             (y.to_string(), gap(0) + gap(1) + gap(2))
         } else {
             ("~".to_owned(), gap(0) + gap(2))
@@ -60,6 +70,19 @@ impl Asked {
             squared.sqrt().floor()
         )
     }
+
+    fn nothing(&self) -> String {
+        let name = &self.name;
+        match self.what {
+            What::Structure => format!("Could not find a structure of type \"{name}\" nearby"),
+            What::Biome => {
+                format!("Could not find a biome of type \"{name}\" within a reasonable distance")
+            }
+            What::Poi => format!(
+                "Could not find a point of interest of type \"{name}\" within a reasonable distance"
+            ),
+        }
+    }
 }
 
 pub(super) fn locate(st: &mut State, by: Source, i: &Invocation) {
@@ -70,32 +93,26 @@ pub(super) fn locate(st: &mut State, by: Source, i: &Invocation) {
 
 impl State {
     fn start_locating(&mut self, by: Source, i: &Invocation) -> Result<(), String> {
-        let biome = i.args.contains_key("biome");
-        let name = full_id(i.arg(if biome { "biome" } else { "structure" }));
+        let (what, arg) = [
+            (What::Structure, "structure"),
+            (What::Biome, "biome"),
+            (What::Poi, "poi"),
+        ]
+        .into_iter()
+        .find(|(_, arg)| i.args.contains_key(*arg))
+        .ok_or("Unknown search")?;
+        let name = full_id(i.arg(arg));
         let here = self.position_of(by).block();
         #[allow(
             clippy::cast_possible_truncation,
             reason = "a cast of floats saturates"
         )]
         let from = here.map(|v| v.floor() as i32);
-        let world = self.world_of_source(by);
-        let chunks = self.chunks.get(&world);
-        let (generator, ctx) = chunks
-            .and_then(crate::chunks::WorldChunks::generator)
-            .ok_or("The generator of this world cannot be searched")?;
-        let asked = Asked {
-            name: name.clone(),
-            biome,
-            from,
+        let search = match what {
+            What::Poi => self.poi_search(by, &name, from)?,
+            What::Structure | What::Biome => self.generator_search(by, what, name.clone(), from)?,
         };
-        let search = move || {
-            let sought = if biome {
-                Sought::Biome(&name)
-            } else {
-                Sought::Structure(&name)
-            };
-            generator.find(&ctx, sought, from)
-        };
+        let asked = Asked { name, what, from };
         let Some(player) = by.player else {
             let answer = search();
             self.reply(by, &asked.say(answer));
@@ -117,6 +134,28 @@ impl State {
             answer,
         });
         Ok(())
+    }
+
+    /// A search that asks the generator of the sender's world.
+    fn generator_search(
+        &self,
+        by: Source,
+        what: What,
+        name: String,
+        from: Pos,
+    ) -> Result<Search, String> {
+        let chunks = self.chunks.get(&self.world_of_source(by));
+        let (generator, ctx) = chunks
+            .and_then(crate::chunks::WorldChunks::generator)
+            .ok_or("The generator of this world cannot be searched")?;
+        Ok(Box::new(move || {
+            let sought = if what == What::Biome {
+                Sought::Biome(&name)
+            } else {
+                Sought::Structure(&name)
+            };
+            generator.find(&ctx, sought, from)
+        }))
     }
 
     /// Tells the player of a finished search what it found.

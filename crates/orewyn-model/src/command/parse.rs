@@ -30,6 +30,7 @@ fn kind(text: &str) -> Result<ArgKind, &'static str> {
         "block" => ArgKind::Block,
         "block_predicate" => ArgKind::BlockPredicate,
         "structure" => ArgKind::Structure,
+        "poi" => ArgKind::Poi,
         "biome" => ArgKind::Biome,
         "int" => ArgKind::Int {
             min: i32::MIN,

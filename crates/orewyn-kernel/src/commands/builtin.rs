@@ -91,9 +91,10 @@ builtins! {
         "<from:block_pos> <to:block_pos> <block:block> replace <filter:block_predicate>",
         "<from:block_pos> <to:block_pos> <block:block> replace <filter:block_predicate> <mode:destroy|hollow|outline|strict>"
     ];
-    "locate" [] 2 locate::locate, "Finds the nearest structure or biome", [
+    "locate" [] 2 locate::locate, "Finds the nearest structure, biome or point of interest", [
         "structure <structure:structure>",
-        "biome <biome:biome>"
+        "biome <biome:biome>",
+        "poi <poi:poi>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [
