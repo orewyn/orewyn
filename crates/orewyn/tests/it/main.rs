@@ -34,6 +34,7 @@ mod convert;
 mod crash;
 mod day_cycle;
 mod end_world;
+mod entity_tracking;
 mod falling;
 mod fire;
 mod fluids;

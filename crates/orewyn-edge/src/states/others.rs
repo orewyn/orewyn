@@ -1,19 +1,17 @@
-//! Showing the other players: the tab list and the entities in view
-//! ([ADR 0200](../../../../docs/adr/0200-player-visibility-and-game-modes.md)).
+//! Showing others: the tab list and the entities in view
+//! ([ADR 0662](../../../../docs/adr/0662-tracking-in-the-tick.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
-use orewyn_model::{GameMode, Stance, Tracked};
+use orewyn_model::{EntityLook, EntitySpawn, EntityUpdate, GameMode, Tracked};
 use orewyn_protocol::generated::play::clientbound::{
-    EntityPositionSync, PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities, RotateHead,
-    SetEntityData,
+    PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities, SetPassengers,
 };
-use orewyn_protocol::generated::types::{
-    GameType, PlayerInfoAdd, PlayerInfoEntry, PositionPath, Vec3d,
-};
+use orewyn_protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use orewyn_protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
 
-use super::entity::{add_entity, add_falling, angle, data, stance_data};
+use super::entity::{Added, add, add_player, data, object_id, update_frames};
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
@@ -22,8 +20,8 @@ use crate::io::Io;
 #[derive(Debug, Default)]
 pub(crate) struct Others {
     listed: BTreeSet<Uuid>,
-    /// The entity ID of each player that the client shows.
-    pub(super) shown: BTreeMap<Uuid, i32>,
+    /// The entities that the client shows: by kernel ID, its own ID and UUID.
+    shown: BTreeMap<u64, (i32, Uuid)>,
     /// The NPCs that have a profile on the client.
     pub(super) npcs: BTreeSet<Uuid>,
 }
@@ -59,95 +57,118 @@ impl Others {
                         io.send(&PlayerInfoRemove { profile_ids }).await?;
                     }
                 }
-                Tracked::Spawn {
-                    uuid,
-                    position,
-                    rotation,
-                    stance,
-                } => {
-                    self.spawn(io, ctx, uuid, position, rotation, stance)
-                        .await?;
-                }
-                Tracked::SpawnFalling {
-                    uuid,
-                    state,
-                    position,
-                    velocity,
-                } => {
-                    let id = ctx.entity_id();
-                    add_falling(io, ctx, (id, uuid), state, (position, velocity)).await?;
-                    self.shown.insert(uuid, id);
-                }
-                Tracked::SpawnNpc {
-                    uuid,
-                    look,
-                    position,
-                    rotation,
-                    stance,
-                } => {
-                    self.spawn_npc(io, ctx, uuid, &look, (position, rotation, stance))
-                        .await?;
-                }
-                Tracked::Move {
-                    uuid,
-                    position,
-                    rotation,
-                    on_ground,
-                } => {
-                    self.moved(io, uuid, position, rotation, on_ground).await?;
+                Tracked::Spawn(spawn) => self.spawn(io, ctx, *spawn).await?,
+                Tracked::Update(update) => self.update(io, ctx, &update).await?,
+                Tracked::Passengers { vehicle, riders } => {
+                    self.seat(io, vehicle, &riders).await?;
                 }
                 Tracked::Stance { uuid, stance } => {
                     // The client's own player is never among the shown ones.
-                    let own = || ctx.roster.get(uuid).map(|m| m.entity_id);
-                    if let Some(id) = self.shown.get(&uuid).copied().or_else(own) {
-                        io.send(&SetEntityData {
-                            id: VarInt(id),
-                            values: data(stance_data(stance))?,
-                        })
-                        .await?;
+                    if let Some(member) = ctx.roster.get(uuid) {
+                        io.send(&data(member.entity_id, &stance.metadata())?)
+                            .await?;
                     }
                 }
-                Tracked::Despawn(uuid) => {
-                    if let Some(id) = self.shown.remove(&uuid) {
-                        let entity_ids = PrefixedVec::new(vec![VarInt(id)])
-                            .map_err(|_| EdgeError::Setup("entity removal".into()))?;
-                        io.send(&RemoveEntities { entity_ids }).await?;
-                    }
-                    self.forget_npc(io, uuid).await?;
-                }
+                Tracked::Despawn(id) => self.despawn(io, id).await?,
             }
         }
         Ok(())
     }
 
-    async fn moved(
+    async fn spawn(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        spawn: EntitySpawn,
+    ) -> Result<(), EdgeError> {
+        let mut added = Added {
+            id: object_id(spawn.id),
+            uuid: spawn.uuid,
+            kind: 0,
+            data: 0,
+            position: spawn.position,
+            velocity: spawn.velocity,
+            angles: [spawn.yaw, spawn.pitch, spawn.head_yaw],
+        };
+        let id = match spawn.look {
+            EntityLook::Player(stance) => {
+                // A player that left again has no profile to show.
+                let Some(member) = ctx.roster.get(spawn.uuid) else {
+                    return Ok(());
+                };
+                added.id = member.entity_id;
+                add_player(io, ctx, added, member.skin_parts, stance.metadata()).await?;
+                member.entity_id
+            }
+            EntityLook::Npc(look, stance) => {
+                self.list_npc(io, spawn.uuid, &look).await?;
+                let id = added.id;
+                add_player(io, ctx, added, look.skin_parts, stance.metadata()).await?;
+                id
+            }
+            EntityLook::Object {
+                kind,
+                data: number,
+                metadata,
+            } => {
+                (added.kind, added.data) = (i32::from(kind), number);
+                let id = added.id;
+                add(io, added).await?;
+                if !metadata.is_empty() {
+                    io.send(&data(id, &metadata)?).await?;
+                }
+                id
+            }
+        };
+        self.shown.insert(spawn.id, (id, spawn.uuid));
+        Ok(())
+    }
+
+    /// Every client that shows the entity gets the same frames, built once.
+    async fn update(
         &self,
         io: &mut Io<marker::Play>,
-        uuid: Uuid,
-        [x, y, z]: [f64; 3],
-        [yaw, pitch]: [f32; 2],
-        on_ground: bool,
+        ctx: &EdgeContext,
+        update: &Arc<EntityUpdate>,
     ) -> Result<(), EdgeError> {
-        let Some(&id) = self.shown.get(&uuid) else {
+        let Some(&(id, _)) = self.shown.get(&update.id) else {
             return Ok(());
         };
-        io.send(&EntityPositionSync {
-            id: VarInt(id),
-            position: PositionPath::Linear {
-                end: Vec3d { x, y, z },
-            },
-            y_rot: yaw,
-            x_rot: pitch,
-            y_head_rot: yaw,
-            on_ground,
+        let frames = ctx
+            .updates
+            .frame(update, || update_frames(ctx, id, update))
+            .map_err(EdgeError::Setup)?;
+        io.queue_frame(&frames);
+        io.flush().await
+    }
+
+    async fn seat(
+        &self,
+        io: &mut Io<marker::Play>,
+        vehicle: u64,
+        riders: &[u64],
+    ) -> Result<(), EdgeError> {
+        let Some(&(vehicle, _)) = self.shown.get(&vehicle) else {
+            return Ok(());
+        };
+        let known = |id: &u64| self.shown.get(id).map(|&(id, _)| VarInt(id));
+        let passengers = PrefixedVec::new(riders.iter().filter_map(known).collect())
+            .map_err(|_| EdgeError::Setup("passengers".into()))?;
+        io.send(&SetPassengers {
+            vehicle: VarInt(vehicle),
+            passengers,
         })
-        .await?;
-        io.send(&RotateHead {
-            entity_id: VarInt(id),
-            y_head_rot: angle(yaw),
-        })
-        .await?;
-        Ok(())
+        .await
+    }
+
+    async fn despawn(&mut self, io: &mut Io<marker::Play>, id: u64) -> Result<(), EdgeError> {
+        let Some((id, uuid)) = self.shown.remove(&id) else {
+            return Ok(());
+        };
+        let entity_ids = PrefixedVec::new(vec![VarInt(id)])
+            .map_err(|_| EdgeError::Setup("entity removal".into()))?;
+        io.send(&RemoveEntities { entity_ids }).await?;
+        self.forget_npc(io, uuid).await
     }
 
     async fn list(
@@ -186,24 +207,6 @@ impl Others {
             .ok_or_else(|| EdgeError::Setup("tab list entry".into()))?;
         io.send(&PlayerInfoUpdate { entries }).await?;
         self.listed.insert(uuid);
-        Ok(())
-    }
-
-    async fn spawn(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-        uuid: Uuid,
-        position: [f64; 3],
-        rotation: [f32; 2],
-        stance: Stance,
-    ) -> Result<(), EdgeError> {
-        let Some(member) = ctx.roster.get(uuid) else {
-            return Ok(());
-        };
-        let at = (position, rotation, stance);
-        add_entity(io, ctx, member.entity_id, uuid, member.skin_parts, at).await?;
-        self.shown.insert(uuid, member.entity_id);
         Ok(())
     }
 }

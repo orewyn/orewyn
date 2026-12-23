@@ -77,15 +77,12 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
     registry_ids(data_dir, "minecraft:item")
 }
 
-/// The entity type IDs of a player and of a falling block.
-pub(crate) fn entity_types(data_dir: &Path) -> anyhow::Result<[i32; 2]> {
-    let ids = registry_ids(data_dir, "minecraft:entity_type")?;
-    let id = |name: &str| {
-        ids.get(name)
-            .copied()
-            .with_context(|| format!("the registry report has no `{name}` entity type"))
-    };
-    Ok([id("minecraft:player")?, id("minecraft:falling_block")?])
+/// The entity type ID of a player.
+pub(crate) fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
+    registry_ids(data_dir, "minecraft:entity_type")?
+        .get("minecraft:player")
+        .copied()
+        .context("the registry report has no `minecraft:player` entity type")
 }
 
 /// `reports/registries.json`.

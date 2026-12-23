@@ -1,0 +1,64 @@
+//! Where each tracker input comes from, and what its spawn says it is.
+
+use std::sync::Arc;
+
+use orewyn_model::{EntityLook, Npc, Stance};
+use uuid::Uuid;
+
+use crate::entity_tracking::EntityKind;
+use crate::store::EntityId;
+use crate::tick::State;
+
+/// Where an input comes from, for what a spawn says about it.
+pub(super) enum Source {
+    Player(Uuid, Stance),
+    Npc(Uuid, Npc),
+    Fall(Uuid, u32),
+    Entity,
+}
+
+impl Source {
+    pub(super) fn stance(&self) -> Option<Stance> {
+        match self {
+            Self::Player(_, stance) => Some(*stance),
+            Self::Npc(_, npc) => Some(Stance {
+                sneaking: npc.sneaking,
+                ..Stance::default()
+            }),
+            Self::Fall(..) | Self::Entity => None,
+        }
+    }
+}
+
+impl State {
+    /// The look of an input, for its spawn.
+    pub(super) fn look(&self, id: EntityId, source: &Source) -> Option<(Uuid, EntityLook)> {
+        let stance = source.stance().unwrap_or_default();
+        Some(match source {
+            Source::Player(uuid, _) => (*uuid, EntityLook::Player(stance)),
+            Source::Npc(uuid, npc) => (*uuid, EntityLook::Npc(Arc::clone(&npc.look), stance)),
+            Source::Fall(uuid, state) => {
+                let kind = EntityKind::by_name("falling_block")?.0;
+                let data = i32::try_from(*state).ok()?;
+                let metadata = Vec::new();
+                (
+                    *uuid,
+                    EntityLook::Object {
+                        kind,
+                        data,
+                        metadata,
+                    },
+                )
+            }
+            Source::Entity => {
+                let e = self.entities.all.get(&id)?;
+                let look = EntityLook::Object {
+                    kind: e.kind.0,
+                    data: e.data,
+                    metadata: e.metadata.clone(),
+                };
+                (e.uuid, look)
+            }
+        })
+    }
+}

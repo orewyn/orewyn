@@ -29,10 +29,12 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 
 ## Spatial grid and tracking
 
-Both are in `orewyn-kernel` and are not yet wired to the tick loop ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md)).
+Both are in `orewyn-kernel` and run in every tick, after the changes of the tick ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md), [ADR 0662](../adr/0662-tracking-in-the-tick.md)).
 
 - `grid::SpatialGrid`: the positions of one region's entities in cells of 16 blocks. Queries: `within_box`, `within_radius`, `nearest`, and `visit_box` for a search that allocates nothing. Results are in entity-ID order.
-- `tracking::Tracker`: for one region, takes its entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
+- `entity_tracking::Tracker`: one for each world. It takes the entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
+- Players, NPCs, falling blocks and other entities all go through the tracker. An entity that is none of the first three is changed with `EntityOp` (spawn, move, push, describe, ride, remove).
+- The update of an entity is one value that every watcher gets; the edge builds its packets once.
 
 ## Determinism
 

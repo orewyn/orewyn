@@ -1,0 +1,77 @@
+//! Where each shown entity is, which its relative moves build on.
+
+use std::collections::BTreeMap;
+
+use orewyn_protocol::generated::play::Clientbound;
+use orewyn_protocol::generated::types::PositionPath;
+use orewyn_protocol::{Angle, Delta, Movement};
+
+use crate::others::Other;
+
+/// Where each shown entity is, and its `(yaw, pitch)`.
+#[derive(Debug, Default)]
+pub(crate) struct Placed(BTreeMap<i32, Pose>);
+
+/// A position and `(yaw, pitch)`.
+type Pose = ((f64, f64, f64), (f32, f32));
+
+fn degrees(angle: Angle) -> f32 {
+    f32::from(angle.0) * 360.0 / 256.0
+}
+
+impl Placed {
+    /// Vanilla's client adds a move to the position in 1/4096 of a block.
+    fn step(&mut self, id: i32, delta: Option<Delta>, turn: Option<[Angle; 2]>) -> Option<Other> {
+        let (position, rotation) = self.0.get_mut(&id)?;
+        if let Some(d) = delta {
+            let axis = |v: f64, d: i16| ((v * 4096.0 + 0.5).floor() + f64::from(d)) / 4096.0;
+            *position = (
+                axis(position.0, d.x),
+                axis(position.1, d.y),
+                axis(position.2, d.z),
+            );
+        }
+        if let Some([yaw, pitch]) = turn {
+            *rotation = (degrees(yaw), degrees(pitch));
+        }
+        Some(Other::Moved {
+            id,
+            position: *position,
+            rotation: *rotation,
+        })
+    }
+
+    /// The moves that need what was seen before.
+    pub(crate) fn follow(&mut self, packet: &Clientbound) -> Option<Other> {
+        let linear = |m: &Movement| match m {
+            Movement::Linear(d) => Some(*d),
+            Movement::Stepped { .. } => None,
+        };
+        match packet {
+            Clientbound::AddEntity(a) => {
+                let rotation = (degrees(a.y_rot), degrees(a.x_rot));
+                self.0.insert(a.id.0, ((a.x, a.y, a.z), rotation));
+                None
+            }
+            Clientbound::MoveEntityPos(m) => {
+                self.step(m.entity_id.0, linear(&m.delta.movement), None)
+            }
+            Clientbound::MoveEntityPosRot(m) => {
+                let turn = [m.y_rot, m.x_rot];
+                self.step(m.entity_id.0, linear(&m.delta.movement), Some(turn))
+            }
+            Clientbound::MoveEntityRot(m) => {
+                self.step(m.entity_id.0, None, Some([m.y_rot, m.x_rot]))
+            }
+            Clientbound::EntityPositionSync(s) => {
+                let PositionPath::Linear { end } = &s.position else {
+                    return None;
+                };
+                let moved = ((end.x, end.y, end.z), (s.y_rot, s.x_rot));
+                self.0.insert(s.id.0, moved);
+                None
+            }
+            _ => None,
+        }
+    }
+}

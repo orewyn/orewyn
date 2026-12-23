@@ -73,6 +73,7 @@ pub struct Kernel {
     stop: Arc<AtomicBool>,
     stats: Arc<KernelStats>,
     thread: Option<JoinHandle<()>>,
+    pub(crate) worlds: Arc<Worlds>,
 }
 
 impl Kernel {
@@ -84,6 +85,7 @@ impl Kernel {
     pub fn start(parts: KernelParts) -> std::io::Result<Self> {
         let stop = Arc::new(AtomicBool::new(false));
         let stats = Arc::new(KernelStats::default());
+        let worlds = Arc::clone(&parts.worlds);
         let mut st = build_state(parts, &stats);
         let flag = Arc::clone(&stop);
         let thread = crate::tick::pool::spawn_thread("orewyn-kernel", move || run(&mut st, &flag))?;
@@ -91,6 +93,7 @@ impl Kernel {
             stop,
             stats,
             thread: Some(thread),
+            worlds,
         })
     }
 
@@ -156,9 +159,8 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     stats.set_inspector(Arc::clone(&inspector));
     let rank = ranks(&parts.events_settings.rank);
     let (catalog, components) = declared::declared(&parts);
-    let pool = declared::pool(parts.config.workers);
     let mut st = State {
-        pool,
+        pool: declared::pool(parts.config.workers),
         pace: crate::tick::pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
@@ -178,6 +180,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         bodies: BTreeMap::new(),
         moves: BTreeMap::new(),
         tracking: crate::tracking::Tracking::default(),
+        entities: crate::entities::Entities::default(),
         npcs: crate::npcs::Npcs::default(),
         rank,
         bands: parts.events_settings.bands.clone(),

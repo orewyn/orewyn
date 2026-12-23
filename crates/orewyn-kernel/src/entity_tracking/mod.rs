@@ -6,13 +6,13 @@
 //! entry for each entity, with the list of watchers. The tracker holds only
 //! what watchers were told; the entities stay in the store.
 //!
-//! Visibility is tested every tick from current positions. The edge is not
-//! wired to it yet. For box, radius and nearest queries a region keeps a
-//! [`crate::grid::SpatialGrid`]; the tracker does not need one.
+//! Visibility is tested every tick from current positions. One tracker serves one world, so an
+//! entity that crosses a region border is seen without a gap
+//! ([ADR 0662](../../../docs/adr/0662-tracking-in-the-tick.md)). For box, radius and nearest
+//! queries each region keeps a [`crate::grid::SpatialGrid`]; the tracker does not need one.
 //!
-//! ponytail: a region merge or split starts a new tracker, which spawns every
-//! entity again; move the state of each entity between trackers when this is
-//! wired to regions.
+//! ponytail: the trackers run on the tick thread; run one for each region on the pool, moving
+//! the state of each entity between them, when tracking shows up in tick times.
 
 mod input;
 mod kind;
@@ -24,8 +24,9 @@ mod visibility;
 
 pub use input::{Flags, Tracked, Watcher};
 pub use kind::{EntityKind, KindInfo};
+pub use orewyn_model::{Moved as Movement, pack_degrees};
 pub use report::{Entry, Report};
-pub use update::{Movement, Sent, Update, pack_degrees};
+pub use update::{Sent, Update};
 
 use std::mem;
 
@@ -82,9 +83,19 @@ impl Tracker {
     /// the order is skipped. An entity that is not given any more is gone. A
     /// watcher that is not given any more is listed as losing what it saw.
     pub fn tick(&mut self, entities: &[Tracked], watchers: &[Watcher]) -> &Report {
+        self.tick_where(entities, watchers, |_, _| true)
+    }
+
+    /// [`Self::tick`], where a watcher in range sees an entity only if `may` says so.
+    pub fn tick_where(
+        &mut self,
+        entities: &[Tracked],
+        watchers: &[Watcher],
+        may: impl Fn(&Watcher, &Tracked) -> bool,
+    ) -> &Report {
         self.report.clear();
         let widest = self.merge(entities);
-        self.look(entities, watchers, widest);
+        self.look(entities, watchers, widest, may);
         self.collect(entities);
         self.states.retain(|s| s.input.is_some());
         &self.report
@@ -133,7 +144,13 @@ impl Tracker {
     }
 
     /// Adds to each entity the watchers that see it now, in ID order.
-    fn look(&mut self, entities: &[Tracked], watchers: &[Watcher], widest: f64) {
+    fn look(
+        &mut self,
+        entities: &[Tracked],
+        watchers: &[Watcher],
+        widest: f64,
+        may: impl Fn(&Watcher, &Tracked) -> bool,
+    ) {
         self.index.build(watchers, widest);
         for state in &mut self.states {
             let Some(entity) = state.input.and_then(|i| entities.get(i)) else {
@@ -150,6 +167,7 @@ impl Tracker {
                 self.report.examined += 1;
                 if entity.id != watcher.id
                     && visibility::sees(watcher, entity.position, state.reach)
+                    && may(watcher, entity)
                 {
                     state.next.push(watcher.id);
                 }
@@ -183,6 +201,15 @@ impl Tracker {
                 gone,
             });
         }
+    }
+
+    /// The watchers that see an entity, in ID order.
+    #[must_use]
+    pub fn watchers(&self, id: EntityId) -> &[EntityId] {
+        let at = self.states.binary_search_by_key(&id, |s| s.id);
+        at.ok()
+            .and_then(|at| self.states.get(at))
+            .map_or(&[], |s| &s.seen)
     }
 
     /// What watchers were last told about an entity.

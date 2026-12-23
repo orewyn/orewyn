@@ -24,6 +24,18 @@ impl Worlds {
         q.ops.push((key, op));
     }
 
+    /// Asks for a change of an entity, at the end of the tick.
+    pub(crate) fn entity(&self, op: crate::entities::EntityOp) {
+        let by = Sender {
+            plugin: "",
+            world: None,
+            region: 0,
+        };
+        if let Ok(mut q) = self.queue.lock() {
+            Self::push_locked(&mut q, &by, Op::Entity(op));
+        }
+    }
+
     /// Asks to unload a temporary world.
     ///
     /// # Errors

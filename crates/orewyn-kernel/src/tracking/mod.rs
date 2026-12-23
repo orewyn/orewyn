@@ -1,0 +1,96 @@
+//! What each client is told about others: once a tick, after the changes of the tick, the tab
+//! list and the entities in its view
+//! ([ADR 0200](../../../../docs/adr/0200-player-visibility-and-game-modes.md),
+//! [ADR 0662](../../../../docs/adr/0662-tracking-in-the-tick.md)).
+//!
+//! `ponytail:` one command for each watcher, built on the tick thread. Upgrade path: a tracker for
+//! each region on the pool, when tracking shows up in tick times.
+
+mod deliver;
+mod scene;
+mod source;
+mod tab_list;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use orewyn_model::{NpcLook, PlayerCommand, Stance, Tracked};
+use uuid::Uuid;
+
+use crate::entities::Grids;
+use crate::entity_tracking::Tracker;
+use crate::store::EntityId;
+use crate::tick::State;
+use scene::Scene;
+
+/// What the kernel keeps about each player's body.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Body {
+    pub stance: Stance,
+    /// What the last move packet said.
+    pub on_ground: bool,
+}
+
+/// What tracking keeps between ticks.
+#[derive(Debug, Default)]
+pub(crate) struct Tracking {
+    /// The tracker of each world that has entities.
+    trackers: BTreeMap<String, Tracker>,
+    tab: tab_list::TabList,
+    /// The spatial grid of each region.
+    grids: Grids,
+    /// The stance that watchers were last told, by entity.
+    stances: BTreeMap<EntityId, Stance>,
+    /// The entity ID of each falling block, by world and number.
+    falls: BTreeMap<(String, u64), EntityId>,
+    /// The entity ID and look of each NPC. A new look is a new entity.
+    npcs: BTreeMap<Uuid, (EntityId, Arc<NpcLook>)>,
+}
+
+impl State {
+    /// Tells a player's own client its stance. The client starts and keeps a
+    /// glide by itself, so only this ends one.
+    pub(crate) fn resend_stance(&mut self, player: EntityId) {
+        let stance = self.body(player).stance;
+        let uuid = self.players.iter().find(|(_, e)| **e == player);
+        if let Some((&uuid, _)) = uuid {
+            let change = Tracked::Stance { uuid, stance };
+            self.send_command(player, PlayerCommand::Others(vec![change]));
+        }
+    }
+
+    /// Tells each client what changed about the other players and entities.
+    pub(crate) fn track_entities(&mut self) {
+        self.update_swimming();
+        let players = self.tracked_players();
+        let mut outbox = self.tab_list_changes(&players);
+        let scenes = self.scenes(&players);
+        self.fill_grids(&scenes);
+        self.deliver(scenes, &mut outbox);
+        for (entity, commands) in outbox.into_commands() {
+            self.send_command(entity, PlayerCommand::Others(commands));
+        }
+    }
+
+    /// Files each entity in the grid of its region.
+    fn fill_grids(&mut self, scenes: &BTreeMap<String, Scene>) {
+        let mut live = BTreeSet::new();
+        for (world, scene) in scenes {
+            for e in &scene.entities {
+                let [x, _, z] = e.position;
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    reason = "a block coordinate; saturates"
+                )]
+                let region = self
+                    .parts
+                    .region_at(world, x.floor() as i32, z.floor() as i32);
+                self.tracking
+                    .grids
+                    .set(e.id, (world.clone(), region), e.position);
+                live.insert(e.id);
+            }
+        }
+        self.tracking.grids.retain(|e| live.contains(&e));
+    }
+}
