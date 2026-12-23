@@ -59,6 +59,15 @@ impl Plan {
         for &target in targets {
             ready.entry(last[&target]).or_default().push(target);
         }
+        // Promoting a target reads the chunks around it, so they stay until it is compared.
+        for (&i, chunks) in &ready {
+            for &target in chunks {
+                for pos in around(target) {
+                    let kept = last.entry(pos).or_insert(i);
+                    *kept = (*kept).max(i);
+                }
+            }
+        }
         let mut done: BTreeMap<usize, Vec<Pos>> = BTreeMap::new();
         for (pos, i) in last {
             done.entry(i).or_default().push(pos);
@@ -72,6 +81,8 @@ impl Plan {
         for (i, &(x, z)) in self.steps.iter().enumerate() {
             world.decorate_chunk(x, z).unwrap();
             for &target in self.ready.get(&i).into_iter().flatten() {
+                // The server made the chunk full, so it updated the marked blocks.
+                world.promote(target);
                 compare(world, target);
             }
             // Dropping walks every chunk of the world, so it waits for a batch.
@@ -81,6 +92,19 @@ impl Plan {
                 spent.clear();
             }
         }
+    }
+}
+
+#[test]
+fn a_plan_keeps_the_neighbours_of_a_target_until_it_is_compared() {
+    let order: Vec<Pos> = (-2..=2)
+        .flat_map(|x| (-1..=1).map(move |z| (x, z)))
+        .collect();
+    let plan = Plan::new(&order, &[(0, 0)]);
+    let ready = *plan.ready.keys().next().unwrap();
+    for pos in around((0, 0)) {
+        let dropped = plan.done.iter().find(|(_, c)| c.contains(&pos));
+        assert!(dropped.is_some_and(|(&i, _)| i >= ready), "{pos:?}");
     }
 }
 
