@@ -36,7 +36,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `examples` | Example configurations, one directory each; `crates/orewyn/tests/it/examples.rs` starts them |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
-| `plugins` | Test and example plugins, outside the workspace |
+| `plugins` | Test plugins and the anti-cheat, outside the workspace |
 | `plugins/anticheat` | The first-party anti-cheat: one SDK crate and plugin, `anticheat:core`, with a module for each feature |
 | `xtask` | `codegen`, `extract-data`, `docs` |
 | `schema/java` | Packet schema, the source of truth for packets |

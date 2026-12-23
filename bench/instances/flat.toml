@@ -1,6 +1,6 @@
 # The instance config of the world benchmarks: offline logins and connection limits high enough
 # for a swarm that comes from one address. The scenarios add the world (a `generator` of
-# `example:flat`, a WebAssembly plugin) in `instance.extra`: the runner adds the port after this file.
+# `test:flat`, a WebAssembly plugin) in `instance.extra`: the runner adds the port after this file.
 online-mode = false
 max-players = 100000
 max-connections = 100000
