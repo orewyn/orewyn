@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A block state needs an ID that the chunk model, storage, generators and the edge agree on. The Java client uses the index of the state in the vanilla block report. The edge is the only crate that may know Java types, but a mapping table between a neutral ID and the Java ID would cost a lookup for every block of every chunk that goes to the client, and Loam has one protocol variant ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)).
+A block state needs an ID that the chunk model, storage, generators and the edge agree on. The Java client uses the index of the state in the vanilla block report. The edge is the only crate that may know Java types, but a mapping table between a neutral ID and the Java ID would cost a lookup for every block of every chunk that goes to the client, and orewyn has one protocol variant ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)).
 
 ## Decision
 

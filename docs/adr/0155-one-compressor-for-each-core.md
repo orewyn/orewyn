@@ -8,7 +8,7 @@ Status: superseded by [0150](0150-libdeflate-and-batched-writes.md) for the mech
 
 ## Decision
 
-`loam-net` holds one compressor for each core, all made at the first compressed packet, and resets one for each packet. A compressor for each thread was tried: what the instance allocates then depends on which threads compress, and runs differ by 340 KB. A compressor for each connection would add 353 KB to each player.
+`orewyn-net` holds one compressor for each core, all made at the first compressed packet, and resets one for each packet. A compressor for each thread was tried: what the instance allocates then depends on which threads compress, and runs differ by 340 KB. A compressor for each connection would add 353 KB to each player.
 
 ## Consequences
 

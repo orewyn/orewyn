@@ -8,13 +8,13 @@ Status: accepted
 
 ## Decision
 
-- Three contracts, each `loam:contract engine exclusive`, in `wit/deps/`: `loam:world-gen/api`, `loam:world-storage/api` and `loam:lighting/api`, version 0.1.0 (a preview until 0.1.5). Every function takes the world handle first, so a call routes to the provider of that world. A world has one provider of each; two providers in one world stop the start, with a message that names both, the world and the contract.
-- Chunks, neighbours, positions, plans, the world meta and light travel as `list<u8>` in the formats of `loam_world::codec`. All numbers are little-endian, and every reader checks its lengths, so any input gives a value or an error. The formats start with a version byte where they can change.
-- `loam:world-gen/api`: `statuses` returns the `StatusPlan`; `generate(world, seed, chunk, status, neighbours)` returns the chunk; `spawn(world, seed)` returns a spawn point or nothing. The seed is a parameter because a WebAssembly generator has no other way to read it; the milestone sketch had none. A generator is pure.
-- `loam:world-storage/api`: `open(world, settings)` returns the `WorldMeta` (seed and spawn that storage kept), `load(world, positions)` returns one entry for each position (a chunk or none), `save(world, chunks)` returns when the chunks are on disk, `close(world)`.
-- `loam:lighting/api`: `light(world, chunk, neighbours)` returns the light of the chunk.
-- Native providers implement typed traits in `loam_world::provider` (`WorldGenerator`, `WorldStorage`, `Lighting`) and pass chunks without encoding. A WebAssembly provider goes through the contract and the codec. The kernel bridges the two forms (track A). `ponytail:` the traits own their chunks. Upgrade path: borrowed sections if the copy shows up in the benchmarks.
-- `ENGINE_CONTRACTS` in `loam-plugin` lists the three IDs, and the test in `loam-host` checks the list against the marks.
+- Three contracts, each `orewyn:contract engine exclusive`, in `wit/deps/`: `orewyn:world-gen/api`, `orewyn:world-storage/api` and `orewyn:lighting/api`, version 0.1.0 (a preview until 0.1.5). Every function takes the world handle first, so a call routes to the provider of that world. A world has one provider of each; two providers in one world stop the start, with a message that names both, the world and the contract.
+- Chunks, neighbours, positions, plans, the world meta and light travel as `list<u8>` in the formats of `orewyn_world::codec`. All numbers are little-endian, and every reader checks its lengths, so any input gives a value or an error. The formats start with a version byte where they can change.
+- `orewyn:world-gen/api`: `statuses` returns the `StatusPlan`; `generate(world, seed, chunk, status, neighbours)` returns the chunk; `spawn(world, seed)` returns a spawn point or nothing. The seed is a parameter because a WebAssembly generator has no other way to read it; the milestone sketch had none. A generator is pure.
+- `orewyn:world-storage/api`: `open(world, settings)` returns the `WorldMeta` (seed and spawn that storage kept), `load(world, positions)` returns one entry for each position (a chunk or none), `save(world, chunks)` returns when the chunks are on disk, `close(world)`.
+- `orewyn:lighting/api`: `light(world, chunk, neighbours)` returns the light of the chunk.
+- Native providers implement typed traits in `orewyn_world::provider` (`WorldGenerator`, `WorldStorage`, `Lighting`) and pass chunks without encoding. A WebAssembly provider goes through the contract and the codec. The kernel bridges the two forms (track A). `ponytail:` the traits own their chunks. Upgrade path: borrowed sections if the copy shows up in the benchmarks.
+- `ENGINE_CONTRACTS` in `orewyn-plugin` lists the three IDs, and the test in `orewyn-host` checks the list against the marks.
 
 ## Consequences
 

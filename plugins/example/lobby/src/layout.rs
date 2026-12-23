@@ -1,7 +1,7 @@
 //! Where things are on the island. The generator builds here and the lobby plays here, so
 //! both read these constants.
 
-use loam::kit::geom::{BlockPos, Vec3};
+use orewyn::kit::geom::{BlockPos, Vec3};
 
 /// The top block of the island; players stand one above.
 pub const DECK: i32 = 100;

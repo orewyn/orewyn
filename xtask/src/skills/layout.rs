@@ -23,14 +23,14 @@ pub fn check(root: &Path, skills: &[Skill], problems: &mut Vec<String>) {
 
 fn one(skill: &Skill, problems: &mut Vec<String>) {
     let at = |file: &str| format!("skills/{}/{file}", skill.name);
-    if !skill.name.starts_with("loam-")
+    if !skill.name.starts_with("orewyn-")
         || skill
             .name
             .chars()
             .any(|c| c.is_ascii_uppercase() || c == '_')
     {
         problems.push(format!(
-            "{}: a skill name is kebab-case and starts with `loam-`; rename the folder",
+            "{}: a skill name is kebab-case and starts with `orewyn-`; rename the folder",
             at("")
         ));
     }

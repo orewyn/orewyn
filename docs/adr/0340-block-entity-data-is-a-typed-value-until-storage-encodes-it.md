@@ -4,11 +4,11 @@ Status: accepted
 
 ## Context
 
-World generation fills block entities: a chest's loot table, a spawner's mob, a nest's bees. The data is NBT, and the type of each number is part of it. `loam-vanilla` must not depend on `loam-protocol`, which holds the NBT codec, and a second codec would be a copy.
+World generation fills block entities: a chest's loot table, a spawner's mob, a nest's bees. The data is NBT, and the type of each number is part of it. `orewyn-vanilla` must not depend on `orewyn-protocol`, which holds the NBT codec, and a second codec would be a copy.
 
 ## Decision
 
-`loam_world::Tag` is a typed value with the tag types of NBT, and `loam_world::Compound` maps names to values. Generators build these. A crate that may use `loam-protocol` turns them into NBT: the server hands the encoder to the generator, as it does for structure data. Extracted data that keeps NBT types is JSON in which each value names its type (`{"long": 5}`), read by `Tag::from_json`.
+`orewyn_world::Tag` is a typed value with the tag types of NBT, and `orewyn_world::Compound` maps names to values. Generators build these. A crate that may use `orewyn-protocol` turns them into NBT: the server hands the encoder to the generator, as it does for structure data. Extracted data that keeps NBT types is JSON in which each value names its type (`{"long": 5}`), read by `Tag::from_json`.
 
 ## Consequences
 

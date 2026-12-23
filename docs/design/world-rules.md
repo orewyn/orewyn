@@ -1,6 +1,6 @@
 # World rules
 
-Game rules, weather, sleeping and the world border are the module `loam_vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. The wiring into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
+Game rules, weather, sleeping and the world border are the module `orewyn_vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. The wiring into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
 
 ## Game rules
 
@@ -12,7 +12,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 
 A loaded chunk can be struck (one in 100,000 each thunder tick) and gets a snow and ice tick with one chance in 48, `random_tick_speed` times. Each decision takes the few facts it needs (a heightmap height, the block light, whether a neighbour is water) and returns what to do.
 
-Vanilla draws these from unseeded generators, so there is no seed to match. Loam takes a seeded generator and draws in vanilla's order, so a run can be repeated.
+Vanilla draws these from unseeded generators, so there is no seed to match. orewyn takes a seeded generator and draws in vanilla's order, so a run can be repeated.
 
 ## Sleeping
 
@@ -24,7 +24,7 @@ A square around a centre, with a size that can change over ticks. While it moves
 
 ## Where they are saved
 
-As vanilla 26.4.1 does, in gzip NBT `{data, DataVersion}` files, read and written by `loam_storage::anvil` ([ADR 0187](../adr/0187-world-rules-are-saved-as-vanilla-does.md)):
+As vanilla 26.4.1 does, in gzip NBT `{data, DataVersion}` files, read and written by `orewyn_storage::anvil` ([ADR 0187](../adr/0187-world-rules-are-saved-as-vanilla-does.md)):
 
 | State | File | One for each |
 |---|---|---|

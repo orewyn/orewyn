@@ -1,6 +1,6 @@
-//! Scenario tests: run with `cargo loam test`, which builds the package first.
+//! Scenario tests: run with `cargo orewyn test`, which builds the package first.
 
-use loam_sdk_test::prelude::*;
+use orewyn_sdk_test::prelude::*;
 
 #[test]
 fn a_player_is_welcomed_once_in_every_scope_the_plugin_declares() {

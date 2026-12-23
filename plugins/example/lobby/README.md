@@ -23,7 +23,7 @@ From the repository root:
 
 ```sh
 cargo xtask plugins
-cp plugins/target/packages/loam_example_lobby.wasm /path/to/instance/plugins/
+cp plugins/target/packages/orewyn_example_lobby.wasm /path/to/instance/plugins/
 ```
 
 To try it at once, use the [example plugins config](../../../examples/example-plugins/).
@@ -32,9 +32,9 @@ To try it at once, use the [example plugins config](../../../examples/example-pl
 
 ```toml
 [worlds]
-default = "loam:lobby"
+default = "orewyn:lobby"
 
-[worlds."loam:lobby"]
+[worlds."orewyn:lobby"]
 generator = "example:lobby"   # builds the island; without it the world is empty
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"
@@ -43,10 +43,10 @@ spawn     = [0.5, 101.0, 0.5]
 
 [plugins."example:lobby"]
 scope = "world"                      # one copy in each world; needed for match worlds
-worlds = ["loam:lobby", "example:match-*"]
+worlds = ["orewyn:lobby", "example:match-*"]
 
 [plugins."example:matches"]
-worlds = ["loam:lobby", "example:match-*"]
+worlds = ["orewyn:lobby", "example:match-*"]
 ```
 
 Keep `example:match-*` in both `worlds` lists: match worlds have those names.

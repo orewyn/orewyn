@@ -1,9 +1,9 @@
-//! The skyport's staff: three player NPCs from `loam::kit::npc`, who turn to
+//! The skyport's staff: three player NPCs from `orewyn::kit::npc`, who turn to
 //! look at a player who comes near.
 
-use loam::kit::geom::Vec3;
-use loam::kit::npc::{EYE_HEIGHT, Npc};
-use loam::prelude::*;
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::npc::{EYE_HEIGHT, Npc};
+use orewyn::prelude::*;
 
 use crate::layout::{SPAWN, STAFF};
 
@@ -14,7 +14,11 @@ const EVERY: u64 = 4;
 
 /// Spawns the staff, or turns them: each looks at the nearest player in reach,
 /// and back at its post when none is near.
-pub fn tick<'a>(ctx: &mut Ctx, world: WorldHandle, players: impl Iterator<Item = &'a Vec3> + Clone) {
+pub fn tick<'a>(
+    ctx: &mut Ctx,
+    world: WorldHandle,
+    players: impl Iterator<Item = &'a Vec3> + Clone,
+) {
     if !ctx.tick().is_multiple_of(EVERY) {
         return;
     }

@@ -1,12 +1,12 @@
-//! Particles made with `loam::kit::fx`: smoke, a turning gear of sparks, a rainbow ring on the
+//! Particles made with `orewyn::kit::fx`: smoke, a turning gear of sparks, a rainbow ring on the
 //! plaza and a glow around the airship.
 
 use alloc::vec::Vec;
 
-use loam::kit::fx::{Anchor, ColorBy, Effect, Frame, Gradient, Layer, Motion, Particle};
-use loam::kit::geom::Vec3;
-use loam::kit::patterns;
-use loam::prelude::*;
+use orewyn::kit::fx::{Anchor, ColorBy, Effect, Frame, Gradient, Layer, Motion, Particle};
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::patterns;
+use orewyn::prelude::*;
 
 use crate::layout::{BALLOON, BOILER, CHIMNEYS, DECK, GEAR};
 
@@ -33,11 +33,7 @@ fn smoke() -> Vec<Layer> {
         .filter_map(|&(base, height)| {
             let top = base.offset(0, i32::try_from(height).unwrap_or(0) + 1, 0);
             let helix = patterns::helix(Vec3::default(), 0.7, 3.0, 1.5, 8).ok()?;
-            Some(
-                part(helix, "cloud", 0)
-                    .shifted(top.center())
-                    .spin(UP, 0.4),
-            )
+            Some(part(helix, "cloud", 0).shifted(top.center()).spin(UP, 0.4))
         })
         .collect()
 }

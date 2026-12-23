@@ -8,8 +8,8 @@ Status: superseded by [0321](0321-features-parity-allows-no-difference.md). [ADR
 
 ## Decision
 
-`crates/loam-storage/tests/features_parity/baseline.txt` records how many blocks differ in each chunk. A chunk fails when it differs by more than that count plus a tenth of it plus 64 blocks; a chunk that is not listed is allowed 64. `LOAM_PARITY_STRICT=1` allows none, which is the milestone's acceptance check and stays unchanged. The counts are Loam's own output, not Mojang data.
+`crates/orewyn-storage/tests/features_parity/baseline.txt` records how many blocks differ in each chunk. A chunk fails when it differs by more than that count plus a tenth of it plus 64 blocks; a chunk that is not listed is allowed 64. `OREWYN_PARITY_STRICT=1` allows none, which is the milestone's acceptance check and stays unchanged. The counts are orewyn's own output, not Mojang data.
 
 ## Consequences
 
-A change that makes the features worse fails the check. A change that makes them better does not lower the counts by itself: write the baseline again in the same commit. A small regression inside the slack is not seen here; the synthetic-world tests of `loam-vanilla-gen` compare single features exactly. The baseline and this slack go away when the check passes in strict mode.
+A change that makes the features worse fails the check. A change that makes them better does not lower the counts by itself: write the baseline again in the same commit. A small regression inside the slack is not seen here; the synthetic-world tests of `orewyn-vanilla-gen` compare single features exactly. The baseline and this slack go away when the check passes in strict mode.

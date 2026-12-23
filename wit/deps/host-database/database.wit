@@ -5,8 +5,8 @@ package host:database@0.1.0;
 /// tick, as a message from `host:database` whose sequence number is the number
 /// that `submit` returned.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface query {
-  /// Queues a request, in the form of `loam_world::db`, and returns its number.
+  /// Queues a request, in the form of `orewyn_world::db`, and returns its number.
   submit: func(request: list<u8>) -> result<u64, string>;
 }

@@ -7,14 +7,14 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use g::exports::loam::plugin::entry::{Requirements, ScopeContext, TickInput, TickOutput};
+use g::exports::orewyn::plugin::entry::{Requirements, ScopeContext, TickInput, TickOutput};
 use g::host::bus::send as bus;
 use g::host::log::log as host_log;
 use g::host::players::message as message;
 use g::host::types::handles::PlayerHandle;
-use g::loam::plugin::types::{Command, LogLine, WriteColumn};
-use loam_guest::columns::{Cache, Column, handles, padded_str, u32_at};
-use loam_guest::state::Single;
+use g::orewyn::plugin::types::{Command, LogLine, WriteColumn};
+use orewyn_guest::columns::{Cache, Column, handles, padded_str, u32_at};
+use orewyn_guest::state::Single;
 
 pub static STATE: Single<State> = Single::new();
 
@@ -52,7 +52,7 @@ fn tell(player: PlayerHandle, text: &str) -> Result<(), String> {
     message::send(player, text)
 }
 
-fn player(h: loam_guest::columns::Handle) -> PlayerHandle {
+fn player(h: orewyn_guest::columns::Handle) -> PlayerHandle {
     PlayerHandle {
         slot: h.slot,
         generation: h.generation,
@@ -98,7 +98,7 @@ pub fn tick(input: TickInput) -> Result<TickOutput, String> {
 
 /// One row of the `players` query: who, their name, their visits.
 struct Row {
-    handle: loam_guest::columns::Handle,
+    handle: orewyn_guest::columns::Handle,
     name: String,
     visits: u32,
 }

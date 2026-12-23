@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use loam_model::hash_bytes;
+use orewyn_model::hash_bytes;
 
 use super::glob;
 use super::skill::Skill;

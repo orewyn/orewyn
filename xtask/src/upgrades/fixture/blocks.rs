@@ -63,7 +63,7 @@ fn containers(era: Era) -> Vec<String> {
     record.name = Some("Mixtape");
     let furnace = [Item::new("raw_iron", 5)];
     let mut written = Item::new("written_book", 1);
-    written.book = Some(["On the lectern", "Loam", "Read me"]);
+    written.book = Some(["On the lectern", "orewyn", "Read me"]);
     vec![
         format!(
             "chest[facing=south]{{Items:{}}}",
@@ -115,7 +115,7 @@ fn entities(era: Era) -> Vec<String> {
         (
             "patterns:[{pattern:\"minecraft:skull\",color:\"black\"},\
              {pattern:\"minecraft:stripe_top\",color:\"red\"}]",
-            "profile:{name:\"Loam\",id:[I;1,2,3,4],\
+            "profile:{name:\"orewyn\",id:[I;1,2,3,4],\
              properties:[{name:\"textures\",value:\"e30=\"}]}",
             "bees:[{entity_data:{id:\"minecraft:bee\"},ticks_in_hive:0,\
              min_ticks_in_hive:1000000}]",
@@ -123,7 +123,7 @@ fn entities(era: Era) -> Vec<String> {
     } else {
         (
             "Patterns:[{Pattern:\"sku\",Color:15},{Pattern:\"ts\",Color:14}]",
-            "SkullOwner:{Name:\"Loam\",Id:[I;1,2,3,4],\
+            "SkullOwner:{Name:\"orewyn\",Id:[I;1,2,3,4],\
              Properties:{textures:[{Value:\"e30=\"}]}}",
             "Bees:[{EntityData:{id:\"minecraft:bee\"},TicksInHive:0,\
              MinOccupationTicks:1000000}]",

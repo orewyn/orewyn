@@ -17,7 +17,7 @@ From the repository root:
 
 ```sh
 cargo xtask plugins
-cp plugins/target/packages/loam_example_lucky_block.wasm /path/to/instance/plugins/
+cp plugins/target/packages/orewyn_example_lucky_block.wasm /path/to/instance/plugins/
 ```
 
 It runs on any world. The [lucky block example](../../../examples/lucky-block/) pairs it with the
@@ -31,7 +31,7 @@ it runs in the default world only.
 ```toml
 [plugins."example:lucky-block"]
 scope = "world"
-worlds = ["loam:lucky"]           # an entry can end with *
+worlds = ["orewyn:lucky"]           # an entry can end with *
 # Only needed with `approve-all-permissions = false`.
 permissions = { approved = [
     "host:blocks/read",

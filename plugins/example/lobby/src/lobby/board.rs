@@ -1,4 +1,4 @@
-//! Text written in blocks with `loam::kit::blocktext` and placed with `set_blocks`: the
+//! Text written in blocks with `orewyn::kit::blocktext` and placed with `set_blocks`: the
 //! seconds to the next airship on the dock's clock, and on the floating billboard a greeting
 //! that is drawn again in another language every few seconds.
 
@@ -6,10 +6,10 @@ use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::vec::Vec;
 
-use loam::kit::blocktext::{Font, Spacing};
-use loam::kit::geom::{BlockPos, Facing};
-use loam::kit::shapes::{self, Fill};
-use loam::prelude::*;
+use orewyn::kit::blocktext::{Font, Spacing};
+use orewyn::kit::geom::{BlockPos, Facing};
+use orewyn::kit::shapes::{self, Fill};
+use orewyn::prelude::*;
 
 use crate::layout::{CLOCK, CLOCK_WIDTH, GREETING, GREETING_WIDTH};
 

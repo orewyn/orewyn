@@ -2,18 +2,18 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
-#[loam::plugin]
+#[orewyn::plugin]
 struct Provider {
     greeted: u32,
 }
 
 // The plugin needs a handlers block even when it handles no event.
-#[loam::handlers]
+#[orewyn::handlers]
 impl Provider {}
 
-#[loam::provides("acme:template/greeter@1.0")]
+#[orewyn::provides("acme:template/greeter@1.0")]
 impl Provider {
     /// The function of the contract. The signature is the WIT's: `result<string, string>`.
     fn greet(&mut self, name: String) -> Result<String, String> {

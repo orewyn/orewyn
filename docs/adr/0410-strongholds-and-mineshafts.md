@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Vanilla's coded pieces keep state between the chunks that decorate them: whether a chest, a spawner or the spider spawner of a corridor is placed. Chests and fixed spawners have one position, so one chunk places them whatever the order. The spider spawner does not: each chunk that meets the corridor draws its own position, and the first decorated chunk wins. Loam's pieces must give the same blocks whichever chunk comes first ([ADR 0330](0330-one-piece-interface-for-all-structures.md)). A generated chunk also holds no entities, so the chest minecart of a mineshaft has nowhere to go.
+Vanilla's coded pieces keep state between the chunks that decorate them: whether a chest, a spawner or the spider spawner of a corridor is placed. Chests and fixed spawners have one position, so one chunk places them whatever the order. The spider spawner does not: each chunk that meets the corridor draws its own position, and the first decorated chunk wins. orewyn's pieces must give the same blocks whichever chunk comes first ([ADR 0330](0330-one-piece-interface-for-all-structures.md)). A generated chunk also holds no entities, so the chest minecart of a mineshaft has nowhere to go.
 
 ## Decision
 

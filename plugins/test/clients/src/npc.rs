@@ -1,8 +1,8 @@
 //! The test plugin of `host:npcs`.
 
-use loam::kit::geom::Vec3;
-use loam::kit::npc::Npc;
-use loam::prelude::*;
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::npc::Npc;
+use orewyn::prelude::*;
 
 use crate::joined;
 
@@ -30,15 +30,15 @@ fn too_many(ctx: &mut Ctx, world: WorldHandle) -> String {
 
 /// Spawns an NPC when the first player joins. 10 ticks later it moves and
 /// sneaks, 20 ticks later it gets another name, and 30 ticks later it goes.
-#[loam::plugin(id = "test:npc")]
+#[orewyn::plugin(id = "test:npc")]
 #[derive(Default)]
 pub struct Guide {
     scene: Option<(PlayerHandle, WorldHandle, u64)>,
 }
 
-#[loam::handlers(id = "test:npc")]
+#[orewyn::handlers(id = "test:npc")]
 impl Guide {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !joined(event) || self.scene.is_some() {
             return;
@@ -57,7 +57,7 @@ impl Guide {
         }
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let Some((_, world, at)) = self.scene else {
             return;

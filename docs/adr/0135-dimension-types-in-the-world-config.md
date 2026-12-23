@@ -12,7 +12,7 @@ Status: accepted
 - The server reads the type from the vanilla data (`DimensionType`). `Dimension`, which every chunk carries, holds `min_y`, `height` and `sky_light`, so the light engine and the edge read them from the chunk.
 - The edge sends the registry ID of the type, and no sky masks for a dimension without sky light.
 - `WorldStorage::open` gets the dimension type.
-- `loam:world-gen/api` has `dimension-types`. A world whose generator does not list its type stops the start. Contracts carry no `list<string>`, so the function returns one string with one ID on each line.
+- `orewyn:world-gen/api` has `dimension-types`. A world whose generator does not list its type stops the start. Contracts carry no `list<string>`, so the function returns one string with one ID on each line.
 
 ## Consequences
 

@@ -1,5 +1,5 @@
-//! Check 4: every public module of `loam-sdk`, item of the harness prelude, top-level manifest
-//! key, `cargo loam` command, template and SDK guide is named in at least one skill.
+//! Check 4: every public module of `orewyn-sdk`, item of the harness prelude, top-level manifest
+//! key, `cargo orewyn` command, template and SDK guide is named in at least one skill.
 
 use std::fs;
 use std::path::Path;
@@ -29,7 +29,7 @@ pub fn check(root: &Path, skills: &[Skill], commands: &[String], problems: &mut 
         }
     };
     let read = |p: &str| fs::read_to_string(root.join(p)).unwrap_or_default();
-    for module in lines_after(&read("crates/loam-sdk/src/lib.rs"), "pub mod ", ';') {
+    for module in lines_after(&read("crates/orewyn-sdk/src/lib.rs"), "pub mod ", ';') {
         if !HIDDEN_MODULES.contains(&module.as_str())
             && module != "prelude"
             && module != "__private"
@@ -37,12 +37,12 @@ pub fn check(root: &Path, skills: &[Skill], commands: &[String], problems: &mut 
             need(
                 "SDK module",
                 &module,
-                "teach it in the skill that fits (`loam-skills-maintain` says which)",
-                &[format!("loam::{module}"), format!("`{module}`")],
+                "teach it in the skill that fits (`orewyn-skills-maintain` says which)",
+                &[format!("orewyn::{module}"), format!("`{module}`")],
             );
         }
     }
-    let test_lib = read("crates/loam-sdk-test/src/lib.rs");
+    let test_lib = read("crates/orewyn-sdk-test/src/lib.rs");
     let prelude = test_lib.split("pub mod prelude").nth(1).unwrap_or_default();
     for item in prelude.split(['{', '}', ',', ';']).filter(|w| {
         w.trim().chars().all(|c| c.is_alphanumeric() || c == '_')
@@ -53,11 +53,11 @@ pub fn check(root: &Path, skills: &[Skill], commands: &[String], problems: &mut 
         need(
             "test harness item",
             item,
-            "teach it in `loam-testing`",
+            "teach it in `orewyn-testing`",
             &[item.to_owned()],
         );
     }
-    let manifest_rs = read("crates/loam-plugin/src/manifest.rs");
+    let manifest_rs = read("crates/orewyn-plugin/src/manifest.rs");
     let raw = manifest_rs.split("struct Raw {").nth(1).unwrap_or_default();
     let raw = raw.split("\n}").next().unwrap_or_default();
     let mut rename = None;
@@ -89,10 +89,10 @@ pub fn check(root: &Path, skills: &[Skill], commands: &[String], problems: &mut 
     }
     for command in commands {
         need(
-            "`cargo loam` command",
+            "`cargo orewyn` command",
             command,
-            "teach it in `loam-plugin-start` or `loam-testing`",
-            &[format!("cargo loam {command}")],
+            "teach it in `orewyn-plugin-start` or `orewyn-testing`",
+            &[format!("cargo orewyn {command}")],
         );
     }
     for dir in sorted_dirs(&root.join("templates"))
@@ -102,7 +102,7 @@ pub fn check(root: &Path, skills: &[Skill], commands: &[String], problems: &mut 
         need(
             "template",
             &dir,
-            "name it in `loam-plugin-start`",
+            "name it in `orewyn-plugin-start`",
             &[format!("`{dir}`"), format!("--template {dir}")],
         );
     }

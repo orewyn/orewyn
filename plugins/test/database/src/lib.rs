@@ -1,19 +1,19 @@
 //! Counts visits in the shared database and tells each player their number.
 #![no_std]
 
-use loam::db::{Migration, Reply, Statement, Ticket, Value};
-use loam::prelude::*;
+use orewyn::db::{Migration, Reply, Statement, Ticket, Value};
+use orewyn::prelude::*;
 
 /// Tells every player who joins how many have joined, over all instances.
-#[loam::plugin(id = "test:database")]
+#[orewyn::plugin(id = "test:database")]
 #[derive(Default)]
 struct Visits {
     waiting: Vec<(Ticket, PlayerHandle)>,
 }
 
-#[loam::handlers(id = "test:database")]
+#[orewyn::handlers(id = "test:database")]
 impl Visits {
-    #[loam::start]
+    #[orewyn::start]
     fn start(&mut self, ctx: &mut Ctx) -> Result<(), Error> {
         ctx.migrate(&[
             Migration::new(1, "visits", "CREATE TABLE {{visits}} (n BIGINT NOT NULL)"),
@@ -22,7 +22,7 @@ impl Visits {
         Ok(())
     }
 
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !event.other_world.is_empty() {
             return;
@@ -36,7 +36,7 @@ impl Visits {
         }
     }
 
-    #[loam::database]
+    #[orewyn::database]
     fn answered(&mut self, ctx: &mut Ctx, reply: &Reply) {
         let Some(at) = self.waiting.iter().position(|(t, _)| *t == reply.ticket) else {
             return;

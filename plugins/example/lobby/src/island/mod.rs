@@ -1,5 +1,5 @@
 //! The world generator of `example:lobby`: a floating steampunk island. The land is computed
-//! column by column; everything built on it is a [`Model`] drawn with `loam::kit` over it.
+//! column by column; everything built on it is a [`Model`] drawn with `orewyn::kit` over it.
 
 mod airship;
 mod billboard;
@@ -20,14 +20,14 @@ use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use loam::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
-use loam::chunks::{Chunk, HeightmapKind, Status, StatusPlan};
-use loam::world::host::types::handles::WorldHandle;
+use orewyn::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
+use orewyn::chunks::{Chunk, HeightmapKind, Status, StatusPlan};
+use orewyn::world::host::types::handles::WorldHandle;
 
 use self::canvas::Canvas;
 use self::model::Model;
-// `provides` implements the contract for the exports type that `loam::export!` declares.
-use crate::__LoamExports;
+// `provides` implements the contract for the exports type that `orewyn::export!` declares.
+use crate::__OrewynExports;
 use crate::lobby::Lobby;
 
 /// The generator's state: the block state ID of each name that it has asked for.
@@ -76,7 +76,7 @@ impl Island {
     }
 }
 
-#[loam::provides("loam:world-gen/api@0.1")]
+#[orewyn::provides("orewyn:world-gen/api@0.1")]
 impl Lobby {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())

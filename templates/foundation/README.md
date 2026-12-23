@@ -10,8 +10,8 @@ One plugin that is a foundation and an extension at once (`kind = ["foundation",
 Declares: instance scope only (a plugin that handles the server list ping has no world).
 
 ```
-cargo loam build
-cargo loam test       # calls each contract and checks the server list
+cargo orewyn build
+cargo orewyn test       # calls each contract and checks the server list
 ```
 
-Use one plugin ID with both kinds when the engine part and the game logic share state and are always on together. Use several plugin IDs under one parent, in one crate, when an admin must be able to turn the game logic off and keep the engine. The `loam-plugin-start` and `loam-foundation` skills explain the choice.
+Use one plugin ID with both kinds when the engine part and the game logic share state and are always on together. Use several plugin IDs under one parent, in one crate, when an admin must be able to turn the game logic off and keep the engine. The `orewyn-plugin-start` and `orewyn-foundation` skills explain the choice.

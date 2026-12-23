@@ -3,7 +3,7 @@ package host:templates@0.1.0;
 /// Saves a copy of a template as a new template. Needs the permission
 /// `host:templates/write`.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface write {
   use host:types/handles@0.2.0.{world-handle};
 

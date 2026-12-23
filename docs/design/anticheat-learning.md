@@ -4,7 +4,7 @@ Status: design, accepted in [ADR 0470](../adr/0470-a-self-learning-anti-cheat.md
 
 ## Summary
 
-This design adds a self-learning layer to the Loam anti-cheat that answers one question the other layers cannot: did a human produce this stream of legal actions?
+This design adds a self-learning layer to the orewyn anti-cheat that answers one question the other layers cannot: did a human produce this stream of legal actions?
 
 The predictive checks refuse a move that vanilla physics cannot produce. They are blind to cheats whose every action is legal: aim assistance, click automation, scaffold building, x-ray and bots. Those cheats differ from honest play only in their pattern over time, which is what a model can learn.
 
@@ -38,7 +38,7 @@ The predictive layer bounds each move sideways, matches it exactly up and down, 
 
 | Family | Examples | Why no rule catches it | Events exist today |
 | --- | --- | --- | --- |
-| Aim assistance | Aimbot, kill aura rotations, smooth aim assist | Every rotation is a legal rotation | Yes (`loam:player/move`) |
+| Aim assistance | Aimbot, kill aura rotations, smooth aim assist | Every rotation is a legal rotation | Yes (`orewyn:player/move`) |
 | Click automation | Autoclicker, macros, auto-fish | A click is always legal | Yes (`swing`, `use-item`), at tick resolution only |
 | Building automation | Scaffold, tower, fast place inside the limits | Each placement is reachable and visible | Yes (`use-on-block`) |
 | Inventory automation | Auto armour, chest stealer, auto totem | Each click is a valid click | Yes (`container-click`) |
@@ -48,9 +48,9 @@ The predictive layer bounds each move sideways, matches it exactly up and down, 
 
 The predictive layer also feeds this one. For each move it knows which attempt came closest (a walk, a jump, a step, a climb, a glide) and how far the move was past the bound. Those two values are the best movement features available. They live in plugin memory, and inside one plugin the learners read them directly.
 
-## Constraints from Loam
+## Constraints from orewyn
 
-Loam's plugin rules decide most of the design before any model is chosen. Each row is a rule that already exists and what it forces.
+orewyn's plugin rules decide most of the design before any model is chosen. Each row is a rule that already exists and what it forces.
 
 | Rule | Where it comes from | What it forces |
 | --- | --- | --- |
@@ -59,9 +59,9 @@ Loam's plugin rules decide most of the design before any model is chosen. Each r
 | A call has a 5 ms soft and 20 ms hard deadline; a copy has 64 MiB | Plugin limits | Small models, and a cap on scoring and on learning work in each tick |
 | A replay must reproduce a session | Testing, ADR 0084 | Scoring and learning must be exact, and the model's state must come from inputs the replay holds |
 | Scope: world-safe at least, state in components or keyed | Scopes | Per-player state has a fixed size and follows the player |
-| Loam must be at least 2x as efficient as the Java edition's own server; a limit must not move a growth curve | Project instructions, bench gate | A stated cost budget for scoring and learning, and a bench scenario |
+| orewyn must be at least 2x as efficient as the Java edition's own server; a limit must not move a growth curve | Project instructions, bench gate | A stated cost budget for scoring and learning, and a bench scenario |
 | Every queue is bounded; one player's load never costs another | Security standards | Per-player buffers with fixed sizes; overflow drops and counts |
-| Loam is MIT; the known anti-cheats and cheat clients are GPL-3.0 | ADR 0151 | No code or trained weights from them. Cheat clients are run in a lab, never linked or copied |
+| orewyn is MIT; the known anti-cheats and cheat clients are GPL-3.0 | ADR 0151 | No code or trained weights from them. Cheat clients are run in a lab, never linked or copied |
 | Every result can be produced again | Principles, reuse and repeatability | Learning is a pure function of the recorded events. The learning rule is tested in simulation with fixed seeds |
 
 ## Architecture
@@ -122,9 +122,9 @@ A plugin cannot see packets ([ADR 0006](../adr/0006-one-protocol-variant-behind-
 | --- | --- | --- | --- |
 | Order inside one client tick | A real client sends its rotation, then the swing, then the use. A bot sends them in its own order | `seq` of the client events | Yes |
 | Impossible sequences | A dig that finishes and never started; the held slot set to the slot already held | Client events | Yes |
-| Missing or needless actions | No position refresh once a second while standing still; position sent with no change | `loam:player/move` | Yes |
+| Missing or needless actions | No position refresh once a second while standing still; position sent with no change | `orewyn:player/move` | Yes |
 | Rhythm | A real client sends 20 moves a second. Bursts after silence (blink), a steady other rate (timer), perfectly even spacing | Moves in each tick; arrival time | Partly |
-| Answers to the instance | A pong before its ping could have arrived, out of order, or too regular | `loam:player/pong`; edge figures for the rest | Partly |
+| Answers to the instance | A pong before its ping could have arrived, out of order, or too regular | `orewyn:player/pong`; edge figures for the rest | Partly |
 | Refused bytes | Packets the edge dropped as invalid for the state, unknown or too long; share of the packet budget used | Edge counters | No |
 | Claims that disagree | A vanilla brand with an order of actions no vanilla client makes | Client information and the learned order | Yes |
 
@@ -144,7 +144,7 @@ People vary and machines repeat. Repetition is a family of its own that reads ev
 | Replayed templates | The same recorded motion played back, as humanised cheats do | A fingerprint of each window's shape, and how often a fingerprint returns in a session and across sessions |
 | Shared scripts | Many accounts running one script | The same fingerprints on different accounts, counted across the cluster |
 | Fixed reactions | The same delay, to the tick, between an event and the response to it | Spread of the reaction delays |
-| Timed commands | A command sent on an exact interval | Interval regularity of `loam:player/command`; only the timing and a hash of the line are used, never chat |
+| Timed commands | A command sent on an exact interval | Interval regularity of `orewyn:player/command`; only the timing and a hash of the line are used, never chat |
 
 Some honest play is repetitive: farming, bridging practice, mining a tunnel, holding a key down. The population model learns how much repetition real players show in each activity, and the score is the repetition beyond that. A fingerprint is a 64-bit hash, kept in a small set for each player and a count sketch for the cluster, so memory stays fixed.
 
@@ -152,7 +152,7 @@ Many communities allow idle farms and some allow macros, so what repetition lead
 
 ### Item duplication
 
-Duplication differs from the other families. It is not a way of playing but a broken rule: that only the game makes items. The instance owns every inventory, and a property test shows that no sequence of clicks makes an item ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A dupe on Loam is therefore a bug in the instance or in a plugin, and identifying one does two jobs: it stops the player who uses it, and it hands the developers the proof.
+Duplication differs from the other families. It is not a way of playing but a broken rule: that only the game makes items. The instance owns every inventory, and a property test shows that no sequence of clicks makes an item ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A dupe on orewyn is therefore a bug in the instance or in a plugin, and identifying one does two jobs: it stops the player who uses it, and it hands the developers the proof.
 
 | Signal | What it shows | Kind | Needs |
 | --- | --- | --- | --- |
@@ -230,7 +230,7 @@ A detector for shooters that reads only pitch and yaw reports high detection acr
 
 ### The seed generation
 
-The package ships with generation zero, built by the project from synthetic cheats in `loam-testclient` and from open-source cheat clients run in a lab. It gives a new cluster a starting model and the first anchor cases. Everything after it is learned on the cluster.
+The package ships with generation zero, built by the project from synthetic cheats in `orewyn-testclient` and from open-source cheat clients run in a lab. It gives a new cluster a starting model and the first anchor cases. Everything after it is learned on the cluster.
 
 ### Where the model lives
 
@@ -239,7 +239,7 @@ The package ships with generation zero, built by the project from synthetic chea
 - Each state carries a hash of the feature layout. After a plugin update that changes a feature, that family starts again from the seed and says so in the log.
 - In a cluster of several instances, each copy writes its count changes to the database. Counts are sums, so they merge. One copy holds a lease and builds the candidates; every copy loads a promoted generation.
 
-The sketches, the half-space trees and the tree engine are generic and have no anti-cheat in them. They belong in `loam-kit`, where any plugin can use them.
+The sketches, the half-space trees and the tree engine are generic and have no anti-cheat in them. They belong in `orewyn-kit`, where any plugin can use them.
 
 ## Evidence and decisions
 
@@ -301,7 +301,7 @@ A probe is an exact test that is too costly or too visible to run on everyone. T
 
 | Probe | Tests for | Needs |
 | --- | --- | --- |
-| Ping bracketing: a ping before and after each world change the player reacts to | Reach, timer and reaction cheats, by removing the latency doubt | Exists (`ctx.ping`, `loam:player/pong`) |
+| Ping bracketing: a ping before and after each world change the player reacts to | Reach, timer and reaction cheats, by removing the latency doubt | Exists (`ctx.ping`, `orewyn:player/pong`) |
 | Translation-key and channel probes | Hidden cheat clients | Signs (0.2.1), already in the anti-cheat design |
 | Bait entity: a target only an automated aim would hit | Kill aura | Entities and the attack event (0.3.0, 0.3.1) |
 | Bait ore: an ore only this player is sent | X-ray | A per-player block view at the edge (a host gap) |
@@ -427,7 +427,7 @@ It is a feature of the one plugin, on the same telemetry stream that feeds the m
 - **It watches the anti-cheat itself.** Setbacks an hour for players with a clean record is the anti-cheat's false positive rate, visible before anyone complains.
 - **It watches the learning.** Drift, gate results and the share of confirmed alerts show whether self-learning is helping or wandering.
 
-## Fit with Loam
+## Fit with orewyn
 
 The whole anti-cheat is one plugin, by the owner's decision of 2026-12-23. It replaces the three packages of [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md) and keeps everything they do, the prediction of [ADR 0460](../adr/0460-predictive-movement-checks.md) included.
 
@@ -437,9 +437,9 @@ The whole anti-cheat is one plugin, by the owner's decision of 2026-12-23. It re
 | --- | --- | --- |
 | The plugin | `plugins/anticheat/`: one package and one plugin ID (`anticheat:core` is proposed) | One thing to install, approve and configure. Each feature is a setting: `gate`, `client`, `movement`, `predict`, `learn`, `monitor`, and one for each family |
 | The checks, the prediction, the extractors and the monitoring | Modules of that crate, one for each feature, each a pure function over plain data | The rule of ADR 0151 for a check stays; only the packaging changes. The existing code moves with its tests |
-| Sketches, half-space trees, tree fitting and scoring | A module of `loam-kit` | Generic; other plugins can learn and score with it |
+| Sketches, half-space trees, tree fitting and scoring | A module of `orewyn-kit` | Generic; other plugins can learn and score with it |
 | The learning-rule simulation and the seed build | `xtask` commands | One command for each repeatable result |
-| Synthetic cheats and honest behaviours | Behaviours of `loam-testclient` and `bench/behaviours` | Reuses the existing behaviour mechanism |
+| Synthetic cheats and honest behaviours | Behaviours of `orewyn-testclient` and `bench/behaviours` | Reuses the existing behaviour mechanism |
 
 The plugin is an extension with the roles game and proxy, in the protection band. It requests no network permission. On a proxy only the features that need no world run: the login gate, the client checks and the connection figures of the monitoring.
 
@@ -488,7 +488,7 @@ The owner's decision is that every player is observed, as they play, with no opt
 - A command removes one account's stored data.
 - Recognising a person across accounts from their play is out of scope.
 
-Some countries require telling players about tracking of this kind. Whether Loam shows a notice by default is an open decision below.
+Some countries require telling players about tracking of this kind. Whether orewyn shows a notice by default is an open decision below.
 
 ### Settings, tests and documents
 
@@ -522,7 +522,7 @@ A learned layer does not end cheating; it bounds how much a cheat can help befor
 | Threat or limit | Effect | Answer in the design |
 | --- | --- | --- |
 | Cheats built to look human | A proof-of-concept aimbot trained on human play stayed hidden from automatic and manual checks ([GAN-Aimbots](https://arxiv.org/abs/2205.07060)) | A cheat that stays inside human ranges gains little. Probes test facts a pattern cannot fake. Features that relate aim to the target need entity positions (0.3.x) |
-| The learning rule is public | Loam is open source, so a cheat author knows how the model learns | Each cluster's model is its own and never leaves it, so a cheat cannot be tuned against it offline. Evidence over long horizons and hidden probes add to that |
+| The learning rule is public | orewyn is open source, so a cheat author knows how the model learns | Each cluster's model is its own and never leaves it, so a cheat cannot be tuned against it offline. Evidence over long horizons and hidden probes add to that |
 | Brief use | A cheat switched on for one fight gives few windows | The baseline shift test, and evidence that persists across sessions |
 | Unusual honest input | Controllers, trackpads, tablets, accessibility tools, touch clients behind a bridge, the cinematic camera | They are rare, so the population model sees them as odd. The player baseline and a staff verdict of clean teach it otherwise; rarity alone only reaches staff review |
 | Lag | Late packets arrive together and bend every timing feature | Windows from unstable connections are dropped and teach nothing |
@@ -575,13 +575,13 @@ Seven choices change the goal or the cost, so they are the owner's. Each has a r
 
 ## Sources
 
-Research figures come from paper abstracts; the full papers were not read. Loam facts come from the repository, first at commit `0fe1507`.
+Research figures come from paper abstracts; the full papers were not read. orewyn facts come from the repository, first at commit `0fe1507`.
 
 - [Server-side Anti-cheat in FPS games for Aimbot detection using Deep learning and Machine learning (YAACS)](https://arxiv.org/abs/2607.04336): tree and LSTM accuracy and false positive rates.
 - [XGuardian: Towards Generalized, Explainable and More Effective Server-side Anti-cheat in First-Person Shooter Games](https://arxiv.org/abs/2601.18068): aim-assist detection from pitch and yaw alone.
 - [Identify As A Human Does (HAWK)](https://arxiv.org/abs/2409.14830): detection without a client component that copies how human reviewers judge.
 - [GAN-Aimbots: Using Machine Learning for Cheating in First Person Shooters](https://arxiv.org/abs/2205.07060): a human-like aimbot that evaded detection.
-- [Anti-cheat design](anticheat.md), [plugins](plugins.md), [security standards](security.md), [scopes](scopes.md) and [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md) in the Loam repository.
+- [Anti-cheat design](anticheat.md), [plugins](plugins.md), [security standards](security.md), [scopes](scopes.md) and [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md) in the orewyn repository.
 
 Public ML anti-cheat plugins for Minecraft exist, but their accuracy claims are their vendors' own and were not used.
 

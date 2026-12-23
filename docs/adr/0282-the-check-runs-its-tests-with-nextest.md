@@ -8,7 +8,7 @@ A `cargo xtask check` from a clean checkout on a 4-core machine needed more than
 
 - Running the tests, 19 minutes: `cargo test` runs one test binary after the other, over 200 of them, and many tests mostly wait.
 - Building the plugin crates, 15 minutes: templates, example plugins and skill examples each resolved their own dependency versions, into three target folders, so the engine was compiled again and again, with full debug info.
-- Building the tests, 5 minutes and 32 GB: every file at the top of `tests/` is a program linked with all its dependencies, and `loam-server` had 79.
+- Building the tests, 5 minutes and 32 GB: every file at the top of `tests/` is a program linked with all its dependencies, and `orewyn` had 79.
 
 ## Decision
 

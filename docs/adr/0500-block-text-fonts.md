@@ -4,13 +4,13 @@ Status: accepted
 
 ## Context
 
-`loam::kit::blocktext` drew with one font, the 8×8 of `font8x8`. The owner asked for custom fonts and a library of five fonts as standard. A plugin has no files, so a custom font must come from bytes in the plugin's package.
+`orewyn::kit::blocktext` drew with one font, the 8×8 of `font8x8`. The owner asked for custom fonts and a library of five fonts as standard. A plugin has no files, so a custom font must come from bytes in the plugin's package.
 
 ## Decision
 
 - Drawing is a method of a `Font` value (`pixels`, `width`, `render`). The free functions are gone; the API is a preview.
-- The five fonts are `classic` (the `font8x8` tables, as before), `tiny`, `pixel`, `serif` and `banner`. The last four are drawn for Loam, so they carry the repository's licence.
-- A font has a text form, one glyph a line with `#` and `.` for the pixels. The four Loam fonts are written in it (`crates/loam-kit/fonts/`) and read by the same `Font::parse` that plugins use.
+- The five fonts are `classic` (the `font8x8` tables, as before), `tiny`, `pixel`, `serif` and `banner`. The last four are drawn for orewyn, so they carry the repository's licence.
+- A font has a text form, one glyph a line with `#` and `.` for the pixels. The four orewyn fonts are written in it (`crates/orewyn-kit/fonts/`) and read by the same `Font::parse` that plugins use.
 - Glyphs may differ in width, all share a height, and both are at most 32 pixels, so a row is one `u32`. A font holds at most 1024 glyphs.
 - A character a font lacks draws as its capital, else `?`, else nothing.
 

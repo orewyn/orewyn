@@ -5,7 +5,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use loam::kit::geom::BlockPos;
+use orewyn::kit::geom::BlockPos;
 
 use super::model::Model;
 

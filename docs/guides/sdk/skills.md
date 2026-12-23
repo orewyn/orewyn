@@ -2,41 +2,41 @@
 
 Preview: this API changes before 0.7.3.
 
-Loam ships skills that teach a coding agent to build a plugin: which kind, which template, handlers, contracts, scope-safe state, reload and tests. A skill is a folder with a `SKILL.md`. Claude Code reads `.claude/skills/<name>/`; other agents read `.agent/skills/<name>/`. The agent loads a skill when its description matches the task.
+orewyn ships skills that teach a coding agent to build a plugin: which kind, which template, handlers, contracts, scope-safe state, reload and tests. A skill is a folder with a `SKILL.md`. Claude Code reads `.claude/skills/<name>/`; other agents read `.agent/skills/<name>/`. The agent loads a skill when its description matches the task.
 
 | Skill | Use it when |
 |---|---|
-| `loam-plugin-start` | starting a plugin or deciding what it is |
-| `loam-extension` | adding game logic |
-| `loam-foundation` | implementing engine contracts |
-| `loam-generator` | writing a world generator |
-| `loam-contracts` | defining, providing or calling a contract |
-| `loam-scopes` | making a plugin world-safe or region-safe |
-| `loam-reload` | keeping state across a reload or a trap |
-| `loam-testing` | writing or debugging tests |
-| `loam-skills-maintain` | changing Loam itself (only in Loam's repository) |
+| `orewyn-plugin-start` | starting a plugin or deciding what it is |
+| `orewyn-extension` | adding game logic |
+| `orewyn-foundation` | implementing engine contracts |
+| `orewyn-generator` | writing a world generator |
+| `orewyn-contracts` | defining, providing or calling a contract |
+| `orewyn-scopes` | making a plugin world-safe or region-safe |
+| `orewyn-reload` | keeping state across a reload or a trap |
+| `orewyn-testing` | writing or debugging tests |
+| `orewyn-skills-maintain` | changing orewyn itself (only in orewyn's repository) |
 
 ## In your own repository
 
-`cargo loam new` copies the skills into the new crate: `skills/<name>/`, plus a link in `.claude/skills/` and in `.agent/skills/`. `--no-skills` leaves them out. The copy is pinned to the Loam revision of your SDK dependency (`skills/.loam-rev`), and its links to Loam's docs point at that revision.
+`cargo orewyn new` copies the skills into the new crate: `skills/<name>/`, plus a link in `.claude/skills/` and in `.agent/skills/`. `--no-skills` leaves them out. The copy is pinned to the orewyn revision of your SDK dependency (`skills/.orewyn-rev`), and its links to orewyn's docs point at that revision.
 
 When you change the SDK revision, run:
 
 ```sh
-cargo loam skills
+cargo orewyn skills
 ```
 
-It replaces only the skills it installed and prints which changed. A skill that you add beside them is never touched. `cargo loam build` warns when the skills are for another revision.
+It replaces only the skills it installed and prints which changed. A skill that you add beside them is never touched. `cargo orewyn build` warns when the skills are for another revision.
 
-To add your own skill, make `skills/<your-name>/SKILL.md` and link it in `.claude/skills/` and `.agent/skills/`. Do not start the name with `loam-`.
+To add your own skill, make `skills/<your-name>/SKILL.md` and link it in `.claude/skills/` and `.agent/skills/`. Do not start the name with `orewyn-`.
 
-## In Loam's repository
+## In orewyn's repository
 
-Every change to the SDK, `cargo-loam`, the templates, the manifest, the WIT contracts or these guides updates the affected skills in the same commit. `cargo xtask skills` checks the names, the code blocks, the coverage and the fingerprints of each skill; `loam-skills-maintain` says how to pass it ([ADR 0100](../../adr/0100-the-skills-drift-check.md)).
+Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or these guides updates the affected skills in the same commit. `cargo xtask skills` checks the names, the code blocks, the coverage and the fingerprints of each skill; `orewyn-skills-maintain` says how to pass it ([ADR 0100](../../adr/0100-the-skills-drift-check.md)).
 
 ## Evaluate the skills
 
-The milestone [0.0.9](../../milestones/0.0.9.md) has a manual check: six tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0153](../../adr/0153-the-skill-evaluation-kit.md)). Run it from a checkout of Loam, with a folder outside the checkout for each run:
+The milestone [0.0.9](../../milestones/0.0.9.md) has a manual check: six tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0153](../../adr/0153-the-skill-evaluation-kit.md)). Run it from a checkout of orewyn, with a folder outside the checkout for each run:
 
 ```sh
 cargo xtask skill-eval list                      # the six tasks
@@ -45,7 +45,7 @@ cargo xtask skill-eval setup 1 /tmp/eval/task-1  # PROMPT.md and the starting pr
 cargo xtask skill-eval check 1 /tmp/eval/task-1  # PASS or FAIL for each criterion
 ```
 
-| Task | Starting project | What `check` asks, besides `cargo loam test` |
+| Task | Starting project | What `check` asks, besides `cargo orewyn test` |
 |---|---|---|
 | 1 | `extension` | the MOTD is set on the server list ping and a test reads it; a hidden test expects the number of 5 and of 7 players in it |
 | 2 | `extension` | a plugin declares the world scope and a test runs at every declared scope (not that the count is right) |

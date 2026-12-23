@@ -6,9 +6,9 @@ Plugins keep data that lasts, and that several instances share, in one database:
 
 ```toml
 [database]
-url = "sqlite:loam.db"                          # the default
-# url = "postgres://loam:secret@db.example/loam"
-# url-env = "LOAM_DATABASE_URL"                 # keeps the password out of the file
+url = "sqlite:orewyn.db"                          # the default
+# url = "postgres://orewyn:secret@db.example/orewyn"
+# url-env = "OREWYN_DATABASE_URL"                 # keeps the password out of the file
 ```
 
 - Every instance of a cluster uses the same URL. Instances on different machines need MySQL, MariaDB or PostgreSQL: a SQLite file cannot be shared over a network.
@@ -16,10 +16,10 @@ url = "sqlite:loam.db"                          # the default
 
 ## Where the tables of a plugin live
 
-Each plugin has a namespace. Without a request, its tables start with its ID: the table `visits` of `acme:shop` is `acme_shop_visits`. A plugin can ask for a prefix, a suffix or a schema of its own in `loam.toml`, and the admin can set them instead:
+Each plugin has a namespace. Without a request, its tables start with its ID: the table `visits` of `acme:shop` is `acme_shop_visits`. A plugin can ask for a prefix, a suffix or a schema of its own in `orewyn.toml`, and the admin can set them instead:
 
 ```toml
-# loam.toml of the plugin
+# orewyn.toml of the plugin
 [plugin.permissions]
 request = ["host:database/use"]
 
@@ -37,12 +37,12 @@ A schema is a PostgreSQL schema, a MySQL database, or for SQLite a file `<schema
 
 ## In a plugin
 
-The plugin needs a world-aware plugin world (the feature `world-plugin` or `scoped-plugin` of `loam-sdk`).
+The plugin needs a world-aware plugin world (the feature `world-plugin` or `scoped-plugin` of `orewyn-sdk`).
 
-- `ctx.migrate(&[Migration::new(1, "visits", "CREATE TABLE {{visits}} (n BIGINT NOT NULL)")])`, usually in `#[loam::start]`. Pass every migration each time. The instance applies the new ones once, however many instances start. Never edit one that has run; add the next version.
+- `ctx.migrate(&[Migration::new(1, "visits", "CREATE TABLE {{visits}} (n BIGINT NOT NULL)")])`, usually in `#[orewyn::start]`. Pass every migration each time. The instance applies the new ones once, however many instances start. Never edit one that has run; add the next version.
 - `ctx.execute(sql, &params)` runs one statement, `ctx.transaction(statements)` several, all or none.
 - `?` is a parameter and `{{name}}` your table or index `name`.
-- Each call returns a `Ticket`. The reply arrives in a later tick at the handler marked `#[loam::database]`, with the same ticket. Requests run in the order sent.
+- Each call returns a `Ticket`. The reply arrives in a later tick at the handler marked `#[orewyn::database]`, with the same ticket. Requests run in the order sent.
 - `Statement::expect(rows)` rolls the transaction back unless that many rows change. Use it where two instances can act at once, such as taking coins only while there are enough.
 - Write SQL that your databases share, or set the `sqlite`, `mysql` or `postgres` text of a migration where they differ.
 

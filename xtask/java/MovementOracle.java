@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Walks a player through Loam's movement cases with the movement code of the vanilla game and
+ * Walks a player through orewyn's movement cases with the movement code of the vanilla game and
  * writes where it is after each tick. Run by {@code cargo xtask movement-record}.
  *
  * <p>The client class for the own player is not in the server, so {@link Walker} turns the held
