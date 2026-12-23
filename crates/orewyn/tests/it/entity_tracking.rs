@@ -1,5 +1,5 @@
 //! A client sees entities spawn, move, teleport, take a velocity, carry passengers and leave, at
-//! vanilla's ranges and update rates (ADR 0662).
+//! vanilla's ranges and update rates (ADR 0664).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

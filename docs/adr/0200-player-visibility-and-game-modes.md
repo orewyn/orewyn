@@ -1,6 +1,6 @@
 # 0200. Players see players, and worlds set a game mode
 
-Status: accepted; [ADR 0662](0662-tracking-in-the-tick.md) replaces its own visibility loop with the entity tracker
+Status: accepted; [ADR 0664](0664-tracking-in-the-tick.md) replaces its own visibility loop with the entity tracker
 
 ## Context
 

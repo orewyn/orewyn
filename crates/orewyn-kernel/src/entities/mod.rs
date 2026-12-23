@@ -1,5 +1,5 @@
 //! The entities of each world that are no player, falling block or NPC
-//! ([ADR 0662](../../../../docs/adr/0662-tracking-in-the-tick.md)). Each is a store entity; what
+//! ([ADR 0664](../../../../docs/adr/0664-tracking-in-the-tick.md)). Each is a store entity; what
 //! tracking reads of it is kept here.
 //!
 //! `ponytail:` the caller moves them: there is no physics for them yet, and they are not saved

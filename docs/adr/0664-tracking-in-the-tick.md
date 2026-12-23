@@ -1,4 +1,4 @@
-# 0662. One tracker for each world, run on the tick thread
+# 0664. One tracker for each world, run on the tick thread
 
 Status: accepted. It changes [ADR 0218](0218-spatial-grid-and-tracking.md), which gave each region its tracker, and replaces the player tracking of [ADR 0200](0200-player-visibility-and-game-modes.md).
 

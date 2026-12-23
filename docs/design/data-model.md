@@ -29,7 +29,7 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 
 ## Spatial grid and tracking
 
-Both are in `orewyn-kernel` and run in every tick, after the changes of the tick ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md), [ADR 0662](../adr/0662-tracking-in-the-tick.md)).
+Both are in `orewyn-kernel` and run in every tick, after the changes of the tick ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md), [ADR 0664](../adr/0664-tracking-in-the-tick.md)).
 
 - `grid::SpatialGrid`: the positions of one region's entities in cells of 16 blocks. Queries: `within_box`, `within_radius`, `nearest`, and `visit_box` for a search that allocates nothing. Results are in entity-ID order.
 - `entity_tracking::Tracker`: one for each world. It takes the entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.

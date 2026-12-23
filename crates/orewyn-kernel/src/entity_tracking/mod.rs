@@ -8,7 +8,7 @@
 //!
 //! Visibility is tested every tick from current positions. One tracker serves one world, so an
 //! entity that crosses a region border is seen without a gap
-//! ([ADR 0662](../../../docs/adr/0662-tracking-in-the-tick.md)). For box, radius and nearest
+//! ([ADR 0664](../../../docs/adr/0664-tracking-in-the-tick.md)). For box, radius and nearest
 //! queries each region keeps a [`crate::grid::SpatialGrid`]; the tracker does not need one.
 //!
 //! ponytail: the trackers run on the tick thread; run one for each region on the pool, moving

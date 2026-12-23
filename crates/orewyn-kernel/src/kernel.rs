@@ -85,8 +85,7 @@ impl Kernel {
     pub fn start(parts: KernelParts) -> std::io::Result<Self> {
         let stop = Arc::new(AtomicBool::new(false));
         let stats = Arc::new(KernelStats::default());
-        let worlds = Arc::clone(&parts.worlds);
-        let mut st = build_state(parts, &stats);
+        let (worlds, mut st) = (Arc::clone(&parts.worlds), build_state(parts, &stats));
         let flag = Arc::clone(&stop);
         let thread = crate::tick::pool::spawn_thread("orewyn-kernel", move || run(&mut st, &flag))?;
         Ok(Self {
