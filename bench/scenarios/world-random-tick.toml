@@ -1,0 +1,33 @@
+format = 1
+id = "world:random-tick"
+# Players 1000 blocks apart on `vanilla:overworld`, so that the loaded chunks, whose grass and
+# leaves take random ticks, grow with the players.
+stressor = "players far apart"
+unit = "player"
+seed = 1
+sizes = [1, 2, 4, 8]
+gate-sizes = [1, 2, 4]
+warmup-ticks = 200
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 60
+gate-ticks = 40
+gate-repeats = 1
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "loam:world"
+view-distance = 4
+[worlds."loam:world"]
+spawn = [0.5, 160.0, 0.5]
+generator = "vanilla:overworld"
+lighting = "vanilla:lighting"
+seed = "1"
+'''
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "spread-walker"

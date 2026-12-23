@@ -10,6 +10,7 @@ mod double;
 mod facing;
 mod gate;
 mod grass;
+pub(crate) mod growth;
 mod multiface;
 mod plain;
 mod plant;

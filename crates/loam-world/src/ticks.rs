@@ -114,6 +114,28 @@ impl TickRandom {
     }
 }
 
+/// Why blocks change by themselves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cause {
+    /// A fluid flows.
+    Flow,
+    /// A block spreads to another place.
+    Spread,
+    /// A block grows.
+    Grow,
+}
+
+/// One change that a plugin can cancel as a whole.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Change {
+    /// Why.
+    pub cause: Cause,
+    /// The block that did it.
+    pub from: Pos,
+    /// The states to set, the one that the change is about first.
+    pub blocks: Vec<(Pos, u32)>,
+}
+
 /// What a tick of a block does.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Reaction {
@@ -121,4 +143,6 @@ pub struct Reaction {
     pub blocks: Vec<(Pos, u32)>,
     /// Ticks to schedule after the blocks are set, for the block that is then at the position.
     pub ticks: Vec<(Pos, u32, TickPriority)>,
+    /// Changes that plugins can cancel, applied after `blocks`.
+    pub changes: Vec<Change>,
 }

@@ -74,6 +74,16 @@ impl Side {
 pub trait BlockView {
     /// The block state at a position, or `None` outside the loaded, buildable world.
     fn state(&self, pos: Pos) -> Option<u32>;
+
+    /// The stored sky light and block light at a position, or `None` where nothing is lit.
+    fn light(&self, _pos: Pos) -> Option<(u8, u8)> {
+        None
+    }
+
+    /// How much the time of day takes off sky light.
+    fn sky_darken(&self) -> u8 {
+        0
+    }
 }
 
 /// A player using an item that places blocks.

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use crate::light::LightProps;
 use crate::worldgen::features::{StateRegistry, Tags, flag};
 use loam_world::behaviour::Traits;
 use serde_json::Value;
@@ -35,6 +36,7 @@ pub struct Data {
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
+    light: LightProps,
 }
 
 impl Data {
@@ -70,7 +72,16 @@ impl Data {
         let air = states
             .default_state("minecraft:air")
             .ok_or_else(|| bad("no air"))?;
+        let light_path = vanilla_dir.join("reports/light.json");
+        let light = std::fs::read_to_string(&light_path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| LightProps::from_report(&text))
+            .map_err(|reason| LoadError::File {
+                path: light_path,
+                reason,
+            })?;
         Ok(Self {
+            light,
             states,
             blocks: Tags::load(vanilla_dir, "block"),
             fluids: Tags::load(vanilla_dir, "fluid"),
@@ -78,6 +89,15 @@ impl Data {
             items,
             air,
         })
+    }
+
+    /// Whether light gets from a block of `above` into the top of a block of `below`: their
+    /// faces leave a gap and `above` does not take all of it.
+    pub(crate) fn lets_light_in(&self, below: u32, above: u32) -> bool {
+        const UP: usize = 1;
+        let lower = self.light.get(self.light.class(below));
+        let upper = self.light.get(self.light.class(above));
+        !lower.occludes(upper, UP) && upper.dampening < 15
     }
 
     pub(crate) fn traits(&self, state: u32) -> Traits {

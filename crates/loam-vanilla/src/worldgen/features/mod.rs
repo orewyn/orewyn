@@ -41,5 +41,5 @@ pub use region::{ChunkChanges, ChunkData, PackedChunk, Region, Shared};
 pub use registry::{State, StateRegistry, flag};
 pub use survive::{Level, can_survive};
 pub use tags::Tags;
-pub use world::FeatureWorld;
 pub use world::alone::Decoration;
+pub use world::{FeatureWorld, library_of};
