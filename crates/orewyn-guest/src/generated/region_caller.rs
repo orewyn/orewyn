@@ -717,8 +717,12 @@ pub mod host {
         /// Each block is 16 bytes: x, y, z as little-endian `s32` and the block state ID as a
         /// little-endian `u32`. A plugin writes at most 32768 blocks in one tick; a call that would pass
         /// the limit fails and writes nothing. The blocks change at the end of the tick, in the order of
-        /// the list. A block in a chunk that is not loaded is left out. With `updates`, the neighbours of
-        /// each block react as if a player had changed it.
+        /// the list. A temporary world, and any world without storage, loads the chunks that it writes,
+        /// wherever its players are; a write to a chunk that the generator has still to finish waits for
+        /// it, so reads see it later. At most 256 chunks of a world wait; a write beyond them is left
+        /// out. In a world with storage, a block in a chunk that is not loaded is left out. With
+        /// `updates`, the neighbours of each block react as if a player had changed it, in the chunks
+        /// that are loaded.
         ///
         /// orewyn:contract host
         #[allow(dead_code, async_fn_in_trait, unused_imports, clippy::all)]
