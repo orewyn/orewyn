@@ -31,7 +31,7 @@ const AUTHOR_SURFACE: [&str; 10] = [
 ];
 
 /// The other paths that the templates step covers.
-const TEMPLATE_PATHS: [&str; 1] = ["plugins/"];
+const TEMPLATE_PATHS: [&str; 1] = ["test/plugins/"];
 
 /// Paths that only the static checks read.
 const STATIC_ONLY: [&str; 7] = [
@@ -142,10 +142,16 @@ fn classify(path: &str, graph: &Graph, hit: &mut Hit) {
         return;
     }
     let top = path.split_once('/').map_or("", |(top, _)| top);
+    let input = INPUT_DIRS.iter().find(|dir| {
+        path.strip_prefix(**dir)
+            .is_some_and(|rest| rest.starts_with('/'))
+    });
     let sdk_guide = path.starts_with("docs/guides/");
-    if INPUT_DIRS.contains(&top) && (top != "docs" || sdk_guide) {
-        let readers = graph.iter().filter(|(_, m)| m.reads.contains(top));
-        let target = if COMPILED.contains(&top) {
+    if let Some(&dir) = input
+        && (dir != "docs" || sdk_guide)
+    {
+        let readers = graph.iter().filter(|(_, m)| m.reads.contains(dir));
+        let target = if COMPILED.contains(&dir) {
             &mut hit.built
         } else {
             &mut hit.read
@@ -198,8 +204,12 @@ fn select(changed: &[&str], graph: &Graph) -> Selection {
     let templates = surface || changed.iter().any(|p| starts_with_any(p, &TEMPLATE_PATHS));
     let skill_examples = surface || changed.iter().any(|p| p.starts_with("skills/"));
     // xtask names the folder to build it, not to load from it.
-    let reads_plugins =
-        |c: &String| c != "xtask" && graph.get(c).is_some_and(|m| m.reads.contains("plugins"));
+    let reads_plugins = |c: &String| {
+        c != "xtask"
+            && graph
+                .get(c)
+                .is_some_and(|m| m.reads.contains("test/plugins"))
+    };
     let docs = crates
         .iter()
         .filter(|c| graph.get(*c).is_some_and(|m| m.lib))

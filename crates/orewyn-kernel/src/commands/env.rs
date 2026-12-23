@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use orewyn_model::Spawns;
 use orewyn_model::access::Access;
+use orewyn_model::rules::RulesSlot;
 use orewyn_model::time::ClockSlot;
 use uuid::Uuid;
 
@@ -21,6 +22,8 @@ pub struct CommandEnv {
     pub spawns: Spawns,
     /// The clock of each world that is saved.
     pub clocks: BTreeMap<String, ClockSlot>,
+    /// The game rules of each world that are saved.
+    pub rules: BTreeMap<String, RulesSlot>,
     /// The blocks of each block tag (`minecraft:logs`), for the filter of `fill`.
     pub block_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
     /// The seed of each world that has one.

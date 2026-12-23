@@ -119,6 +119,16 @@ async fn wheat_matures_and_a_sapling_grows_a_tree() {
 }
 
 #[tokio::test]
+async fn the_random_tick_speed_rule_wins_over_the_config() {
+    let instance = start(0).await;
+    let mut ann = joined(&instance, "Ann").await;
+    sees(&mut ann, WHEAT, &[state_of("wheat[age=0]")]).await;
+    instance.command("gamerule random_tick_speed 4096");
+    sees(&mut ann, WHEAT, &[state_of("wheat[age=7]")]).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn bone_meal_of_a_client_grows_wheat() {
     let instance = start(0).await;
     let mut ann = joined(&instance, "Ann").await;

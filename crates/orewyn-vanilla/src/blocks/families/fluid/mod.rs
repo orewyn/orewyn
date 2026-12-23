@@ -12,6 +12,7 @@ mod slope;
 mod sponge;
 
 use orewyn_world::behaviour::{BlockView, Pos, Side};
+use orewyn_world::game_rules::{LAVA_SOURCE_CONVERSION, WATER_SOURCE_CONVERSION};
 use orewyn_world::ticks::{Reaction, TickPriority};
 
 use crate::blocks::level::World;
@@ -32,9 +33,7 @@ pub(crate) enum Kind {
     Lava,
 }
 
-/// How one fluid flows. The numbers are vanilla's; the gamerules that turn flowing water and
-/// lava into sources are at their defaults.
-// ponytail: `water_source_conversion` and `lava_source_conversion` come with the gamerules.
+/// How one fluid flows. The numbers are vanilla's.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Rules {
     /// Ticks between two ticks of the fluid.
@@ -49,11 +48,12 @@ pub(crate) struct Rules {
 
 impl Kind {
     pub(crate) fn rules(self, view: &dyn BlockView) -> Rules {
-        let (delay, slope, drop, converts) = match self {
-            Self::Water => (5, 4, 1, true),
-            Self::Lava if view.ultrawarm() => (10, 4, 1, false),
-            Self::Lava => (30, 2, 2, false),
+        let (delay, slope, drop, conversion) = match self {
+            Self::Water => (5, 4, 1, WATER_SOURCE_CONVERSION),
+            Self::Lava if view.ultrawarm() => (10, 4, 1, LAVA_SOURCE_CONVERSION),
+            Self::Lava => (30, 2, 2, LAVA_SOURCE_CONVERSION),
         };
+        let converts = view.game_rules().bool(conversion);
         Rules {
             delay,
             slope,

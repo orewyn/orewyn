@@ -11,14 +11,11 @@ use std::time::Duration;
 
 use common::flat::{Flat, flat, registry};
 use common::plugins;
-use common::templates::make_template;
+use common::templates::{ANVIL, Format, POLAR, SLIME, make_template};
 use common::worlds::join;
 use orewyn::{Instance, WorldProviders};
 use orewyn_testclient::{Seen, TestClient};
 use satchel::schematic::Schematic;
-
-/// Where the plugin saves the copy, relative to the crate folder.
-const SAVED: &str = "target/test-templates/saved";
 
 fn other() -> Arc<Flat> {
     let f = flat();
@@ -29,9 +26,14 @@ fn other() -> Arc<Flat> {
     })
 }
 
-fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+/// Every file of a stored world: the file itself, or the files of its folder.
+fn files(path: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     let mut out = BTreeMap::new();
-    let mut folders = vec![dir.to_path_buf()];
+    if path.is_file() {
+        out.insert(path.to_path_buf(), std::fs::read(path).unwrap());
+        return out;
+    }
+    let mut folders = vec![path.to_path_buf()];
     while let Some(d) = folders.pop() {
         for e in std::fs::read_dir(d).unwrap() {
             let p = e.unwrap().path();
@@ -45,22 +47,33 @@ fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     out
 }
 
-fn config(dir: &plugins::Dir, template: &Path, more: &str) -> orewyn_config::Config {
+fn config(
+    dir: &plugins::Dir,
+    format: Format,
+    template: &Path,
+    more: &str,
+) -> orewyn_config::Config {
     let extra = format!(
         "[worlds]\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n\
          [templates]\n{more}\n\
-         [templates.\"test:arena\"]\nstorage = \"vanilla:anvil\"\npath = '{}'\n\
+         [templates.\"test:arena\"]\nstorage = \"{}\"\npath = '{}'\n\
          preload = true\n",
+        format.storage,
         template.display()
     );
     plugins::config(dir, &extra)
 }
 
-async fn start(template: &Path, more: &str) -> anyhow::Result<(Instance, plugins::Dir)> {
+async fn start(
+    format: Format,
+    template: &Path,
+    saved: &str,
+    more: &str,
+) -> anyhow::Result<(Instance, plugins::Dir)> {
     let dir = plugins::package_of("orewyn_test_templates")
         .set("test:templates", "worlds = [\"orewyn:lobby\", \"test:*\"]")
-        .settings("test:templates", &format!("save-to = {SAVED:?}"));
-    let config = config(&dir, template, more);
+        .settings("test:templates", &format!("save-to = {saved:?}"));
+    let config = config(&dir, format, template, more);
     let providers = WorldProviders::default().generator("test:other", other());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers).await?;
     Ok((instance, dir))
@@ -95,15 +108,17 @@ async fn expect_message(client: &mut TestClient, part: &str) {
     }
 }
 
-#[tokio::test]
-async fn copies_of_a_template_change_reset_and_save_alone() {
+/// `out` is where the plugin saves the copy, relative to the crate folder: a plugin may only
+/// write a relative path.
+async fn change_reset_and_save(format: Format, out: &str) {
     common::logs::capture();
-    let _ = std::fs::remove_dir_all(SAVED);
+    let _ = std::fs::remove_dir_all(out);
+    let saved = format!("{out}/{}", format.name);
     let tmp = tempfile::tempdir().unwrap();
-    let template = tmp.path().join("arena");
-    make_template(&template).await;
+    let template = tmp.path().join(format.name);
+    make_template(format, &template).await;
     let before = files(&template);
-    let (instance, _dir) = start(&template, "").await.unwrap();
+    let (instance, _dir) = start(format, &template, &saved, "").await.unwrap();
 
     let (mut ann, _) = join(&instance, "Ann").await;
     expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;
@@ -139,7 +154,24 @@ async fn copies_of_a_template_change_reset_and_save_alone() {
 
     instance.shutdown().await;
     assert_eq!(files(&template), before, "the template was written");
-    std::fs::remove_dir_all("target/test-templates").unwrap();
+    // The copy was saved in the format of the template that it came from.
+    assert_eq!(Path::new(&saved).is_file(), template.is_file());
+    std::fs::remove_dir_all(out).unwrap();
+}
+
+#[tokio::test]
+async fn copies_of_a_template_change_reset_and_save_alone() {
+    Box::pin(change_reset_and_save(ANVIL, "target/test-templates")).await;
+}
+
+#[tokio::test]
+async fn copies_of_a_polar_template_change_reset_and_save_alone() {
+    Box::pin(change_reset_and_save(POLAR, "target/test-templates-polar")).await;
+}
+
+#[tokio::test]
+async fn copies_of_a_slime_template_change_reset_and_save_alone() {
+    Box::pin(change_reset_and_save(SLIME, "target/test-templates-slime")).await;
 }
 
 #[tokio::test]
@@ -149,7 +181,7 @@ async fn a_plugin_writes_stored_chunks_and_exports_them() {
     let _ = std::fs::remove_dir_all(out);
     let tmp = tempfile::tempdir().unwrap();
     let lobby = tmp.path().join("lobby");
-    make_template(&lobby).await;
+    make_template(ANVIL, &lobby).await;
     let dir = plugins::package_of("orewyn_test_templates")
         .set("test:templates", "worlds = [\"orewyn:lobby\"]")
         .settings("test:templates", &format!("export-to = {out:?}"));
@@ -187,18 +219,16 @@ async fn a_plugin_writes_stored_chunks_and_exports_them() {
 #[tokio::test]
 async fn a_template_over_the_limit_or_missing_stops_the_start() {
     let tmp = tempfile::tempdir().unwrap();
-    let template = tmp.path().join("arena");
-    make_template(&template).await;
-    let why = start(&template, "max-chunks = 10")
-        .await
-        .err()
-        .unwrap()
-        .to_string();
-    assert!(why.contains("over the limit of 10"), "{why}");
-    let why = start(&tmp.path().join("nothing"), "")
-        .await
-        .err()
-        .unwrap()
-        .to_string();
-    assert!(why.contains("test:arena"), "{why}");
+    for format in [ANVIL, POLAR] {
+        let template = tmp.path().join(format.name);
+        make_template(format, &template).await;
+        let refused = |path: PathBuf, more: &'static str| async move {
+            let started = start(format, &path, "unused", more).await;
+            started.err().unwrap().to_string()
+        };
+        let why = refused(template.clone(), "max-chunks = 10").await;
+        assert!(why.contains("over the limit of 10"), "{why}");
+        let why = refused(tmp.path().join("nothing"), "").await;
+        assert!(why.contains("test:arena"), "{why}");
+    }
 }

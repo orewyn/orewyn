@@ -28,6 +28,7 @@ mod profile;
 mod recorded;
 mod region;
 mod reply;
+pub mod rules;
 mod screen;
 mod spawns;
 mod status;

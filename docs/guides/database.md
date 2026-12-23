@@ -48,4 +48,4 @@ The plugin needs a world-aware plugin world (the feature `world-plugin` or `scop
 
 The tickets of waiting requests are lost in a hot reload unless the plugin saves them. A reply can hold 10 000 rows or 4 MiB.
 
-[`plugins/test/database`](../../plugins/test/database/src/lib.rs) is a complete plugin.
+[`test/plugins/database`](../../test/plugins/database/src/lib.rs) is a complete plugin.

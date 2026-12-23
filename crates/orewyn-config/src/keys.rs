@@ -165,7 +165,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "templates.max-chunks",
-        doc: "Most stored chunks of one template; a template over the limit stops the start. Each template is a table `[templates.\"namespace:name\"]`. Its keys: `storage` (a plugin ID that provides `orewyn:world-storage/api` and can open a world read-only, for example `vanilla:anvil`), `path` (the storage settings, for example the folder of an Anvil world) and `preload` (load every chunk at start; default `false`: a chunk loads when a copy first uses it). A template is never written.",
+        doc: "Most stored chunks of one template; a template over the limit stops the start. Each template is a table `[templates.\"namespace:name\"]`. Its keys: `storage` (a plugin ID that provides `orewyn:world-storage/api` and can open a world read-only, for example `vanilla:anvil` or `polar:storage`), `path` (the storage settings, for example the folder of an Anvil world or a Polar file) and `preload` (load every chunk at start; default `false`: a chunk loads when a copy first uses it). A template is never written.",
     },
     Key {
         name: "plugins.dir",
@@ -237,6 +237,6 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "tick.random-tick-speed",
-        doc: "Random ticks in each chunk section in each tick, within the simulation distance (vanilla's `random_tick_speed` game rule). 0 turns random ticks off; at most 4096.",
+        doc: "Random ticks in each chunk section in each tick, within the simulation distance This starts the game rule `random_tick_speed` of a world with no saved rules; a save or `/gamerule` wins. 0 turns random ticks off; at most 4096.",
     },
 ];

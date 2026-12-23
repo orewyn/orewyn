@@ -16,7 +16,7 @@ fn graph() -> Graph {
     Graph::from([
         member("core", &[], &[], &["wit"], true),
         member("edge", &["core"], &[], &[], true),
-        member("server", &["edge"], &[], &["plugins"], false),
+        member("server", &["edge"], &[], &["test/plugins"], false),
         member("bench", &[], &["core"], &[], true),
     ])
 }
@@ -43,8 +43,8 @@ fn a_crate_selects_its_dependents() {
 
 #[test]
 fn a_file_read_by_tests_selects_only_its_readers() {
-    let selection = select(&["plugins/a/src/lib.rs"], &graph());
-    assert_eq!(crates(&["plugins/a/src/lib.rs"]), ["server"]);
+    let selection = select(&["test/plugins/a/src/lib.rs"], &graph());
+    assert_eq!(crates(&["test/plugins/a/src/lib.rs"]), ["server"]);
     assert_eq!(
         selection.steps,
         BTreeSet::from([Step::Plugins, Step::Templates])

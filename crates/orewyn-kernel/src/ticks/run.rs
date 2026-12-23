@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use orewyn_world::ChunkPos;
 use orewyn_world::behaviour::{BlockView, Pos};
+use orewyn_world::game_rules::RANDOM_TICK_SPEED;
 use orewyn_world::ticks::TickRandom;
 
 use super::queue::{Due, MAX_PER_TICK};
@@ -12,6 +13,9 @@ use super::random;
 use crate::blocks::react::Reactor;
 use crate::blocks::write::Editor;
 use crate::tick::State;
+
+/// The most random ticks in a section, as for the config key.
+const MAX_RANDOM_TICKS: i32 = 4096;
 
 /// Which queue a scheduled tick waits in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +49,10 @@ impl State {
         let watched = self.watched_changes();
         for (world, chunks) in &mut self.chunks {
             chunks.set_day_time(self.worlds.day_time(world));
+            let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
+            chunks.set_rules(rules);
+            // At most what the config allows: more would stall the tick.
+            let speed = rules.int(RANDOM_TICK_SPEED).clamp(0, MAX_RANDOM_TICKS);
             let mut active = BTreeSet::new();
             for at in viewers.remove(world).unwrap_or_default() {
                 let side = |c: i32| c.saturating_sub(distance)..=c.saturating_add(distance);
@@ -62,7 +70,7 @@ impl State {
                 watched,
                 deferred: &mut self.blocks.deferred,
             };
-            reactor.step(&active, self.cfg.random_tick_speed);
+            reactor.step(&active, speed.unsigned_abs());
         }
     }
 }

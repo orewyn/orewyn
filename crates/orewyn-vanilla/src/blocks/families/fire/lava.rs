@@ -4,6 +4,7 @@ use crate::worldgen::features::flag;
 use orewyn_world::behaviour::Pos;
 use orewyn_world::ticks::{Cause, Change, Reaction, TickRandom};
 
+use super::spread::fire_is_off;
 use super::{SIDES, state_at};
 use crate::blocks::level::World;
 
@@ -15,6 +16,9 @@ pub(crate) fn tick(w: &World<'_>, pos: Pos, random: &mut TickRandom) -> Reaction
         blocks: vec![(to, state)],
     };
     let mut reaction = Reaction::default();
+    if fire_is_off(w) {
+        return reaction;
+    }
     let passes = random.next_below(3);
     let offset = |random: &mut TickRandom| random.next_below(3).cast_signed() - 1;
     let [mut x, mut y, mut z] = pos;

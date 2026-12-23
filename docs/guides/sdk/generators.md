@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `test:flat` in `plugins/test/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a foundation that implements the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `test:flat` in `test/plugins/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 One plugin ID can generate a world and play on it, as the lobby does. At world or region scope the generator then runs as a copy of its own that shares no memory with the other copies and gets no events ([ADR 0351](../../adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
 
@@ -23,10 +23,10 @@ Put the package of the plugin in the plugin directory. A world that names a gene
 - `spawn(world, seed)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
 - `dimension_types(world)` gives the dimension types that the generator fills, one ID on each line (contracts carry no `list<string>`). A world with another `type` stops the start with this list. `chunk.dimension` has the lowest block, the height and whether there is sky light, so read them from there.
 
-A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn-world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A call has a hard deadline, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `plugins/test/flat` does, instead of setting its 4096 blocks one by one.
+A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn-world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A call has a hard deadline, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `test/plugins/flat` does, instead of setting its 4096 blocks one by one.
 
 ```rust,ignore
-// plugins/test/flat/src/lib.rs
+// test/plugins/flat/src/lib.rs
 #[orewyn::provides("orewyn:world-gen/api@0.1")]
 impl Flat {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
@@ -39,7 +39,7 @@ impl Flat {
 A block state is an ID of the vanilla block report. A name is either bare, which is the default state, or gives every property, as in `minecraft:lantern[hanging=false,waterlogged=false]`; a name with only some properties is refused. Ask the host for the ID of a name with `host:blocks/read` (`state_id`), and ask once: the plugin needs the permission in its manifest.
 
 ```rust,ignore
-// plugins/test/flat/src/lib.rs
+// test/plugins/flat/src/lib.rs
 fn state(name: &str) -> Result<u32, String> {
     read::state_id(name)
 }
