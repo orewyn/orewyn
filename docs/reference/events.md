@@ -6,6 +6,30 @@ The events that the host raises, from the sidecar files in `wit/`. A plugin that
 
 Each decision is checked against these tables. The result of an event does not depend on the order of the plugins: decisions sort by kind, band, `events.rank` and plugin ID.
 
+## `loam:block/flow`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `loam:block/grow`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `loam:block/spread`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `loam:player/chat`
 
 Raised with a world: yes.
@@ -107,7 +131,9 @@ No field: handlers react to it.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `loam:player/use-on-block`
 

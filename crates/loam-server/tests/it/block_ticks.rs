@@ -61,7 +61,7 @@ impl BlockBehaviour for Ticking {
     fn scheduled_tick(&self, _: &dyn BlockView, pos: Pos, _: u32, _: &mut TickRandom) -> Reaction {
         Reaction {
             blocks: vec![(pos, self.gold)],
-            ticks: Vec::new(),
+            ..Reaction::default()
         }
     }
 
@@ -72,7 +72,7 @@ impl BlockBehaviour for Ticking {
     fn random_tick(&self, _: &dyn BlockView, pos: Pos, _: u32, _: &mut TickRandom) -> Reaction {
         Reaction {
             blocks: vec![(pos, self.glowstone)],
-            ticks: Vec::new(),
+            ..Reaction::default()
         }
     }
 

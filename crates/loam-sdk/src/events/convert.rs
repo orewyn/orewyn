@@ -135,6 +135,11 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             name: r.name,
         }),
         t::Body::Client(c) => client(c),
+        // A name that this SDK does not know stays readable by its name.
+        t::Body::Block(b) => super::block::block(event, &b).unwrap_or_else(|| Raised::Custom {
+            event: event.into(),
+            payload: Vec::new(),
+        }),
         t::Body::Custom(payload) => Raised::Custom {
             event: event.into(),
             payload,

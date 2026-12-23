@@ -14,6 +14,7 @@ pub(crate) mod click;
 pub(crate) mod container;
 mod furnace;
 mod give;
+mod hand;
 mod layout;
 mod screen;
 mod view;
@@ -65,13 +66,6 @@ impl Default for Inventory {
 impl Inventory {
     pub(crate) fn held(&self) -> Option<&ItemStack> {
         self.own.get(HOTBAR + usize::from(self.selected))?.as_ref()
-    }
-
-    /// Takes one item from a hotbar slot.
-    pub(crate) fn use_one(&mut self, hotbar: u8) {
-        if let Some(slot) = self.own.get_mut(HOTBAR + usize::from(hotbar)) {
-            let _ = click::split(slot, 1);
-        }
     }
 
     fn saved(&self) -> SavedItems {

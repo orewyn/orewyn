@@ -53,6 +53,16 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 
 The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."loam:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
 
+### What blocks do by themselves
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `loam:block/flow` | `BlockFlow` | `from`, `to`, `state` | yes |
+| `loam:block/spread` | `BlockSpread` | `from`, `to`, `state` | yes |
+| `loam:block/grow` | `BlockGrow` | `from`, `to`, `state` | yes |
+
+`from` is the block that causes the change, `to` the first block that changes and `state` what it becomes. A cancel stops that change, which may be many blocks, such as a tree. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
+
 ### Hands, slot and payloads
 
 A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client does. Each event has `player` and `seq`, which orders the events of a client across types; events of one type arrive in one batch, so compare `seq` when the order between types matters.
@@ -62,7 +72,7 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 | `loam:player/swing` | `PlayerSwing` | none: a swing at nothing | no |
 | `loam:player/dig` | `PlayerDig` | `stage` (`DigStage`), `block`, `face` (`BlockFace`) | yes |
 | `loam:player/use-on-block` | `PlayerUseOnBlock` | `hand`, `block`, `face`, `cursor`, `inside` | yes |
-| `loam:player/use-item` | `PlayerUseItem` | `hand`, `rotation` | no |
+| `loam:player/use-item` | `PlayerUseItem` | `hand`, `rotation` | yes |
 | `loam:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
 | `loam:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 

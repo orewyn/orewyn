@@ -77,6 +77,12 @@ timeout = "open"
 [event."loam:player/use-item"]
 world = true
 
+[event."loam:player/use-item".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 [event."loam:player/held-slot"]
 world = true
 

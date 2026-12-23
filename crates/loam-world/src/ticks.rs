@@ -114,11 +114,40 @@ impl TickRandom {
     }
 }
 
-/// What a tick of a block does.
+/// Why a block changes by itself; each cause is an event that a plugin can cancel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cause {
+    /// A fluid moves into a block: `loam:block/flow`.
+    Flow,
+    /// A block spreads to another, such as fire or grass: `loam:block/spread`.
+    Spread,
+    /// A block grows, such as a crop or a tree: `loam:block/grow`.
+    Grow,
+}
+
+/// One change that plugins decide on, as a whole.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Change {
+    /// Why.
+    pub cause: Cause,
+    /// The block that causes it.
+    pub from: Pos,
+    /// The states to set, in order, all or none. The event names the first position.
+    pub blocks: Vec<(Pos, u32)>,
+}
+
+/// What a tick of a block, or a use of an item, does. The kernel sets `blocks`, then
+/// `changes`, then schedules the ticks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Reaction {
     /// The states to set, in order. Each updates its neighbours.
     pub blocks: Vec<(Pos, u32)>,
-    /// Ticks to schedule after the blocks are set, for the block that is then at the position.
+    /// The changes that plugins can cancel.
+    pub changes: Vec<Change>,
+    /// Block ticks to schedule, for the block that is then at the position.
     pub ticks: Vec<(Pos, u32, TickPriority)>,
+    /// Fluid ticks to schedule, for the fluid that is then at the position.
+    pub fluid_ticks: Vec<(Pos, u32, TickPriority)>,
+    /// Blocks that start to fall.
+    pub falls: Vec<Pos>,
 }

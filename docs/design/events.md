@@ -14,7 +14,7 @@
 
 ## Interaction and payload events
 
-Since 0.0.12 a plugin sees what a client does with its hands and channels, in the order of the client's packets (`seq`): `loam:player/swing`, `dig` (start, abort, finish), `use-on-block` (how a client places a block), `use-item`, `held-slot` and `payload` ([ADR 0127](../adr/0127-interaction-and-payload-events.md)). A plugin can cancel `dig` and `use-on-block`. A dig or a placement that nothing cancels changes the world in the Apply state ([worlds](worlds.md#block-changes-021)). The client gets the changed blocks and then the acknowledgement at the end of the tick; a cancelled one gets the true blocks back ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)).
+Since 0.0.12 a plugin sees what a client does with its hands and channels, in the order of the client's packets (`seq`): `loam:player/swing`, `dig` (start, abort, finish), `use-on-block` (how a client places a block), `use-item`, `held-slot` and `payload` ([ADR 0127](../adr/0127-interaction-and-payload-events.md)). A plugin can cancel `dig`, `use-on-block` and `use-item`, and what blocks do by themselves: `loam:block/flow`, `spread` and `grow` ([ADR 0510](../adr/0510-block-events-and-fluid-ticks.md)). A dig or a placement that nothing cancels changes the world in the Apply state ([worlds](worlds.md#block-changes-021)). The client gets the changed blocks and then the acknowledgement at the end of the tick; a cancelled one gets the true blocks back ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)).
 
 ## Event pipeline
 

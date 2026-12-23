@@ -278,7 +278,11 @@ react = true
 react = true
 
 [plugin.events."loam:player/use-item"]
+sets = ["cancel"]
 react = true
+
+[plugin.events."loam:block/flow"]
+sets = ["cancel"]
 
 [plugin.events."loam:player/held-slot"]
 react = true

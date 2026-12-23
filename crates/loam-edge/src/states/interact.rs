@@ -2,9 +2,9 @@
 //! payloads, as neutral client actions.
 
 use loam_model::{ClientAction, Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
+use loam_protocol::Position;
 use loam_protocol::generated::play::Serverbound;
 use loam_protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
-use loam_protocol::{Position, VarInt};
 
 /// The action that a packet reports, if it is one of these.
 pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
@@ -31,6 +31,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
         Serverbound::UseItem(u) => ClientAction::UseItem(UseItem {
             hand: hand(u.hand)?,
             rotation: [u.y_rot, u.x_rot],
+            sequence: u.sequence.0,
         }),
         Serverbound::SetCarriedItem(s) => {
             ClientAction::HeldSlot(u8::try_from(s.slot).ok().filter(|s| *s < 9)?)
@@ -45,16 +46,6 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
         }),
         _ => return None,
     })
-}
-
-/// The sequence number of a packet that the edge can acknowledge at once: using an item in
-/// the air changes no block. The kernel acknowledges digging and using on a block, after it
-/// applied them.
-pub(crate) fn sequence(packet: &Serverbound) -> Option<VarInt> {
-    match packet {
-        Serverbound::UseItem(u) => Some(u.sequence),
-        _ => None,
-    }
 }
 
 /// The dig stages of `player_action`; it also drops and swaps items, which

@@ -3,7 +3,7 @@
 use loam::prelude::*;
 
 /// Says what the client did, with the order of the events. Cancels digs and
-/// uses of blocks past x = 50.
+/// uses of blocks past x = 50, items used looking up, and flows to x < 0.
 #[loam::plugin(id = "test:hands")]
 #[derive(Default)]
 pub(crate) struct Hands {
@@ -20,6 +20,22 @@ impl Hands {
 
 #[loam::handlers(id = "test:hands")]
 impl Hands {
+    #[loam::on("loam:player/use-item")]
+    fn using(&mut self, _: &mut Ctx, ev: &PlayerUseItem) -> Decisions<PlayerUseItem> {
+        match ev.rotation {
+            [_, pitch] if pitch < -80.0 => Decisions::new().cancel(),
+            _ => Decisions::new(),
+        }
+    }
+
+    #[loam::on("loam:block/flow")]
+    fn flow(&mut self, _: &mut Ctx, ev: &BlockFlow) -> Decisions<BlockFlow> {
+        match ev.to {
+            [x, ..] if x < 0 => Decisions::new().cancel(),
+            _ => Decisions::new(),
+        }
+    }
+
     #[loam::on("loam:player/dig")]
     fn dig(&mut self, _: &mut Ctx, ev: &PlayerDig) -> Decisions<PlayerDig> {
         match ev.block {

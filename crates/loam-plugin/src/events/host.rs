@@ -16,6 +16,10 @@ pub const SIDECARS: &[(&str, &str)] = &[
         include_str!("../../../../wit/loam/world/events.toml"),
     ),
     (
+        "wit/loam/block/events.toml",
+        include_str!("../../../../wit/loam/block/events.toml"),
+    ),
+    (
         "wit/loam/player/events.toml",
         include_str!("../../../../wit/loam/player/events.toml"),
     ),

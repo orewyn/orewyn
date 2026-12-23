@@ -133,6 +133,17 @@ pub struct ClientEvent {
     pub command: Option<CommandCall>,
 }
 
+/// What a block event carries (`loam:block/flow`, `spread` and `grow`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockChange {
+    /// The block that causes the change.
+    pub from: [i32; 3],
+    /// The states to set, all or none; the event names the first.
+    pub blocks: Vec<([i32; 3], u32)>,
+    /// The state at the first position when the change was raised.
+    pub was: u32,
+}
+
 /// What an event is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Body {
@@ -144,6 +155,8 @@ pub enum Body {
     Join(JoinInfo),
     /// Something a client did.
     Client(ClientEvent),
+    /// A block that is about to change by itself.
+    Block(BlockChange),
     /// The payload of an event that a plugin defines.
     Custom(Vec<u8>),
     /// A world event; it has no field and reaches react handlers only.

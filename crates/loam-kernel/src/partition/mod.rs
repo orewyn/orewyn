@@ -65,6 +65,13 @@ impl Partitions {
         self.region.get(&entity)
     }
 
+    /// The region that holds a column of blocks of a world.
+    pub(crate) fn region_at(&self, world: &str, x: i32, z: i32) -> Option<RegionKey> {
+        self.maps
+            .get(world)?
+            .region_of(Section::of_block(f64::from(x), f64::from(z)))
+    }
+
     /// The sections that the players of `members` keep active, by world.
     fn active(&self, members: &BTreeMap<EntityId, String>) -> BTreeMap<String, BTreeSet<Section>> {
         let mut active: BTreeMap<String, BTreeSet<Section>> = BTreeMap::new();

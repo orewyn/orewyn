@@ -29,6 +29,10 @@ impl State {
                 Ok(()) => Applied::Ok(Vec::new()),
                 Err(why) => Applied::Refused(why),
             },
+            Body::Block(change) => match self.apply_block_change(&core.world, change) {
+                Ok(()) => Applied::Ok(Vec::new()),
+                Err(why) => Applied::Refused(why),
+            },
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),
             Body::Ping(_) | Body::Join(_) | Body::World(_) => Applied::Ok(Vec::new()),
         }

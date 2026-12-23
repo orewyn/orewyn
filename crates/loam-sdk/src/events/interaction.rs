@@ -1,7 +1,6 @@
 //! The events of what a client does with its hands and channels
 //! ([ADR 0127](../../../../docs/adr/0127-interaction-and-payload-events.md)).
-//! No client changes a block yet, so a cancel changes nothing that the client
-//! sees: it tells the other plugins that the action is refused.
+//! A cancelled dig or use changes nothing, and the client gets the true blocks back.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -141,6 +140,10 @@ events!(
 
 // The same one `cancel` field as a move.
 impl Cancellable for PlayerDig {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
+impl Cancellable for PlayerUseItem {
     const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
 }
 

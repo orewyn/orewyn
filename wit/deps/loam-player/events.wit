@@ -211,6 +211,17 @@ interface events {
     container-click(container-click),
   }
 
+  /// A block that is about to change by itself: the body of `loam:block/flow`,
+  /// `loam:block/spread` and `loam:block/grow`.
+  record block-change {
+    /// The block that causes the change.
+    %from: block-position,
+    /// The first block that changes.
+    to: block-position,
+    /// The block state ID that `to` gets.
+    state: u32,
+  }
+
   /// The body of every client event.
   record client-event {
     player: player-handle,

@@ -170,6 +170,7 @@ impl State {
         }
         self.stream_chunks(&changed);
         self.tick_blocks();
+        self.start_falls();
         self.tick_furnaces();
         self.run_systems();
         self.settle_traps();
