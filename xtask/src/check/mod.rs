@@ -68,7 +68,7 @@ fn static_checks(root: &Path, scope: &Selection) -> Result<()> {
 
 /// The steps that build and run: plugins, tests, templates and skill examples.
 /// No benchmark runs here: performance never fails a check
-/// ([ADR 0500](../../../docs/adr/0500-performance-does-not-block-merges.md)).
+/// ([ADR 0505](../../../docs/adr/0505-performance-does-not-block-merges.md)).
 fn slow_checks(root: &Path, scope: &Selection, full: bool) -> Result<()> {
     if scope.steps.contains(&Step::Plugins) {
         step(root, "plugins build", &["xtask", "plugins"])?;

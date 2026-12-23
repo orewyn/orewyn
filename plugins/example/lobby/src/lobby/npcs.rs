@@ -14,7 +14,11 @@ const EVERY: u64 = 4;
 
 /// Spawns the staff, or turns them: each looks at the nearest player in reach,
 /// and back at its post when none is near.
-pub fn tick<'a>(ctx: &mut Ctx, world: WorldHandle, players: impl Iterator<Item = &'a Vec3> + Clone) {
+pub fn tick<'a>(
+    ctx: &mut Ctx,
+    world: WorldHandle,
+    players: impl Iterator<Item = &'a Vec3> + Clone,
+) {
     if !ctx.tick().is_multiple_of(EVERY) {
         return;
     }

@@ -80,6 +80,8 @@ pub struct UseItem {
     pub hand: Hand,
     /// Where the client looked, `[yaw, pitch]`.
     pub rotation: [f32; 2],
+    /// The client's number for the change that it predicts; the kernel acknowledges it.
+    pub sequence: i32,
 }
 
 /// A custom payload.

@@ -61,6 +61,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record reference chunks | `cargo xtask reference-chunks --accept-eula`, for each `--dimension`, and once with `--entities` (after `extract-data`; the full `cargo xtask check` fails without them and without the reference upgrades, and takes `--quick` for every set but `structures`; [guide](docs/guides/reference-chunks.md#what-the-full-check-needs)) |
 | Parity check (by hand) | `cargo xtask parity [--dimension D] [--set S] [--full]` |
 | Lock files of the plugin crates | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
+| Check with the real client | `cargo xtask client-check --accept-eula --java <Java 25>` ([guide](docs/guides/client-check.md); needs Xvfb, a Vulkan driver and network) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn-vanilla/tests/redstone/cases`) |
@@ -108,7 +109,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 
 ## Merging and main
 
-One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks hold a merge or make main red. Benchmarks never do: the performance goal is measured by hand ([ADR 0500](docs/adr/0500-performance-does-not-block-merges.md)).
+One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks hold a merge or make main red. Benchmarks never do: the performance goal is measured by hand ([ADR 0505](docs/adr/0505-performance-does-not-block-merges.md)).
 
 - The watching thread runs `cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails: `cargo xtask main red "<what fails, at which commit>"`, then have another thread fix it. Merges are paused until `cargo xtask main green`, after a full check that passes.
