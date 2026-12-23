@@ -29,7 +29,7 @@ A change to Loam is good when all of this holds:
 | Lock files | `cargo xtask check`, step "coding standards" | The lock files under `plugins/` and `skills/` use the versions of the root `Cargo.lock`; `cargo xtask sync-locks` fixes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR 0283](../adr/0282-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
-| Plugin READMEs | `cargo xtask check`, step "coding standards" | Each package of `plugins/example/` and `plugins/anticheat/` has a `README.md` for users that names its plugin IDs ([ADR 0283](../adr/0283-every-plugin-has-a-readme.md)) |
+| Plugin READMEs | `cargo xtask check`, step "coding standards" | Each package of `plugins/anticheat/` has a `README.md` for users that names its plugin IDs ([ADR 0283](../adr/0283-every-plugin-has-a-readme.md)) |
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `loam-vanilla`, `loam-storage` or `loam-net` may use ([ADR 0222](../adr/0222-fewer-crates.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |

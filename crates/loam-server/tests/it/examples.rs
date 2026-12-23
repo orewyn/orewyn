@@ -1,5 +1,4 @@
-//! Every configuration in `examples/` starts as its README describes: with the packages that
-//! the README copies, and with every plugin running.
+//! Every configuration in `examples/` starts as its README describes.
 
 #![allow(
     clippy::unwrap_used,
@@ -22,19 +21,6 @@ fn examples() -> Vec<PathBuf> {
         .collect();
     dirs.sort();
     dirs
-}
-
-/// The packages that the README copies: every `loam_example_*.wasm` that it names.
-fn packages(readme: &str) -> Vec<&str> {
-    let mut found: Vec<&str> = readme
-        .split(|c: char| !(c.is_ascii_alphanumeric() || "_.".contains(c)))
-        .filter(|w| {
-            w.starts_with("loam_example_") && Path::new(w).extension() == Some("wasm".as_ref())
-        })
-        .collect();
-    found.sort_unstable();
-    found.dedup();
-    found
 }
 
 /// The config of `example`, moved to a free port, with everything it writes under `scratch`.
@@ -77,22 +63,11 @@ async fn starts(example: &Path) {
     let scratch = std::env::temp_dir().join(format!("loam-ex-{}-{name}", std::process::id()));
     let config = config(example, &scratch);
     std::fs::create_dir_all(&config.plugins.dir).unwrap();
-    let readme = std::fs::read_to_string(example.join("README.md")).unwrap();
-    for package in packages(&readme) {
-        let built = Path::new(ROOT)
-            .join("plugins/target/packages")
-            .join(package);
-        std::fs::copy(&built, config.plugins.dir.join(package))
-            .unwrap_or_else(|e| panic!("{name}: {package} ({e}): run `cargo xtask plugins`"));
-    }
     let instance = Instance::start(&config)
         .await
         .unwrap_or_else(|e| panic!("{name}: {e:#}"));
     let report = instance.load_report();
     assert!(report.disabled.is_empty(), "{name}: {:?}", report.disabled);
-    for id in config.plugins.approved.keys() {
-        assert!(report.loaded.contains(id), "{name}: {id} did not load");
-    }
     instance.shutdown().await;
     std::fs::remove_dir_all(&scratch).unwrap();
 }

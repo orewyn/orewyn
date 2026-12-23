@@ -23,7 +23,7 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 
 | Contract | What it does | First-party provider |
 |---|---|---|
-| `loam:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
+| `loam:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `test:flat` |
 | `loam:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
 | `loam:lighting/api` | `light` | `vanilla:lighting` |
 
@@ -66,7 +66,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 ### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
 
-A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `example:flat` is the reference.
+A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes a `loam_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `loam_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `loam:world-gen/api`. `loam-world` is `no_std` and the SDK re-exports it as `loam::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `test:flat` is the reference.
 
 ## Templates and copies (0.1.3)
 

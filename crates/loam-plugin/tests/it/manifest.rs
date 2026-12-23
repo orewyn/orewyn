@@ -8,7 +8,7 @@ use loam_plugin::{Manifest, ManifestError, manifests_from_section, manifests_fro
 fn a_full_manifest_is_read() {
     let m = Manifest::parse(
         r#"
-id = "example:status"
+id = "test:status"
 version = "1.4"
 kind = "extension"
 roles = ["game", "proxy"]
@@ -32,7 +32,7 @@ size = 4
 "#,
     )
     .unwrap();
-    assert_eq!(m.id.as_str(), "example:status");
+    assert_eq!(m.id.as_str(), "test:status");
     assert_eq!(m.version.to_string(), "1.4.0");
     assert_eq!(m.provides["t:c/api"].to_string(), "1.4.0");
     assert_eq!(m.queries["players"].read, ["host:player/profile"]);

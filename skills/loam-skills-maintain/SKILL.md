@@ -29,7 +29,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 | the harness (`loam-sdk-test`) | `loam-testing` |
 | `cargo loam` commands, templates | `loam-plugin-start` |
 | the kit (`crates/loam-kit`, `loam::kit`) | `loam-kit` |
-| the chunk model for plugins (`loam::chunks`), `loam:world-gen/api`, `example:flat`, `example:skyblock` | `loam-generator` |
+| the chunk model for plugins (`loam::chunks`), `loam:world-gen/api`, `test:flat`, `test:islands` | `loam-generator` |
 
 ## What the check does
 

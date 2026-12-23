@@ -6,9 +6,9 @@
 
 use crate::common;
 
-use common::examples::example_of;
 use common::inventory::wear_elytra;
 use common::movement::{PATIENCE, teleport};
+use common::packages::package_of;
 use common::plugins::Dir;
 use common::traces::{Course, Tick, Trace, names};
 use common::walking::walk_as_vanilla;
@@ -22,7 +22,7 @@ type Cheat = fn(f64) -> [f64; 3];
 /// Starts an instance with the world of a trace and the anti-cheat.
 async fn start(trace: &Trace, settings: &str) -> (Instance, Dir) {
     let providers = WorldProviders::default().generator("test:course", Course::of(trace));
-    let dir = example_of("loam_anticheat_movement").set(
+    let dir = package_of("loam_anticheat_movement").set(
         "anticheat:movement",
         &format!("worlds = [\"loam:*\"]\nsettings = {{ {settings} }}"),
     );

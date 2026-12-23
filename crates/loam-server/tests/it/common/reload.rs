@@ -60,6 +60,17 @@ pub async fn start(dir: Dir, extra: &str) -> Running {
 }
 
 impl Running {
+    /// Writes a package of the plugin directory again with an empty custom section at its
+    /// end: new bytes, so the instance reloads it.
+    pub fn touch_package(&self, name: &str) {
+        let path = self.dir.path.join(format!("{name}.wasm"));
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes.extend_from_slice(&[0, 2, 1, b'x']);
+        let tmp = path.with_extension("tmp");
+        std::fs::write(&tmp, bytes).unwrap();
+        std::fs::rename(&tmp, &path).unwrap();
+    }
+
     /// Writes the config again from the toggles of `dir`, as an admin editing the file.
     pub fn save_config(&self) {
         self.write_config(&plugins::config_text(&self.dir, &self.extra));

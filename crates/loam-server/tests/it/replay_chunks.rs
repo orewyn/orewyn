@@ -19,7 +19,7 @@ fn extra(recording: &Path, storage: &str) -> String {
     format!(
         "[replay]\nrecord = true\npath = {:?}\nfull-outputs = true\n\
          [worlds]\nview-distance = 4\njob-share = 1\n\
-         [worlds.\"loam:world\"]\nspawn = [0.5, 64.0, 0.5]\ngenerator = \"example:flat\"\n\
+         [worlds.\"loam:world\"]\nspawn = [0.5, 64.0, 0.5]\ngenerator = \"test:flat\"\n\
          lighting = \"vanilla:lighting\"\n{storage}",
         recording.display().to_string()
     )
@@ -63,7 +63,7 @@ fn assert_replays(dir: &Dir, extra: &str, file: &ReplayFile) {
 
 #[tokio::test]
 async fn a_session_that_generates_chunks_replays() {
-    let dir = plugins::example_of("loam_example_flat");
+    let dir = plugins::package_of("loam_test_flat");
     let recording = temp("generated.loamrpl");
     let extra = extra(&recording, "");
     let file = record(&dir, &extra, &recording).await;
@@ -73,7 +73,7 @@ async fn a_session_that_generates_chunks_replays() {
 
 #[tokio::test]
 async fn a_replay_of_a_stored_world_writes_nothing_to_it() {
-    let dir = plugins::example_of("loam_example_flat");
+    let dir = plugins::package_of("loam_test_flat");
     let recording = temp("stored.loamrpl");
     let world = temp("stored-world");
     let storage = format!(

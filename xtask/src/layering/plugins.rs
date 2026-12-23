@@ -1,4 +1,4 @@
-//! Test and example plugins live outside the workspace. They may depend on
+//! Test plugins live outside the workspace. They may depend on
 //! `loam-guest` and `loam-sdk`, their tests also on the harness `loam-sdk-test`,
 //! and on no other Loam crate. A template (under `templates/`)
 //! may depend on the SDK crates and on no host crate
@@ -10,7 +10,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
-/// The Loam crates that a test or example plugin may use.
+/// The Loam crates that a test plugin may use.
 const PLUGIN_CRATES: [&str; 2] = ["loam-guest", "loam-sdk"];
 
 /// True when a plugin may have `name` in this dependency table. The harness runs
@@ -24,11 +24,8 @@ fn plugin_may_use(table: &str, name: &str) -> bool {
 /// Errors for every plugin crate under `plugins/`.
 pub fn errors(root: &Path) -> Result<Vec<String>> {
     let mut errors = Vec::new();
-    for group in ["test", "example"] {
-        let dir = root.join("plugins").join(group);
-        if !dir.exists() {
-            continue;
-        }
+    let dir = root.join("plugins/test");
+    if dir.exists() {
         for entry in fs::read_dir(&dir)? {
             let manifest = entry?.path().join("Cargo.toml");
             if !manifest.exists() {

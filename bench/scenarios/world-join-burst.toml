@@ -20,12 +20,12 @@ default = "loam:world"
 view-distance = 4
 [worlds."loam:world"]
 spawn = [0.5, 64.0, 0.5]
-generator = "example:flat"
+generator = "test:flat"
 '''
 
 [[instance.plugins]]
-package = "loam-example-flat"
-id = "example:flat"
+package = "loam-test-flat"
+id = "test:flat"
 
 [[group]]
 count = "size"

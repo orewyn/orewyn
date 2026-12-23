@@ -24,14 +24,14 @@ view-distance = 16
 save-interval = 20
 [worlds."loam:world"]
 spawn = [0.5, 64.0, 0.5]
-generator = "example:flat"
+generator = "test:flat"
 storage = "vanilla:anvil"
 path = "{dir}/world"
 '''
 
 [[instance.plugins]]
-package = "loam-example-flat"
-id = "example:flat"
+package = "loam-test-flat"
+id = "test:flat"
 
 [[instance.plugins]]
 package = "loam-test-saves"

@@ -1,0 +1,11 @@
+# A void world with one island: the generator of the tests of what a generator can put into a chunk.
+[[plugin]]
+id = "test:islands"
+version = "0.1.0"
+kind = "foundation"
+
+[plugin.provides]
+"loam:world-gen/api" = "0.1"
+
+[plugin.permissions]
+request = ["host:blocks/read"]

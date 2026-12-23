@@ -34,7 +34,7 @@ pub const SCOPES: [&str; 3] = ["", WORLD_SCOPE, "scope = \"region\""];
 pub fn only(on: &str, scope: &str) -> Dir {
     let dir = ALL
         .iter()
-        .fold(plugins::example_of("loam_test_clients"), |d, id| {
+        .fold(plugins::package_of("loam_test_clients"), |d, id| {
             d.toggle(id, *id == on)
         });
     if scope.is_empty() {

@@ -56,7 +56,7 @@ fn config(dir: &plugins::Dir, template: &Path, more: &str) -> loam_config::Confi
 }
 
 async fn start(template: &Path, more: &str) -> anyhow::Result<(Instance, plugins::Dir)> {
-    let dir = plugins::example_of("loam_test_templates").set(
+    let dir = plugins::package_of("loam_test_templates").set(
         "test:templates",
         &format!("worlds = [\"loam:lobby\", \"test:*\"]\nsettings = {{ save-to = {SAVED:?} }}"),
     );

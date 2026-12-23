@@ -75,7 +75,7 @@ default = "linear"
 [scenario."core:worlds"]
 default = "linear"
 
-[scenario."example:status"]
+[scenario."test:status"]
 default = "linear"
 
 # Walking players see each other, so each move goes to every other player in view: the packets
@@ -117,7 +117,7 @@ default = "linear"
 [scenario."core:region-calls"]
 default = "linear"
 
-# Worlds (0.1.0): chunks are made by `example:flat`, a copy of it for each pool worker
+# Worlds (0.1.0): chunks are made by `test:flat`, a copy of it for each pool worker
 # ([ADR 0400](docs/adr/0400-a-generator-copy-for-each-worker.md)). New chunks per second grow with
 # the players, so the cost is linear; shared chunks at spawn keep a join burst under that.
 # The median tick of `world:explore` is a step at the gate sizes: a tick with chunks to make lasts

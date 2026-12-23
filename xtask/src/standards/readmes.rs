@@ -8,7 +8,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 
 /// The directories whose packages are for users. The test plugins are fixtures of the host.
-const DIRS: [&str; 2] = ["plugins/example", "plugins/anticheat"];
+const DIRS: [&str; 1] = ["plugins/anticheat"];
 
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     for dir in DIRS {
@@ -53,7 +53,7 @@ mod tests {
     const MANIFEST: &str = "[[plugin]]\nid = \"a:b\"\n[[plugin]]\nid = \"a:b/c\"\n";
 
     fn problems(readme: Option<&str>) -> Vec<String> {
-        readme_problems("plugins/example/b", MANIFEST, readme).unwrap_or_default()
+        readme_problems("plugins/anticheat/b", MANIFEST, readme).unwrap_or_default()
     }
 
     #[test]

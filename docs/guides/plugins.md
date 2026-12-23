@@ -22,12 +22,12 @@ dir = "plugins"
 
 ## Approve permissions
 
-A plugin lists the permissions it needs in its manifest. By default `plugins.approve-all-permissions = true` approves every permission a plugin asks for, to keep local testing easy, and the server logs a warning at start ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Set it to `false` and the plugin does not start until the config approves every one of its permissions. An unapproved permission is logged, and the plugin stays off. The approvals below also work with the default; the full example config for the bundled plugins is [examples/example-plugins](../../examples/example-plugins/).
+A plugin lists the permissions it needs in its manifest. By default `plugins.approve-all-permissions = true` approves every permission a plugin asks for, to keep local testing easy, and the server logs a warning at start ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Set it to `false` and the plugin does not start until the config approves every one of its permissions. An unapproved permission is logged, and the plugin stays off. The approvals below also work with the default.
 
 TOML cannot hold `"a:b" = true` and a table `[plugins."a:b".permissions]` together ([ADR 0027](../adr/0027-plugin-config-tables.md)). To approve permissions, write the plugin key as a table:
 
 ```toml
-[plugins."example:status/sample"]
+[plugins."namespace:name"]
 enabled = true
 permissions = { approved = ["host:players/read"] }
 ```
@@ -80,33 +80,18 @@ A plugin that only fails to load (it imports something its manifest does not dec
 
 ## The plugins in this repository
 
-Each has a README that shows how to install and configure it.
+[anti-cheat](../../plugins/anticheat/README.md) is the first-party plugin: a login gate, client checks and movement checks. Its packages build with `cargo loam build` in their own folders. The other crates in `plugins/test/` are fixtures of the tests, not plugins to install.
 
-| Package | What it is |
-|---|---|
-| [status](../../plugins/example/status/README.md) | An animated server list |
-| [lobby](../../plugins/example/lobby/README.md) | A skyport lobby with its island and matches |
-| [flat](../../plugins/example/flat/README.md) | A flat world generator |
-| [skyblock](../../plugins/example/skyblock/README.md) | The SkyBlock islands as a world |
-| [mob-arena](../../plugins/example/mob-arena/README.md) | An arena world |
-| [bedwars](../../plugins/example/bedwars/README.md) | A Bed Wars minigame with its map |
-| [lucky-block](../../plugins/example/lucky-block/README.md) | Lucky blocks |
-| [anti-cheat](../../plugins/anticheat/README.md) | Login gate, client checks and movement checks |
-
-## Build the test and example plugins
+## Build the test plugins
 
 ```sh
 rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells you if it is missing
 cargo xtask plugins
 ```
 
-The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packages to `plugins/target/packages/`. `plugins/example/status` is the example: one package with three plugins that change the version text, the MOTD and favicon, and the player sample of the server list. Copy `loam_example_status.wasm` into the plugin folder and approve `host:players/read` for `example:status/sample` to see all three.
+The command builds the test plugins and the anti-cheat for `wasm32-wasip2` and writes packages to `plugins/target/packages/`, where the tests load them from.
 
-## Write a plugin
-
-`plugins/example/skyblock` is a world generator for the SkyBlock islands ([setup](worlds.md#a-skyblock-world)).
-
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The templates in `templates/` are written on it, and so is the anti-cheat. Most test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 

@@ -10,7 +10,7 @@ use loam::prelude::*;
 const WORLD: &str = "loam:world";
 /// Ticks between writes. The scenario saves as often, so each save finds every chunk changed.
 const PERIOD: u32 = 20;
-/// Above the ground of `example:flat`.
+/// Above the ground of `test:flat`.
 const Y: i32 = 100;
 
 #[loam::plugin(id = "test:saves")]

@@ -155,9 +155,9 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
 }
 
 #[allow(unused_imports, reason = "each test file uses some helpers")]
-pub use super::examples::{example, example_of, examples_of};
-#[allow(unused_imports, reason = "each test file uses some helpers")]
 pub use super::manifests::{WORLD_PERMS, manifest, pings, region, world};
+#[allow(unused_imports, reason = "each test file uses some helpers")]
+pub use super::packages::{package_of, packages_of, status_package};
 
 /// The config for an instance with plugins from `dir`.
 pub fn config(dir: &Dir, extra: &str) -> Config {
