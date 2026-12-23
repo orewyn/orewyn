@@ -66,7 +66,9 @@ fn static_checks(root: &Path, scope: &Selection) -> Result<()> {
     crate::standards::check()
 }
 
-/// The steps that build and run: plugins, tests, templates, skills, the gate.
+/// The steps that build and run: plugins, tests, templates and skill examples.
+/// No benchmark runs here: performance never fails a check
+/// ([ADR 0505](../../../docs/adr/0505-performance-does-not-block-merges.md)).
 fn slow_checks(root: &Path, scope: &Selection, full: bool) -> Result<()> {
     if scope.steps.contains(&Step::Plugins) {
         step(root, "plugins build", &["xtask", "plugins"])?;
@@ -93,10 +95,6 @@ fn slow_checks(root: &Path, scope: &Selection, full: bool) -> Result<()> {
             "skill examples and install",
             &["xtask", "skills-examples"],
         )?;
-    }
-    if scope.steps.contains(&Step::BenchGate) {
-        // The growth-curve gate ([ADR 0058](../../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
-        step(root, "bench gate", &["xtask", "bench", "--gate"])?;
     }
     Ok(())
 }

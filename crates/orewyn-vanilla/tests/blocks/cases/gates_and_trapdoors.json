@@ -1,0 +1,20 @@
+{
+  "blocks": [
+    {"at": [-1, 0, 1], "state": "minecraft:cobblestone_wall"},
+    {"at": [2, 0, 2], "state": "minecraft:stone"},
+    {"at": [-3, 0, 0], "state": "minecraft:water[level=0]"},
+    {"at": [2, 1, 0], "state": "minecraft:stone"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:oak_fence_gate", "against": [0, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence_gate", "against": [0, -1, 2], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence_gate", "against": [1, -1, 0], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:cobblestone_wall", "against": [1, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_trapdoor", "against": [2, 0, 2], "face": "north", "yaw": 0, "pitch": 30, "cursor": [0.5, 0.8, 0.0]},
+    {"do": "use", "item": "minecraft:oak_trapdoor", "against": [2, 0, 2], "face": "west", "yaw": 0, "pitch": 30, "cursor": [0.0, 0.2, 0.5]},
+    {"do": "use", "item": "minecraft:oak_trapdoor", "against": [2, 1, 0], "face": "down", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:spruce_trapdoor", "against": [3, -1, 1], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:iron_trapdoor", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [1, 0, 1]}
+  ]
+}

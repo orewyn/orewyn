@@ -16,7 +16,7 @@ mod look;
 use std::path::Path;
 
 use orewyn_world::behaviour::{
-    BlockBehaviour, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
 };
 use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -103,6 +103,7 @@ impl BlockBehaviour for VanillaBlocks {
             .data
             .states
             .has(next, crate::worldgen::features::flag::AIR)
+            && rules.breaks_unsupported()
             && !rules.survives(&w, pos, next)
             && !growth::breaks_later(&w, next)
         {
@@ -177,6 +178,21 @@ impl BlockBehaviour for VanillaBlocks {
             .unwrap_or_default()
     }
 
+    fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
+        let w = self.world(view);
+        let state = w.get(used.pos);
+        match family(&w, state).clicked(&w, state, used.yaw) {
+            None => Used::NotMine,
+            Some(next) => Used::Done {
+                reaction: Reaction {
+                    blocks: vec![(used.pos, next)],
+                    ..Reaction::default()
+                },
+                held: Held::Keep,
+            },
+        }
+    }
+
     fn traits(&self, state: u32) -> Traits {
         self.data.traits(state)
     }
@@ -188,9 +204,7 @@ impl VanillaBlocks {
     #[must_use]
     pub fn family_of(&self, block: &str) -> Option<&'static str> {
         let state = self.data.states.default_state(block)?;
-        let class = families::TABLE
-            .iter()
-            .find(|(class, _)| self.data.states.is_class(state, class));
-        Some(class.map_or("plain", |(class, _)| class))
+        let row = self.data.families.of(state);
+        Some(row.map_or("plain", |(class, _)| class))
     }
 }

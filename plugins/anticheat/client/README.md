@@ -27,8 +27,12 @@ worlds = ["orewyn:*"]       # every world whose name starts with orewyn:
 # scope = "world"         # one copy in each world, in place of one for the instance
 # Only needed with `approve-all-permissions = false`.
 permissions = { approved = ["host:log/write", "host:players/read", "host:clients/read", "host:clients/manage", "host:settings/read"] }
+```
 
-[plugins."anticheat:client".settings]
+The settings are in `plugins/anticheat.client/config.toml`, which the instance writes with every key
+commented out:
+
+```toml
 markers = ["myhack"]      # more names to look for in brands and channel namespaces
 kick-cheat-clients = true # kick a client that names a cheat client
 kick-spoofed = false      # kick a vanilla brand with mod-loader channels

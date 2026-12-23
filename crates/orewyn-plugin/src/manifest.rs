@@ -76,6 +76,8 @@ struct Raw {
     band: Band,
     #[serde(default, rename = "named-permissions")]
     named_permissions: BTreeMap<String, u8>,
+    #[serde(default)]
+    files: BTreeMap<String, String>,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -121,6 +123,9 @@ pub struct Manifest {
     pub commands: BTreeMap<String, CommandDecl>,
     /// Its named permissions, each with the operator level it needs by default.
     pub named_permissions: BTreeMap<String, u8>,
+    /// The files that the instance writes into the plugin's folder when they
+    /// are missing, by relative path (`[plugin.files]`).
+    pub files: BTreeMap<String, String>,
 }
 
 /// Parses `1`, `1.4` or `1.4.0` as a version.
@@ -196,6 +201,7 @@ impl Manifest {
         Ok(Self {
             commands: BTreeMap::new(),
             named_permissions: raw.named_permissions,
+            files: raw.files,
             id,
             version,
             kind: raw.kind.checked(&plugin)?,

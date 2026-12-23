@@ -41,6 +41,11 @@ fn hinge(cx: &Place<'_>, facing: Side) -> &'static str {
 }
 
 impl Family for Door {
+    // The other half follows by its shape update.
+    fn clicked(&self, w: &World<'_>, state: State, _: f32) -> Option<State> {
+        (w.name(state) != "minecraft:iron_door").then(|| w.toggled(state))
+    }
+
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let above = Side::Up.from(cx.pos);
         if !cx.free(above) {

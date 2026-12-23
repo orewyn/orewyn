@@ -1,0 +1,31 @@
+{
+  "blocks": [
+    {"at": [-3, 0, 1], "state": "minecraft:stone"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:oak_door", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [0, 0, 0], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [0, 1, 0], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone", "against": [0, 1, 0], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:iron_door", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [1, 0, 0], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:copper_door", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [2, 1, 0], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_door", "against": [2, 0, 0], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_trapdoor", "against": [-1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [-1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:torch", "against": [-1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:iron_trapdoor", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_fence_gate", "against": [0, -1, 1], "face": "up", "yaw": 180, "pitch": 30},
+    {"do": "use", "against": [0, 0, 1], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [0, 0, 1], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [0, 0, 1], "face": "north", "yaw": 180, "pitch": 30},
+    {"do": "use", "against": [0, 0, 1], "face": "north", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:spruce_fence_gate", "against": [1, -1, 1], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone", "against": [1, 0, 1], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone", "against": [-3, 0, 1], "face": "west", "yaw": 0, "pitch": 30, "sneak": true},
+    {"do": "use", "item": "minecraft:stone", "against": [1, 0, 1], "face": "up", "yaw": 0, "pitch": 30, "sneak": true},
+    {"do": "use", "against": [-1, 0, 0], "face": "up", "yaw": 0, "pitch": 30, "sneak": true}
+  ]
+}

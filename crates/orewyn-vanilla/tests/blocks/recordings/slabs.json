@@ -1,0 +1,16 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,0,"minecraft:oak_slab[type=bottom,waterlogged=false]"]],
+ [[0,0,0,"minecraft:oak_slab[type=double,waterlogged=false]"]],
+ [[3,0,0,"minecraft:stone_slab[type=top,waterlogged=false]"]],
+ [[3,0,0,"minecraft:stone_slab[type=double,waterlogged=false]"]],
+ [[0,1,1,"minecraft:birch_slab[type=top,waterlogged=false]"]],
+ [[-1,1,2,"minecraft:birch_slab[type=bottom,waterlogged=false]"]],
+ [[-3,0,0,"minecraft:oak_slab[type=bottom,waterlogged=true]"]],
+ [[2,0,2,"minecraft:stone_slab[type=bottom,waterlogged=false]"]],
+ [[2,1,2,"minecraft:oak_slab[type=bottom,waterlogged=false]"]],
+ [[-3,0,0,"minecraft:water[level=0]"]]
+]
+}

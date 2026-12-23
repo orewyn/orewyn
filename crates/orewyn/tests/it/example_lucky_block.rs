@@ -21,10 +21,12 @@ const LUCKY: [i32; 3] = [3, 63, 0];
 /// An instance with `settings` for the plugin, and a player who sees the lucky blocks. The
 /// instance watches the plugin directory, so the caller keeps it.
 async fn start(settings: &str) -> (Instance, TestClient, Dir) {
-    let dir = plugins::examples_of(&["orewyn_example_lucky_block", "orewyn_example_flat"]).set(
-        "example:lucky-block",
-        &format!("scope = \"world\"\nworlds = [\"orewyn:lobby\"]\nsettings = {{ {settings} }}"),
-    );
+    let dir = plugins::examples_of(&["orewyn_example_lucky_block", "orewyn_example_flat"])
+        .set(
+            "example:lucky-block",
+            "scope = \"world\"\nworlds = [\"orewyn:lobby\"]",
+        )
+        .settings("example:lucky-block", settings);
     let config = Config::from_toml(&plugins::config_text(&dir, WORLDS)).unwrap();
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await

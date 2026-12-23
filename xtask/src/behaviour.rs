@@ -13,24 +13,29 @@ use crate::{flag_value, workspace_root};
 
 /// A flat world keeps the air above y = -60 free for the circuits, and nothing pauses the
 /// server while no player is on it.
-const PROPERTIES: &str = "level-type=minecraft\\:flat\npause-when-empty-seconds=-1\n";
+const PROPERTIES: &str = "level-type=minecraft\\:flat\npause-when-empty-seconds=-1\n\
+                          gamemode=creative\n";
 
-/// Records the circuits.
+/// Records the circuits and the block cases.
 pub fn run(args: &[String]) -> Result<()> {
     record(
         args,
         "BehaviourOracle",
-        "crates/orewyn-vanilla/tests/redstone",
+        &[
+            "crates/orewyn-vanilla/tests/redstone",
+            "crates/orewyn-vanilla/tests/blocks",
+        ],
     )
 }
 
 /// Records the walks of a vanilla player.
 pub fn movement(args: &[String]) -> Result<()> {
-    record(args, "MovementOracle", "crates/orewyn/tests/movement")
+    record(args, "MovementOracle", &["crates/orewyn/tests/movement"])
 }
 
-/// Runs an oracle of `xtask/java` on the `cases` of a test directory; it writes the `recordings`.
-fn record(args: &[String], oracle: &str, tests: &str) -> Result<()> {
+/// Runs an oracle of `xtask/java` on test directories: it plays the `cases` of each and writes
+/// its `recordings`. The movement oracle takes one directory, as its `cases` and `recordings`.
+fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
     if !args.iter().any(|a| a == "--accept-eula") {
         bail!(
             "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
@@ -46,9 +51,10 @@ fn record(args: &[String], oracle: &str, tests: &str) -> Result<()> {
         .map(String::from)
         .or_else(|| std::env::var("JAVA").ok())
         .unwrap_or_else(|| "java".to_owned());
-    let tests = root.join(tests);
-    let recordings = tests.join("recordings");
-    fs::create_dir_all(&recordings)?;
+    let tests: Vec<_> = tests.iter().map(|t| root.join(t)).collect();
+    for t in &tests {
+        fs::create_dir_all(t.join("recordings"))?;
+    }
     let cache = root.join(".cache");
     let dir = cache.join(format!("{oracle}-{version}"));
     // A fresh world: nothing of an earlier run is left.
@@ -59,9 +65,12 @@ fn record(args: &[String], oracle: &str, tests: &str) -> Result<()> {
     command
         .args(["--add-opens", "java.base/java.lang=ALL-UNNAMED", "-cp"])
         .arg(classpath(&cache, &version)?)
-        .arg(root.join(format!("xtask/java/{oracle}.java")))
-        .arg(tests.join("cases"))
-        .arg(&recordings)
-        .arg(&version);
+        .arg(root.join(format!("xtask/java/{oracle}.java")));
+    if let [only] = tests.as_slice() {
+        command.arg(only.join("cases")).arg(only.join("recordings"));
+    } else {
+        command.args(&tests);
+    }
+    command.arg(&version);
     Server::launch(command, &dir, 0, PROPERTIES)?.wait()
 }

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use crate::blocks::families::ByState;
 use crate::light::LightProps;
 use crate::worldgen::features::{StateRegistry, Tags, flag};
 use orewyn_world::behaviour::Traits;
@@ -37,6 +38,8 @@ pub struct Data {
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
     light: LightProps,
+    /// The family of each state.
+    pub(crate) families: ByState,
 }
 
 impl Data {
@@ -82,6 +85,7 @@ impl Data {
             })?;
         Ok(Self {
             light,
+            families: ByState::new(&states),
             states,
             blocks: Tags::load(vanilla_dir, "block"),
             fluids: Tags::load(vanilla_dir, "fluid"),

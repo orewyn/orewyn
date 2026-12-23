@@ -82,6 +82,12 @@ pub(crate) trait Family: Sync {
         Some(vec![(cx.pos, cx.block()?)])
     }
 
+    /// Whether the item of another block takes the place of the block at `cx.pos`, though the
+    /// state is not replaceable.
+    fn gives_way(&self, _cx: &Place<'_>, _there: State) -> bool {
+        false
+    }
+
     /// Whether the item adds to the block `there`, such as a second slab or candle.
     fn merges(&self, _cx: &Place<'_>, _there: State, _clicked: bool) -> bool {
         false
@@ -99,6 +105,18 @@ pub(crate) trait Family: Sync {
         state
     }
 
+    /// The state after a player who looks along `yaw` clicks the block; `None` when a click
+    /// does nothing.
+    fn clicked(&self, _w: &World<'_>, _state: State, _yaw: f32) -> Option<State> {
+        None
+    }
+
+    /// Whether a neighbour change breaks the block when it cannot stay. Vanilla asks some
+    /// blocks only when they are placed.
+    fn breaks_unsupported(&self) -> bool {
+        true
+    }
+
     /// Whether the block can stay where it is.
     fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
         can_survive(w, state, pos)
@@ -107,10 +125,10 @@ pub(crate) trait Family: Sync {
 
 /// The family of the block of a state.
 pub(crate) fn family(w: &World<'_>, state: State) -> &'static dyn Family {
-    families::TABLE
-        .iter()
-        .find(|(class, _)| w.is(state, class))
-        .map_or(&families::Plain, |(_, family)| *family)
+    w.data
+        .families
+        .of(state)
+        .map_or(&families::Plain, |(_, family)| family)
 }
 
 /// What an item that places `blocks` does.
@@ -129,7 +147,9 @@ pub(crate) fn place(w: World<'_>, blocks: &[String], p: &Placement<'_>) -> Optio
     };
     let clicked = w.view.state(p.against)?;
     let merge = rules.merges(&cx, clicked, true);
-    if !merge && (!w.flag(clicked, flag::REPLACEABLE) || w.same_block(clicked, block)) {
+    let replaces =
+        w.flag(clicked, flag::REPLACEABLE) || family(&w, clicked).gives_way(&cx, clicked);
+    if !merge && (!replaces || w.same_block(clicked, block)) {
         cx.pos = p.face.from(p.against);
         cx.replacing_clicked = false;
         let step = |i: usize| {
@@ -143,7 +163,8 @@ pub(crate) fn place(w: World<'_>, blocks: &[String], p: &Placement<'_>) -> Optio
         ];
     }
     let there = w.view.state(cx.pos)?;
-    if !cx.free(cx.pos) && !rules.merges(&cx, there, cx.replacing_clicked) {
+    let free = cx.free(cx.pos) || family(&w, there).gives_way(&cx, there);
+    if !free && !rules.merges(&cx, there, cx.replacing_clicked) {
         return None;
     }
     let states = rules.place(&cx)?;

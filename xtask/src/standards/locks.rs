@@ -1,17 +1,20 @@
-//! The lock files of the plugin crates outside the workspace use the
-//! workspace's versions.
+//! The lock files of the plugin crates outside the workspace are committed and
+//! use the workspace's versions.
 //!
 //! The check builds them all into one target folder. A crate that they lock to
 //! another version than the workspace does is compiled again, and so is all
 //! that depends on it, the engine included
 //! ([ADR 0282](../../../docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
+//! A lock file that git does not hold is resolved anew in each clone, to
+//! whatever versions are newest then
+//! ([ADR 0495](../../../docs/adr/0495-every-plugin-lock-file-is-committed.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use toml::Value;
 
 use super::lints::read;
@@ -24,10 +27,22 @@ type Versions = BTreeMap<String, BTreeSet<String>>;
 
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     let workspace = versions(&root.join("Cargo.lock"))?;
-    for lock in lock_files(root)? {
+    for dir in plugin_workspaces(root)? {
+        let lock = dir.join("Cargo.lock");
+        let name = lock.strip_prefix(root).unwrap_or(&lock).display();
+        if !lock.is_file() {
+            problems.push(format!(
+                "{name} is missing; run `cargo xtask sync-locks` and commit it"
+            ));
+            continue;
+        }
+        if ignored(root, &lock)? {
+            problems.push(format!(
+                "{name} is ignored by git; remove the ignore rule and commit it"
+            ));
+        }
         let drifted = drift(&workspace, &versions(&lock)?);
         if !drifted.is_empty() {
-            let name = lock.strip_prefix(root).unwrap_or(&lock).display();
             problems.push(format!(
                 "{name} locks other versions than Cargo.lock ({}); run `cargo xtask sync-locks`",
                 drifted.join(", ")
@@ -37,16 +52,40 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
+/// Whether an ignore rule keeps `path` out of git. A tracked file is not ignored.
+fn ignored(root: &Path, path: &Path) -> Result<bool> {
+    let status = git(root)
+        .args(["check-ignore", "--quiet", "--"])
+        .arg(path)
+        .status()
+        .context("running git check-ignore")?;
+    match status.code() {
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
+        _ => bail!("git check-ignore failed for {}", path.display()),
+    }
+}
+
+/// Git in `root`, also from a hook, which names its own repository in the environment.
+fn git(root: &Path) -> Command {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(root);
+    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
+        command.env_remove(name);
+    }
+    command
+}
+
 /// `cargo xtask sync-locks`: resolves each of those lock files again, starting
 /// from the workspace's.
 pub fn sync(root: &Path) -> Result<()> {
-    for lock in lock_files(root)? {
-        let dir = lock.parent().context("a lock file without a folder")?;
+    for dir in plugin_workspaces(root)? {
+        let lock = dir.join("Cargo.lock");
         fs::copy(root.join("Cargo.lock"), &lock)?;
         eprintln!("{}", lock.display());
         // `metadata` prunes and completes the lock file without building.
         let status = Command::new(env!("CARGO"))
-            .current_dir(dir)
+            .current_dir(&dir)
             .args(["metadata", "--format-version", "1"])
             .stdout(std::process::Stdio::null())
             .status()
@@ -92,7 +131,9 @@ fn versions(lock: &Path) -> Result<Versions> {
     Ok(out)
 }
 
-fn lock_files(root: &Path) -> Result<Vec<PathBuf>> {
+/// The folders under [`ROOTS`] whose `Cargo.toml` is a workspace of its own,
+/// which is where cargo writes a lock file.
+fn plugin_workspaces(root: &Path) -> Result<Vec<PathBuf>> {
     let mut out = Vec::new();
     let mut folders: Vec<PathBuf> = ROOTS.iter().map(|r| root.join(r)).collect();
     while let Some(folder) = folders.pop() {
@@ -101,8 +142,8 @@ fn lock_files(root: &Path) -> Result<Vec<PathBuf>> {
             let name = entry.file_name();
             if entry.file_type()?.is_dir() && name != "target" {
                 folders.push(entry.path());
-            } else if name == "Cargo.lock" {
-                out.push(entry.path());
+            } else if name == "Cargo.toml" && read(&entry.path())?.get("workspace").is_some() {
+                out.push(folder.clone());
             }
         }
     }
@@ -111,23 +152,4 @@ fn lock_files(root: &Path) -> Result<Vec<PathBuf>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn of(pairs: &[(&str, &str)]) -> Versions {
-        let mut out = Versions::new();
-        for (name, version) in pairs {
-            out.entry((*name).to_owned())
-                .or_default()
-                .insert((*version).to_owned());
-        }
-        out
-    }
-
-    #[test]
-    fn only_another_version_of_a_shared_package_drifts() {
-        let workspace = of(&[("tokio", "1.0.0"), ("rand", "0.8.0"), ("rand", "0.9.0")]);
-        let other = of(&[("tokio", "1.1.0"), ("rand", "0.8.0"), ("serde", "1.0.0")]);
-        assert_eq!(drift(&workspace, &other), ["tokio 1.1.0"]);
-    }
-}
+mod tests;
