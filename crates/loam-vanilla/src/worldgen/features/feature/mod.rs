@@ -25,6 +25,7 @@ mod ice;
 mod iceberg;
 mod lake;
 mod magma;
+mod mossy;
 mod multiface;
 mod mushroom;
 mod nether;
@@ -43,6 +44,8 @@ mod spring;
 mod template;
 pub(crate) mod tree;
 mod vines;
+
+pub(super) use mossy::{has_faces as mossy_has_faces, updated as mossy_updated};
 
 use std::sync::Arc;
 

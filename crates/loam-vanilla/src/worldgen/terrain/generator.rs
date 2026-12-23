@@ -19,6 +19,7 @@ use crate::worldgen::biome::{BiomeContext, BiomeProvider, ChunkBiomes};
 use crate::worldgen::carver::{Carver, ChunkPos, generate_carving_mask};
 use crate::worldgen::data::{DataError, WorldgenData};
 use crate::worldgen::density::Sampler;
+use crate::worldgen::random::WorldFactory;
 use crate::worldgen::state::{Anchors, RandomState};
 use crate::worldgen::stem::Stem;
 use crate::worldgen::structure::Beardifier;
@@ -61,6 +62,12 @@ pub struct TerrainGenerator {
 }
 
 impl TerrainGenerator {
+    /// `getOrCreateRandomFactory(name)` of the world's random state.
+    #[must_use]
+    pub fn random_factory(&self, name: &str) -> WorldFactory {
+        self.state.random_factory(name)
+    }
+
     /// The overworld generator for `seed` over the extracted data in `vanilla_dir`.
     ///
     /// # Errors

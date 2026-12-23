@@ -92,7 +92,7 @@ impl Decorator {
         (cx, cz): (i32, i32),
         biomes: &[Arc<str>],
     ) -> Result<(), DataError> {
-        region.center = (cx, cz);
+        region.begin((cx, cz));
         let origin = [cx * 16, region.min_y(), cz * 16];
         let mut random = WorldgenRandom::new(0);
         let decoration_seed = random.set_decoration_seed(self.seed, origin[0], origin[2]);
