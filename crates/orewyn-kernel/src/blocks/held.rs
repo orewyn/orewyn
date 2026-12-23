@@ -1,0 +1,28 @@
+//! Writes the blocks that waited for the generator.
+
+use crate::chunks::Write;
+use crate::tick::State;
+
+impl State {
+    /// Applies the writes whose chunks the generator finished since they were asked for.
+    pub(crate) fn write_held(&mut self) {
+        let due: Vec<(String, Vec<Write>)> = self
+            .chunks
+            .iter_mut()
+            .map(|(world, chunks)| (world.clone(), chunks.take_held()))
+            .filter(|(_, writes)| !writes.is_empty())
+            .collect();
+        for (world, writes) in due {
+            for write in writes {
+                match write {
+                    Write::Block(pos, state, updates) => {
+                        self.write_blocks(&world, &[(pos, state)], updates);
+                    }
+                    Write::Entity(pos, nbt) => {
+                        self.write_block_entities(&world, vec![(pos, nbt)]);
+                    }
+                }
+            }
+        }
+    }
+}

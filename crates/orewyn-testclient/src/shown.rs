@@ -1,6 +1,7 @@
 //! What one play packet shows a client on its own: messages, titles, boss
-//! bars, the sidebar, teams, particles, teleports, game modes, abilities and pings.
+//! bars, the sidebar, teams, particles, sounds, block effects, teleports, game modes, abilities and pings.
 
+use orewyn_protocol::IdOr;
 use orewyn_protocol::generated::play::Clientbound;
 use orewyn_protocol::generated::play::clientbound::SetPlayerTeam;
 use orewyn_protocol::generated::types::{BossEventOperation, ObjectiveChange, TeamChange};
@@ -57,6 +58,22 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         }
         Clientbound::ResetScore(_) => Seen::SidebarLineRemoved,
         Clientbound::SetPlayerTeam(t) => team(t)?,
+        Clientbound::LevelEvent(e) => Seen::LevelEvent(
+            e.event_type,
+            (e.pos.x(), e.pos.y(), e.pos.z()),
+            e.data,
+            e.global,
+        ),
+        Clientbound::Sound(s) => {
+            let IdOr::Id(id) = s.sound else {
+                return None;
+            };
+            let at = |v: i32| f64::from(v) / 8.0;
+            Seen::Sound(id, (at(s.x), at(s.y), at(s.z)), s.volume, s.pitch)
+        }
+        Clientbound::BlockEvent(e) => {
+            Seen::BlockEvent((e.pos.x(), e.pos.y(), e.pos.z()), e.b0, e.b1, e.block.0)
+        }
         Clientbound::LevelParticles(p) => Seen::Particles(
             format!("{:?}", p.particle),
             (p.x, p.y, p.z),

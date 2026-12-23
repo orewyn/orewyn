@@ -15,6 +15,7 @@ mod rules;
 mod time;
 mod weather;
 
+pub use border::AnvilBorder;
 pub use rules::AnvilRules;
 pub use time::{AnvilClock, END_CLOCK, OVERWORLD_CLOCK};
 

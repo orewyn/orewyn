@@ -1,32 +1,13 @@
-//! What the chunks of a copy do beyond other worlds: load for a write, reset to the template,
-//! and give the chunks that a new template is saved from.
+//! What the chunks of a copy do beyond other worlds: reset to the template, and give the chunks that a new template is saved from.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use orewyn_world::behaviour::Pos;
 use orewyn_world::{Chunk, ChunkPos, Status};
 
-use super::world::{Entry, WorldChunks};
-use crate::tick::pool::Pool;
+use super::world::WorldChunks;
 
 impl WorldChunks {
-    /// Loads the chunks of a copy that these blocks are in, so that a write reaches them before
-    /// any player does. Other worlds write only to the chunks that are loaded.
-    pub(crate) fn load_for_write(&mut self, pool: &Pool, blocks: impl Iterator<Item = Pos>) {
-        if self.template.is_none() {
-            return;
-        }
-        for [x, _, z] in blocks {
-            let pos = ChunkPos::of_block(x, z);
-            self.entries.entry(pos).or_insert_with(|| {
-                self.unloaded.push(pos);
-                Entry::default()
-            });
-        }
-        self.load(pool);
-    }
-
     /// Drops every change and every loaded chunk; they load again from the template.
     pub(crate) fn reset(&mut self) {
         self.entries.clear();
@@ -37,6 +18,7 @@ impl WorldChunks {
         self.ready.clear();
         self.light_changes.clear();
         self.relight.clear();
+        self.held = super::held::Held::default();
     }
 
     /// Every chunk at `full`, by position.

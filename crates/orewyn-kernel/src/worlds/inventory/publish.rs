@@ -1,0 +1,66 @@
+//! What plugins read of the players' inventories, brought up to date by the kernel.
+
+use orewyn_model::item::{Carried, ItemStack};
+
+use super::Snapshot;
+use crate::store::EntityId;
+use crate::worlds::Worlds;
+
+/// Whether the published row says what the player holds. The stacks are compared by what
+/// makes them differ, so a tick without a change copies nothing.
+fn same<'a>(row: &Carried, selected: u8, now: impl Iterator<Item = (u8, &'a ItemStack)>) -> bool {
+    let old = row.slots.iter().map(|(slot, s)| (*slot, s));
+    row.selected == selected
+        && old
+            .map(|(i, s)| (i, s.kind.id, s.count, s.damage, &s.components))
+            .eq(now.map(|(i, s)| (i, s.kind.id, s.count, s.damage, &s.components)))
+}
+
+/// Replaces the row of a player, if it changed.
+fn update<'a>(
+    carried: &mut Snapshot,
+    entity: EntityId,
+    selected: u8,
+    held: impl Iterator<Item = (u8, &'a ItemStack)> + Clone,
+) {
+    if carried
+        .get(&entity)
+        .is_some_and(|row| same(row, selected, held.clone()))
+    {
+        return;
+    }
+    let slots = held.map(|(i, s)| (i, s.clone())).collect();
+    carried.insert(entity, Carried { slots, selected });
+}
+
+impl Worlds {
+    /// Brings what plugins read of inventories up to date, and forgets players who left.
+    pub(crate) fn publish_carried<'a, I>(&self, players: impl Iterator<Item = (EntityId, u8, I)>)
+    where
+        I: Iterator<Item = (u8, &'a ItemStack)> + Clone,
+    {
+        let Ok(mut carried) = self.carried.write() else {
+            return;
+        };
+        let mut left: std::collections::BTreeSet<EntityId> = carried.keys().copied().collect();
+        for (entity, selected, held) in players {
+            left.remove(&entity);
+            update(&mut carried, entity, selected, held);
+        }
+        for gone in left {
+            carried.remove(&gone);
+        }
+    }
+
+    /// The same for one player.
+    pub(crate) fn publish_carried_of<'a>(
+        &self,
+        entity: EntityId,
+        selected: u8,
+        held: impl Iterator<Item = (u8, &'a ItemStack)> + Clone,
+    ) {
+        if let Ok(mut carried) = self.carried.write() {
+            update(&mut carried, entity, selected, held);
+        }
+    }
+}

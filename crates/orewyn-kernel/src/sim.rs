@@ -1,7 +1,7 @@
 //! One world whose blocks tick on demand, with no players, clients or plugins: for the tests
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::io;
 
 use orewyn_world::ChunkPos;
@@ -40,7 +40,7 @@ impl Sim {
             pool: Pool::new(1)?,
             viewers: area.to_vec(),
             active: area.iter().copied().collect(),
-            changed: BTreeMap::new(),
+            changed: Changed::default(),
         };
         for _ in 0..100 {
             if area.iter().all(|&c| sim.chunks.full(c).is_some()) {
@@ -82,10 +82,11 @@ impl Sim {
                 changed: &mut self.changed,
             },
             world: "sim",
+            actor: None,
             watched: Watched::default(),
             deferred: &mut deferred,
         }
         .step(&self.active, 0);
-        self.changed.clear();
+        self.changed = Changed::default();
     }
 }

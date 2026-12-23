@@ -1,7 +1,7 @@
 //! The host contracts `host:inventory/read` and `write`
-//! ([ADR 0693](../../../docs/adr/0693-plugins-change-inventories-with-relative-and-slot-writes.md)).
+//! ([ADR 0715](../../../docs/adr/0715-plugins-change-inventories-with-relative-and-slot-writes.md)).
 
-use orewyn_contracts::{ContractError, Value};
+use orewyn_contracts::{ContractError, Handle, Value};
 use orewyn_kernel::{Sender, Worlds};
 use orewyn_model::item::InventoryOp;
 
@@ -47,27 +47,30 @@ pub(crate) fn call(
             }
             (p, InventoryOp::Select(*slot))
         }
-        (
-            "set-container",
-            [
-                Value::Handle(w),
-                Value::S32(x),
-                Value::S32(y),
-                Value::S32(z),
-                Value::Bytes(b),
-            ],
-        ) => {
-            return done(worlds.set_container(by, *w, [*x, *y, *z], Some(stacks(b)?)));
+        ("set-container", [world, east, up, south, Value::Bytes(items)]) => {
+            let (world, pos) = block(function, [world, east, up, south])?;
+            return done(worlds.set_container(by, world, pos, Some(stacks(items)?)));
         }
-        (
-            "clear-container",
-            [Value::Handle(w), Value::S32(x), Value::S32(y), Value::S32(z)],
-        ) => {
-            return done(worlds.set_container(by, *w, [*x, *y, *z], None));
+        ("clear-container", [world, east, up, south]) => {
+            let (world, pos) = block(function, [world, east, up, south])?;
+            return done(worlds.set_container(by, world, pos, None));
         }
         _ => return Err(bad(function)),
     };
     done(worlds.inventory_op(by, *player, op))
+}
+
+/// A world and a block position of it.
+fn block(function: &str, args: [&Value; 4]) -> Result<(Handle, [i32; 3]), ContractError> {
+    match args {
+        [
+            Value::Handle(world),
+            Value::S32(east),
+            Value::S32(up),
+            Value::S32(south),
+        ] => Ok((*world, [*east, *up, *south])),
+        _ => Err(bad(function)),
+    }
 }
 
 fn answer(worlds: &Worlds, function: &str, args: &[Value]) -> Result<Value, ContractError> {
@@ -80,7 +83,15 @@ fn answer(worlds: &Worlds, function: &str, args: &[Value]) -> Result<Value, Cont
         ("selected", [Value::Handle(p)]) => {
             return Ok(Value::U8(worlds.carried(*p).map_err(failed)?.selected));
         }
-        ("container", [Value::Handle(w), Value::S32(x), Value::S32(y), Value::S32(z)]) => {
+        (
+            "container",
+            [
+                Value::Handle(w),
+                Value::S32(x),
+                Value::S32(y),
+                Value::S32(z),
+            ],
+        ) => {
             let (size, slots) = worlds.container(*w, [*x, *y, *z]).map_err(failed)?;
             out.push(size);
             pack(

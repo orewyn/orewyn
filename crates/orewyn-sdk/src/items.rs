@@ -22,7 +22,7 @@ mod text_tag;
 )]
 mod wire;
 
-use alloc::string::{String, ToString};
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn_world::tag::{Compound, Tag};
@@ -97,7 +97,7 @@ impl Item {
     /// The name, instead of the vanilla one.
     #[must_use]
     pub fn name(self, name: Text) -> Self {
-        self.component("minecraft:item_name", text_tag::write(&name))
+        self.component("minecraft:item_name", text_tag::write(name))
     }
 
     /// Adds a line below the name.
@@ -108,7 +108,7 @@ impl Item {
             .entry("minecraft:lore".into())
             .or_insert_with(|| Tag::List(Vec::new()));
         if let Tag::List(lines) = lines {
-            lines.push(text_tag::write(&line));
+            lines.push(text_tag::write(line));
         }
         self
     }
@@ -139,8 +139,8 @@ impl Item {
     pub fn head_skin(self, skin: &Skin) -> Self {
         let textures = Compound::from([
             ("name".into(), Tag::String("textures".into())),
-            ("value".into(), Tag::String(skin.value.to_string())),
-            ("signature".into(), Tag::String(skin.signature.to_string())),
+            ("value".into(), Tag::String(skin.value.clone())),
+            ("signature".into(), Tag::String(skin.signature.clone())),
         ]);
         let properties = Tag::List(alloc::vec![Tag::Compound(textures)]);
         let profile = Compound::from([("properties".into(), properties)]);

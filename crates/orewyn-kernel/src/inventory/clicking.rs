@@ -97,6 +97,8 @@ impl State {
         self.show_window(player);
         for pos in blocks {
             if let Some(open) = &open {
+                // Plugins that react to the click read what it left.
+                self.publish_container(&open.world, pos);
                 self.show_viewers(&open.world, pos, Some(player));
             }
         }

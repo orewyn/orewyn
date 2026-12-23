@@ -149,8 +149,7 @@ impl ContainerFormat for VanillaContainers {
             return Ok(());
         }
         let mut input = components;
-        NbtCompound::decode_stored(&mut input)
-            .map_err(|e| format!("an item's components: {e}"))?;
+        NbtCompound::decode_stored(&mut input).map_err(|e| format!("an item's components: {e}"))?;
         if input.is_empty() {
             Ok(())
         } else {

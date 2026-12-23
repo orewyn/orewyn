@@ -171,6 +171,8 @@ impl State {
         let Some(at) = clicked.or(first) else {
             return Err("nothing to use the item on".to_owned());
         };
+        // A bucket pours beside the clicked block, which may be across the border.
+        self.inside_border(player, first)?;
         self.may_build(player, at)
     }
 
@@ -185,6 +187,7 @@ impl State {
         Reactor {
             editor: Editor { chunks, changed },
             world,
+            actor: Some(player),
             watched,
             deferred: &mut self.blocks.deferred,
         }

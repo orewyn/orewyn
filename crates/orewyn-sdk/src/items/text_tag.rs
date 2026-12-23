@@ -15,10 +15,10 @@ const STYLES: [(&str, u8); 5] = [
     ("obfuscated", style::OBFUSCATED),
 ];
 
-fn span(span: &Span) -> Compound {
-    let mut out = Compound::from([("text".into(), Tag::String(span.text.clone()))]);
-    if let Some(color) = &span.color {
-        out.insert("color".into(), Tag::String(color.clone()));
+fn span(span: Span) -> Compound {
+    let mut out = Compound::from([("text".into(), Tag::String(span.text))]);
+    if let Some(color) = span.color {
+        out.insert("color".into(), Tag::String(color));
     }
     for (name, bit) in STYLES {
         if span.style & bit != 0 {
@@ -29,11 +29,14 @@ fn span(span: &Span) -> Compound {
 }
 
 /// One span is a compound of its own; more go in `extra` of an empty one.
-pub(super) fn write(text: &Text) -> Tag {
-    if let [one] = text.0.as_slice() {
+pub(super) fn write(text: Text) -> Tag {
+    let mut spans = text.0;
+    if spans.len() == 1
+        && let Some(one) = spans.pop()
+    {
         return Tag::Compound(span(one));
     }
-    let extra: Vec<Tag> = text.0.iter().map(|s| Tag::Compound(span(s))).collect();
+    let extra: Vec<Tag> = spans.into_iter().map(|s| Tag::Compound(span(s))).collect();
     let mut out = Compound::from([("text".into(), Tag::String(String::new()))]);
     if !extra.is_empty() {
         out.insert("extra".into(), Tag::List(extra));

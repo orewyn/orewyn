@@ -48,7 +48,7 @@ pub struct TemplateWorlds {
 }
 
 impl TemplateWorlds {
-    /// The chunks of a new temporary world; `None` for a void world, which has none.
+    /// The chunks of a new temporary world; `None` when the instance has no block registry.
     #[must_use]
     pub fn chunks_for(&self, world: &str, req: &CopyRequest) -> Option<WorldChunks> {
         let template = req.template.as_ref().and_then(|id| self.templates.get(id));
@@ -56,9 +56,6 @@ impl TemplateWorlds {
             .generator
             .as_ref()
             .and_then(|id| self.generators.get(id));
-        if template.is_none() && generator.is_none() {
-            return None;
-        }
         let settings = self.settings.clone()?;
         let ctx = WorldCtx {
             world: world.to_owned(),

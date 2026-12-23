@@ -12,8 +12,8 @@ mod recipe;
 mod station;
 mod window;
 
-pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use container::{ContainerData, ContainerFormat, CookingSlot, FurnaceTimes};
+pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use recipe::{Cooking, CookingKind, Ingredient, Recipes, Shaped, Shapeless};
 pub use station::{Cut, Made, SpecialRecipe};
 pub use window::{ClickMode, SlotClick, Stonecutter, Window};

@@ -1,14 +1,15 @@
 //! Lighting and putting out by hand: flint and steel and fire charges light fire, campfires and
 //! candles, and an empty hand pinches a candle out.
 
-use orewyn_world::behaviour::{BlockUse, BlockView, Held, ItemUse, Pos, Used};
+use orewyn_world::behaviour::{BlockUse, BlockView, Effect, Held, ItemUse, Pos, Used};
 use orewyn_world::ticks::Reaction;
 
 use super::can_light_air;
 use crate::blocks::level::World;
 
-fn done(pos: Pos, state: u32, held: Held) -> Used {
+fn done(pos: Pos, state: u32, held: Held, sound: Option<Effect>) -> Used {
     let reaction = Reaction {
+        effects: sound.into_iter().map(|s| (pos, s)).collect(),
         blocks: vec![(pos, state)],
         ..Reaction::default()
     };
@@ -34,11 +35,12 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
     let Some((pos, face, _)) = used.clicked else {
         return Used::NotMine;
     };
+    let sound = w.data.sounds.used(used.item);
     if let Some(state) = w.view.state(pos).and_then(|s| lit(w, s)) {
-        return done(pos, state, held);
+        return done(pos, state, held, sound);
     }
     let beside = face.from(pos);
-    can_light_air(w, beside).map_or(Used::Refused, |fire| done(beside, fire, held))
+    can_light_air(w, beside).map_or(Used::Refused, |fire| done(beside, fire, held, sound))
 }
 
 /// An empty hand on a lit candle, or on the candle of a cake.
@@ -54,5 +56,5 @@ pub(crate) fn use_block(w: &World<'_>, used: &BlockUse<'_>) -> Used {
     {
         return Used::NotMine;
     }
-    done(used.pos, w.with(state, "lit", "false"), Held::Keep)
+    done(used.pos, w.with(state, "lit", "false"), Held::Keep, None)
 }

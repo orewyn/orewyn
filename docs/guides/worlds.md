@@ -32,7 +32,7 @@ spawn = [0.5, 100.0, 0.5]
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
   | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
 
-- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of them stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
+- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
 - `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; jigsaw structures, strongholds, mineshafts, woodland mansions, temples, swamp huts, igloos and ruined portals place their blocks, and the other structures do not yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in, and the first join of a new world waits a few seconds. Which of two features wins at a chunk border depends only on the seed and the place, not on how the world was explored ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed, which looks at the finished chunk, so it can be on top of a tree.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
 - A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).
@@ -132,7 +132,7 @@ let arena = ctx.create_world_from("example:match-1", &orewyn::WorldOptions::temp
 A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
 
 - `ctx.fetch_chunks(world, &chunks)` (permission `host:blocks/read`) reads chunks that are not loaded: the reads see them during the next tick, at `#[orewyn::fetched]`. It reads the template or storage, never generates and changes nothing ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
-- `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. In a copy it loads the chunks that it writes; in other worlds a write to a chunk that is not loaded is left out. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.paste` write any number of blocks over several ticks, with block entities and schematics ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
+- `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. A temporary world, and any world without `storage`, loads the chunks that it writes, also where no player is, so a plugin can build in a void world or a copy before anyone goes there. Where the generator has still to finish a chunk, the write waits for it (at most 256 chunks of a world wait), so a read does not see it at once. In a world with `storage`, a write to a chunk that is not loaded is left out: use `set_stored_blocks` there. These worlds keep the written chunks in memory until they unload. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.paste` write any number of blocks over several ticks, with block entities and schematics ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
 - `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new template in the format of the template that the copy came from: a folder for Anvil, one file for Polar and Slime, such as `templates/arena-2.polar`. The path is relative, with no `..`, and does not exist yet or is an empty folder (a Polar or Slime file must not exist). Add the template to the config to keep it after a restart.
 
@@ -224,6 +224,10 @@ A named world wins over the shared folder, and its portals lead back to the over
 - A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
 - An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
 
+## World border
+
+Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
+
 ## A generator that is a plugin
 
 `generator` can also name a plugin that provides `orewyn:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `test/plugins/flat` is the smallest.
@@ -264,6 +268,27 @@ spawn   = [0.5, 64.0, 0.5]
 - The dimension type must have the same height as the file.
 - Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
 - A Polar file can be a template.
+
+## Linear worlds
+
+`linear:storage` keeps the terrain of a world in [Linear](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools) region files. Use it for large survival worlds: in one world of 50020 generated chunks the region files were 24 MB, against 215 MB as Anvil. The rest of the folder (`level.dat`, entities, points of interest, players) is as with `vanilla:anvil`, and upgrades work the same way.
+
+```toml
+[worlds."orewyn:world"]
+storage = "linear:storage"
+path    = "worlds/world"
+```
+
+- To move an Anvil world, convert it into a new folder; `orewyn` refuses to open a folder whose region files are of the other format.
+
+  ```sh
+  orewyn convert --from vanilla:anvil world --to linear:storage world-linear
+  ```
+
+  Convert each dimension with `--dimension`. The converter copies chunks with their entities and points of interest; copy the `players` and `data` folders yourself.
+- A save rewrites each region file that has a changed chunk, a few megabytes for a full region. Disks with little write endurance and very frequent `save-interval`s suit Anvil better.
+- orewyn reads both layouts of the format and writes the grid layout (`linearv2` tools). Tools that only read version 1 cannot open its files.
+- Vanilla and most map tools cannot read Linear. Convert back with `--to vanilla:anvil`.
 
 ## Convert a world
 

@@ -15,6 +15,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 | The session service and its network | Answers to the discovery and verify requests | A login without a verified profile; memory without a bound; a downgrade from TLS |
 | A cluster peer (from 0.6.0) | Bytes on the internal link | A link without the cluster's certificate; a replayed or old identity |
 | An HTTP client, when `http.enabled` | Any bytes on the HTTP listener; a web page that reaches localhost through the user's browser | Memory beyond the limits; a plugin that did not ask to serve; a socket in a plugin |
+| A Query client, when `query.enabled` | Any UDP datagrams, with a forged source address | Memory that grows with them; a stat without a token sent to that address; the plugin list; a tick |
 | An admin interface user (from 0.7.0) | RCON, metrics, the console | Anything without the password; anything from another machine by default |
 | The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum |
 
@@ -68,6 +69,14 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **review**: at most 64 connections, 32 open requests for each plugin, 16 KiB of headers, 1 MiB of request body, 8 MiB of response body; the headers, the body and the response each have a timeout.
 - **review**: the listener checks no password. The plugin checks `Authorization` and `Origin`; a recording redacts the secret headers ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
 
+### The Query listener
+
+- **test** (`orewyn-net`, `query`): a datagram is read by one parser with a property test and the fuzz target `query_datagram`; a short or unknown one gets no answer. At most 1,460 bytes of it are read.
+- **test**: a stat goes only to the address and port that hold a token at most 30 seconds old. Tokens are a keyed hash and are not stored, so requests take no memory. The handshake answer is under 20 bytes.
+- **test**: one address (an IPv6 `/64`) is read 20 times a second, counted in a fixed table ([ADR 0700](../adr/0700-the-query-listener.md)).
+- **review**: no wait is on a peer: an answer that the socket cannot take at once is dropped. A request costs no tick, and the full stat is made at most every 5 seconds. A datagram is logged only at `debug`, and only when the socket fails.
+- **review**: anyone who reaches the port learns the names of the players online, so it is off and on loopback by default.
+
 ### Files and paths
 
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
@@ -97,6 +106,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 | `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
+| `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 
 A config value that would remove a limit is refused, not accepted with a warning: a wait or a rate of 0, a hard deadline of a whole tick, an `http` session service on another machine.
@@ -107,7 +117,7 @@ A config value that would remove a limit is refused, not accepted with a warning
 |---|---|---|
 | `plugins.approve-all-permissions = true` | The owner asked for it while plugins are local test builds ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Every plugin in the folder gets every permission it requests; the instance logs a warning at start. The sandbox still holds. | [0.7.1](../milestones/0.7.1.md) changes the default to `false`. An admin with plugins from others sets it to `false` today. |
 | Positions from the client are trusted | Movement validation is its own milestone ([ADR 0070](../adr/0070-positions-without-validation.md)) | [0.2.0](../milestones/0.2.0.md) |
-| `bind = "0.0.0.0"` | A game server is public | Later listeners (RCON, metrics, the cluster link) bind to loopback by default |
+| `bind = "0.0.0.0"` | A game server is public | Later listeners (RCON, metrics, Query, the cluster link) bind to loopback by default |
 
 ## What later milestones must keep
 

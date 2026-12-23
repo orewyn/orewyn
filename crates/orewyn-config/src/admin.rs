@@ -90,7 +90,7 @@ impl fmt::Debug for RconSettings {
     }
 }
 
-fn address(key: &'static str, ip: &str, port: u16) -> Result<SocketAddr, ConfigError> {
+pub(crate) fn address(key: &'static str, ip: &str, port: u16) -> Result<SocketAddr, ConfigError> {
     let ip: IpAddr = ip
         .parse()
         .map_err(|_| bad(key, &format!("{ip:?} is not an IP address")))?;

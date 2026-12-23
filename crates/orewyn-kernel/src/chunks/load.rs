@@ -29,7 +29,7 @@ impl WorldChunks {
         }
         let Some(storage) = self.providers.storage.clone() else {
             for pos in pending {
-                let chunk = self.empty_chunk(pos);
+                let chunk = self.ungenerated(pos);
                 self.set_loaded(pos, Some(chunk));
             }
             return;
@@ -85,7 +85,7 @@ impl WorldChunks {
                 None => continue,
             };
             for (pos, chunk) in positions.iter().zip(found) {
-                let chunk = chunk.unwrap_or_else(|| Arc::new(self.beyond_template(*pos)));
+                let chunk = chunk.unwrap_or_else(|| Arc::new(self.ungenerated(*pos)));
                 self.set_shared(*pos, Some(chunk));
             }
         }
@@ -97,9 +97,11 @@ impl WorldChunks {
         Chunk::empty(pos, s.dimension, s.formats, s.air, s.biome)
     }
 
-    fn beyond_template(&self, pos: ChunkPos) -> Chunk {
+    /// A chunk that no storage holds: empty for the generator and the lighting to finish, and
+    /// finished already in a void world, so that a write reaches it at once.
+    fn ungenerated(&self, pos: ChunkPos) -> Chunk {
         let mut chunk = self.empty_chunk(pos);
-        if self.providers.generator.is_none() {
+        if self.providers.generator.is_none() && self.providers.lighting.is_none() {
             chunk.light = default_light(chunk.dimension);
             chunk.status = Status::Full;
         }

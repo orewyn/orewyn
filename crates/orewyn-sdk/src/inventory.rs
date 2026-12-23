@@ -37,7 +37,9 @@ mod calls {
     use crate::items::{Item, pack, unpack};
     use crate::world::host::inventory::{read, write};
 
-    fn packed<'a>(slots: impl IntoIterator<Item = (u8, Option<&'a Item>)>) -> Result<Vec<u8>, Error> {
+    fn packed<'a>(
+        slots: impl IntoIterator<Item = (u8, Option<&'a Item>)>,
+    ) -> Result<Vec<u8>, Error> {
         let mut out = Vec::new();
         for (slot, item) in slots {
             pack(&mut out, slot, item)?;

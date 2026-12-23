@@ -95,6 +95,12 @@ pub enum Seen {
     TeamRemoved(String),
     /// Particles: the particle, such as `Flame`, the centre, the spread and the count.
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
+    /// A level event: its number, the block, the data and whether it is heard everywhere.
+    LevelEvent(i32, (i32, i32, i32), i32, bool),
+    /// A sound: its ID in the sound registry, the place, the volume and the pitch.
+    Sound(i32, (f64, f64, f64), f32, f32),
+    /// A block event: the block, its two bytes and the ID in the block registry.
+    BlockEvent((i32, i32, i32), u8, u8, i32),
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
     /// asks (`orewyn_model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),

@@ -68,8 +68,26 @@ fn board(seen: Seen) -> (&'static str, String) {
     }
 }
 
+/// What players hear and see of a change to a block.
+fn effect(seen: &Seen) -> (&'static str, String) {
+    match seen {
+        Seen::LevelEvent(event, (x, y, z), data, _) => {
+            ("level-event", format!("{event} {data} at {x},{y},{z}"))
+        }
+        Seen::Sound(id, (x, y, z), volume, pitch) => (
+            "sound",
+            format!("{id} at {x:.1},{y:.1},{z:.1} {volume:.2} {pitch:.2}"),
+        ),
+        Seen::BlockEvent((x, y, z), action, param, _) => {
+            ("block-event", format!("{action} {param} at {x},{y},{z}"))
+        }
+        other => ("sound", format!("{other:?}")),
+    }
+}
+
 pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
+        s @ (Seen::LevelEvent(..) | Seen::Sound(..) | Seen::BlockEvent(..)) => effect(&s),
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed

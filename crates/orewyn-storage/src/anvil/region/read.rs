@@ -99,7 +99,7 @@ impl RegionFile {
             })
     }
 
-    pub(super) fn chunk_name(&self, x: i32, z: i32) -> String {
+    pub(in crate::anvil) fn chunk_name(&self, x: i32, z: i32) -> String {
         let (rx, rz) = self.region;
         format!(
             "{}: chunk ({}, {})",

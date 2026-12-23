@@ -61,14 +61,19 @@ impl PlayerStore for AnvilPlayers {
 }
 
 /// The store of an instance: the folder of the default world, if
-/// `vanilla:anvil` keeps it. Without one, players are not kept.
+/// `vanilla:anvil` or `linear:storage` keeps it. Without one, players are not kept.
 fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
     let folder = config
         .worlds
         .worlds
         .iter()
         .find(|w| w.id == config.worlds.default)
-        .filter(|w| w.storage.as_deref() == Some("vanilla:anvil"));
+        .filter(|w| {
+            let storage = w.storage.as_deref();
+            storage
+                .and_then(crate::first_party::folder_format)
+                .is_some()
+        });
     let Some(world) = folder else {
         return Ok(None);
     };

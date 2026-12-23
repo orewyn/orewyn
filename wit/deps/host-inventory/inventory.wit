@@ -34,7 +34,9 @@ interface read {
 ///
 /// `set` and `set-container` write a slot only while it still holds what the plugin was shown,
 /// as the other reads answer: a slot that a player has changed since is left alone, so writing
-/// back what was read never duplicates an item. `give`, `take` and the clears always apply.
+/// back what the same handler just read never duplicates an item; contents kept over ticks
+/// overwrite what is there. `give`, `take` and the clears always apply. A plugin queues at
+/// most 4096 changes with 4 MiB of components in one tick.
 /// Items are packed as in `read`, and a count is 1 to the item's limit.
 ///
 /// orewyn:contract host

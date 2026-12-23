@@ -11,13 +11,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use orewyn_model::{ClientAction, PlayerCommand};
 use orewyn_world::behaviour::Pos;
 
+use crate::chunks::Write;
 use crate::store::EntityId;
 use crate::tick::State;
 
 mod dig;
+pub(crate) mod effects;
 mod entities;
 mod flush;
 mod game_master;
+mod held;
 pub mod neighbors;
 mod place;
 pub(crate) mod react;
@@ -43,8 +46,7 @@ pub(crate) struct Blocks {
     pub(crate) changed: BTreeMap<String, write::Changed>,
     /// Block entities that a plugin set, by world, to send at the end of the tick.
     pub(crate) entities: BTreeMap<String, BTreeSet<Pos>>,
-    /// Containers whose contents changed, for what plugins read. Clients are told through
-    /// their screens, not through the block entity.
+    /// Containers whose contents changed, for plugin reads; clients learn of it by screen.
     pub(crate) stored: BTreeSet<(String, orewyn_world::ChunkPos)>,
     /// Changes that plugins decide on in the next tick.
     pub(crate) deferred: Vec<react::Deferred>,
@@ -180,10 +182,16 @@ impl State {
             return;
         };
         chunks.load_for_write(&self.pool, blocks.iter().map(|(p, _)| *p));
+        let now: Vec<_> = blocks
+            .iter()
+            .filter_map(|(p, s)| chunks.hold(Write::Block(*p, *s, updates)))
+            .collect();
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = write::Editor { chunks, changed };
-        for (pos, state) in blocks {
-            editor.set(*pos, *state, updates);
+        for write in now {
+            if let Write::Block(pos, state, updates) = write {
+                editor.set(pos, state, updates);
+            }
         }
     }
 
@@ -199,7 +207,25 @@ impl State {
         if !self.reaches(player, [x, y, z]) {
             return Err("out of reach".to_owned());
         }
+        self.inside_border(player, [[x, y, z]])?;
         Ok(creative)
+    }
+
+    /// Refuses a use of a block outside the world border, as vanilla does.
+    fn inside_border(
+        &mut self,
+        player: EntityId,
+        blocks: impl IntoIterator<Item = Pos>,
+    ) -> Result<(), String> {
+        let Some(bounds) = self.bounds_of(player) else {
+            return Ok(());
+        };
+        let inside = |[x, _, z]: Pos| bounds.contains(f64::from(x), f64::from(z), 0.0);
+        if blocks.into_iter().all(inside) {
+            Ok(())
+        } else {
+            Err("outside the world border".to_owned())
+        }
     }
 
     fn reaches(&mut self, player: EntityId, [x, y, z]: Pos) -> bool {

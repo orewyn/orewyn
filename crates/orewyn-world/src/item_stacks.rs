@@ -40,7 +40,11 @@ pub fn write(out: &mut Vec<u8>, entry: &Entry<'_>) {
         return;
     };
     let name = u8::try_from(stack.item.len()).map_or("", |_| stack.item);
-    out.extend([entry.slot, stack.count, u8::try_from(name.len()).unwrap_or(0)]);
+    out.extend([
+        entry.slot,
+        stack.count,
+        u8::try_from(name.len()).unwrap_or(0),
+    ]);
     out.extend(name.as_bytes());
     out.extend(stack.damage.to_le_bytes());
     let len = u32::try_from(stack.components.len()).unwrap_or(u32::MAX);

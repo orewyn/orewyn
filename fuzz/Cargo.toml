@@ -169,6 +169,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "query_datagram"
+path = "fuzz_targets/query_datagram.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "replay_file"
 path = "fuzz_targets/replay_file.rs"
 test = false
@@ -199,6 +206,13 @@ bench = false
 [[bin]]
 name = "polar_file"
 path = "fuzz_targets/polar_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "linear_region"
+path = "fuzz_targets/linear_region.rs"
 test = false
 doc = false
 bench = false

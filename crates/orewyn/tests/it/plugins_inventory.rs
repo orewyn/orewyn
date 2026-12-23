@@ -52,7 +52,10 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
 
     assert_eq!(say(&mut ann, "kit").await, "");
     // The client sees it: the helmet worn, the items in the hotbar.
-    assert_eq!(ann.own.at(5).map(|s| (s.item, s.damage)), Some((item("iron_helmet"), 3)));
+    assert_eq!(
+        ann.own.at(5).map(|s| (s.item, s.damage)),
+        Some((item("iron_helmet"), 3))
+    );
     assert_eq!(ann.own.at(36), some("bread", 16));
     assert_eq!(ann.own.at(37), some("player_head", 1));
     assert_eq!(

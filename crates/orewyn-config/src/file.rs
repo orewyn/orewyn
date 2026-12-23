@@ -101,6 +101,8 @@ pub struct ConfigFile {
     pub rcon: RconFile,
     /// The HTTP listener of the plugins.
     pub http: HttpFile,
+    /// The vanilla Query protocol.
+    pub query: crate::query::QueryFile,
 }
 
 impl Default for ConfigFile {
@@ -148,6 +150,7 @@ impl Default for ConfigFile {
             metrics: MetricsFile::default(),
             rcon: RconFile::default(),
             http: HttpFile::default(),
+            query: crate::query::QueryFile::default(),
         }
     }
 }

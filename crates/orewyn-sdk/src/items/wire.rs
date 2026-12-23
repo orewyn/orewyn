@@ -15,7 +15,9 @@ pub(crate) fn pack(out: &mut Vec<u8>, slot: u8, item: Option<&Item>) -> Result<(
         return Ok(());
     };
     if item.count == 0 || item.id.len() > usize::from(u8::MAX) {
-        return Err(Error::new("an item has a count of at least 1 and a short name"));
+        return Err(Error::new(
+            "an item has a count of at least 1 and a short name",
+        ));
     }
     let components = if item.components.is_empty() {
         Vec::new()

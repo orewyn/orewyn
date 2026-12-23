@@ -1,5 +1,5 @@
 //! What plugins read and change of inventories and containers (`host:inventory`,
-//! [ADR 0693](../../../../docs/adr/0693-plugins-change-inventories-with-relative-and-slot-writes.md)).
+//! [ADR 0715](../../../../docs/adr/0715-plugins-change-inventories-with-relative-and-slot-writes.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -139,8 +139,16 @@ impl State {
         }
     }
 
+    /// Lets plugins read the container at `pos` as it is now, not only from the next tick.
+    pub(crate) fn publish_container(&self, world: &str, pos: Pos) {
+        let chunk = orewyn_world::ChunkPos::of_block(pos[0], pos[2]);
+        let chunk = self.chunks.get(world).and_then(|c| c.full(chunk));
+        self.worlds.publish_chunks(world, chunk, &[]);
+    }
+
     /// Lets plugins name items and read containers.
     pub(crate) fn share_item_data(&self) {
-        self.worlds.set_item_data(Arc::clone(&self.inventories.data));
+        self.worlds
+            .set_item_data(Arc::clone(&self.inventories.data));
     }
 }
