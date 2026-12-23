@@ -99,6 +99,8 @@ pub struct Config {
     pub rcon: Option<RconSettings>,
     /// Where the HTTP listener of the plugins listens, when it is on.
     pub http: Option<SocketAddr>,
+    /// Where the Query protocol is answered, when it is on.
+    pub query: Option<SocketAddr>,
     pub forwarding: crate::forwarding::Forwarding,
     pub worlds: WorldSettings,
     pub templates: TemplateSettings,
@@ -230,6 +232,7 @@ impl Config {
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,
             http: crate::http::settings(&f.http)?,
+            query: crate::query::settings(&f.query, f.port)?,
             forwarding: crate::forwarding::settings(f.forwarding)?,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::reload::settings(&f.plugin_reload)?,
