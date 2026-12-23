@@ -1,0 +1,155 @@
+//! Nether and end portals: a fire lights a frame, a player who stays in a portal travels to the
+//! linked world, and the Nether portal that leads back is found or built there
+//! ([ADR 0622](../../../docs/adr/0622-portals-travel-in-the-kernel.md)).
+
+use std::collections::BTreeMap;
+
+use orewyn_model::GameMode;
+use orewyn_world::ChunkPos;
+use orewyn_world::behaviour::Pos;
+
+use crate::chunks::{NETHER_PORTAL, WorldChunks};
+use crate::partition::Position;
+use crate::store::EntityId;
+use crate::tick::State;
+
+mod arrive;
+mod forcer;
+pub(crate) mod light;
+mod travel;
+
+/// The ticks that a player in survival stays in a Nether portal (vanilla's
+/// `players_nether_portal_default_delay`).
+// ponytail: vanilla's default. Upgrade path: read the game rule once the kernel reads world
+// rules; the creative delay is its default, 0.
+const DELAY: u32 = 80;
+/// The ticks outside a portal before a player that travelled can travel again.
+const COOLDOWN: u32 = 10;
+/// The half width and the height of a standing player.
+pub(crate) const HALF_WIDTH: f64 = 0.3;
+pub(crate) const HEIGHT: f64 = 1.8;
+
+/// The worlds that the portals of one world lead to.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Links {
+    /// Where a Nether portal leads: the Nether of an overworld, and back.
+    pub nether: Option<String>,
+    /// Where an end portal leads: the End of an overworld, and back.
+    pub end: Option<String>,
+}
+
+/// Which portal a player is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Nether,
+    End,
+}
+
+#[derive(Debug, Default)]
+struct Visit {
+    /// Ticks spent in a portal; it runs down four times as fast outside.
+    time: u32,
+    cooldown: u32,
+}
+
+/// The players in portals and on their way through them.
+#[derive(Debug, Default)]
+pub(crate) struct Portals {
+    visits: BTreeMap<EntityId, Visit>,
+    travels: BTreeMap<EntityId, travel::Travel>,
+}
+
+impl Portals {
+    pub(crate) fn forget(&mut self, player: EntityId) {
+        self.visits.remove(&player);
+        self.travels.remove(&player);
+    }
+
+    /// The chunks that travellers wait for, which are loaded as if a player stood there.
+    pub(crate) fn awaited(&self) -> impl Iterator<Item = (&str, ChunkPos)> {
+        self.travels.values().map(travel::Travel::awaited)
+    }
+}
+
+/// The portal that a player at `at` touches, and the block of it.
+fn touched(chunks: &WorldChunks, at: Position) -> Option<(Kind, Pos)> {
+    #[allow(clippy::cast_possible_truncation, reason = "positions are bounded")]
+    let block = |v: f64| v.floor().clamp(-30_000_000.0, 30_000_000.0) as i32;
+    let span = |low: f64, high: f64| block(low + 1.0e-5)..=block(high - 1.0e-5);
+    for y in span(at.y, at.y + HEIGHT) {
+        for z in span(at.z - HALF_WIDTH, at.z + HALF_WIDTH) {
+            for x in span(at.x - HALF_WIDTH, at.x + HALF_WIDTH) {
+                match chunks.block_name_at([x, y, z]) {
+                    Some(NETHER_PORTAL) => return Some((Kind::Nether, [x, y, z])),
+                    // An end portal fills only a slab, from 6 to 12 sixteenths.
+                    Some("minecraft:end_portal")
+                        if at.y < f64::from(y) + 0.75 && at.y + HEIGHT > f64::from(y) + 0.375 =>
+                    {
+                        return Some((Kind::End, [x, y, z]));
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    None
+}
+
+impl State {
+    /// Counts the ticks of the players in portals, sends the ones that waited long enough on
+    /// their way, and moves the travellers whose destination is loaded.
+    pub(crate) fn tick_portals(&mut self) {
+        if self.chunks.is_empty() {
+            return;
+        }
+        let touching: Vec<(EntityId, Option<(Kind, Pos)>)> = self
+            .members
+            .iter()
+            .filter(|(e, _)| !self.portals.travels.contains_key(e))
+            .filter_map(|(&e, world)| {
+                let chunks = self.chunks.get(world)?;
+                Some((e, touched(chunks, *self.parts.positions.get(&e)?)))
+            })
+            .filter(|(e, at)| at.is_some() || self.portals.visits.contains_key(e))
+            .collect();
+        for (player, at) in touching {
+            if let Some((kind, block)) = self.stay(player, at) {
+                self.depart(player, kind, block);
+            }
+        }
+        self.arrive();
+    }
+
+    /// Counts one tick of a visit; the portal to travel through when it is time.
+    fn stay(&mut self, player: EntityId, at: Option<(Kind, Pos)>) -> Option<(Kind, Pos)> {
+        let immune = matches!(
+            self.game_mode(player),
+            GameMode::Creative | GameMode::Spectator
+        );
+        let visit = self.portals.visits.entry(player).or_default();
+        let mut leaves = None;
+        if visit.cooldown > 0 {
+            // A player that stays in the portal it arrived in does not go back.
+            visit.cooldown = at.map_or(visit.cooldown - 1, |_| COOLDOWN);
+        } else if let Some((kind, block)) = at {
+            let delay = if immune || kind == Kind::End {
+                0
+            } else {
+                DELAY
+            };
+            if visit.time >= delay {
+                visit.time = 0;
+                visit.cooldown = COOLDOWN;
+                leaves = Some((kind, block));
+            } else {
+                visit.time += 1;
+            }
+        } else {
+            visit.time = visit.time.saturating_sub(4);
+        }
+        if at.is_none() && visit.time == 0 && visit.cooldown == 0 {
+            self.portals.visits.remove(&player);
+        }
+        leaves
+    }
+}

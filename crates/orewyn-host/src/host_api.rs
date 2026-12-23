@@ -32,6 +32,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:templates/write", "host:templates/write"),
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
+    ("host:http/serve", "host:http/serve"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -131,6 +132,14 @@ pub fn call(
         }
         ("host:blocks/write", "set", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {
             crate::host_blocks::write(worlds, &by, *w, b, *updates)
+        }
+        ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
+            let response = orewyn_world::db::decode(response)
+                .ok_or_else(|| failed("the response is not valid"))?;
+            worlds
+                .http_respond(&caller.plugin, *request, response)
+                .map(|()| Value::Unit)
+                .map_err(failed)
         }
         ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_display::call(worlds, &by, f, *p, rest)

@@ -78,6 +78,7 @@ impl State {
                     self.worlds.end_search(&reply.plugin);
                     self.host_reply(crate::STRUCTURES_SENDER, *reply);
                 }
+                EdgeEvent::Http(call) => self.http_request(*call),
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
                     self.reserved.remove(&uuid);
@@ -190,7 +191,11 @@ impl State {
             ClientChange::Sprinting(on) => self.body(entity).stance.sprinting = on,
             // As vanilla: the client asks, and only an elytra makes it glide.
             ClientChange::Gliding => {
-                self.body(entity).stance.gliding = self.can_glide(entity);
+                let glides = self.can_glide(entity);
+                self.body(entity).stance.gliding = glides;
+                if !glides {
+                    self.resend_stance(entity);
+                }
             }
         }
     }

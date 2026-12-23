@@ -27,6 +27,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("reset", true),
         ("unload", true),
         ("move-player", true),
+        ("move-player-to", true),
     ],
 };
 
@@ -63,6 +64,17 @@ pub trait WorldsManage: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn move_player(&self, player: Handle, target: Handle) -> Result<(), ContractError>;
+    /// `move-player-to`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn move_player_to(
+        &self,
+        player: Handle,
+        target: Handle,
+        position: String,
+    ) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -104,6 +116,20 @@ impl WorldsManage for Guard {
         }
         self.inner.move_player(player, target)
     }
+    fn move_player_to(
+        &self,
+        player: Handle,
+        target: Handle,
+        position: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.move_player_to(player, target, position)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -143,6 +169,16 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.move_player(player, target).map(Value::from)
             }
+            "move-player-to" => {
+                let mut a = Args::new("move-player-to", args);
+                let player = a.handle()?;
+                let target = a.handle()?;
+                let position = a.string()?;
+                a.done()?;
+                self.0
+                    .move_player_to(player, target, position)
+                    .map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -181,6 +217,21 @@ impl WorldsManage for Proxy {
         from_value(self.0.call(
             "move-player",
             vec![Value::from(player), Value::from(target)],
+        )?)
+    }
+    fn move_player_to(
+        &self,
+        player: Handle,
+        target: Handle,
+        position: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "move-player-to",
+            vec![
+                Value::from(player),
+                Value::from(target),
+                Value::from(position),
+            ],
         )?)
     }
 }

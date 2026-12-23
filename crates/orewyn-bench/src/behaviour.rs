@@ -67,6 +67,10 @@ pub enum Step {
         /// from the start. The player at index `i` flies the lane at `z = i * spread`, so
         /// players with a `spread` of 64 or more never share a chunk.
         fly: Option<u32>,
+        /// Walk on the floor at `y = 64` at walking pace instead: each player heads away from
+        /// the spawn point at `0.5 64 0.5` in its own direction, and turns back after 100
+        /// moves. A world with physics takes every one of these moves.
+        stroll: Option<bool>,
     },
     /// Start the steps again, `at` ticks after this cycle began.
     Repeat {

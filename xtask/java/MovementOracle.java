@@ -129,6 +129,10 @@ public final class MovementOracle {
                 setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
             }
             setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.SHIELD));
+            if (spec.has("fly")) {
+                getAbilities().mayfly = true;
+                getAbilities().flying = true;
+            }
         }
 
         void press(JsonObject part, boolean first) {
@@ -164,7 +168,8 @@ public final class MovementOracle {
 
         @Override
         public void aiStep() {
-            sneaks = !isSwimming()
+            sneaks = !getAbilities().flying
+                    && !isSwimming()
                     && canPlayerFitWithinBlocksAndEntitiesWhen(Pose.CROUCHING)
                     && (before.contains("sneak") || !canPlayerFitWithinBlocksAndEntitiesWhen(Pose.STANDING));
             boolean ahead = axis("forward", "back") > 0.0F;
@@ -179,10 +184,19 @@ public final class MovementOracle {
             if (held.contains("jump") && !before.contains("jump") && !onClimbable()) {
                 tryToStartFallFlying();
             }
-            if (isInWater() && isShiftKeyDown()) {
+            if (isInWater() && isShiftKeyDown() && !getAbilities().flying) {
                 goDownInWater();
             }
+            if (getAbilities().flying) {
+                int way = (held.contains("jump") ? 1 : 0) - (held.contains("sneak") ? 1 : 0);
+                if (way != 0) {
+                    addDeltaMovement(new Vec3(0.0, way * getAbilities().getFlyingSpeed() * 3.0F, 0.0));
+                }
+            }
             super.aiStep();
+            if (onGround() && getAbilities().flying) {
+                getAbilities().flying = false;
+            }
         }
 
         @Override

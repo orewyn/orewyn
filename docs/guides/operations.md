@@ -29,6 +29,10 @@ Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <pas
 
 Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes. The config file holds the password: let only the instance's user read it.
 
+## HTTP of plugins
+
+`[http]` is the listener that hands requests to plugins: [Serve HTTP](plugins.md#serve-http).
+
 ## Crash reports
 
 A panic writes a text report to `crash-reports/` (`crash-report-dir`): the version, the panic and its backtrace, the plugins, and the config with secrets and plugin settings hidden. With `replay.record = true` or `--record`, a copy of the recording is next to it, with player addresses removed; [run it again](replay.md) to see the last ticks. Read a report before you send it: player names and UUIDs are in the replay.

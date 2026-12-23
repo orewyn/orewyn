@@ -55,7 +55,15 @@ fn mangrove_swamp_trees_match_the_reference_chunks() {
             min: [x * 16, extent.min_y, z * 16],
             max: [x * 16 + 15, extent.min_y + extent.height - 1, z * 16 + 15],
         };
-        compare(&case, world, &want, (x, z), &[whole], &mut tally);
+        compare(
+            &case,
+            world,
+            &want,
+            (x, z),
+            (&[whole], &[whole]),
+            &[],
+            &mut tally,
+        );
         mangrove_logs |= (60..100).any(|y| {
             (0..256).any(|i| {
                 let state = want.block(x * 16 + i % 16, y, z * 16 + i / 16);

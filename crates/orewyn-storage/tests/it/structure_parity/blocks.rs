@@ -17,10 +17,12 @@ use crate::replay::Pos;
 /// ponytail: upgrade path: run the post-processing marks in `FeatureWorld` and drop this.
 fn lost_support(mine: &str, theirs: &str, below: &str) -> bool {
     theirs == "minecraft:air"
-        && matches!(mine, "minecraft:short_grass" | "minecraft:azure_bluet")
         && matches!(
-            below,
-            "minecraft:sand" | "minecraft:gravel" | "minecraft:dirt_path"
+            (mine, below),
+            (
+                "minecraft:short_grass" | "minecraft:azure_bluet",
+                "minecraft:sand" | "minecraft:gravel" | "minecraft:dirt_path"
+            ) | ("minecraft:seagrass", "minecraft:magma_block")
         )
 }
 
@@ -51,6 +53,33 @@ pub struct Tally {
     pub wrong_entities: Vec<String>,
     /// How often each pair of (generated, recorded) block names differs.
     pub kinds: BTreeMap<(String, String), usize>,
+    pub saved: usize,
+    pub wrong_saved: Vec<String>,
+}
+
+/// The structures compared together, and how far their blocks reach.
+pub struct Group {
+    /// What the structure IDs start with.
+    pub kinds: &'static [&'static str],
+    /// How far below the boxes of the pieces blocks are placed.
+    pub below: i32,
+    /// How far beside the boxes of the pieces blocks are placed.
+    pub beside: i32,
+    /// The blocks that the structures grow outside their boxes. When there are any, only they
+    /// are compared there, so that the features around a structure do not count against it.
+    pub grows: &'static [&'static str],
+}
+
+impl Group {
+    /// The structures of `kinds`, whose blocks stay inside their boxes.
+    pub const fn boxed(kinds: &'static [&'static str]) -> Self {
+        Self {
+            kinds,
+            below: 0,
+            beside: 0,
+            grows: &[],
+        }
+    }
 }
 
 /// Compares the blocks of `boxes` that lie in `chunk`.
@@ -59,9 +88,14 @@ pub fn compare(
     world: &FeatureWorld,
     want: &orewyn_world::Chunk,
     (x, z): Pos,
-    boxes: &[BBox],
+    (boxes, pieces): (&[BBox], &[BBox]),
+    grows: &[&str],
     tally: &mut Tally,
 ) {
+    let inside_pieces = |at| pieces.iter().any(|b| within(b, at));
+    let counts = |at, mine: &str, theirs: &str| {
+        grows.is_empty() || grows.contains(&mine) || grows.contains(&theirs) || inside_pieces(at)
+    };
     tally.chunks += 1;
     let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
     tally.blocks += blocks_in(boxes, (x, z));
@@ -73,7 +107,7 @@ pub fn compare(
         let mine = case.name_of(world.state(bx, by, bz));
         let theirs = case.name_of(want.block(bx, by, bz).unwrap());
         let below = case.name_of(world.state(bx, by - 1, bz));
-        if mine == theirs {
+        if mine == theirs || !counts([bx, by, bz], mine, theirs) {
             continue;
         }
         if lost_support(mine, theirs, below) {

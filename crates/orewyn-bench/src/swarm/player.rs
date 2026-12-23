@@ -21,6 +21,7 @@ pub struct Shared {
     pub verify: bool,
 }
 
+mod stroll;
 struct Player {
     plan: Plan,
     shared: Shared,
@@ -30,7 +31,7 @@ struct Player {
     /// fault of the swarm: they do not count as slip.
     floor: Instant,
     pings: Vec<tokio::task::JoinHandle<PlayerReport>>,
-    /// How many moves of a flight so far.
+    /// How many moves of a flight or a stroll so far.
     flown: u32,
 }
 
@@ -122,6 +123,7 @@ impl Player {
                 spread,
                 ..
             } => self.fly(blocks, spread).await,
+            Action::Move { stroll: true, .. } => self.stroll().await,
             Action::Move {
                 seed, spread: 0, ..
             } => self.send("move-pos-rot", seed).await,

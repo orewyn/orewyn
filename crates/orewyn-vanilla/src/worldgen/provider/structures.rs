@@ -1,11 +1,11 @@
 //! The structures that reach a chunk: the beard they need from the noise step, and the data
-//! that the chunk saves.
+//! that the chunk saves once it is decorated.
 
 use std::rc::Rc;
 use std::sync::Arc;
 
 use super::{Local, VanillaGenerator};
-use crate::worldgen::features::FeatureWorld;
+use crate::worldgen::features::{ChunkData, FeatureWorld};
 use crate::worldgen::structure::{Beardifier, Catalog, WorldStructures, chunk_structures};
 use crate::worldgen::terrain::TerrainGenerator;
 
@@ -13,8 +13,6 @@ use crate::worldgen::terrain::TerrainGenerator;
 #[derive(Default)]
 pub(super) struct Around {
     pub(super) beard: Option<Beardifier>,
-    /// The opaque part of the chunk; empty for none.
-    pub(super) saved: Vec<u8>,
 }
 
 impl VanillaGenerator {
@@ -57,16 +55,29 @@ impl VanillaGenerator {
         let failed = |e| format!("{id} chunk {} {}: {e}", chunk.0, chunk.1);
         let near = structures.references(terrain, chunk).map_err(failed)?;
         let catalog = structures.catalog();
-        let saved = match self.encode {
-            Some(encode) => {
-                let own = structures.starts(terrain, chunk).map_err(failed)?;
-                encode(&chunk_structures(catalog, &own, &near))
-            }
-            None => Vec::new(),
-        };
         Ok(Around {
             beard: Beardifier::for_chunk(catalog, &near, chunk),
-            saved,
         })
+    }
+
+    /// The structure data that `chunk` saves, with its pieces where `data` says they settled.
+    pub(super) fn saved(
+        &self,
+        local: &Local,
+        terrain: &TerrainGenerator,
+        chunk: (i32, i32),
+        data: Option<&ChunkData>,
+    ) -> Result<Vec<u8>, String> {
+        let (Some(structures), Some(encode)) = (&local.structures, self.encode) else {
+            return Ok(Vec::new());
+        };
+        let id = self.stem.id;
+        let failed = |e| format!("{id} chunk {} {}: {e}", chunk.0, chunk.1);
+        let near = structures.references(terrain, chunk).map_err(failed)?;
+        let own = structures.starts(terrain, chunk).map_err(failed)?;
+        for piece in own.iter().flat_map(|s| &s.pieces) {
+            piece.restore(data);
+        }
+        Ok(encode(&chunk_structures(structures.catalog(), &own, &near)))
     }
 }

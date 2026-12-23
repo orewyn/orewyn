@@ -95,6 +95,7 @@ fn emit(
             until,
             spread,
             fly,
+            stroll,
         } => {
             let every = every.or(Some(1));
             for t in ticks(at, every, until, horizon.saturating_sub(origin)) {
@@ -104,6 +105,7 @@ fn emit(
                         seed: rng.next_u64(),
                         spread: spread.unwrap_or(0),
                         fly: fly.unwrap_or(0),
+                        stroll: stroll.unwrap_or(false),
                     },
                 );
             }

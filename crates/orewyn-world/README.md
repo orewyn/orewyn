@@ -8,6 +8,7 @@ Public API:
 - `BlockRegistry` (read from the vanilla block report) and `BiomeRegistry`. A `BlockRegistry` is a handle on shared tables, so a clone copies nothing; states with equal properties share one `Properties` list, and `StateInfo::pairs` gives them as `(&str, &str)` ([ADR 0266](../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
 - `PalettedContainer::pack`, `ChunkSection::pack` and `Chunk::pack` drop the palette entries that nothing uses. The kernel packs what a generator returns, so a generator does not have to.
 - `codec`: chunk, light, neighbours, positions, chunk lists, storage answers, spawn and `WorldMeta` as bytes.
+- `http`: the `Request` and `Response` of `host:http`, and the response limits ([ADR 0650](../../docs/adr/0650-plugins-serve-http-through-the-instance.md)).
 - `db`: the bytes of `host:database`: `Value`, `Statement`, `Migration`, `Request`, `Reply`, `encode` and `decode` ([design](../../docs/design/database.md)).
 - `provider`: the typed traits `WorldGenerator`, `WorldStorage` and `Lighting` that native providers implement.
 - `Tag` and `Compound`: typed data with the types of NBT, which a generator writes without an NBT codec (the data of a block entity); `Tag::from_json` reads the typed JSON of extracted data.

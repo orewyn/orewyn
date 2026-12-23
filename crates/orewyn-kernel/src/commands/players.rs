@@ -62,15 +62,24 @@ impl State {
     }
 }
 
-fn move_to(st: &mut State, player: EntityId, world: &str, position: [f64; 3], look: [f32; 2]) {
-    st.move_player(player, world);
-    st.apply_client(
-        player,
-        ClientOp::Teleport {
-            position,
-            rotation: look,
-        },
-    );
+impl State {
+    /// Puts a player at a position of a world, which may be the one it is in.
+    pub(crate) fn move_to(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        position: [f64; 3],
+        look: [f32; 2],
+    ) {
+        self.move_player(player, world);
+        self.apply_client(
+            player,
+            ClientOp::Teleport {
+                position,
+                rotation: look,
+            },
+        );
+    }
 }
 
 pub(super) fn teleport(st: &mut State, by: Source, i: &Invocation) {
@@ -107,7 +116,7 @@ pub(super) fn teleport(st: &mut State, by: Source, i: &Invocation) {
             .clone()
             .or_else(|| st.members.get(&player).cloned())
             .unwrap_or_default();
-        move_to(st, player, &world, position, look);
+        st.move_to(player, &world, position, look);
         let name = st.player_name(player);
         st.reply(by, &format!("Teleported {name} to {label}"));
     }

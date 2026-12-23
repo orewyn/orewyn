@@ -1,0 +1,15 @@
+{
+"blocks": [
+ {"at": [-4, 99, -4], "to": [20, 99, 8], "state": "minecraft:packed_ice"},
+ {"at": [21, 99, -4], "to": [90, 99, 8], "state": "minecraft:blue_ice"}
+],
+"start": [0.5, 100.0, 2.5],
+"keys": [
+ {"ticks": 3, "hold": "", "look": [-90.0, 0.0]},
+ {"ticks": 40, "hold": "forward sprint"},
+ {"ticks": 20, "hold": "back"},
+ {"ticks": 60, "hold": "forward sprint jump"},
+ {"ticks": 20, "hold": "left sneak"},
+ {"ticks": 20, "hold": ""}
+]
+}

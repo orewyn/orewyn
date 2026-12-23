@@ -85,7 +85,8 @@ pub enum Tracked {
         /// Whether it stands on the ground.
         on_ground: bool,
     },
-    /// A player in view changed what it does.
+    /// A player in view changed what it does, or the instance corrects what
+    /// this client's own player does.
     Stance {
         /// Who.
         uuid: Uuid,

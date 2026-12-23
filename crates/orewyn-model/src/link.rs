@@ -70,6 +70,8 @@ pub enum EdgeEvent {
     Database(Box<crate::reply::HostReply>),
     /// A structure search of a plugin ended.
     Located(Box<crate::reply::HostReply>),
+    /// An HTTP request for a plugin.
+    Http(Box<crate::http::HttpCall>),
 }
 
 /// One status request waiting for plugin decisions.

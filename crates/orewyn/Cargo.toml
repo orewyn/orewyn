@@ -19,6 +19,9 @@ path = "src/main.rs"
 orewyn-vanilla = { path = "../orewyn-vanilla" }
 anyhow = { workspace = true }
 getrandom = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true, features = ["http1", "server"] }
+hyper-util = { workspace = true, features = ["tokio"] }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-edge = { path = "../orewyn-edge" }
 orewyn-host = { path = "../orewyn-host" }
@@ -45,7 +48,8 @@ tempfile = { workspace = true }
 orewyn-testclient = { path = "../orewyn-testclient" }
 orewyn-protocol = { path = "../orewyn-protocol" }
 orewyn-contracts = { path = "../orewyn-contracts" }
-serde_json = { workspace = true }
+# Recorded positions are read back to the last bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync"] }
 orewyn-bench = { path = "../orewyn-bench" }
 stats_alloc = { workspace = true }

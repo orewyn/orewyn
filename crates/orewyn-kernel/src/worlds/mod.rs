@@ -80,6 +80,10 @@ struct Queue {
     tickets: BTreeMap<(String, String, u64), u64>,
     /// The structure searches of each plugin that have no answer yet.
     searches: BTreeMap<String, u32>,
+    /// The HTTP requests that wait for a response, by number, with their plugin.
+    http: BTreeMap<u64, (String, orewyn_model::HttpAnswer)>,
+    /// The number of the last HTTP request.
+    http_last: u64,
     /// The NPCs that each plugin has or asked for.
     npcs: std::collections::BTreeSet<NpcKey>,
 }
@@ -211,6 +215,7 @@ mod blocks;
 mod clients;
 mod collide;
 mod copies;
+mod http;
 mod npcs;
 mod op;
 pub use copies::{Catalog, check_template_path};
