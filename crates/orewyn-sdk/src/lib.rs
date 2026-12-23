@@ -145,8 +145,9 @@ pub mod prelude {
         Hand, Kind, LootLoad, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick,
         PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
         PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
-        PlayerMove, PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
-        Reaction, SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,
+        PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing, PlayerUseItem,
+        PlayerUseOnBlock, PortalKind, Reaction, SampleEntry, StatusPing, StatusView, Step, Value,
+        WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

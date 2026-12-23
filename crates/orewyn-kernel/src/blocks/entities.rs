@@ -4,6 +4,7 @@
 use orewyn_model::HostReply;
 use orewyn_world::behaviour::{BlockView, Pos};
 
+use crate::chunks::Write;
 use crate::inventory::container::Kind;
 use crate::tick::State;
 
@@ -20,6 +21,9 @@ impl State {
         let air = chunks.air();
         let mut written = Vec::new();
         for (pos, nbt) in entities {
+            let Some(Write::Entity(pos, nbt)) = chunks.hold(Write::Entity(pos, nbt)) else {
+                continue;
+            };
             if chunks.state(pos).is_some_and(|s| s != air) {
                 chunks.set_block_entity(pos, nbt);
                 written.push(pos);
