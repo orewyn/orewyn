@@ -1,4 +1,4 @@
-# 0450. The anti-cheat predicts each move and refuses the impossible ones
+# 0460. The anti-cheat predicts each move and refuses the impossible ones
 
 Status: accepted
 

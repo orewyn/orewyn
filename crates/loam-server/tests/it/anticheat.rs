@@ -1,6 +1,6 @@
 //! The first-party anti-cheat in a real instance: players that move as the
 //! vanilla client does are left alone, and cheats are not
-//! ([ADR 0450](../../../../docs/adr/0450-predictive-movement-checks.md)).
+//! ([ADR 0460](../../../../docs/adr/0460-predictive-movement-checks.md)).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

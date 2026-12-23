@@ -1,6 +1,6 @@
 //! `cargo xtask behaviour-record`: run the circuit cases of `loam_vanilla::redstone` in the vanilla
 //! server and commit what each watched block shows on each tick (ADR 0133).
-//! `cargo xtask movement-record` does the same for the movement cases of the anti-cheat (ADR 0450).
+//! `cargo xtask movement-record` does the same for the movement cases of the anti-cheat (ADR 0460).
 
 use std::fs;
 use std::process::Command;

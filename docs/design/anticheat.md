@@ -1,6 +1,6 @@
 # Anti-cheat
 
-Status: the login gate, the client checks, the tick-sampled movement checks and the movement prediction exist, with setback and kick through `host:clients` ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)) ([plugins/anticheat](../../plugins/anticheat/README.md), [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md), [ADR 0450](../adr/0450-predictive-movement-checks.md)). The checks on swings, digging and placing are not built. "Needs" below names what a check still waits for.
+Status: the login gate, the client checks, the tick-sampled movement checks and the movement prediction exist, with setback and kick through `host:clients` ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)) ([plugins/anticheat](../../plugins/anticheat/README.md), [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md), [ADR 0460](../adr/0460-predictive-movement-checks.md)). The checks on swings, digging and placing are not built. "Needs" below names what a check still waits for.
 
 ## Goal
 
@@ -42,7 +42,7 @@ The open-source anti-cheats (Grim, NoCheatPlus, Vulcan's public docs, Sonar for 
 
 ## How the prediction works
 
-`anticheat:movement` keeps, for each player, the position and what the last move leaves of its speed. For each `loam:player/move` it asks which moves the vanilla client can make from there ([ADR 0450](../adr/0450-predictive-movement-checks.md)). It reads only what the instance knows: blocks (`ctx.blocks`), collision (`ctx.collide`), and whether the player glides (`ctx.stance`).
+`anticheat:movement` keeps, for each player, the position and what the last move leaves of its speed. For each `loam:player/move` it asks which moves the vanilla client can make from there ([ADR 0460](../adr/0460-predictive-movement-checks.md)). It reads only what the instance knows: blocks (`ctx.blocks`), collision (`ctx.collide`), and whether the player glides (`ctx.stance`).
 
 | Part | Rule | Compared |
 |---|---|---|
@@ -87,7 +87,7 @@ These were reported while building the first version. They belong on the critica
 8. Test harness: `.at_every_declared_scope()` sets the scope of every plugin of the package, so plugins with different scopes need separate packages; region placement uses client moves; a refused login is not an observation. Done: setbacks are confirmed, a scenario sets brands, channels and settings, and a kick is an observation.
 9. A package with several plugins must request, for each plugin, every permission that any of them imports.
 
-10. Done: collision and the pose of a player for plugins (`ctx.collide`, `ctx.stance`, ADR 0450).
+10. Done: collision and the pose of a player for plugins (`ctx.collide`, `ctx.stance`, ADR 0460).
 11. An arrival time on `loam:player/move`, for the timer check.
 
 ## Next steps

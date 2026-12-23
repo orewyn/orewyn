@@ -10,7 +10,7 @@ The first-party anti-cheat for Loam, built on the Rust SDK. It is three plugin p
 | `client/` | `anticheat:client` | game instance or proxy | instance or world | Kicks cheat clients that name themselves in their brand or channels; logs spoofed brands and impossible settings |
 | `movement/` | `anticheat:movement` | game instance | instance or world | Predicts each move from the vanilla rules and refuses the impossible ones; checks the look once a tick; kicks repeat offenders |
 
-The design, and what the host must offer before the anti-cheat can do more, is in [docs/design/anticheat.md](../../docs/design/anticheat.md). The decisions are [ADR 0151](../../docs/adr/0151-the-anticheat-as-sdk-plugins.md) and [ADR 0450](../../docs/adr/0450-predictive-movement-checks.md).
+The design, and what the host must offer before the anti-cheat can do more, is in [docs/design/anticheat.md](../../docs/design/anticheat.md). The decisions are [ADR 0151](../../docs/adr/0151-the-anticheat-as-sdk-plugins.md) and [ADR 0460](../../docs/adr/0460-predictive-movement-checks.md).
 
 ## Set it up
 
