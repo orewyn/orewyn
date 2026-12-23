@@ -1,0 +1,14 @@
+# The plugin of the `world:save` benchmark: it changes the blocks of as many chunks as its
+# `chunks` setting says.
+[[plugin]]
+id = "test:saves"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:worlds/read", "host:blocks/read", "host:blocks/write", "host:settings/read", "host:players/read"]
+
+# A system (`#[orewyn::tick]`) runs only for a plugin that declares a query.
+[plugin.queries.players]
+read = ["host:player/profile"]

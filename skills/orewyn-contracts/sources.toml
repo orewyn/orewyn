@@ -1,0 +1,32 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept orewyn-contracts`.
+sources = ["docs/guides/sdk/contracts.md", "crates/orewyn-sdk/src/contracts.rs", "crates/orewyn-sdk-macros/src/contract.rs", "crates/orewyn-sdk-macros/src/provides.rs", "templates/contract/**", "skills/orewyn-contracts/examples/**"]
+
+[fingerprint]
+"crates/orewyn-sdk-macros/src/contract.rs" = "5bbe75a6341d87ba"
+"crates/orewyn-sdk-macros/src/provides.rs" = "6c68c1645108f0bb"
+"crates/orewyn-sdk/src/contracts.rs" = "2be166e64c44e50c"
+"docs/guides/sdk/contracts.md" = "849ffda961ffcd38"
+"skills/orewyn-contracts/examples/greetings/Cargo.toml" = "f9a6151994cf3160"
+"skills/orewyn-contracts/examples/greetings/README.md" = "8251fc95baad119f"
+"skills/orewyn-contracts/examples/greetings/clippy.toml" = "ed22a16db49a56e0"
+"skills/orewyn-contracts/examples/greetings/consumer/Cargo.toml" = "93a15185f97213e0"
+"skills/orewyn-contracts/examples/greetings/consumer/orewyn.toml" = "ee4004c24d865112"
+"skills/orewyn-contracts/examples/greetings/consumer/src/lib.rs" = "d7fc86ca1a6ab81c"
+"skills/orewyn-contracts/examples/greetings/consumer/tests/scenario.rs" = "85288947ec2bb25e"
+"skills/orewyn-contracts/examples/greetings/provider/Cargo.toml" = "9965238d15ce2d8a"
+"skills/orewyn-contracts/examples/greetings/provider/orewyn.toml" = "e319d20f24535402"
+"skills/orewyn-contracts/examples/greetings/provider/src/lib.rs" = "f6999d658c8ba55d"
+"skills/orewyn-contracts/examples/greetings/wit/greeter.wit" = "7216fe36bcaef321"
+"templates/contract/Cargo.toml" = "9e32bd53b72eefcc"
+"templates/contract/README.md" = "c9bd3f8af9d3d1cb"
+"templates/contract/clippy.toml" = "ed22a16db49a56e0"
+"templates/contract/consumer/Cargo.toml" = "0879057f11c9014a"
+"templates/contract/consumer/orewyn.toml" = "7037a99aee755a08"
+"templates/contract/consumer/src/lib.rs" = "17f520235a258184"
+"templates/contract/consumer/tests/scenario.rs" = "cb4f7c353569f120"
+"templates/contract/provider/Cargo.toml" = "d7043a1b35d121b0"
+"templates/contract/provider/orewyn.toml" = "adb050b4c164ae14"
+"templates/contract/provider/src/lib.rs" = "ed81c6a7865fe071"
+"templates/contract/wit/greeter.wit" = "bc66b48aad1efeed"

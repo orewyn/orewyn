@@ -20,7 +20,7 @@ A vanilla 26.4.1 client cannot log in with the RSA flow.
 
 ## Decision
 
-Implement the 26.4 flow, since the milestone goal is that a vanilla client of the latest release logs in. `loam-auth` holds the exchange (both sides, so the test client uses it too) and the session check. Tests compare the derived keys, digests, `serverId` and IVs with vectors from running vanilla's own `SessionKeyExchange` with fixed key pairs.
+Implement the 26.4 flow, since the milestone goal is that a vanilla client of the latest release logs in. `orewyn-auth` holds the exchange (both sides, so the test client uses it too) and the session check. Tests compare the derived keys, digests, `serverId` and IVs with vectors from running vanilla's own `SessionKeyExchange` with fixed key pairs.
 
 The config key `session-server` becomes `services-discovery-url`, and `session-timeout-ms` bounds each request to the services.
 
@@ -30,4 +30,4 @@ Crates: x25519-dalek, hkdf, hmac, sha2 and getrandom (RustCrypto and dalek) inst
 
 - The acceptance criterion "RSA key pair, AES/CFB8 with the shared secret" is met in spirit (online mode with encryption and the session check) but not in its letter. The owner is told in the report.
 - The server makes one key pair per login, where vanilla reuses one for a while. This costs one X25519 key generation per login.
-- Integration tests run online mode against a local stub of the discovery document and session check (`loam_testclient::StubSessionService`).
+- Integration tests run online mode against a local stub of the discovery document and session check (`orewyn_testclient::StubSessionService`).

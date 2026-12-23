@@ -1,10 +1,10 @@
 [alias]
 xtask = "run --quiet --package xtask --"
 
-# The compile-fail tests of loam-sdk have no loam.toml of their own: the
+# The compile-fail tests of orewyn-sdk have no orewyn.toml of their own: the
 # macros fall back to this file when the crate has none.
 [env]
-LOAM_MANIFEST = { value = "crates/loam-sdk/tests/ui/loam.toml", relative = true }
+OREWYN_MANIFEST = { value = "crates/orewyn-sdk/tests/ui/orewyn.toml", relative = true }
 
 # The compiler of plugin components and the codecs run inside tests. Built
 # without optimisation they are many times slower, which was most of the test
@@ -37,5 +37,5 @@ opt-level = 3
 
 # World generation is number crunching: unoptimised, a test that joins a generated world takes
 # about a minute instead of a few seconds (ADR 0370).
-[profile.dev.package.loam-vanilla]
+[profile.dev.package.orewyn-vanilla]
 opt-level = 2

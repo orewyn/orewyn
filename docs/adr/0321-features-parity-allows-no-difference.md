@@ -8,7 +8,7 @@ Status: accepted. Supersedes [ADR 0212](0212-features-parity-is-a-ratchet.md).
 
 ## Decision
 
-`features_parity` fails on any differing block. `baseline.txt`, `LOAM_PARITY_STRICT` and `LOAM_PARITY_BASELINE` are gone. What vanilla does after decoration stays out of the count, because it is the fluid step and not generation: a fluid that flowed into air or over a plant it breaks, a block that the flow waterlogged, and the bubble columns that block ticks made.
+`features_parity` fails on any differing block. `baseline.txt`, `OREWYN_PARITY_STRICT` and `OREWYN_PARITY_BASELINE` are gone. What vanilla does after decoration stays out of the count, because it is the fluid step and not generation: a fluid that flowed into air or over a plant it breaks, a block that the flow waterlogged, and the bubble columns that block ticks made.
 
 ## Consequences
 

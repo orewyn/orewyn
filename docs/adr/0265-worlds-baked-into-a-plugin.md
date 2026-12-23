@@ -8,9 +8,9 @@ A minigame plugin ships its own map. The host gives a plugin no files, and copyi
 
 ## Decision
 
-The map is code: a `loam_kit::blueprint::Blueprint`, an ordered list of filled boxes, which `loam::baked` in the SDK stamps into each chunk for the plugin's `loam:world-gen/api` generator. The blueprint is pure data in the kit, so layouts are unit tested as plain Rust; only the stamping knows the chunk model.
+The map is code: an `orewyn_kit::blueprint::Blueprint`, an ordered list of filled boxes, which `orewyn::baked` in the SDK stamps into each chunk for the plugin's `orewyn:world-gen/api` generator. The blueprint is pure data in the kit, so layouts are unit tested as plain Rust; only the stamping knows the chunk model.
 
-Rejected: a schematic or a Slime or Polar file inside the package. A binary map cannot be reviewed in a diff and needs a world editor to make; `loam::kit::schematic` stays for plugins that have one.
+Rejected: a schematic or a Slime or Polar file inside the package. A binary map cannot be reviewed in a diff and needs a world editor to make; `orewyn::kit::schematic` stays for plugins that have one.
 
 ## Consequences
 

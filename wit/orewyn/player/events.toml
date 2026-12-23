@@ -1,0 +1,129 @@
+# The player events of the edge: login, join and what a client does in play.
+
+[event."orewyn:player/login"]
+world = false
+
+[event."orewyn:player/login".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "closed"
+
+[event."orewyn:player/login".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."orewyn:player/join"]
+world = true
+
+[event."orewyn:player/join".field.tab-header]
+type    = "text"
+merge   = "pipeline"
+kinds   = ["transform"]
+timeout = "open"
+
+[event."orewyn:player/join".field.tab-footer]
+type    = "text"
+merge   = "pipeline"
+kinds   = ["transform"]
+timeout = "open"
+
+[event."orewyn:player/move"]
+world = true
+
+[event."orewyn:player/move".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# No field: handlers react to it.
+[event."orewyn:player/pong"]
+world = true
+
+[event."orewyn:player/swing"]
+world = true
+
+[event."orewyn:player/dig"]
+world = true
+
+[event."orewyn:player/dig".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/use-on-block"]
+world = true
+
+[event."orewyn:player/use-on-block".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A click in a real inventory: cancelling it leaves every item where it was.
+[event."orewyn:player/container-click"]
+world = true
+
+[event."orewyn:player/container-click".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/use-item"]
+world = true
+
+[event."orewyn:player/held-slot"]
+world = true
+
+[event."orewyn:player/payload"]
+world = true
+
+# No field: handlers react to them.
+[event."orewyn:player/menu-click"]
+world = true
+
+[event."orewyn:player/menu-closed"]
+world = true
+
+# Chat. `recipients` starts as every player, `format` as `<{name}> {message}`.
+[event."orewyn:player/chat"]
+world = true
+
+[event."orewyn:player/chat".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/chat".field.message]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."orewyn:player/chat".field.format]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."orewyn:player/chat".field.recipients]
+type    = "player"
+merge   = "set-ops"
+kinds   = ["add", "remove"]
+timeout = "open"
+
+# A command that a player typed. A cancel stops it from running.
+[event."orewyn:player/command"]
+world = true
+
+[event."orewyn:player/command".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"

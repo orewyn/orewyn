@@ -7,9 +7,9 @@ It uses the `example:status` package to show how approval works. From the reposi
 ```sh
 cargo xtask plugins
 mkdir -p examples/public/plugins
-cp plugins/target/packages/loam_example_status.wasm examples/public/plugins/
+cp plugins/target/packages/orewyn_example_status.wasm examples/public/plugins/
 cd examples/public
-../../target/release/loam-server
+../../target/release/orewyn
 ```
 
 `example:status` and `example:status/frames` ask for no permission, so they start. `example:status/sample` reads player names, so the config approves `host:players/read` for it ([plugin guide](../../docs/guides/plugins.md#approve-permissions)).

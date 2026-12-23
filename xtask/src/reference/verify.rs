@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use loam_storage::anvil::WorldFolder;
+use orewyn_storage::anvil::WorldFolder;
 
 use super::dimension::Dimension;
 use super::server::Server;
@@ -36,7 +36,7 @@ pub fn run(
         fs::remove_dir_all(scratch)?;
     }
     copy_dir(world, &scratch.join("world"))?;
-    // The copy must not carry the lock of a running Loam instance.
+    // The copy must not carry the lock of a running orewyn instance.
     let _ = fs::remove_file(scratch.join("world/session.lock"));
     eprintln!(
         "starting the vanilla server on a copy of {}",

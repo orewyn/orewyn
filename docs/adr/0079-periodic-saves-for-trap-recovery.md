@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-- Every `save-interval-ticks` ticks, at a tick boundary, the host calls `save` on each copy that exports `loam:lifecycle/state` and keeps the last good result with the copy. A failed or oversized save (`state-max-mib`) logs and keeps the previous one.
+- Every `save-interval-ticks` ticks, at a tick boundary, the host calls `save` on each copy that exports `orewyn:lifecycle/state` and keeps the last good result with the copy. A failed or oversized save (`state-max-mib`) logs and keeps the previous one.
 - After a trap the host makes a new copy and calls its `restore` with the last good save and the saved copy's plugin version. A restore that fails or traps counts as one more trap toward `traps-before-disable`, and the new copy starts empty.
 - Copies are saved in plugin-ID order on the tick thread. `ponytail:` move the saves to a pool job if the benchmark shows a cost.
 - The save is kept in memory only ([ADR 0076](0076-the-reload-trigger-and-reload-sets.md)): disk comes with world saves in 0.1.0 on the same entries.

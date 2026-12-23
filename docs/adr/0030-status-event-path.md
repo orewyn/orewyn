@@ -10,7 +10,7 @@ Milestone 0.0.2 needs one event, the server list ping, to show that plugins work
 
 - The ping is a request and a decision, not an event bus. The edge sends a request to the kernel; the kernel batches requests in the tick, calls each subscribed plugin once with all pings of the tick, merges the decisions and answers the edge.
 - Merging is fixed for this event: each field has at most one plugin that declares it, so a winner is always defined. Two plugins that declare the same field stop the load ([ADR 0032](0032-status-event-fields.md)).
-- The plugin interface has `ping-request` and `ping-decision` records in `wit/deps/loam-status/ping.wit`. The command buffer already has a `raise` command; 0.0.2 ignores it, because no event is raised by plugins.
+- The plugin interface has `ping-request` and `ping-decision` records in `wit/deps/orewyn-status/ping.wit`. The command buffer already has a `raise` command; 0.0.2 ignores it, because no event is raised by plugins.
 - `ponytail:` this is a special case. In 0.0.4 the ping becomes the first event of the pipeline: the same records, the generic merge rules, and handler bands. The WIT records stay, so existing plugins keep working.
 
 ## Consequences

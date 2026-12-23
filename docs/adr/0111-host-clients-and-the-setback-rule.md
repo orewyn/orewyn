@@ -13,7 +13,7 @@ The anti-cheat plugin, which the owner put on the critical path on 2026-12-21, m
 - A kick ends the play state with a disconnect packet that carries the reason.
 - The setback rule: a teleport sends the position packet with a new teleport ID, and the edge drops every move packet until the client confirms that ID. The kernel's position of the player is the target from the tick that applies the teleport.
 - `set-game-mode` sends the game event, the tab list entry and the vanilla abilities of the mode. After a world change the edge sends the game mode again, because the respawn packet makes the client a spectator.
-- `ponytail:` the position (`x y z yaw pitch`) and the abilities (`key=value` lines) cross the contract as text. Upgrade path: float and record values in `loam-contracts`, then records in the WIT; the SDK hides the text, so plugins do not change.
+- `ponytail:` the position (`x y z yaw pitch`) and the abilities (`key=value` lines) cross the contract as text. Upgrade path: float and record values in `orewyn-contracts`, then records in the WIT; the SDK hides the text, so plugins do not change.
 
 ## Consequences
 

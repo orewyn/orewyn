@@ -4,7 +4,7 @@ Status: proposed
 
 ## Context
 
-The owner wants vanilla terrain in 1 ms a chunk or less, at least 2 times and preferably 5 times as efficient as Java. After ADR 0148 (PR 17) a chunk costs 26 to 40 ms of one core. Vanilla's own classes take about 12 to 14 ms for the same steps on the same machine. Noise is about 16% of Loam's instructions, so faster noise alone is not enough. The measurements are in [terrain generation speed](../design/terrain-generation-speed.md).
+The owner wants vanilla terrain in 1 ms a chunk or less, at least 2 times and preferably 5 times as efficient as Java. After ADR 0148 (PR 17) a chunk costs 26 to 40 ms of one core. Vanilla's own classes take about 12 to 14 ms for the same steps on the same machine. Noise is about 16% of orewyn's instructions, so faster noise alone is not enough. The measurements are in [terrain generation speed](../design/terrain-generation-speed.md).
 
 ## Decision
 

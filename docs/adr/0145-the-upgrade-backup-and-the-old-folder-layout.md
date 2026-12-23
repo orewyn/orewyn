@@ -11,7 +11,7 @@ An upgrade changes files that the admin cannot make again. Worlds before 26.1 al
 - Originals go to `<world>/upgrade-backup/<DataVersion>/`, once, before the first change. A second run keeps the first copy.
 - Opening a world with an older `level.dat` moves the old folders into the backup and copies them to the new places. It splits the upgraded `level.dat` into the saved data files and writes `level.dat` last, so a stopped run runs again.
 - A region file with an older chunk is copied to the backup before the chunk is upgraded, also in a world whose `level.dat` is current.
-- `loam-server upgrade` upgrades every region file of every dimension on the pool and writes chunks in vanilla's `--forceUpgrade` form.
+- `orewyn upgrade` upgrades every region file of every dimension on the pool and writes chunks in vanilla's `--forceUpgrade` form.
 - `worlds.keep-upgrade-backup` (default true) keeps the backup. With `false`, a full upgrade removes it. An upgrade on load never removes it.
 
 ## Consequences

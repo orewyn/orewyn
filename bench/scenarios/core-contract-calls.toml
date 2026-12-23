@@ -16,7 +16,7 @@ config = "bench/instances/void.toml"
 worlds = 2
 
 [[instance.plugins]]
-package = "loam-test-world-api-provider"
+package = "orewyn-test-world-api-provider"
 id = "test:api-provider"
 copies = 1
 manifest = '''
@@ -24,8 +24,8 @@ manifest = '''
 safe = ["world"]
 [permissions]
 request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
-[events."loam:world/player-entered"]
-[events."loam:world/player-left"]
+[events."orewyn:world/player-entered"]
+[events."orewyn:world/player-left"]
 [provides]
 "test:world-api/api" = "1.0.0"
 '''
@@ -33,7 +33,7 @@ config = '''scope = "world"
 worlds = {worlds}'''
 
 [[instance.plugins]]
-package = "loam-test-world-api-caller"
+package = "orewyn-test-world-api-caller"
 id = "test:api-caller"
 copies = 1
 manifest = '''
@@ -41,8 +41,8 @@ manifest = '''
 safe = ["world"]
 [permissions]
 request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
-[events."loam:world/player-entered"]
-[events."loam:world/player-left"]
+[events."orewyn:world/player-entered"]
+[events."orewyn:world/player-left"]
 [requires]
 "test:world-api/api" = "^1"
 '''

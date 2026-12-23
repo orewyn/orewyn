@@ -11,7 +11,7 @@ package host:blocks@0.1.0;
 /// a height is a little-endian `s32` for each column: the y of the first free block
 /// above the top block, or `80000000` (the smallest `s32`) for none.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface read {
   use host:types/handles@0.2.0.{world-handle};
 
@@ -53,7 +53,7 @@ interface read {
 /// the list. A block in a chunk that is not loaded is left out. With `updates`, the neighbours of
 /// each block react as if a player had changed it.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface write {
   use host:types/handles@0.2.0.{world-handle};
 

@@ -1,0 +1,19 @@
+[package]
+name = "orewyn-witgen"
+description = "The contract generator: reads WIT and writes contract traits, adapters, proxies and guest bindings."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "1.0.105"
+wit-bindgen-core = "0.64.1"
+wit-bindgen-rust = "0.64.1"
+wit-parser = "0.264.0"
+
+[lints]
+workspace = true
+

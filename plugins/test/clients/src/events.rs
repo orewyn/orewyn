@@ -1,9 +1,9 @@
 //! Test plugins for the client events of milestone 0.0.12.
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 /// Cancels moves past x = 50, and says where each applied move went.
-#[loam::plugin(id = "test:moves")]
+#[orewyn::plugin(id = "test:moves")]
 pub(crate) struct Moves {
     /// The height of the lowest move that the handler decided about.
     lowest: Option<f64>,
@@ -11,9 +11,9 @@ pub(crate) struct Moves {
     found: Option<String>,
 }
 
-#[loam::handlers(id = "test:moves")]
+#[orewyn::handlers(id = "test:moves")]
 impl Moves {
-    #[loam::on("loam:player/move")]
+    #[orewyn::on("orewyn:player/move")]
     fn check(&mut self, ctx: &mut Ctx, ev: &PlayerMove) -> Decisions<PlayerMove> {
         if ev.position.is_none() {
             self.found = Some(self::found(ctx, ev.player));
@@ -29,7 +29,7 @@ impl Moves {
         }
     }
 
-    #[loam::react("loam:player/move")]
+    #[orewyn::react("orewyn:player/move")]
     fn moved(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMove>) {
         if let Some(found) = self.found.take() {
             let _ = ctx.tell(r.event.player, &found);
@@ -62,13 +62,13 @@ fn found(ctx: &mut Ctx, player: PlayerHandle) -> String {
 
 /// Sends each player who joins one payload, and says why a longer one and a
 /// channel without a namespace are refused.
-#[loam::plugin(id = "test:payloads")]
+#[orewyn::plugin(id = "test:payloads")]
 #[derive(Default)]
 pub(crate) struct Payloads;
 
-#[loam::handlers(id = "test:payloads")]
+#[orewyn::handlers(id = "test:payloads")]
 impl Payloads {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !event.other_world.is_empty() {
             return;
@@ -85,27 +85,27 @@ impl Payloads {
 
 /// Pings each player who joins, and says whether the pong came after the
 /// moves that the client sent before it.
-#[loam::plugin(id = "test:pings")]
+#[orewyn::plugin(id = "test:pings")]
 #[derive(Default)]
 pub(crate) struct Pings {
     last_move: u64,
 }
 
-#[loam::handlers(id = "test:pings")]
+#[orewyn::handlers(id = "test:pings")]
 impl Pings {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if event.other_world.is_empty() {
             let _ = ctx.ping(event.player, 7);
         }
     }
 
-    #[loam::react("loam:player/move")]
+    #[orewyn::react("orewyn:player/move")]
     fn moved(&mut self, _: &mut Ctx, r: &Reaction<PlayerMove>) {
         self.last_move = r.event.seq;
     }
 
-    #[loam::react("loam:player/pong")]
+    #[orewyn::react("orewyn:player/pong")]
     fn pong(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPong>) {
         let after = self.last_move > 0 && r.event.seq > self.last_move;
         let text = format!("pong {} after a move {after}", r.event.id);

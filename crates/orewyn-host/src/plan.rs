@@ -1,0 +1,106 @@
+//! Decides which plugins start: toggles, approvals, roles, the graph.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use orewyn_config::PluginSettings;
+use orewyn_contracts::generated::CONTRACTS;
+use orewyn_plugin::{
+    Approvals, ContractCatalog, Manifest, PluginId, Resolved, Role, Toggles, field_conflicts,
+    missing_approvals, resolve,
+};
+
+use crate::error::BootError;
+
+/// The contracts of the host, and the contracts that the plugins define in
+/// their own WIT: those have one provider.
+struct Catalog(BTreeSet<String>);
+
+impl ContractCatalog for Catalog {
+    fn exclusive(&self, contract: &str) -> Option<bool> {
+        CONTRACTS
+            .iter()
+            .find(|c| c.id == contract)
+            .map(|c| c.exclusive)
+            .or_else(|| self.0.contains(contract).then_some(true))
+    }
+}
+
+/// The plugins that are off before the graph is resolved, with the reason.
+///
+/// # Errors
+///
+/// A key of the config that is not a plugin ID.
+pub fn initial_off(
+    manifests: &[Manifest],
+    settings: &PluginSettings,
+) -> Result<BTreeMap<PluginId, String>, BootError> {
+    let toggles = Toggles::new(settings.toggles.iter().map(|(k, v)| (k.as_str(), *v)))
+        .map_err(BootError::Config)?;
+    let mut approvals = Approvals::default();
+    for (key, set) in &settings.approved {
+        let id: PluginId = key.parse().map_err(BootError::Config)?;
+        approvals
+            .0
+            .insert(id, set.iter().cloned().collect::<BTreeSet<_>>());
+    }
+    if settings.approve_all {
+        tracing::warn!(
+            "plugins.approve-all-permissions is on: every plugin gets the permissions it asks for; \
+             set it to false in the config to approve them one by one"
+        );
+    }
+    let mut off = BTreeMap::new();
+    for m in manifests {
+        if !toggles.enabled(&m.id) {
+            off.insert(m.id.clone(), "turned off in the config".to_owned());
+        } else if !m.roles.contains(&Role::Game) {
+            off.insert(m.id.clone(), "it runs only in proxy instances".to_owned());
+        } else if !settings.approve_all {
+            let missing = missing_approvals(m, &approvals);
+            if !missing.is_empty() {
+                let list = missing.join(", ");
+                tracing::warn!(
+                    plugin = %m.id,
+                    "the plugin asks for {list}, which the config does not approve; it stays off"
+                );
+                off.insert(m.id.clone(), format!("permissions not approved: {list}"));
+            }
+        }
+    }
+    Ok(off)
+}
+
+/// Resolves the graph and checks for conflicts among the plugins that start.
+///
+/// # Errors
+///
+/// The first problem of the graph, a component conflict, or bad band and rank settings.
+/// The report holds the event conflicts; the caller decides what to do with it.
+pub fn plan(
+    manifests: &[Manifest],
+    off: &BTreeMap<PluginId, String>,
+    settings: &PluginSettings,
+    events: &orewyn_config::EventSettings,
+) -> Result<(Resolved, orewyn_plugin::Report), BootError> {
+    let graph = resolve(manifests, off, &defined(manifests))?;
+    let on: Vec<&Manifest> = manifests
+        .iter()
+        .filter(|m| graph.enabled.contains(&m.id))
+        .collect();
+    field_conflicts(&on)?;
+    let report = crate::events::report(manifests, &graph, settings, events)?;
+    Ok((graph, report))
+}
+
+/// The catalogue with the contracts that the manifests provide or list as optional
+/// and the host does not know. An optional contract that nobody provides is not an
+/// error: the calls fail and the consumer falls back.
+fn defined(manifests: &[Manifest]) -> Catalog {
+    Catalog(
+        manifests
+            .iter()
+            .flat_map(|m| m.provides.keys().chain(m.optional.keys()).cloned())
+            .filter(|c| !CONTRACTS.iter().any(|k| k.id == c))
+            .collect(),
+    )
+}

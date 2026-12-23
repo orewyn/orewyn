@@ -1,0 +1,18 @@
+[package]
+name = "greetings-provider"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[package.metadata.orewyn]
+# The WIT that `cargo orewyn build` turns into bindings.
+wit = ["../wit"]
+
+[dependencies]
+orewyn.workspace = true
+
+[dev-dependencies]
+orewyn-sdk-test.workspace = true

@@ -1,16 +1,16 @@
 //! The test plugins of `host:menus` and of operator levels.
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 use crate::joined;
 
 /// Says the operator level of each player who joins.
-#[loam::plugin(id = "test:operator")]
+#[orewyn::plugin(id = "test:operator")]
 pub struct Operator;
 
-#[loam::handlers(id = "test:operator")]
+#[orewyn::handlers(id = "test:operator")]
 impl Operator {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if joined(event)
             && let Ok(level) = ctx.operator_level(event.player)
@@ -32,15 +32,15 @@ fn shop(bread: u8) -> Menu {
 
 /// Opens a menu for each player who joins, changes it 5 ticks later, closes
 /// it 10 ticks later, and says what the host refuses.
-#[loam::plugin(id = "test:menu")]
+#[orewyn::plugin(id = "test:menu")]
 #[derive(Default)]
 pub struct Shop {
     shown: Vec<(PlayerHandle, u64)>,
 }
 
-#[loam::handlers(id = "test:menu")]
+#[orewyn::handlers(id = "test:menu")]
 impl Shop {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !joined(event) {
             return;
@@ -54,7 +54,7 @@ impl Shop {
         }
     }
 
-    #[loam::react("loam:player/menu-click")]
+    #[orewyn::react("orewyn:player/menu-click")]
     fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMenuClick>) {
         let c = &r.event;
         if c.plugin == "test:menu" {
@@ -63,7 +63,7 @@ impl Shop {
         }
     }
 
-    #[loam::react("loam:player/menu-closed")]
+    #[orewyn::react("orewyn:player/menu-closed")]
     fn closed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMenuClosed>) {
         let c = &r.event;
         let _ = ctx.tell(c.player, &format!("closed {}", c.menu));
@@ -71,7 +71,7 @@ impl Shop {
         self.shown.retain(|(p, _)| *p != c.player);
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let now = ctx.tick();
         let shown = core::mem::take(&mut self.shown);

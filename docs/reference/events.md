@@ -6,7 +6,7 @@ The events that the host raises, from the sidecar files in `wit/`. A plugin that
 
 Each decision is checked against these tables. The result of an event does not depend on the order of the plugins: decisions sort by kind, band, `events.rank` and plugin ID.
 
-## `loam:player/chat`
+## `orewyn:player/chat`
 
 Raised with a world: yes.
 
@@ -17,7 +17,7 @@ Raised with a world: yes.
 | `message` | string | value | override, set | open: the field keeps its default |
 | `recipients` | player | set-ops | add, remove | open: the field keeps its default |
 
-## `loam:player/command`
+## `orewyn:player/command`
 
 Raised with a world: yes.
 
@@ -25,7 +25,7 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
-## `loam:player/container-click`
+## `orewyn:player/container-click`
 
 Raised with a world: yes.
 
@@ -33,7 +33,7 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
-## `loam:player/dig`
+## `orewyn:player/dig`
 
 Raised with a world: yes.
 
@@ -41,13 +41,13 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
-## `loam:player/held-slot`
+## `orewyn:player/held-slot`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:player/join`
+## `orewyn:player/join`
 
 Raised with a world: yes.
 
@@ -56,7 +56,7 @@ Raised with a world: yes.
 | `tab-footer` | text | pipeline | transform | open: the field keeps its default |
 | `tab-header` | text | pipeline | transform | open: the field keeps its default |
 
-## `loam:player/login`
+## `orewyn:player/login`
 
 Raised with a world: no.
 
@@ -65,19 +65,19 @@ Raised with a world: no.
 | `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
 | `reason` | text | value | override, set | open: the field keeps its default |
 
-## `loam:player/menu-click`
+## `orewyn:player/menu-click`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:player/menu-closed`
+## `orewyn:player/menu-closed`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:player/move`
+## `orewyn:player/move`
 
 Raised with a world: yes.
 
@@ -85,31 +85,31 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
-## `loam:player/payload`
+## `orewyn:player/payload`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:player/pong`
+## `orewyn:player/pong`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:player/swing`
+## `orewyn:player/swing`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:player/use-item`
+## `orewyn:player/use-item`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:player/use-on-block`
+## `orewyn:player/use-on-block`
 
 Raised with a world: yes.
 
@@ -117,7 +117,7 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
-## `loam:status/ping`
+## `orewyn:status/ping`
 
 Raised with a world: no.
 
@@ -131,19 +131,19 @@ Raised with a world: no.
 | `sample` | entries | set-ops | add, remove | open: the field keeps its default |
 | `version-name` | string | value | override, set | open: the field keeps its default |
 
-## `loam:world/player-entered`
+## `orewyn:world/player-entered`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:world/player-left`
+## `orewyn:world/player-left`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
 
-## `loam:world/reset`
+## `orewyn:world/reset`
 
 Raised with a world: yes.
 

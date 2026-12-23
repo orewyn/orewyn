@@ -17,10 +17,10 @@ use super::lints::{members, read};
 /// The files that need a program of their own, as `(crate, file)`.
 const OWN_BINARY: [(&str, &str); 3] = [
     // Each counts allocations with its own global allocator.
-    ("crates/loam-server", "memory_cost.rs"),
-    ("crates/loam-net", "compression_alloc.rs"),
+    ("crates/orewyn", "memory_cost.rs"),
+    ("crates/orewyn-net", "compression_alloc.rs"),
     // trybuild.
-    ("crates/loam-sdk", "compile_fail.rs"),
+    ("crates/orewyn-sdk", "compile_fail.rs"),
 ];
 
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
@@ -95,7 +95,7 @@ mod tests {
 
     #[test]
     fn a_file_that_no_mod_names_is_a_problem() {
-        let dir = std::env::temp_dir().join(format!("loam-layout-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("orewyn-layout-{}", std::process::id()));
         fs::create_dir_all(dir.join("helpers")).unwrap_or_default();
         fs::create_dir_all(dir.join("lost")).unwrap_or_default();
         fs::write(dir.join("main.rs"), "mod a;\n").unwrap_or_default();

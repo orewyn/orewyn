@@ -127,7 +127,7 @@ impl Server {
     pub fn reply(&mut self, line: &str) -> Result<Vec<String>> {
         let start = self.log.lock().map(|log| log.len()).unwrap_or_default();
         self.asked += 1;
-        let mark = format!("loam-mark-{}-end", self.asked);
+        let mark = format!("orewyn-mark-{}-end", self.asked);
         self.command(line)?;
         self.command(&format!("say {mark}"))?;
         let started = Instant::now();

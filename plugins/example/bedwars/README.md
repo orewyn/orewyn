@@ -19,7 +19,7 @@ From the repository root:
 
 ```sh
 cargo xtask plugins
-cp plugins/target/packages/loam_example_bedwars.wasm /path/to/instance/plugins/
+cp plugins/target/packages/orewyn_example_bedwars.wasm /path/to/instance/plugins/
 ```
 
 ## Configure
@@ -29,15 +29,15 @@ match. Without `worlds`, the match runs in the default world only.
 
 ```toml
 [worlds]
-default = "loam:world"
+default = "orewyn:world"
 
-[worlds."loam:world"]
+[worlds."orewyn:world"]
 generator = "example:lanternfall"
 spawn = [0.5, 91.0, 0.5]
 
 [plugins."example:bedwars"]
 scope = "world"                   # one match in each listed world
-worlds = ["loam:world"]           # an entry can end with *
+worlds = ["orewyn:world"]           # an entry can end with *
 
 [plugins."example:bedwars".settings]
 countdown-seconds = 10
@@ -77,4 +77,4 @@ an empty hand places the wool that the purse counts.
 
 ## Working on it
 
-`cargo loam test` in this folder runs the match in [tests/scenario.rs](tests/scenario.rs).
+`cargo orewyn test` in this folder runs the match in [tests/scenario.rs](tests/scenario.rs).

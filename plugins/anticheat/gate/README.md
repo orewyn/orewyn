@@ -1,7 +1,7 @@
 # Anti-cheat: login gate
 
 Refuses logins from bot attacks before they reach play. Part of the
-[Loam anti-cheat](../README.md), which explains how each check works and when it is wrong.
+[orewyn anti-cheat](../README.md), which explains how each check works and when it is wrong.
 
 | Plugin ID | Runs on | Permissions |
 |---|---|---|
@@ -9,11 +9,11 @@ Refuses logins from bot attacks before they reach play. Part of the
 
 ## Install
 
-[Install `cargo loam`](../../../docs/guides/sdk/getting-started.md) once, then in this folder:
+[Install `cargo orewyn`](../../../docs/guides/sdk/getting-started.md) once, then in this folder:
 
 ```sh
-cargo loam build --release
-cp target/loam/loam-anticheat-gate.wasm /path/to/instance/plugins/
+cargo orewyn build --release
+cp target/orewyn/orewyn-anticheat-gate.wasm /path/to/instance/plugins/
 ```
 
 ## Configure

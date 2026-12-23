@@ -145,13 +145,13 @@ mod tests {
     fn the_real_workspace_has_its_known_readers() {
         let graph = load(&crate::workspace_root()).unwrap_or_default();
         for (name, dir) in [
-            ("loam-server", "plugins"),
-            ("loam-server", "examples"),
-            ("loam-bench", "bench"),
-            ("loam-plugin", "wit"),
-            ("loam-host", "wit"),
-            ("loam-sdk", "docs"),
-            ("cargo-loam", "templates"),
+            ("orewyn", "plugins"),
+            ("orewyn", "examples"),
+            ("orewyn-bench", "bench"),
+            ("orewyn-plugin", "wit"),
+            ("orewyn-host", "wit"),
+            ("orewyn-sdk", "docs"),
+            ("cargo-orewyn", "templates"),
         ] {
             let found = graph.get(name).is_some_and(|m| m.reads.contains(dir));
             assert!(found, "{name} should read {dir}/");

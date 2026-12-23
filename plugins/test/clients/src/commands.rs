@@ -1,22 +1,22 @@
 //! The test plugin of plugin commands (milestone 0.2.4): one command for each
 //! kind of argument, and the same name at two levels.
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 /// Answers `warp`, `hello` and `kit`.
-#[loam::plugin(id = "test:commands")]
+#[orewyn::plugin(id = "test:commands")]
 pub(crate) struct Commands;
 
-#[loam::handlers(id = "test:commands")]
+#[orewyn::handlers(id = "test:commands")]
 impl Commands {
     /// Goes to a place.
-    #[loam::command("warp <place:red|blue>", permission = "test:warp")]
+    #[orewyn::command("warp <place:red|blue>", permission = "test:warp")]
     fn warp(&mut self, _ctx: &mut Ctx, _cmd: &Command, place: &str) -> String {
         format!("warp {place}")
     }
 
     /// Says whether you may warp.
-    #[loam::command("hello")]
+    #[orewyn::command("hello")]
     fn hello(&mut self, ctx: &mut Ctx, cmd: &Command) -> String {
         let may = ctx
             .has_permission(cmd.sender, "test:warp")
@@ -25,24 +25,24 @@ impl Commands {
     }
 
     /// Says the day of the lobby.
-    #[loam::command("clock")]
+    #[orewyn::command("clock")]
     fn clock(&mut self, ctx: &mut Ctx, _cmd: &Command) -> String {
-        let time = ctx.world("loam:lobby").and_then(|w| ctx.world_time(w));
+        let time = ctx.world("orewyn:lobby").and_then(|w| ctx.world_time(w));
         format!("day {}", time.map_or(0, |t| t / 24_000))
     }
 
     /// Shows what a kit is.
-    #[loam::command("kit <name:word>")]
+    #[orewyn::command("kit <name:word>")]
     fn show(&mut self, _ctx: &mut Ctx, _cmd: &Command, name: &str) -> String {
         format!("show {name}")
     }
 
-    #[loam::command("kit list")]
+    #[orewyn::command("kit list")]
     fn list(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> &'static str {
         "list of kits"
     }
 
-    #[loam::command("kit give <who:players> <count:int(1..64)> <loud:bool>", level = 2)]
+    #[orewyn::command("kit give <who:players> <count:int(1..64)> <loud:bool>", level = 2)]
     fn give(
         &mut self,
         ctx: &mut Ctx,
@@ -55,7 +55,7 @@ impl Commands {
         Err("nothing to give")
     }
 
-    #[loam::command("kit at <spot:position> <note:text>")]
+    #[orewyn::command("kit at <spot:position> <note:text>")]
     fn at(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: [f64; 3], note: String) -> Text {
         text!("at {} {} {}: {note}", spot[0], spot[1], spot[2]).color("gold")
     }

@@ -1,0 +1,29 @@
+[package]
+name = "orewyn-link"
+description = "The link between instances of a cluster: mTLS, version handshake, framing, backpressure and signed tokens."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+aws-lc-rs = "1.20.0"
+bytes = "1.12.2"
+rcgen = { version = "0.14.12", default-features = false, features = ["crypto", "pem", "aws_lc_rs"] }
+rustls = { version = "0.23.49", default-features = false, features = ["std", "aws_lc_rs"] }
+rustls-webpki = { version = "0.103.17", default-features = false, features = ["std", "aws-lc-rs"] }
+thiserror = "2.0.21"
+time = { version = "0.3", features = ["std"] }
+tokio = { version = "1.54.2", features = ["net", "io-util", "time", "sync", "rt", "macros"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"] }
+tokio-util = "0.7.18"
+tracing = "0.1.45"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "time", "io-util", "net"] }
+
+[lints]
+workspace = true

@@ -1,6 +1,6 @@
 package host:log@0.2.0;
 
-/// loam:contract host
+/// orewyn:contract host
 interface log {
   /// Writes a line to the instance log. Level: 0 trace, 1 debug, 2 info,
   /// 3 warn, 4 error. Needs the permission `host:log/write`.

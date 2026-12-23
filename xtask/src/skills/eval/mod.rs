@@ -13,7 +13,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::{cargo_loam, workspace_root};
+use crate::{cargo_orewyn, workspace_root};
 use tasks::{Start, TASKS, Task};
 
 const USAGE: &str =
@@ -54,16 +54,16 @@ fn setup(root: &Path, task: &Task, dir: &Path) -> Result<()> {
         dir.display()
     );
     fs::create_dir_all(dir)?;
-    cargo_loam::build(root)?;
+    cargo_orewyn::build(root)?;
     let template = match task.start {
         Start::Foundation => "foundation",
         Start::Extension | Start::WrongScope => "extension",
     };
-    let out = cargo_loam::run(root, dir, &["new", "plugin", "--template", template])?;
+    let out = cargo_orewyn::run(root, dir, &["new", "plugin", "--template", template])?;
     ensure!(
         out.status.success(),
-        "cargo loam new failed:\n{}",
-        cargo_loam::text(&out)
+        "cargo orewyn new failed:\n{}",
+        cargo_orewyn::text(&out)
     );
     if task.start == Start::WrongScope {
         // The broken example takes the place of the template; the skills stay.
@@ -71,7 +71,7 @@ fn setup(root: &Path, task: &Task, dir: &Path) -> Result<()> {
         for folder in ["src", "tests"] {
             fs::remove_dir_all(plugin.join(folder))?;
         }
-        cargo_loam::copy_wrong_scope(root, &plugin)?;
+        cargo_orewyn::copy_wrong_scope(root, &plugin)?;
     }
     fs::write(dir.join("PROMPT.md"), format!("{}\n", task.prompt))?;
     eprintln!(

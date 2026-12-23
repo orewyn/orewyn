@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Loam is a Minecraft server platform written from scratch. The core accepts and authenticates clients, and plugins grow on it. The core handles untrusted network input from many clients at once.
+orewyn is a Minecraft server platform written from scratch. The core accepts and authenticates clients, and plugins grow on it. The core handles untrusted network input from many clients at once.
 
 ## Decision
 

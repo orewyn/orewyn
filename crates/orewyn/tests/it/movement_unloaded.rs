@@ -1,0 +1,79 @@
+//! A client that flies faster than its world loads is not set back, as in
+//! vanilla ([ADR 0284](../../../docs/adr/0284-moves-into-unloaded-chunks-count.md)).
+
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
+
+use crate::common;
+
+use std::sync::Arc;
+
+use common::clients::only;
+use common::flat::{Flat, flat};
+use common::movement::{PATIENCE, setbacks, teleport, walk, walk_until};
+use common::worlds::{join, seen};
+use orewyn::{Instance, WorldProviders};
+use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_world::{Chunk, Status, StatusPlan};
+
+/// The flat world, whose chunks from `x = 32` on never load: what a client
+/// sees of a world that is still generating.
+struct Frontier(Arc<Flat>);
+
+impl WorldGenerator for Frontier {
+    fn plan(&self, ctx: &WorldCtx) -> StatusPlan {
+        self.0.plan(ctx)
+    }
+
+    fn generate(
+        &self,
+        ctx: &WorldCtx,
+        chunk: Chunk,
+        status: Status,
+        near: &[NeighbourRef<'_>],
+    ) -> Result<Chunk, String> {
+        if chunk.pos.x >= 2 {
+            return Err("not generated yet".to_owned());
+        }
+        self.0.generate(ctx, chunk, status, near)
+    }
+
+    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+        None
+    }
+
+    fn dimension_types(&self, ctx: &WorldCtx) -> Result<Vec<String>, String> {
+        self.0.dimension_types(ctx)
+    }
+}
+
+const WORLD: &str = "[worlds]\ndefault = \"orewyn:frontier\"\nview-distance = 2\n\
+    [worlds.\"orewyn:frontier\"]\ngenerator = \"test:frontier\"\nphysics = \"vanilla:physics\"\n\
+    spawn = [0.5, 130.0, 0.5]\ngame-mode = \"creative\"\n";
+
+#[tokio::test]
+async fn flying_into_chunks_that_are_still_loading_does_not_set_back() {
+    let providers =
+        WorldProviders::default().generator("test:frontier", Arc::new(Frontier(flat())));
+    let dir = only("", "");
+    let config = common::plugins::config(&dir, WORLD);
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    // The 5 x 5 view without its column beyond the frontier.
+    assert!(ann.wait_for_chunks(20, PATIENCE).await.unwrap());
+    seen(&mut ann, 500).await;
+
+    let east = [8.5, 16.5, 24.5, 32.5, 40.5, 48.5].map(|x| [x, 130.0, 0.5]);
+    let got = walk(&mut ann, &east).await;
+    assert_eq!(setbacks(&mut ann, &got).await, [], "{got:?}");
+
+    // The moves counted: a jump too far is refused from where the flight ended.
+    let got = walk_until(&mut ann, &[[148.5, 130.0, 0.5]], teleport).await;
+    assert_eq!(
+        setbacks(&mut ann, &got).await,
+        [(48.5, 130.0, 0.5)],
+        "{got:?}"
+    );
+    instance.shutdown().await;
+}

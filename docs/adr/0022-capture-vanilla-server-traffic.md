@@ -8,8 +8,8 @@ The milestone asks to record traffic between a vanilla client and a vanilla serv
 
 ## Decision
 
-- `cargo xtask capture --accept-eula` runs the vanilla server jar from `extract-data` in offline mode on localhost, and connects Loam's test client to it through every state: status and ping, then login, configuration and some seconds of play.
-- The test client records every frame it receives, after decompression, tagged with its state, in a small file format of Loam's own (`LOAMCAP1`). The file goes to `data/vanilla/<version>/captures/`, which git ignores.
+- `cargo xtask capture --accept-eula` runs the vanilla server jar from `extract-data` in offline mode on localhost, and connects orewyn's test client to it through every state: status and ping, then login, configuration and some seconds of play.
+- The test client records every frame it receives, after decompression, tagged with its state, in a small file format of orewyn's own (`OREWCAP1`). The file goes to `data/vanilla/<version>/captures/`, which git ignores.
 - The capture test re-encodes each clientbound packet and compares the bytes. Without a capture, it prints a note and passes, as the packet ID check of codegen does without the packets report.
 - Running the vanilla server needs the Minecraft EULA. The task refuses to run unless the person passes `--accept-eula`.
 

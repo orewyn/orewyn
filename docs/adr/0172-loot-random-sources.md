@@ -8,9 +8,9 @@ The milestone asks that random sequences follow vanilla, so that a seed gives va
 
 ## Decision
 
-- A roll takes any source through the trait `LootRandom`, which every `loam_vanilla_gen::random::RandomSource` implements. A loot seed other than 0 means `LegacyRandom`; else the caller passes the table's named sequence.
+- A roll takes any source through the trait `LootRandom`, which every `orewyn_vanilla_gen::random::RandomSource` implements. A loot seed other than 0 means `LegacyRandom`; else the caller passes the table's named sequence.
 - `RandomSequences` makes each sequence as vanilla does (seed, salt, ID hash, mix) and keeps its state across rolls.
-- The mix function is copied from `loam-vanilla-gen`, where it is private, because that crate is being rewritten.
+- The mix function is copied from `orewyn-vanilla-gen`, where it is private, because that crate is being rewritten.
 
 ## Consequences
 

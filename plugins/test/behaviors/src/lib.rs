@@ -9,17 +9,17 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use loam_guest::columns::{Cache, Column, handles, padded_str};
-use loam_guest::logging_extension::exports::loam::plugin::entry::{
+use orewyn_guest::columns::{Cache, Column, handles, padded_str};
+use orewyn_guest::logging_extension::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use loam_guest::logging_extension::host::log::log as host_log;
-use loam_guest::logging_extension::loam::plugin::types::{Command, LogLine, WriteColumn};
-use loam_guest::logging_extension::loam::status::ping::{SampleEntry, Span};
-use loam_guest::png::gradient_64;
-use loam_guest::state::Single;
+use orewyn_guest::logging_extension::host::log::log as host_log;
+use orewyn_guest::logging_extension::orewyn::plugin::types::{Command, LogLine, WriteColumn};
+use orewyn_guest::logging_extension::orewyn::status::ping::{SampleEntry, Span};
+use orewyn_guest::png::gradient_64;
+use orewyn_guest::state::Single;
 
-loam_guest::ping_decisions!(logging_extension);
+orewyn_guest::ping_decisions!(logging_extension);
 
 mod events;
 
@@ -181,7 +181,7 @@ impl State {
 
     /// The behaviours of the benchmark scenarios (`bench/scenarios/`).
     fn bench(&mut self, kind: &str, input: &TickInput, out: &mut TickOutput) {
-        use loam_guest::logging_extension::loam::plugin::types::{
+        use orewyn_guest::logging_extension::orewyn::plugin::types::{
             BatchDecisions, Body, Decision, ItemDecisions, Modifier, Op,
         };
         match kind {
@@ -198,7 +198,7 @@ impl State {
                     .collect();
                 if !items.is_empty() {
                     out.decided = vec![BatchDecisions {
-                        event: "loam:status/ping".to_string(),
+                        event: "orewyn:status/ping".to_string(),
                         items,
                     }];
                 }
@@ -208,7 +208,7 @@ impl State {
                 let items: Vec<ItemDecisions> = input
                     .decide
                     .iter()
-                    .filter(|b| b.event == "loam:player/login")
+                    .filter(|b| b.event == "orewyn:player/login")
                     .flat_map(|b| &b.items)
                     .filter(|i| matches!(i.body, Body::Login(_)))
                     .map(|_| ItemDecisions {
@@ -217,7 +217,7 @@ impl State {
                     .collect();
                 if !items.is_empty() {
                     out.decided = vec![BatchDecisions {
-                        event: "loam:player/login".to_string(),
+                        event: "orewyn:player/login".to_string(),
                         items,
                     }];
                 }
@@ -378,4 +378,4 @@ fn spin(n: u32) {
     core::hint::black_box(x);
 }
 
-loam_guest::logging_extension::export!(Behaviors with_types_in loam_guest::logging_extension);
+orewyn_guest::logging_extension::export!(Behaviors with_types_in orewyn_guest::logging_extension);

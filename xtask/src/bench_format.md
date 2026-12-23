@@ -1,6 +1,6 @@
 # Benchmark files
 
-Files under `bench/`, read by `loam-bench` ([guide](../guides/benchmarks.md)). Unknown keys are errors. Every file has `format = 1`.
+Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)). Unknown keys are errors. Every file has `format = 1`.
 
 ## Scenario (`bench/scenarios/*.toml`)
 
