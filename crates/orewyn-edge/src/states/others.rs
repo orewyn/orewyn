@@ -1,5 +1,5 @@
 //! Showing others: the tab list and the entities in view
-//! ([ADR 0664](../../../../docs/adr/0664-tracking-in-the-tick.md)).
+//! ([ADR 0665](../../../../docs/adr/0665-tracking-in-the-tick.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

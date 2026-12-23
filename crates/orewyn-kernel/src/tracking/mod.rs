@@ -1,7 +1,7 @@
 //! What each client is told about others: once a tick, after the changes of the tick, the tab
 //! list and the entities in its view
 //! ([ADR 0200](../../../../docs/adr/0200-player-visibility-and-game-modes.md),
-//! [ADR 0664](../../../../docs/adr/0664-tracking-in-the-tick.md)).
+//! [ADR 0665](../../../../docs/adr/0665-tracking-in-the-tick.md)).
 //!
 //! `ponytail:` one command for each watcher, built on the tick thread. Upgrade path: a tracker for
 //! each region on the pool, when tracking shows up in tick times.
