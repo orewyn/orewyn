@@ -7,6 +7,7 @@
 
 mod convert;
 mod decorated;
+mod locate;
 mod memo;
 mod order;
 mod spawn;
@@ -157,10 +158,7 @@ impl VanillaGenerator {
             }
             let mut world = FeatureWorld::for_stem(&self.dir, self.stem, seed)
                 .map_err(|e| format!("{id}: {e}"))?;
-            let structures = self.structures_of(structures)?;
-            if let Some(s) = &structures {
-                world.set_structures(Rc::clone(s));
-            }
+            let structures = self.structures_of(&mut world, structures)?;
             let made = Rc::new(Local {
                 seed,
                 world: RefCell::new(world),
@@ -220,6 +218,16 @@ impl WorldGenerator for VanillaGenerator {
         }
         chunk.status = status;
         Ok(chunk)
+    }
+
+    fn locate_structure(
+        &self,
+        world: &WorldCtx,
+        structure: &str,
+        from: [i32; 3],
+        radius: i32,
+    ) -> Result<Option<[i32; 3]>, String> {
+        self.locate(world, structure, from, radius)
     }
 
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {

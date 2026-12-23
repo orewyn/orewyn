@@ -67,7 +67,9 @@ pub enum EdgeEvent {
         change: ClientChange,
     },
     /// The database answered a plugin.
-    Database(Box<crate::database::DatabaseReply>),
+    Database(Box<crate::reply::HostReply>),
+    /// A structure search of a plugin ended.
+    Located(Box<crate::reply::HostReply>),
 }
 
 /// One status request waiting for plugin decisions.

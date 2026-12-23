@@ -98,10 +98,12 @@ async fn a_plugin_reads_the_operator_level_from_ops_json() {
         let instance = plugins::start(&only("test:operator", scope), &toml).await;
         for (name, level) in [("Ann", 3), ("Bob", 0)] {
             let (mut client, _) = join(&instance, name).await;
+            // Wait for the message itself: a busy machine can take over a second to join.
             assert_eq!(
-                seen(&mut client, 1000).await,
-                [Seen::Message(format!("operator level {level}"))]
+                next(&mut client).await,
+                Seen::Message(format!("operator level {level}"))
             );
+            assert_eq!(seen(&mut client, 300).await, []);
         }
         instance.shutdown().await;
     }

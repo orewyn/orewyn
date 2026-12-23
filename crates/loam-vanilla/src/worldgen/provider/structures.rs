@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use super::{Local, VanillaGenerator};
+use crate::worldgen::features::FeatureWorld;
 use crate::worldgen::structure::{Beardifier, Catalog, WorldStructures, chunk_structures};
 use crate::worldgen::terrain::TerrainGenerator;
 
@@ -17,7 +18,7 @@ pub(super) struct Around {
 }
 
 impl VanillaGenerator {
-    fn catalog(&self) -> Result<Arc<Catalog>, String> {
+    pub(super) fn catalog(&self) -> Result<Arc<Catalog>, String> {
         self.catalog
             .get_or_init(|| {
                 Catalog::load(&self.dir).map(Arc::new).map_err(|e| {
@@ -28,15 +29,18 @@ impl VanillaGenerator {
             .clone()
     }
 
-    /// The structures of a new worker state; `None` in a world without them.
+    /// The structures of a new worker state, placed by `world`; `None` in a world without them.
     pub(super) fn structures_of(
         &self,
+        world: &mut FeatureWorld,
         wanted: bool,
     ) -> Result<Option<Rc<WorldStructures>>, String> {
         if !wanted {
             return Ok(None);
         }
-        Ok(Some(Rc::new(WorldStructures::new(self.catalog()?))))
+        let structures = Rc::new(WorldStructures::new(self.catalog()?));
+        world.set_structures(Rc::clone(&structures));
+        Ok(Some(structures))
     }
 
     /// What the structures around `chunk` mean for it; nothing without structures.

@@ -1,5 +1,6 @@
 //! The world spawn: the climate search and the walk over the chunks around it, or under a
-//! ceiling the first floor that a player can stand on.
+//! ceiling the first floor that a player can stand on. Vanilla walks finished chunks, so the
+//! walk reads decorated ones: a player can spawn on a tree.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -8,6 +9,7 @@ use loam_world::provider::WorldCtx;
 use loam_world::{Chunk, ChunkPos, Formats, Strategy};
 
 use super::VanillaGenerator;
+use crate::worldgen::features::flag;
 use crate::worldgen::spawn::{
     HeightmapKind, SpawnColumns, spawn_pos_in_chunk, spiral_chunk_offsets,
 };
@@ -41,9 +43,15 @@ impl Columns<'_> {
                 air,
                 0,
             );
-            self.generator
-                .terrain_into(self.world.seed, self.world.structures, &mut chunk)
-                .ok()?;
+            let (seed, structures) = (self.world.seed, self.world.structures);
+            // Under a ceiling the search wants the bare terrain: any block that is neither
+            // air nor fluid is a floor there.
+            if self.generator.stem.ceiling {
+                self.generator.terrain_into(seed, structures, &mut chunk)
+            } else {
+                self.generator.decorated_into(seed, structures, &mut chunk)
+            }
+            .ok()?;
             Some(chunk)
         });
         chunk.as_ref().map(f)
@@ -88,9 +96,19 @@ impl SpawnColumns for Columns<'_> {
     }
 
     fn top_face_full(&self, x: i32, y: i32, z: i32) -> bool {
-        // At the terrain status every block that is not air or a fluid is a full cube.
-        let (air, fluid) = self.fluid_or_air(x, y, z);
-        !air && !fluid
+        // ponytail: a full cube, so that grass, flowers and soul sand do not count. A top
+        // slab has a full top face too. Upgrade path: a top face flag in `BlockReport.java`.
+        self.with(x, z, |c| c.block(x, y, z))
+            .flatten()
+            .is_some_and(|state| {
+                let (seed, structures) = (self.world.seed, self.world.structures);
+                self.generator
+                    .with_local(seed, structures, |local| {
+                        let world = local.world.borrow();
+                        world.registry().has(state, flag::FULL_COLLISION)
+                    })
+                    .unwrap_or(false)
+            })
     }
 }
 

@@ -55,8 +55,12 @@ pub fn text(
     );
     for w in &worlds {
         let _ = writeln!(out, "[worlds.{w:?}]\nspawn = [0.5, 64.0, 0.5]");
-        if let Some(g) = &plan.generator {
+        let own = plan.generated.iter().find(|(id, ..)| id == w);
+        if let Some(g) = own.map(|(_, g, _)| g).or(plan.generator.as_ref()) {
             let _ = writeln!(out, "generator = {g:?}");
+        }
+        if let Some((.., seed)) = own {
+            let _ = writeln!(out, "seed = \"{seed}\"");
         }
     }
     out.push_str("[regions]\nmerge-buffer-sections = 1\nsplit-delay-ticks = 4\n");

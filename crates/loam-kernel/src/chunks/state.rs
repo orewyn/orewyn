@@ -1,6 +1,7 @@
 //! The kernel's side: which worlds load chunks, and the tick step that moves them.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use loam_world::ChunkPos;
 use loam_world::provider::WorldCtx;
@@ -40,9 +41,22 @@ pub(crate) fn build(
                 seed: w.seed,
                 structures: w.structures,
             };
-            (id, WorldChunks::new(ctx, w.providers, w.settings))
+            let chunks = WorldChunks::new(ctx, w.providers, w.settings);
+            if let Some(searchable) = chunks.searchable() {
+                known.publish_generator(searchable);
+            }
+            (id, chunks)
         })
         .collect()
+}
+
+impl WorldChunks {
+    /// The generator of this world with what it is asked with; `None` without a generator.
+    pub(crate) fn searchable(&self) -> Option<crate::worlds::Searchable> {
+        let generator = Arc::clone(self.providers.generator.as_ref()?);
+        let ctx = self.ctx.clone();
+        Some(crate::worlds::Searchable { generator, ctx })
+    }
 }
 
 /// The chunk that a position is in.

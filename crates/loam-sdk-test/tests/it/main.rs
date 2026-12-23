@@ -4,4 +4,5 @@
 mod common;
 mod faults;
 mod harness;
+mod structures;
 mod timing;

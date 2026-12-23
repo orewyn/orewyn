@@ -78,6 +78,8 @@ struct Queue {
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
     tickets: BTreeMap<(String, String, u64), u64>,
+    /// The structure searches of each plugin that have no answer yet.
+    searches: BTreeMap<String, u32>,
 }
 
 /// Limits of the bus and of the world count.
@@ -111,6 +113,8 @@ pub struct Worlds {
     permissions: RwLock<BTreeMap<String, u8>>,
     /// The time of day of each world.
     day_times: RwLock<BTreeMap<String, u64>>,
+    /// What can search each world for structures.
+    searchable: RwLock<BTreeMap<String, Searchable>>,
     /// Each item name with its ID, for menus.
     items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
 }
@@ -134,6 +138,7 @@ impl Worlds {
             registry: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
+            searchable: RwLock::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
         }
@@ -206,7 +211,9 @@ pub use op::Op;
 mod items;
 mod permissions;
 mod settings;
+mod structures;
 pub use clients::{ClientOp, ClientRow};
+pub use structures::Searchable;
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod requests;

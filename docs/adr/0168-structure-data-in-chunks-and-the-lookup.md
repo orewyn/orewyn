@@ -1,6 +1,6 @@
 # 0168. Structure data reaches chunks as opaque NBT; the lookup stays a library function for now
 
-Status: accepted
+Status: accepted; the host service is now built ([ADR 0390](0390-structure-searches-run-beside-the-tick.md))
 
 ## Context
 
