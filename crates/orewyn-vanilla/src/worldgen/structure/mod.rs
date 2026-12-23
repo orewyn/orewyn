@@ -34,11 +34,13 @@ mod pool;
 mod portal;
 mod record;
 mod rings;
+mod scattered;
 #[cfg(test)]
 mod search_tests;
 mod stronghold;
 mod tags;
 mod template;
+mod templated;
 #[cfg(test)]
 mod tests;
 mod turn;

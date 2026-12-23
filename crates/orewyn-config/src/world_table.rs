@@ -35,13 +35,20 @@ pub struct WorldTable {
     /// The stored world is read and never written; changes are lost when the instance stops.
     #[serde(rename = "read-only")]
     pub read_only: bool,
+    /// The Nether that the portals of an overworld lead to. Empty: the Nether with the same `storage` and `path`.
+    pub nether: String,
+    /// The End that the portals of an overworld lead to. Empty: the End with the same `storage` and `path`.
+    pub end: String,
 }
 
 /// The default dimension type.
 pub const OVERWORLD: &str = "minecraft:overworld";
 
+pub(crate) const NETHER: &str = "minecraft:the_nether";
+pub(crate) const END: &str = "minecraft:the_end";
+
 /// The dimension types that a world can have.
-pub const DIMENSION_TYPES: [&str; 3] = [OVERWORLD, "minecraft:the_nether", "minecraft:the_end"];
+pub const DIMENSION_TYPES: [&str; 3] = [OVERWORLD, NETHER, END];
 
 /// The game modes that `game-mode` can name.
 pub const GAME_MODES: [&str; 4] = ["survival", "creative", "adventure", "spectator"];
@@ -63,6 +70,8 @@ impl Default for WorldTable {
             game_mode: String::new(),
             structures: true,
             read_only: false,
+            nether: String::new(),
+            end: String::new(),
         }
     }
 }
@@ -114,6 +123,10 @@ pub struct WorldDef {
     pub structures: bool,
     /// Whether the stored world is never written.
     pub read_only: bool,
+    /// The Nether that the config links to this overworld, if it names one.
+    pub nether: Option<String>,
+    /// The End that the config links to this overworld, if it names one.
+    pub end: Option<String>,
 }
 
 pub(crate) fn plugin_id(
@@ -184,6 +197,8 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
         path: t.path,
         structures: t.structures,
         read_only: t.read_only,
+        nether: (!t.nether.is_empty()).then_some(t.nether),
+        end: (!t.end.is_empty()).then_some(t.end),
         storage,
         spawn,
         game_mode,

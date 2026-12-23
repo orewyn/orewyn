@@ -59,6 +59,7 @@ mod plugins_foundation;
 mod plugins_generator;
 mod plugins_graph;
 mod plugins_harness;
+mod plugins_http;
 mod plugins_interaction;
 mod plugins_islands;
 mod plugins_limits;
@@ -76,6 +77,7 @@ mod plugins_worlds;
 mod plugins_worlds_bus;
 mod plugins_worlds_faults;
 mod plugins_worlds_more;
+mod portals;
 mod read_only;
 #[path = "../../../orewyn-storage/tests/it/common/recordings.rs"]
 mod recordings;

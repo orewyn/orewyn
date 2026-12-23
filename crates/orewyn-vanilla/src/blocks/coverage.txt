@@ -90,8 +90,8 @@ DropperBlock DispenserBlock 0.4.1 moving and powered parts
 DryVegetationBlock plain
 EnchantingTableBlock plain 0.2.2 opening
 EndGatewayBlock plain 0.5.2 its own shapes and uses
-EndPortalBlock plain 0.5.2 its own shapes and uses
-EndPortalFrameBlock plain 0.5.2 its own shapes and uses
+EndPortalBlock plain
+EndPortalFrameBlock EndPortalFrameBlock
 EndRodBlock RodBlock
 EnderChestBlock EnderChestBlock
 EyeblossomBlock plain
@@ -152,7 +152,7 @@ MultifaceBlock MultifaceBlock
 MushroomBlock plain
 MyceliumBlock SnowyBlock 0.2.3 growth and random ticks
 NetherFungusBlock plain
-NetherPortalBlock plain 0.5.2 its own shapes and uses
+NetherPortalBlock NetherPortalBlock
 NetherRootsBlock plain
 NetherSproutsBlock plain
 NetherWartBlock NetherWartBlock 0.2.3 growth and random ticks

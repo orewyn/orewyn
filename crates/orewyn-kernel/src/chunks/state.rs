@@ -22,6 +22,8 @@ pub struct ChunkWorld {
     pub structures: bool,
     /// How chunks load.
     pub settings: Settings,
+    /// Where the portals of the world lead.
+    pub portals: crate::portals::Links,
 }
 
 /// The chunk managers of the worlds that load chunks. The block states of the first world go to
@@ -41,7 +43,8 @@ pub(crate) fn build(
                 seed: w.seed,
                 structures: w.structures,
             };
-            let chunks = WorldChunks::new(ctx, w.providers, w.settings);
+            let mut chunks = WorldChunks::new(ctx, w.providers, w.settings);
+            chunks.link(w.portals);
             if let Some(searchable) = chunks.searchable() {
                 known.publish_generator(searchable);
             }
@@ -106,6 +109,9 @@ impl State {
                 let at = chunk_of(p.x, p.z);
                 viewers.entry(world.clone()).or_default().push(at);
             }
+        }
+        for (world, at) in self.portals.awaited() {
+            viewers.entry(world.to_owned()).or_default().push(at);
         }
         viewers
     }

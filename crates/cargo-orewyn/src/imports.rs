@@ -24,6 +24,7 @@ const HOST_CONTRACTS: [(&str, &str); 16] = [
     ("host:templates/write", "host:templates/write"),
     ("host:database/query", "host:database/use"),
     ("host:structures/query", "host:structures/read"),
+    ("host:http/serve", "host:http/serve"),
 ];
 
 /// The interfaces that the component imports, without versions.

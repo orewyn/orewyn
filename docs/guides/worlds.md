@@ -24,7 +24,7 @@ spawn = [0.5, 100.0, 0.5]
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `orewyn:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `orewyn:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
-  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; villages and the other jigsaw structures, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks, the rest do not yet. Generated chunks hold no entities, so mineshafts have no chest minecarts, monuments no elder guardians and ocean ruins no drowned. |
+  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; villages and the other jigsaw structures, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals, ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks, the rest do not yet. Generated chunks hold no entities, so mineshafts have no chest minecarts, monuments no elder guardians and ocean ruins no drowned. |
   | `lighting` | A plugin ID that provides `orewyn:lighting/api`. Empty: full sky light, no block light. |
   | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. Empty: the instance trusts the positions that clients send. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
@@ -33,7 +33,7 @@ spawn = [0.5, 100.0, 0.5]
   | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
 
 - A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of them stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
-- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; jigsaw structures, strongholds and mineshafts place their blocks, and the other structures do not yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in, and the first join of a new world waits a few seconds. Which of two features wins at a chunk border depends only on the seed and the place, not on how the world was explored ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed, which looks at the finished chunk, so it can be on top of a tree.
+- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; jigsaw structures, strongholds, mineshafts, woodland mansions, temples, swamp huts, igloos and ruined portals place their blocks, and the other structures do not yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in, and the first join of a new world waits a few seconds. Which of two features wins at a chunk border depends only on the seed and the place, not on how the world was explored ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed, which looks at the finished chunk, so it can be on top of a tree.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
 - A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).
 - When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
@@ -67,7 +67,7 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. orewyn leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/orewyn-storage/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. orewyn keeps them as they are, except the Nether portal points, which it updates when it saves a chunk. It does not run entities or other points of interest yet. The library that reads and writes them is described in the [crate README](../../crates/orewyn-storage/README.md).
 ## Open a world of an older version
 
 Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
@@ -84,7 +84,7 @@ The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>
 
 ## Move players
 
-A plugin moves a player with `host:worlds/manage`. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
+A plugin moves a player with `host:worlds/manage`: `move-player` to the spawn point of a world, `move-player-to` to a position in it, which may be the world the player is in. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 
@@ -121,6 +121,7 @@ let arena = ctx.create_world_from("example:match-1", &orewyn::WorldOptions::temp
 
 A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
 
+- `ctx.fetch_chunks(world, &chunks)` (permission `host:blocks/read`) reads chunks that are not loaded: the reads see them during the next tick, at `#[orewyn::fetched]`. It reads the template or storage, never generates and changes nothing ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
 - `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. In a copy it loads the chunks that it writes; in other worlds a write to a chunk that is not loaded is left out. It works in the tick that creates the world.
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
 - `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new Anvil template. The path is relative, with no `..`, and does not exist yet or is empty. Add the template to the config to keep it after a restart.
@@ -133,7 +134,7 @@ See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...
 
 A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `vanilla:nether` and `test:flat` do, `vanilla:overworld` does not and stops the start.
 
-`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are placed, though not yet block for block as vanilla. Fortresses, bastion remnants and nether fossils are placed and saved as chunk data; Nether ruined portals are not placed yet. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
+`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are placed, though not yet block for block as vanilla. Fortresses, bastion remnants and nether fossils are placed and saved as chunk data; ruined portals are placed too. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
 
 ```toml
 [worlds]
@@ -154,7 +155,7 @@ path      = "worlds/world"        # the same save: the Nether is in dimensions/m
 seed      = "orewyn"
 ```
 
-Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. A plugin moves a player between them with `host:worlds/manage`; portals are not in.
+Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. Portals link the worlds that share a `path`: see [Portals](#portals). A plugin can also move a player between any worlds with `host:worlds/manage`.
 
 To turn a vanilla generator off, set `"vanilla:nether" = false` in `[plugins]`, or `"vanilla:worldgen" = false` for all of them. A world that names a generator that is off stops the start.
 
@@ -171,6 +172,21 @@ lighting  = "vanilla:lighting"
 path      = "worlds/world"        # the same save: the End is in dimensions/minecraft/the_end
 spawn     = [0.5, 128.0, 0.5]
 ```
+
+## Portals
+
+Portals work between the worlds that have the same `storage` and `path`, one for each type, as the dimensions of a vanilla save do. There is nothing else to configure for that. To link worlds in different folders, or with no storage, name them on the overworld:
+
+```toml
+[worlds."orewyn:world"]
+nether = "orewyn:hell"   # a world with type = "minecraft:the_nether"
+end    = "orewyn:void"   # a world with type = "minecraft:the_end"
+```
+
+A named world wins over the shared folder, and its portals lead back to the overworld that names it. Only an overworld can have these keys, and two overworlds cannot name the same world. A world without a linked world has portals that lead nowhere.
+
+- A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
+- An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
 
 ## A generator that is a plugin
 

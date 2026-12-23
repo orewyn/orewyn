@@ -6,7 +6,7 @@ The contracts that the platform defines, from `wit/`. A plugin lists the ones it
 
 ## `host:blocks/read`
 
-Version 0.1.0; implemented by the host.
+Version 0.2.0; implemented by the host.
 
 - `state-id(state: String) -> u32`
 - `state-name(state: u32) -> String`
@@ -14,10 +14,13 @@ Version 0.1.0; implemented by the host.
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
 - `collide(target: Handle, moves: Vec<u8>) -> Vec<u8>`
+- `light(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
+- `fetch(target: Handle, columns: Vec<u8>) -> u64`
 
 ## `host:blocks/write`
 
-Version 0.1.0; implemented by the host.
+Version 0.2.0; implemented by the host.
 
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
 
@@ -73,6 +76,12 @@ Version 0.1.0; implemented by the host.
 - `remove-team(player: Handle, team: String) -> ()`
 - `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
+
+## `host:http/serve`
+
+Version 0.1.0; implemented by the host.
+
+- `respond(request: u64, response: Vec<u8>) -> ()`
 
 ## `host:log/log`
 
@@ -138,6 +147,7 @@ Version 0.4.0; implemented by the host.
 - `reset(target: Handle) -> ()`
 - `unload(target: Handle) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
+- `move-player-to(player: Handle, target: Handle, position: String) -> ()`
 
 ## `host:worlds/read`
 

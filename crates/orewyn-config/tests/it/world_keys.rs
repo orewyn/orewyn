@@ -117,3 +117,34 @@ fn worlds_that_share_a_save_agree_on_read_only() {
     );
     assert!(why.contains("both or neither"), "{why}");
 }
+
+#[test]
+fn portal_links_stand_on_an_overworld_and_name_one_world_each() {
+    let nether = "[worlds.\"a:n\"]\ntype = \"minecraft:the_nether\"\n";
+    let overworld = |id: &str, links: &str| format!("[worlds.\"{id}\"]\n{links}\n");
+    let config = |body: String| format!("[worlds]\ndefault = \"a:o\"\n{body}{nether}");
+
+    let linked = Config::from_toml(&config(overworld("a:o", "nether = \"a:n\""))).expect("config");
+    let w = linked.worlds.worlds.iter().find(|w| w.id == "a:o");
+    assert_eq!(w.and_then(|w| w.nether.as_deref()), Some("a:n"));
+
+    for (body, reason) in [
+        (
+            overworld("a:o", "nether = \"a:gone\""),
+            "not a configured world",
+        ),
+        (overworld("a:o", "end = \"a:n\""), "minecraft:the_end"),
+        (
+            overworld("a:o", "nether = \"a:n\"") + &overworld("a:p", "nether = \"a:n\""),
+            "both name",
+        ),
+        (
+            overworld("a:o", "")
+                + "[worlds.\"a:e\"]\ntype = \"minecraft:the_end\"\nnether = \"a:n\"\n",
+            "only an overworld",
+        ),
+    ] {
+        let error = worlds_error(&config(body));
+        assert!(error.contains(reason), "{error}");
+    }
+}

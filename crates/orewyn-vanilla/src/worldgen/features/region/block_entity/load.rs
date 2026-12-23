@@ -82,11 +82,21 @@ pub(super) fn load(entity: &mut Compound, data: &Compound, skip: &[&str]) {
         drop_vault_defaults(config);
     }
     for side in ["front_text", "back_text"] {
-        if let Some(Tag::Compound(text)) = entity.get_mut(side)
-            && let Some(Tag::List(lines)) = text.get_mut("messages")
-        {
+        if let Some(Tag::Compound(text)) = entity.get_mut(side) {
+            sign_text(text);
+        }
+    }
+}
+
+/// `SignText`: plain lines are strings, and filtered lines that say the same are not saved.
+fn sign_text(text: &mut Compound) {
+    for key in ["messages", "filtered_messages"] {
+        if let Some(Tag::List(lines)) = text.get_mut(key) {
             lines.iter_mut().for_each(plain_text);
         }
+    }
+    if text.get("filtered_messages") == text.get("messages") {
+        text.remove("filtered_messages");
     }
 }
 
@@ -144,7 +154,8 @@ mod tests {
     #[test]
     fn a_loot_table_replaces_the_items_and_sign_lines_become_strings() {
         let line = Tag::Compound(compound(&[("text", Tag::String("a".into()))]));
-        let text = compound(&[("messages", Tag::List(vec![line]))]);
+        let lines = Tag::List(vec![line]);
+        let text = compound(&[("messages", lines.clone()), ("filtered_messages", lines)]);
         let mut entity = compound(&[("Items", Tag::List(vec![]))]);
         let data = compound(&[
             ("LootTable", Tag::String("t".into())),
@@ -154,7 +165,7 @@ mod tests {
         assert!(!entity.contains_key("Items"));
         let want = Tag::List(vec![Tag::String("a".into())]);
         assert!(
-            matches!(entity.get("front_text"), Some(Tag::Compound(c)) if c.get("messages") == Some(&want))
+            matches!(entity.get("front_text"), Some(Tag::Compound(c)) if c.get("messages") == Some(&want) && !c.contains_key("filtered_messages"))
         );
     }
 }

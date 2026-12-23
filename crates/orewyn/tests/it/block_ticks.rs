@@ -84,6 +84,7 @@ impl BlockBehaviour for Ticking {
             blocks_motion: true,
             fluid: false,
             leaves: false,
+            replaceable: false,
         }
     }
 }

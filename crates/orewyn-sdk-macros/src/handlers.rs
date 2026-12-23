@@ -12,11 +12,13 @@ mod command;
 mod dispatch;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 11] = [
+const PLAIN: [&str; 13] = [
     "tick",
     "message",
     "database",
     "located",
+    "http",
+    "fetched",
     "start",
     "save",
     "restore",

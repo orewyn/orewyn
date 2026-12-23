@@ -14,6 +14,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 | A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder |
 | The session service and its network | Answers to the discovery and verify requests | A login without a verified profile; memory without a bound; a downgrade from TLS |
 | A cluster peer (from 0.6.0) | Bytes on the internal link | A link without the cluster's certificate; a replayed or old identity |
+| An HTTP client, when `http.enabled` | Any bytes on the HTTP listener; a web page that reaches localhost through the user's browser | Memory beyond the limits; a plugin that did not ask to serve; a socket in a plugin |
 | An admin interface user (from 0.7.0) | RCON, metrics, the console | Anything without the password; anything from another machine by default |
 | The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum |
 
@@ -59,6 +60,12 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
+### The HTTP listener
+
+- **test** (`crates/orewyn/tests/it/plugins_http.rs`): a request reaches only the plugin whose prefix it has; on a loopback address a `Host` of another machine is refused.
+- **review**: at most 64 connections, 32 open requests for each plugin, 16 KiB of headers, 1 MiB of request body, 8 MiB of response body; the headers, the body and the response each have a timeout.
+- **review**: the listener checks no password. The plugin checks `Authorization` and `Origin`; a recording redacts the secret headers ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
+
 ### Files and paths
 
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
@@ -87,6 +94,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
 | `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
+| `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 
 A config value that would remove a limit is refused, not accepted with a warning: a wait or a rate of 0, a hard deadline of a whole tick, an `http` session service on another machine.

@@ -9,7 +9,7 @@ orewyn is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4
 - see the instance in its server list, with MOTD, favicon, version and player counts;
 - log in, in online mode (Mojang session check, encryption) or offline mode;
 - join the default world, a vanilla overworld (terrain, caves, biomes, ores, trees and plants for the seed) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
-- join a Nether or End world (`type = "minecraft:the_nether"` or `"minecraft:the_end"`);
+- join a Nether or End world (`type = "minecraft:the_nether"` or `"minecraft:the_end"`), and travel there through Nether and end portals;
 - break and place blocks in creative and survival mode, and use a survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, crafting, furnaces and tools;
 - chat and use vanilla commands;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
@@ -27,7 +27,7 @@ Where the milestones stand:
 | [0.1.2](docs/milestones/0.1.2.md): the End | Done, without the dragon fight: `vanilla:end` matches the vanilla server for the same seed. |
 | [0.1.3](docs/milestones/0.1.3.md): temporary worlds from templates | Done ([worlds guide](docs/guides/worlds.md#templates-and-copies)). |
 | [0.1.4](docs/milestones/0.1.4.md): upgrades of worlds from 1.18 on | Done ([how](docs/guides/worlds.md#open-a-world-of-an-older-version)). |
-| [0.1.5](docs/milestones/0.1.5.md): structures | In progress: structure starts in all three dimensions, the terrain around them, and the blocks of jigsaw structures (all of them, camps included), strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities and ocean structures. |
+| [0.1.5](docs/milestones/0.1.5.md): structures | In progress: structure starts in all three dimensions, the terrain around them, and the blocks of jigsaw structures (all of them, camps included), strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, ocean structures, desert pyramids, jungle temples, swamp huts, igloos and ruined portals. |
 | 0.2.x: players, blocks, inventories, commands | In progress: walking, breaking and placing, inventories and commands work; no real vanilla client has checked them. |
 
 A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), and `orewyn convert` copies worlds between storage formats. After the 0.1.x and 0.2.x milestones come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).

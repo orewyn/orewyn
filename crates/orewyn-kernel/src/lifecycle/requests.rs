@@ -3,6 +3,7 @@
 use orewyn_model::{PlayerCommand, RegionKey, WorldInfo};
 
 use crate::plugin::BusMessage;
+use crate::store::EntityId;
 use crate::tick::State;
 use crate::worlds::Op;
 
@@ -11,6 +12,7 @@ impl State {
     /// messages to the copies for the next tick.
     pub(crate) fn apply_requests(&mut self) {
         let (ops, mut bus) = self.worlds.take();
+        self.worlds.drop_fetched();
         for op in ops {
             match op {
                 Op::Create { id, spawn, from } => {
@@ -23,10 +25,11 @@ impl State {
                         self.unload_world(&id);
                     }
                 }
-                Op::Move { entity, world } => self.move_player(entity, &world),
+                Op::Move { entity, world, at } => self.move_asked(entity, &world, at),
                 Op::SetBlocks(world, blocks, updates) => {
                     self.write_blocks(&world, &blocks, updates);
                 }
+                Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {
                         self.send_command(entity, PlayerCommand::Message(text));
@@ -57,6 +60,25 @@ impl State {
             } else {
                 tracing::warn!(plugin = %m.plugin, world = %m.to, region = m.to_region, "a bus message was dropped: no copy runs there");
             }
+        }
+    }
+}
+
+impl State {
+    /// A move that a plugin asked for: to the spawn point, or to a position of a world that
+    /// is there, keeping the player's look.
+    fn move_asked(&mut self, player: EntityId, world: &str, at: Option<[f64; 3]>) {
+        match at {
+            Some(at) if self.worlds.row(world).is_some() => {
+                let look = self
+                    .parts
+                    .positions
+                    .get(&player)
+                    .map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
+                self.move_to(player, world, at, look);
+            }
+            Some(_) => {}
+            None => self.move_player(player, world),
         }
     }
 }

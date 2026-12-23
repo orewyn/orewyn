@@ -5,6 +5,7 @@ mod boxes;
 mod brush;
 mod chest;
 mod ground;
+mod paint;
 
 use std::cell::Cell;
 
@@ -14,6 +15,7 @@ use orewyn_world::structures::CodedPiece;
 pub use boxes::{BlockSelector, BoxSpec};
 pub use brush::Brush;
 pub use chest::reorient;
+pub use paint::Painter;
 
 use super::geom::{BBox, Direction, Mirror, Pos, Rotation};
 use super::piece::Site;
@@ -43,6 +45,10 @@ const SHAPE_CHECK_BLOCKS: [&str; 12] = [
 #[derive(Debug)]
 pub struct Frame {
     bbox: Cell<BBox>,
+    /// The lowest Y of the box as it was made.
+    floor: i32,
+    /// The ground height that the box was moved to.
+    height: Cell<Option<i32>>,
     /// The direction the piece faces; `None` takes local coordinates as world ones.
     pub orientation: Option<Direction>,
     /// `genDepth`.
@@ -57,6 +63,8 @@ impl Frame {
     pub fn new(bbox: BBox, orientation: Option<Direction>, depth: i32) -> Self {
         Self {
             bbox: Cell::new(bbox),
+            floor: bbox.min[1],
+            height: Cell::new(None),
             orientation,
             depth,
             protected: &[],

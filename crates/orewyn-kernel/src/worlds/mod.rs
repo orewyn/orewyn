@@ -80,6 +80,10 @@ struct Queue {
     tickets: BTreeMap<(String, String, u64), u64>,
     /// The structure searches of each plugin that have no answer yet.
     searches: BTreeMap<String, u32>,
+    /// The HTTP requests that wait for a response, by number, with their plugin.
+    http: BTreeMap<u64, (String, orewyn_model::HttpAnswer)>,
+    /// The number of the last HTTP request.
+    http_last: u64,
     /// The NPCs that each plugin has or asked for.
     npcs: std::collections::BTreeSet<NpcKey>,
 }
@@ -107,6 +111,8 @@ pub struct Worlds {
     folders: RwLock<BTreeMap<String, PluginFolder>>,
     /// The chunks that plugins read, published by the kernel.
     chunks: RwLock<blocks::Snapshot>,
+    /// The chunks that `fetch` brought, for the reads of one tick.
+    fetched: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<orewyn_world::BlockRegistry>>>,
     /// The templates and generators that temporary worlds can name.
@@ -139,6 +145,7 @@ impl Worlds {
             queue: Mutex::default(),
             folders: RwLock::default(),
             chunks: RwLock::default(),
+            fetched: RwLock::default(),
             registry: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
@@ -211,10 +218,12 @@ mod blocks;
 mod clients;
 mod collide;
 mod copies;
+mod http;
 mod npcs;
 mod op;
 pub use copies::{Catalog, check_template_path};
-pub use op::Op;
+pub use op::{Fetch, Op};
+mod fetch;
 mod items;
 mod permissions;
 mod settings;

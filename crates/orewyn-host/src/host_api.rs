@@ -32,11 +32,15 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:templates/write", "host:templates/write"),
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
+    ("host:http/serve", "host:http/serve"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
 #[must_use]
-pub fn read_only(contract: &str, _function: &str) -> bool {
+pub fn read_only(contract: &str, function: &str) -> bool {
+    if (contract, function) == ("host:blocks/read", "fetch") {
+        return false;
+    }
     matches!(
         contract,
         "host:log/log"
@@ -126,11 +130,22 @@ pub fn call(
         ("host:blocks/read", "state-name", [Value::U32(id)]) => {
             worlds.state_name(*id).map(Value::Str).map_err(failed)
         }
+        ("host:blocks/read", "fetch", [Value::Handle(w), Value::Bytes(b)]) => {
+            crate::host_blocks::fetch(worlds, &by, *w, b)
+        }
         ("host:blocks/read", f, [Value::Handle(w), rest @ ..]) => {
             crate::host_blocks::call(worlds, f, *w, rest)
         }
         ("host:blocks/write", "set", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {
             crate::host_blocks::write(worlds, &by, *w, b, *updates)
+        }
+        ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
+            let response = orewyn_world::db::decode(response)
+                .ok_or_else(|| failed("the response is not valid"))?;
+            worlds
+                .http_respond(&caller.plugin, *request, response)
+                .map(|()| Value::Unit)
+                .map_err(failed)
         }
         ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_display::call(worlds, &by, f, *p, rest)

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::settings::ConfigError;
-use crate::world_table::{self, WorldDef, WorldTable};
+use crate::world_table::{self, END, NETHER, OVERWORLD, WorldDef, WorldTable};
 
 /// The ID of the one world that an instance has when the config names none.
 pub const FALLBACK_WORLD: &str = "orewyn:world";
@@ -122,6 +122,36 @@ fn one_world_per_dimension(worlds: &[WorldDef]) -> Result<(), ConfigError> {
     Ok(())
 }
 
+/// `nether` and `end` stand on an overworld and name a world of that type, which no other
+/// overworld names: a portal there leads back to one place.
+fn links_are_dimensions(worlds: &[WorldDef]) -> Result<(), ConfigError> {
+    let mut named = BTreeMap::new();
+    for w in worlds {
+        let links = [("nether", &w.nether, NETHER), ("end", &w.end, END)];
+        for (key, target, dimension) in links {
+            let Some(target) = target else { continue };
+            let id = &w.id;
+            if w.dimension != OVERWORLD {
+                return Err(bad(format!(
+                    "`{id}` has `{key}`, which only an overworld can have"
+                )));
+            }
+            if !worlds
+                .iter()
+                .any(|t| t.id == *target && t.dimension == dimension)
+            {
+                return Err(bad(format!(
+                    "`{id}` has `{key} = \"{target}\"`, which is not a configured world of type `{dimension}`"
+                )));
+            }
+            if let Some(other) = named.insert(target, id) {
+                return Err(bad(format!("`{other}` and `{id}` both name `{target}`")));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
     if f.max == 0 {
         return Err(bad("`max` must be at least 1".to_owned()));
@@ -158,6 +188,7 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         )));
     }
     one_world_per_dimension(&worlds)?;
+    links_are_dimensions(&worlds)?;
     let default = match worlds.as_slice() {
         [only] if f.default.is_empty() => only.id.clone(),
         _ => f.default,

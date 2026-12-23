@@ -78,6 +78,7 @@ impl State {
                     self.worlds.end_search(&reply.plugin);
                     self.host_reply(crate::STRUCTURES_SENDER, *reply);
                 }
+                EdgeEvent::Http(call) => self.http_request(*call),
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
                     self.reserved.remove(&uuid);
@@ -93,7 +94,7 @@ impl State {
 
     /// Puts the answer of a host service into the inbox of the copy that asked,
     /// as a message from `sender`.
-    fn host_reply(&mut self, sender: &str, reply: HostReply) {
+    pub(crate) fn host_reply(&mut self, sender: &str, reply: HostReply) {
         let region = self.absorbed_into(&reply.world, reply.region);
         let live = self.slots.iter().any(|s| {
             s.on && s.id().as_str() == reply.plugin
