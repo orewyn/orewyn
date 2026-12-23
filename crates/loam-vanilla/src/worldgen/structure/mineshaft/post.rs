@@ -94,8 +94,13 @@ impl Piece {
             let low = BoxSpec([0, 0, 0], [2, 1, length]);
             frame.maybe_box(brush.ctx, site, (0.6, true), low, (web, air), false);
         }
-        let holder = self.holds_spawner(brush);
-        let mut spider_due = spiders;
+        let key = self.frame.bbox().min;
+        // Vanilla remembers that the spawner is placed; a served chunk cannot, so one chunk
+        // is chosen for it.
+        let (mut spider_due, holder) = match brush.ctx.region.placed_once() {
+            Some(done) => (spiders && !done.contains(&key), true),
+            None => (spiders, self.holds_spawner(brush)),
+        };
         for section in 0..sections {
             let z = 2 + section * 5;
             self.support(brush, z);
@@ -105,8 +110,11 @@ impl Piece {
                     chest_cart(brush, at);
                 }
             }
-            if spider_due {
-                spider_due = !spawner(brush, z, holder);
+            if spider_due && spawner(brush, z, holder) {
+                spider_due = false;
+                if let Some(done) = brush.ctx.region.placed_once() {
+                    done.insert(key);
+                }
             }
         }
         let planks = brush.state(self.planks(), &[]);
@@ -127,8 +135,8 @@ impl Piece {
     /// Whether this chunk is the one that may place the spider spawner: the one that holds
     /// the middle of the first section.
     // ponytail: vanilla gives the spawner to whichever chunk of the corridor is decorated
-    // first, which differs between worker counts. Upgrade path: none while chunks are
-    // decorated on their own.
+    // first, which would differ between worker counts. Upgrade path: none while chunks are
+    // decorated on their own (ADR 0410).
     fn holds_spawner(&self, brush: &Brush<'_, '_, '_>) -> bool {
         let [x, _, z] = self.frame.world([1, 0, 2]);
         let [_, y, _] = brush.site.chunk_box.min;

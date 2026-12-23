@@ -1,6 +1,6 @@
-//! The blocks of villages against the chunks the vanilla server wrote with structures
+//! The blocks of villages, strongholds and mineshafts against the chunks the vanilla server wrote with structures
 //! (`cargo xtask reference-chunks --set structures`): every block and block entity inside the box
-//! of a village piece, in a world decorated in the order that vanilla recorded. Without a recording the test
+//! of their pieces, in a world decorated in the order that vanilla recorded. Without a recording the test
 //! says so and passes. `LOAM_PARITY_ALL=1` compares every village chunk, which needs
 //! `--release`; the default takes the first four of each seed.
 #![allow(
@@ -47,15 +47,20 @@ struct Tally {
     kinds: BTreeMap<(String, String), usize>,
 }
 
-/// The boxes of the village pieces that reach the chunk.
+/// Whether the blocks of a structure are compared: the ones that Loam builds.
+fn compared(id: &str) -> bool {
+    id.starts_with("minecraft:village_")
+        || matches!(
+            id,
+            "minecraft:stronghold" | "minecraft:mineshaft" | "minecraft:mineshaft_mesa"
+        )
+}
+
+/// The boxes of the compared pieces that reach the chunk.
 fn village_boxes(structures: &WorldStructures, world: &FeatureWorld, chunk: Pos) -> Vec<BBox> {
     let near = structures.references(world.terrain(), chunk).unwrap();
     near.iter()
-        .filter(|s| {
-            structures.catalog().structures[s.structure]
-                .id
-                .starts_with("minecraft:village_")
-        })
+        .filter(|s| compared(&structures.catalog().structures[s.structure].id))
         .flat_map(|s| s.piece_boxes().collect::<Vec<_>>())
         .filter(|b| b.meets_chunk(chunk.0, chunk.1, 0))
         .collect()
@@ -149,6 +154,7 @@ fn compare_seed(
     let seed = manifest["seed"].as_i64().unwrap();
     let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
     world.set_structures(Rc::clone(&structures));
+    world.remember_placements();
     let targets: Vec<Pos> = manifest["targets"]
         .as_array()
         .unwrap()
@@ -171,7 +177,7 @@ fn compare_seed(
 }
 
 #[test]
-fn villages_match_the_reference_chunks() {
+fn structure_pieces_match_the_reference_chunks() {
     let Some(dir) = vanilla_dir() else {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
@@ -210,7 +216,7 @@ fn villages_match_the_reference_chunks() {
         eprintln!("{line}");
     }
     eprintln!(
-        "{} village chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
+        "{} structure chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
         tally.chunks,
         tally.blocks,
         tally.unsupported_plants,
@@ -219,7 +225,7 @@ fn villages_match_the_reference_chunks() {
     );
     assert!(
         tally.chunks > 0,
-        "the recording holds no village: record it again"
+        "the recording holds no structure: record it again"
     );
     assert_eq!(wrong, 0);
     assert!(tally.wrong_entities.is_empty());

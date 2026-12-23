@@ -11,3 +11,6 @@ mod rooms;
 mod weights;
 
 pub(super) use layout::layout;
+
+#[cfg(test)]
+mod tests;
