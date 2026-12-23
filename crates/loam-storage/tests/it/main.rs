@@ -13,23 +13,22 @@ mod anvil_entity_coverage;
 mod anvil_entity_reference;
 mod anvil_features_parity;
 mod anvil_light_parity;
-mod anvil_portal_parity;
 mod anvil_session_lock;
 mod anvil_storage;
+mod anvil_structure_blocks_parity;
 mod anvil_structure_parity;
 mod anvil_structure_terrain_parity;
-mod anvil_temple_parity;
 mod anvil_terrain_parity;
 mod anvil_vanilla_reference;
-mod anvil_village_parity;
 mod common;
 #[path = "reference/diff.rs"]
 mod diff;
 mod parity;
-mod piece_parity;
 mod read_only;
 #[path = "features_parity/replay.rs"]
 mod replay;
+#[path = "structure_parity/blocks.rs"]
+mod structure_blocks;
 #[path = "structure_parity/nbt.rs"]
 mod structure_nbt;
 #[path = "features_parity/tally.rs"]

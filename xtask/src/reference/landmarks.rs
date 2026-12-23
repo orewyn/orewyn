@@ -1,6 +1,6 @@
-//! The structures that the `structures` set of the overworld records besides the common chunks,
-//! which hold almost none: the nearest to the origin of each kind whose blocks Loam builds, for
-//! each seed. A new kind adds its positions here.
+//! The structures that the `structures` sets record besides the common chunks, which hold
+//! almost none: the nearest to the origin of each kind whose blocks Loam builds, for each
+//! dimension and seed. A new kind adds its positions here.
 
 mod scattered;
 
@@ -63,23 +63,72 @@ const STARTS: [(i64, [(i32, i32); 11]); 3] = [
     ),
 ];
 
-/// The batches around the structures of `seed`; none for a seed that is not listed.
-pub fn batches(seed: i64) -> Vec<Batch> {
-    let large = STARTS
+/// The start chunks of the woodland mansions, which are larger than the structures above.
+const MANSIONS: [(i64, (i32, i32)); 3] = [
+    (12_345, (291, 441)),
+    (-7_788_990_011, (263, -276)),
+    (424_242_424_242, (-110, 110)),
+];
+
+/// The start chunks of the end cities, in the End: the one of the second seed has a ship.
+const END_CITIES: [(i64, (i32, i32)); 3] = [
+    (12_345, (62, 24)),
+    (-7_788_990_011, (147, 182)),
+    (424_242_424_242, (-57, -35)),
+];
+
+/// How far around the start of a mansion or an end city is recorded; one `forceload` command
+/// takes at most 16 by 16 chunks.
+const WIDE_RADIUS: i32 = 7;
+
+/// How far around its start chunk a Nether complex is recorded: a fortress reaches 112 blocks.
+const NETHER_RADIUS: i32 = 6;
+
+/// The start chunks of the Nether by seed: the fortress, the bastion remnant and the nether
+/// fossil nearest to the origin.
+const NETHER_STARTS: [(i64, [(i32, i32); 3]); 3] = [
+    (12_345, [(7, 42), (12, 20), (-22, 6)]),
+    (-7_788_990_011, [(-21, -10), (4, 21), (-6, -2)]),
+    (424_242_424_242, [(-22, -17), (11, 5), (4, -4)]),
+];
+
+/// The batches around the structures of `seed` in a dimension; none for a seed that is not
+/// listed.
+pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
+    match dimension {
+        "minecraft:overworld" => {
+            let mut out = around(&STARTS, seed, RADIUS);
+            out.extend(wide(&MANSIONS, seed));
+            out.extend(scattered::batches(seed));
+            out
+        }
+        "minecraft:the_nether" => around(&NETHER_STARTS, seed, NETHER_RADIUS),
+        "minecraft:the_end" => wide(&END_CITIES, seed),
+        _ => Vec::new(),
+    }
+}
+
+fn square((x, z): (i32, i32), radius: i32) -> Batch {
+    Batch {
+        min: (x - radius, z - radius),
+        max: (x + radius, z + radius),
+    }
+}
+
+fn wide(table: &[(i64, (i32, i32))], seed: i64) -> Vec<Batch> {
+    table
         .iter()
-        .map(|(listed, starts)| (listed, &starts[..], RADIUS));
-    let small = scattered::STARTS
+        .filter(|(listed, _)| *listed == seed)
+        .map(|&(_, at)| square(at, WIDE_RADIUS))
+        .collect()
+}
+
+fn around<const N: usize>(table: &[(i64, [(i32, i32); N])], seed: i64, radius: i32) -> Vec<Batch> {
+    table
         .iter()
-        .map(|(listed, starts)| (listed, &starts[..], scattered::RADIUS));
-    large
-        .chain(small)
-        .filter(|(listed, ..)| **listed == seed)
-        .flat_map(|(_, starts, radius)| {
-            starts.iter().map(move |&(x, z)| Batch {
-                min: (x - radius, z - radius),
-                max: (x + radius, z + radius),
-            })
-        })
+        .filter(|(listed, _)| *listed == seed)
+        .flat_map(|(_, starts)| starts)
+        .map(|&at| square(at, radius))
         .collect()
 }
 
@@ -91,8 +140,18 @@ mod tests {
     #[test]
     fn every_reference_seed_has_its_structures() {
         for seed in SEEDS {
-            assert_eq!(batches(seed).len(), 21, "seed {seed}");
+            assert_eq!(
+                batches("minecraft:overworld", seed).len(),
+                22,
+                "seed {seed}"
+            );
+            assert_eq!(
+                batches("minecraft:the_nether", seed).len(),
+                3,
+                "seed {seed}"
+            );
+            assert_eq!(batches("minecraft:the_end", seed).len(), 1, "seed {seed}");
         }
-        assert!(batches(1).is_empty());
+        assert!(batches("minecraft:overworld", 1).is_empty());
     }
 }

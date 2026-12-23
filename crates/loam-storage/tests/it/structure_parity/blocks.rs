@@ -1,12 +1,12 @@
-//! What one chunk of the replay differs in from the recorded one.
+//! The blocks and block entities inside structure pieces, Loam's against a recorded chunk.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use loam_storage::anvil::block_entity_nbt;
 use loam_vanilla::worldgen::features::FeatureWorld;
 use loam_vanilla::worldgen::structure::BBox;
+use loam_world::ChunkPos;
 
-use super::Kinds;
 use crate::anvil_block_entity_parity::entity;
 use crate::parity::Case;
 use crate::replay::Pos;
@@ -26,7 +26,6 @@ fn lost_support(mine: &str, theirs: &str, below: &str) -> bool {
         )
 }
 
-/// What the chunks compared so far differ in.
 #[derive(Default)]
 pub struct Tally {
     pub chunks: usize,
@@ -40,6 +39,31 @@ pub struct Tally {
     pub wrong_saved: Vec<String>,
 }
 
+/// The structures compared together, and how far their blocks reach.
+pub struct Group {
+    /// What the structure IDs start with.
+    pub kinds: &'static [&'static str],
+    /// How far below the boxes of the pieces blocks are placed.
+    pub below: i32,
+    /// How far beside the boxes of the pieces blocks are placed.
+    pub beside: i32,
+    /// The blocks that the structures grow outside their boxes. When there are any, only they
+    /// are compared there, so that the features around a structure do not count against it.
+    pub grows: &'static [&'static str],
+}
+
+impl Group {
+    /// The structures of `kinds`, whose blocks stay inside their boxes.
+    pub const fn boxed(kinds: &'static [&'static str]) -> Self {
+        Self {
+            kinds,
+            below: 0,
+            beside: 0,
+            grows: &[],
+        }
+    }
+}
+
 /// Compares the blocks of `boxes` that lie in `chunk`.
 pub fn compare(
     case: &Case,
@@ -47,39 +71,27 @@ pub fn compare(
     want: &loam_world::Chunk,
     (x, z): Pos,
     (boxes, pieces): (&[BBox], &[BBox]),
-    kinds: &Kinds,
+    grows: &[&str],
     tally: &mut Tally,
 ) {
-    let grown = |name: &str| kinds.grows.contains(&name);
-    let counts = |[x, y, z]: [i32; 3], mine: &str, theirs: &str| {
-        kinds.grows.is_empty()
-            || grown(mine)
-            || grown(theirs)
-            || pieces.iter().any(|b| b.contains([x, y, z]))
+    let inside_pieces = |at| pieces.iter().any(|b| within(b, at));
+    let counts = |at, mine: &str, theirs: &str| {
+        grows.is_empty() || grows.contains(&mine) || grows.contains(&theirs) || inside_pieces(at)
     };
     tally.chunks += 1;
-    let got = |[x, y, z]: [i32; 3]| Some(world.state(x, y, z));
-    let at = loam_world::ChunkPos { x, z };
-    // What flowed or bubbled after generation is the fluid step, not the pieces.
-    let (real, _) = case.block_differences(want, at, got);
-    let real: BTreeSet<[i32; 3]> = real.into_iter().collect();
-    for b in boxes {
-        let span = |low: i32, high: i32| usize::try_from(high - low + 1).unwrap_or(0);
-        tally.blocks += span(b.min[0].max(x * 16), b.max[0].min(x * 16 + 15))
-            * span(b.min[1], b.max[1])
-            * span(b.min[2].max(z * 16), b.max[2].min(z * 16 + 15));
-    }
-    // A block in two boxes counts once.
-    for at @ [bx, by, bz] in real {
-        if !boxes.iter().any(|b| b.contains(at)) {
-            continue;
-        }
+    let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
+    tally.blocks += blocks_in(boxes, (x, z));
+    // Vanilla ticks fluids and magma after generation, which the shared comparison excuses.
+    let (differ, _) = case.block_differences(want, ChunkPos { x, z }, |[x, y, z]| {
+        Some(world.state(x, y, z))
+    });
+    for [bx, by, bz] in differ.into_iter().filter(|&at| inside(at)) {
         let mine = case.name_of(world.state(bx, by, bz));
         let theirs = case.name_of(want.block(bx, by, bz).unwrap());
-        if mine == theirs || !counts(at, mine, theirs) {
+        let below = case.name_of(world.state(bx, by - 1, bz));
+        if mine == theirs || !counts([bx, by, bz], mine, theirs) {
             continue;
         }
-        let below = case.name_of(world.state(bx, by - 1, bz));
         if lost_support(mine, theirs, below) {
             tally.unsupported_plants += 1;
             continue;
@@ -89,6 +101,25 @@ pub fn compare(
     }
 }
 
+fn within(b: &BBox, [x, y, z]: [i32; 3]) -> bool {
+    (b.min[0]..=b.max[0]).contains(&x)
+        && (b.min[1]..=b.max[1]).contains(&y)
+        && (b.min[2]..=b.max[2]).contains(&z)
+}
+
+/// How many blocks of the chunk the boxes hold, counting a block once for each box.
+fn blocks_in(boxes: &[BBox], (x, z): Pos) -> usize {
+    let span = |min: i32, max: i32| usize::try_from(max - min + 1).unwrap_or(0);
+    boxes
+        .iter()
+        .map(|b| {
+            span(b.min[0].max(x * 16), b.max[0].min(x * 16 + 15))
+                * span(b.min[1], b.max[1])
+                * span(b.min[2].max(z * 16), b.max[2].min(z * 16 + 15))
+        })
+        .sum()
+}
+
 /// Compares the block entities of `boxes` that lie in the chunk.
 pub fn compare_entities(
     world: &FeatureWorld,
@@ -96,13 +127,7 @@ pub fn compare_entities(
     boxes: &[BBox],
     tally: &mut Tally,
 ) {
-    let inside = |[x, y, z]: [i32; 3]| {
-        boxes.iter().any(|b| {
-            (b.min[0]..=b.max[0]).contains(&x)
-                && (b.min[1]..=b.max[1]).contains(&y)
-                && (b.min[2]..=b.max[2]).contains(&z)
-        })
-    };
+    let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
     let data = world.region().chunk((want.pos.x, want.pos.z)).unwrap();
     let mine: BTreeMap<_, _> = data
         .block_entities()

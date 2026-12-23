@@ -232,23 +232,5 @@ impl Region {
     }
 }
 
-impl Region {
-    /// `section.setBlockState(..., false)`: a write that skips the heightmaps, as ore placement does.
-    pub fn set_raw(&mut self, x: i32, y: i32, z: i32, state: State) {
-        if !self.in_height(y) {
-            return;
-        }
-        let min_y = self.min_y();
-        if let Some(chunk) = self.chunks.get_mut(&(x >> 4, z >> 4)) {
-            chunk.states[index(min_y, x, y, z)] = state;
-        }
-    }
-
-    /// Keeps the chunks for which `keep` is true.
-    pub fn retain(&mut self, keep: impl Fn((i32, i32)) -> bool) {
-        self.chunks.retain(|p, _| keep(*p));
-    }
-}
-
 #[cfg(test)]
 mod tests;

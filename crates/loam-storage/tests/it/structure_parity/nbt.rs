@@ -67,8 +67,9 @@ pub fn vanilla_references(chunk: &NbtCompound, id: &str) -> BTreeSet<(i32, i32)>
     }
 }
 
-/// Compares what Loam would save for the starts of a chunk with vanilla's NBT, piece
-/// for piece. `liquid_settings` is not written. Returns how many starts it compared.
+/// Compares what Loam would save for the starts of a chunk with vanilla's NBT, piece for
+/// piece. `liquid_settings` is not written, and `Chest` and `Mob` say whether vanilla has
+/// placed the block since. Returns how many starts it compared.
 pub fn same_saved_starts(
     structures: &WorldStructures,
     own: &[std::rc::Rc<Start>],

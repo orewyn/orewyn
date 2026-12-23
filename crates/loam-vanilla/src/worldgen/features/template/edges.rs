@@ -3,36 +3,38 @@
 
 use std::collections::BTreeSet;
 
-use loam_world::behaviour::{BlockBehaviour, BlockView, Pos, Side};
+use loam_world::behaviour::{Pos, Side};
 
-use crate::blocks::VanillaBlocks;
 use crate::worldgen::features::feature::Ctx;
+use crate::worldgen::features::predicate::Dir;
+use crate::worldgen::features::promote::update_shape;
 use crate::worldgen::features::region::Region;
 
-struct View<'a>(&'a Region);
-
-impl BlockView for View<'_> {
-    fn state(&self, [x, y, z]: Pos) -> Option<u32> {
-        self.0.in_height(y).then(|| self.0.get(x, y, z))
-    }
-}
-
 /// Gives the block at `pos` the shape that its neighbour on `side` gives it.
-fn update_one(blocks: &VanillaBlocks, region: &mut Region, pos: Pos, side: Side) {
+fn update_one(region: &mut Region, pos: Pos, side: Dir) {
     let [x, y, z] = pos;
-    let [nx, ny, nz] = side.from(pos);
     let state = region.get(x, y, z);
-    let neighbour = region.get(nx, ny, nz);
-    let next = blocks.update_shape(&View(region), pos, state, side, neighbour);
+    let next = update_shape(region, state, pos, side);
     if next != state {
         region.set(x, y, z, next);
     }
 }
 
 /// Both sides of a face of the placed shape: the block, then its neighbour.
-fn face(blocks: &VanillaBlocks, region: &mut Region, pos: Pos, side: Side) {
-    update_one(blocks, region, pos, side);
-    update_one(blocks, region, side.from(pos), side.opposite());
+fn face(region: &mut Region, pos: Pos, side: Side) {
+    update_one(region, pos, dir(side));
+    update_one(region, side.from(pos), dir(side.opposite()));
+}
+
+const fn dir(side: Side) -> Dir {
+    match side {
+        Side::Down => Dir::Down,
+        Side::Up => Dir::Up,
+        Side::North => Dir::North,
+        Side::South => Dir::South,
+        Side::West => Dir::West,
+        Side::East => Dir::East,
+    }
 }
 
 /// The faces where the set of placed blocks ends, in `DiscreteVoxelShape.forAllFaces` order:
@@ -67,17 +69,13 @@ fn faces(placed: &BTreeSet<Pos>) -> Vec<(Pos, Side)> {
 
 /// Updates the edge of the placed blocks, then each placed block from all its neighbours.
 pub(super) fn update(ctx: &mut Ctx, placed: &[Pos]) {
-    let blocks = match ctx.lib.blocks() {
-        Ok(blocks) => blocks,
-        Err(e) => return ctx.lib.note_unsupported(&e.to_string()),
-    };
     let set: BTreeSet<Pos> = placed.iter().copied().collect();
     for (pos, side) in faces(&set) {
-        face(blocks, ctx.region, pos, side);
+        face(ctx.region, pos, side);
     }
     for &pos in placed {
         for side in Side::SHAPE_ORDER {
-            update_one(blocks, ctx.region, pos, side);
+            update_one(ctx.region, pos, dir(side));
         }
     }
 }

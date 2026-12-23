@@ -2,11 +2,13 @@
 //! the igloo and the ruined portals of the overworld (the plain one, desert, jungle, swamp,
 //! mountain and ocean), in this order.
 
+use super::Batch;
+
 /// How far around its start chunk a structure is recorded.
-pub(super) const RADIUS: i32 = 2;
+const RADIUS: i32 = 2;
 
 /// The start chunks by seed, as `WorldStructures::nearest` finds them.
-pub(super) const STARTS: [(i64, [(i32, i32); 10]); 3] = [
+const STARTS: [(i64, [(i32, i32); 10]); 3] = [
     (
         12_345,
         [
@@ -53,3 +55,8 @@ pub(super) const STARTS: [(i64, [(i32, i32); 10]); 3] = [
         ],
     ),
 ];
+
+/// The batches around these structures of `seed`.
+pub(super) fn batches(seed: i64) -> Vec<Batch> {
+    super::around(&STARTS, seed, RADIUS)
+}
