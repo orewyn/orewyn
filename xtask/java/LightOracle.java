@@ -44,6 +44,10 @@ import net.minecraft.world.level.material.Fluids;
  * `y * 256 + z * 16 + x` order), then the sky light and the block light of the middle chunk for
  * 26 chunk sections (one below and one above), one byte for each block.
  *
+ * Last come random block changes in and around the middle chunk, made one at a time as vanilla makes
+ * them: their number, then x, y, z and state ID of each, then the sky and block light of the middle
+ * chunk after all of them.
+ *
  * After those, `scene-<n>-nosky.bin` holds scenes of a dimension without sky light: the vanilla
  * engine has no sky layer there, so their sky light is zero.
  *
@@ -53,6 +57,7 @@ public final class LightOracle {
     private static final int MIN_Y = -64;
     private static final int HEIGHT = 384;
     private static final int SECTIONS = HEIGHT / 16;
+    private static final int CHANGES = 64;
 
     public static void main(String[] args) throws Exception {
         SharedConstants.tryDetectVersion();
@@ -71,7 +76,7 @@ public final class LightOracle {
             // Light in two orders: all chunks together, and one at a time as vanilla does.
             // The extra scenes are lit as a dimension without sky light.
             boolean sky = n < scenes;
-            byte[][] lit = light(factory, blocks, 5 + n, -3 - n, n % 2 == 0, sky);
+            Lit result = light(factory, blocks, 5 + n, -3 - n, n % 2 == 0, sky, changes(rng, special, blocks));
             String name = "scene-" + n + (sky ? "" : "-nosky") + ".bin";
             try (OutputStream os = Files.newOutputStream(out.resolve(name));
                     DataOutputStream d = new DataOutputStream(new java.io.BufferedOutputStream(os))) {
@@ -84,8 +89,16 @@ public final class LightOracle {
                         }
                     }
                 }
-                d.write(lit[0]);
-                d.write(lit[1]);
+                d.write(result.first()[0]);
+                d.write(result.first()[1]);
+                d.writeInt(result.changes().size());
+                for (int[] c : result.changes()) {
+                    for (int v : c) {
+                        d.writeInt(v);
+                    }
+                }
+                d.write(result.last()[0]);
+                d.write(result.last()[1]);
             }
         }
     }
@@ -167,6 +180,48 @@ public final class LightOracle {
         return chunks;
     }
 
+    /** The light before and after the changes, and the changes as x, y, z and state ID. */
+    private record Lit(byte[][] first, List<int[]> changes, byte[][] last) {}
+
+    /**
+     * Changes as x, y, z (x and z from the corner of the 3 by 3 chunks) and state ID: half of them
+     * break or cover the top block of a column, the rest set any state near it.
+     */
+    private static List<int[]> changes(Random rng, List<Integer> special, int[][][] blocks) {
+        List<int[]> changes = new ArrayList<>();
+        int stone = Block.getId(Blocks.STONE.defaultBlockState());
+        for (int n = 0; n < CHANGES; n++) {
+            int x = 8 + rng.nextInt(32), z = 8 + rng.nextInt(32);
+            int[][] sections = blocks[(z >> 4) * 3 + (x >> 4)];
+            int top = HEIGHT - 1;
+            while (top > 0 && sections[top >> 4][(top & 15) << 8 | (z & 15) << 4 | (x & 15)] == 0) {
+                top--;
+            }
+            boolean atTop = rng.nextBoolean();
+            int y = atTop ? top + rng.nextInt(2) : top - 24 + rng.nextInt(32);
+            y = Math.max(0, Math.min(HEIGHT - 1, y));
+            int state = switch (rng.nextInt(3)) {
+                case 0 -> 0;
+                case 1 -> stone;
+                default -> special.get(rng.nextInt(special.size()));
+            };
+            changes.add(new int[] {x, MIN_Y + y, z, state});
+        }
+        return changes;
+    }
+
+    private static byte[][] middle(LevelLightEngine engine, int mx, int mz) {
+        byte[][] out = new byte[2][(SECTIONS + 2) * 4096];
+        for (int s = 0; s < SECTIONS + 2; s++) {
+            for (int i = 0; i < 4096; i++) {
+                BlockPos p = new BlockPos(mx * 16 + (i & 15), MIN_Y - 16 + s * 16 + ((i >> 8) & 15), mz * 16 + ((i >> 4) & 15));
+                out[0][s * 4096 + i] = (byte) engine.getLayerListener(LightLayer.SKY).getLightValue(p);
+                out[1][s * 4096 + i] = (byte) engine.getLayerListener(LightLayer.BLOCK).getLightValue(p);
+            }
+        }
+        return out;
+    }
+
     private static PalettedContainerFactory factory() throws Exception {
         Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         f.setAccessible(true);
@@ -186,7 +241,8 @@ public final class LightOracle {
             null);
     }
 
-    private static byte[][] light(PalettedContainerFactory factory, int[][][] blocks, int mx, int mz, boolean together, boolean sky) {
+    private static Lit light(PalettedContainerFactory factory, int[][][] blocks, int mx, int mz, boolean together, boolean sky,
+            List<int[]> changes) {
         LevelHeightAccessor height = LevelHeightAccessor.create(MIN_Y, HEIGHT);
         Map<Long, ProtoChunk> chunks = new HashMap<>();
         for (int cz = 0; cz < 3; cz++) {
@@ -277,14 +333,22 @@ public final class LightOracle {
             }
             engine.runLightUpdates();
         }
-        byte[][] out = new byte[2][(SECTIONS + 2) * 4096];
-        for (int s = 0; s < SECTIONS + 2; s++) {
-            for (int i = 0; i < 4096; i++) {
-                BlockPos p = new BlockPos(mx * 16 + (i & 15), MIN_Y - 16 + s * 16 + ((i >> 8) & 15), mz * 16 + ((i >> 4) & 15));
-                out[0][s * 4096 + i] = (byte) engine.getLayerListener(LightLayer.SKY).getLightValue(p);
-                out[1][s * 4096 + i] = (byte) engine.getLayerListener(LightLayer.BLOCK).getLightValue(p);
-            }
+        byte[][] first = middle(engine, mx, mz);
+        List<int[]> made = new ArrayList<>();
+        for (int[] c : changes) {
+            int x = (mx - 1) * 16 + c[0], y = c[1], z = (mz - 1) * 16 + c[2];
+            ProtoChunk chunk = chunks.get(ChunkPos.pack(x >> 4, z >> 4));
+            int index = (y - MIN_Y) >> 4;
+            chunk.getSection(index).setBlockState(x & 15, y & 15, z & 15, Block.stateById(c[3]), false);
+            // What `LevelChunk.setBlockState` does for the light.
+            engine.updateSectionStatus(
+                SectionPos.of(chunk.getPos(), chunk.getSectionYFromSectionIndex(index)),
+                chunk.getSection(index).hasOnlyAir());
+            chunk.getSkyLightSources().update(chunk, x & 15, y, z & 15);
+            engine.checkBlock(new BlockPos(x, y, z));
+            engine.runLightUpdates();
+            made.add(new int[] {x, y, z, c[3]});
         }
-        return out;
+        return new Lit(first, made, middle(engine, mx, mz));
     }
 }

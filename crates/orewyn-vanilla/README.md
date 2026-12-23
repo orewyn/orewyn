@@ -69,7 +69,7 @@ Purpose: `vanilla:lighting`, the initial sky and block light of a chunk with the
 
 Public API:
 
-- `VanillaLighting`: implements `orewyn_world::provider::Lighting`. `light_chunk(chunk, neighbours)` gives the `ChunkLight` of a chunk from itself and its eight neighbours; a neighbour that is missing counts as a wall.
+- `VanillaLighting`: implements `orewyn_world::provider::Lighting`. `light_chunk(chunk, neighbours)` gives the `ChunkLight` of a chunk from itself and its eight neighbours; a neighbour that is missing counts as a wall. `update(chunks, changed)` gives the light sections that block changes make different.
 - `LightProps`: the light properties of every block state (emission, dampening, face shapes, air), read from `reports/light.json` row by row (`LightProps::from_report`) or built from a list (`LightProps::from_states`, for tests).
 - `StateLight`, `Mask`: the pieces that `LightProps` is built from.
 
@@ -77,9 +77,11 @@ How it works: the chunk and its neighbours become bit masks, one bit for each bl
 
 Only what can change the light of the middle chunk is computed ([ADR 0261](../../docs/adr/0261-light-spreads-only-where-it-can-matter.md)): the masks of a layer of chunk sections are written when light first needs them, light spreads in the band of heights that it can reach, and a cell too far from the middle chunk for its level to arrive there stays dark. A thread keeps its row arrays from one chunk to the next.
 
-Tests (`--test light`): `oracle` compares with the vanilla engine, `differential` and `terrain` compare with a second engine that works one cell at a time (`tests/light/reference/`), on random worlds and on worlds shaped like terrain, and `rules` states each rule. Cost: `cargo test --release -p orewyn --test it chunk_cost::light_cost -- --ignored --nocapture` lights three terrains of seed 1; with `OREWYN_CHUNK_DUMP=<directory>` it writes them for `reference/LightBench.java`, which lights the same chunks with the vanilla engine ([performance design](../../docs/design/performance.md)).
+Tests (`--test light`): `oracle` compares with the vanilla engine, `differential` and `terrain` compare with a second engine that works one cell at a time (`tests/light/reference/`), on random worlds and on worlds shaped like terrain, and `rules` states each rule, and `updates` holds `update` to the light of a new lighting. Cost: `cargo test --release -p orewyn --test it chunk_cost::light_cost -- --ignored --nocapture` lights three terrains of seed 1; with `OREWYN_CHUNK_DUMP=<directory>` it writes them for `reference/LightBench.java`, which lights the same chunks with the vanilla engine ([performance design](../../docs/design/performance.md)).
 
-Not here: the pool jobs that run it, and which chunks a block change lights again (the kernel, [ADR 0196](../../docs/adr/0196-light-updates-relight-chunks.md)). `changes_light` says whether two states differ in a light property.
+A block change does not light a chunk again: `update` takes the light away that may have come through the changed cell and spreads the light around it again, with vanilla's decrease and increase queues, and returns the light sections that differ ([ADR 0550](../../docs/adr/0550-block-changes-update-light-with-queues.md)). Its cost follows the light that changes.
+
+Not here: the pool jobs that run it, and when a chunk is lit as a whole in place of an update (the kernel). `changes_light` says whether two states differ in a light property.
 
 Data: `cargo xtask extract-data` writes `reports/light.json` and `light-oracle/` under `data/vanilla/<version>/`. `cargo test -p orewyn-vanilla --test light` compares the engine with the vanilla engine on the oracle worlds, and does nothing but say so when the data is missing.
 
