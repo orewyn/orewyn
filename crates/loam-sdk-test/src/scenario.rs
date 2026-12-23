@@ -60,6 +60,8 @@ pub struct Plan {
     pub(crate) tested: Option<PathBuf>,
     pub(crate) worlds: Vec<String>,
     pub(crate) generator: Option<String>,
+    /// `(world, generator, seed)` of the worlds that differ from the rest.
+    pub(crate) generated: Vec<(String, String, i64)>,
     pub(crate) players: Vec<String>,
     pub(crate) personas: BTreeMap<String, Persona>,
     /// `(plugin ID, key, value)` of the `settings` table of a plugin.
@@ -79,6 +81,7 @@ impl Plan {
             tested: None,
             worlds: Vec::new(),
             generator: None,
+            generated: Vec::new(),
             players: Vec::new(),
             personas: BTreeMap::new(),
             settings: Vec::new(),

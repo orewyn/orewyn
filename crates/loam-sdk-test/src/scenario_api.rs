@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use crate::package;
 use crate::run::RunResult;
-use crate::scenario::{Action, Plan, Scripted};
+use crate::scenario::{Action, Plan, Scripted, world_ids};
 use crate::verdict;
 use crate::view::View;
 
@@ -93,6 +93,16 @@ impl Scenario {
     #[must_use]
     pub fn generator(mut self, plugin_id: &str) -> Self {
         self.plan.generator = Some(plugin_id.to_owned());
+        self
+    }
+
+    /// One world of the scenario has its own generator and world seed, such as
+    /// `vanilla:overworld`. Name it in [`Scenario::worlds`] too; the players join the first
+    /// world, so a world that only the plugin asks about costs no chunks.
+    #[must_use]
+    pub fn generated_world(mut self, world: &str, generator: &str, seed: i64) -> Self {
+        let id = world_ids(&[world.to_owned()]).concat();
+        self.plan.generated.push((id, generator.to_owned(), seed));
         self
     }
 

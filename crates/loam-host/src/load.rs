@@ -41,8 +41,8 @@ pub struct Sources<'a> {
     pub max_rounds: u32,
     /// `plugin-reload.state-max-mib`, in bytes.
     pub state_max: usize,
-    /// The way to the database.
-    pub database: Arc<crate::db::PluginDb>,
+    /// The database and the structure search.
+    pub services: Arc<crate::HostServices>,
 }
 
 /// The result: running slots, and the plugins that failed to start.
@@ -78,7 +78,7 @@ pub fn load(
         worlds: &src.worlds,
         max_rounds: src.max_rounds,
         state_max: src.state_max,
-        database: &src.database,
+        services: &src.services,
     };
     for id in &graph.enabled {
         let Some(m) = src.manifests.iter().find(|m| &m.id == id) else {

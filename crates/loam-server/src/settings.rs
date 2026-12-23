@@ -1,6 +1,7 @@
 //! The config as the edge and the kernel read it.
 
 use loam_host::db::{Database, Limits as DatabaseLimits, PluginDb};
+use loam_host::{HostServices, Locator};
 use loam_model::EdgeLink;
 use std::sync::Arc;
 
@@ -132,9 +133,17 @@ pub(crate) fn limits(config: &Config) -> Limits {
     }
 }
 
+/// The host services that answer in a later tick, through `link`.
+pub(crate) fn services(config: &Config, link: &EdgeLink) -> anyhow::Result<Arc<HostServices>> {
+    Ok(Arc::new(HostServices {
+        database: database(config, link.clone())?,
+        structures: Locator::new(link.clone())?,
+    }))
+}
+
 /// The way of the plugins to the database, which connects when one of them
 /// first asks for it. Replies come back through `link`.
-pub(crate) fn database(config: &Config, link: EdgeLink) -> anyhow::Result<Arc<PluginDb>> {
+fn database(config: &Config, link: EdgeLink) -> anyhow::Result<PluginDb> {
     let limits = DatabaseLimits {
         connections: config.database.max_connections,
         timeout: config.database.timeout,
@@ -143,5 +152,5 @@ pub(crate) fn database(config: &Config, link: EdgeLink) -> anyhow::Result<Arc<Pl
     let runtime = tokio::runtime::Handle::current();
     let database = Database::new(config.database.url.clone(), limits, runtime.clone())?;
     let configured = config.plugins.namespaces.clone();
-    Ok(Arc::new(PluginDb::new(database, link, runtime, configured)))
+    Ok(PluginDb::new(database, link, runtime, configured))
 }

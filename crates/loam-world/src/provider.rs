@@ -60,6 +60,25 @@ pub trait WorldGenerator: Send + Sync {
     /// The spawn point, if the generator finds one.
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)>;
 
+    /// `findNearestMapStructure`: the position of the nearest start of `structure`
+    /// (`namespace:name`) from `from`, searching `radius` placement cells in each direction, or
+    /// `None` when there is none in reach or the world has structures off. It reads nothing of
+    /// the world: it answers for chunks that were never generated.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if there is no such structure or the search cannot run. The default
+    /// generator has no structures.
+    fn locate_structure(
+        &self,
+        _world: &WorldCtx,
+        _structure: &str,
+        _from: [i32; 3],
+        _radius: i32,
+    ) -> Result<Option<[i32; 3]>, String> {
+        Err("the generator of this world has no structures".into())
+    }
+
     /// The IDs of the dimension types that the generator can fill. The default is the overworld.
     ///
     /// # Errors

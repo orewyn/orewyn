@@ -156,6 +156,13 @@ impl WorldChunks {
         world
     }
 
+    /// The generator of this world with what it is asked with; `None` without a generator.
+    pub(crate) fn searchable(&self) -> Option<crate::worlds::Searchable> {
+        let generator = Arc::clone(self.providers.generator.as_ref()?);
+        let ctx = self.ctx.clone();
+        Some(crate::worlds::Searchable { generator, ctx })
+    }
+
     /// The chunk at `pos` if it is at `full`.
     #[must_use]
     pub fn full(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {

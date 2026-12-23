@@ -93,7 +93,7 @@ pub(crate) fn prepare(
     let loaded = load(
         &graph,
         Sources {
-            database: Arc::clone(&pipeline.database),
+            services: Arc::clone(&pipeline.services),
             manifests: &manifests,
             origins: &origins,
             packages: &packages,

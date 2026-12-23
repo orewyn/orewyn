@@ -58,6 +58,11 @@ pub mod players;
 /// world has this name: the namespace `host` is not a plugin's.
 pub const DATABASE_SENDER: &str = "host:database";
 
+/// The sender of the message that carries the answer of a structure search.
+pub const STRUCTURES_SENDER: &str = "host:structures";
+
+pub use worlds::Searchable;
+
 pub use chunks::{
     ChunkWorld, CopyRequest, Providers, Report, Settings, Template, TemplateWorlds, WorldChunks,
     storage_key,

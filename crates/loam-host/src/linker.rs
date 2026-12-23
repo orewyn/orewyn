@@ -14,8 +14,8 @@ use wasmtime::component::types::ComponentItem;
 use wasmtime::component::{Component, Linker, Val};
 
 use crate::ctx::Ctx;
-use crate::db::PluginDb;
 use crate::host_api::{self, HOST_CONTRACTS};
+use crate::services::HostServices;
 use crate::val::{result_val, to_value};
 
 /// The contract of the log import.
@@ -32,7 +32,7 @@ pub fn build(
     manifest: &Manifest,
     registry: &Arc<Registry>,
     worlds: &Arc<Worlds>,
-    database: &Arc<PluginDb>,
+    services: &Arc<HostServices>,
 ) -> Result<Linker<Ctx>, String> {
     let mut linker: Linker<Ctx> = Linker::new(engine);
     for (name, item) in component.component_type().imports(engine) {
@@ -61,8 +61,10 @@ pub fn build(
                     Ok(())
                 })
             } else if contract == host_api::DATABASE {
-                let queue = database.queue(manifest)?;
-                crate::host_database::link(&mut def, &f, queue, database, worlds)
+                let queue = services.database.queue(manifest)?;
+                crate::host_database::link(&mut def, &f, queue, services, worlds)
+            } else if contract == host_api::STRUCTURES {
+                crate::host_structures::link(&mut def, &f, services, worlds)
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
                 let (worlds, c, fname) = (Arc::clone(worlds), contract.to_owned(), f.clone());
                 def.func_new(&f, move |cx, _, p, r| {

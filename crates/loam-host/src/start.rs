@@ -118,7 +118,7 @@ pub(crate) struct Env<'a> {
     pub(crate) worlds: &'a Arc<Worlds>,
     pub(crate) max_rounds: u32,
     pub(crate) state_max: usize,
-    pub(crate) database: &'a Arc<crate::db::PluginDb>,
+    pub(crate) services: &'a Arc<crate::HostServices>,
 }
 
 /// Links the component for one plugin ID: the code that every copy shares.
@@ -133,7 +133,7 @@ pub(crate) fn code(
         manifest,
         env.registry,
         env.worlds,
-        env.database,
+        env.services,
     )?;
     if !has_state(env.engine, component) {
         tracing::info!(

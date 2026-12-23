@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use loam_config::NamespaceFile;
-use loam_model::{DatabaseReply, EdgeLink};
+use loam_model::{EdgeLink, HostReply};
 use loam_plugin::Manifest;
 use loam_world::db::{Reply, Request, decode, encode};
 use tokio::runtime::Handle;
@@ -78,7 +78,7 @@ impl PluginDb {
         let (Some(queue), Some(live)) = (queue, &self.live) else {
             return Ok(());
         };
-        let mut reply = DatabaseReply {
+        let mut reply = HostReply {
             plugin: caller.plugin.clone(),
             world: caller.world.clone().unwrap_or_default(),
             region: caller.region,
@@ -94,7 +94,7 @@ impl PluginDb {
 }
 
 /// Hands a reply to the kernel, waiting while its queue is full.
-fn deliver(link: EdgeLink, runtime: &Handle, reply: Box<DatabaseReply>) {
+fn deliver(link: EdgeLink, runtime: &Handle, reply: Box<HostReply>) {
     let Err(mut reply) = link.database(reply) else {
         return;
     };

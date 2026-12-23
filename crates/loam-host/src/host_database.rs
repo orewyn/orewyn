@@ -8,7 +8,8 @@ use loam_kernel::{Sender, Worlds};
 use wasmtime::component::LinkerInstance;
 
 use crate::ctx::Ctx;
-use crate::db::{PluginDb, Queue};
+use crate::db::Queue;
+use crate::services::HostServices;
 use crate::val::{result_val, to_value};
 
 /// Defines `submit` for one plugin.
@@ -16,10 +17,10 @@ pub(crate) fn link(
     def: &mut LinkerInstance<'_, Ctx>,
     function: &str,
     queue: Option<Arc<Queue>>,
-    database: &Arc<PluginDb>,
+    services: &Arc<HostServices>,
     worlds: &Arc<Worlds>,
 ) -> wasmtime::Result<()> {
-    let (database, worlds) = (Arc::clone(database), Arc::clone(worlds));
+    let (services, worlds) = (Arc::clone(services), Arc::clone(worlds));
     def.func_new(function, move |cx, _, params, results| {
         let data = cx.data();
         let answer = if data.deciding {
@@ -33,8 +34,14 @@ pub(crate) fn link(
                 .and_then(to_value)
                 .map_err(ContractError::BadCall)
                 .and_then(|request| {
-                    submit(&database, queue.as_deref(), &worlds, data, &request)
-                        .map_err(ContractError::Failed)
+                    submit(
+                        &services.database,
+                        queue.as_deref(),
+                        &worlds,
+                        data,
+                        &request,
+                    )
+                    .map_err(ContractError::Failed)
                 })
         };
         if let Some(result) = results.first_mut() {
@@ -45,7 +52,7 @@ pub(crate) fn link(
 }
 
 fn submit(
-    database: &PluginDb,
+    database: &crate::db::PluginDb,
     queue: Option<&Queue>,
     worlds: &Worlds,
     data: &Ctx,
@@ -55,7 +62,7 @@ fn submit(
         return Err("the request is not bytes".to_owned());
     };
     let caller = &data.caller;
-    let ticket = worlds.database_ticket(&Sender {
+    let ticket = worlds.reply_ticket(&Sender {
         plugin: &caller.plugin,
         world: caller.world.as_deref(),
         region: caller.region,

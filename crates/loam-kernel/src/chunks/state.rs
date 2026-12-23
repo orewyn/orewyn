@@ -40,7 +40,11 @@ pub(crate) fn build(
                 seed: w.seed,
                 structures: w.structures,
             };
-            (id, WorldChunks::new(ctx, w.providers, w.settings))
+            let chunks = WorldChunks::new(ctx, w.providers, w.settings);
+            if let Some(searchable) = chunks.searchable() {
+                known.publish_generator(searchable);
+            }
+            (id, chunks)
         })
         .collect()
 }
