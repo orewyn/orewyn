@@ -1,4 +1,4 @@
-# 0480. A folder for each plugin
+# 0490. A folder for each plugin
 
 Status: accepted
 

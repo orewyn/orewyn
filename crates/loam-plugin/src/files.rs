@@ -1,5 +1,5 @@
 //! The files of a plugin's folder
-//! ([ADR 0480](../../../docs/adr/0480-a-folder-for-each-plugin.md)).
+//! ([ADR 0490](../../../docs/adr/0490-a-folder-for-each-plugin.md)).
 
 use crate::id::PluginId;
 

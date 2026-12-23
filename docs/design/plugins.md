@@ -25,7 +25,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - Copies of one plugin talk through the message bus ([ADR 0038](../adr/0038-the-message-bus-order.md)). Traps count across all copies ([ADR 0039](../adr/0039-trap-counting-across-copies.md)).
 - The scope comparison test runs a scenario at instance and at world scope ([ADR 0040](../adr/0040-the-scope-comparison-test.md)).
 - New events `loam:world/player-entered` and `loam:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage`, `host:players/message` and `host:bus/send`, each with a permission of the same name.
-- 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own folder, `plugins/<namespace>.<name>/`: the values of its `config.toml` and its files ([ADR 0480](../adr/0480-a-folder-for-each-plugin.md)).
+- 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own folder, `plugins/<namespace>.<name>/`: the values of its `config.toml` and its files ([ADR 0490](../adr/0490-a-folder-for-each-plugin.md)).
 - 0.0.12 raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `loam:player/move` for each movement packet, which a plugin can cancel to set the client back, and `loam:player/pong` for the answer to `ping` of `host:clients/manage`.
 - 0.2.0 checks each move after the plugins' decisions in worlds with physics ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)): a plugin sees every move in its decide handler, a move that the instance refuses reaches no react handler, and it sets the client back as a cancelled one does. No plugin can make the instance accept a refused move. It adds `send-payload` to `host:clients/manage`, at most 32767 bytes ([ADR 0202](../adr/0202-custom-payload-limit.md)).
 - 0.2.0 also adds `collide` to `host:blocks/read` (how far boxes get in a world with physics) and `stance` to `host:clients/read` (sneaking, sprinting, swimming, gliding); both may run in decide, so a plugin can judge a move before it happens ([ADR 0460](../adr/0460-predictive-movement-checks.md)). `start gliding` counts only for a player who wears a glider.
@@ -121,7 +121,7 @@ name = "starter"
 """
 ```
 
-The instance writes the files that are missing and gives the plugin the folder through `host:settings/read`. Plugins still open no files: the host reads them ([ADR 0480](../adr/0480-a-folder-for-each-plugin.md)).
+The instance writes the files that are missing and gives the plugin the folder through `host:settings/read`. Plugins still open no files: the host reads them ([ADR 0490](../adr/0490-a-folder-for-each-plugin.md)).
 
 ## Dependencies and communication
 

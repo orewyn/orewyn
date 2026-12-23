@@ -1,6 +1,6 @@
 # 0116. Plugin settings in the instance config
 
-Status: superseded by [0480](0480-a-folder-for-each-plugin.md)
+Status: superseded by [0490](0490-a-folder-for-each-plugin.md)
 
 ## Context
 
