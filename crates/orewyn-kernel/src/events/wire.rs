@@ -6,6 +6,7 @@ use orewyn_model::{ClientAction, ConnectionInfo, PlayerProfile, SampleEntry, Sta
 use orewyn_plugin::DecisionKind;
 
 pub use super::command_call::{CommandCall, CommandValue};
+pub use super::portal_call::{PortalKind, PortalTravel};
 
 /// The value of a field.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -142,28 +143,6 @@ pub struct BlockChange {
     pub blocks: Vec<([i32; 3], u32)>,
     /// The state at the first position when the change was raised.
     pub was: u32,
-}
-
-/// Which portal a player travels through.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PortalKind {
-    /// A Nether portal.
-    Nether,
-    /// An end portal.
-    End,
-}
-
-/// What a portal event carries (`orewyn:player/portal`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PortalTravel {
-    /// Who travels.
-    pub player: Handle,
-    /// The portal that they are in.
-    pub portal: PortalKind,
-    /// The portal block that they stand in.
-    pub block: [i32; 3],
-    /// The linked world.
-    pub to: String,
 }
 
 /// What an event is about.
