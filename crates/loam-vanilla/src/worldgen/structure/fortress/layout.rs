@@ -6,6 +6,8 @@ use std::rc::Rc;
 use super::super::coded::Frame;
 use super::super::geom::{BBox, Direction};
 use super::super::piece::StructurePiece;
+use super::foot::{Foot, Side, foot, orient_box};
+use super::weights::{BRIDGE, CASTLE, Weight};
 use super::{Kind, Piece};
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 
@@ -16,86 +18,6 @@ const HORIZONTAL: [Direction; 4] = [
     Direction::South,
     Direction::West,
 ];
-
-/// `PieceWeight`: a piece type that may still be drawn.
-#[derive(Clone, Copy)]
-struct Weight {
-    kind: Kind,
-    chance: i32,
-    placed: u32,
-    /// 0 for no limit.
-    max: u32,
-    in_row: bool,
-}
-
-const fn weight(kind: Kind, chance: i32, max: u32, in_row: bool) -> Weight {
-    Weight {
-        kind,
-        chance,
-        placed: 0,
-        max,
-        in_row,
-    }
-}
-
-const BRIDGE: [Weight; 6] = [
-    weight(Kind::BridgeStraight, 30, 0, true),
-    weight(Kind::BridgeCrossing, 10, 4, false),
-    weight(Kind::RoomCrossing, 10, 4, false),
-    weight(Kind::StairsRoom, 10, 3, false),
-    weight(Kind::MonsterThrone, 5, 2, false),
-    weight(Kind::Entrance, 5, 1, false),
-];
-
-const CASTLE: [Weight; 7] = [
-    weight(Kind::Corridor, 25, 0, true),
-    weight(Kind::Crossing, 15, 5, false),
-    weight(Kind::RightTurn { chest: false }, 5, 10, false),
-    weight(Kind::LeftTurn { chest: false }, 5, 10, false),
-    weight(Kind::CorridorStairs, 10, 3, true),
-    weight(Kind::Balcony, 7, 2, false),
-    weight(Kind::StalkRoom, 5, 2, false),
-];
-
-/// A side of a piece that another piece is joined to.
-#[derive(Clone, Copy)]
-enum Side {
-    /// `generateChildForward(xOff, yOff)`.
-    Forward(i32, i32),
-    /// `generateChildLeft(yOff, zOff)`.
-    Left(i32, i32),
-    /// `generateChildRight(yOff, zOff)`.
-    Right(i32, i32),
-}
-
-/// Where the child of a piece stands, and which way it faces.
-struct Foot {
-    at: [i32; 3],
-    facing: Direction,
-}
-
-fn foot(parent: BBox, facing: Direction, side: Side) -> Foot {
-    let [x0, y0, z0] = parent.min;
-    let [x1, _, z1] = parent.max;
-    let along_z = matches!(facing, Direction::North | Direction::South);
-    let (at, facing) = match side {
-        Side::Forward(x_off, y_off) => {
-            let y = y0 + y_off;
-            let at = match facing {
-                Direction::North => [x0 + x_off, y, z0 - 1],
-                Direction::South => [x0 + x_off, y, z1 + 1],
-                Direction::West => [x0 - 1, y, z0 + x_off],
-                _ => [x1 + 1, y, z0 + x_off],
-            };
-            (at, facing)
-        }
-        Side::Left(y_off, z_off) if along_z => ([x0 - 1, y0 + y_off, z0 + z_off], Direction::West),
-        Side::Left(y_off, z_off) => ([x0 + z_off, y0 + y_off, z0 - 1], Direction::North),
-        Side::Right(y_off, z_off) if along_z => ([x1 + 1, y0 + y_off, z0 + z_off], Direction::East),
-        Side::Right(y_off, z_off) => ([x0 + z_off, y0 + y_off, z1 + 1], Direction::South),
-    };
-    Foot { at, facing }
-}
 
 struct Builder {
     random: LegacyRandom,
@@ -250,18 +172,6 @@ impl Builder {
             Kind::MonsterThrone | Kind::EndFiller { .. } => {}
         }
     }
-}
-
-/// `BoundingBox.orientBox`.
-fn orient_box(foot: &Foot, [ox, oy, oz]: [i32; 3], [w, h, d]: [i32; 3]) -> BBox {
-    let [x, y, z] = foot.at;
-    let min = match foot.facing {
-        Direction::North => [x + ox, y + oy, z - d + 1 + oz],
-        Direction::West => [x - d + 1 + oz, y + oy, z + ox],
-        Direction::East => [x + oz, y + oy, z + ox],
-        _ => [x + ox, y + oy, z + oz],
-    };
-    Frame::oriented_box(min, foot.facing, [w, h, d])
 }
 
 /// `generatePieces`: the fortress of chunk `(cx, cz)`, moved between y 48 and 70.
