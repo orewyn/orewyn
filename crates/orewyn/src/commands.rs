@@ -9,8 +9,9 @@ use orewyn_config::{Config, Mode, WorldDef};
 use orewyn_kernel::CommandEnv;
 use orewyn_model::Spawns;
 use orewyn_model::access::{Access, AccessFiles};
+use orewyn_model::rules::RulesSlot;
 use orewyn_model::time::ClockSlot;
-use orewyn_storage::anvil::{AnvilClock, END_CLOCK, OVERWORLD_CLOCK};
+use orewyn_storage::anvil::{AnvilClock, AnvilRules, END_CLOCK, OVERWORLD_CLOCK};
 use orewyn_vanilla::worldgen::features::Tags;
 
 /// Reads the access lists of the config.
@@ -71,6 +72,24 @@ fn clocks(config: &Config) -> BTreeMap<String, ClockSlot> {
         .collect()
 }
 
+/// The game rules of each saved world: worlds of one save share them.
+fn rules(config: &Config) -> BTreeMap<String, RulesSlot> {
+    let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
+    saved
+        .map(|world| {
+            let folder: PathBuf = Path::new(&world.path).components().collect();
+            let slot = RulesSlot {
+                id: folder.display().to_string(),
+                saved: Arc::new(AnvilRules {
+                    folder,
+                    read_only: world.read_only,
+                }),
+            };
+            (world.id.clone(), slot)
+        })
+        .collect()
+}
+
 /// The command settings of an instance.
 pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
     let offline: fn(&str) -> uuid::Uuid = orewyn_net::auth::offline_uuid;
@@ -80,6 +99,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         access,
         spawns: Spawns::default(),
         clocks: clocks(config),
+        rules: rules(config),
         block_tags: Arc::new(block_tags(config)),
         seeds: BTreeMap::new(),
         offline_id: (config.mode == Mode::Offline).then_some(offline),

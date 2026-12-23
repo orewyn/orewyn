@@ -9,7 +9,7 @@
 /.cache
 # Mojang data is never committed (ADR 0012).
 /data/vanilla/
-/plugins/**/target
+/test/plugins/**/target
 .play/
 cache/
 /logs

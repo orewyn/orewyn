@@ -112,7 +112,8 @@ impl Case {
         recordings::skip(&message);
     }
 
-    pub fn generate(&self, seed: i64, x: i32, z: i32) -> Chunk {
+    /// A chunk of air in this dimension.
+    pub fn empty(&self, x: i32, z: i32) -> Chunk {
         let registries = &self.codec.registries;
         let formats = Formats {
             blocks: Strategy::Blocks {
@@ -123,7 +124,11 @@ impl Case {
             },
         };
         let air = registries.blocks.state_id("minecraft:air", &[]).unwrap();
-        let chunk = Chunk::empty(ChunkPos { x, z }, self.stem.dimension, formats, air, 0);
+        Chunk::empty(ChunkPos { x, z }, self.stem.dimension, formats, air, 0)
+    }
+
+    pub fn generate(&self, seed: i64, x: i32, z: i32) -> Chunk {
+        let chunk = self.empty(x, z);
         let world = WorldCtx {
             structures: false,
             world: self.name.to_owned(),

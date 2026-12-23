@@ -5,6 +5,7 @@ use super::daylight::darkening;
 use std::sync::Arc;
 
 use orewyn_world::behaviour::{BlockView, Pos, Traits};
+use orewyn_world::game_rules::GameRules;
 use orewyn_world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::world::WorldChunks;
@@ -48,6 +49,10 @@ impl BlockView for WorldChunks {
     fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
         self.full(ChunkPos::of_block(x, z))?.biome(x, y, z)
     }
+
+    fn game_rules(&self) -> GameRules {
+        self.rules
+    }
 }
 
 /// Whether a block of a state counts for the heightmap.
@@ -65,6 +70,11 @@ fn counts(kind: HeightmapKind, air: bool, t: Option<Traits>) -> bool {
 }
 
 impl WorldChunks {
+    /// Sets the rules that the behaviours of blocks follow.
+    pub(crate) fn set_rules(&mut self, rules: GameRules) {
+        self.rules = rules;
+    }
+
     /// Sets the time of day that light is read at.
     pub(crate) fn set_day_time(&mut self, day_time: u64) {
         // The Nether has no sky light to dim. ponytail: the End has some and no day; a world

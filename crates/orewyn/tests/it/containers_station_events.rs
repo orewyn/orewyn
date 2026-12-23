@@ -11,8 +11,9 @@ use common::plugins;
 use orewyn::Instance;
 use orewyn_testclient::protocol::generated::types::ContainerInput;
 
-/// An instance with `test:hands`, and Ann at `x` with the items.
-async fn hands(mode: &str, x: f64, items: &[&str]) -> (Instance, Player) {
+/// An instance with `test:hands`, and Ann at `x` with the items. The directory holds the
+/// packages: the instance turns the plugin off when it goes, so the caller keeps it.
+async fn hands(mode: &str, x: f64, items: &[&str]) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
     let dir = only("test:hands", "");
     let config = plugins::config(&dir, &world(mode, x, None));
@@ -24,7 +25,7 @@ async fn hands(mode: &str, x: f64, items: &[&str]) -> (Instance, Player) {
         instance.command(&format!("give Ann {given}"));
         ann.wait(300).await;
     }
-    (instance, ann)
+    (instance, ann, dir)
 }
 
 /// Places a chest on the floor below `at` and uses it with an empty hand.
@@ -37,7 +38,7 @@ async fn chest_at(ann: &mut Player, [x, y, z]: [i32; 3]) {
 #[tokio::test]
 async fn a_plugin_keeps_a_chest_shut() {
     // `test:hands` cancels openings west of x = -10.
-    let (instance, mut ann) = hands("creative", -11.5, &["chest"]).await;
+    let (instance, mut ann, _dir) = hands("creative", -11.5, &["chest"]).await;
     chest_at(&mut ann, [-12, 63, 2]).await;
     ann.wait(600).await;
     assert_eq!(ann.opened, None);
@@ -46,7 +47,7 @@ async fn a_plugin_keeps_a_chest_shut() {
 
 #[tokio::test]
 async fn a_plugin_hears_a_chest_close() {
-    let (instance, mut ann) = hands("creative", 0.5, &["chest"]).await;
+    let (instance, mut ann, _dir) = hands("creative", 0.5, &["chest"]).await;
     chest_at(&mut ann, [2, 63, 0]).await;
     ann.wait(400).await;
     let window = ann.window();
@@ -62,7 +63,7 @@ async fn a_plugin_hears_a_chest_close() {
 #[tokio::test]
 async fn a_plugin_refuses_a_craft_and_a_drag() {
     // `test:hands` cancels crafts of buttons and drags over exactly three slots.
-    let (instance, mut ann) = hands("survival", 0.5, &["oak_planks"]).await;
+    let (instance, mut ann, _dir) = hands("survival", 0.5, &["oak_planks"]).await;
     ann.pick(36).await;
     ann.pick(1).await;
     ann.wait(400).await;

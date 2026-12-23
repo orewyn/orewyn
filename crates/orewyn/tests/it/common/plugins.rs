@@ -22,6 +22,7 @@ pub(super) static NEXT: AtomicU32 = AtomicU32::new(0);
 /// A directory of packages that is removed when the test ends, not before: an
 /// instance that started from it keeps it, or its reload watcher would see the
 /// packages go and remove the plugins.
+#[derive(Clone)]
 pub struct Dir {
     /// The directory.
     pub path: PathBuf,
@@ -129,7 +130,7 @@ impl Dir {
 
 pub(super) fn built(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/wasm32-wasip2/release")
+        .join("../../test/plugins/target/wasm32-wasip2/release")
         .join(format!("{name}.wasm"));
     std::fs::read(&path)
         .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", path.display()))

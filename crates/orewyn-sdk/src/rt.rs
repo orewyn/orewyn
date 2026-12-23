@@ -164,7 +164,9 @@ fn run_systems(
             }
         } else if m.from_world == crate::blocks::WRITER {
             #[cfg(orewyn_worlds)]
-            ctx.advance_builds();
+            if let Some(advance) = ctx.advance_builds {
+                advance(ctx);
+            }
         } else if m.from_world == crate::blocks::SENDER {
             inst.fetched(ctx, &crate::blocks::reply(m.seq, &m.payload));
         } else {

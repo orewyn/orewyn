@@ -1,8 +1,10 @@
 //! What plugins decide before a travel starts: `orewyn:player/portal`
-//! ([ADR 0663](../../../../docs/adr/0663-plugins-decide-portal-travel.md)). A travel that no
+//! ([ADR 0665](../../../../docs/adr/0665-plugins-decide-portal-travel.md)). A travel that no
 //! plugin watches starts at once; a watched one waits for the next tick.
 
+use orewyn_world::Dimension;
 use orewyn_world::behaviour::Pos;
+use orewyn_world::game_rules::ALLOW_ENTERING_NETHER_USING_PORTALS;
 
 use super::Kind;
 use crate::events::chain::{Applied, New};
@@ -28,12 +30,12 @@ impl State {
     /// A player is ready to travel through the portal at `block`. A world with no linked
     /// world leads nowhere, and plugins hear nothing of it.
     pub(super) fn ask(&mut self, player: EntityId, portal: Kind, block: Pos) {
-        let Some(world) = self.members.get(&player) else {
+        let Some(world) = self.members.get(&player).cloned() else {
             return;
         };
         let Some(links) = self
             .chunks
-            .get(world)
+            .get(&world)
             .map(crate::chunks::WorldChunks::links)
         else {
             return;
@@ -45,10 +47,12 @@ impl State {
         let Some(to) = to.filter(|to| self.chunks.contains_key(to)) else {
             return;
         };
+        if self.barred(player, &to) {
+            return;
+        }
         if !self.watched(PORTAL) {
             return self.depart(player, portal, block, &to);
         }
-        let world = world.clone();
         self.portals.asked.push(Asked {
             player,
             world,
@@ -56,6 +60,20 @@ impl State {
             block,
             to,
         });
+    }
+
+    /// Whether the rules of the player's world keep it out of the world `to`, which is a
+    /// Nether that portals must not lead into.
+    fn barred(&mut self, player: EntityId, to: &str) -> bool {
+        let Some(world) = self.members.get(&player) else {
+            return false;
+        };
+        let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
+        let dimension = self
+            .chunks
+            .get(to)
+            .map(crate::chunks::WorldChunks::dimension);
+        dimension == Some(Dimension::NETHER) && !rules.bool(ALLOW_ENTERING_NETHER_USING_PORTALS)
     }
 
     /// The events of the travels that the last tick held back.
@@ -105,6 +123,9 @@ impl State {
             .unwrap_or(&travel.to);
         if !self.chunks.contains_key(to) {
             return Applied::Failed("world".to_owned());
+        }
+        if self.barred(player, to) {
+            return Applied::Refused("the game rules bar the Nether".to_owned());
         }
         self.depart(player, travel.portal, travel.block, to);
         Applied::Ok(Vec::new())

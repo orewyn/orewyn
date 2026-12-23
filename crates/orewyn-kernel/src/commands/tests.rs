@@ -3,7 +3,7 @@ use orewyn_model::command::RESERVED;
 use super::builtin::ALL;
 
 /// The list of milestone 0.2.4.
-const LISTED: [&str; 24] = [
+const LISTED: [&str; 25] = [
     "help",
     "list",
     "msg",
@@ -11,6 +11,7 @@ const LISTED: [&str; 24] = [
     "me",
     "teleport",
     "gamemode",
+    "gamerule",
     "give",
     "clear",
     "setblock",

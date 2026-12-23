@@ -7,7 +7,7 @@ use orewyn_plugin::Manifest;
 use wasmparser::{Chunk, Parser, Payload};
 
 /// Each host contract with the permission that asks for it.
-const HOST_CONTRACTS: [(&str, &str); 19] = [
+const HOST_CONTRACTS: [(&str, &str); 20] = [
     ("host:log/log", "host:log/write"),
     ("host:worlds/read", "host:worlds/read"),
     ("host:worlds/manage", "host:worlds/manage"),
@@ -27,6 +27,7 @@ const HOST_CONTRACTS: [(&str, &str); 19] = [
     ("host:structures/query", "host:structures/read"),
     ("host:images/render", "host:images/render"),
     ("host:http/serve", "host:http/serve"),
+    ("host:instance/read", "host:instance/read"),
 ];
 
 /// The interfaces that the component imports, without versions.

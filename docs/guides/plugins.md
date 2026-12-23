@@ -38,6 +38,7 @@ Permissions in 0.0.2:
 |---|---|
 | `host:database/use` | Using the shared database ([database guide](database.md)). The plugin's SQL can name the tables of other plugins. |
 | `host:http/serve` | Answering the HTTP requests for the plugin's own path ([Serve HTTP](#serve-http)). |
+| `host:instance/read` | Reading whether the instance is in offline mode. |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
@@ -122,7 +123,7 @@ A plugin that only fails to load (it imports something its manifest does not dec
 
 ## The plugins in this repository
 
-The crates in `plugins/test/` are fixtures of the tests, not plugins to install. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in its own repository.
+The crates in `test/plugins/` are fixtures of the tests, not plugins to install. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in its own repository.
 
 ## Build the test plugins
 
@@ -131,11 +132,11 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-The command builds the test plugins for `wasm32-wasip2` and writes packages to `plugins/target/packages/`, where the tests load them from.
+The command builds the test plugins for `wasm32-wasip2` and writes packages to `test/plugins/target/packages/`, where the tests load them from.
 
 ## Write a plugin
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The templates in `templates/` are written on it, and so is the anti-cheat [assay](https://github.com/orewyn/assay). Most test plugins in `plugins/test/*` use `orewyn-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The templates in `templates/` are written on it, and so is the anti-cheat [assay](https://github.com/orewyn/assay). Most test plugins in `test/plugins/*` use `orewyn-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 
@@ -190,6 +191,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:blocks/read` | `host:blocks/read` | `state-id` and `state-name` (a block state by name, such as `minecraft:oak_log[axis=y]`), `blocks` and `biomes` (many positions in one call), `height` (a heightmap for many columns), `collide` (how far boxes get before the blocks stop them, with the `physics` of the world, at most 65536 swept blocks a call); `light`, `block-entities`; `fetch` (at most 64 chunks a tick, not in decide) makes chunks that are not loaded readable during the next tick. Reads never load a chunk into the world |
 | `host:blocks/write` | `host:blocks/write` | `set` blocks of loaded chunks at the end of the tick, with or without neighbour updates, at most 32768 blocks for each plugin and tick; `set-block-entities` (at most 4 MiB a tick, each compound naming its `id`) and `wake` (one message in the next tick, which the SDK uses to split large builds) |
 | `host:http/serve` | `host:http/serve` | `respond` to an HTTP request ([Serve HTTP](#serve-http)); decide cannot call it |
+| `host:instance/read` | `host:instance/read` | `offline-mode`: whether players join without an account (`online-mode = false` and no proxy forwarding); decide may call it |
 | `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
 | `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `orewyn:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes) |

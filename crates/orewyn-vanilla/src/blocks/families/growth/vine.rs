@@ -1,6 +1,7 @@
 //! Vines spread sideways, up and down (`VineBlock.randomTick`).
 
 use orewyn_world::behaviour::{Pos, Side};
+use orewyn_world::game_rules::SPREAD_VINES;
 use orewyn_world::ticks::Reaction;
 
 use super::{Cx, Dice, Growth, HORIZONTAL, off, side_name};
@@ -135,7 +136,7 @@ pub(crate) struct Vine;
 
 impl Growth for Vine {
     fn random(&self, cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
-        if !dice.one_in(4) {
+        if !cx.w.view.game_rules().bool(SPREAD_VINES) || !dice.one_in(4) {
             return Reaction::default();
         }
         let sides = [

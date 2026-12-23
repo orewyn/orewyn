@@ -25,7 +25,7 @@ fn the_motd_counts_pings() {
 - The result is an observation log ([ADR 0090](../../docs/adr/0090-the-observation-log.md)): what players saw, sorted by step.
 - `at_every_declared_scope()` runs the scenario at instance scope and at each scope of `[scaling] safe`, forcing regions to merge and split ([ADR 0091](../../docs/adr/0091-how-the-harness-forces-regions-merges-and-splits.md)). Different logs fail the test with "the declaration is wrong" and two replay files.
 - `reload_at(step)` reloads the plugin before the first tick of a step and compares with a run without a reload. A rolled back reload fails the test.
-- The harness's own tests run against `plugins/test/harness-faults` (`package_under_test(path)`), one plugin with every fault; build it with `cargo xtask plugins`.
+- The harness's own tests run against `test/plugins/harness-faults` (`package_under_test(path)`), one plugin with every fault; build it with `cargo xtask plugins`.
 - A failed run saves recordings to `target/replays/`; `cargo xtask replay <file>` plays them again.
 
 Packages of the layer: `orewyn` and `orewyn-testclient`. Plugins never depend on this crate; only a plugin's tests do.

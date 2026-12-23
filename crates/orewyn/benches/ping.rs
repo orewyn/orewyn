@@ -43,7 +43,7 @@ fn stage(n: usize) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("orewyn-ping-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let wasm = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/wasm32-wasip2/release/orewyn_test_behaviors.wasm");
+        .join("../../test/plugins/target/wasm32-wasip2/release/orewyn_test_behaviors.wasm");
     let bytes = std::fs::read(wasm).expect("run `cargo xtask plugins` first");
     // One plugin ID for each manifest; `bench:*` IDs have no behaviour and decide nothing,
     // which is the cost of the call itself.

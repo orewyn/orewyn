@@ -2,6 +2,7 @@
 //! spreads.
 
 use orewyn_world::behaviour::{BlockView, Pos, Side};
+use orewyn_world::game_rules::GameRules;
 use orewyn_world::ticks::{Cause, Change, Reaction};
 
 use super::{Fluid, HORIZONTAL, Kind, Rules, shape};
@@ -28,6 +29,10 @@ impl BlockView for Overlay<'_> {
 
     fn dimension_type(&self) -> &str {
         self.view.dimension_type()
+    }
+
+    fn game_rules(&self) -> GameRules {
+        self.view.game_rules()
     }
 }
 

@@ -1,10 +1,28 @@
 # World rules
 
-Game rules, weather, sleeping and the world border are the module `orewyn_vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. The wiring into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
+Weather, sleeping and the world border are the module `orewyn_vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Game rules are `orewyn_world::game_rules`, and the kernel applies them ([ADR 0663](../adr/0663-the-kernel-holds-the-game-rules.md)). The wiring of weather, sleeping and the border into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
 
 ## Game rules
 
-One typed registry holds every rule of vanilla 26.4.1 with its ID, category, type, default and bounds ([ADR 0186](../adr/0186-the-game-rule-registry.md)). A typed key (`KEEP_INVENTORY`, `RANDOM_TICK_SPEED`) reads a value of the right type. A change returns a `RuleChange`, which the host hands on as an event.
+One typed registry holds every rule of vanilla 26.4.1 with its ID, category, type, default and bounds ([ADR 0186](../adr/0186-the-game-rule-registry.md)). A typed key (`KEEP_INVENTORY`, `RANDOM_TICK_SPEED`) reads a value of the right type. A change returns a `RuleChange`. No plugin event carries it yet.
+
+`/gamerule` asks and sets the rules of the sender's world. A change is saved at once and applies at once. A world with no saved rules starts with vanilla's defaults, and `random_tick_speed` with the config's `tick.random-tick-speed`.
+
+### Which rules are applied
+
+| Rule | What it changes |
+|---|---|
+| `advance_time` | Whether the time of day passes |
+| `random_tick_speed` | Random ticks in each section, at most 4096 |
+| `water_source_conversion`, `lava_source_conversion` | Whether a flow between two sources becomes a source |
+| `spread_vines` | Whether vines spread |
+| `fire_spread_radius_around_player` | 0 stops fire and lava from setting fires. Every other value burns wherever blocks tick |
+| `players_nether_portal_default_delay`, `players_nether_portal_creative_delay` | Ticks in a Nether portal before travel |
+| `allow_entering_nether_using_portals` | Whether a portal leads into the Nether |
+| `max_block_modifications` | The most blocks of one `fill` |
+| `player_movement_check`, `elytra_movement_check` | Whether a move that is too fast is refused, on foot and gliding |
+
+Every other rule is kept and saved and changes nothing yet: its behaviour is not built, and comes with the rule's effect. A replay starts from the default rules.
 
 ## Weather
 

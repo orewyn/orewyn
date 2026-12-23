@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::behaviour::Behaviour;
 
-const FILES: [&str; 11] = [
+const FILES: [&str; 12] = [
     include_str!("../../../bench/behaviours/idle.toml"),
     include_str!("../../../bench/behaviours/churn.toml"),
     include_str!("../../../bench/behaviours/pinger.toml"),
@@ -17,6 +17,7 @@ const FILES: [&str; 11] = [
     include_str!("../../../bench/behaviours/flyer.toml"),
     include_str!("../../../bench/behaviours/stroller.toml"),
     include_str!("../../../bench/behaviours/talker.toml"),
+    include_str!("../../../bench/behaviours/inventory-clicks.toml"),
 ];
 
 /// The built-in behaviours by ID.

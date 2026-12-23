@@ -1,0 +1,13 @@
+package host:instance@0.1.0;
+
+/// Facts about the instance that runs the plugin, as its config sets them.
+/// Needs the permission `host:instance/read`. Every function may be called in
+/// decide.
+///
+/// orewyn:contract host
+interface read {
+  /// Whether the instance accepts players without an account: `online-mode`
+  /// is false and no proxy forwards players. Behind a proxy it is false,
+  /// because the proxy checks the players.
+  offline-mode: func() -> result<bool, string>;
+}

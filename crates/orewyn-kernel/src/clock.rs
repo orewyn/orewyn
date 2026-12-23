@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_model::PlayerCommand;
 use orewyn_model::time::WorldTime;
+use orewyn_world::game_rules::ADVANCE_TIME;
 
 use crate::store::EntityId;
 use crate::tick::State;
@@ -24,15 +25,27 @@ pub(crate) struct Clocks {
     shown: BTreeMap<EntityId, String>,
 }
 
+impl Clocks {
+    /// Tells every player the time again in the next tick.
+    pub(crate) fn show_again(&mut self) {
+        self.shown.clear();
+    }
+}
+
 impl State {
     /// Advances every clock once and tells the players who need it.
     pub(crate) fn tick_clocks(&mut self) {
         let mut ticked = BTreeSet::new();
         for world in self.worlds.list() {
             let id = self.clock_id(&world);
+            let advance = self.rules_of(&world).bool(ADVANCE_TIME);
             let time = self.time_of(&world);
             if ticked.insert(id) {
-                time.tick();
+                if advance {
+                    time.tick();
+                } else {
+                    time.game += 1;
+                }
             }
             let day = time.day;
             self.worlds.set_day_time(&world, day);
@@ -45,11 +58,12 @@ impl State {
             .map(|(p, w)| (*p, w.clone()))
             .collect();
         for (player, world) in due {
+            let advance = self.rules_of(&world).bool(ADVANCE_TIME);
             let time = *self.time_of(&world);
             let command = PlayerCommand::Time {
                 game: time.game,
                 day: time.day,
-                rate: time.shown_rate(),
+                rate: if advance { time.shown_rate() } else { 0.0 },
             };
             self.send_unrecorded(player, command);
             self.clocks.shown.insert(player, world);
@@ -84,7 +98,7 @@ impl State {
     pub(crate) fn set_day_time(&mut self, world: &str, day: u64) {
         let time = self.time_of(world);
         (time.day, time.partial) = (day, 0.0);
-        self.clocks.shown.clear();
+        self.clocks.show_again();
     }
 
     /// Writes each clock that has a save.

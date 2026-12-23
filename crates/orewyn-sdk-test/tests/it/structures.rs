@@ -25,7 +25,7 @@ const FROM: [&str; 3] = ["a 0 0", "b 0 0", "c 0 0"];
 
 fn package() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_test_structures.wasm")
+        .join("../../test/plugins/target/packages/orewyn_test_structures.wasm")
 }
 
 /// The message that the plugin tells for `structure` in the world of `seed`.
