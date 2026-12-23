@@ -8,9 +8,7 @@
 /orewyn.toml
 /.cache
 # Mojang data is never committed (ADR 0012).
-/data/vanilla/*
-!/data/vanilla/NOTICE
-!/data/vanilla/README.md
+/data/vanilla/
 /plugins/**/target
 .play/
 cache/

@@ -48,6 +48,7 @@ Guides:
 - [operations.md](guides/operations.md): metrics, RCON, crash reports and redaction
 - [replay.md](guides/replay.md): record ticks and run them again
 - [reference-chunks.md](guides/reference-chunks.md): record chunks from the vanilla server for the parity check
+- [vanilla-data.md](guides/vanilla-data.md): what `cargo xtask extract-data` writes
 - [clusters.md](guides/clusters.md): make the certificates of a cluster
 - [configure.md](guides/configure.md): which config keys to set for what
 - [commands.md](guides/commands.md): commands, operator levels, bans and the whitelist
