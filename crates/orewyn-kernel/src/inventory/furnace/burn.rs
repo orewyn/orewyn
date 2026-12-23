@@ -41,9 +41,7 @@ impl State {
             f.times.cooked = 0;
             let count = f.slots[OUTPUT].as_ref().map_or(0, |o| o.count);
             f.slots[OUTPUT] = made.with_count(count + 1);
-            // ponytail: players have no experience yet, so the furnace keeps counting what
-            // it owes, as vanilla reads it. Upgrade path: pay it when the output is taken,
-            // with the experience of players.
+            // Counted until a player takes the output.
             if let Some(recipe) = recipe {
                 let times = f.used.entry(recipe.recipe.to_string()).or_default();
                 *times = times.saturating_add(1);

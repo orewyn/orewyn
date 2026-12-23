@@ -4,6 +4,7 @@ use alloc::vec::Vec;
 use proptest::prelude::*;
 
 use super::player::{JOIN_FIELDS, LOGIN_FIELDS, MOVE_FIELDS};
+use super::portal::{PORTAL_FIELDS, PlayerPortal};
 use super::status::PING_FIELDS;
 use super::{
     Decisions, Modifier, PlayerJoin, PlayerLogin, PlayerMove, SampleEntry, StatusPing, Step,
@@ -70,4 +71,14 @@ fn login_and_join_builders_make_accepted_kinds() {
 fn a_value_field_does_not_accept_add() {
     let motd = PING_FIELDS.iter().find(|f| f.field == "motd");
     assert!(motd.is_some_and(|f| !f.accepts(super::Kind::Add)));
+}
+
+#[test]
+fn portal_builders_make_accepted_kinds() {
+    let d = Decisions::<PlayerPortal>::new()
+        .cancel()
+        .allow()
+        .set_target("orewyn:end")
+        .override_target("orewyn:end");
+    assert!(accepted(PORTAL_FIELDS, d.as_slice()));
 }

@@ -126,6 +126,15 @@ pub enum Seen {
     ScreenData(i16, i16),
     /// The instance selected a hotbar slot.
     HeldSlot(i32),
+    /// The experience bar.
+    Experience {
+        /// The part of the next level, 0 to 1.
+        progress: f32,
+        /// The level.
+        level: i32,
+        /// All points ever collected.
+        total: i32,
+    },
     /// Completions: where they start, how much they replace, and the words.
     Suggestions(i32, i32, Vec<String>),
     /// The abilities packet.

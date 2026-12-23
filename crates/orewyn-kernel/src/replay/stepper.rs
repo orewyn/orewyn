@@ -1,6 +1,10 @@
 //! A kernel with no thread and no clock: the replay calls `run_tick`.
 
+use std::sync::Arc;
+
+use crate::kernel::{KernelParts, build_state};
 use crate::replay::TickRecord;
+use crate::stats::KernelStats;
 use crate::tick::State;
 
 /// The tick loop, driven by the caller one tick at a time.
@@ -9,6 +13,17 @@ pub struct Stepper {
 }
 
 impl Stepper {
+    /// Builds a kernel that the caller drives tick by tick, with no thread,
+    /// no pacing and no recorder. `full` keeps the outputs of each tick as
+    /// text in its record.
+    #[must_use]
+    pub fn new(mut parts: KernelParts, full: bool) -> Self {
+        parts.recording = None;
+        let mut state = build_state(parts, &Arc::new(KernelStats::default()));
+        state.tap = Some(crate::replay::Tap::new(full, None));
+        Self { state }
+    }
+
     /// Sets the chunk jobs that each world runs in the next ticks, as the recording counted
     /// them. A world that `jobs` does not name runs none.
     pub fn set_chunk_jobs(&mut self, jobs: &std::collections::BTreeMap<String, u32>) {

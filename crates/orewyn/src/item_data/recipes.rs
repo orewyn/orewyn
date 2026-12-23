@@ -1,6 +1,8 @@
 //! The crafting, cooking and stonecutting recipes of the data. A type that is neither built
 //! nor listed in [`LATER`] is an error, so a new Minecraft version cannot add one unseen.
 
+use std::sync::Arc;
+
 use std::path::Path;
 
 use anyhow::Context as _;
@@ -100,6 +102,12 @@ impl Reader<'_> {
             result: self.result(recipe)?.0,
             time: u16::try_from(time.unwrap_or(default))?,
         };
+        let experience = recipe.get("experience").and_then(Value::as_f64);
+        #[expect(clippy::cast_possible_truncation, reason = "vanilla reads a float")]
+        out.experience.insert(
+            Arc::clone(&cooking.recipe),
+            experience.unwrap_or(0.0) as f32,
+        );
         let input = recipe.get("ingredient").context("no ingredient")?;
         for item in self.ingredient(input)? {
             out.cooking.insert((kind, item), cooking.clone());

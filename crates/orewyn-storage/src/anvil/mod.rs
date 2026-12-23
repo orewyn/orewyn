@@ -10,6 +10,7 @@ pub mod coverage;
 pub mod crafting;
 pub mod entity;
 mod error;
+mod experience;
 mod items;
 mod level;
 mod lock;
