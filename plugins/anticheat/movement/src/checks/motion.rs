@@ -91,7 +91,7 @@ fn sqrt(x: f64) -> f64 {
     }
     let mut r = if x > 1.0 { x / 2.0 } else { 1.0 };
     for _ in 0..64 {
-        let next = 0.5 * (r + x / r);
+        let next = f64::midpoint(r, x / r);
         if (next - r).abs() <= r * 1e-12 {
             return next;
         }

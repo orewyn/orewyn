@@ -40,10 +40,10 @@ pub fn clear(ctx: &mut Ctx, player: PlayerHandle) {
 /// Once a second, moves the countdown to the next airship; at zero it casts off.
 pub fn departure<'a>(ctx: &mut Ctx, players: impl Iterator<Item = &'a PlayerHandle>) {
     let tick = ctx.tick();
-    if tick % seconds(1) != 0 {
+    if !tick.is_multiple_of(seconds(1)) {
         return;
     }
-    let gone = tick % CYCLE == 0;
+    let gone = tick.is_multiple_of(CYCLE);
     let mut anyone = false;
     for player in players {
         anyone = true;
