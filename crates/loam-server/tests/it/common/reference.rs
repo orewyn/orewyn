@@ -10,6 +10,7 @@
     reason = "test setup fails loudly; each test file uses some helpers; offsets are 0 to 15"
 )]
 
+use crate::recordings;
 use std::path::{Path, PathBuf};
 
 use loam_storage::anvil::{ChunkCodec, Compression, Registries, WorldFolder};
@@ -52,8 +53,7 @@ pub fn find(dimension_type: &'static str, set: &str) -> Vec<Reference> {
              first for a small set)",
             sets.display()
         );
-        assert!(std::env::var_os("LOAM_PARITY_REQUIRE").is_none(), "{how}");
-        eprintln!("skipped: {how}");
+        recordings::skip(&how);
     }
     let text = std::fs::read_to_string(data.join("version.json")).unwrap();
     let version: serde_json::Value = serde_json::from_str(&text).unwrap();

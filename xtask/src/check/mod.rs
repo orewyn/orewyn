@@ -75,7 +75,7 @@ fn slow_checks(root: &Path, scope: &Selection, full: bool) -> Result<()> {
         // nextest runs every test binary at once; it does not run doc tests.
         let mut args = vec!["nextest", "run", "--all-features", "--no-tests=pass"];
         args.extend(packages);
-        // The parity tests sample a few chunks; a missing recording fails the full check.
+        // Tests that need a vanilla recording skip without it, except in the full check.
         let require = [("LOAM_PARITY_REQUIRE", "1")];
         step_with(root, "tests", &args, if full { &require } else { &[] })?;
     }

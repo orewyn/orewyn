@@ -55,6 +55,15 @@ impl Region {
         true
     }
 
+    /// `BaseSpawner.setEntityId`.
+    pub fn set_spawner_mob(&mut self, [x, y, z]: [i32; 3], mob: &str) {
+        if let Some(entity) = self.block_entity_mut(x, y, z) {
+            let id = Compound::from([("id".into(), Tag::String(mob.into()))]);
+            let data = Compound::from([("entity".into(), Tag::Compound(id))]);
+            entity.insert("SpawnData".into(), Tag::Compound(data));
+        }
+    }
+
     /// `RandomizableContainer.setBlockEntityLootTable`: the loot table that fills the
     /// container when it is first opened, with its seed.
     pub fn set_loot(&mut self, [x, y, z]: [i32; 3], table: &str, seed: i64) {
@@ -63,15 +72,6 @@ impl Region {
             entity.remove("Items");
             entity.insert("LootTable".into(), Tag::String(table.into()));
             entity.insert("LootTableSeed".into(), Tag::Long(seed));
-        }
-    }
-
-    /// `BaseSpawner.setEntityId`: what the spawner at a position spawns.
-    pub fn set_spawner_mob(&mut self, [x, y, z]: [i32; 3], mob: &str) {
-        if let Some(entity) = self.block_entity_mut(x, y, z) {
-            let id = Compound::from([("id".into(), Tag::String(mob.into()))]);
-            let data = Compound::from([("entity".into(), Tag::Compound(id))]);
-            entity.insert("SpawnData".into(), Tag::Compound(data));
         }
     }
 }

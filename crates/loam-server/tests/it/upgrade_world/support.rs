@@ -1,7 +1,7 @@
-//! The reference worlds, and what a client sees of a world.
+//! What a client sees of a world.
 
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 use loam_config::Config;
@@ -11,23 +11,6 @@ use loam_testclient::{LoginOutcome, TestClient};
 /// The chunks that the client sees, around chunk 0, 0. The references load -4..3, and the
 /// biomes at the edge of a chunk depend on the next one, so the outer ring stays inside.
 const DISTANCE: i32 = 2;
-
-pub fn references() -> Vec<PathBuf> {
-    let root =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1/reference/upgrade");
-    let mut out: Vec<PathBuf> = std::fs::read_dir(&root)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.join("manifest.json").is_file())
-        .collect();
-    out.sort();
-    if out.is_empty() {
-        eprintln!("skipped: no reference worlds in {}", root.display());
-    }
-    out
-}
 
 pub fn copy_tree(from: &Path, to: &Path) {
     if from.is_dir() {

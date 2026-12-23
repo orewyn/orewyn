@@ -5,7 +5,7 @@ use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::region::Region;
 use crate::worldgen::features::registry::{State, flag};
 use crate::worldgen::random::RandomSource;
-use crate::worldgen::structure::coded::reoriented_chest;
+use crate::worldgen::structure::coded::reorient;
 
 fn solid(region: &Region, [x, y, z]: [i32; 3]) -> bool {
     region.has(x, y, z, flag::SOLID)
@@ -130,7 +130,7 @@ fn chest(ctx: &mut Ctx, origin: [i32; 3], size: Size) {
         if walls != 1 {
             continue;
         }
-        let state = reoriented_chest(ctx.region, pos);
+        let state = reorient(ctx.region, pos);
         safe_set(ctx, pos, state);
         if name_is(ctx, pos, "minecraft:chest") {
             let seed = ctx.random.next_long();
