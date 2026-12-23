@@ -48,9 +48,22 @@ A player is named by name, `@s`, `@p` (both the sender) or, where many fit, `@a`
 
 ## Blocks
 
-A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without spaces; what you leave out is the block's default. A filter of `fill` can also be a tag, `#logs`. Modes, limits and answers are vanilla's: `fill` changes at most 32768 blocks, `strict` tells no neighbour, and `destroy` breaks what was there. Where orewyn differs:
+A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without spaces; what you leave out is the block's default. A filter of `fill` can also be a tag, `#logs`. Modes, limits and answers are vanilla's: `fill` changes at most 32768 blocks, `strict` tells no neighbour, and `destroy` breaks what was there.
 
-- Block data in `{...}` is refused.
+A block can end in the data of its block entity, `{...}`, written as in vanilla. Spaces are allowed inside the brackets and quotes:
+
+```text
+setblock 0 64 0 chest{Items:[{Slot:0b,id:"minecraft:diamond",count:3}]}
+setblock 1 64 0 oak_sign{front_text:{messages:["Hello there","","",""]}}
+fill 0 64 2 8 64 2 barrel{CustomName:"Stock"}
+fill 0 64 2 8 64 2 air replace barrel{CustomName:"Stock"}
+```
+
+The data replaces what the block held, and a block without a block entity ignores it. In a filter it names a part of the data that a block must hold.
+
+Where orewyn differs:
+
+- A tag takes at most 2 MiB, and one `fill` writes at most 32 MiB of block data.
 - A broken block drops no item of its own; a container drops what it held.
 - `fill` refuses a box with a chunk that is not loaded, where vanilla loads it.
 

@@ -58,10 +58,11 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Saving the world, and loading it again after a restart.
 - Opening a vanilla world saved by 26.4.1. A world from 1.18 or newer is upgraded as it opens ([worlds](worlds.md#open-a-world-of-an-older-version)).
 - Temporary worlds made from templates, and worlds in the Polar or Slime format.
-- Walking in survival mode (the default world), with other players visible; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
+- Walking in survival mode (the default world), with other players visible, with what they hold and wear, their arm swings and the cracks in the blocks that they mine; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
 - A survival inventory, chests, barrels, hoppers, dispensers, shulker boxes (which keep their contents when broken), crafting (also dyeing and other special recipes), stonecutter, cartography copies, furnaces, campfires and tools.
 - Dropped items: the drop key and throwing from a screen, containers spill what they held, items merge, are picked up and despawn after 5 minutes (not yet saved over a stop). Furnaces pay their experience as orbs.
+- The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava and portals ([worlds](../design/worlds.md#sounds-and-block-effects)).
 - Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
 - A world border for each dimension, which players see and cannot cross or build beyond (`worldborder`, [commands](commands.md#world-border)). It does no harm yet.
 - Plugins: they load from the plugin folder, change what players see, and reload while the instance runs.

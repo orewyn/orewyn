@@ -41,6 +41,7 @@ impl State {
             return;
         };
         self.close_screen(player, false);
+        let lid = (world.clone(), at.clone());
         let inventory = self.inventory(player);
         inventory.windows = (inventory.windows + 1) % 100;
         inventory.open = Some(Open {
@@ -51,7 +52,24 @@ impl State {
             at,
             choice: None,
         });
+        self.move_lid(&lid.0, &lid.1, self.viewers(&lid.0, &lid.1), true);
         self.show_window(player);
+    }
+
+    /// The players who have the container at `at` open.
+    fn viewers(&self, world: &str, at: &[Pos]) -> usize {
+        let open = self
+            .inventories
+            .players
+            .values()
+            .filter_map(|i| i.open.as_ref());
+        open.filter(|o| o.world == world && o.at == at).count()
+    }
+
+    /// Moves the lid of a screen that one player no longer has open.
+    fn shut(&mut self, open: &Open) {
+        let viewers = self.viewers(&open.world, &open.at);
+        self.move_lid(&open.world, &open.at, viewers, false);
     }
 
     /// The block of the open container window `window`.
@@ -95,6 +113,7 @@ impl State {
         );
         inventory.table.fill(None);
         if let Some(open) = &open {
+            self.shut(open);
             let closed = OpenedContainer {
                 window: open.window,
                 block: open.used,
@@ -119,8 +138,9 @@ impl State {
     pub(crate) fn stow(&mut self, uuid: uuid::Uuid) {
         if let Some(entity) = self.players.get(&uuid).copied() {
             // A player who leaves closes nothing that plugins could still act on.
-            if let Some(inventory) = self.inventories.players.get_mut(&entity) {
-                inventory.open = None;
+            let inventory = self.inventories.players.get_mut(&entity);
+            if let Some(open) = inventory.and_then(|i| i.open.take()) {
+                self.shut(&open);
             }
             self.close_screen(entity, false);
         }

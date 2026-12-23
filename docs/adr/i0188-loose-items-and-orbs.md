@@ -1,4 +1,4 @@
-# 0711. Items and orbs that lie loose
+# i0188. Items and orbs that lie loose
 
 Status: accepted
 

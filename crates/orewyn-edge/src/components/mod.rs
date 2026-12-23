@@ -12,7 +12,6 @@ mod kinds;
 mod patch;
 mod refs;
 mod registries;
-mod snbt;
 mod table;
 mod values;
 

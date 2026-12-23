@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use orewyn_testclient::Dropped;
 use orewyn_testclient::{Seen, ShownItem};
 use orewyn_world::BlockRegistry;
 
@@ -68,8 +69,26 @@ fn board(seen: Seen) -> (&'static str, String) {
     }
 }
 
+/// What players hear and see of a change to a block.
+fn effect(seen: &Seen) -> (&'static str, String) {
+    match seen {
+        Seen::LevelEvent(event, (x, y, z), data, _) => {
+            ("level-event", format!("{event} {data} at {x},{y},{z}"))
+        }
+        Seen::Sound(id, (x, y, z), volume, pitch) => (
+            "sound",
+            format!("{id} at {x:.1},{y:.1},{z:.1} {volume:.2} {pitch:.2}"),
+        ),
+        Seen::BlockEvent((x, y, z), action, param, _) => {
+            ("block-event", format!("{action} {param} at {x},{y},{z}"))
+        }
+        other => ("sound", format!("{other:?}")),
+    }
+}
+
 pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
+        s @ (Seen::LevelEvent(..) | Seen::Sound(..) | Seen::BlockEvent(..)) => effect(&s),
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed
@@ -126,11 +145,11 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
             ),
         ),
         // Without entity IDs, which differ between scopes.
-        Seen::ItemEntity(_, stack) => (
+        Seen::Dropped(Dropped::Item(_, stack)) => (
             "item-entity",
             format!("{} of item {}", stack.count, stack.item),
         ),
-        Seen::Collected(_, _, amount) => ("collected", amount.to_string()),
+        Seen::Dropped(Dropped::Taken(_, _, amount)) => ("collected", amount.to_string()),
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),

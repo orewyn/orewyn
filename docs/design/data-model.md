@@ -35,6 +35,7 @@ Both are in `orewyn-kernel` and run in every tick, after the changes of the tick
 - `entity_tracking::Tracker`: one for each world. It takes the entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
 - Players, NPCs, falling blocks and other entities all go through the tracker. An entity that is none of the first three is changed with `EntityOp` (spawn, move, push, describe, ride, remove).
 - The update of an entity is one value that every watcher gets; the edge builds its packets once.
+- The viewers of a player are also told what it holds and wears, its arm swings and the cracks in the block that it mines ([ADR i0188](../adr/0711-equipment-swings-and-cracks.md)). Equipment is every filled slot at first sight and then the slots that changed; cracks reach the viewers within 32 blocks of the block.
 
 ## Determinism
 
@@ -64,7 +65,7 @@ An item stack is an item of the registry, a count, its damage and the other chan
 
 A player's experience is beside the items: level, progress and total, kept in the player data under vanilla's keys `XpLevel`, `XpP` and `XpTotal`. A furnace counts the recipes that it did, and drops them as orbs at the player who takes from its output.
 
-A dropped item and an experience orb are entities with what they hold, their age and their pickup delay. The kernel moves them, merges item stacks that touch and lets players take what is in reach, with vanilla's delays and a lifetime of 5 minutes ([ADR 0711](../adr/0711-loose-items-and-orbs.md)). They are not saved yet.
+A dropped item and an experience orb are entities with what they hold, their age and their pickup delay. The kernel moves them, merges item stacks that touch and lets players take what is in reach, with vanilla's delays and a lifetime of 5 minutes ([ADR i0188](../adr/i0188-loose-items-and-orbs.md)). They are not saved yet.
 
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR 0570](../adr/0570-recipes-that-read-components.md)).
 

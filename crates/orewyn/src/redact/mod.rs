@@ -55,6 +55,9 @@ pub fn protect_config(config: &Config) {
     if let Some(rcon) = &config.rcon {
         protect(&rcon.password);
     }
+    if let Some(secret) = config.management.as_ref().and_then(|m| m.secret.as_deref()) {
+        protect(secret);
+    }
 }
 
 fn secret_name(key: &str) -> bool {

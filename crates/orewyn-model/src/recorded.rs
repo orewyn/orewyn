@@ -56,6 +56,8 @@ pub enum Input {
     Rendered(Box<HostReply>),
     /// An HTTP request that reached a plugin, its secret headers redacted.
     Http(Box<orewyn_world::http::Request>),
+    /// A call of a management client.
+    Management(crate::management::ManagementCall),
 }
 
 /// What the edge side keeps after it fed one [`Input`]: the places where the
@@ -118,6 +120,11 @@ impl EdgeLink {
                 if self.rendered(reply).is_err() {
                     tracing::warn!("a replayed picture found the queue full");
                 }
+                Fed::Nothing
+            }
+            Input::Management(call) => {
+                // Nobody waits for the reply of a replay.
+                drop(self.manage(call));
                 Fed::Nothing
             }
             Input::Http(request) => {

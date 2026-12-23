@@ -11,6 +11,7 @@ use orewyn_protocol::{Uuid, VarInt};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
+use crate::gestures::gesture;
 
 /// Something the instance showed about another player.
 #[derive(Debug, Clone, PartialEq)]
@@ -61,6 +62,29 @@ pub enum Other {
         flags: i8,
         /// The vanilla pose number: 0 standing, 1 fall flying, 3 swimming, 5 crouching.
         pose: u8,
+    },
+    /// Equipment by slot, 0 main hand to 5 head: the item's registry ID, or `None` when empty.
+    Equipped {
+        /// The entity ID.
+        id: i32,
+        /// The slots.
+        slots: Vec<(u8, Option<i32>)>,
+    },
+    /// An entity swung an arm.
+    Swung {
+        /// The entity ID.
+        id: i32,
+        /// Whether it was the off hand.
+        off_hand: bool,
+    },
+    /// The cracks of a block that an entity mines.
+    Cracked {
+        /// The entity ID.
+        id: i32,
+        /// The block.
+        block: [i32; 3],
+        /// 0 to 9, or a higher number that takes them away.
+        stage: u8,
     },
     /// Entities went away.
     Removed(Vec<i32>),
@@ -146,7 +170,7 @@ fn other(packet: &Clientbound) -> Option<Other> {
             vehicle: p.vehicle.0,
             riders: p.passengers.iter().map(|v| v.0).collect(),
         },
-        _ => return None,
+        _ => return gesture(packet),
     })
 }
 

@@ -1,4 +1,4 @@
-//! Items that players drop: they lie in the world, merge and are picked up (ADR 0711).
+//! Items that players drop: they lie in the world, merge and are picked up (ADR i0188).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -8,7 +8,7 @@ use common::building::{dig, item, joined, start, world};
 use common::worlds::seen;
 use orewyn::Instance;
 use orewyn_testclient::protocol::generated::types::PlayerActionKind;
-use orewyn_testclient::{Seen, TestClient};
+use orewyn_testclient::{Dropped, Seen, TestClient};
 
 /// The diamonds in the player's own window, as last shown.
 fn carried(got: &[Seen]) -> Option<i32> {
@@ -22,7 +22,7 @@ fn carried(got: &[Seen]) -> Option<i32> {
 fn stacks(got: &[Seen]) -> Vec<(i32, i32)> {
     got.iter()
         .filter_map(|s| match s {
-            Seen::ItemEntity(id, stack) => Some((*id, stack.count)),
+            Seen::Dropped(Dropped::Item(id, stack)) => Some((*id, stack.count)),
             _ => None,
         })
         .collect()
@@ -56,7 +56,7 @@ async fn dropped_diamonds_merge_and_are_picked_up_again() {
     let got = seen(&mut ann, 2_500).await;
     let taken = got
         .iter()
-        .any(|s| matches!(s, Seen::Collected(item, _, 5) if *item == id));
+        .any(|s| matches!(s, Seen::Dropped(Dropped::Taken(item, _, 5)) if *item == id));
     assert!(taken, "{got:?}");
     assert_eq!(carried(&got), Some(5), "{got:?}");
     instance.shutdown().await;

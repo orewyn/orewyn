@@ -33,6 +33,7 @@ mod http;
 mod inventory;
 mod kernel;
 mod lifecycle;
+mod management;
 mod movement;
 mod npcs;
 mod pace;

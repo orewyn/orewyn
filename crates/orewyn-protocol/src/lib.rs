@@ -35,6 +35,7 @@ pub use generic::{
     Chained, Delimited, Either, IdOr, IdSet, LengthPrefixed, Masked, MaskedVec, Patch, TaggedUnion,
     Terminated,
 };
+pub use nbt::snbt;
 pub use nbt::{MAX_DEPTH as NBT_MAX_DEPTH, MixedListError, Nbt, NbtCompound, NbtList, OptionalNbt};
 pub use packet::{Direction, Packet, PacketInfo, State, marker};
 pub use text::{JsonText, TextComponent};

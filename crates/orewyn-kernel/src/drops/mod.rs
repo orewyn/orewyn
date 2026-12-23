@@ -1,5 +1,5 @@
 //! Items and experience orbs that lie loose in a world
-//! ([ADR 0711](../../../../docs/adr/0711-loose-items-and-orbs.md)). Each is an entity of
+//! ([ADR i0188](../../../../docs/adr/i0188-loose-items-and-orbs.md)). Each is an entity of
 //! [`crate::entities`] with a [`Loose`] part, so clients see it through entity tracking.
 //!
 //! `ponytail:` not saved: a stop loses what lies loose, which vanilla would keep for up to

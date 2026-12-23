@@ -1,8 +1,9 @@
 //! Placing blocks with the held item.
 
 use orewyn_model::{Face, Hand, UseOnBlock};
-use orewyn_world::behaviour::{BlockView, Placed, Placement, Pos, Side};
+use orewyn_world::behaviour::{BlockView, Effect, Placed, Placement, Pos, Side};
 
+use super::effects::Cue;
 use super::write::Editor;
 use crate::store::EntityId;
 use crate::tick::State;
@@ -49,6 +50,7 @@ impl State {
                 || self.open_container(player, used.block)
                 || self.click_block(player, used, hotbar)?)
         {
+            self.swing(player, used.hand);
             return Ok(());
         }
         let Some(held) = held else {
@@ -63,6 +65,7 @@ impl State {
         let (yaw, pitch) = (at.yaw, at.pitch);
         let clicked = Some((used.block, used.face, used.cursor));
         if self.use_held(player, hotbar, clicked, (yaw, pitch))? {
+            self.swing(player, used.hand);
             return Ok(());
         }
         let placement = Placement {
@@ -83,6 +86,7 @@ impl State {
         self.inside_border(player, states.iter().map(|(p, _)| *p))?;
         self.put(player, &states)?;
         self.fill_placed(player, &states, &held);
+        self.swing(player, used.hand);
         if !creative {
             self.inventory(player).use_one(hotbar);
             self.show_window(player);
@@ -129,6 +133,14 @@ impl State {
         let mut editor = Editor { chunks, changed };
         for (pos, state) in states {
             editor.set(*pos, *state, true);
+        }
+        // The first block is the one that the player placed; the placer's client has played it.
+        if let Some(&(pos, state)) = states.first() {
+            let sound = editor.chunks.behaviour(state);
+            if let Some(sound) = sound.and_then(|p| p.place_sound(state)) {
+                let cue = Cue::new(pos, Effect::Sound(sound)).except(Some(player));
+                editor.changed.cues.push(cue);
+            }
         }
         Ok(())
     }

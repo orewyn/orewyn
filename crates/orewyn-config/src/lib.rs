@@ -14,9 +14,11 @@ mod forwarding;
 mod http;
 mod keys;
 mod limits;
+mod management;
 mod network;
 mod plugin_values;
 mod plugins;
+mod query;
 mod regions;
 mod reload;
 mod replay;
@@ -36,8 +38,12 @@ pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
 pub use http::HttpFile;
 pub use keys::KEYS;
 pub use limits::{LimitsFile, PluginLimits};
+pub use management::{
+    ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
+};
 pub use plugin_values::plugin_values;
 pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};
+pub use query::QueryFile;
 pub use regions::{RegionSettings, RegionsFile, TickFile};
 pub use reload::{ReloadFile, ReloadSettings};
 pub use replay::{ReplayFile, ReplaySettings};

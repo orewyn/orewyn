@@ -9,7 +9,7 @@
 
 use orewyn::Instance;
 use orewyn_testclient::protocol::generated::types::{BlockFace, ContainerInput};
-use orewyn_testclient::{Screen, Seen, Stack, TestClient};
+use orewyn_testclient::{Dropped, Screen, Seen, Stack, TestClient};
 
 use super::building::item;
 use super::worlds::seen;
@@ -66,7 +66,7 @@ impl Player {
                     self.data.insert(property, value);
                 }
                 Seen::Experience { level, total, .. } => self.experience = Some((level, total)),
-                Seen::Collected(_, _, amount) => self.collected.push(amount),
+                Seen::Dropped(Dropped::Taken(_, _, amount)) => self.collected.push(amount),
                 Seen::Message(m) => messages.push(m),
                 _ => {}
             }

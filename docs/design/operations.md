@@ -30,6 +30,8 @@ The threat model, the rules and the check behind each rule are in [security.md](
 
 - On a terminal the console is a line editor with history and completion from the command registry; the log prints above its prompt ([ADR 0690](../adr/0690-the-console-is-a-line-editor.md)).
 - Metrics, RCON and crash reports are described in the [operations guide](../guides/operations.md). Metrics and RCON are off by default and bind to localhost.
+- The [Query protocol](../guides/operations.md#query) is off by default, binds to localhost, and answers from the edge, never from a tick ([ADR 0700](../adr/0700-the-query-listener.md)).
+- The vanilla management protocol is served on its own listener, off by default, on localhost, with TLS. One table of methods makes both the dispatch and `rpc.discover`, and each call reaches the kernel as a recorded input ([ADR 0697](../adr/0697-the-management-protocol.md)).
 - One source feeds `--metrics-out` and the Prometheus endpoint ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)).
 - One module redacts logs and reports: no secrets and no player addresses ([ADR 0251](../adr/0251-one-redaction-module.md)).
 - RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR 0252](../adr/0252-rcon-runs-the-command-registry.md)). Its password has at least 8 characters ([ADR 0691](../adr/0691-an-rcon-password-has-at-least-8-characters.md)).

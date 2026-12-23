@@ -1962,6 +1962,7 @@ name = "orewyn"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "futures-util",
  "getrandom 0.4.4",
  "http-body-util",
  "hyper",
@@ -1981,7 +1982,9 @@ dependencies = [
  "orewyn-testclient",
  "orewyn-vanilla",
  "orewyn-world",
+ "rcgen",
  "rustix",
+ "rustls",
  "rustyline",
  "satchel",
  "serde",
@@ -1990,6 +1993,8 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
  "tokio-util",
  "toml",
  "tracing",
@@ -2149,6 +2154,7 @@ dependencies = [
  "hmac",
  "libdeflater",
  "md-5",
+ "proptest",
  "reqwest",
  "serde",
  "serde_json",
@@ -3598,6 +3604,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tokio-tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "17a073bfed563fa236697a068031408a93cd9522e08abf9933ead3e73411bd71"
+dependencies = [
+ "futures-util",
+ "log",
+ "tokio",
+ "tungstenite",
+]
+
+[[package]]
 name = "tokio-util"
 version = "0.7.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3787,6 +3805,22 @@ dependencies = [
  "target-tuple",
  "termcolor",
  "toml",
+]
+
+[[package]]
+name = "tungstenite"
+version = "0.30.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e48ac77174b19c110a50ab2128b24215ac9cb40e0e12e093fb602d175c569d22"
+dependencies = [
+ "bytes",
+ "data-encoding",
+ "http",
+ "httparse",
+ "log",
+ "rand",
+ "sha1",
+ "thiserror",
 ]
 
 [[package]]

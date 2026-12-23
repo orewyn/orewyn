@@ -1,7 +1,9 @@
 //! Nether portals, which stand only in a whole frame, and end portal frames, which an eye of
 //! ender fills.
 
-use orewyn_world::behaviour::{BlockUse, Held, Pos, Side, Used};
+use orewyn_world::behaviour::{
+    BlockUse, END_PORTAL, EYE as EYE_GOES_IN, Effect, Held, Pos, Side, Used,
+};
 use orewyn_world::portal::{Cell, find};
 use orewyn_world::ticks::Reaction;
 
@@ -93,8 +95,11 @@ pub(crate) fn use_eye(w: &World<'_>, used: &BlockUse<'_>) -> Used {
         return Used::NotMine;
     }
     let mut blocks = vec![(used.pos, w.with(state, "eye", "true"))];
+    let level = |event| Effect::Level { event, data: 0 };
+    let mut effects = vec![(used.pos, level(EYE_GOES_IN))];
     let portal = w.data.states.default_state("minecraft:end_portal");
     if let (Some([x, y, z]), Some(portal)) = (completed(w, used.pos), portal) {
+        effects.push(([x, y, z], level(END_PORTAL)));
         for dx in -1..=1 {
             for dz in -1..=1 {
                 blocks.push(([x.saturating_add(dx), y, z.saturating_add(dz)], portal));
@@ -104,6 +109,7 @@ pub(crate) fn use_eye(w: &World<'_>, used: &BlockUse<'_>) -> Used {
     Used::Done {
         reaction: Reaction {
             blocks,
+            effects,
             ..Reaction::default()
         },
         held: Held::UseOne,

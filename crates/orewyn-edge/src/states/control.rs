@@ -13,14 +13,13 @@ use super::kick;
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
-use crate::states::block_view;
 use crate::states::board::Board;
 use crate::states::chunks::ChunkOut;
 use crate::states::commands;
 use crate::states::menu::{MenuView, closed};
 use crate::states::others::Others;
 use crate::states::window::{self, Screens};
-use crate::states::{display, particles, world};
+use crate::states::{block_view, display, effects, particles, world};
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
@@ -150,6 +149,7 @@ impl Control {
             }
             PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
             PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,
+            PlayerCommand::Effect(e) => effects::effect(io, e).await,
             c @ (PlayerCommand::ActionBar(_)
             | PlayerCommand::Title { .. }
             | PlayerCommand::ClearTitle

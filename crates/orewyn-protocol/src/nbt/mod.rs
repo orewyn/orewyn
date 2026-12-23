@@ -5,6 +5,7 @@ mod mutf8;
 mod named;
 mod owned;
 mod read;
+pub mod snbt;
 mod write;
 
 use crate::codec::{Decode, Encode};
