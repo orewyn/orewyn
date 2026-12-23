@@ -1,7 +1,6 @@
-# The vanilla overworld in online mode: the closest thing to a default instance.
+# The vanilla overworld in online mode, with every key of its world written out.
 motd = "A vanilla overworld on orewyn"
 max-players = 20
-data-dir = "../../data/vanilla"
 
 [worlds]
 view-distance = 10

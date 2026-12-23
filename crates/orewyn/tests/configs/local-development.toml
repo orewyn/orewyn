@@ -1,8 +1,7 @@
-# For work on your own machine. Never expose an offline-mode instance.
+# Offline mode on the loopback address, with the event inspector and replay recording.
 bind = "127.0.0.1"
 online-mode = false
 motd = "orewyn (local development)"
-data-dir = "../../data/vanilla"
 
 [worlds]
 view-distance = 6    # less terrain to generate, so a faster first join

@@ -34,7 +34,6 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `templates` | Plugin templates for `cargo orewyn new`; `templates/tests` holds the broken examples |
 | `crates/orewyn-witgen` | The contract generator (WIT to contract code and guest bindings) |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
-| `examples` | Example configurations, one directory each; `crates/orewyn/tests/it/examples.rs` starts them |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `plugins` | Test plugins, outside the workspace |
 | `xtask` | `codegen`, `extract-data`, `docs` |

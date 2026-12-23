@@ -11,10 +11,9 @@ use anyhow::{Context, Result};
 use crate::workspace;
 
 /// The top-level folders that tests or builds of a crate can read.
-pub(super) const INPUT_DIRS: [&str; 8] = [
+pub(super) const INPUT_DIRS: [&str; 7] = [
     "bench",
     "docs",
-    "examples",
     "plugins",
     "schema",
     "skills",
@@ -137,7 +136,6 @@ mod tests {
         let graph = load(&crate::workspace_root()).unwrap_or_default();
         for (name, dir) in [
             ("orewyn", "plugins"),
-            ("orewyn", "examples"),
             ("orewyn-bench", "bench"),
             ("orewyn-plugin", "wit"),
             ("orewyn-host", "wit"),
