@@ -88,7 +88,7 @@ For single feature types, compare in a synthetic world instead: `crates/loam-van
 
 ### Where the features stand
 
-The lava flag that made features take lava for water is fixed, and the overworld numbers are being measured again. Before the fix, with `LOAM_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), the Nether and the End matched vanilla in every block, and 662 overworld chunks differed, in 319,949 blocks, mostly sculk, moss, clay and cave vines. Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
+With `LOAM_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), one recording of 2026-12-23: the Nether matches vanilla in every block, and 101 overworld chunks differ, in 4,846 blocks, 3,367 of them in one chunk (seed -7788990011, chunk -5792, 1861). Before the lava flag was fixed, 662 overworld chunks differed, in 319,949 blocks. Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
 
 Run `cargo xtask extract-data` again if your extract is older than 2026-12-23: its block flags mark no lava, and generation refuses them.
 
