@@ -9,6 +9,10 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 
+/// The heap a server may use, unless `JDK_JAVA_OPTIONS` says otherwise. The default, a quarter
+/// of the machine's memory, ran out while recording the `structures` sets.
+const HEAP: &str = "-Xmx8G";
+
 const START_TIMEOUT: Duration = Duration::from_mins(5);
 /// The port of the reference server. The server has no client.
 const PORT: u16 = 25_598;
@@ -63,6 +67,9 @@ impl Server {
                  max-tick-time=-1\nspawn-protection=0\n{extra}"
             ),
         )?;
+        if std::env::var_os("JDK_JAVA_OPTIONS").is_none() {
+            command.env("JDK_JAVA_OPTIONS", HEAP);
+        }
         let mut child = command
             .current_dir(dir)
             .stdin(Stdio::piped())
@@ -162,12 +169,41 @@ impl Server {
         Ok(())
     }
 
-    /// Stops the server and waits for it to save and exit.
+    /// Stops the server and waits for it to save and exit. Fails if it ran out of memory or
+    /// did not exit cleanly, because what it saved may then be incomplete.
     pub fn stop(&mut self) -> Result<()> {
         if let Some(mut stdin) = self.stdin.take() {
             let _ = stdin.write_all(b"stop\n");
         }
-        self.child.wait()?;
+        let status = self.child.wait()?;
+        if let Some(why) = failure(status.success(), &self.lines_from(0)) {
+            bail!("the vanilla server failed ({status}), do not trust its world: {why}");
+        }
         Ok(())
+    }
+}
+
+/// Why a stopped server's world is not to be trusted, if it is not. An `OutOfMemoryError` can
+/// kill one thread only, and the server then still exits cleanly.
+fn failure(clean_exit: bool, log: &[String]) -> Option<String> {
+    let oom = log
+        .iter()
+        .find(|l| l.contains("java.lang.OutOfMemoryError"));
+    match oom {
+        Some(line) => Some(line.clone()),
+        None => (!clean_exit).then(|| "it did not exit cleanly".to_owned()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::failure;
+
+    #[test]
+    fn a_server_that_ran_out_of_memory_or_crashed_is_not_trusted() {
+        let oom = ["[Worker/ERROR]: java.lang.OutOfMemoryError: Java heap space".to_owned()];
+        assert_eq!(failure(true, &oom), Some(oom[0].clone()));
+        assert!(failure(false, &[]).is_some());
+        assert_eq!(failure(true, &["Done (1.0s)!".to_owned()]), None);
     }
 }
