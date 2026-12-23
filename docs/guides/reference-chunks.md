@@ -72,7 +72,7 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## The features parity check
 
-`cargo test -p loam-storage --test it anvil_features_parity --release -- --nocapture` (also part of `cargo xtask parity`) replays each recording of the `features` sets: it decorates chunks with `loam_vanilla::worldgen::features::FeatureWorld` in the order of `order.txt` and compares every block state id of a target chunk once nothing can write into it any more. No target is left out for its load order. The test has one function for each dimension (`LOAM_PARITY_DIMENSION=nether` picks one) and one thread for each seed. It counts apart what vanilla did after generation (fluid flowing into air, bubble columns rising from magma and soul sand), as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still wrong. Options, all environment variables:
+`cargo test -p loam-storage --test it anvil_features_parity --release -- --nocapture` (also part of `cargo xtask parity`) replays each recording of the `features` sets: it decorates chunks with `loam_vanilla::worldgen::features::FeatureWorld` in the order of `order.txt` and compares every block state id of a target chunk once nothing can write into it any more. No target is left out for its load order. The test has one function for each dimension (`LOAM_PARITY_DIMENSION=nether` picks one) and one thread for each seed. Each target is promoted first, as the server does when a chunk becomes full. It counts apart what vanilla did after generation (fluid flowing into air or over the plants that it breaks, bubble columns rising from magma and soul sand), as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still wrong. Options, all environment variables:
 
 | Variable | Meaning |
 |---|---|
@@ -88,7 +88,7 @@ For single feature types, compare in a synthetic world instead: `crates/loam-van
 
 ### Where the features stand
 
-With `LOAM_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), one recording of 2026-12-23: the Nether matches vanilla in every block, and 101 overworld chunks differ, in 4,846 blocks, 3,367 of them in one chunk (seed -7788990011, chunk -5792, 1861). Before the lava flag was fixed, 662 overworld chunks differed, in 319,949 blocks. Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
+With `LOAM_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), one recording of 2026-12-23: the Nether matches vanilla in every block, and 6 overworld chunks differ, in 3,380 blocks. 3,367 of them are mangroves in one chunk (seed -7788990011, chunk -5792, 1861). Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
 
 Run `cargo xtask extract-data` again if your extract is older than 2026-12-23: its block flags mark no lava, and generation refuses them.
 
