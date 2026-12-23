@@ -1,5 +1,5 @@
 //! The packets of what another player holds, wears, swings and mines
-//! ([ADR 0696](../../../../docs/adr/0696-equipment-swings-and-cracks.md)).
+//! ([ADR 0711](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
 
 use orewyn_model::{EquipmentSlot, Equipped, Hand};
 use orewyn_protocol::generated::play::clientbound::{
