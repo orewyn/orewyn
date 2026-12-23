@@ -9,8 +9,7 @@ use crate::worldgen::terrain::TerrainGenerator;
 
 pub(super) const REFERENCE: &str = include_str!("../../../reference/structure.txt");
 
-/// A debug build generates terrain many times slower, so it checks one seed and a smaller
-/// sample. `LOAM_STRUCTURES_ALL=1` checks every line.
+/// A debug build, many times slower, checks a sample; `LOAM_STRUCTURES_ALL=1` checks every line.
 pub(super) fn thorough() -> bool {
     std::env::var_os("LOAM_STRUCTURES_ALL").is_some()
 }
@@ -152,7 +151,12 @@ pub(super) fn piece_line(p: &Piece) -> String {
 
 /// The first piece of `start` that differs from the ones vanilla printed for it.
 pub(super) fn piece_mismatch(line: &str, start: &Start, listed: &[&str]) -> Option<String> {
-    let built: Vec<String> = start.pieces.iter().map(piece_line).collect();
+    let built: Vec<String> = start
+        .pieces
+        .iter()
+        .filter_map(|p| p.as_jigsaw())
+        .map(piece_line)
+        .collect();
     let first = built
         .iter()
         .zip(listed)
@@ -204,8 +208,12 @@ fn starts_match_vanilla() {
             .expect("start");
         let mut mine = describe(world, start.as_ref());
         let mut theirs = f[5].to_owned();
-        if let Some(first) = start.as_ref().and_then(|s| s.pieces.first()) {
-            let b = first.bbox;
+        if let Some(first) = start
+            .as_ref()
+            .and_then(|s| s.pieces.first())
+            .filter(|p| p.as_jigsaw().is_some())
+        {
+            let b = first.bounding_box();
             mine = format!(
                 "{mine} {:?} {:?} {}",
                 b.min,

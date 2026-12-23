@@ -2,14 +2,12 @@
 
 mod place;
 mod processor;
-mod rotation;
 mod shapes;
 
 use serde_json::Value;
 
 pub(super) use place::{Placement, place};
 pub(super) use processor::Processor;
-pub(super) use rotation::Rotation;
 
 use super::blockset::parse_state;
 use super::library::Library;

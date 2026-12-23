@@ -8,8 +8,9 @@ use crate::worldgen::features::heightmap::Heightmap;
 use crate::worldgen::features::library::Library;
 use crate::worldgen::features::provider::bad;
 use crate::worldgen::features::registry::flag;
-use crate::worldgen::features::template::{Placement, Processor, Rotation, Template, place};
+use crate::worldgen::features::template::{Placement, Processor, Template, place};
 use crate::worldgen::random::RandomSource;
+use crate::worldgen::structure::Rotation;
 
 /// The config of `fossil`.
 pub struct Fossil {

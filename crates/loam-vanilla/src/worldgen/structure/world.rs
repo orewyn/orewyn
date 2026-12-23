@@ -1,6 +1,6 @@
 //! The structures of one world: which starts each chunk has, and which starts reach it.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -8,7 +8,7 @@ use std::sync::Arc;
 use super::data::{Adaptation, Catalog};
 use super::geom::BBox;
 use super::heights::Heights;
-use super::jigsaw::Piece;
+use super::piece::{AfterPlace, StructurePiece};
 use super::placement::{Grid, PlacementQuery};
 use super::pool::Library;
 use super::rings::Rings;
@@ -31,26 +31,29 @@ pub struct Start {
     pub structure: usize,
     /// The chunk it starts in.
     pub chunk: (i32, i32),
-    /// The jigsaw pieces.
-    pub pieces: Vec<Piece>,
-    /// The piece boxes of the other ported types (mineshafts); the rest have none yet.
-    pub boxes: Vec<BBox>,
+    /// The pieces, in vanilla's order; the types not ported yet have none.
+    pub pieces: Vec<Rc<dyn StructurePiece>>,
+    /// What the structure does once its pieces are placed in a chunk.
+    pub after_place: Option<Rc<dyn AfterPlace>>,
+    /// The box as the start was made: vanilla keeps it though pieces may move later.
+    pub(super) bounds: OnceCell<Option<BBox>>,
 }
 
 impl Start {
     /// The boxes of all pieces.
     pub fn piece_boxes(&self) -> impl Iterator<Item = BBox> + '_ {
-        let jigsaw = self.pieces.iter().map(|p| p.bbox);
-        jigsaw.chain(self.boxes.iter().copied())
+        self.pieces.iter().map(|p| p.bounding_box())
     }
 
     /// `getBoundingBox`: around all pieces, grown by 12 where the terrain adapts; `None`
     /// without pieces.
     #[must_use]
     pub fn bounding_box(&self, catalog: &Catalog) -> Option<BBox> {
-        let all = self.piece_boxes().reduce(BBox::union)?;
-        let adapts = catalog.structures.get(self.structure)?.adaptation != Adaptation::None;
-        Some(if adapts { all.inflated(12) } else { all })
+        *self.bounds.get_or_init(|| {
+            let all = self.piece_boxes().reduce(BBox::union)?;
+            let adapts = catalog.structures.get(self.structure)?.adaptation != Adaptation::None;
+            Some(if adapts { all.inflated(12) } else { all })
+        })
     }
 }
 

@@ -1,6 +1,7 @@
 //! The structure data of a chunk, as a generator hands it to storage: the starts in the chunk
 //! and the chunks whose starts reach it.
 
+use crate::Compound;
 use crate::prelude::{String, Vec};
 
 /// The answer of a structure search: the position, `None` when there is none in reach, or why
@@ -54,7 +55,7 @@ mod tests {
 }
 
 /// What vanilla keeps under a chunk's `structures` key.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ChunkStructures {
     /// The starts in this chunk.
     pub starts: Vec<StructureStart>,
@@ -63,14 +64,38 @@ pub struct ChunkStructures {
 }
 
 /// One start with its jigsaw pieces.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StructureStart {
     /// The structure ID.
     pub id: String,
     /// The chunk `(x, z)` it starts in.
     pub chunk: (i32, i32),
     /// The pieces.
-    pub pieces: Vec<JigsawPiece>,
+    pub pieces: Vec<SavedPiece>,
+}
+
+/// One piece as vanilla saves it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SavedPiece {
+    /// `minecraft:jigsaw`.
+    Jigsaw(JigsawPiece),
+    /// A piece that a structure lays out in code.
+    Coded(CodedPiece),
+}
+
+/// A coded piece.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CodedPiece {
+    /// The piece type, such as `minecraft:shp`.
+    pub id: &'static str,
+    /// The lowest corner, then the highest.
+    pub bounding_box: [i32; 6],
+    /// `O`: the orientation as vanilla numbers horizontal directions, or -1.
+    pub orientation: i32,
+    /// `GD`: how deep in the layout the piece is.
+    pub depth: i32,
+    /// The keys of the piece type.
+    pub data: Compound,
 }
 
 /// One jigsaw piece.

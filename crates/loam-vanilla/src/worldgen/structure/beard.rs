@@ -122,20 +122,23 @@ impl Beardifier {
                 continue;
             }
             for piece in &start.pieces {
-                if !piece.bbox.meets_chunk(cx, cz, REACH) {
+                let bbox = piece.bounding_box();
+                if !bbox.meets_chunk(cx, cz, REACH) {
                     continue;
                 }
-                if piece.element.rigid {
+                // A coded piece is beard enough: rigid, with its floor as the ground.
+                let jigsaw = piece.as_jigsaw();
+                if jigsaw.is_none_or(|p| p.element.rigid) {
                     rigids.push(Rigid {
-                        bbox: piece.bbox,
+                        bbox,
                         adaptation,
-                        ground_level_delta: piece.ground_level_delta,
+                        ground_level_delta: jigsaw.map_or(0, |p| p.ground_level_delta),
                     });
                 }
                 junctions.extend(
-                    piece
-                        .junctions
-                        .iter()
+                    jigsaw
+                        .into_iter()
+                        .flat_map(|p| &p.junctions)
                         .filter(|j| near(j.x, x) && near(j.z, z)),
                 );
             }

@@ -10,6 +10,11 @@ use super::placed::place_placed;
 use super::region::Region;
 use crate::worldgen::data::DataError;
 use crate::worldgen::random::WorldgenRandom;
+use crate::worldgen::structure::{Placed, place_in_chunk};
+
+/// The number of `GenerationStep.Decoration` values: structures may sit in a step that has
+/// no feature.
+const STRUCTURE_STEPS: usize = 11;
 
 /// The features of one generation step, in the order the sorter gives.
 struct Step {
@@ -91,12 +96,27 @@ impl Decorator {
         region: &mut Region,
         (cx, cz): (i32, i32),
         biomes: &[Arc<str>],
+        structures: &[Placed],
     ) -> Result<(), DataError> {
         region.begin((cx, cz));
         let origin = [cx * 16, region.min_y(), cz * 16];
         let mut random = WorldgenRandom::new(0);
         let decoration_seed = random.set_decoration_seed(self.seed, origin[0], origin[2]);
-        for (step_index, step) in self.steps.iter().enumerate() {
+        for step_index in 0..STRUCTURE_STEPS.max(self.steps.len()) {
+            for placed in structures.iter().filter(|p| p.step == step_index) {
+                random.set_feature_seed(decoration_seed, placed.index as i32, step_index as i32);
+                for start in &placed.starts {
+                    let mut ctx = Ctx {
+                        region,
+                        random: &mut random,
+                        lib: &self.lib,
+                    };
+                    place_in_chunk(start, &mut ctx, (cx, cz))?;
+                }
+            }
+            let Some(step) = self.steps.get(step_index) else {
+                continue;
+            };
             let mut wanted: BTreeSet<usize> = BTreeSet::new();
             for biome in biomes {
                 let Some(lists) = self.biome_steps.get(&**biome) else {

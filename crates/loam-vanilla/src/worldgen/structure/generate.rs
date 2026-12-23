@@ -1,13 +1,16 @@
 //! The generation point of each structure type (`findGenerationPoint`), without its pieces
 //! for the types that are not jigsaw.
 
+use std::rc::Rc;
+
 use super::context::Context;
 use super::data::StructureDef;
-use super::geom::{BBox, Pos, Rotation};
+use super::geom::{Pos, Rotation};
 use super::heights::Surface;
 use super::jigsaw;
 use super::json::full_id;
 use super::mineshaft;
+use super::piece::{Outline, StructurePiece};
 use super::placement::large_feature_random;
 use crate::worldgen::data::DataError;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
@@ -19,10 +22,8 @@ const SEA_LEVEL: i32 = 63;
 /// What a successful start is made of.
 #[derive(Default)]
 pub(super) struct Made {
-    /// Jigsaw pieces.
-    pub(super) pieces: Vec<jigsaw::Piece>,
-    /// The piece boxes of the other types whose layout is ported (mineshafts).
-    pub(super) boxes: Vec<BBox>,
+    /// The pieces, for the types whose layout is ported.
+    pub(super) pieces: Vec<Rc<dyn StructurePiece>>,
     /// The generation point of the types whose pieces are not built.
     #[cfg_attr(
         not(test),
@@ -43,8 +44,11 @@ pub(super) fn generate(
         "jigsaw" => {
             let pieces = jigsaw::start(ctx, &def.json, random, (cx, cz))?;
             return Ok(pieces.map(|pieces| Made {
-                pieces,
-                ..Made::default()
+                pieces: pieces
+                    .into_iter()
+                    .map(|p| -> Rc<dyn StructurePiece> { Rc::new(p) })
+                    .collect(),
+                point: None,
             }));
         }
         "mineshaft" => {
@@ -52,8 +56,11 @@ pub(super) fn generate(
             let made = mineshaft::layout(ctx, mesa, random, (cx, cz))
                 .filter(|(point, _)| ctx.biome_allows(*point))
                 .map(|(_, boxes)| Made {
-                    boxes,
-                    ..Made::default()
+                    pieces: boxes
+                        .into_iter()
+                        .map(|b| -> Rc<dyn StructurePiece> { Rc::new(Outline(b)) })
+                        .collect(),
+                    point: None,
                 });
             return Ok(made);
         }

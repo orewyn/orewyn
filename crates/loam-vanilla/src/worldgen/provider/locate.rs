@@ -20,7 +20,9 @@ impl VanillaGenerator {
             return Ok(None);
         }
         self.with_local(world.seed, world.structures, |local| {
-            self.structures_of(local)?
+            // A world with structures has them in every worker's state.
+            let structures = local.structures.as_ref().ok_or("no structures")?;
+            structures
                 .nearest(local.world.borrow().terrain(), structure, from, radius)
                 .map_err(|e| format!("{}: {e}", self.stem.id))
         })?

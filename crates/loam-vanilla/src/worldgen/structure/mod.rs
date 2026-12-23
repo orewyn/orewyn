@@ -1,10 +1,11 @@
 //! Structures: where vanilla puts them and what jigsaw structures are made of
-//! ([worlds](../../../../docs/design/worlds.md), milestone 0.1.5). Block placement is not
-//! here: it needs the feature step.
+//! ([worlds](../../../../docs/design/worlds.md), milestone 0.1.5), and the interface through
+//! which the feature step places their blocks ([`piece`]).
 
 mod beard;
 #[cfg(test)]
 mod beard_tests;
+pub mod coded;
 mod context;
 mod data;
 #[cfg(test)]
@@ -19,7 +20,9 @@ mod locate;
 #[cfg(test)]
 mod locate_tests;
 mod mineshaft;
+pub mod piece;
 mod placement;
+mod placing;
 mod pool;
 mod portal;
 mod record;
@@ -30,14 +33,17 @@ mod tags;
 mod template;
 #[cfg(test)]
 mod tests;
+mod turn;
 mod world;
 
 pub use beard::{Beardifier, Rigid};
 pub use data::{Adaptation, Catalog, StructureDef, StructureSet};
-pub use geom::{BBox, Direction, Pos, Rotation};
+pub use geom::{BBox, Direction, Mirror, Pos, Rotation};
 pub use heights::Surface;
 pub use jigsaw::{Junction, Piece};
+pub use piece::{AfterPlace, Site, StructurePiece};
 pub use placement::{Grid, Placement, PlacementQuery, Reducer, Spread, potential_chunk};
+pub use placing::{Placed, place_in_chunk};
 pub use pool::{Element, ElementKind};
 pub use record::chunk_structures;
 pub use rings::{Rings, ring_positions};
