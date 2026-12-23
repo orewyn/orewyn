@@ -2,6 +2,7 @@
 //! each acts on a player who joins.
 #![no_std]
 
+use orewyn::blocks::Fetched;
 use orewyn::prelude::*;
 
 mod board;
@@ -244,12 +245,20 @@ orewyn::export!(
     Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide
 );
 
+/// A chunk that no view reaches, and the block in it that the test storage sets.
+const FAR: [i32; 2] = [1000, 1000];
+const FAR_BLOCK: [i32; 3] = [16_000, 0, 16_000];
+
 /// Waits until the chunk around a joined player is loaded, then tells the player what the blocks
 /// of the world are at some positions (milestone 0.1.0).
 #[orewyn::plugin(id = "test:blocks")]
 #[derive(Default)]
 struct Blocks {
     waiting: Vec<(PlayerHandle, String)>,
+    /// Who hears the answer of a fetch.
+    asked: Vec<(PlayerHandle, WorldHandle)>,
+    /// Who hears, a tick after it, that the fetched chunk is gone.
+    after: Vec<(PlayerHandle, WorldHandle, u8)>,
 }
 
 #[orewyn::handlers(id = "test:blocks")]
@@ -272,6 +281,36 @@ impl Blocks {
                 continue;
             }
             Self::report(ctx, player, world);
+            if ctx.fetch_chunks(world, &[FAR, [2000, 2000]]).is_ok() {
+                self.asked.push((player, world));
+            }
+        }
+        for (player, world, ticks) in core::mem::take(&mut self.after) {
+            if ticks == 0 {
+                self.after.push((player, world, 1));
+                continue;
+            }
+            let line = format!("after {:?}", ctx.block(world, FAR_BLOCK).ok());
+            let _ = ctx.tell(player, &line);
+        }
+    }
+
+    /// Reads a chunk that no player holds, during the one tick that it can be read.
+    #[orewyn::fetched]
+    fn fetched(&mut self, ctx: &mut Ctx, reply: &Fetched) {
+        for (player, world) in core::mem::take(&mut self.asked) {
+            let block = ctx.block(world, FAR_BLOCK).ok().flatten();
+            let name = block.and_then(|b| ctx.block_state_name(b).ok());
+            let light = ctx.light(world, &[FAR_BLOCK]).ok();
+            let entities = ctx.block_entities(world, &[FAR]).map(|e| e.len()).ok();
+            let lines = [
+                format!("fetched {:?} {name:?}", reply.result),
+                format!("light {light:?}, entities {entities:?}"),
+            ];
+            for line in lines {
+                let _ = ctx.tell(player, &line);
+            }
+            self.after.push((player, world, 0));
         }
     }
 

@@ -80,7 +80,12 @@ impl Response {
     /// Why the instance would not send this response, if it would not.
     #[must_use]
     pub fn refusal(&self) -> Option<&'static str> {
-        const OWN: [&str; 4] = ["content-length", "transfer-encoding", "connection", "upgrade"];
+        const OWN: [&str; 4] = [
+            "content-length",
+            "transfer-encoding",
+            "connection",
+            "upgrade",
+        ];
         let token = |c: u8| c.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&c);
         if !(200..=599).contains(&self.status) {
             return Some("the status is not 200 to 599");
