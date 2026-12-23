@@ -8,6 +8,7 @@ mod adr;
 mod deps;
 mod lints;
 mod locks;
+mod readmes;
 mod test_layout;
 
 use anyhow::{Result, bail};
@@ -20,7 +21,7 @@ pub use locks::sync as sync_locks;
 pub fn check() -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, dependency versions, lock files, test layout, \
-         ADR numbers)"
+         ADR numbers, plugin READMEs)"
     );
     let root = workspace_root();
     let mut problems = Vec::new();
@@ -29,6 +30,7 @@ pub fn check() -> Result<()> {
     adr::check(&root, &mut problems)?;
     locks::check(&root, &mut problems)?;
     test_layout::check(&root, &mut problems)?;
+    readmes::check(&root, &mut problems)?;
     if !problems.is_empty() {
         bail!(
             "the coding standards are broken (docs/design/coding-standards.md):\n  {}",
