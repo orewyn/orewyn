@@ -8,6 +8,7 @@ use loam_protocol::Nbt;
 use loam_storage::anvil::WorldFolder;
 
 use super::dimension::Dimension;
+use super::order;
 use super::pack;
 use super::plan::Batch;
 use super::server::Server;
@@ -50,6 +51,8 @@ pub struct Config {
     /// `data/vanilla/<version>/data`, for the terrain pack.
     pub vanilla_data: PathBuf,
     pub data_format: u64,
+    /// The jar of the agent that records the decoration order.
+    pub agent: PathBuf,
 }
 
 impl Config {
@@ -71,7 +74,18 @@ impl Config {
             // A later line of a properties file wins over the recorder's `false`.
             extra.push_str("generate-structures=true\n");
         }
-        Server::start(&self.java, &self.jar, &self.dir, self.seed, &extra)
+        let mut command = std::process::Command::new(&self.java);
+        let mut agent = std::ffi::OsString::from("-javaagent:");
+        agent.push(&self.agent);
+        agent.push("=");
+        agent.push(self.order_file());
+        command.arg(agent).arg("-jar").arg(&self.jar).arg("nogui");
+        Server::launch(command, &self.dir, self.seed, &extra)
+    }
+
+    /// Where the agent writes the decoration order of this run.
+    pub fn order_file(&self) -> PathBuf {
+        self.dir.join(order::ORDER_FILE)
     }
 
     pub fn world(&self) -> WorldFolder {
@@ -105,6 +119,8 @@ impl Config {
 /// until every chunk in it has status `full`. Returns how long it took.
 pub fn generate(cfg: &Config, batches: &[Batch]) -> Result<Duration> {
     let mut server = cfg.start()?;
+    // Ticks change blocks after generation, and the reference is what generation decided.
+    server.command("tick freeze")?;
     let started = Instant::now();
     let result = batches.iter().try_for_each(|b| force(cfg, &mut server, *b));
     let elapsed = started.elapsed();
