@@ -83,7 +83,7 @@ A template is a named, read-only world, declared by the admin in config and open
 - Blocks of a copy change as in every world: by players and by `host:blocks/write` ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)). A plugin write to a copy also loads the template chunks that it needs.
 - The edge builds the packet of a shared chunk once for all its viewers ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
 
-## Portals (0.2.3, [ADR 0620](../adr/0620-portals-travel-in-the-kernel.md))
+## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
 
 Worlds with the same `storage` and `path` are the dimensions of one save, and their portals link them: overworld with Nether, overworld with End. An overworld can name other worlds with `nether` and `end`, and the way back is the same link reversed. A fire in an obsidian frame of 2 by 3 to 21 by 21 fills it with portal blocks. A player in survival travels after 80 ticks in the portal, in creative at once. The destination is loaded first; then the nearest portal within 16 blocks of the scaled position in the Nether, or 128 in the overworld, is used, and without one a portal is built as vanilla builds it. Loaded chunks are searched as they are, the others through the storage's index, which for `vanilla:anvil` is vanilla's `poi/` files. Twelve eyes of ender in a ring of frames open an end portal. It leads to the obsidian platform at 100, 49, 0 of the End, and an end portal there leads back to the spawn point.
 

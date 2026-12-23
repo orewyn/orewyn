@@ -1,4 +1,4 @@
-# 0620. Portals travel in the kernel, between the worlds of one save
+# 0622. Portals travel in the kernel, between the worlds of one save
 
 Status: accepted
 

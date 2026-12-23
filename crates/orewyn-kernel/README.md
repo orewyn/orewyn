@@ -26,7 +26,7 @@ Since 0.1.0: `chunks`, the chunk loading of a world (`WorldChunks`, `Providers`,
 
 Since 0.2.2: inventories, containers, crafting and furnaces (`inventory/`), `give` and `clear` ([ADR 0246](../../docs/adr/0246-the-instance-owns-every-inventory.md)).
 
-Since 0.2.3: `portals`, the travel of players through Nether and end portals between the worlds that `PortalLinks` names ([ADR 0620](../../docs/adr/0620-portals-travel-in-the-kernel.md)).
+Since 0.2.3: `portals`, the travel of players through Nether and end portals between the worlds that `PortalLinks` names ([ADR 0622](../../docs/adr/0622-portals-travel-in-the-kernel.md)).
 
 Since 0.2.0: movement validation in worlds with physics ([ADR 0199](../../docs/adr/0199-movement-validation-behind-the-movement-event.md)), player visibility and game modes ([ADR 0200](../../docs/adr/0200-player-visibility-and-game-modes.md)) and saving players through `PlayerStore` ([ADR 0201](../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
 

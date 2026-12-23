@@ -1,7 +1,7 @@
 //! Which worlds the portals of a world lead to. An overworld leads to the worlds that its
 //! `nether` and `end` name, or else to the ones with its `storage` and `path`, which are the
 //! dimensions of one vanilla save; the way back is the same link reversed
-//! ([ADR 0620](../../../docs/adr/0620-portals-travel-in-the-kernel.md)).
+//! ([ADR 0622](../../../docs/adr/0622-portals-travel-in-the-kernel.md)).
 
 use std::path::{Path, PathBuf};
 
