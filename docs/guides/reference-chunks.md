@@ -20,7 +20,7 @@ cargo xtask reference-chunks --accept-eula
 | `--set terrain`, `--set features` or `--set structures` | Record one set (default: all) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after Loam rewrote them |
-| `--quick` | A small chunk set, to try the recorder |
+| `--quick` | A small chunk set: enough for the sample of `cargo xtask check`, and to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
 | `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of one dimension (`--dimension`, the overworld by default) to load and fail if the log has a warning or error |
 | `--version <id>` | The release (default: the one `schema/java/version.toml` targets) |
@@ -32,8 +32,10 @@ For each set and seed, `data/vanilla/<version>/reference/<set>/<seed>/` holds a 
 - `targets`: the chunks to compare, all at status `full`.
 - `spawn_chunk`: the chunk of the world spawn.
 - `order_dependent`: target chunks whose generated data (blocks, heightmaps, block entities, ticks) differs between the two load orders.
-- `order_dependent_blocks`: target chunks whose blocks alone differ between the two load orders. The features parity check skips these; the terrain check skips `order_dependent`.
+- `order_dependent_blocks`: target chunks whose blocks alone differ between the two load orders. No check skips these; the terrain and light checks skip `order_dependent`.
 - `seconds_forward` and `seconds_reverse`: how long vanilla took for each run. These are the baseline for the benchmark of `vanilla:overworld`.
+
+Next to the manifest, `order.txt` lists the chunks in the order in which the first run decorated them, one line `dimension x z` for each. The recorder writes it with a Java agent (`xtask/java/DecorationOrderAgent.java`, built with the `javac` and `jar` next to `--java`) and fails when two decorations overlapped or a chunk was decorated twice, because the order would not be total ([ADR 0310](../adr/0310-parity-replays-vanillas-decoration-order.md)). It also freezes ticks before it loads chunks.
 
 Only generated data is compared (status, sections, heightmaps, block entities, ticks). `LastUpdate` and `InhabitedTime` are the clock of the run.
 
@@ -53,12 +55,14 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## The terrain parity check
 
-`cargo xtask parity` runs the `anvil_terrain_parity` test of `loam-storage` in a release build. It generates each target chunk of the recorded `terrain` sets with the generator of the dimension and compares every block state and biome with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to the same fluid is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk. A dimension with no recording says so and passes.
+`cargo xtask parity` runs the terrain, features and light parity tests of `loam-storage` in a release build. The terrain test (`anvil_terrain_parity`) generates each target chunk of the recorded `terrain` sets with the generator of the dimension and compares every block state and biome with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to the same fluid is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk.
 
 | Option | Meaning |
 |---|---|
-| `--dimension overworld`, `nether` or `end` | One dimension (default: all). With `end`, the check also compares the `features` set. |
-| `--full` | Every recorded chunk, not the first six of each seed |
+| `--dimension overworld`, `nether` or `end` | One dimension (default: all) |
+| `--set terrain`, `features`, `light` or `structures` | One set (default: all but `structures`) |
+| `--full` | Every recorded chunk, not a sample of each seed |
+| `--quick` | The sample, and a missing recording is a failure (`LOAM_PARITY_REQUIRE=1`; the structures tests still only skip) |
 
 ## The structures parity check
 
@@ -68,32 +72,23 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## The features parity check
 
-`cargo test -p loam-storage --test it anvil_features_parity --release -- --nocapture` (also part of `cargo xtask parity`) generates each target chunk of the `features` set with `loam_vanilla::worldgen::features::FeatureWorld` (the terrain of the 5 by 5 chunks around it and the decoration of the 3 by 3 chunks around it, x outside and z inside) and compares every block state id with the recorded chunk. It has one test for each dimension that has a recording (`LOAM_PARITY_DIMENSION=nether` picks one). It skips the `order_dependent_blocks` chunks and counts them, and counts apart what vanilla's block ticks did after promotion (fluid flowing into air, bubble columns rising from magma and soul sand), as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still missing. Options, all environment variables:
+`cargo test -p loam-storage --test it anvil_features_parity --release -- --nocapture` (also part of `cargo xtask parity`) replays each recording of the `features` sets: it decorates chunks with `loam_vanilla::worldgen::features::FeatureWorld` in the order of `order.txt` and compares every block state id of a target chunk once nothing can write into it any more. No target is left out for its load order. The test has one function for each dimension (`LOAM_PARITY_DIMENSION=nether` picks one) and one thread for each seed. It counts apart what vanilla did after generation (fluid flowing into air, bubble columns rising from magma and soul sand), as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what Loam has against what vanilla has), which shows the feature type that is still wrong. Options, all environment variables:
 
 | Variable | Meaning |
 |---|---|
-| `LOAM_PARITY_LIMIT=n` | Compare the first `n` targets of each seed (default 2) |
+| `LOAM_PARITY_LIMIT=n` | Compare `n` targets of each seed (default 2), those far from spawn first because their replay is short |
 | `LOAM_PARITY_ALL=1` | Compare all of them |
-| `LOAM_PARITY_IGNORE_ORDER=1` | Do not skip the load order dependent chunks, to see how far a feature is from vanilla |
+| `LOAM_PARITY_REQUIRE=1` | Fail when a recording is missing, with the command that records it |
 | `LOAM_PARITY_STRICT=1` | Fail on any differing block |
 | `LOAM_PARITY_BASELINE=1` | Print the `baseline` lines of `features_parity/baseline.txt` |
 
-Until features are complete, a chunk fails only when it differs by more than the recorded baseline allows ([ADR 0212](../adr/0212-features-parity-is-a-ratchet.md)).
+Until the overworld features are complete, an overworld chunk fails only when it differs by more than the recorded baseline allows ([ADR 0212](../adr/0212-features-parity-is-a-ratchet.md)). No Nether or End block may differ.
 
-Without a recording the test says so and passes.
+For single feature types, compare in a synthetic world instead: `crates/loam-vanilla/reference/CarvedFeatureReference.java` runs the server's classes without any order.
 
 ### Where the features stand
 
-With `LOAM_PARITY_ALL=1` on the three seeds, one recording of 2026-12-23:
-
-| Dimension | Compared | Skipped for load order | Chunks that differ | Blocks that differ |
-|---|---|---|---|---|
-| Overworld | 369 | 2,895 | 87 | 6,523 |
-| Nether | 1,398 | 1,866 | 64 | 3,971 |
-
-The default sample of two chunks of each seed has no difference. The numbers change from recording to recording, because vanilla's load order does.
-
-The differences come from the order of decoration. Six overworld and twelve Nether chunks, among them the worst of each, were traced in the server: every block that each feature of each decoration wrote, replayed in the server's order, was the same in Loam ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)). A feature that crosses a chunk border sees what the neighbours have already written, and two recordings do not catch every chunk that depends on that.
+The lava flag that made features take lava for water is fixed, and the overworld numbers are being measured again. Before the fix, with `LOAM_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), the Nether and the End matched vanilla in every block, and 662 overworld chunks differed, in 319,949 blocks, mostly sculk, moss, clay and cave vines. Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
 
 Run `cargo xtask extract-data` again if your extract is older than 2026-12-23: its block flags mark no lava, and generation refuses them.
 
@@ -105,7 +100,7 @@ The test `anvil_vanilla_reference` of `loam-storage` also reads the recorded chu
 
 ## The light parity check
 
-`cargo test -p loam-storage --test it anvil_light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity --dimension end` runs it with the terrain and features checks.
+`cargo test -p loam-storage --test it anvil_light_parity --release -- --nocapture` lights each target chunk of the End's `features` set with `vanilla:lighting`, from the blocks of the recorded chunk and its eight neighbours, and compares every sky and block light value with the light that vanilla stored. It skips the `order_dependent` chunks and counts them: in such a chunk vanilla's stored light can be older than a block that a neighbour wrote later. `cargo xtask parity` runs it with the terrain and features checks.
 
 The load order matters more than the `order_dependent_blocks` list shows: a chunk can be the same in both recorded orders and still differ from a third. When Loam decorated the neighbours in the reverse order, the differences on the three recorded overworld seeds rose from about 4,000 to 89,000 blocks, so Loam's order (x outside, z inside) is the one the recordings follow. A difference that stays under both of Loam's orders is more likely a real one. For single feature types, compare in a synthetic world instead: `crates/loam-vanilla/reference/CarvedFeatureReference.java` runs the server's classes without any order.
 

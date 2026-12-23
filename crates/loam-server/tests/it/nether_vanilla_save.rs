@@ -137,7 +137,13 @@ async fn the_overworld_and_the_nether_of_a_vanilla_save_open_from_one_path() {
         let instance = Instance::start(&d.config(save.path()))
             .await
             .expect("instance starts");
-        let (mut client, joined) = join(&instance, "Ann").await;
+        // A name of its own for each instance: a saved player returns to the world it left.
+        let name = if d.folder.contains("nether") {
+            "Bea"
+        } else {
+            "Ann"
+        };
+        let (mut client, joined) = join(&instance, name).await;
         assert_eq!(joined.dimension, d.world);
         assert!(
             client

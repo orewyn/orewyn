@@ -26,7 +26,11 @@ mod common;
 mod diff;
 mod parity;
 mod read_only;
+#[path = "features_parity/replay.rs"]
+mod replay;
 #[path = "structure_parity/nbt.rs"]
 mod structure_nbt;
+#[path = "features_parity/tally.rs"]
+mod tally;
 mod upgrade_reference;
 mod upgrade_reference_block_entities;
