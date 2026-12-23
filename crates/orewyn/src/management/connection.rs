@@ -1,0 +1,122 @@
+//! One management client: requests in, answered in order, through a bounded
+//! queue to a writer of its own. A client that does not read is disconnected.
+
+use std::time::Duration;
+
+use futures_util::{SinkExt as _, StreamExt as _};
+use orewyn_model::EdgeLink;
+use orewyn_net::jsonrpc::{Item, Message as Rpc, read, response};
+use serde_json::Value;
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::sync::mpsc;
+use tokio::time::Instant;
+use tokio_tungstenite::WebSocketStream;
+use tokio_tungstenite::tungstenite::error::{CapacityError, Error};
+use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
+use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Message};
+use tokio_util::sync::CancellationToken;
+
+use super::methods;
+
+/// Responses that wait for a client to read them.
+const QUEUE: usize = 4;
+/// How often a client is pinged. One that sends nothing, not even a pong,
+/// for [`SILENCE`] is gone.
+const PING: Duration = Duration::from_secs(30);
+const SILENCE: Duration = Duration::from_secs(90);
+/// Time for one message to leave.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+
+fn close(code: CloseCode, reason: &'static str) -> Message {
+    Message::Close(Some(CloseFrame {
+        code,
+        reason: reason.into(),
+    }))
+}
+
+async fn answer(kernel: &EdgeLink, item: Item) -> Option<Value> {
+    match item {
+        Item::Call(mut call) => {
+            let id = call.id.take();
+            tracing::debug!(method = %call.method, "management call");
+            let outcome = methods::run(kernel, call).await;
+            id.map(|id| response(&id, outcome))
+        }
+        Item::Answer(value) => Some(value),
+        Item::Silent => None,
+    }
+}
+
+/// What to send for one text message, and whether to go on.
+async fn handle(kernel: &EdgeLink, text: &str) -> (Option<Message>, bool) {
+    let reply = match read(text) {
+        Rpc::Single(item) => answer(kernel, item).await,
+        Rpc::Batch(items) => {
+            let mut all = Vec::new();
+            for item in items {
+                all.extend(answer(kernel, item).await);
+            }
+            Some(Value::Array(all))
+        }
+        Rpc::Close => return (Some(close(CloseCode::Normal, "Bye")), false),
+    };
+    (reply.map(|v| Message::text(v.to_string())), true)
+}
+
+/// Serves a client that has connected, until it leaves or `stop` is cancelled.
+pub(super) async fn serve<S>(socket: WebSocketStream<S>, kernel: EdgeLink, stop: CancellationToken)
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
+    let (mut sink, mut source) = socket.split();
+    let (queue, mut waiting) = mpsc::channel::<Message>(QUEUE);
+    let writer = tokio::spawn(async move {
+        while let Some(message) = waiting.recv().await {
+            let sent = tokio::time::timeout(WRITE_TIMEOUT, sink.send(message)).await;
+            if !matches!(sent, Ok(Ok(()))) {
+                return;
+            }
+        }
+        let _ = tokio::time::timeout(WRITE_TIMEOUT, sink.close()).await;
+    });
+    let mut ping = tokio::time::interval_at(Instant::now() + PING, PING);
+    let mut heard = Instant::now();
+    loop {
+        let next = tokio::select! {
+            m = source.next() => m,
+            _ = ping.tick() => {
+                if heard.elapsed() >= SILENCE {
+                    break;
+                }
+                // A full queue means answers are on their way already.
+                let _ = queue.try_send(Message::Ping(Vec::new().into()));
+                continue;
+            }
+            () = stop.cancelled() => {
+                let _ = queue.try_send(close(CloseCode::Away, "The instance stops"));
+                break;
+            }
+            () = queue.closed() => break,
+        };
+        heard = Instant::now();
+        let (reply, go_on) = match next {
+            Some(Ok(Message::Text(text))) => handle(&kernel, &text).await,
+            // Vanilla ignores binary messages; pings are answered below.
+            Some(Ok(_)) => (None, true),
+            Some(Err(Error::Capacity(CapacityError::MessageTooLong { .. }))) => {
+                (Some(close(CloseCode::Size, "Message too long")), false)
+            }
+            Some(Err(_)) | None => break,
+        };
+        if let Some(reply) = reply
+            && queue.send_timeout(reply, WRITE_TIMEOUT).await.is_err()
+        {
+            break;
+        }
+        if !go_on {
+            break;
+        }
+    }
+    drop(queue);
+    let _ = writer.await;
+}

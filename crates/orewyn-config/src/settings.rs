@@ -7,6 +7,7 @@ use std::time::Duration;
 use crate::admin::{self, RconSettings};
 use crate::file::ConfigFile;
 use crate::limits::{self, PluginLimits};
+use crate::network::positive;
 use crate::plugins::{self, PluginSettings};
 use crate::templates::{self, TemplateSettings};
 use crate::worlds::{self, WorldSettings};
@@ -97,6 +98,8 @@ pub struct Config {
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
     pub rcon: Option<RconSettings>,
+    /// The management protocol, when it is on.
+    pub management: Option<crate::management::ManagementSettings>,
     /// Where the HTTP listener of the plugins listens, when it is on.
     pub http: Option<SocketAddr>,
     /// Where the Query protocol is answered, when it is on.
@@ -135,13 +138,6 @@ pub(crate) fn value(key: &'static str, reason: impl Into<String>) -> ConfigError
         key,
         reason: reason.into(),
     }
-}
-
-fn positive(key: &'static str, n: u32) -> Result<usize, ConfigError> {
-    if n == 0 {
-        return Err(value(key, "must be at least 1"));
-    }
-    usize::try_from(n).map_err(|_| value(key, "too large"))
 }
 
 impl Config {
@@ -231,6 +227,7 @@ impl Config {
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,
+            management: crate::management::settings(f.management)?,
             http: crate::http::settings(&f.http)?,
             query: crate::query::settings(&f.query, f.port)?,
             forwarding: crate::forwarding::settings(f.forwarding)?,

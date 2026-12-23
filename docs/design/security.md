@@ -16,7 +16,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 | A cluster peer (from 0.6.0) | Bytes on the internal link | A link without the cluster's certificate; a replayed or old identity |
 | An HTTP client, when `http.enabled` | Any bytes on the HTTP listener; a web page that reaches localhost through the user's browser | Memory beyond the limits; a plugin that did not ask to serve; a socket in a plugin |
 | A Query client, when `query.enabled` | Any UDP datagrams, with a forged source address | Memory that grows with them; a stat without a token sent to that address; the plugin list; a tick |
-| An admin interface user (from 0.7.0) | RCON, metrics, the console | Anything without the password; anything from another machine by default |
+| An admin interface user (from 0.7.0) | RCON, the management protocol, metrics, the console | Anything without the password or secret; anything from another machine by default |
 | The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum |
 
 Trusted: the admin, the config file, the operating system user of the instance, and a native foundation that the admin compiled in ([operations](operations.md#security)).
@@ -77,6 +77,17 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **review**: no wait is on a peer: an answer that the socket cannot take at once is dropped. A request costs no tick, and the full stat is made at most every 5 seconds. A datagram is logged only at `debug`, and only when the socket fails.
 - **review**: anyone who reaches the port learns the names of the players online, so it is off and on loopback by default.
 
+### The management protocol
+
+The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [six questions](#before-you-merge-a-change):
+
+- **test** (`crates/orewyn/tests/it/management.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address for five minutes.
+- **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client. A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
+- **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
+- **test** (`orewyn_net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
+- **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
+- **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
+
 ### Files and paths
 
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
@@ -107,6 +118,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
+| `management.enabled`, `management.bind`, `management.tls` | `false`, `127.0.0.1`, `true` | Whoever has the secret manages the instance |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 
 A config value that would remove a limit is refused, not accepted with a warning: a wait or a rate of 0, a hard deadline of a whole tick, an `http` session service on another machine.
@@ -132,7 +144,7 @@ Every planned prompt applies this file ([roadmap](roadmap.md#planned-prompts)). 
 | 0.3.x to 0.5.x | Entities, redstone, survival | Every per-tick cost that a player can cause (entities, updates, explosions, drops) has a cap that a growth curve covers |
 | 0.6.0 | The internal link | mTLS with cluster certificates, a version handshake, frame limits and backpressure; identity tokens carry a nonce and a time and are refused when repeated or old; keys are files for the instance user |
 | 0.6.1 | Velocity forwarding | The secret comes from a file or the environment, has a minimum length, is compared in constant time and is never logged; an instance that accepts forwarding refuses every direct login |
-| 0.7.0 | Console, RCON, metrics, backups, crash reports | RCON is off by default, binds to loopback, needs a password of a minimum length, compares it in constant time and limits failed tries; metrics bind to loopback; reports and logs hold no secret and no player address unless asked; a backup is never read from a path a client names; a resource pack URL is `https` with a hash |
+| 0.7.0 | Console, RCON, metrics, backups, crash reports | RCON is off by default, binds to loopback, needs a password of a minimum length, compares it in constant time and limits failed tries; the management protocol is off by default, binds to loopback, uses TLS, needs a secret, checks the origin of a browser and limits message size, connections and queues; metrics bind to loopback; reports and logs hold no secret and no player address unless asked; a backup is never read from a path a client names; a resource pack URL is `https` with a hash |
 | 0.7.1 | The review | The threat model above is checked against the code, the table of open defaults is emptied or justified, `cargo xtask fuzz` runs every target |
 | 0.8.x | Polar, Slime, Linear | The same rules as Anvil: limits before allocation, a fuzz target for each reader |
 
