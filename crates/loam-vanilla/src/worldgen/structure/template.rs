@@ -51,24 +51,26 @@ fn either<'a>(entry: &'a Value, old: &str, new: &str) -> &'a Value {
     }
 }
 
+/// `nbt` is the block's data as typed JSON.
 fn jigsaw(pos: Pos, state: &Value, nbt: &Value) -> Option<Jigsaw> {
+    let nbt = &nbt["compound"];
     let orientation = either(state, "Properties", "properties")["orientation"].as_str()?;
     let (front, top) = orientation.split_once('_')?;
     let (front, top) = (Direction::parse(front)?, Direction::parse(top)?);
-    let id = |key: &str| full_id(nbt[key].as_str().unwrap_or("empty"));
+    let id = |key: &str| full_id(nbt[key]["string"].as_str().unwrap_or("empty"));
     Some(Jigsaw {
         pos,
         front,
         top,
-        rollable: match nbt["joint"].as_str() {
+        rollable: match nbt["joint"]["string"].as_str() {
             Some(joint) => joint == "rollable",
             None => !front.is_horizontal(),
         },
         name: Some(id("name")),
         pool: id("pool"),
         target: id("target"),
-        placement_priority: nbt["placement_priority"].as_i64().unwrap_or(0) as i32,
-        selection_priority: nbt["selection_priority"].as_i64().unwrap_or(0) as i32,
+        placement_priority: nbt["placement_priority"]["int"].as_i64().unwrap_or(0) as i32,
+        selection_priority: nbt["selection_priority"]["int"].as_i64().unwrap_or(0) as i32,
     })
 }
 

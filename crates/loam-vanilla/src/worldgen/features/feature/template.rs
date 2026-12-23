@@ -6,7 +6,9 @@ use super::Ctx;
 use crate::worldgen::data::DataError;
 use crate::worldgen::features::library::Library;
 use crate::worldgen::features::provider::{Weighted, bad};
-use crate::worldgen::features::template::{Placement, Processor, Template, place};
+use crate::worldgen::features::template::{
+    Placement, Processor, Template, parse_processors, place,
+};
 use crate::worldgen::random::RandomSource;
 use crate::worldgen::structure::Rotation;
 
@@ -49,7 +51,7 @@ impl TemplateFeature {
             entries.push((entry, e["weight"].as_i64().unwrap_or(1) as i32));
         }
         let processors = match v.get("processors") {
-            Some(list) => Processor::list(lib, list)?,
+            Some(list) => parse_processors(lib, list)?,
             None => Vec::new(),
         };
         Ok(Self {
@@ -75,11 +77,7 @@ impl TemplateFeature {
         let x = rotation.apply([-(size[0] / 2), 0, 0]);
         let z = rotation.apply([0, 0, -(size[2] / 2)]);
         let at = [0, 1, 2].map(|i| origin[i] + x[i] + z[i]);
-        let placement = Placement {
-            rotation,
-            bounds: None,
-            processors: &self.processors,
-        };
+        let placement = Placement::new(rotation, &self.processors);
         place(ctx, &entry.template, at, &placement)
     }
 }
