@@ -12,6 +12,7 @@ use orewyn_protocol::generated::play::clientbound::{
     ChunkBatchFinished, ChunkBatchStart, ForgetLevelChunk, SetChunkCacheCenter,
 };
 use orewyn_protocol::{VarInt, marker};
+use orewyn_world::BlockRegistry;
 use orewyn_world::Chunk;
 
 use crate::chunk_wire::chunk_payload;
@@ -134,6 +135,7 @@ impl ChunkOut {
         &mut self,
         io: &mut Io<marker::Play>,
         change: &ChunkChange,
+        reg: Option<&BlockRegistry>,
     ) -> Result<(), EdgeError> {
         let queued = self.outbox.iter_mut().find(|c| c.pos == change.chunk.pos);
         match queued {
@@ -141,7 +143,7 @@ impl ChunkOut {
                 *c = Arc::clone(&change.chunk);
                 Ok(())
             }
-            None => block_view::changes(io, change).await,
+            None => block_view::changes(io, change, reg).await,
         }
     }
 

@@ -64,11 +64,13 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `core:walkers` | players who walk | player | [50, 100, 200, 400] |
 | `core:worlds` | worlds | world | [1, 2, 4, 8, 16, 32] |
 | `test:status` | one plugin in isolation | status ping | [8, 16, 32, 64, 128, 256] |
+| `world:block-edit` | changed blocks | block | [16, 64, 256, 1024] |
 | `world:explore-nether` | players | player | [1, 2, 4, 8, 16] |
 | `world:explore-vanilla` | players | player | [1, 2, 4, 8] |
 | `world:explore` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:fluid-flood` | water sources | source | [4, 8, 16, 32, 64] |
 | `world:join-burst` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:player-walk` | players who walk on the ground | player | [1, 8, 64, 256, 512] |
+| `world:random-tick` | players far apart | player | [1, 2, 4] |
 | `world:save` | changed chunks | chunk | [64, 128, 256, 512, 1024] |
 | `world:template-copies` | copies | copy | [1, 2, 4, 8, 16, 32, 64, 128, 256] |

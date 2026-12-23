@@ -121,6 +121,24 @@ fn decode(nbt: &[u8]) -> NbtCompound {
 }
 
 impl ContainerFormat for VanillaContainers {
+    fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String> {
+        let mut input = nbt;
+        let mut c = NbtCompound::decode_stored(&mut input)
+            .map_err(|e| format!("a block entity's NBT: {e}"))?;
+        if !input.is_empty() {
+            return Err("bytes follow a block entity's NBT".to_owned());
+        }
+        if !matches!(c.get("id"), Some(Nbt::String(_))) {
+            return Err("a block entity names no type in `id`".to_owned());
+        }
+        for key in ["x", "y", "z"] {
+            c.remove(key);
+        }
+        let mut out = Vec::new();
+        c.encode(&mut out);
+        Ok(out)
+    }
+
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData {
         let c = decode(nbt);
         let [lit, lit_total, cooked, cook_total] =

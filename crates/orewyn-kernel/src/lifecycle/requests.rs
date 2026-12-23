@@ -20,6 +20,9 @@ impl State {
                 }
                 Op::Reset { world } => self.reset_world(&world),
                 Op::SaveTemplate { world, id, path } => self.save_template(&world, &id, &path),
+                Op::SaveWorld { world } => self.save_world(&world),
+                Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),
+                Op::Export { world, request } => self.export_world(&world, request),
                 Op::Unload { id } => {
                     if self.worlds.row(&id).is_some_and(|r| !r.persistent) {
                         self.unload_world(&id);
@@ -29,6 +32,14 @@ impl State {
                 Op::SetBlocks(world, blocks, updates) => {
                     self.write_blocks(&world, &blocks, updates);
                 }
+                Op::SetBlockEntities(world, entities) => {
+                    self.write_block_entities(&world, entities);
+                }
+                Op::Wake {
+                    plugin,
+                    world,
+                    region,
+                } => self.wake(plugin, world, region),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {

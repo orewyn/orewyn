@@ -1,6 +1,7 @@
 //! Light: 2048 bytes for each chunk section, and one extra section below and above.
 
 use crate::error::WorldError;
+use crate::pos::ChunkPos;
 use crate::prelude::*;
 
 /// Bytes of the light of one chunk section: 4096 nibbles.
@@ -105,4 +106,17 @@ impl ChunkLight {
             )))
         }
     }
+}
+
+/// A light section that block changes made different.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LightSection {
+    /// The chunk that it belongs to.
+    pub chunk: ChunkPos,
+    /// Sky light, not block light.
+    pub sky: bool,
+    /// Its place in the layer of [`ChunkLight`]: 0 is below the dimension.
+    pub index: usize,
+    /// The new light.
+    pub light: SectionLight,
 }

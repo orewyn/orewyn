@@ -46,7 +46,7 @@ pub use dimension::{Dimension, DimensionType};
 pub use error::WorldError;
 pub use falling::SavedFall;
 pub use heightmap::{HeightmapKind, Heightmaps};
-pub use light::{ChunkLight, LIGHT_BYTES, SectionLight};
+pub use light::{ChunkLight, LIGHT_BYTES, LightSection, SectionLight};
 pub use palette::{PaletteKind, PalettedContainer, Strategy, WireView};
 pub use pos::{BlockPos, ChunkPos};
 pub use registry::{BiomeRegistry, BlockRegistry, Properties, StateInfo};

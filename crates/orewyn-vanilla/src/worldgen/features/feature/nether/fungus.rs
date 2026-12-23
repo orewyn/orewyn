@@ -1,7 +1,6 @@
 //! `huge_fungus` (`HugeFungusFeature`): the huge crimson and warped fungi.
 //!
-//! ponytail: worldgen configs are never `planted`, so the branches of a fungus grown by a player
-//! are not here. Upgrade path: add them with bone meal.
+//! A `planted` fungus, grown by bone meal, has no depth limit and is never huge.
 
 mod hat;
 
@@ -22,6 +21,7 @@ pub struct Fungus {
     hat: State,
     decor: State,
     replaceable: BlockPredicate,
+    planted: bool,
 }
 
 impl Fungus {
@@ -32,6 +32,7 @@ impl Fungus {
             hat: state(lib, v, "hat_state")?,
             decor: state(lib, v, "decor_state")?,
             replaceable: predicate(lib, v, "replaceable_blocks")?,
+            planted: v["planted"].as_bool().unwrap_or(false),
         })
     }
 
@@ -47,10 +48,10 @@ impl Fungus {
             height *= 2;
         }
         // `getGenDepth`: the fungus stays under the logical height of the dimension.
-        if y + height + 1 >= ctx.region.anchors().height {
+        if !self.planted && y + height + 1 >= ctx.region.anchors().height {
             return false;
         }
-        let huge = ctx.random.next_float() < 0.06;
+        let huge = !self.planted && ctx.random.next_float() < 0.06;
         ctx.region.set(x, y, z, air);
         self.place_stem(ctx, origin, height, huge);
         self.place_hat(ctx, origin, height, huge);

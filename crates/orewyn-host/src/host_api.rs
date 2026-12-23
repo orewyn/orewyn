@@ -30,6 +30,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
     ("host:templates/write", "host:templates/write"),
+    ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
     ("host:http/serve", "host:http/serve"),
@@ -109,6 +110,7 @@ pub fn call(
         ("host:worlds/manage" | "host:templates/write", f, args) => {
             crate::host_worlds::call(worlds, &by, contract, f, args)
         }
+        ("host:storage/write", f, args) => crate::host_storage::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)
@@ -138,6 +140,12 @@ pub fn call(
         }
         ("host:blocks/write", "set", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {
             crate::host_blocks::write(worlds, &by, *w, b, *updates)
+        }
+        ("host:blocks/write", "set-block-entities", [Value::Handle(w), Value::Bytes(b)]) => {
+            crate::host_blocks::write_entities(worlds, &by, *w, b)
+        }
+        ("host:blocks/write", "wake", []) => {
+            worlds.wake_later(&by).map(|()| Value::Unit).map_err(failed)
         }
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             let response = orewyn_world::db::decode(response)

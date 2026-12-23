@@ -13,7 +13,7 @@ Preview: this API changes before 0.7.3.
 1. Pick the helper: `orewyn::satchel::shapes` for block positions, `orewyn::satchel::patterns` for particle points, `orewyn::satchel::blocktext` for text drawn in blocks, `orewyn::satchel::geom` for `BlockPos`, `Vec3` and `Facing`.
 2. Handle the limit error: a shape over `MAX_VOLUME` or `MAX_BLOCKS` returns `TooLarge`, a pattern over `MAX_POINTS` returns `TooMany`, at once instead of running past the call's deadline.
 3. Rely on the order: shapes come by `y`, then `z`, then `x`; a line comes from its start. Two copies of a plugin get the same list.
-4. Keep big builds across ticks: take a slice of the list each tick.
+4. Place a list with `ctx.fill`, which writes it over as many ticks as it takes (`orewyn-extension`).
 
 ```rust,fn
 use orewyn::satchel::geom::BlockPos;
@@ -120,7 +120,7 @@ assert_eq!(config.plain_text(), "Red alert");
 
 ## What waits for the host
 
-Set the blocks of a shape with `ctx.set_blocks` (`orewyn-extension`): at most 32768 a tick, so spread a large shape over ticks; satchel has no wrapper for it yet. Menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`orewyn-extension`): draw particles with `ctx.show`. Do not work around them with a plugin of your own; the design lists each one.
+Set the blocks of a shape or of block text with `ctx.fill(world, &positions, state, updates)` and a schematic with `ctx.paste(world, &schematic, at)`: both split over ticks and need `host:blocks/write` (`paste` also `host:blocks/read`). Menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`orewyn-extension`): draw particles with `ctx.show`. Do not work around them with a plugin of your own; the design lists each one.
 
 ## Does not cover
 

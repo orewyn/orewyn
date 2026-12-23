@@ -160,7 +160,13 @@ default = "linear"
 [scenario."world:template-copies"]
 default = "linear"
 
+[scenario."world:random-tick"]
+default = "linear"
+
 [scenario."world:fluid-flood"]
+default = "linear"
+
+[scenario."world:block-edit"]
 default = "linear"
 
 [scenario."world:player-walk"]

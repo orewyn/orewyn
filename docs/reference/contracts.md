@@ -23,6 +23,8 @@ Version 0.2.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
+- `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
+- `wake() -> ()`
 
 ## `host:bus/send`
 
@@ -126,6 +128,15 @@ Version 0.1.0; implemented by the host.
 - `keys() -> String`
 - `files() -> String`
 - `file(path: String) -> Vec<u8>`
+
+## `host:storage/write`
+
+Version 0.1.0; implemented by the host.
+
+- `save-world(target: Handle) -> ()`
+- `set-stored-blocks(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
+- `export-world(target: Handle, format: String, path: String, region: Vec<u8>) -> ()`
+- `export-status(path: String) -> bool`
 
 ## `host:structures/query`
 

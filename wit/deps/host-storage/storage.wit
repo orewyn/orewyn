@@ -1,0 +1,34 @@
+package host:storage@0.1.0;
+
+/// Writes worlds: to their own storage, and to new files in other formats. Needs the
+/// permission `host:storage/write`. A decide handler cannot call it.
+///
+/// orewyn:contract host
+interface write {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Writes every changed chunk of a world to its storage at the end of the tick, without
+  /// waiting for `worlds.save-interval`. Fails for a world that is never written: a
+  /// temporary world, a read-only world and a world without `storage`.
+  save-world: func(target: world-handle) -> result<_, string>;
+
+  /// As `host:blocks/write.set`, and the blocks also reach stored chunks that are not loaded:
+  /// the host loads them, writes, saves and unloads them. A block in a chunk that storage
+  /// does not hold is left out. Fails for a world that is never written. A plugin reaches at
+  /// most 64 chunks this way in one tick; the block limit is the one of `set`.
+  set-stored-blocks: func(target: world-handle, blocks: list<u8>, updates: bool) -> result<_, string>;
+
+  /// Writes a world, stored and loaded chunks alike, to `path`: a file or folder relative
+  /// to the instance, without `..`, that does not exist yet (an empty folder also counts).
+  /// `format` is `anvil` (a folder), `polar`, `slime` or `schem` (files). `region` is empty
+  /// for the whole world, or two corners as six little-endian `s32` (both included): a
+  /// schematic is exactly that box and needs it, the other formats take the chunks that it
+  /// touches. The export starts at the end of the tick and runs beside it; a plugin runs one
+  /// export at a time. Ask `export-status` for the result.
+  export-world: func(target: world-handle, format: string, path: string, region: list<u8>) -> result<_, string>;
+
+  /// `false` while the export to `path` runs and `true` once it is written. Fails with the
+  /// reason when it did not work, or when this plugin started no export to `path`. A plugin's
+  /// next export forgets the result of the one before.
+  export-status: func(path: string) -> result<bool, string>;
+}

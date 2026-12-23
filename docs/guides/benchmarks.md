@@ -94,4 +94,6 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 
 `world:explore-nether` flies the same way through a Nether world that `vanilla:nether` makes and `vanilla:lighting` lights, so it needs `cargo xtask extract-data` and no plugin. Its warm-up is 3 s, longer than the one tick in which the pool workers first load the Nether data, so that this tick does not land in the window of some sizes only.
 
+`world:block-edit` needs the test plugins too. The plugin `test:flood` places glowstone and takes it away on every other tick (`settings = { sources, apart, period, light }`), so its size is the number of blocks that change in a tick.
+
 `world:template-copies` (0.1.3) sets `instance.template-chunks = 1024`: the runner writes a flat Anvil template of that many chunks into the run folder and declares it as `test:arena`. Its stressor is the copies, one player each, with the setting `bench` of `test:templates`. The numbers are in [performance](../design/performance.md#temporary-worlds-from-templates-013).

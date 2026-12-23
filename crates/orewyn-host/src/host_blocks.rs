@@ -19,7 +19,7 @@ fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
 }
 
-fn ints<const N: usize>(bytes: &[u8]) -> Result<Vec<[i32; N]>, ContractError> {
+pub(crate) fn ints<const N: usize>(bytes: &[u8]) -> Result<Vec<[i32; N]>, ContractError> {
     let size = N * 4;
     if !bytes.len().is_multiple_of(size) {
         return Err(failed(format!("positions are {size} bytes each")));
@@ -149,6 +149,44 @@ pub(crate) fn fetch(
         .map_err(failed)
 }
 
+/// The blocks of a write: a position and a state ID in 16 bytes each.
+pub(crate) fn blocks(bytes: &[u8]) -> Result<Vec<([i32; 3], u32)>, ContractError> {
+    Ok(ints::<4>(bytes)?
+        .into_iter()
+        .map(|[x, y, z, state]| ([x, y, z], state.cast_unsigned()))
+        .collect())
+}
+
+/// Block entities as `host:blocks` packs them: x, y, z, the length, then the NBT.
+fn entities(mut bytes: &[u8]) -> Result<Vec<([i32; 3], Vec<u8>)>, ContractError> {
+    let mut out = Vec::new();
+    while !bytes.is_empty() {
+        let bad = || failed("a block entity is x, y, z, the length of its NBT and the NBT");
+        let (head, rest) = bytes.split_first_chunk::<16>().ok_or_else(bad)?;
+        let (words, _) = head.as_chunks::<4>();
+        let word = |i: usize| words.get(i).copied().unwrap_or_default();
+        let len = usize::try_from(u32::from_le_bytes(word(3))).map_err(|_| bad())?;
+        let (nbt, rest) = rest.split_at_checked(len).ok_or_else(bad)?;
+        let at = [0, 1, 2].map(|i| i32::from_le_bytes(word(i)));
+        out.push((at, nbt.to_vec()));
+        bytes = rest;
+    }
+    Ok(out)
+}
+
+/// Answers `host:blocks/write.set-block-entities`.
+pub(crate) fn write_entities(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    world: Handle,
+    bytes: &[u8],
+) -> Result<Value, ContractError> {
+    worlds
+        .set_block_entities(by, world, entities(bytes)?)
+        .map(|()| Value::Unit)
+        .map_err(failed)
+}
+
 /// Answers `host:blocks/write.set`.
 pub(crate) fn write(
     worlds: &Worlds,
@@ -157,10 +195,7 @@ pub(crate) fn write(
     bytes: &[u8],
     updates: bool,
 ) -> Result<Value, ContractError> {
-    let blocks = ints::<4>(bytes)?
-        .into_iter()
-        .map(|[x, y, z, state]| ([x, y, z], state.cast_unsigned()))
-        .collect();
+    let blocks = blocks(bytes)?;
     worlds
         .set_blocks(by, world, blocks, updates)
         .map(|()| Value::Unit)

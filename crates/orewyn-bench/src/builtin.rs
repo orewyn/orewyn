@@ -12,6 +12,7 @@ const FILES: [&str; 10] = [
     include_str!("../../../bench/behaviours/walker.toml"),
     include_str!("../../../bench/behaviours/chatty-packets.toml"),
     include_str!("../../../bench/behaviours/spread-walker.toml"),
+    include_str!("../../../bench/behaviours/spread-idle.toml"),
     include_str!("../../../bench/behaviours/drifter.toml"),
     include_str!("../../../bench/behaviours/flyer.toml"),
     include_str!("../../../bench/behaviours/stroller.toml"),

@@ -115,6 +115,8 @@ pub struct Worlds {
     fetched: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<orewyn_world::BlockRegistry>>>,
+    /// How block entities are stored; unset where no storage does.
+    format: RwLock<Option<std::sync::Arc<dyn orewyn_model::item::ContainerFormat>>>,
     /// The templates and generators that temporary worlds can name.
     catalog: RwLock<Catalog>,
     /// The operator level that each named permission needs.
@@ -125,6 +127,8 @@ pub struct Worlds {
     searchable: RwLock<BTreeMap<String, Searchable>>,
     /// The physics of each world that has one.
     physics: RwLock<collide::Physics>,
+    /// Which worlds storage is written for, and the exports.
+    storage: Mutex<storage::Storage>,
     /// Each item name with its ID, for menus.
     items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
 }
@@ -147,12 +151,14 @@ impl Worlds {
             chunks: RwLock::default(),
             fetched: RwLock::default(),
             registry: RwLock::default(),
+            format: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
+            storage: Mutex::default(),
         }
     }
 
@@ -218,6 +224,7 @@ mod blocks;
 mod clients;
 mod collide;
 mod copies;
+mod entities;
 mod http;
 mod npcs;
 mod op;
@@ -236,3 +243,5 @@ pub use structures::Searchable;
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod requests;
+mod storage;
+pub use storage::{ExportRequest, MAX_STORED_CHUNKS};

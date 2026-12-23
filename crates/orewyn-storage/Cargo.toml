@@ -12,6 +12,7 @@ publish.workspace = true
 flate2 = { workspace = true }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-protocol = { path = "../orewyn-protocol" }
+orewyn-satchel = { workspace = true }
 orewyn-vanilla = { path = "../orewyn-vanilla" }
 orewyn-world = { path = "../orewyn-world" }
 lz4_flex = { workspace = true, features = ["safe-encode", "safe-decode"] }

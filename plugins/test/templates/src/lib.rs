@@ -52,6 +52,17 @@ impl Templates {
         ctx.set_blocks(world, &blocks, false)
     }
 
+    /// For the export test: writes a stored block that no player has loaded yet, and exports
+    /// the lobby to the folder of the `export-to` setting.
+    fn export(ctx: &mut Ctx, dir: &str) -> Result<(), Error> {
+        let gold = ctx.block_state("minecraft:gold_block")?;
+        let lobby = ctx.world("orewyn:lobby")?;
+        ctx.set_stored_blocks(lobby, &[(AT, gold)], false)?;
+        let path = format!("{dir}/spawn.schem");
+        let region = Some(([0, 70, 0], [1, 70, 1]));
+        ctx.export_world(lobby, ExportFormat::Schem, &path, region)
+    }
+
     fn step(&mut self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
         let gold = ctx.block_state("minecraft:gold_block")?;
         let arena = options(TEMPLATE, None, "");
@@ -102,7 +113,9 @@ impl Templates {
             return;
         }
         self.joined += 1;
-        let done = if ctx.setting("bench").is_some() {
+        let done = if let Some(dir) = ctx.setting("export-to") {
+            Self::export(ctx, &dir)
+        } else if ctx.setting("bench").is_some() {
             self.own_copy(ctx, event.player)
         } else {
             self.step(ctx, event.player)

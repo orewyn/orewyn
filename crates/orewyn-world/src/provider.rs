@@ -5,13 +5,13 @@
 //! contract and the codec. Generation, storage and light code depend on these traits and on this
 //! crate, not on each other.
 //!
-//! `ponytail:` the traits take and return owned chunks. Upgrade path: borrowed sections when the
-//! benchmarks show the copy costs more than it saves.
+//! `ponytail:` owned chunks. Upgrade path: borrowed sections when benchmarks ask for them.
 
+use crate::behaviour::Pos;
 use crate::chunk::Chunk;
 use crate::codec::WorldMeta;
 use crate::dimension::DimensionType;
-use crate::light::ChunkLight;
+use crate::light::{ChunkLight, LightSection};
 use crate::pos::ChunkPos;
 use crate::prelude::*;
 use crate::status::{Status, StatusPlan};
@@ -273,8 +273,10 @@ pub trait Lighting: Send + Sync {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String>;
 
-    /// Whether a change of a block from the state `old` to `new` can change light. A provider
-    /// that cannot tell says yes.
+    /// The light that differs after `changed`. `chunks` have the new blocks and the old light.
+    fn update(&self, chunks: &[&Chunk], changed: &[Pos]) -> Vec<LightSection>;
+
+    /// Whether a change from the state `old` to `new` can change light; yes if unsure.
     fn changes_light(&self, _old: u32, _new: u32) -> bool {
         true
     }
