@@ -27,7 +27,7 @@ request = ["host:players/read"]
 read = ["host:player/profile"]
 [events."orewyn:status/ping"]
 sets = ["motd", "sample"]
-[components."example:count"]
+[components."test:count"]
 size = 4
 "#,
     )
