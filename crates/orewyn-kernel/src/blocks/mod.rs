@@ -16,6 +16,7 @@ use crate::store::EntityId;
 use crate::tick::State;
 
 mod dig;
+pub(crate) mod effects;
 mod entities;
 mod flush;
 mod game_master;

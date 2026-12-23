@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::blocks::families::ByState;
 use crate::blocks::families::fluid::Holds;
+use crate::blocks::sounds::Sounds;
 use crate::light::LightProps;
 use crate::physics::{Shapes, state_shapes};
 use crate::worldgen::features::{StateRegistry, Tags, flag};
@@ -52,6 +53,7 @@ pub struct Data {
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
     light: LightProps,
+    pub(crate) sounds: Sounds,
     /// The family of each state.
     pub(crate) families: ByState,
 }
@@ -117,6 +119,7 @@ impl Data {
             humid_biomes: humid_biomes(vanilla_dir),
             humid: Vec::new(),
             items,
+            sounds: Sounds::new(&doc).ok_or_else(|| bad("no sounds"))?,
             air,
         })
     }

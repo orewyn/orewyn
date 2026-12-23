@@ -109,6 +109,7 @@ mod replay_chunks;
 mod replay_failed;
 mod replay_regions;
 mod shutdown;
+mod sounds;
 mod status;
 #[path = "upgrade_world/support.rs"]
 mod support;

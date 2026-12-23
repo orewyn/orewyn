@@ -23,7 +23,7 @@ struct Delta {
 
 type ByChunk = BTreeMap<ChunkPos, Delta>;
 
-fn by_chunk(changed: Changed, entities: BTreeSet<Pos>, relit: &[Relit]) -> ByChunk {
+fn by_chunk(changed: BTreeMap<Pos, u32>, entities: BTreeSet<Pos>, relit: &[Relit]) -> ByChunk {
     let mut out = ByChunk::new();
     for (pos, state) in changed {
         out.entry(ChunkPos::of_block(pos[0], pos[2]))
@@ -56,9 +56,13 @@ impl State {
                 continue;
             };
             let relit = chunks.relight(&self.pool);
-            let changed = all.remove(&world).unwrap_or_default();
+            let Changed {
+                blocks: changed,
+                cues,
+            } = all.remove(&world).unwrap_or_default();
             let entities = all_entities.remove(&world).unwrap_or_default();
             if changed.is_empty() && entities.is_empty() && relit.is_empty() {
+                self.play(&world, cues);
                 continue;
             }
             let messages: Vec<(ChunkPos, ChunkChange)> = by_chunk(changed, entities, &relit)
@@ -80,6 +84,7 @@ impl State {
             for (pos, change) in messages {
                 self.tell_viewers(&world, pos, &change);
             }
+            self.play(&world, cues);
         }
         for (player, sequence) in std::mem::take(&mut self.blocks.acks) {
             self.send_command(player, PlayerCommand::BlockAck(sequence));

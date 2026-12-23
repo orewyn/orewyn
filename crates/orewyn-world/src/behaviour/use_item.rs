@@ -42,7 +42,7 @@ pub struct BlockUse<'a> {
 }
 
 /// What a use of an item, or a click on a block, does.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Used {
     /// The provider does nothing with this use; the next one is asked.
     NotMine,

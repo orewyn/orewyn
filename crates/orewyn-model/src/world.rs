@@ -52,6 +52,8 @@ pub struct ChunkChange {
 pub enum PlayerCommand {
     /// The world border of the player's world, whole, on each change of it.
     Border(Box<orewyn_world::border::Border>),
+    /// A sound, a level event or a block event.
+    Effect(crate::WorldEffect),
     /// The world's age and time of day, in ticks.
     Time {
         /// Ticks that the world has run.

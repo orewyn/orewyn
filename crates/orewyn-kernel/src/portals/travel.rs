@@ -1,7 +1,9 @@
 //! The way of one player through a portal: the destination is loaded first, as if a player
 //! stood there, then the portal back is found or built and the player moved.
 
+use orewyn_model::{PlayerCommand, WorldEffect};
 use orewyn_world::behaviour::{BlockView, Pos};
+use orewyn_world::behaviour::{Effect, TRAVEL};
 use orewyn_world::border::Bounds;
 use orewyn_world::poi::poi_type;
 use orewyn_world::{ChunkPos, Dimension};
@@ -74,6 +76,7 @@ impl State {
             // An end portal to any world but an End leads to its spawn point, which needs no
             // search.
             self.move_player(player, &travel.to);
+            self.hear_travel(player);
             self.portals.visits.entry(player).or_default().cooldown = super::COOLDOWN;
         } else {
             self.portals.travels.insert(player, travel);
@@ -113,6 +116,21 @@ impl State {
         Some((travel, home))
     }
 
+    /// The traveller alone hears the portal that took them, as in vanilla.
+    fn hear_travel(&mut self, player: EntityId) {
+        let effect = Effect::Level {
+            event: TRAVEL,
+            data: 0,
+        };
+        let command = PlayerCommand::Effect(WorldEffect {
+            pos: [0, 0, 0],
+            at: [0.0; 3],
+            effect,
+            global: false,
+        });
+        self.send_command(player, command);
+    }
+
     /// Moves every traveller whose destination is loaded.
     pub(super) fn arrive(&mut self) {
         let waiting: Vec<EntityId> = self.portals.travels.keys().copied().collect();
@@ -137,6 +155,7 @@ impl State {
                         Journey::Nether(_) => [look[0] + turn, look[1]],
                     };
                     self.move_to(player, &travel.to, position, look);
+                    self.hear_travel(player);
                     self.portals.visits.entry(player).or_default().cooldown = super::COOLDOWN;
                 }
                 None if self.tick.saturating_sub(travel.since) < PATIENCE => {
