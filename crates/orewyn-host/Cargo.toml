@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 futures-util = { workspace = true, features = ["std"] }
+png = { workspace = true }
 sha2 = { workspace = true }
 sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "sqlite", "mysql", "postgres"] }
 tokio = { workspace = true, features = ["rt", "sync", "time"] }

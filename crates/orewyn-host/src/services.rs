@@ -6,14 +6,17 @@ use orewyn_kernel::PluginFolder;
 
 use crate::db::PluginDb;
 use crate::locate::Locator;
+use crate::render::Renderer;
 
-/// The database and the structure search of an instance.
+/// The database, the structure search and the renderer of an instance.
 #[derive(Default)]
 pub struct HostServices {
     /// `host:database`.
     pub database: PluginDb,
     /// `host:structures`.
     pub structures: Locator,
+    /// `host:images`.
+    pub images: Renderer,
     /// Told each setting of each plugin folder as it is read, so that the
     /// instance can keep a secret out of its logs.
     pub setting_read: Option<fn(key: &str, value: &str)>,

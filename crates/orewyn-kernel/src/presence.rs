@@ -12,6 +12,7 @@ use crate::players::{
 };
 use crate::store::EntityId;
 use crate::tick::State;
+use crate::worlds::Job;
 
 impl State {
     /// Defines the host components.
@@ -75,8 +76,13 @@ impl State {
                 }
                 EdgeEvent::Located(reply) => {
                     self.note(|| Input::Located(reply.clone()));
-                    self.worlds.end_search(&reply.plugin);
+                    self.worlds.end_job(&reply.plugin, Job::Search);
                     self.host_reply(crate::STRUCTURES_SENDER, *reply);
+                }
+                EdgeEvent::Rendered(reply) => {
+                    self.note(|| Input::Rendered(reply.clone()));
+                    self.worlds.end_job(&reply.plugin, Job::Render);
+                    self.host_reply(crate::IMAGES_SENDER, *reply);
                 }
                 EdgeEvent::Http(call) => self.http_request(*call),
                 EdgeEvent::Left { uuid } => {

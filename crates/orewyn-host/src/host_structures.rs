@@ -4,14 +4,13 @@
 use std::sync::Arc;
 
 use orewyn_contracts::{ContractError, Value};
-use orewyn_kernel::{Sender, Worlds};
+use orewyn_kernel::{Job, Sender, Worlds};
 use orewyn_model::HostReply;
 use wasmtime::component::LinkerInstance;
 
 use crate::ctx::Ctx;
 use crate::locate::Search;
 use crate::services::HostServices;
-use crate::val::{result_val, to_value};
 
 /// The largest radius, in placement cells: the one of the `/locate` command.
 const MAX_RADIUS: u32 = 100;
@@ -28,24 +27,8 @@ pub(crate) fn link(
     worlds: &Arc<Worlds>,
 ) -> wasmtime::Result<()> {
     let (services, worlds) = (Arc::clone(services), Arc::clone(worlds));
-    def.func_new(function, move |cx, _, params, results| {
-        let data = cx.data();
-        let answer = if data.deciding {
-            Err(ContractError::Failed(
-                "a decide handler cannot search for structures".to_owned(),
-            ))
-        } else {
-            params
-                .iter()
-                .map(to_value)
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(ContractError::BadCall)
-                .and_then(|args| nearest(&services, &worlds, data, &args))
-        };
-        if let Some(result) = results.first_mut() {
-            *result = result_val(answer);
-        }
-        Ok(())
+    crate::later::link(def, function, "search for structures", move |data, args| {
+        nearest(&services, &worlds, data, args)
     })
 }
 
@@ -78,11 +61,14 @@ fn nearest(
         .ok_or_else(|| ContractError::Failed(format!("the radius is at most {MAX_RADIUS}")))?;
     let searched = worlds.searchable(*world).map_err(ContractError::Failed)?;
     let ticket = worlds
-        .search_ticket(&Sender {
-            plugin: &caller.plugin,
-            world: caller.world.as_deref(),
-            region: caller.region,
-        })
+        .open_job(
+            &Sender {
+                plugin: &caller.plugin,
+                world: caller.world.as_deref(),
+                region: caller.region,
+            },
+            Job::Search,
+        )
         .map_err(ContractError::Failed)?;
     let search = Search {
         world: searched,

@@ -70,6 +70,9 @@ pub trait Handlers {
     /// A structure search of this copy ended.
     fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::structures::Located) {}
 
+    /// The picture of a render of this copy ([`crate::images`]).
+    fn rendered(&mut self, _ctx: &mut Ctx, _reply: &crate::images::Rendered) {}
+
     /// An HTTP request for this plugin.
     fn http(&mut self, _ctx: &mut Ctx, _request: &crate::http::Incoming) {}
 

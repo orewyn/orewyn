@@ -25,6 +25,7 @@ mod error;
 mod falling;
 mod heightmap;
 pub mod http;
+pub mod images;
 mod light;
 pub mod palette;
 pub mod physics;

@@ -2043,6 +2043,7 @@ dependencies = [
  "orewyn-model",
  "orewyn-plugin",
  "orewyn-world",
+ "png",
  "sha2 0.11.3",
  "sqlx",
  "thiserror",

@@ -1,7 +1,7 @@
 //! The config as the edge and the kernel read it.
 
 use orewyn_host::db::{Database, Limits as DatabaseLimits, PluginDb};
-use orewyn_host::{HostServices, Locator};
+use orewyn_host::{HostServices, Locator, Renderer};
 use orewyn_model::EdgeLink;
 use std::sync::Arc;
 
@@ -140,6 +140,7 @@ pub(crate) fn services(config: &Config, link: &EdgeLink) -> anyhow::Result<Arc<H
         setting_read: Some(crate::redact::protect_setting),
         database: database(config, link.clone())?,
         structures: Locator::new(link.clone())?,
+        images: Renderer::new(link.clone())?,
     }))
 }
 

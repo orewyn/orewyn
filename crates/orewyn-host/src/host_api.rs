@@ -14,6 +14,9 @@ pub(crate) const DATABASE: &str = "host:database/query";
 /// The contract that the linker answers with the search thread.
 pub(crate) const STRUCTURES: &str = "host:structures/query";
 
+/// The contract that the linker answers with the render thread.
+pub(crate) const IMAGES: &str = "host:images/render";
+
 /// Each host contract with the permission that its manifest must ask for.
 pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:log/log", "host:log/write"),
@@ -33,6 +36,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
+    (IMAGES, "host:images/render"),
     ("host:http/serve", "host:http/serve"),
 ];
 
