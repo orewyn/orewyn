@@ -6,7 +6,7 @@ use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 
-use crate::cargo_loam::deny_warnings;
+use crate::cargo_loam::{deny_warnings, nested, target_dir};
 
 /// The example crates, as `(directory, package file)`.
 const EXAMPLES: &[(&str, &str)] = &[
@@ -25,12 +25,9 @@ pub fn test(root: &Path) -> Result<()> {
             continue;
         }
         eprintln!("check: example {name}: test");
-        let status = deny_warnings(&mut Command::new(root.join("target/debug/cargo-loam")))
+        let mut command = Command::new(root.join("target/debug/cargo-loam"));
+        let status = deny_warnings(nested(root, &mut command))
             .current_dir(root.join(dir))
-            .env(
-                "CARGO_TARGET_DIR",
-                root.join("plugins/target/engine-examples"),
-            )
             .args(["loam", "test"])
             .status()
             .context("running cargo loam")?;
@@ -48,15 +45,14 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     ensure!(status.success(), "building cargo-loam failed");
     for (dir, name) in EXAMPLES {
         eprintln!("plugin: {name}");
-        let target = root.join("plugins/target/engine-examples");
-        let status = deny_warnings(&mut Command::new(root.join("target/debug/cargo-loam")))
+        let mut command = Command::new(root.join("target/debug/cargo-loam"));
+        let status = deny_warnings(nested(root, &mut command))
             .current_dir(root.join(dir))
-            .env("CARGO_TARGET_DIR", &target)
             .args(["loam", "build", "--release"])
             .status()
             .context("running cargo loam")?;
         ensure!(status.success(), "cargo loam build failed for {name}");
-        let from = target.join("loam").join(format!("{name}.wasm"));
+        let from = target_dir(root).join("loam").join(format!("{name}.wasm"));
         std::fs::copy(&from, out.join(format!("{}.wasm", name.replace('-', "_"))))
             .with_context(|| format!("copying {}", from.display()))?;
     }

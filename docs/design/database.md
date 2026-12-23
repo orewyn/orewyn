@@ -24,4 +24,4 @@ See [ADR 0242](../adr/0242-plugin-migrations.md). Give a database its own SQL wh
 
 ## Tests
 
-`cargo test -p loam-host --test databases` runs on SQLite. Set `LOAM_TEST_MYSQL` and `LOAM_TEST_POSTGRES` to the URL of an empty database to run the same scenario there.
+`cargo test -p loam-host --test it databases` runs on SQLite. Set `LOAM_TEST_MYSQL` and `LOAM_TEST_POSTGRES` to the URL of an empty database to run the same scenario there.
