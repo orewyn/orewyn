@@ -106,7 +106,7 @@ Each has a README that shows how to install and configure it.
 | [mob-arena](../../plugins/example/mob-arena/README.md) | An arena world |
 | [bedwars](../../plugins/example/bedwars/README.md) | A Bed Wars minigame with its map |
 | [lucky-block](../../plugins/example/lucky-block/README.md) | Lucky blocks |
-| [anti-cheat](../../plugins/anticheat/README.md) | Login gate, client checks and movement checks |
+| [anti-cheat](../../plugins/anticheat/README.md) | One plugin: login gate, client checks and movement checks |
 
 ## Build the test and example plugins
 
@@ -121,7 +121,7 @@ The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packa
 
 `plugins/example/skyblock` is a world generator for the SkyBlock islands ([setup](worlds.md#a-skyblock-world)).
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo orewyn build` in their own folders. The test plugins in `plugins/test/*` use `orewyn-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), which builds with `cargo orewyn build` in its folder. The test plugins in `plugins/test/*` use `orewyn-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 

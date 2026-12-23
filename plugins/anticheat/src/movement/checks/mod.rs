@@ -25,7 +25,7 @@ pub enum Flag {
     /// starts flying when the host allows it (fly hacks).
     Fly,
     /// The player went this many blocks past what the vanilla client can do
-    /// (see [`predict`](crate::predict)).
+    /// (see [`predict`](crate::movement::predict)).
     Predict(f64),
 }
 
