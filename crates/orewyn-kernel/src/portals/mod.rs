@@ -9,11 +9,13 @@ use orewyn_world::ChunkPos;
 use orewyn_world::behaviour::Pos;
 
 use crate::chunks::{NETHER_PORTAL, WorldChunks};
+use crate::events::wire::PortalKind as Kind;
 use crate::partition::Position;
 use crate::store::EntityId;
 use crate::tick::State;
 
 mod arrive;
+mod ask;
 mod forcer;
 pub(crate) mod light;
 mod travel;
@@ -38,13 +40,6 @@ pub struct Links {
     pub end: Option<String>,
 }
 
-/// Which portal a player is in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Nether,
-    End,
-}
-
 #[derive(Debug, Default)]
 struct Visit {
     /// Ticks spent in a portal; it runs down four times as fast outside.
@@ -57,6 +52,8 @@ struct Visit {
 pub(crate) struct Portals {
     visits: BTreeMap<EntityId, Visit>,
     travels: BTreeMap<EntityId, travel::Travel>,
+    /// The travels that wait for plugins to decide.
+    asked: Vec<ask::Asked>,
 }
 
 impl Portals {
@@ -114,7 +111,7 @@ impl State {
             .collect();
         for (player, at) in touching {
             if let Some((kind, block)) = self.stay(player, at) {
-                self.depart(player, kind, block);
+                self.ask(player, kind, block);
             }
         }
         self.arrive();

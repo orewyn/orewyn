@@ -63,6 +63,28 @@ The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:
 
 `from` is the block that causes the change, `to` the first block that changes and `state` what it becomes. A cancel stops that change, which may be many blocks, such as a tree. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
 
+### Portal travel
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:player/portal` | `PlayerPortal` | `player`, `portal` (`PortalKind`), `block`, `to` | yes |
+
+It is raised when a player is about to travel through a Nether or end portal that leads to a linked world. `to` is the ID of that world. Cancel to keep the player where it is, or name another world:
+
+```rust
+use orewyn::prelude::*;
+
+fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
+    match ev.portal {
+        PortalKind::Nether => Decisions::new().set_target("acme:underworld"),
+        PortalKind::End => Decisions::new().cancel(),
+    }
+}
+# let _ = check;
+```
+
+The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves, so an extension that should also hear the way back lists that world in `worlds`. While a plugin watches the event, a travel starts one tick later than in vanilla.
+
 ### Hands, slot and payloads
 
 A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client does. Each event has `player` and `seq`, which orders the events of a client across types; events of one type arrive in one batch, so compare `seq` when the order between types matters.

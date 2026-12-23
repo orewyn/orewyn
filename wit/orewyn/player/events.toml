@@ -164,3 +164,21 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
+
+# A player is about to travel through a Nether or end portal. A cancel keeps them where they
+# are; `to` starts as the linked world.
+[event."orewyn:player/portal"]
+world = true
+
+[event."orewyn:player/portal".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/portal".field.to]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+check   = "world"

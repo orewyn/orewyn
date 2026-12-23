@@ -33,6 +33,7 @@ impl State {
                 Ok(()) => Applied::Ok(Vec::new()),
                 Err(why) => Applied::Refused(why),
             },
+            Body::Portal(travel) => self.apply_portal(&core.world, travel, res),
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),
             Body::Ping(_) | Body::Join(_) | Body::World(_) => Applied::Ok(Vec::new()),
         }

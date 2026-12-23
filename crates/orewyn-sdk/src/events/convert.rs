@@ -140,6 +140,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             event: event.into(),
             payload: Vec::new(),
         }),
+        t::Body::Portal(t) => super::portal::portal(t),
         t::Body::Custom(payload) => Raised::Custom {
             event: event.into(),
             payload,

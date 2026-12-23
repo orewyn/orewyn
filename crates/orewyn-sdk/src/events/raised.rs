@@ -16,6 +16,7 @@ use super::interaction::{
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
+use super::portal::PlayerPortal;
 use super::status::StatusPing;
 
 /// An event of one of the types that the SDK knows.
@@ -61,6 +62,8 @@ pub enum Raised {
     PlayerChat(PlayerChat),
     /// A command.
     PlayerCommand(PlayerCommand),
+    /// `orewyn:player/portal`.
+    PlayerPortal(PlayerPortal),
     /// `orewyn:block/flow`.
     BlockFlow(BlockFlow),
     /// `orewyn:block/spread`.
