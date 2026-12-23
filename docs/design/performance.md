@@ -319,17 +319,6 @@ What the measurements say:
 - One call of a WebAssembly plugin that has nothing to do costs 1.2 µs when it is the only plugin and the tick loop is hot, about 7 µs with 64 plugins (each has its own memory), and about 10 µs in an instance that sleeps 50 ms between ticks (`core:plugin-calls`). The time is in the call itself: entering the copy and passing the input and output. The kernel's own share is under 0.2 µs.
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
 
-### The anti-cheat predicts each move (0.2.0)
-
-32 clients replay the recorded vanilla walk `jump` at once, 154 moves each, in an instance with the movement checks (then the plugin `anticheat:movement`, now part of `anticheat:core`); the figure is the time in the plugin while they walk, with `predict` on less that with it off, for each move. Release build, one run each on 4 shared cores, clients on the same machine, so the plugin starts cold in each tick.
-
-| Version | For each judged move |
-|---|---|
-| Host calls with dynamic values | 18 µs |
-| Collision asks only what it needs, and block calls with bytes are typed ([ADR 0161](../adr/0161-contract-calls-with-bytes-are-typed.md)) | 9 µs |
-
-The work of the host (blocks and collision) was about 2 µs of the 18 µs. The largest part was a dynamic value for each byte of the questions and answers. Every plugin that reads or writes blocks gains from the change. With 1,000 players who all move in a tick the prediction takes about 9 ms of the 50 ms, if the cost stays the same for each move; that is an extrapolation, not a measurement.
-
 ### A walking player with vanilla physics (0.2.0)
 
 `world:player-walk`: players who walk in a flat world (`test:flat`), with and without the `physics` line, which turns the movement check of [ADR 0540](../adr/0540-player-movement-in-vanilla-physics.md) on. Release build, 4 shared cores, clients on the same machine, both runs on the same schedules.
