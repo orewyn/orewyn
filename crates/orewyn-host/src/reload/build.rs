@@ -112,6 +112,7 @@ fn compile_set(
     let env = Env {
         engine: &ctx.engine,
         limits: ctx.limits,
+        raised: &c.inputs.settings.raised,
         registry: &ctx.registry,
         worlds: &ctx.worlds,
         max_rounds: ctx.max_rounds,
@@ -183,8 +184,7 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
     if changes.is_empty() {
         return Ok(None);
     }
-    // ponytail: a folder is read when its plugin first runs; a change needs a
-    // restart. Upgrade path: swap the values with a reload, recorded for replays.
+    // ponytail: a changed folder needs a restart. Upgrade path: swap the values in a reload.
     let folders = crate::folders::load(&c.inputs.settings.dir, &c.manifests, &added)
         .map_err(|e| e.to_string())?;
     ctx.services.settings_read(folders.values());

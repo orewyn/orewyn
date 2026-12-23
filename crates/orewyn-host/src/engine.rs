@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::clock::Clock;
-use orewyn_config::PluginLimits;
+use orewyn_plugin::MAX_MEMORY_MIB;
 use wasmtime::{
     Cache, CacheConfig, Config, Engine, InstanceAllocationStrategy, PoolingAllocationConfig,
 };
@@ -22,11 +22,7 @@ impl HostEngine {
     /// # Errors
     ///
     /// Fails if Wasmtime refuses the configuration.
-    pub fn new(
-        limits: &PluginLimits,
-        copies: usize,
-        cache_dir: &Path,
-    ) -> Result<Self, wasmtime::Error> {
+    pub fn new(copies: usize, cache_dir: &Path) -> Result<Self, wasmtime::Error> {
         let mut config = Config::new();
         let cache = open_cache(&mut config, cache_dir);
         config
@@ -41,7 +37,9 @@ impl HostEngine {
             .total_core_instances(n.saturating_mul(2))
             .total_memories(n.saturating_mul(2))
             .total_tables(n.saturating_mul(2))
-            .max_memory_size((limits.memory_mib as usize) << 20);
+            // The most that any copy can have. Each store sets its own limit, and a
+            // reload can bring a plugin with a higher one.
+            .max_memory_size((MAX_MEMORY_MIB as usize) << 20);
         config.allocation_strategy(InstanceAllocationStrategy::Pooling(pool));
         let engine = Engine::new(&config)?;
         let clock = Arc::new(Clock::start(engine.clone())?);

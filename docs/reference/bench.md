@@ -67,5 +67,6 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `world:explore-vanilla` | players | player | [1, 2, 4, 8] |
 | `world:explore` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:join-burst` | players | player | [1, 2, 4, 8, 16, 32, 64] |
+| `world:player-walk` | players who walk on the ground | player | [1, 8, 64, 256, 512] |
 | `world:save` | changed chunks | chunk | [64, 128, 256, 512, 1024] |
 | `world:template-copies` | copies | copy | [1, 2, 4, 8, 16, 32, 64, 128, 256] |

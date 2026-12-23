@@ -24,7 +24,7 @@ fn flat() -> (Arc<WasmProvider>, Value) {
     let limits = orewyn_config::Config::from_toml("")
         .expect("defaults")
         .plugin_limits;
-    let engine = HostEngine::new(&limits, 4, Path::new("")).expect("an engine");
+    let engine = HostEngine::new(4, Path::new("")).expect("an engine");
     let handles = SharedHandles::new();
     let world = handles.ensure_world("orewyn:world");
     let worlds = Arc::new(Worlds::new(
@@ -47,6 +47,7 @@ fn flat() -> (Arc<WasmProvider>, Value) {
     let env = Env {
         engine: &engine,
         limits,
+        raised: &std::collections::BTreeSet::new(),
         registry: &registry,
         worlds: &worlds,
         max_rounds: 1,

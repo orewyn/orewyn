@@ -173,6 +173,7 @@ interface api {
 ## Plugin time limits
 
 - Each plugin call has a soft deadline and a hard deadline. Defaults: soft 5 ms, hard 20 ms. Operators can change both. The hard deadline must be less than half a tick (25 ms). The host uses Wasmtime epoch interruption, with a 1 ms epoch that stands still between calls.
+- A plugin can ask in `[plugin.limits]` for a higher hard deadline (up to 1000 ms) and more memory (up to 4096 MiB). It gets them only when the config sets `raise-limits` for it, which is off by default ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)). The half-tick bound applies to the instance-wide key only.
 - At the soft deadline, the host records an overrun. The call continues.
 - At the hard deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
 - After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.

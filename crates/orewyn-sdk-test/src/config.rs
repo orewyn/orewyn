@@ -80,12 +80,16 @@ pub fn text(
         };
         match at {
             ScopeKind::Instance => {
-                let _ = writeln!(out, "[plugins.{id:?}]\nworlds = [{}]", list.join(", "));
+                let _ = writeln!(
+                    out,
+                    "[plugins.{id:?}]\nraise-limits = true\nworlds = [{}]",
+                    list.join(", ")
+                );
             }
             _ => {
                 let _ = writeln!(
                     out,
-                    "[plugins.{id:?}]\nscope = {:?}\nworlds = [{}]",
+                    "[plugins.{id:?}]\nraise-limits = true\nscope = {:?}\nworlds = [{}]",
                     at.name(),
                     list.join(", ")
                 );
