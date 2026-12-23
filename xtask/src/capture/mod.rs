@@ -55,7 +55,7 @@ pub fn run(args: &[String]) -> Result<()> {
             "run",
             "--quiet",
             "-p",
-            "loam-testclient",
+            "orewyn-testclient",
             "--example",
             "capture",
             "--",

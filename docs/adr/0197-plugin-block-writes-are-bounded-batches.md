@@ -15,4 +15,4 @@ Plugins need to set blocks (milestone 0.2.1; the milestone expected a write from
 
 ## Consequences
 
-The cost of one tick is bounded for each plugin. A plugin splits a larger shape over ticks itself; the SDK does not do it yet, and `loam-kit` shapes are not wired to it. Writing block entity data is not part of the contract yet.
+The cost of one tick is bounded for each plugin. A plugin splits a larger shape over ticks itself; the SDK does not do it yet, and `orewyn-kit` shapes are not wired to it. Writing block entity data is not part of the contract yet.

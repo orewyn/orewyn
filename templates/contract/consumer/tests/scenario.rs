@@ -1,6 +1,6 @@
-//! Scenario tests: `cargo loam test` builds both packages, then runs these.
+//! Scenario tests: `cargo orewyn test` builds both packages, then runs these.
 
-use loam_sdk_test::prelude::*;
+use orewyn_sdk_test::prelude::*;
 
 #[test]
 fn the_motd_comes_from_the_provider() {

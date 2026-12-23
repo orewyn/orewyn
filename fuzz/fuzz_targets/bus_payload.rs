@@ -2,8 +2,8 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use loam_contracts::Handle;
-use loam_kernel::{Sender, SharedHandles, WorldLimits, Worlds};
+use orewyn_contracts::Handle;
+use orewyn_kernel::{Sender, SharedHandles, WorldLimits, Worlds};
 
 const PAYLOAD_LIMIT: usize = 1024;
 

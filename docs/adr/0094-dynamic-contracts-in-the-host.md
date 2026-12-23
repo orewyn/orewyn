@@ -12,7 +12,7 @@ Until 0.0.7 the host knew only the contracts compiled into it from `wit/`: the l
 - `Registry::insert_plugin_defined` registers the provider for dynamic calls only. There is no typed trait: only WebAssembly plugins call it.
 - The linker allows an import of an unknown contract when the manifest requires it or lists it as optional. The dependency graph treats a contract that a manifest lists as optional as defined, even when nobody provides it: the calls then fail and the consumer falls back. A contract that is only required and that nobody provides still stops the plugin with an "unknown contract" error.
 - A plugin-defined contract has no routable functions, so its provider runs at instance scope only.
-- No function of a plugin-defined contract is read-only, so a decide handler cannot call it; a system (`#[loam::tick]`) can. The `contract` template shows this ([ADR 0092](0092-templates.md)).
+- No function of a plugin-defined contract is read-only, so a decide handler cannot call it; a system (`#[orewyn::tick]`) can. The `contract` template shows this ([ADR 0092](0092-templates.md)).
 
 ## Consequences
 

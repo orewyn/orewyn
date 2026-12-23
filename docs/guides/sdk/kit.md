@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-`loam::kit` holds helpers that plugins on other platforms take from shared libraries. A kit helper computes and never calls the host: it gives you positions, points or a yes or no, and you hand them to whatever host call consumes them. The same input gives the same output on every instance and in every replay. Why each helper exists, and what still waits for host features, is in [the kit design](../../design/sdk-kit.md).
+`orewyn::kit` holds helpers that plugins on other platforms take from shared libraries. A kit helper computes and never calls the host: it gives you positions, points or a yes or no, and you hand them to whatever host call consumes them. The same input gives the same output on every instance and in every replay. Why each helper exists, and what still waits for host features, is in [the kit design](../../design/sdk-kit.md).
 
 The [example lobby](../worlds.md#the-example-lobby-a-steampunk-skyport) uses every module: `plugins/example/lobby` builds its island with `shapes`, `blocktext` and `schematic`, draws with `patterns` and limits abilities with `cooldowns`. A generator places kit positions into its chunks itself; a game plugin sets them with `ctx.set_blocks`, as the departure clock at the dock does with `blocktext`.
 
@@ -15,8 +15,8 @@ The [example lobby](../worlds.md#the-example-lobby-a-steampunk-skyport) uses eve
 `kit::shapes` gives the block positions of a shape, ordered by `y`, then `z`, then `x`. `Fill::Hollow` keeps only the blocks that touch the outside.
 
 ```rust
-use loam::kit::geom::BlockPos;
-use loam::kit::shapes::{self, Fill, TooLarge};
+use orewyn::kit::geom::BlockPos;
+use orewyn::kit::shapes::{self, Fill, TooLarge};
 
 fn arena(centre: BlockPos) -> Result<usize, TooLarge> {
     let dome = shapes::sphere(centre, 12.5, Fill::Hollow)?;
@@ -47,8 +47,8 @@ Set the blocks with `ctx.set_blocks` (`host:blocks/write`), at most 32768 a tick
 `kit::patterns` gives points, in blocks, for particle effects. Each pattern takes the number of points it should yield, at most `patterns::MAX_POINTS`, and fails with `TooMany` above it.
 
 ```rust
-use loam::kit::geom::Vec3;
-use loam::kit::patterns::{self, TooMany};
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::patterns::{self, TooMany};
 
 fn aura(feet: Vec3, yaw: f64) -> Result<Vec<Vec3>, TooMany> {
     let mut points = patterns::helix(feet, 0.8, 2.0, 3.0, 60)?;
@@ -81,9 +81,9 @@ To animate and colour these points (timelines, keyframes, gradients, presets) us
 `kit::blocktext` draws a string with an 8×8 bitmap font (basic Latin and Latin-1; any other character is drawn as `?`) and gives the block positions. `top_left` is the block that a reader sees at the text's top left, and `facing` is the side the text is read from: on a wall it runs down, on a floor (`Up`) or a ceiling (`Down`) its top is to the north.
 
 ```rust
-use loam::kit::blocktext::{self, Spacing};
-use loam::kit::geom::{BlockPos, Facing};
-use loam::kit::shapes::TooLarge;
+use orewyn::kit::blocktext::{self, Spacing};
+use orewyn::kit::geom::{BlockPos, Facing};
+use orewyn::kit::shapes::TooLarge;
 
 fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
     let title = "LOBBY";
@@ -98,15 +98,15 @@ fn banner(spawn: BlockPos) -> Result<Vec<BlockPos>, TooLarge> {
 
 ## Blueprints
 
-`loam::kit::blueprint::Blueprint` is a build as data: `fill` paints a box between two corners and `set` one block, later boxes win, and `block_at` reads it back. Use it to [bake a world into a plugin](generators.md#bake-a-world-into-a-plugin).
+`orewyn::kit::blueprint::Blueprint` is a build as data: `fill` paints a box between two corners and `set` one block, later boxes win, and `block_at` reads it back. Use it to [bake a world into a plugin](generators.md#bake-a-world-into-a-plugin).
 
 ## Schematics
 
 `kit::schematic::Schematic::read` reads a Sponge schematic (`.schem`, versions 2 and 3), the format the common world editors save. A plugin has no files, so the bytes come from your package (`include_bytes!`) or from another plugin. You get the size, the offset, the palette and each block's state, by `y`, then `z`, then `x`.
 
 ```rust
-use loam::kit::geom::BlockPos;
-use loam::kit::schematic::{Error, Schematic};
+use orewyn::kit::geom::BlockPos;
+use orewyn::kit::schematic::{Error, Schematic};
 
 fn solid_blocks(bytes: &[u8], at: BlockPos) -> Result<Vec<(BlockPos, String)>, Error> {
     let house = Schematic::read(bytes)?;
@@ -127,8 +127,8 @@ A schematic over `shapes::MAX_VOLUME` blocks, or that inflates past `schematic::
 `kit::cooldowns` measures time in ticks, because a plugin has no clock: pass `ctx.tick()`. `Cooldowns<K>` holds one cooldown per key, and `RateLimit<K>` allows at most `max` uses per key in any window of ticks. Keys are any ordered type, such as a `PlayerHandle`.
 
 ```rust
-use loam::kit::cooldowns::{Cooldowns, RateLimit, seconds};
-use loam::prelude::*;
+use orewyn::kit::cooldowns::{Cooldowns, RateLimit, seconds};
+use orewyn::prelude::*;
 
 struct Abilities {
     dash: Cooldowns<PlayerHandle>,
@@ -152,12 +152,12 @@ Both live in the plugin's memory. Call `prune(now)` now and then so that players
 
 ## Player NPCs
 
-`loam::kit::npc::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `loam.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.
+`orewyn::kit::npc::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `orewyn.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.
 
 ```rust
-use loam::kit::geom::Vec3;
-use loam::kit::npc::Npc;
-use loam::prelude::*;
+use orewyn::kit::geom::Vec3;
+use orewyn::kit::npc::Npc;
+use orewyn::prelude::*;
 
 /// A guide who looks at a player.
 fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Error> {
@@ -174,15 +174,15 @@ fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Err
 
 ## Formatted text
 
-`loam::text` builds the SDK's `Text` from the formats plugin authors write in configs and messages. Colours are the sixteen names or hex (`#ff8800`).
+`orewyn::text` builds the SDK's `Text` from the formats plugin authors write in configs and messages. Colours are the sixteen names or hex (`#ff8800`).
 
 ```rust
-use loam::text::{Rgb, gradient, legacy, mini};
+use orewyn::text::{Rgb, gradient, legacy, mini};
 
-let motd = mini("<gold>Loam</gold> <gray>|</gray> <gradient:#55ff55:#5555ff>a modular cluster</gradient>");
+let motd = mini("<gold>orewyn</gold> <gray>|</gray> <gradient:#55ff55:#5555ff>a modular cluster</gradient>");
 let old = legacy("&aGreen &lbold&r plain &#ff8800orange", '&');
 let rainbow = gradient("Rainbow", &[Rgb(0xff, 0, 0), Rgb(0, 0xff, 0), Rgb(0, 0, 0xff)], 0);
-assert_eq!(motd.plain_text(), "Loam | a modular cluster");
+assert_eq!(motd.plain_text(), "orewyn | a modular cluster");
 assert_eq!(old.plain_text(), "Green bold plain orange");
 assert_eq!(rainbow.0.len(), 7);
 ```

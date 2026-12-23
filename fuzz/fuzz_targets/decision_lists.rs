@@ -5,11 +5,11 @@
 use std::collections::BTreeMap;
 
 use libfuzzer_sys::fuzz_target;
-use loam_kernel::events::resolve::{Decided, Defaults, resolve};
-use loam_kernel::events::wire::{Datum, Decision, Modifier, Op, Step};
-use loam_kernel::events::{Origin, ingest};
-use loam_model::{SampleEntry, Text};
-use loam_plugin::{Band, host_events};
+use orewyn_kernel::events::resolve::{Decided, Defaults, resolve};
+use orewyn_kernel::events::wire::{Datum, Decision, Modifier, Op, Step};
+use orewyn_kernel::events::{Origin, ingest};
+use orewyn_model::{SampleEntry, Text};
+use orewyn_plugin::{Band, host_events};
 
 fn datum(b: &[u8]) -> Datum {
     let n = i64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]);

@@ -7,7 +7,7 @@
 
 mod outcomes;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 use crate::outcomes::{Blocks, Outcome, Palette};
 
@@ -22,7 +22,7 @@ struct Refill {
     blocks: Blocks,
 }
 
-#[loam::plugin(id = "example:lucky-block")]
+#[orewyn::plugin(id = "example:lucky-block")]
 #[derive(Default)]
 struct LuckyBlock {
     /// Where the lucky blocks are; empty until their chunks are loaded.
@@ -34,9 +34,9 @@ struct LuckyBlock {
     now: u64,
 }
 
-#[loam::handlers(id = "example:lucky-block")]
+#[orewyn::handlers(id = "example:lucky-block")]
 impl LuckyBlock {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         let welcomed = ctx
             .set_game_mode(event.player, GameMode::Survival)
@@ -44,7 +44,7 @@ impl LuckyBlock {
         report(ctx, welcomed);
     }
 
-    #[loam::on("loam:player/dig")]
+    #[orewyn::on("orewyn:player/dig")]
     fn dig(&mut self, _ctx: &mut Ctx, ev: &PlayerDig) -> Decisions<PlayerDig> {
         if ev.stage == DigStage::Start {
             self.hits.push((ev.player, ev.block));
@@ -52,7 +52,7 @@ impl LuckyBlock {
         Decisions::new().cancel()
     }
 
-    #[loam::on("loam:player/use-on-block")]
+    #[orewyn::on("orewyn:player/use-on-block")]
     fn use_on(&mut self, _ctx: &mut Ctx, ev: &PlayerUseOnBlock) -> Decisions<PlayerUseOnBlock> {
         if ev.hand == Hand::Main {
             self.hits.push((ev.player, ev.block));
@@ -60,7 +60,7 @@ impl LuckyBlock {
         Decisions::new().cancel()
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         self.now += 1;
         let done = self.step(ctx);

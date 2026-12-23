@@ -4,5 +4,5 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
-    let _ = loam_plugin::parse_sidecar(text);
+    let _ = orewyn_plugin::parse_sidecar(text);
 });

@@ -1,0 +1,30 @@
+package orewyn:world-gen@0.1.0;
+
+/// World generation: makes the chunks of a world, one status at a time. A world has one generator.
+///
+/// Chunks, neighbours and plans travel as bytes in the formats of the `orewyn-world` crate
+/// (`codec`): a chunk is `encode_chunk`, `neighbours` is `encode_neighbours`, the plan is
+/// `StatusPlan::encode` and the spawn point is `encode_spawn`. A generator is pure: its answer
+/// depends on the seed, the chunk, the status and the neighbours, and on nothing else.
+///
+/// orewyn:contract engine exclusive
+interface api {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// The steps that the generator takes, in order, with the neighbours each one reads:
+  /// a `StatusPlan`. The kernel loads those neighbours; the generator never asks for a chunk.
+  statuses: func(target: world-handle) -> result<list<u8>, string>;
+
+  /// Takes `chunk`, which is at the status before, to `status`, and returns the chunk.
+  /// `neighbours` holds the chunks around it that the step needs, at the status that the plan names.
+  generate: func(target: world-handle, seed: s64, chunk: list<u8>, status: u8, neighbours: list<u8>) -> result<list<u8>, string>;
+
+  /// The spawn point that the generator finds for the seed: 12 bytes (x, y, z as `i32`), or
+  /// no bytes when the generator has no opinion and the config or storage decides.
+  spawn: func(target: world-handle, seed: s64) -> result<list<u8>, string>;
+
+  /// The IDs of the dimension types that the generator can fill, one on each line, such as
+  /// `minecraft:overworld`. A world of another type stops the start. Contracts carry no
+  /// `list<string>`, so the list is one string.
+  dimension-types: func(target: world-handle) -> result<string, string>;
+}

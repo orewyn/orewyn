@@ -1,0 +1,31 @@
+# The manifest of this crate: one [[plugin]] table for each plugin.
+# `cargo orewyn build` checks it and writes it into the package.
+
+[[plugin]]
+id = "acme:template"
+version = "0.1.0"
+kind = "extension"
+
+# `safe` is a promise: this plugin gives the same results when the host runs
+# one copy per world or per region. `cargo orewyn test` checks the promise
+# (`at_every_declared_scope` in the test).
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/read", "host:players/message"]
+
+# All of this plugin's state is in a component, which the host keeps when
+# regions merge and split. State in the plugin's own memory would need the
+# `#[orewyn::merge_out]` and `#[orewyn::split_in]` hooks (docs/guides/sdk/scopes.md).
+[plugin.components."acme:template/ticks"]
+size = 4
+
+[plugin.queries.fresh]
+read = ["host:player/profile"]
+without = ["acme:template/ticks"]
+write = ["acme:template/ticks"]
+
+[plugin.queries.players]
+read = ["host:player/profile", "acme:template/ticks"]
+write = ["acme:template/ticks"]

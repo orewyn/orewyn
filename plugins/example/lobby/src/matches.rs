@@ -4,7 +4,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 use crate::layout::BOARDING_LAMP;
 
@@ -18,7 +18,7 @@ struct Match {
 
 /// Two players on the boarding list go to a temporary world that unloads when both have left.
 /// The world is a copy of the template that the `template` setting names, or empty without it.
-#[loam::plugin(id = "example:matches")]
+#[orewyn::plugin(id = "example:matches")]
 #[derive(Default)]
 pub struct Matches {
     clicked: Vec<PlayerHandle>,
@@ -27,10 +27,10 @@ pub struct Matches {
     next: u32,
 }
 
-#[loam::handlers(id = "example:matches")]
+#[orewyn::handlers(id = "example:matches")]
 impl Matches {
     /// A decision may not send messages, so it only notes the click for the next tick.
-    #[loam::on("loam:player/use-on-block")]
+    #[orewyn::on("orewyn:player/use-on-block")]
     fn used(&mut self, _ctx: &mut Ctx, event: &PlayerUseOnBlock) -> Decisions<PlayerUseOnBlock> {
         let [x, y, z] = event.block;
         if (x, y, z) == (BOARDING_LAMP.x, BOARDING_LAMP.y, BOARDING_LAMP.z) {
@@ -40,7 +40,7 @@ impl Matches {
         Decisions::new()
     }
 
-    #[loam::on_world("loam:world/player-left")]
+    #[orewyn::on_world("orewyn:world/player-left")]
     fn left(&mut self, _ctx: &mut Ctx, event: &WorldEvent) {
         self.waiting.retain(|p| *p != event.player);
         if event.world.starts_with("example:match-") {
@@ -51,7 +51,7 @@ impl Matches {
     }
 
     /// Lists players, pairs them, moves them, and unloads finished matches.
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         for player in core::mem::take(&mut self.clicked) {
             if !self.waiting.contains(&player) {

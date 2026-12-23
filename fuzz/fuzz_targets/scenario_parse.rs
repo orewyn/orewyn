@@ -2,7 +2,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use loam_bench::{Behaviour, Scenario};
+use orewyn_bench::{Behaviour, Scenario};
 
 fuzz_target!(|text: &str| {
     let _ = Scenario::parse(text);

@@ -6,7 +6,7 @@ package host:npcs@0.1.0;
 /// and a number; it stays until it is removed, its world unloads or its
 /// plugin is disabled.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface write {
   use host:types/handles@0.2.0.{world-handle};
 

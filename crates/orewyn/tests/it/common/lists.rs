@@ -1,0 +1,87 @@
+//! An instance whose access lists are in their own directory, with Ann as an
+//! operator, and what the command tests do with its clients.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use orewyn_testclient::auth::offline_uuid;
+use orewyn_testclient::{LoginOutcome, Seen, TestClient};
+
+use super::worlds::seen;
+
+/// A directory with the four vanilla lists, where Ann is an operator.
+pub struct Lists {
+    dir: PathBuf,
+}
+
+impl Lists {
+    pub fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("orewyn-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let lists = Self { dir };
+        let ann = offline_uuid("Ann");
+        lists.write(
+            "ops.json",
+            &format!(r#"[{{"uuid":"{ann}","name":"Ann","level":4}}]"#),
+        );
+        lists
+    }
+
+    pub fn write(&self, file: &str, text: &str) {
+        std::fs::write(self.dir.join(file), text).unwrap();
+    }
+
+    pub fn read(&self, file: &str) -> String {
+        std::fs::read_to_string(self.dir.join(file)).unwrap_or_default()
+    }
+
+    /// The config lines that point at the files.
+    pub fn toml(&self) -> String {
+        let path = |f: &str| self.dir.join(f).display().to_string();
+        format!(
+            "ops-file = {:?}\nwhitelist-file = {:?}\n\
+             banned-players-file = {:?}\nbanned-ips-file = {:?}\n",
+            path("ops.json"),
+            path("whitelist.json"),
+            path("banned-players.json"),
+            path("banned-ips.json"),
+        )
+    }
+}
+
+impl Drop for Lists {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+pub fn offline(lists: &Lists, rest: &str) -> String {
+    format!("online-mode = false\n{}{rest}", lists.toml())
+}
+
+/// Whether `stop` has run.
+pub async fn stops(instance: &orewyn::Instance) -> bool {
+    let stats = instance.kernel_stats();
+    tokio::time::timeout(Duration::from_millis(500), stats.stop_requested())
+        .await
+        .is_ok()
+}
+
+/// Runs a command and returns what the client sees of it.
+pub async fn run(client: &mut TestClient, line: &str) -> Vec<Seen> {
+    client.command(line).await.unwrap();
+    seen(client, 800).await
+}
+
+pub fn may(client: &TestClient, start: &str) -> bool {
+    client.command_tree().iter().any(|l| l.starts_with(start))
+}
+
+/// The text of the disconnect that answers a login, if it is refused.
+pub async fn refused(instance: &orewyn::Instance, name: &str) -> Option<String> {
+    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
+    match client.login(name, |_, _| {}).await.unwrap() {
+        LoginOutcome::Disconnected(reason) => Some(reason.to_string()),
+        LoginOutcome::Finished(_) => None,
+    }
+}

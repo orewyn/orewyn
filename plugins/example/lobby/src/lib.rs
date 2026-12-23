@@ -1,4 +1,4 @@
-//! The example lobby: a steampunk skyport, written on the SDK and shown off with `loam::kit`.
+//! The example lobby: a steampunk skyport, written on the SDK and shown off with `orewyn::kit`.
 //! Two plugins in one package.
 //!
 //! - `example:lobby` runs at world scope: it generates the island (`island`), and does the
@@ -18,4 +18,4 @@ mod matches;
 use lobby::Lobby;
 use matches::Matches;
 
-loam::export!(Lobby, Matches);
+orewyn::export!(Lobby, Matches);

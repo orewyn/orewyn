@@ -1,0 +1,193 @@
+//! Step 5 of a reload: the swap.
+
+use orewyn_plugin::PluginId;
+
+use super::{Change, StateEntry};
+use crate::plugin::ScopeContext;
+use crate::slot::PluginSlot;
+use crate::tick::State;
+
+/// A new copy that waits for the swap.
+pub(super) struct Staged {
+    pub(super) slot: usize,
+    pub(super) prepared: super::Prepared,
+    /// Migrated columns, made on copies, that replace the live ones.
+    pub(super) columns: Vec<(String, crate::store::ComponentArray)>,
+    /// Components that the new version no longer defines.
+    pub(super) dropped: Vec<String>,
+}
+
+/// The state of a removed copy: plugin, world, region, version, entries.
+pub(super) type Parked = (PluginId, String, u64, String, Vec<StateEntry>);
+
+impl State {
+    /// Step 5: the new copies, manifests and plugins go live.
+    pub(super) fn swap(&mut self, changes: Vec<Change>, staged: Vec<Staged>, parked: Vec<Parked>) {
+        let mut manifests = std::collections::BTreeMap::new();
+        for c in &changes {
+            if let Change::Replace { manifest, .. } = c {
+                manifests.insert(manifest.id.clone(), manifest.clone());
+            }
+        }
+        for s in staged {
+            for (name, array) in s.columns {
+                self.store.replace_array(&name, array);
+            }
+            for name in &s.dropped {
+                self.store.drop_component(name);
+            }
+            if let Some(slot) = self.slots.get_mut(s.slot) {
+                slot.instance.commit(s.prepared);
+                if let Some(m) = manifests.get(slot.id()) {
+                    slot.manifest = m.clone();
+                }
+                slot.state.reset();
+                slot.on = true;
+                slot.traps = 0;
+            }
+        }
+        for (id, world, region, from, entries) in parked {
+            self.parked.insert((id, world, region), (from, entries));
+        }
+        for change in changes {
+            match change {
+                Change::Replace {
+                    manifest, factory, ..
+                } => {
+                    self.trap_totals.remove(&manifest.id);
+                    if let Some(wp) = self
+                        .world_plugins
+                        .iter_mut()
+                        .find(|w| w.manifest.id == manifest.id)
+                    {
+                        wp.manifest = manifest;
+                        wp.on = true;
+                        if let Some(f) = factory {
+                            wp.factory = f;
+                        }
+                    }
+                }
+                Change::Remove(id) => self.remove_plugin(&id),
+                Change::Rescope { id, slot, world } => {
+                    self.remove_plugin(&id);
+                    self.add_plugin(&id, slot, world);
+                }
+                Change::Add { id, slot, world } => self.add_plugin(&id, slot, world),
+            }
+        }
+    }
+
+    fn remove_plugin(&mut self, id: &PluginId) {
+        self.slots.retain_mut(|s| {
+            let gone = s.id() == id;
+            if gone {
+                s.instance.disabled();
+            }
+            !gone
+        });
+        self.world_plugins.retain(|w| &w.manifest.id != id);
+        self.registry.remove_plugin(id.as_str());
+        self.drop_npcs(id.as_str());
+        self.trap_totals.remove(id);
+        tracing::info!(plugin = %id, "plugin removed by a reload");
+    }
+
+    fn add_plugin(
+        &mut self,
+        id: &PluginId,
+        slot: Option<PluginSlot>,
+        world: Option<crate::world_plugin::WorldPlugin>,
+    ) {
+        if let Some(mut slot) = slot {
+            if let Some((from, entries)) = self.parked.remove(&(id.clone(), String::new(), 0))
+                && let Err(e) = slot.instance.restore_state(&from, entries)
+            {
+                tracing::warn!(plugin = %id, "the saved state of the earlier run was not restored: {e}");
+            }
+            let at = self
+                .slots
+                .partition_point(|s| (s.id(), s.world.as_deref()) < (id, None));
+            self.slots.insert(at, slot);
+        }
+        if let Some(wp) = world {
+            self.world_plugins.push(wp);
+            for w in self.worlds.list() {
+                self.start_world_copy(id, &w);
+            }
+        }
+        tracing::info!(plugin = %id, "plugin added by a reload");
+    }
+
+    /// Starts the copy of one world-scope plugin in one loaded world.
+    fn start_world_copy(&mut self, id: &PluginId, world: &str) {
+        let Some(wp) = self
+            .world_plugins
+            .iter()
+            .find(|w| &w.manifest.id == id && w.scope == orewyn_plugin::Scope::World)
+        else {
+            return;
+        };
+        if !wp.select.selects(world) {
+            return;
+        }
+        let context = ScopeContext {
+            scope: orewyn_plugin::Scope::World,
+            world: world.to_owned(),
+            handle: self.handles.ensure_world(world),
+            region: None,
+        };
+        match wp.factory.start(&context) {
+            Ok(mut instance) => {
+                if let Some((from, entries)) =
+                    self.parked.remove(&(id.clone(), world.to_owned(), 0))
+                    && let Err(e) = instance.restore_state(&from, entries)
+                {
+                    tracing::warn!(plugin = %id, %world, "the saved state of the earlier run was not restored: {e}");
+                }
+                let mut slot = PluginSlot::new(wp.manifest.clone(), instance);
+                slot.world = Some(world.to_owned());
+                slot.select = orewyn_plugin::WorldSelect::Patterns(vec![world.to_owned()]);
+                let at = self
+                    .slots
+                    .partition_point(|s| (s.id(), s.world.as_deref()) < (id, Some(world)));
+                self.slots.insert(at, slot);
+            }
+            Err(e) => tracing::error!(plugin = %id, %world, "the copy did not start: {e}"),
+        }
+    }
+
+    /// What the swap changes outside the plugins: the graph, the event
+    /// catalog, the contract groups, the bands and the rank list.
+    pub(super) fn after_swap(
+        &mut self,
+        graph: orewyn_plugin::Resolved,
+        events: crate::EventSettings,
+    ) {
+        self.graph = graph;
+        let manifests: Vec<&orewyn_plugin::Manifest> = self
+            .slots
+            .iter()
+            .map(|s| &s.manifest)
+            .chain(self.world_plugins.iter().map(|w| &w.manifest))
+            .collect();
+        self.catalog =
+            std::sync::Arc::new(crate::events::Catalog::build(manifests.iter().copied()));
+        self.components = crate::pipeline::components::components(&manifests);
+        for m in &manifests {
+            for (name, def) in &m.components {
+                if let Err(e) = self.store.define(name, def.size as usize) {
+                    tracing::error!(plugin = %m.id, "cannot define {name}: {e}");
+                }
+            }
+        }
+        self.rank = events
+            .rank
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
+            .collect();
+        self.bands = events.bands;
+        self.max_child_depth = events.max_child_depth;
+        self.publish_plugins();
+    }
+}

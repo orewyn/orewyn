@@ -1,0 +1,34 @@
+//! The generated bindings of the world that the plugin is built against.
+//!
+//! Hidden from the docs: the SDK wraps every type of it, and plugin code
+//! does not name them.
+
+#[cfg(all(
+    not(orewyn_custom_world),
+    feature = "extension",
+    not(any(
+        feature = "logging-extension",
+        feature = "world-plugin",
+        feature = "scoped-plugin"
+    ))
+))]
+pub use orewyn_guest::extension::*;
+#[cfg(all(
+    not(orewyn_custom_world),
+    feature = "logging-extension",
+    not(any(feature = "world-plugin", feature = "scoped-plugin"))
+))]
+pub use orewyn_guest::logging_extension::*;
+#[cfg(all(not(orewyn_custom_world), feature = "scoped-plugin"))]
+pub use orewyn_guest::scoped_plugin::*;
+#[cfg(all(
+    not(orewyn_custom_world),
+    feature = "world-plugin",
+    not(feature = "scoped-plugin")
+))]
+pub use orewyn_guest::world_plugin::*;
+
+// A plugin with its own WIT: `cargo orewyn build` wrote the bindings of its
+// world into `target/orewyn/bindings/` and named the folder in `OREWYN_BINDINGS`.
+#[cfg(orewyn_custom_world)]
+include!(concat!(env!("OREWYN_BINDINGS"), "/world.rs"));

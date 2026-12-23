@@ -2,7 +2,7 @@
 
 ## Schema and codegen
 
-`schema/java/` describes every packet ([format](../../schema/README.md)). `cargo xtask codegen` generates `crates/loam-protocol/src/generated/`. Hand-written code in `loam-protocol` covers only primitive types, NBT and text components.
+`schema/java/` describes every packet ([format](../../schema/README.md)). `cargo xtask codegen` generates `crates/orewyn-protocol/src/generated/`. Hand-written code in `orewyn-protocol` covers only primitive types, NBT and text components.
 
 ## Decoding rules
 

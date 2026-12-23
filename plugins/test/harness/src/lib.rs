@@ -3,22 +3,22 @@
 //! where the player went.
 #![no_std]
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 /// Ticks from the join to the report of the position.
 const REPORT_AFTER: u64 = 24;
 /// A click on this slot of the menu kicks the player.
 const KICK_SLOT: u8 = 8;
 
-#[loam::plugin(id = "test:harness")]
+#[orewyn::plugin(id = "test:harness")]
 #[derive(Default)]
 struct Harness {
     joined: Vec<(PlayerHandle, u64)>,
 }
 
-#[loam::handlers(id = "test:harness")]
+#[orewyn::handlers(id = "test:harness")]
 impl Harness {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !event.other_world.is_empty() {
             return;
@@ -30,7 +30,7 @@ impl Harness {
         self.joined.push((p, ctx.tick()));
     }
 
-    #[loam::react("loam:player/menu-click")]
+    #[orewyn::react("orewyn:player/menu-click")]
     fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMenuClick>) {
         let p = r.event.player;
         if r.event.slot == KICK_SLOT {
@@ -49,7 +49,7 @@ impl Harness {
         }
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let now = ctx.tick();
         let Some(here) = ctx.query("here") else {

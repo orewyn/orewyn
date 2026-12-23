@@ -4,11 +4,11 @@ Status: accepted. Date: 2026-12-23.
 
 ## Context
 
-The example lobby is a steampunk island that shows off `loam::kit`. No plugin can place blocks in a running world yet (0.2.1), so the island comes from a world generator. The generator was first a second package, `plugins/example/skyport`, so that the code on chunk workers held no permission to message or move players. An admin then had to install two packages, and the owner asked for one plugin.
+The example lobby is a steampunk island that shows off `orewyn::kit`. No plugin can place blocks in a running world yet (0.2.1), so the island comes from a world generator. The generator was first a second package, `plugins/example/skyport`, so that the code on chunk workers held no permission to message or move players. An admin then had to install two packages, and the owner asked for one plugin.
 
 ## Decision
 
-- One package, `plugins/example/lobby`, holds the island and the game logic. It is built by `cargo loam build`, which makes the bindings of the engine contract.
+- One package, `plugins/example/lobby`, holds the island and the game logic. It is built by `cargo orewyn build`, which makes the bindings of the engine contract.
 - `example:lobby` is both the generator and the extension that plays on the island, so a world sets `generator = "example:lobby"`. The host gives the generator a copy of its own ([0351](0351-a-generator-at-world-scope-has-its-own-copy.md)).
 - `example:matches` stays a second ID in the package, because it runs at instance scope.
 - A lobby world without the island gets one message for each player and a warning in the log, which name the missing `generator` line.

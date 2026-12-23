@@ -8,7 +8,7 @@ The client is told where to draw each advancement. Vanilla computes this with a 
 
 ## Decision
 
-Loam uses the same layout with children in identifier order. With vanilla's child sets sorted the same way, the positions of the 26.4.1 advancements are identical.
+orewyn uses the same layout with children in identifier order. With vanilla's child sets sorted the same way, the positions of the 26.4.1 advancements are identical.
 
 ## Consequences
 

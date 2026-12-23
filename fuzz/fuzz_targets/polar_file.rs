@@ -3,9 +3,9 @@
 use std::sync::{Arc, LazyLock};
 
 use libfuzzer_sys::fuzz_target;
-use loam_storage::{Polar, WorldFile};
-use loam_world::provider::WorldUpgrader;
-use loam_world::{BiomeRegistry, BlockRegistry, Dimension, DimensionType};
+use orewyn_storage::{Polar, WorldFile};
+use orewyn_world::provider::WorldUpgrader;
+use orewyn_world::{BiomeRegistry, BlockRegistry, Dimension, DimensionType};
 
 struct Same;
 
@@ -42,7 +42,7 @@ fuzz_target!(|data: &[u8]| {
     if !data.starts_with(b"Polr") {
         // Version 8, DataVersion 5141, no compression.
         file.extend_from_slice(b"Polr\x00\x08\x95\x28\x00");
-        loam_protocol::write_len(&mut file, data.len());
+        orewyn_protocol::write_len(&mut file, data.len());
     }
     file.extend_from_slice(data);
     if let Ok(image) = POLAR.decode(&file, &dimension) {

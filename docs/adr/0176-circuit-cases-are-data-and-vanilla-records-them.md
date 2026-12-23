@@ -18,5 +18,5 @@ state that the test world needs. The test compares the two.
 ## Consequences
 
 The commit checks need no vanilla server. A changed case needs a new recording. The harness
-lives in `loam-redstone` because the block case harness of 0.2.1 does not exist yet; 0.2.1 and
+lives in `orewyn-redstone` because the block case harness of 0.2.1 does not exist yet; 0.2.1 and
 the plugin should take over this case format instead of adding another one.

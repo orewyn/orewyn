@@ -1,8 +1,8 @@
 //! What players place and break.
 
-use loam::kit::blueprint::Blueprint;
-use loam::kit::geom::BlockPos;
-use loam::prelude::*;
+use orewyn::kit::blueprint::Blueprint;
+use orewyn::kit::geom::BlockPos;
+use orewyn::prelude::*;
 
 use crate::game::{Life, Match, Phase};
 use crate::map::{self, TEAMS};

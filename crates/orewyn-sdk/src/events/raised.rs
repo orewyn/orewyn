@@ -1,0 +1,59 @@
+//! The events that the SDK knows, as one type for the dispatcher.
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use super::chat::PlayerChat;
+use super::command::PlayerCommand;
+use super::interaction::{
+    PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
+    PlayerUseOnBlock,
+};
+use super::player::{
+    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+};
+use super::status::StatusPing;
+
+/// An event of one of the types that the SDK knows.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Raised {
+    /// A server list request.
+    StatusPing(StatusPing),
+    /// A login.
+    PlayerLogin(PlayerLogin),
+    /// A join.
+    PlayerJoin(PlayerJoin),
+    /// A movement packet.
+    PlayerMove(PlayerMove),
+    /// The answer to a ping.
+    PlayerPong(PlayerPong),
+    /// A swing at nothing.
+    PlayerSwing(PlayerSwing),
+    /// A step of digging a block.
+    PlayerDig(PlayerDig),
+    /// The held item used on a block.
+    PlayerUseOnBlock(PlayerUseOnBlock),
+    /// `orewyn:player/container-click`.
+    PlayerContainerClick(PlayerContainerClick),
+    /// The held item used in the air.
+    PlayerUseItem(PlayerUseItem),
+    /// Another hotbar slot.
+    PlayerHeldSlot(PlayerHeldSlot),
+    /// A custom payload.
+    PlayerPayload(PlayerPayload),
+    /// `orewyn:player/menu-click`.
+    PlayerMenuClick(PlayerMenuClick),
+    /// `orewyn:player/menu-closed`.
+    PlayerMenuClosed(PlayerMenuClosed),
+    /// A chat message.
+    PlayerChat(PlayerChat),
+    /// A command.
+    PlayerCommand(PlayerCommand),
+    /// An event that a plugin defines. The payload is that plugin's own bytes.
+    Custom {
+        /// The event ID.
+        event: String,
+        /// The payload.
+        payload: Vec<u8>,
+    },
+}

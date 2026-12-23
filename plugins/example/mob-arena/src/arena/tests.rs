@@ -3,11 +3,11 @@
 use alloc::collections::BTreeSet;
 use alloc::vec;
 
-use loam::kit::geom::BlockPos;
+use orewyn::kit::geom::BlockPos;
 
 use super::{FLOOR_Y, GATES, LOBBY, build};
 
-fn open(arena: &loam::kit::blueprint::Blueprint, x: i32, y: i32, z: i32) -> bool {
+fn open(arena: &orewyn::kit::blueprint::Blueprint, x: i32, y: i32, z: i32) -> bool {
     matches!(
         arena.block_at(BlockPos::new(x, y, z)),
         None | Some("minecraft:air")
