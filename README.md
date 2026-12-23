@@ -85,7 +85,7 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-This builds every crate in `plugins/` for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`: `loam_example_status.wasm` (server list changes), and `loam_example_skyport.wasm` with `loam_example_lobby.wasm` (a [steampunk skyport lobby](docs/guides/worlds.md#the-example-lobby-a-steampunk-skyport): the island, its effects and menu, and a match maker). `loam_example_lucky_block.wasm` is a lucky block game, set up in [examples/lucky-block](examples/lucky-block/).
+This builds every crate in `plugins/` for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`: `loam_example_status.wasm` (server list changes), and `loam_example_lobby.wasm` (a [steampunk skyport lobby](docs/guides/worlds.md#the-example-lobby-a-steampunk-skyport): the island, its effects and menu, and a match maker). `loam_example_lucky_block.wasm` is a lucky block game, set up in [examples/lucky-block](examples/lucky-block/).
 
 ### Install and enable a plugin
 
@@ -119,7 +119,7 @@ See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, sc
 - [docs/](docs/README.md): design, decisions and guides.
 - [SECURITY.md](SECURITY.md): how to report a flaw. The security standards are in [docs/design/security.md](docs/design/security.md).
 
-Run the tests with `cargo test --workspace` (or `cargo nextest run --workspace`).
+Run the tests with `cargo nextest run --workspace` ([install nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) and the doc tests with `cargo test --workspace --doc`.
 
 ## Licence
 

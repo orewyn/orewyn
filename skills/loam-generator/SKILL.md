@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Write a world generator
 
-A world generator is a foundation that provides `loam:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `plugins/example/flat`; `plugins/example/skyport` builds a whole island with `loam::kit`. `plugins/example/skyblock` shows a void world with islands: blocks with properties, heightmaps from the blocks, and a chest with items as a block entity.
+A world generator is a foundation that provides `loam:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `plugins/example/flat`; `plugins/example/lobby` builds a whole island with `loam::kit`, in one package with the game logic on it. `plugins/example/skyblock` shows a void world with islands: blocks with properties, heightmaps from the blocks, and a chest with items as a block entity.
 
 ## Steps
 
@@ -14,7 +14,7 @@ A world generator is a foundation that provides `loam:world-gen/api`. The kernel
 2. Implement `statuses`, `generate`, `spawn` and `dimension-types` with `#[loam::provides("loam:world-gen/api@0.1")]`. Use `loam::chunks` for the chunk model: decode the chunk with `loam::chunks::codec::decode_chunk`, change it, set the `status`, and encode it with `encode_chunk`. Scheduled ticks that the chunk should start with go in `chunk.ticks`, with the delay counted from the time the chunk reaches `full`.
 3. Make `generate` pure: the answer depends on the seed, the chunk position, the status and the neighbours only. No clock, no randomness that the seed does not feed.
 4. Set the four heightmaps and give blocks by ID (`read::state_id("minecraft:stone")`; a name is bare or gives every property).
-5. Pick it in the config: `generator = "<plugin id>"` on the world. Test it by joining a client, as `crates/loam-server/tests/plugins_generator.rs` does.
+5. Pick it in the config: `generator = "<plugin id>"` on the world. Test it by joining a client, as `crates/loam-server/tests/it/plugins_generator.rs` does.
 
 ```toml manifest
 [[plugin]]

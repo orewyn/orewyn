@@ -7,19 +7,28 @@
 mod adr;
 mod deps;
 mod lints;
+mod locks;
+mod test_layout;
 
 use anyhow::{Result, bail};
 
 use crate::workspace_root;
 
+pub use locks::sync as sync_locks;
+
 /// Runs every standards check and reports all problems at once.
 pub fn check() -> Result<()> {
-    eprintln!("check: coding standards (lint inheritance, dependency versions, ADR numbers)");
+    eprintln!(
+        "check: coding standards (lint inheritance, dependency versions, lock files, test layout, \
+         ADR numbers)"
+    );
     let root = workspace_root();
     let mut problems = Vec::new();
     lints::check(&root, &mut problems)?;
     deps::check(&root, &mut problems)?;
     adr::check(&root, &mut problems)?;
+    locks::check(&root, &mut problems)?;
+    test_layout::check(&root, &mut problems)?;
     if !problems.is_empty() {
         bail!(
             "the coding standards are broken (docs/design/coding-standards.md):\n  {}",
