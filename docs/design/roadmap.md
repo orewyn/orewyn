@@ -35,7 +35,6 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 | Structures spawn no mobs (villagers, guardians, shulkers, illagers, witches, cats). | With the entity framework and mobs, [0.3.x](#03x-entities-and-mobs). |
 | Terrain generation allocates about 2.8 MB a chunk against vanilla's 1.3 MB, so memory misses the target of twice vanilla's efficiency. Time meets it. | A later performance pass, at the latest [0.5.3](../milestones/0.5.3.md). |
 | Light is about 1.4 times as fast as vanilla's engine, not 2 times, and features have not been compared with vanilla's cost ([measurements](performance.md)). | The same performance pass. |
-| On seed 12345 and seed 424242424242, one block each of the overworld differs after features (leaf litter where vanilla has water, a spore blossom where it has air). | Open. |
 | The full structures comparison of the overworld differs in 6 crop blocks and 1 sculk vein. | Open. |
 | Ruined portals cannot be lit. | [0.2.3](../milestones/0.2.3.md). |
 | No real vanilla client has checked world generation. | [Client check](../guides/client-check.md). |

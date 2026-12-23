@@ -132,6 +132,7 @@ impl Ctx {
         }
         if !job.is_done() {
             self.builds.push_back(job);
+            self.advance_builds = Some(Self::advance_builds);
             write::wake()?;
         }
         Ok(())
@@ -218,9 +219,8 @@ impl Ctx {
         Ok(write::set_block_entities(world.to_wit(), &bytes)?)
     }
 
-    /// Writes the next part of the oldest build. The runtime calls it when the host wakes the
-    /// copy.
-    pub(crate) fn advance_builds(&mut self) {
+    /// Writes the next part of the oldest build, when the host wakes the copy.
+    fn advance_builds(&mut self) {
         let Some(mut job) = self.builds.pop_front() else {
             return;
         };
