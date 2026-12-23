@@ -1,31 +1,59 @@
 # Bed Wars on Lanternfall
 
-An example minigame plugin with its own map in the package. Four islands (Ember, Tide, Moss and
-Dusk) stand around a lantern tower above the void. The map is original and is described in
-[src/map.rs](src/map.rs); `loam::baked` stamps it into each chunk.
+A Bed Wars minigame with its own map in the package. Four islands (Ember, Tide, Moss and Dusk)
+stand around a lantern tower above the void. The map is original and is described in
+[src/map.rs](src/map.rs).
 
-| Plugin | What it does |
+| Plugin ID | What it does |
 |---|---|
-| `example:lanternfall` | Generates the map (`loam:world-gen/api`) |
-| `example:bedwars` | Runs the match; at world scope, one in each of its worlds |
+| `example:lanternfall` | Generates the map |
+| `example:bedwars` | Runs the match |
 
-## Run it
+Both ask for the same permissions: `host:blocks/read`, `host:blocks/write`,
+`host:clients/manage`, `host:display/write`, `host:menus/write`, `host:players/message`,
+`host:players/read`, `host:settings/read` and `host:worlds/read`.
 
-Build with `cargo loam build --release` in this folder, put the package in the instance's plugin
-folder, and name the generator on a world. Set `spawn` to the waiting deck.
+## Install
+
+From the repository root:
+
+```sh
+cargo xtask plugins
+cp plugins/target/packages/loam_example_bedwars.wasm /path/to/instance/plugins/
+```
+
+## Configure
+
+Name the generator on a world, set `spawn` to the waiting deck, and list the worlds that hold a
+match. Without `worlds`, the match runs in the default world only.
 
 ```toml
+[worlds]
+default = "loam:world"
+
 [worlds."loam:world"]
 generator = "example:lanternfall"
 spawn = [0.5, 91.0, 0.5]
 
-# One match in each world where the plugin runs.
 [plugins."example:bedwars"]
-scope = "world"
+scope = "world"                   # one match in each listed world
+worlds = ["loam:world"]           # an entry can end with *
 
-# Optional: the wait before a match, 5 seconds without it.
 [plugins."example:bedwars".settings]
-countdown-seconds = "10"
+countdown-seconds = 10
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `countdown-seconds` | `5` | The wait before a match starts |
+
+A restart applies a change to a setting.
+
+With `approve-all-permissions = false`, add this line to `[plugins."example:bedwars"]`, and add
+a `[plugins."example:lanternfall"]` table with the same line:
+
+```toml
+permissions = { approved = ["host:blocks/read", "host:blocks/write", "host:clients/manage", "host:display/write", "host:menus/write", "host:players/message", "host:players/read", "host:settings/read", "host:worlds/read"] }
 ```
 
 ## Play
@@ -44,10 +72,9 @@ A match starts when players of two teams are in the world.
 
 ## What it leaves out
 
-The instance has no damage, health, knockback or inventory yet, so the plugin keeps health and
-purse itself and shows them in the sidebar. A client holds no items: an empty hand places the
-wool that the purse counts.
+The plugin keeps health and purse itself and shows them in the sidebar. A client holds no items:
+an empty hand places the wool that the purse counts.
 
-## Test it
+## Working on it
 
-`cargo loam test` here runs the match in [tests/scenario.rs](tests/scenario.rs).
+`cargo loam test` in this folder runs the match in [tests/scenario.rs](tests/scenario.rs).

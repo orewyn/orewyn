@@ -12,47 +12,13 @@ The first-party anti-cheat for Loam, built on the Rust SDK. It is three plugin p
 
 The design, and what the host must offer before the anti-cheat can do more, is in [docs/design/anticheat.md](../../docs/design/anticheat.md). The decision is [ADR 0151](../../docs/adr/0151-the-anticheat-as-sdk-plugins.md).
 
-## Build, test, install
+## Set it up
 
-```sh
-cd plugins/anticheat/movement   # or gate, or client
-cargo loam build                # writes target/loam/loam-anticheat-movement.wasm
-cargo loam test
-cp target/loam/loam-anticheat-movement.wasm /path/to/instance/plugins/
-```
+Each package has its own README with how to install and configure it:
+[gate](gate/README.md), [client](client/README.md), [movement](movement/README.md).
 
-`cargo xtask check` runs clippy and `cargo loam test` on all three packages. To run the movement checks once per world, set `scope = "world"` in `[plugins."anticheat:movement"]` of the instance config.
-
-## Settings
-
-Each plugin reads its own table in the instance config ([plugin settings](../../docs/guides/plugins.md#plugin-settings)). A key that is not set, or does not parse, keeps its default. A restart applies a change.
-
-```toml
-[plugins."anticheat:gate".settings]
-window-ticks = 100        # ticks that a login counts for
-per-address = 3           # logins from one address in the window; 0 turns the rule off
-flood = 10                # logins from all addresses in the window that start a lockdown; 0 turns it off
-lockdown-ticks = 1200     # how long a lockdown lasts after the last flood
-start-grace-ticks = 1200  # after a start, floods start no lockdown for this long
-
-[plugins."anticheat:client".settings]
-markers = ["myhack"]      # more names to look for in brands and channel namespaces
-kick-cheat-clients = true # kick a client that names a cheat client
-kick-spoofed = false      # kick a vanilla brand with mod-loader channels
-kick-no-brand = false     # kick a client with no brand
-kick-bad-settings = false # kick a client with impossible settings
-kick-message = "Your client is not allowed on this server."
-
-[plugins."anticheat:movement".settings]
-max-walking = 5.0         # blocks a tick for a player who may not fly
-max-flying = 10.0         # blocks a tick at the vanilla fly speed; scales with a faster one
-latency-cap-ms = 1000     # the most round trip that widens the limit; 0 turns the allowance off
-kick-after = 5            # fly, pitch and speed flags before a kick; 0 never kicks
-forgive-ticks = 1200      # how often one flag of each check is forgiven; 0 never forgives
-setback = true            # move a flagged player back, and stop an illegal flight
-aim = true                # run the aim check
-alert-player = true       # tell the flagged player; the log always gets the alert
-```
+`cargo loam test` in a package's folder runs its tests, and `cargo xtask check` runs clippy and
+the tests on all three.
 
 ## The checks
 

@@ -1,7 +1,8 @@
 //! The example lobby: a steampunk skyport, written on the SDK and shown off with `loam::kit`.
-//! Two plugins in one package, and the island generator in `plugins/example/skyport`.
+//! Two plugins in one package.
 //!
-//! - `example:lobby` runs at world scope: welcome, particles, menus and abilities (`lobby`).
+//! - `example:lobby` runs at world scope: it generates the island (`island`), and does the
+//!   welcome, particles, menus and abilities on it (`lobby`).
 //! - `example:matches` runs at instance scope: two players at the dock get a match world
 //!   (`matches`).
 #![no_std]
@@ -9,9 +10,7 @@
 
 extern crate alloc;
 
-// The generator builds where the lobby plays, so both read the same constants.
-#[path = "../../skyport/src/layout.rs"]
-#[allow(dead_code, reason = "some places only the generator builds")]
+mod island;
 mod layout;
 mod lobby;
 mod matches;

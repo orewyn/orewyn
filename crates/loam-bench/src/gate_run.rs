@@ -93,7 +93,8 @@ pub async fn run_gate(
 }
 
 /// Runs every scenario at its full sizes and prints the curves. With
-/// `accept`, also runs the gate sizes and writes the baseline.
+/// `gate`, a runner of the build that the gate measures, also runs the gate
+/// sizes on it and returns the baseline.
 ///
 /// # Errors
 ///
@@ -101,7 +102,7 @@ pub async fn run_gate(
 pub async fn run_full(
     runner: &Runner,
     lib: &Library,
-    accept: bool,
+    gate_runner: Option<&Runner>,
 ) -> Result<(Option<Baseline>, Vec<Analysis>), BenchError> {
     let (mut full, mut gate): (UnitCosts, UnitCosts) = (BTreeMap::new(), BTreeMap::new());
     let mut analyses = Vec::new();
@@ -111,15 +112,15 @@ pub async fn run_full(
         report::write_json(&lib.root, &a, &runs)?;
         full.insert(id.clone(), unit_costs(&a));
         analyses.push(a);
-        if accept {
+        if let Some(gate_runner) = gate_runner {
             let gs = scenario.for_gate();
             gate.insert(
                 id.clone(),
-                unit_costs(&analyse(&gs, &measure(runner, lib, &gs).await?)),
+                unit_costs(&analyse(&gs, &measure(gate_runner, lib, &gs).await?)),
             );
         }
     }
-    let baseline = accept.then(|| Baseline {
+    let baseline = gate_runner.map(|_| Baseline {
         machine: fingerprint(),
         commit: commit(&lib.root),
         gate,

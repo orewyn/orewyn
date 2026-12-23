@@ -24,7 +24,7 @@ spawn = [0.5, 100.0, 0.5]
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `loam:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `loam:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
-  | `structures` | Whether `vanilla:overworld` places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; their blocks are not placed yet. |
+  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; their blocks are not placed yet. |
   | `lighting` | A plugin ID that provides `loam:lighting/api`. Empty: full sky light, no block light. |
   | `physics` | A plugin ID that provides `loam:physics/api`, normally `vanilla:physics`. Empty: the instance trusts the positions that clients send. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
@@ -36,7 +36,7 @@ spawn = [0.5, 100.0, 0.5]
 - A world with a `generator`, `storage` or `lighting` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world with none of the three stays a void world and sends no chunks. The server links `vanilla:overworld`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
 - `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does; features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; the blocks of structures are not in yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla: a chunk takes about 25 ms of one core, so a large new area takes a few seconds to fill in (see [performance](../design/performance.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
-- A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)).
+- A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).
 - When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
@@ -115,7 +115,7 @@ See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...
 
 A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `vanilla:nether` and `example:flat` do, `vanilla:overworld` does not and stops the start.
 
-`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are placed, though not yet block for block as vanilla. Not in yet: structures: the decoration step runs in the parity check (`FeatureWorld`), not in the provider. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
+`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are placed, though not yet block for block as vanilla. Structure starts are computed and bastion remnants are saved as chunk data; no structure blocks are placed yet. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
 
 ```toml
 [worlds]
@@ -156,39 +156,18 @@ spawn     = [0.5, 128.0, 0.5]
 
 ## A generator that is a plugin
 
-`generator` can also name a plugin that provides `loam:world-gen/api`. `cargo xtask plugins` builds `example:flat` (`plugins/example/flat`, a flat world as WebAssembly): copy `plugins/target/packages/loam_example_flat.wasm` into the plugin folder and set `generator = "example:flat"` and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md).
+`generator` can also name a plugin that provides `loam:world-gen/api`. `cargo xtask plugins` builds `example:flat` (`plugins/example/flat`, a flat world as WebAssembly): copy `plugins/target/packages/loam_example_flat.wasm` into the plugin folder and set `generator = "example:flat"` and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. See [its README](../../plugins/example/flat/README.md). To write one, see the [generators guide](sdk/generators.md).
 
 ## The example lobby: a steampunk skyport
 
-`cargo xtask plugins` builds two packages for the lobby: `loam_example_skyport.wasm`, a world generator that builds a floating island, and `loam_example_lobby.wasm`, the game logic on it. Both show off the [kit](sdk/kit.md). Copy both from `plugins/target/packages/` into the plugin folder and use:
+`cargo xtask plugins` builds `loam_example_lobby.wasm`: one package with the world generator that builds a floating island and the game logic on it, which shows off the [kit](sdk/kit.md). Copy it from `plugins/target/packages/` into the plugin folder and configure it as its README says. The `generator` line makes the island: without it the world is empty, and the lobby says so in chat and in the log.
 
-```toml
-[worlds]
-default = "loam:lobby"
-
-# The island is generated by example:skyport and lit like vanilla.
-[worlds."loam:lobby"]
-generator = "example:skyport"
-lighting  = "vanilla:lighting"
-physics   = "vanilla:physics"
-game-mode = "adventure"
-spawn     = [0.5, 101.0, 0.5]
-
-[plugins."example:skyport"]
-permissions = { approved = ["host:blocks/read"] }
-
-[plugins."example:lobby"]
-scope = "world"
-worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write", "host:settings/read"] }
-
-[plugins."example:matches"]
-worlds = ["loam:lobby", "example:match-*"]
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write", "host:settings/read"] }
-```
+[Its README](../../plugins/example/lobby/README.md) shows how to install and configure it.
 
 On the island:
 
+- A clock tower, a boiler house, a gear workshop, market stalls, trees, a moored airship, and small rocks chained to the island, over a glowing engine underneath.
+- A billboard south of the island greets in one language after another, drawn again in blocks every three seconds with `kit::blocktext`.
 - A clock in blocks above the dock counts down to the next airship, and the boss bar shows the same.
 - A player gets a title, a sidebar, a countdown to the next airship in a boss bar, and steam and spark particles.
 - Right-click the **lectern** for the departures menu, which moves you to the clock tower, the boiler works, the airship deck or back to the plaza.
@@ -204,39 +183,7 @@ On the island:
 
 ## A SkyBlock world
 
-`example:skyblock` (`plugins/example/skyblock`) builds the starting islands of Noobcrew's SkyBlock 2.1 map in an empty world. It holds the layout and the chest contents as code, after the [blueprints of the Minecraft Wiki](https://minecraft.wiki/w/Skyblock/Blueprints), and uses no file of the original map. Build it with `cargo xtask plugins` and copy `plugins/target/packages/loam_example_skyblock.wasm` into the plugin folder.
-
-```toml
-[worlds."loam:world"]
-generator = "example:skyblock"
-storage   = "vanilla:anvil"
-lighting  = "vanilla:lighting"
-path      = "worlds/skyblock"
-spawn     = [0.5, 64.0, 0.5]
-game-mode = "survival"
-
-[worlds."loam:world_nether"]
-type      = "minecraft:the_nether"
-generator = "example:skyblock"
-storage   = "vanilla:anvil"
-lighting  = "vanilla:lighting"
-path      = "worlds/skyblock"
-spawn     = [0.5, 64.0, 0.5]
-
-[worlds]
-default = "loam:world"
-```
-
-| World | Islands | Chest |
-|---|---|---|
-| Overworld | The L-shaped island with the oak tree, over one bedrock block | Lava bucket, ice |
-| Overworld | The sand island with a cactus, 64 blocks west | 10 obsidian, melon slice, pumpkin seeds |
-| Nether | The glowstone island with a lit portal and two mushrooms | Birch sapling, sugar cane, ice |
-
-- The blueprints give the shapes, not the positions: where the islands stand, including the 64 blocks to the sand island, is this plugin's choice.
-- The chest contents are saved in the world in vanilla's format. Loam does not open chests yet, so players see the chests but cannot take from them; a vanilla server that opens the saved world can.
-- Portals do nothing yet. A plugin moves a player to the Nether world with `host:worlds/manage`.
-- The End is not supported: a world of that type stops the start.
+`example:skyblock` (`plugins/example/skyblock`) builds the starting islands of Noobcrew's SkyBlock 2.1 map in an empty world, with their chests. [Its README](../../plugins/example/skyblock/README.md) shows how to install and configure it and what each island holds.
 
 ## Slime worlds
 

@@ -2,6 +2,9 @@ import java.util.*;
 import java.util.concurrent.ForkJoinPool;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.TheEndBiomeSource;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.packs.PackType;
@@ -24,10 +27,12 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.loader.Resour
 import net.minecraft.world.level.storage.LevelStorageSource;
 
 /**
- * Prints where the vanilla server puts structures in the overworld, computed with its own classes:
+ * Prints where the vanilla server puts structures, computed with its own classes. The first
+ * argument takes the overworld's lines:
  * `ring` (stronghold ring positions), `place` (placement chunks before the biome check), `start`
  * (structure starts), `piece` (the pieces of jigsaw starts), and `beard` with its `sample`
- * lines (beardifier values).
+ * lines (beardifier values). The second takes the `try` and `piece` lines of the Nether and
+ * the End, each `try` line with its dimension and the start's generation point.
  */
 public class StructureReference {
     public static void main(String[] a) throws Exception {
@@ -92,19 +97,74 @@ public class StructureReference {
                         .filter(h -> h.value() == start.getStructure()).findFirst().get().key().identifier().getPath();
                     var bb = start.getPieces().get(0).getBoundingBox();
                     out.println(id + " " + box(bb) + " " + start.getPieces().size());
-                    if (start.getStructure().type() == StructureType.JIGSAW && pieces++ < 1) {
-                        for (var piece : start.getPieces()) {
-                            var pool = (PoolElementStructurePiece) piece;
-                            var element = pool.getElement().toString();
-                            if (element.startsWith("Feature") || element.startsWith("List")) element = element.substring(0, element.indexOf('['));
-                            out.println("piece " + box(piece.getBoundingBox()) + " " + pool.getRotation().name() + " " + element.replace(' ', '_'));
-                        }
-                    }
+                    if (start.getStructure().type() == StructureType.JIGSAW && pieces++ < 1) pieces(out, start);
                 }
             }
         }
         beard(out);
         out.close();
+        var dims = new java.io.PrintStream(new java.io.FileOutputStream(a[1]));
+        var presets = lookup.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST);
+        var noise = lookup.lookupOrThrow(Registries.NOISE_SETTINGS);
+        dimension(dims, "nether", lookup, templates, seeds,
+            MultiNoiseBiomeSource.createFromPreset(presets.getOrThrow(MultiNoiseBiomeSourceParameterLists.NETHER)),
+            noise.getOrThrow(NoiseGeneratorSettings.NETHER), Level.NETHER);
+        dimension(dims, "end", lookup, templates, seeds,
+            TheEndBiomeSource.create(lookup.lookupOrThrow(Registries.BIOME)),
+            noise.getOrThrow(NoiseGeneratorSettings.END), Level.END);
+        dims.close();
+    }
+
+    /**
+     * The starts that the sets of the Nether or the End try near the origin, with the
+     * generation point of each start and the pieces of the first jigsaw start of a set.
+     */
+    static void dimension(java.io.PrintStream out, String dim, HolderLookup.Provider lookup,
+            StructureTemplateManager templates, long[] seeds, BiomeSource biomeSource,
+            Holder<NoiseGeneratorSettings> settings, ResourceKey<Level> key) {
+        var generator = new NoiseBasedChunkGenerator(biomeSource, settings);
+        var sets = lookup.lookupOrThrow(Registries.STRUCTURE_SET);
+        var height = LevelHeightAccessor.create(0, 256);
+        for (long seed : seeds) {
+            RandomState rs = RandomState.createForGenerator(lookup.lookupOrThrow(Registries.NOISE), seed, generator, height);
+            var state = ChunkGeneratorStructureState.createForNormal(rs, seed, ChunkPos.ZERO, biomeSource, sets);
+            var sampler = rs.createClimateSampler(SamplerContext.builder().enableCaches().build());
+            state.ensureStructuresGenerated();
+            var possible = state.possibleStructureSets().stream()
+                .sorted(Comparator.comparing(h -> h.unwrapKey().orElseThrow().identifier().getPath())).toList();
+            for (var set : possible) {
+                String name = set.unwrapKey().orElseThrow().identifier().getPath();
+                int found = 0, pieces = 0, tries = 0;
+                for (int x = -130; x < 130 && found < 12; x++) for (int z = -130; z < 130 && found < 12; z++) {
+                    if (!set.value().placement().isStructureChunk(state, x, z)) continue;
+                    var pos = new ChunkPos(x, z);
+                    var start = set.value().tryGenerateStartInChunk(generator, lookup, state, pos, height, templates, key, sampler);
+                    if (start == null && tries++ > 30 && tries % 8 != 0) continue;
+                    out.print("try " + dim + " " + seed + " " + name + " " + x + " " + z + " ");
+                    if (start == null) { out.println("-"); continue; }
+                    found++;
+                    var structure = start.getStructure();
+                    var id = lookup.lookupOrThrow(Registries.STRUCTURE).listElements()
+                        .filter(h -> h.value() == structure).findFirst().get().key().identifier().getPath();
+                    var context = new Structure.GenerationContext(lookup, generator, biomeSource, sampler, rs,
+                        templates, seed, pos, height, structure.biomes()::contains);
+                    var point = structure.findValidGenerationPoint(context).orElseThrow().position();
+                    var bb = start.getPieces().get(0).getBoundingBox();
+                    out.println(id + " " + point.getX() + " " + point.getY() + " " + point.getZ() + " "
+                        + box(bb) + " " + start.getPieces().size());
+                    if (structure.type() == StructureType.JIGSAW && pieces++ < 1) pieces(out, start);
+                }
+            }
+        }
+    }
+
+    static void pieces(java.io.PrintStream out, StructureStart start) {
+        for (var piece : start.getPieces()) {
+            var pool = (PoolElementStructurePiece) piece;
+            var element = pool.getElement().toString();
+            if (element.startsWith("Feature") || element.startsWith("List")) element = element.substring(0, element.indexOf('['));
+            out.println("piece " + box(piece.getBoundingBox()) + " " + pool.getRotation().name() + " " + element.replace(' ', '_'));
+        }
     }
 
     /** Beardifier values around made-up pieces, one group per terrain adaptation. */

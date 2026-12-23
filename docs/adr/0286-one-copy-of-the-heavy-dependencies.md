@@ -1,4 +1,4 @@
-# 0283. Wasmtime 52, Rust 1.98 and one copy of the heavy dependencies
+# 0286. Wasmtime 52, Rust 1.98 and one copy of the heavy dependencies
 
 Status: accepted
 

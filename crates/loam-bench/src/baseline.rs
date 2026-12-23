@@ -61,12 +61,13 @@ pub fn unit_costs(a: &Analysis) -> BTreeMap<String, f64> {
         .collect()
 }
 
-/// The path of this machine's baseline.
+/// The path of this machine's baseline. The suffix names the build whose costs
+/// the gate section holds, so a baseline of another build is never compared with.
 #[must_use]
 pub fn path(root: &Path, machine: &str) -> PathBuf {
     let hash = loam_model::hash_bytes(machine.as_bytes());
     root.join("target/loam-bench/baselines")
-        .join(format!("{hash:016x}.json"))
+        .join(format!("{hash:016x}-gate.json"))
 }
 
 impl Baseline {

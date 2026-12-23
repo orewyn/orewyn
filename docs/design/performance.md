@@ -70,7 +70,7 @@ In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
 - A swarm of simulated players (one async task each, on the test client's codecs) runs scripted behaviours against the real `loam-server` binary as a child process, so the CPU and memory of the swarm are not the instance's. The schedule of every player is a pure function of scenario, seed, size and index; a run whose swarm falls behind its schedule (median slip over 5 ms, p99 over 25 ms) is invalid.
 - A scenario is one stressor at several sizes. The tool fits `log(cost) = a + b·log(size)` to the marginal cost (minus the idle instance) of each metric: `b < 0.3` constant or logarithmic, `0.7..1.3` linear, `>= 1.7` quadratic ([ADR 0056](../adr/0056-curve-fitting-and-classes.md)).
 - Metrics: tick time (median, p99), CPU time and peak memory of the child, packets and bytes, allocations (counting allocator, `metrics` feature), join and status latency.
-- The gate runs in `cargo xtask check` ([ADR 0058](../adr/0058-the-bench-gate-in-the-commit-checks.md)) against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). The measured unit costs are in the next section.
+- The gate runs in `cargo xtask check` ([ADR 0058](../adr/0058-the-bench-gate-in-the-commit-checks.md)) against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). It measures the lighter Cargo profile `gate`; every published number is of the release build ([ADR 0285](../adr/0285-the-gate-measures-a-lighter-build.md)). The measured unit costs are in the next section.
 
 ## Measured unit costs (0.0.5)
 
@@ -421,6 +421,8 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 
 Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
 Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
+
+In the Nether and the End, finding the starts that reach a chunk takes 0.06 to 0.2 ms, and 4 ms where a bastion is assembled (32 neighbouring chunks, seeds 1, 42 and 12345, release build).
 
 | Unit cost | Before | Now |
 |---|---|---|

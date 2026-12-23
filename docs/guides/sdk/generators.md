@@ -2,7 +2,9 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/skyport` builds a whole island with the [kit](kit.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a foundation that implements the engine contract `loam:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/lobby` builds a whole island with the [kit](kit.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+
+One plugin ID can generate a world and play on it, as the lobby does. At world or region scope the generator then runs as a copy of its own that shares no memory with the other copies and gets no events ([ADR 0351](../../adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
 
 A world picks its generator in the config:
 

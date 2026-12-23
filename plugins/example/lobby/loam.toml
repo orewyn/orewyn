@@ -1,16 +1,18 @@
 # Both plugins are one component, so each asks for everything that it imports.
-# The island is its own package, `plugins/example/skyport`.
-# The lobby: welcome, sidebar, boss bar, particles, a departures menu, a steam burst
+# The lobby: the world generator of its floating island (`generator = "example:lobby"`), welcome, sidebar, boss bar, particles, a departures menu, a steam burst
 # and island protection. It is world-safe: one copy for each world where the admin
 # enables it.
 [[plugin]]
 id = "example:lobby"
-version = "0.0.3"
-kind = "extension"
+version = "0.1.0"
+kind = ["foundation", "extension"]
 roles = ["game"]
 
 [plugin.scaling]
 safe = ["world"]
+
+[plugin.provides]
+"loam:world-gen/api" = "0.1"
 
 [plugin.permissions]
 request = [
