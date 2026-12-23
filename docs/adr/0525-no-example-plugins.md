@@ -1,4 +1,4 @@
-# ADR 0495: No example plugins in the repository
+# ADR 0525: No example plugins in the repository
 
 Status: accepted
 Date: 2026-12-23

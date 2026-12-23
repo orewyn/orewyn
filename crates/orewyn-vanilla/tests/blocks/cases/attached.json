@@ -1,0 +1,32 @@
+{
+  "blocks": [
+    {"at": [0, 0, 2], "state": "minecraft:stone"},
+    {"at": [0, 1, 2], "state": "minecraft:stone"},
+    {"at": [2, 2, 1], "state": "minecraft:stone"},
+    {"at": [-3, 0, 1], "state": "minecraft:jungle_log"},
+    {"at": [3, 0, 2], "state": "minecraft:oak_fence"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:ladder", "against": [0, 0, 2], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:ladder", "against": [0, 1, 2], "face": "west", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:lever", "against": [0, 0, 2], "face": "west", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone_button", "against": [0, 1, 2], "face": "east", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_button", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 60},
+    {"do": "use", "item": "minecraft:oak_button", "against": [2, 2, 1], "face": "down", "yaw": 0, "pitch": -60},
+    {"do": "use", "item": "minecraft:lantern", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:soul_lantern", "against": [2, 2, 1], "face": "down", "yaw": 0, "pitch": -60},
+    {"do": "use", "item": "minecraft:stone_pressure_plate", "against": [-1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:rail", "against": [-2, -1, 0], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:powered_rail", "against": [-2, -1, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:repeater", "against": [-1, -1, 1], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:comparator", "against": [-1, -1, 2], "face": "up", "yaw": 180, "pitch": 30},
+    {"do": "use", "item": "minecraft:cocoa_beans", "against": [-3, 0, 1], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:cocoa_beans", "against": [-3, 0, 1], "face": "east", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone_pressure_plate", "against": [3, 0, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [0, 0, 2]},
+    {"do": "break", "at": [0, 1, 2]},
+    {"do": "break", "at": [2, 2, 1]},
+    {"do": "break", "at": [-1, -1, 0]},
+    {"do": "break", "at": [-3, 0, 1]}
+  ]
+}

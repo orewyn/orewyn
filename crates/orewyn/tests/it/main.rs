@@ -10,6 +10,7 @@
 mod anticheat;
 mod anvil_light;
 mod anvil_world;
+mod block_cases;
 mod block_entities;
 mod block_ticks;
 mod block_uses;
@@ -32,6 +33,7 @@ mod day_cycle;
 mod end_world;
 mod examples;
 mod forwarding;
+mod game_master_blocks;
 mod gate;
 mod hostile;
 mod items;

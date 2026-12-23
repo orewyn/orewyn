@@ -220,6 +220,19 @@ impl StateRegistry {
         self.by_text.lock().ok()?.insert(text.to_owned(), state);
         Some(state)
     }
+
+    /// The text form of a state with every property, which [`Self::parse`] reads back.
+    #[must_use]
+    pub fn text(&self, state: State) -> String {
+        let block = self.block(state);
+        let pairs: Vec<String> = (block.properties.iter().zip(&self.states[state as usize].1))
+            .map(|((key, all), &v)| format!("{key}={}", all[v as usize]))
+            .collect();
+        match pairs.join(",") {
+            none if none.is_empty() => block.name.clone(),
+            pairs => format!("{}[{pairs}]", block.name),
+        }
+    }
 }
 
 /// An entry of `block_entities.json`; `null` for a block with no block entity.
