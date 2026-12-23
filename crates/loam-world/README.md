@@ -10,6 +10,7 @@ Public API:
 - `codec`: chunk, light, neighbours, positions, chunk lists, storage answers, spawn and `WorldMeta` as bytes.
 - `db`: the bytes of `host:database`: `Value`, `Statement`, `Migration`, `Request`, `Reply`, `encode` and `decode` ([design](../../docs/design/database.md)).
 - `provider`: the typed traits `WorldGenerator`, `WorldStorage` and `Lighting` that native providers implement.
+- `Tag` and `Compound`: typed data with the types of NBT, which a generator writes without an NBT codec (the data of a block entity); `Tag::from_json` reads the typed JSON of extracted data.
 - `seed_from_text`: the seed of a config text, as vanilla reads it.
 - `ticks`: the scheduled ticks of a chunk (`ChunkTicks`, `SavedTick`, `TickPriority`), the random source of a tick (`TickRandom`) and what a tick does (`Reaction`).
 
