@@ -1,13 +1,13 @@
 //! Opening, clicking and closing inventory screens.
 
-use orewyn_model::item::{ItemStack, SlotClick};
+use orewyn_model::item::ItemStack;
 use orewyn_model::{ClientAction, OpenedContainer, PlayerCommand};
 use orewyn_world::behaviour::Pos;
 
-use super::allowed::{Allowed, Ask};
-use super::click::{Board, Drag};
+use super::allowed::Allowed;
+use super::click::Drag;
 use super::container::Kind;
-use super::layout::{self, Open, SlotRef};
+use super::layout::Open;
 use crate::store::EntityId;
 use crate::tick::State;
 
@@ -61,7 +61,7 @@ impl State {
     }
 
     /// Whether the open screen still shows what is there and the player still stands by it.
-    fn still_valid(&self, player: EntityId, open: &Open) -> bool {
+    pub(super) fn still_valid(&self, player: EntityId, open: &Open) -> bool {
         let same = self.members.get(&player) == Some(&open.world)
             && self
                 .container_at(&open.world, open.used)
@@ -175,110 +175,6 @@ impl State {
                 self.click_screen(player, drag.click, &Allowed::Drag(&drag.slots));
             }
             _ => {}
-        }
-    }
-
-    /// Carries out a click of a client, then shows the true contents.
-    pub(crate) fn container_click(&mut self, player: EntityId, click: SlotClick) {
-        self.click_screen(player, click, &Allowed::Nothing);
-    }
-
-    /// The same, with what plugins already allowed. A click that crafts or ends a drag waits
-    /// for the plugins that watch it, and changes nothing until then.
-    fn click_screen(&mut self, player: EntityId, click: SlotClick, allowed: &Allowed<'_>) {
-        let open = self.inventory(player).open.clone();
-        if click.window != open.as_ref().map_or(0, |o| o.window) {
-            return self.show_window(player);
-        }
-        if let Some(open) = &open
-            && !self.still_valid(player, open)
-        {
-            return self.close_screen(player, true);
-        }
-        let layout = layout::of(open.as_ref());
-        let before = self.assemble(player, open.as_ref(), &layout);
-        let creative = self.game_mode(player) == orewyn_model::GameMode::Creative;
-        let data = std::sync::Arc::clone(&self.inventories.data);
-        let visible = layout.visible;
-        let targets = |from: usize, stack: &ItemStack| {
-            layout::targets(open.as_ref(), visible, &data.recipes, from, stack)
-        };
-        let inventory = self.inventory(player);
-        if let Allowed::Drag(slots) = allowed {
-            let over = slots.iter().filter_map(|s| usize::try_from(*s).ok());
-            inventory.drag = Drag::over(click.button >> 2, over.collect());
-        }
-        let cursor = inventory.cursor.clone();
-        let mut board = Board {
-            slots: before.clone(),
-            cursor: inventory.cursor.take(),
-            hotbar: layout.hotbar,
-            off_hand: layout.off_hand,
-            grid: layout.grid.clone(),
-            targets: &targets,
-            creative,
-            recipes: &data.recipes,
-            items: &data.table,
-            spill: Vec::new(),
-            made: None,
-            taken: None,
-            dragged: Vec::new(),
-        };
-        board.click(click, &mut inventory.drag);
-        if let Some(ask) = allowed.ask(click, &board) {
-            match ask {
-                Ask::Plugins(action) if !self.raise_screen(player, action.clone()) => {}
-                Ask::Plugins(_) => {
-                    self.inventory(player).cursor = cursor;
-                    return;
-                }
-                Ask::Refuse => {
-                    self.inventory(player).cursor = cursor;
-                    return self.show_window(player);
-                }
-            }
-        }
-        let Board {
-            slots,
-            cursor,
-            spill,
-            ..
-        } = board;
-        self.inventory(player).cursor = cursor;
-        let changed: Vec<(SlotRef, Option<ItemStack>)> = layout
-            .slots
-            .iter()
-            .zip(before.iter().zip(&slots))
-            .filter(|(_, (a, b))| a.stack != b.stack)
-            .map(|((at, _), (_, b))| (*at, b.stack.clone()))
-            .collect();
-        self.forget_choice(player, &changed);
-        let blocks = self.write_back(player, open.as_ref(), changed);
-        for stack in spill {
-            self.store_or_delete(player, stack);
-        }
-        self.show_window(player);
-        for pos in blocks {
-            if let Some(open) = &open {
-                self.show_viewers(&open.world, pos, Some(player));
-            }
-        }
-    }
-
-    /// Another item in a stonecutter loses the chosen recipe, as in vanilla.
-    fn forget_choice(&mut self, player: EntityId, changed: &[(SlotRef, Option<ItemStack>)]) {
-        let inventory = self.inventory(player);
-        let old = inventory
-            .table
-            .get(1)
-            .and_then(Option::as_ref)
-            .map(|s| s.kind.id);
-        let new = changed.iter().find(|c| c.0 == SlotRef::Table(1));
-        if let Some(open) = &mut inventory.open
-            && open.kind == Kind::Stonecutter
-            && new.is_some_and(|c| c.1.as_ref().map(|s| s.kind.id) != old)
-        {
-            open.choice = None;
         }
     }
 }
