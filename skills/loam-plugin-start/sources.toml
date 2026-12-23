@@ -4,8 +4,8 @@
 sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", "docs/guides/sdk/limits.md", "crates/cargo-loam/src/**", "crates/loam-plugin/src/manifest.rs", "templates/**", "skills/loam-plugin-start/examples/**"]
 
 [fingerprint]
-"crates/cargo-loam/src/bindings.rs" = "51500bf9aab19219"
-"crates/cargo-loam/src/imports.rs" = "b47b939df510430b"
+"crates/cargo-loam/src/bindings.rs" = "7ec40351862b7dcb"
+"crates/cargo-loam/src/imports.rs" = "7c2b0ca96cbedfff"
 "crates/cargo-loam/src/main.rs" = "3be6c82f22a40d0e"
 "crates/cargo-loam/src/new.rs" = "0cd80988eb4190e8"
 "crates/cargo-loam/src/package.rs" = "eff85c46b3301372"

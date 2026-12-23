@@ -1,0 +1,150 @@
+//! The host contract `host:npcs`: player NPCs
+//! ([ADR 0485](../../../docs/adr/0485-player-npcs.md)). What a plugin gives is
+//! checked here, before it reaches a client.
+
+use std::sync::Arc;
+
+use loam_contracts::{ContractError, Handle, Value};
+use loam_kernel::{Sender, Worlds};
+use loam_model::{Npc, NpcLook, NpcSkin};
+
+use crate::host_api::{bad, failed};
+
+/// The longest name that a game profile has.
+const MAX_NAME: usize = 16;
+/// Mojang's `textures` values are under 2 KiB and their signatures 684 bytes.
+const MAX_SKIN_VALUE: usize = 8192;
+const MAX_SKIN_SIGNATURE: usize = 1024;
+
+fn name(name: &str) -> Result<String, ContractError> {
+    let length = name.chars().count();
+    if length == 0 || length > MAX_NAME || name.chars().any(char::is_control) {
+        return Err(failed(format!(
+            "an NPC name has 1 to {MAX_NAME} characters, none of them a control character"
+        )));
+    }
+    Ok(name.to_owned())
+}
+
+fn base64(text: &str, max: usize) -> bool {
+    text.len() <= max
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
+}
+
+fn skin(skin: &str) -> Result<Option<NpcSkin>, ContractError> {
+    if skin.is_empty() {
+        return Ok(None);
+    }
+    let (value, signature) = skin.split_once(' ').unwrap_or((skin, ""));
+    if value.is_empty() || signature.is_empty() {
+        return Err(failed("a skin has a value and a signature, or neither"));
+    }
+    if !base64(value, MAX_SKIN_VALUE) || !base64(signature, MAX_SKIN_SIGNATURE) {
+        return Err(failed(format!(
+            "a skin is base64: a value of at most {MAX_SKIN_VALUE} bytes and a signature of at most {MAX_SKIN_SIGNATURE}"
+        )));
+    }
+    Ok(Some(NpcSkin {
+        value: value.to_owned(),
+        signature: signature.to_owned(),
+    }))
+}
+
+/// Vanilla's limit on a horizontal coordinate, which also bounds the height here.
+const MAX_COORDINATE: f64 = 3.0e7;
+
+/// Where an NPC is, `[yaw, pitch]` and whether it sneaks.
+type Pose = ([f64; 3], [f32; 2], bool);
+
+/// `x y z yaw pitch`, all finite, then `sneaking` when it sneaks.
+fn pose(text: &str) -> Result<Pose, ContractError> {
+    let wrong = || failed(format!("`{text}` is not `x y z yaw pitch`"));
+    let (numbers, sneaking) = match text.strip_suffix(" sneaking") {
+        Some(numbers) => (numbers, true),
+        None => (text, false),
+    };
+    let n: Vec<f64> = numbers
+        .split_whitespace()
+        .map(str::parse::<f64>)
+        .collect::<Result<_, _>>()
+        .map_err(|_| wrong())?;
+    let [x, y, z, yaw, pitch] = n.as_slice() else {
+        return Err(wrong());
+    };
+    if !n.iter().all(|v| v.is_finite()) || [x, y, z].iter().any(|v| v.abs() > MAX_COORDINATE) {
+        return Err(wrong());
+    }
+    #[allow(clippy::cast_possible_truncation, reason = "an angle is an f32")]
+    let rotation = [
+        yaw.rem_euclid(360.0) as f32,
+        pitch.clamp(-90.0, 90.0) as f32,
+    ];
+    Ok(([*x, *y, *z], rotation, sneaking))
+}
+
+/// Answers one call of `host:npcs/write`; the world handle is the first
+/// argument of every function.
+pub(crate) fn call(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    world: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    let done = match (function, rest) {
+        (
+            "spawn",
+            [
+                Value::U32(number),
+                Value::Str(npc_name),
+                Value::Str(at),
+                Value::Str(textures),
+                Value::U8(skin_parts),
+            ],
+        ) => {
+            let (position, rotation, sneaking) = pose(at)?;
+            let npc = Npc {
+                position,
+                rotation,
+                sneaking,
+                look: Arc::new(NpcLook {
+                    name: name(npc_name)?,
+                    skin: skin(textures)?,
+                    skin_parts: *skin_parts,
+                }),
+            };
+            worlds.spawn_npc(by, world, *number, npc)
+        }
+        ("remove", [Value::U32(number)]) => worlds.remove_npc(by, world, *number),
+        (f, _) => return Err(bad(f)),
+    };
+    done.map(|()| Value::Unit).map_err(failed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_a_client_cannot_take_is_refused() {
+        assert!(name("Guide").is_ok());
+        for wrong in ["", "seventeen letters", "a\nb"] {
+            assert!(name(wrong).is_err(), "{wrong:?}");
+        }
+        assert!(skin("").is_ok_and(|s| s.is_none()));
+        assert!(skin("aGk= aGk=").is_ok_and(|s| s.is_some()));
+        assert!(skin("aGk=").is_err());
+        assert!(skin("not base64! aGk=").is_err());
+        assert!(skin(&format!("{} aGk=", "a".repeat(MAX_SKIN_VALUE + 1))).is_err());
+        assert!(
+            pose("1 2 3 450 100")
+                .is_ok_and(|(_, r, s)| r.map(f32::to_bits) == [90_f32.to_bits(); 2] && !s)
+        );
+        assert!(pose("1 2 3 0 0 sneaking").is_ok_and(|(.., s)| s));
+        for wrong in ["1 2 3 4", "1 2 3 4 nan", "4e7 2 3 0 0"] {
+            assert!(pose(wrong).is_err(), "{wrong}");
+        }
+    }
+}

@@ -80,6 +80,8 @@ pub(crate) struct State {
     pub bodies: BTreeMap<EntityId, crate::tracking::Body>,
     /// What each client knows about the other players.
     pub tracking: crate::tracking::Tracking,
+    /// The NPCs that plugins spawned.
+    pub npcs: crate::npcs::Npcs,
     /// What clients did since the last tick, and who is being set back.
     pub actions: crate::actions::Actions,
     /// What players hold and dig, and the blocks that changed in this tick.

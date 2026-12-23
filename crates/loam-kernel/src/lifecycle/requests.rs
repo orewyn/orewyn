@@ -33,6 +33,7 @@ impl State {
                     }
                 }
                 Op::Client { entity, op } => self.apply_client(entity, op),
+                Op::Npc { key, npc } => self.apply_npc(key, npc),
             }
         }
         crate::worlds::sort_bus(&mut bus);

@@ -1,7 +1,8 @@
 # Skyport lobby
 
-A lobby on a floating steampunk island: a welcome, a sidebar and boss bar, a departures menu, a
-town bell, a billboard that says hello in one language after another, and a dock where two
+A lobby on a floating steampunk island: a welcome, a sidebar and boss bar, a departures menu,
+three staff NPCs who turn to look at whoever comes near (a porter by the departures board, a
+clockkeeper and a dockmaster), a town bell, a billboard that says hello in one language after another, and a dock where two
 players join a match world.
 
 One package holds two plugins.
@@ -13,7 +14,7 @@ One package holds two plugins.
 
 Both ask for the same permissions: `host:log/write`, `host:worlds/read`,
 `host:worlds/manage`, `host:players/message`, `host:players/read`, `host:display/write`,
-`host:menus/write`, `host:clients/manage`, `host:blocks/read`, `host:blocks/write` and
+`host:menus/write`, `host:npcs/write`, `host:clients/manage`, `host:blocks/read`, `host:blocks/write` and
 `host:settings/read`.
 
 ## Install
@@ -54,7 +55,7 @@ With `approve-all-permissions = false`, add this line to `[plugins."example:lobb
 `[plugins."example:matches"]`:
 
 ```toml
-permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:clients/manage", "host:blocks/read", "host:blocks/write", "host:settings/read"] }
+permissions = { approved = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:players/read", "host:display/write", "host:menus/write", "host:npcs/write", "host:clients/manage", "host:blocks/read", "host:blocks/write", "host:settings/read"] }
 ```
 
 ## Settings

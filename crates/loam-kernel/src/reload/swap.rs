@@ -87,6 +87,7 @@ impl State {
         });
         self.world_plugins.retain(|w| &w.manifest.id != id);
         self.registry.remove_plugin(id.as_str());
+        self.drop_npcs(id.as_str());
         self.trap_totals.remove(id);
         tracing::info!(plugin = %id, "plugin removed by a reload");
     }

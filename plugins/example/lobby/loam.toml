@@ -1,6 +1,6 @@
 # Both plugins are one component, so each asks for everything that it imports.
-# The lobby: the world generator of its floating island (`generator = "example:lobby"`), welcome, sidebar, boss bar, particles, a departures menu, a steam burst
-# and island protection. It is world-safe: one copy for each world where the admin
+# The lobby: the world generator of its floating island (`generator = "example:lobby"`), welcome, sidebar, boss bar, particles, a departures menu, a steam burst,
+# three staff NPCs and island protection. It is world-safe: one copy for each world where the admin
 # enables it.
 [[plugin]]
 id = "example:lobby"
@@ -23,6 +23,7 @@ request = [
   "host:players/read",
   "host:display/write",
   "host:menus/write",
+  "host:npcs/write",
   "host:clients/manage",
   "host:blocks/read",
   "host:blocks/write",
@@ -60,6 +61,7 @@ request = [
   "host:players/read",
   "host:display/write",
   "host:menus/write",
+  "host:npcs/write",
   "host:clients/manage",
   "host:blocks/read",
   "host:blocks/write",

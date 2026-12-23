@@ -31,6 +31,7 @@ pub mod dimensions;
 pub mod edit;
 pub mod examples;
 pub mod flat;
+pub mod folders;
 pub mod foundation;
 pub mod inventory;
 pub mod lists;
