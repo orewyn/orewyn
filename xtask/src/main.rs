@@ -23,6 +23,7 @@ mod fuzz;
 mod guides;
 mod hooks;
 mod layering;
+mod locate;
 mod merge;
 mod parity;
 mod plugins;
@@ -93,6 +94,9 @@ tasks:
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>      one old version instead of the fixed list
       --java <path>       a Java to try before the ones found on this machine
+  locate-record [options]    ask the vanilla server `locate poi` on the blocks of the locate cases
+      --accept-eula       accept the Minecraft EULA (required)
+      --version <id>, --java <path>  as for capture
   capture [options]       record the vanilla server's traffic into data/vanilla/<version>/captures/
       --version <id>      the release (default: the schema's target)
       --accept-eula       accept the Minecraft EULA, which the vanilla server needs (required)
@@ -119,6 +123,7 @@ fn main() -> Result<()> {
         "behaviour-record" => behaviour::run(rest),
         "movement-record" => behaviour::movement(rest),
         "falling-record" => behaviour::falling(rest),
+        "locate-record" => locate::run(rest),
         "components-record" => components::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),

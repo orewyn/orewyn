@@ -1,16 +1,15 @@
 //! The `poi/` file form of one chunk:
 //! `{DataVersion, Sections: {"<y>": {Valid, Records: [{pos, type, free_tickets}]}}}`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_protocol::{Nbt, NbtCompound, NbtList};
 use orewyn_world::BlockPos;
+use orewyn_world::poi::{Point, poi_type};
 
 use crate::anvil::compression::Compression;
 use crate::anvil::error::AnvilError;
 use crate::anvil::world::Regions;
-
-const PORTAL: &str = "minecraft:nether_portal";
 
 /// One point of interest.
 #[derive(Debug, Clone, PartialEq)]
@@ -103,26 +102,43 @@ impl PoiChunk {
         regions.write_chunk(x, z, &bytes, Compression::Zlib, timestamp)
     }
 
-    /// The Nether portal points.
-    pub fn portals(&self) -> impl Iterator<Item = BlockPos> {
+    /// The points of a known type.
+    pub fn points(&self) -> impl Iterator<Item = Point> {
         let records = self.sections.values().flat_map(PoiSection::records);
-        records.filter(|r| r.kind == PORTAL).map(|r| r.pos)
+        records.filter_map(|r| {
+            let pos = [r.pos.x, r.pos.y, r.pos.z];
+            poi_type(&r.kind).map(|kind| Point { pos, kind })
+        })
     }
 
-    /// Makes `portals` the Nether portal points, and keeps every other point. Returns whether
-    /// anything changed. A section made here is not `valid`: vanilla then looks at its blocks
-    /// for the points that orewyn does not keep.
-    pub fn set_portals(&mut self, portals: &[BlockPos]) -> bool {
+    /// Makes `points` the points of the known types, and keeps the claims of those that stay
+    /// and every record of an unknown type. Returns whether anything changed. A section made
+    /// here is not `valid`: vanilla then looks at its blocks itself.
+    pub fn set_points(&mut self, points: &[Point]) -> bool {
         let before = self.clone();
+        let wanted: BTreeSet<([i32; 3], &str)> =
+            points.iter().map(|p| (p.pos, p.kind.id)).collect();
         for section in self.sections.values_mut() {
-            section.records.retain(|_, r| r.kind != PORTAL);
+            section.records.retain(|_, r| {
+                poi_type(&r.kind).is_none()
+                    || wanted.contains(&([r.pos.x, r.pos.y, r.pos.z], r.kind.as_str()))
+            });
         }
-        for &pos in portals {
-            let section = self.sections.entry(pos.y.div_euclid(16)).or_default();
+        for &Point {
+            pos: [x, y, z],
+            kind,
+        } in points
+        {
+            let section = self.sections.entry(y.div_euclid(16)).or_default();
+            let pos = BlockPos { x, y, z };
+            let kept = section.records.get(&relative(pos));
+            if kept.is_some_and(|r| r.kind == kind.id) {
+                continue;
+            }
             section.insert(PoiRecord {
                 pos,
-                kind: PORTAL.to_owned(),
-                free_tickets: 0,
+                kind: kind.id.to_owned(),
+                free_tickets: kind.max_tickets,
             });
         }
         *self != before

@@ -47,7 +47,8 @@ impl State {
             | ArgKind::Block
             | ArgKind::BlockPredicate
             | ArgKind::Structure
-            | ArgKind::Biome => CommandValue::Text(text.to_owned()),
+            | ArgKind::Biome
+            | ArgKind::Poi => CommandValue::Text(text.to_owned()),
         })
     }
 
