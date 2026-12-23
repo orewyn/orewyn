@@ -20,6 +20,7 @@ mod fuzz;
 mod guides;
 mod hooks;
 mod layering;
+mod merge;
 mod parity;
 mod plugins;
 pub(crate) mod reference;
@@ -36,7 +37,12 @@ use anyhow::{Result, bail};
 const USAGE: &str = "usage: cargo xtask <task>
 
 tasks:
-  check [--fast]          every check a push must pass (--fast, the commit check, skips tests and the bench gate); installs the git hooks
+  check [--changed] [--fast]
+                          every check (--changed: only what differs from origin/main, as the git hooks do;
+                          --fast: no tests and no bench gate); installs the git hooks
+  merge <number>          squash merge a pull request, unless main is failing
+  main <status | red <reason> | green>
+                          say whether main passes the full check; red pauses merges
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
@@ -88,6 +94,8 @@ fn main() -> Result<()> {
         .map_or(("", &[][..]), |(t, r)| (t.as_str(), r));
     match task {
         "check" => check::run(rest),
+        "merge" => merge::run(rest),
+        "main" => merge::main_state(rest),
         "commit-msg" => check::commit_msg(rest),
         "install-hooks" => hooks::install(),
         "codegen" => codegen::run(rest),

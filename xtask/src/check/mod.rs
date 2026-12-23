@@ -1,5 +1,6 @@
-//! `cargo xtask check`: every check a commit must pass. The pre-push hook
-//! runs it, and the pre-commit hook runs it with `--fast`.
+//! `cargo xtask check`: every check of the repository, run on the latest main
+//! by one thread. With `--changed` it covers only what differs from main, as
+//! the git hooks do ([ADR 0351](../../../docs/adr/0351-check-what-changed-and-watch-main.md)).
 //! `cargo xtask commit-msg <file>`: the commit-msg hook.
 
 use std::fs;
@@ -9,6 +10,10 @@ use std::process::Command;
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::workspace_root;
+use affected::{Selection, Step};
+
+mod affected;
+mod graph;
 
 /// The longest hand-written Rust file, in lines. Generated code is exempt.
 const MAX_FILE_LINES: usize = 250;
@@ -21,56 +26,74 @@ const COMMIT_TYPES: [&str; 11] = [
 pub fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let fast = args.iter().any(|a| a == "--fast");
+    let scope = if args.iter().any(|a| a == "--changed") {
+        affected::since_main(&root)?
+    } else {
+        Selection::full()
+    };
     crate::hooks::ensure_installed()?;
-    if !fast {
+    if !fast && scope.tests_anything() {
         vanilla_data(&root)?;
         nextest_installed()?;
     }
-    step(&root, "format", &["fmt", "--all", "--check"])?;
-    step(
-        &root,
-        "clippy",
-        &[
-            "clippy",
-            "--workspace",
-            "--all-targets",
-            "--all-features",
-            "--",
-            "-D",
-            "warnings",
-        ],
-    )?;
-    step(&root, "codegen", &["xtask", "codegen", "--check"])?;
-    step(&root, "contracts", &["xtask", "contracts", "--check"])?;
-    step(&root, "reference docs", &["xtask", "docs", "--check"])?;
+    static_checks(&root, &scope)?;
+    if !fast {
+        slow_checks(&root, &scope)?;
+    }
+    eprintln!("all checks passed");
+    Ok(())
+}
+
+/// The checks that need no tests: format, lints, generated code, standards.
+fn static_checks(root: &Path, scope: &Selection) -> Result<()> {
+    step(root, "format", &["fmt", "--all", "--check"])?;
+    if let Some(packages) = scope.packages() {
+        let mut args = vec!["clippy"];
+        args.extend(packages);
+        args.extend(["--all-targets", "--all-features", "--", "-D", "warnings"]);
+        step(root, "clippy", &args)?;
+    }
+    step(root, "codegen", &["xtask", "codegen", "--check"])?;
+    step(root, "contracts", &["xtask", "contracts", "--check"])?;
+    step(root, "reference docs", &["xtask", "docs", "--check"])?;
     crate::events::check()?;
     crate::guides::check()?;
     crate::skills::check_all()?;
-    file_lengths(&root)?;
+    file_lengths(root)?;
     crate::layering::run()?;
-    crate::standards::check()?;
-    if !fast {
-        step(&root, "plugins build", &["xtask", "plugins"])?;
+    crate::standards::check()
+}
+
+/// The steps that build and run: plugins, tests, templates, skills, the gate.
+fn slow_checks(root: &Path, scope: &Selection) -> Result<()> {
+    if scope.steps.contains(&Step::Plugins) {
+        step(root, "plugins build", &["xtask", "plugins"])?;
+    }
+    if let Some(packages) = scope.packages() {
         // nextest runs every test binary at once; it does not run doc tests.
+        let mut args = vec!["nextest", "run", "--all-features", "--no-tests=pass"];
+        args.extend(packages);
+        step(root, "tests", &args)?;
+    }
+    if let Some(packages) = scope.doc_packages() {
+        let mut args = vec!["test", "--all-features", "--doc"];
+        args.extend(packages);
+        step(root, "doc tests", &args)?;
+    }
+    if scope.steps.contains(&Step::Templates) {
+        step(root, "templates", &["xtask", "templates"])?;
+    }
+    if scope.steps.contains(&Step::SkillExamples) {
         step(
-            &root,
-            "tests",
-            &["nextest", "run", "--workspace", "--all-features"],
-        )?;
-        step(
-            &root,
-            "doc tests",
-            &["test", "--workspace", "--all-features", "--doc"],
-        )?;
-        step(&root, "templates", &["xtask", "templates"])?;
-        step(
-            &root,
+            root,
             "skill examples and install",
             &["xtask", "skills-examples"],
         )?;
-        // The growth-curve gate ([ADR 0058](../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
+    }
+    if scope.steps.contains(&Step::BenchGate) {
+        // The growth-curve gate ([ADR 0058](../../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
         step(
-            &root,
+            root,
             "bench gate",
             &[
                 "run",
@@ -84,7 +107,6 @@ pub fn run(args: &[String]) -> Result<()> {
             ],
         )?;
     }
-    eprintln!("all checks passed");
     Ok(())
 }
 

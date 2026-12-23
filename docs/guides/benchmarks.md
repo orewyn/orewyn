@@ -10,7 +10,7 @@ cargo xtask check            # includes the bench gate, after the tests
 cargo run --profile bench -p loam-bench -- gate    # the gate alone
 ```
 
-`cargo xtask check --fast` skips the gate. The gate takes about 85 to 115 seconds on a 4-core machine, without the first build of the instance binary (which takes minutes). It fails when:
+`cargo xtask check --fast` skips the gate, and `--changed` runs it only after a change to `bench/` or `loam-bench` ([ADR 0351](../adr/0351-check-what-changed-and-watch-main.md)). The gate takes about 85 to 115 seconds on a 4-core machine, without the first build of the instance binary (which takes minutes). It fails when:
 
 1. a curve is in a class above its expected class in `bench/curves.toml` (two of three repeats; a failure of a first run is confirmed with three; an exponent between two bands votes for the lower class, because the short windows of the gate make time fits noisy, and the exact counters catch real growth);
 2. a packet or byte unit cost is over 2% above the baseline;
