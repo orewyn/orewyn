@@ -1,13 +1,8 @@
-//! `example:skyport`: the world generator of the example lobby, a floating steampunk island.
-//! The island's rock is computed column by column;
-//! everything built on it is a [`Model`] made once with `loam::kit` and copied into chunks.
-#![no_std]
-#![forbid(unsafe_code)]
-
-extern crate alloc;
+//! `example:lobby-island`, the world generator of the lobby: a floating steampunk island. The island's rock is
+//! computed column by column; everything built on it is a [`Model`] made once with `loam::kit`
+//! and copied into chunks.
 
 mod airship;
-pub mod layout;
 mod machines;
 mod model;
 mod plaza;
@@ -24,17 +19,16 @@ use loam::world::host::blocks::read;
 use loam::world::host::types::handles::WorldHandle;
 
 use self::model::Model;
+// `provides` implements the contract for the exports type that `loam::export!` declares.
+use crate::__LoamExports;
 
 /// The generator. It keeps the model and the block state IDs it has asked for.
-#[loam::plugin]
+#[loam::plugin(id = "example:lobby-island")]
 #[derive(Default)]
-pub struct Skyport {
+pub struct Island {
     model: Option<Model>,
     ids: BTreeMap<&'static str, u32>,
 }
-
-#[loam::handlers]
-impl Skyport {}
 
 fn build_model() -> Result<Model, String> {
     let mut model = Model::default();
@@ -45,7 +39,10 @@ fn build_model() -> Result<Model, String> {
     Ok(model)
 }
 
-impl Skyport {
+#[loam::handlers(id = "example:lobby-island")]
+impl Island {}
+
+impl Island {
     fn id(&mut self, name: &'static str) -> Result<u32, String> {
         if let Some(id) = self.ids.get(name) {
             return Ok(*id);
@@ -87,7 +84,7 @@ impl Skyport {
 }
 
 #[loam::provides("loam:world-gen/api@0.1")]
-impl Skyport {
+impl Island {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())
     }
