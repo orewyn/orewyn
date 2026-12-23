@@ -4,17 +4,22 @@
 //! every recorded packet decodes and encodes to the same bytes. Nothing it
 //! writes is committed (ADR 0012).
 
-mod server;
-
 use std::fs;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::reference::server::Server;
 use crate::{flag_value, workspace_root};
 
 /// The port the vanilla server listens on while capturing.
 const PORT: u16 = 25_599;
+
+/// A flat world starts fast. The server is offline, as every [`Server`] is, so the test client
+/// needs no account.
+const PROPERTIES: &str = "level-type=minecraft\\:flat\nwhite-list=false\n\
+                          enforce-whitelist=false\nview-distance=4\nsimulation-distance=4\n\
+                          motd=orewyn capture\n";
 
 pub fn run(args: &[String]) -> Result<()> {
     if !args.iter().any(|a| a == "--accept-eula") {
@@ -26,7 +31,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let version = match flag_value(args, "--version") {
         Some(v) => v.to_owned(),
-        None => target_version(&root)?,
+        None => crate::reference::target_version(&root)?,
     };
     let seconds = flag_value(args, "--seconds").unwrap_or("10");
     let java = flag_value(args, "--java")
@@ -44,7 +49,14 @@ pub fn run(args: &[String]) -> Result<()> {
     fs::create_dir_all(&out_dir)?;
     let out = out_dir.join("vanilla-server.bin");
 
-    let mut server = server::Vanilla::start(&java, &jar, &root.join(".cache"), &version, PORT)?;
+    let dir = root.join(".cache").join(format!("capture-{version}"));
+    // A fresh world: nothing of an earlier run is left.
+    if dir.exists() {
+        fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))?;
+    }
+    // A later line wins in `server.properties`, so this port replaces the reference one.
+    let properties = format!("{PROPERTIES}server-port={PORT}\n");
+    let mut server = Server::start(&java, &jar, &dir, 0, &properties)?;
     // With `--dimension-change` the server console moves the player to the End
     // half way through the recording, so the capture holds a vanilla dimension change.
     let change = args.iter().any(|a| a == "--dimension-change");
@@ -79,15 +91,4 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     eprintln!("wrote {}", out.display());
     Ok(())
-}
-
-/// The release that `schema/java/version.toml` targets.
-fn target_version(root: &std::path::Path) -> Result<String> {
-    let text = fs::read_to_string(root.join("schema/java/version.toml"))?;
-    let value: toml::Value = toml::from_str(&text)?;
-    value
-        .get("name")
-        .and_then(toml::Value::as_str)
-        .map(str::to_owned)
-        .context("version.toml has no name")
 }
