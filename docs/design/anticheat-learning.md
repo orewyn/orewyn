@@ -1,22 +1,22 @@
 # Learned anti-cheat
 
-Status: design, accepted in [ADR 0470](../adr/0470-a-self-learning-anti-cheat.md). Nothing of it is built. Phase 0 is being built first; the [open decisions](#open-decisions-for-the-owner) are the owner's. It is the third layer of the [anti-cheat](anticheat.md).
+Status: design, accepted in [ADR 0470](../adr/0470-a-self-learning-anti-cheat.md). The rules and the prediction it builds on exist; nothing else of it is built. Phase 0 is being built first; the [open decisions](#open-decisions-for-the-owner) are the owner's. It extends the [anti-cheat](anticheat.md).
 
 ## Summary
 
 This design adds a self-learning layer to the Loam anti-cheat that answers one question the other layers cannot: did a human produce this stream of legal actions?
 
-The predictive checks now being built refuse a move that vanilla physics cannot produce. They are blind to cheats whose every action is legal: aim assistance, click automation, scaffold building, x-ray and bots. Those cheats differ from honest play only in their pattern over time, which is what a model can learn.
+The predictive checks refuse a move that vanilla physics cannot produce. They are blind to cheats whose every action is legal: aim assistance, click automation, scaffold building, x-ray and bots. Those cheats differ from honest play only in their pattern over time, which is what a model can learn.
 
-The owner set five requirements on 2026-12-23: the model learns and develops by itself from real live player data as it is; it identifies odd behaviour such as packet oddities; it identifies highly repeated behaviour; it learns from known cheaters, as cheaters; and it comes with real-user monitoring. The proposal in seven points:
+The owner set these requirements on 2026-12-23: the model learns and develops by itself from real live player data as it is; it identifies packet oddities, highly repeated behaviour and item duplication; it learns from known cheaters, as cheaters; it comes with real-user monitoring; and the whole anti-cheat, with the existing prediction kept, is one plugin. The design in seven points:
 
-- **A package that learns on each cluster, `anticheat:behaviour`.** It is an SDK plugin like the other three. It observes every player, learns what play looks like on that cluster, and keeps learning.
+- **One plugin for the whole anti-cheat.** The login gate, the client checks, the movement checks with their prediction, and everything in this design are one SDK plugin with one ID. Each feature is a setting.
 - **Three learners.** A population model learns normal play from everyone, with no labels, and a second population learns cheating from known cheaters. A per-player baseline notices a sudden change. A supervised model learns from the labels that live play produces by itself: exact checks, probes and staff verdicts.
 - **Guarded self-learning.** Cheaters are in the live data. Trust weights, caps for each account, trimming, fixed anchor cases and a shadow period keep them from teaching the model that cheating is normal.
-- **Packet oddities as a family of their own.** The edge reports the health and order of each connection in neutral terms. The model learns the order a real client sends things in and flags clients that break it. A second family flags highly repeated behaviour: loops, exact repeats and scripts shared between accounts.
-- **Real-user monitoring, `anticheat:monitor`.** One telemetry stream feeds both the model and staff tools: a live view and a timeline for each session, and health figures for the population.
+- **Oddities, repetition and duplication as families of their own.** The model learns the order a real client sends things in and flags clients that break it. It flags highly repeated behaviour: loops, exact repeats and scripts shared between accounts. It identifies item duplication from an item ledger and from the actions that come before a dupe.
+- **Real-user monitoring.** One telemetry stream feeds both the model and staff tools: a live view and a timeline for each session, and health figures for the population.
 - **Evidence, not single verdicts.** Each window of play gives a small score. Scores add up for each player and each family, across sessions, and decay with time.
-- **The model raises suspicion and the rules convict.** Rising evidence tightens the deterministic checks for that player, runs targeted probes and alerts staff with reasons. A kick needs a second, independent source.
+- **The model raises suspicion and the rules convict.** The prediction keeps refusing impossible moves as it does today. Rising evidence tightens the exact checks for that player, runs targeted probes and alerts staff with reasons. A kick needs a second, independent source.
 
 The main limit is stated plainly: a false kick rate of 1 in 100,000 player-hours takes about 300,000 verified hours to show. A cluster earns that only with time, so the model does not kick alone at first.
 
@@ -29,10 +29,10 @@ The anti-cheat has three layers, and each asks a different question. The learned
 | Layer | Question | Catches | Blind to |
 | --- | --- | --- | --- |
 | Rules (exists) | Is this value allowed? | Pitch past 90 degrees, illegal flight flag, cheat client brands, login floods | Anything inside the limits |
-| Prediction (exists, [ADR 0460](../adr/0460-predictive-movement-checks.md)) | Is this move inside what vanilla physics allows for any input? | Fly, speed, step, jesus, no slow, ground spoof | Every action that is physically legal |
+| Prediction (exists, [ADR 0460](../adr/0460-predictive-movement-checks.md)) | Could vanilla physics produce this move from any input? | Fly, speed, step, jesus, no slow, ground spoof | Every action that is physically legal |
 | Learned (this design) | Did a human produce this stream of actions? | Automation and information cheats, by their pattern over time | A cheat that copies human play well enough, which then gains little |
 
-The predictive layer bounds each move sideways, matches it exactly up and down, and cancels a move past its allowance ([how the prediction works](anticheat.md#how-the-prediction-works)). It names its own blind spots: timer, full speed while sneaking or eating, and everything that is legal.
+The predictive layer bounds each move sideways, matches it exactly up and down, and cancels a move past its allowance ([how the prediction works](anticheat.md#how-the-prediction-works)). It stays as it is. Its [decision record](../adr/0460-predictive-movement-checks.md) names its own blind spots: timer, full speed while sneaking or eating, and everything that is legal.
 
 ### What remains after prediction
 
@@ -42,11 +42,11 @@ The predictive layer bounds each move sideways, matches it exactly up and down, 
 | Click automation | Autoclicker, macros, auto-fish | A click is always legal | Yes (`swing`, `use-item`), at tick resolution only |
 | Building automation | Scaffold, tower, fast place inside the limits | Each placement is reachable and visible | Yes (`use-on-block`) |
 | Inventory automation | Auto armour, chest stealer, auto totem | Each click is a valid click | Yes (`container-click`) |
-| Movement automation | Perfect strafes, pathing bots, farm macros, timer inside the tolerance | The predictor finds an input that explains each move | After the predictive layer merges |
+| Movement automation | Perfect strafes, pathing bots, farm macros, timer inside the tolerance | The predictor finds an input that explains each move | Yes, from the prediction's result |
 | Information cheats | X-ray, ESP, tracers | The client sends nothing unusual at all; only its choices differ | Partly (`dig`, `host:blocks/read`) |
 | Combat automation | Reach inside the latency margin, trigger bot, auto block | Each hit is within what latency allows | No (attack event, 0.3.1) |
 
-The predictive layer also feeds this one. For each move it knows which attempt came closest (a walk, a jump, a step, a climb, a glide) and how far the move was past the bound. Those two values are the best movement features available, and no other layer uses them over time. Today they live in the memory of `anticheat:movement`; publishing them is a [gap](#host-and-sdk-gaps).
+The predictive layer also feeds this one. For each move it knows which attempt came closest (a walk, a jump, a step, a climb, a glide) and how far the move was past the bound. Those two values are the best movement features available. They live in plugin memory, and inside one plugin the learners read them directly.
 
 ## Constraints from Loam
 
@@ -110,7 +110,7 @@ Two kinds of feature apply to every family:
 - **Context.** Latency, its jitter, the game mode and the client brand travel with each vector. A window taken while the connection was unstable is dropped, not scored.
 - **The player's own baseline.** The state keeps a running mean and spread of each feature for that player. A sudden shift inside a session is the mark of a cheat being switched on, and a change-point test over the baseline catches it even when both halves look human.
 
-The existing sensitivity check in `anticheat:movement` already computes one of the aim features. Its arithmetic moves into the shared feature code, so there is one copy.
+The existing sensitivity check of the movement checks already computes one of the aim features. Its arithmetic moves into the shared feature code, so there is one copy.
 
 ### Packet oddities
 
@@ -149,6 +149,24 @@ People vary and machines repeat. Repetition is a family of its own that reads ev
 Some honest play is repetitive: farming, bridging practice, mining a tunnel, holding a key down. The population model learns how much repetition real players show in each activity, and the score is the repetition beyond that. A fingerprint is a 64-bit hash, kept in a small set for each player and a count sketch for the cluster, so memory stays fixed.
 
 Many communities allow idle farms and some allow macros, so what repetition leads to is a setting: ignore, staff review (the default) or the full responses. Fingerprints shared between accounts go to staff review whatever the setting, because they point to a bot farm.
+
+### Item duplication
+
+Duplication differs from the other families. It is not a way of playing but a broken rule: that only the game makes items. The instance owns every inventory, and a property test shows that no sequence of clicks makes an item ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). A dupe on Loam is therefore a bug in the instance or in a plugin, and identifying one does two jobs: it stops the player who uses it, and it hands the developers the proof.
+
+| Signal | What it shows | Kind | Needs |
+| --- | --- | --- | --- |
+| Item ledger: for each kind of item, what entered the world (mined, crafted, looted, traded, given by a command or a plugin) against what left it | Stock that rose with no source is proof of a dupe | Exact | Item flow from the host (a gap) |
+| Twin items: the same fingerprint of an item that should be one of a kind (name, enchantments, damage, contents) in two places | Proof, for items that do not stack | Exact | Read access to inventories (a gap) |
+| Gain against activity: a player's gain in valuable items an hour, against the mining, crafting and trading the same player did | Wealth with no work behind it | Learned from the population | The ledger for each player |
+| The ritual: the actions that come before a gain, such as clicks in the tick before a disconnect, join and leave loops, or one sequence repeated with the stock rising each round | An attempt, even one that fails | Learned by the oddity and repetition families | Exists today (`container-click`, joins and leaves) |
+| Flow between accounts: valuable items streaming from one account to many | Duped goods being spread | Learned from the population | The ledger for each player |
+
+- **Known dupes teach.** The action sequence of a confirmed dupe becomes an anchor, so the same attempt is recognised on any account afterwards.
+- **Response.** Exact proof alerts staff with the trail: who, which items, how many and where they went. Removing items cannot be undone, so it stays a staff decision.
+- **A bug report.** The kept windows around a proven dupe are the steps to reproduce it. The monitoring files them for the developers.
+
+Until the host offers item flow, only the ritual is visible.
 
 ## Models
 
@@ -191,7 +209,7 @@ A known cheater is the best teacher of what cheating looks like. The model learn
 
 | Who counts as known | How it is known | What is learned from |
 | --- | --- | --- |
-| A client that names itself | `anticheat:client` matches its brand or channels | Its play while observed, labelled with the client's name |
+| A client that names itself | The client checks match its brand or channels | Its play while observed, labelled with the client's name |
 | A player an exact check convicts | Prediction, the flight flag, a failed probe | The windows around each flag, strongly; the rest of the session, weakly |
 | A player staff confirm | `/ac verdict <player> cheat` | Their kept windows and their stored history, labelled after the fact |
 
@@ -263,7 +281,7 @@ The model's job is to decide where the exact checks should look harder. Response
 | --- | --- | --- | --- |
 | 0 Clear | None | No | On |
 | 1 Watch | Windows close sooner and are kept for review | No | On |
-| 2 Probe | Other anti-cheat packages tighten their tolerances for this player; targeted probes run | No | On |
+| 2 Probe | The exact checks tighten their tolerances for this player; targeted probes run | No | On |
 | 3 Alert | Staff get an alert with reasons and the kept windows | No | On |
 | 4 Act | Mitigation: cancel the suspect action. Kick, with corroboration | Yes | Mitigation off; kick on with corroboration |
 
@@ -273,7 +291,7 @@ A ban is never automatic. The host offers no ban call to plugins today, and the 
 
 `anticheat:risk` is a shared component on each player: one level for each family and one overall. It is the only output other plugins need.
 
-- `anticheat:movement` reads it to shrink its latency allowance and its tolerance for a risky player.
+- The movement checks read it to shrink their allowance for a risky player.
 - A ranked queue or a tournament plugin can read it to hold a player for review.
 - It is a component, so it moves with the player between regions and needs no contract call.
 
@@ -385,7 +403,7 @@ One limit has no guard. On a cluster where most players use the same cheat, the 
 
 Real-user monitoring here means tooling that observes real players' sessions from the instance: client behaviour, latency and packet health, for staff and for the model. A vanilla client cannot run an agent, so nothing is measured on the client itself.
 
-It is a second package, `anticheat:monitor`, on the same telemetry stream that feeds the model. The figures are extracted once and used twice.
+It is a feature of the one plugin, on the same telemetry stream that feeds the model. The figures are extracted once and used twice. An admin who wants monitoring without the model turns learning off with a setting.
 
 | Group | Figures | Exists today |
 | --- | --- | --- |
@@ -411,28 +429,37 @@ It is a second package, `anticheat:monitor`, on the same telemetry stream that f
 
 ## Fit with Loam
 
-The layer is two new packages and two shared pieces of code. Nothing in the host changes for the first phase.
+The whole anti-cheat is one plugin, by the owner's decision of 2026-12-23. It replaces the three packages of [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md) and keeps everything they do, the prediction of [ADR 0460](../adr/0460-predictive-movement-checks.md) included.
 
 ### Code layout
 
 | Piece | Place | Why there |
 | --- | --- | --- |
-| The learning plugin | `plugins/anticheat/behaviour/`, ID `anticheat:behaviour`, with a child ID for each family (`anticheat:behaviour/aim` and so on) | An admin turns a family off with its child ID; one package holds them all |
-| The monitoring plugin | `plugins/anticheat/monitor/`, ID `anticheat:monitor` | An admin can run monitoring without the model, and it has other permissions (menus, the database) |
-| Telemetry and feature extractors | A library crate in `plugins/anticheat/features/`, pure, with no SDK types | Both plugins, `anticheat:movement` and the simulation use it: one copy |
+| The plugin | `plugins/anticheat/`: one package and one plugin ID (`anticheat:core` is proposed) | One thing to install, approve and configure. Each feature is a setting: `gate`, `client`, `movement`, `predict`, `learn`, `monitor`, and one for each family |
+| The checks, the prediction, the extractors and the monitoring | Modules of that crate, one for each feature, each a pure function over plain data | The rule of ADR 0151 for a check stays; only the packaging changes. The existing code moves with its tests |
 | Sketches, half-space trees, tree fitting and scoring | A module of `loam-kit` | Generic; other plugins can learn and score with it |
 | The learning-rule simulation and the seed build | `xtask` commands | One command for each repeatable result |
 | Synthetic cheats and honest behaviours | Behaviours of `loam-testclient` and `bench/behaviours` | Reuses the existing behaviour mechanism |
 
-Both plugins are extensions for game instances. `anticheat:behaviour` is in the protection band. Neither requests a network permission.
+The plugin is an extension with the roles game and proxy, in the protection band. It requests no network permission. On a proxy only the features that need no world run: the login gate, the client checks and the connection figures of the monitoring.
+
+One plugin has four costs, and the design accepts them:
+
+- **One set of permissions.** An admin approves everything the anti-cheat can do at once, not feature by feature.
+- **One scope.** The login gate needs instance scope, so the plugin runs as one copy for all worlds at first, and its work in a tick runs on one thread.
+- **One fault domain.** A trap in any feature restarts the whole anti-cheat, and repeated traps turn all of it off. Each feature therefore handles its own errors and none can panic.
+- **One ID to migrate.** Configs that name `anticheat:gate`, `anticheat:client` or `anticheat:movement` change to the one ID and its settings.
+
+The prediction is unchanged by the move. It still cancels a move in the decide handler, and the recorded vanilla courses remain its proof: every one must pass against the one plugin.
 
 ### State and scope
 
 - **Evidence and baselines** are a fixed-size component of about 512 bytes on each player. A component follows the player between regions and later between shards.
 - **Open windows** are ring buffers in plugin memory, about 4 KiB a player, saved through the save hook. A world move drops them; that loses a few seconds of features and nothing else.
+- **The prediction's state** stays in plugin memory, as ADR 0460 decided.
 - **The live generation and the counters** are plugin memory, saved through the save hook and written to the database.
 - **The label store, account evidence and session summaries** are tables in the plugin database. Replies arrive as bus messages, which the replay already records.
-- The plugins declare world scope first, like `anticheat:movement`. Copies in different worlds share one population through the database. Region scope follows once the windows have merge and split hooks.
+- The plugin runs at instance scope first, because the login gate needs it. All other state is keyed by player or world, so world scope follows once the gate's state is in the database.
 
 ### Determinism
 
@@ -446,7 +473,7 @@ The same events give the same scores and the same generations on any machine. Fe
 | Scoring | At most 4 windows a tick; about 2 are due on average | Estimate: one window a player every 5 seconds |
 | Population learning | A few microseconds a window: about 300 counter updates | Estimate |
 | Fitting a generation | At most 0.3 ms a tick; a family's trees take minutes of ticks | Estimate: about 500 million bucket counts |
-| Both plugins together | Under 1.5 ms a tick, 3% of a tick | Proposed limit |
+| The learning and monitoring features together | Under 1.5 ms a tick, 3% of a tick | Proposed limit |
 | Memory | Under 16 MiB a copy, of the 64 MiB limit | Proposed limit; one family's store is loaded at a time, about 2.5 MiB |
 
 A new bench scenario with fighting, clicking and building behaviours measures these, with learning on. Every queue is bounded; when one is full the oldest entry is dropped and counted.
@@ -455,7 +482,7 @@ A new bench scenario with fighting, clicking and building behaviours measures th
 
 The owner's decision is that every player is observed, as they play, with no opt-in. Behaviour features describe a person's habits, so the design still limits what is kept and where it goes.
 
-- Everything stays in the cluster. The plugins cannot open a socket.
+- Everything stays in the cluster. The plugin cannot open a socket.
 - The population model holds counts, not people.
 - Raw events are kept only for windows that raised a player's risk, for 7 days by default. Evidence and session summaries are kept 30 days. All are settings.
 - A command removes one account's stored data.
@@ -465,7 +492,7 @@ Some countries require telling players about tracking of this kind. Whether Loam
 
 ### Settings, tests and documents
 
-Every action and limit is a plugin setting with a default (ADR 0116). Extractors and learners have unit tests on recorded streams. Scenario tests assert what a player and an operator see, at every declared scope, and a replay test asserts the same generations twice. The implementing change updates `docs/design/anticheat.md`, the package READMEs and the skills, answers the six security questions for each new reader, command and setting, and adds five ADRs: the learning layer as plugins, self-learning and its guards, the risk component and response policy, monitoring and the edge's health figures, and data and privacy.
+Every action and limit is a plugin setting with a default (ADR 0116). Extractors and learners have unit tests on recorded streams. Scenario tests assert what a player and an operator see, at every declared scope, and a replay test asserts the same generations twice. The implementing change updates `docs/design/anticheat.md`, the package READMEs and the skills, answers the six security questions for each new reader, command and setting, and adds five ADRs: one plugin for the whole anti-cheat, self-learning and its guards, the risk component and response policy, monitoring and the edge's health figures, and data and privacy.
 
 ## Host and SDK gaps
 
@@ -477,13 +504,14 @@ The first two phases need nothing new from the host. The gaps below limit later 
 | Arrival time on each client event, as an offset inside the tick, recorded in the replay | Click, inventory and rhythm features | Events carry only their order (`seq`). Intervals are known to 50 ms, which hides the shape of fast clicking |
 | Time from connect to play, and the reason for each disconnect, as events | Monitoring of the player's experience | Only what the anti-cheat itself did is known |
 | Attack and use-entity events, entity positions, ray casts | Combat family, aim against a target, bait entities | Already planned for 0.3.0 and 0.3.1; aim is judged without knowing the target |
-| The predictor's result for each move, published by `anticheat:movement` as a component | Movement automation features | Not a host gap: the prediction lives in plugin memory today (ADR 0460), because a plugin writes no component while deciding. It would write the last result in its react handler. Without it the work is done twice |
+| The predictor's result for each move, for the learners | Movement automation features | Closed by the one plugin: the learners read the prediction's result from memory |
 | A seeded random stream for a plugin, recorded in the replay | Probe timing a cheat cannot predict | A hash of the tick and a secret setting; weaker, but enough to start |
 | A per-player view of blocks at the edge | Bait ores for x-ray | X-ray is judged from mining patterns only |
 | Export of a replay for one player and time range | Evidence clips for staff | Kept windows are shown as figures, not played back |
 | Whether the last tick overran, readable by a plugin | Dropping windows taken while the instance lagged | Latency jitter is the only lag signal |
 | A scenario step that feeds a recorded event stream, and an operator alert as an observation | Scenario tests for this layer | Tests cover extractors and learners natively, and responses only by kick |
 | A pool job for pure work ([ADR 0074](../adr/0074-no-copy-sharing-and-no-job-api.md) defers it) | Fitting and the sequence model, only if they miss the cost budget | Fitting stays spread over ticks; the sequence model stays small or is not built |
+| Item flow for plugins: each item made, destroyed or moved, with its cause, and read access to inventories | The item ledger and twin items of the duplication family | Only the ritual of a dupe is seen, from clicks, joins and leaves |
 
 The connection health figures must not carry Java packet types, so that only the edge knows packets (ADR 0006). The change that adds them answers the six security questions and bounds every count a client can cause.
 
@@ -506,10 +534,10 @@ Out of scope: a client-side component, hardware bans, finding second accounts, a
 
 Seven phases, each with a gate that must pass before the next starts. Phase 0 needs nothing new from the host.
 
-1. **Phase 0: telemetry, features and monitoring.** `anticheat:monitor` on the figures that exist today, the feature crate, honest and cheating behaviours in the test client, and the simulation harness. Gate: the session view and population health work on a running instance, and the extractors pass their tests.
-2. **Phase 1: the population model, alert only.** Sketches, half-space trees, player baselines, trust weights, caps and trimming, the packet oddity family on the order of events, and the repeated behaviour family. Gate: every simulation of the learning rule passes, and the bench scenario is inside the cost budget with learning on.
-3. **Phase 2: evidence, labels and generations.** The evidence rule, the `anticheat:risk` component, tighter tolerances in `anticheat:movement`, ping bracketing, staff verdicts, the label store, the supervised model with its seed, and candidates with shadow and gates. Gate: `anticheat:movement` reads the component; the scope comparison test passes.
-4. **Phase 3: edge health and arrival time.** The host change that reports connection health and arrival times, then the full packet oddity family, click timing and the remaining monitoring figures. Gate: the security questions are answered and the bench curves do not move.
+1. **Phase 0: one plugin, telemetry and monitoring.** The gate, the client checks and the movement checks with their prediction move into one plugin with their behaviour unchanged. The feature modules, the monitoring on the figures that exist today, honest and cheating behaviours in the test client, and the simulation harness are added. Gate: every existing anti-cheat test passes against the one plugin, the recorded vanilla courses included, and the session view and population health work on a running instance.
+2. **Phase 1: the population model, alert only.** Sketches, half-space trees, player baselines, trust weights, caps and trimming, the packet oddity family on the order of events, the repeated behaviour family, and the ritual of a dupe. Gate: every simulation of the learning rule passes, and the bench scenario is inside the cost budget with learning on.
+3. **Phase 2: evidence, labels and generations.** The evidence rule, the `anticheat:risk` component, tighter tolerances in the movement checks, ping bracketing, staff verdicts, the label store, the cheater population, the supervised model with its seed, and candidates with shadow and gates. Gate: the scope comparison test passes.
+4. **Phase 3: edge health, arrival time and item flow.** The host changes that report connection health, arrival times and item flow, then the full packet oddity family, click timing, the item ledger and the remaining monitoring figures. Gate: the security questions are answered and the bench curves do not move.
 5. **Phase 4: combat and action.** The combat family, aim against a target, bait entities, mitigation and the corroborated kick. Gate: milestone 0.3.1 (attack events) is done, and no false kick in simulation or on the test cluster.
 6. **Phase 5: wider families.** Mining, inventory and movement automation. Gate: the same simulations for each family.
 7. **Phase 6: the sequence model.** The temporal model for aim, only if the tree model's detection has stopped rising as labels grow.
@@ -529,6 +557,7 @@ Each alternative was set aside for a reason that could change; the last column s
 | The model kicks or bans alone | The false kick rate cannot be shown until a cluster has about 300,000 verified hours | A cluster has them |
 | A client-side mod | Vanilla clients cannot run it | Not planned |
 | Weights from existing anti-cheat plugins | Their licences and their published accuracy claims are unverified | Not planned |
+| Separate packages for the gate, the client checks, the movement checks and the learning (the split of ADR 0151) | The owner chose one plugin for all features. The split gave each part its own scope, permissions and fault domain | One copy at instance scope misses the cost budget on a large instance |
 
 ## Open decisions for the owner
 
@@ -541,12 +570,12 @@ Seven choices change the goal or the cost, so they are the owner's. Each has a r
 | The budgets | 1 alert on a trusted player in 1,000 player-hours; 1 false kick in 100,000 | They set every threshold |
 | The strongest default response | Alert, probe and tighten by default; kick only with corroboration; mitigation opt-in | The kick budget cannot be shown until a cluster has the hours |
 | What is kept and for how long | Raw events only for windows that raised risk, 7 days; evidence and summaries 30 days | Enough for staff to review, little enough to hold |
-| Names and start | `anticheat:behaviour` and `anticheat:monitor`; phase 0 now | It needs no host change and no model |
+| The plugin's ID | `anticheat:core, in place of the three IDs of today` | One ID for an admin to enable, with a name that does not say one feature |
 | Whether a known cheater plays on for a while so the model can learn from them | Yes, for 2 minutes by default, and only while the exact checks cancel what the cheat does | It is the richest source of cheat data, but other players share the world with a cheater for that time |
 
 ## Sources
 
-Research figures come from paper abstracts; the full papers were not read. Loam facts come from the repository at commit `0fe1507`.
+Research figures come from paper abstracts; the full papers were not read. Loam facts come from the repository, first at commit `0fe1507`.
 
 - [Server-side Anti-cheat in FPS games for Aimbot detection using Deep learning and Machine learning (YAACS)](https://arxiv.org/abs/2607.04336): tree and LSTM accuracy and false positive rates.
 - [XGuardian: Towards Generalized, Explainable and More Effective Server-side Anti-cheat in First-Person Shooter Games](https://arxiv.org/abs/2601.18068): aim-assist detection from pitch and yaw alone.
