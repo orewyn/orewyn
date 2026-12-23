@@ -20,6 +20,8 @@ pub(super) struct Cells {
     sampler: Sampler,
     volume: Volume,
     filled: Vec<Cell>,
+    /// The cells along Y and along Z.
+    rows_and_depth: [usize; 2],
     bounds: Option<Bounds>,
 }
 
@@ -34,6 +36,10 @@ impl Cells {
             sampler,
             volume,
             filled: vec![Cell::Unknown; count],
+            rows_and_depth: [
+                volume.size_y.div_ceil(CELL[1]),
+                volume.size_z.div_ceil(CELL[2]),
+            ],
             bounds: None,
         }
     }
@@ -57,14 +63,21 @@ impl Cells {
             return self.sampler.sample_value(x, y, z);
         };
         let [cx, cy, cz] = CELL;
-        let (rows, along_z) = (v.size_y.div_ceil(cy), v.size_z.div_ceil(cz));
+        let [rows, along_z] = self.rows_and_depth;
         let index = iy / cy + (iz / cz + ix / cx * along_z) * rows;
-        let cell = self.cell_volume(ix - ix % cx, iy - iy % cy, iz - iz % cz);
+        // Every solid block asks, and most cells are skipped: nothing else is worked out
+        // for them.
         if matches!(self.filled[index], Cell::Unknown) {
+            let cell = self.cell_volume(ix - ix % cx, iy - iy % cy, iz - iz % cz);
             self.filled[index] = self.fill(&cell);
         }
         match &self.filled[index] {
-            Cell::Values(values) => values[cell.index(ix % cx, iy % cy, iz % cz)],
+            Cell::Values(values) => {
+                // `Volume::index` of the cell, which is smaller at the edge of the chunk.
+                let depth = cz.min(v.size_z - (iz - iz % cz));
+                let height = cy.min(v.size_y - (iy - iy % cy));
+                values[iy % cy + (iz % cz + ix % cx * depth) * height]
+            }
             Cell::Unknown | Cell::Skipped => 0.0,
         }
     }

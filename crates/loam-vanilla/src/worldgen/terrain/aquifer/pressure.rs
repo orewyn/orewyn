@@ -14,9 +14,7 @@ impl NoiseBasedAquifer {
     ) -> f64 {
         let y = pos[1];
         let (t1, t2) = (s1.at(y), s2.at(y));
-        if (t1.is("minecraft:lava") && t2.is("minecraft:water"))
-            || (t1.is("minecraft:water") && t2.is("minecraft:lava"))
-        {
+        if (t1.is_lava() && t2.is_water()) || (t1.is_water() && t2.is_lava()) {
             return 2.0;
         }
         let diff = (s1.fluid_level.wrapping_sub(s2.fluid_level)).wrapping_abs();

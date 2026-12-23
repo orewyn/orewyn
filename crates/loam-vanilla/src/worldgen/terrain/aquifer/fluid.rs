@@ -152,7 +152,7 @@ impl NoiseBasedAquifer {
         global: &FluidStatus,
         level: i32,
     ) -> Block {
-        if level <= -10 && level != WAY_BELOW_MIN_Y && !global.fluid_type.is("minecraft:lava") {
+        if level <= -10 && level != WAY_BELOW_MIN_Y && !global.fluid_type.is_lava() {
             let lava =
                 self.c
                     .lava
@@ -185,12 +185,12 @@ impl NoiseBasedAquifer {
             }
             return Cell::Block(fluid);
         }
-        if fluid.is("minecraft:water")
+        if fluid.is_water()
             && self
                 .picker
                 .compute_fluid(bx, by - 1, bz)
                 .at(by - 1)
-                .is("minecraft:lava")
+                .is_lava()
         {
             self.set_schedule(true);
             return Cell::Block(fluid);

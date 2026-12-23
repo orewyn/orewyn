@@ -71,24 +71,6 @@ pub(super) struct SourceBiomes(RefCell<BTreeMap<(i32, i32), Arc<str>>>);
 /// Source biomes kept before the cache starts again.
 const SOURCES: usize = 8192;
 
-/// The noise biomes of a rectangle of quart columns.
-struct Part {
-    grid: Arc<Grid>,
-    /// The quart X and Z of the first column.
-    min: (i32, i32),
-    size_z: usize,
-}
-
-/// The quarts of a neighbour at `d` chunks that the zoom of a chunk reads: the margin of one
-/// quart on the near side, or all four of the chunk itself.
-fn margin(d: i32) -> (i32, usize) {
-    match d {
-        -1 => (3, 1),
-        1 => (0, 1),
-        _ => (0, 4),
-    }
-}
-
 impl TerrainGenerator {
     /// The biome that picks the carvers of a source chunk: its lowest corner, at Y 0.
     pub(super) fn source_biome(&self, source: ChunkPos) -> Arc<str> {
@@ -105,22 +87,12 @@ impl TerrainGenerator {
         biome
     }
 
-    /// The noise biomes of chunk `(cx, cz)` that the chunk at `(dx, dz)` from it reads: its
-    /// cached grid when there is one. The chunk itself is computed whole and cached.
-    fn biome_part(&self, (cx, cz): (i32, i32), (dx, dz): (i32, i32)) -> Part {
-        let whole = |grid| Part {
-            grid,
-            min: (cx * 4, cz * 4),
-            size_z: 4,
-        };
+    /// The noise biomes of chunk `(cx, cz)`, from the cache when it is there. A neighbour's
+    /// margin reads the whole grid of the chunk, since an exact tie between two biomes is
+    /// decided by the order of the search, which must be the same whoever asks.
+    fn cached_grid(&self, (cx, cz): (i32, i32)) -> Arc<Grid> {
         if let Some(grid) = self.grids.0.borrow().get(&(cx, cz)) {
-            return whole(Arc::clone(grid));
-        }
-        if (dx, dz) != (0, 0) {
-            let ((x, size_x), (z, size_z)) = (margin(dx), margin(dz));
-            let min = (cx * 4 + x, cz * 4 + z);
-            let grid = Arc::new(self.quart_biomes(min, (size_x, size_z)));
-            return Part { grid, min, size_z };
+            return Arc::clone(grid);
         }
         let grid = Arc::new(self.noise_biomes(cx, cz));
         let mut cache = self.grids.0.borrow_mut();
@@ -128,7 +100,7 @@ impl TerrainGenerator {
             cache.clear();
         }
         cache.insert((cx, cz), Arc::clone(&grid));
-        whole(grid)
+        grid
     }
 
     /// The block biomes of one chunk (vanilla's `CachedChunkBiomeResolver`): the zoomed noise
@@ -136,11 +108,10 @@ impl TerrainGenerator {
     #[must_use]
     pub fn chunk_biomes(&self, cx: i32, cz: i32) -> ChunkBiomes {
         let extent = self.stem.dimension;
-        let mut parts = BTreeMap::new();
-        for dx in -1..=1 {
-            for dz in -1..=1 {
-                let at = (cx + dx, cz + dz);
-                parts.insert(at, self.biome_part(at, (dx, dz)));
+        let mut grids = BTreeMap::new();
+        for x in cx - 1..=cx + 1 {
+            for z in cz - 1..=cz + 1 {
+                grids.insert((x, z), self.cached_grid((x, z)));
             }
         }
         let rows = (extent.height / 4) as usize;
@@ -151,25 +122,18 @@ impl TerrainGenerator {
             obfuscate_seed(self.seed),
             |qx, qy, qz| {
                 let row = ((qy - min_quart_y).max(0) as usize).min(rows - 1);
-                let part = &parts[&(qx >> 2, qz >> 2)];
-                let (x, z) = ((qx - part.min.0) as usize, (qz - part.min.1) as usize);
-                part.grid.get(row + (x * part.size_z + z) * rows)
+                let (x, z) = ((qx & 3) as usize, (qz & 3) as usize);
+                grids[&(qx >> 2, qz >> 2)].get(row + (x * 4 + z) * rows)
             },
         )
     }
 
     /// `createResolverForChunk`: the noise biomes of a chunk, 4 by 4 quarts for each quart of the
-    /// dimension's height, sampled over a volume as vanilla does.
+    /// dimension's height, sampled over a volume as vanilla does, ordered by X, then Z, then Y.
     pub(super) fn noise_biomes(&self, cx: i32, cz: i32) -> Grid {
-        self.quart_biomes((cx * 4, cz * 4), (4, 4))
-    }
-
-    /// The noise biomes of `size_x` by `size_z` quart columns from the quart `(x, z)`, over
-    /// the whole height, ordered by X, then Z, then Y.
-    fn quart_biomes(&self, (x, z): (i32, i32), (size_x, size_z): (usize, usize)) -> Grid {
         let extent = self.stem.dimension;
         let rows = (extent.height / 4) as usize;
-        let mut volume = Volume::new([size_x, rows, size_z], [x * 4, extent.min_y, z * 4]);
+        let mut volume = Volume::new([4, rows, 4], [cx * 16, extent.min_y, cz * 16]);
         (volume.step_x, volume.step_y, volume.step_z) = (4, 4, 4);
         Grid::new(&self.biomes.grid(&volume))
     }
