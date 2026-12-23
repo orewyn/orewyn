@@ -33,7 +33,9 @@ Entity and POI files ([ADR 0221](../../docs/adr/0221-entity-and-poi-files-and-th
 
 Depends on `orewyn_vanilla::rules` for the state it saves and on `orewyn-protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
 
-Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz target `anvil_region` in `fuzz/`.
+Linear ([ADR 0695](../../docs/adr/0695-linear-region-files.md)): `RegionContainer` is what a region file does, `RegionFile` and `LinearRegion` are its two implementations, and `AnvilStorage::with_region_format(RegionFormat::Linear)` is `linear:storage`. `tests/fixtures/linear/` holds files that the tools of the format's author wrote (`make.py`).
+
+Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz targets `anvil_region` and `linear_region` in `fuzz/`.
 
 Since 0.2.2: player inventories and `VanillaContainers` for the items of block entities ([ADR 0247](../../docs/adr/0247-items-in-the-vanilla-format.md)).
 

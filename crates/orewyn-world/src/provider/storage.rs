@@ -102,6 +102,13 @@ pub trait WorldStorage: Send + Sync {
         false
     }
 
+    /// Whether one `save` should carry all changed chunks, because the format rewrites a
+    /// region file whole. Unlike [`Self::saves_whole`], the converter still saves a region at
+    /// a time.
+    fn rewrites_regions(&self) -> bool {
+        false
+    }
+
     /// Closes the world and releases its files.
     ///
     /// # Errors

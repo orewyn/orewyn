@@ -10,6 +10,7 @@ use orewyn_world::provider::WorldStorage;
 use orewyn_world::{BlockPos, Chunk, ChunkPos, DimensionType};
 
 use crate::anvil::compression::Compression;
+use crate::anvil::container::RegionFormat;
 use crate::anvil::convert::ChunkCodec;
 use crate::anvil::lock::SessionLock;
 use crate::anvil::read_only::writable;
@@ -37,10 +38,12 @@ struct Open {
     lock: Option<Arc<SessionLock>>,
 }
 
-/// Reads and writes worlds in the vanilla folder layout. The `path` setting of a world is its folder.
+/// Reads and writes worlds in the vanilla folder layout, with Anvil or Linear terrain region
+/// files. The `path` setting of a world is its folder.
 pub struct AnvilStorage {
     codec: ChunkCodec,
     upgrade: Option<Upgrade>,
+    format: RegionFormat,
     worlds: Mutex<BTreeMap<String, Arc<Mutex<Open>>>>,
     /// One session lock for each folder: the dimensions of one save share it
     /// ([ADR 0136](../../../docs/adr/0136-worlds-share-a-vanilla-save-folder.md)).
@@ -59,6 +62,7 @@ impl AnvilStorage {
         Self {
             codec,
             upgrade: None,
+            format: RegionFormat::Anvil,
             worlds: Mutex::new(BTreeMap::new()),
             locks: Mutex::new(BTreeMap::new()),
         }
@@ -68,6 +72,14 @@ impl AnvilStorage {
     #[must_use]
     pub fn with_upgrade(mut self, upgrade: Upgrade) -> Self {
         self.upgrade = Some(upgrade);
+        self
+    }
+
+    /// Keeps the terrain in region files of `format`. `level.dat`, entities and points of
+    /// interest stay as Anvil has them.
+    #[must_use]
+    pub const fn with_region_format(mut self, format: RegionFormat) -> Self {
+        self.format = format;
         self
     }
 
@@ -158,7 +170,15 @@ impl WorldStorage for AnvilStorage {
         // Sorted by region, so that a batch shares its region file and its syncs.
         let mut chunks: Vec<&Chunk> = chunks.iter().collect();
         chunks.sort_by_key(|c| (c.pos.x >> 5, c.pos.z >> 5));
-        for batch in chunks.chunks(SAVE_BATCH) {
+        // Each region file is written once for each batch of its chunks, so a format that
+        // writes the file whole takes all of them at once.
+        let size = match self.format {
+            RegionFormat::Anvil => SAVE_BATCH,
+            RegionFormat::Linear => usize::MAX,
+        };
+        let regions =
+            chunks.chunk_by(|a, b| (a.pos.x >> 5, a.pos.z >> 5) == (b.pos.x >> 5, b.pos.z >> 5));
+        for batch in regions.flat_map(|region| region.chunks(size)) {
             let mut encoded = Vec::with_capacity(batch.len());
             for chunk in batch {
                 let mut nbt = open.codec.encode(chunk).map_err(|e| e.to_string())?;
@@ -217,6 +237,10 @@ impl WorldStorage for AnvilStorage {
                 self.codec.data_version,
             )
             .map_err(|e| e.to_string())
+    }
+
+    fn rewrites_regions(&self) -> bool {
+        self.format == RegionFormat::Linear
     }
 
     fn close(&self, world: &str) -> Result<(), String> {
