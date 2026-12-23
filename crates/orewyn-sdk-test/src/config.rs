@@ -92,20 +92,29 @@ pub fn text(
             }
         }
     }
-    settings(&mut out, &plan.settings);
     out
 }
 
-/// The `settings` table of each plugin that the scenario sets values for.
-fn settings(out: &mut String, values: &[(String, String, String)]) {
+/// Writes the `config.toml` of each plugin that the scenario sets values for,
+/// in its folder under `dir`.
+///
+/// # Errors
+///
+/// A folder or file that cannot be written, or an ID that is not valid.
+pub fn write_settings(dir: &Path, values: &[(String, String, String)]) -> Result<(), String> {
     let mut tables: BTreeMap<&str, BTreeMap<&str, &str>> = BTreeMap::new();
     for (id, key, value) in values {
         tables.entry(id).or_default().insert(key, value);
     }
     for (id, table) in tables {
-        let _ = writeln!(out, "[plugins.{id:?}.settings]");
+        let id: orewyn_plugin::PluginId = id.parse().map_err(|e| format!("{e}"))?;
+        let folder = dir.join(id.folder());
+        std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+        let mut text = String::new();
         for (key, value) in table {
-            let _ = writeln!(out, "{key:?} = {value:?}");
+            let _ = writeln!(text, "{key:?} = {value:?}");
         }
+        std::fs::write(folder.join("config.toml"), text).map_err(|e| e.to_string())?;
     }
+    Ok(())
 }

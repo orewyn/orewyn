@@ -44,8 +44,12 @@ permissions = { approved = [
     "host:players/read",
     "host:settings/read",
 ] }
+```
 
-[plugins."example:lucky-block".settings]
+The settings are in `plugins/example.lucky-block/config.toml`, which the instance writes with every key
+commented out:
+
+```toml
 refill-seconds = 3
 ```
 

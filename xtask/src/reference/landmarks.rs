@@ -142,18 +142,24 @@ const CAMPS: [(i64, &[(i32, i32)]); 3] = [
     ),
 ];
 
+/// Not a structure: a mangrove swamp, whose trees `anvil_mangrove_parity` compares in whole.
+const MANGROVE_SWAMP: [(i64, (i32, i32)); 1] = [(424_242_424_242, (321, -284))];
+const MANGROVE_RADIUS: i32 = 2;
+
 /// The batches around the structures of `seed` in a dimension; none for a seed that is not
 /// listed.
 pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
     match dimension {
         "minecraft:overworld" => {
             let mut out = around(&STARTS, seed, RADIUS);
-            out.extend(wide(&MANSIONS, seed));
+            out.extend(around_one(&MANSIONS, seed, WIDE_RADIUS));
             out.extend(around_each(&CAMPS, seed, CAMP_RADIUS));
+            // Last, so that the chunks above are generated as they were before it was added.
+            out.extend(around_one(&MANGROVE_SWAMP, seed, MANGROVE_RADIUS));
             out
         }
         "minecraft:the_nether" => around(&NETHER_STARTS, seed, NETHER_RADIUS),
-        "minecraft:the_end" => wide(&END_CITIES, seed),
+        "minecraft:the_end" => around_one(&END_CITIES, seed, WIDE_RADIUS),
         _ => Vec::new(),
     }
 }
@@ -165,11 +171,11 @@ fn square((x, z): (i32, i32), radius: i32) -> Batch {
     }
 }
 
-fn wide(table: &[(i64, (i32, i32))], seed: i64) -> Vec<Batch> {
+fn around_one(table: &[(i64, (i32, i32))], seed: i64, radius: i32) -> Vec<Batch> {
     table
         .iter()
         .filter(|(listed, _)| *listed == seed)
-        .map(|&(_, at)| square(at, WIDE_RADIUS))
+        .map(|&(_, at)| square(at, radius))
         .collect()
 }
 
@@ -198,9 +204,9 @@ mod tests {
 
     #[test]
     fn every_reference_seed_has_its_structures() {
-        // Seventeen starts and a mansion, and the camps of the seed.
+        // Seventeen starts and a mansion, the camps of the seed, and one mangrove swamp.
         let counts = SEEDS.map(|seed| batches("minecraft:overworld", seed).len());
-        assert_eq!(counts, [18 + 6, 18 + 4, 18 + 8]);
+        assert_eq!(counts, [18 + 6, 18 + 4, 18 + 8 + 1]);
         for seed in SEEDS {
             assert_eq!(
                 batches("minecraft:the_nether", seed).len(),

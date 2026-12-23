@@ -74,3 +74,9 @@ sets = ["cancel"]
 
 [plugin.queries.here]
 read = ["host:player/position"]
+
+# Written to plugins/example.matches/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# template = "example:arena" # the [templates] table that each match world copies
+"""

@@ -21,7 +21,7 @@ cargo orewyn build --release
 cp target/orewyn/orewyn-anticheat.wasm /path/to/instance/plugins/
 ```
 
-An instance that ran the earlier three packages (`anticheat:gate`, `anticheat:client`, `anticheat:movement`) removes them and renames their tables in `orewyn.toml` to `anticheat:core`; the settings keep their names.
+An instance that ran the earlier three packages (`anticheat:gate`, `anticheat:client`, `anticheat:movement`) removes them, renames their tables in `orewyn.toml` to `anticheat:core` and moves their settings into `plugins/anticheat.core/config.toml`; the settings keep their names.
 
 ## Configure
 
@@ -32,8 +32,11 @@ It works with no configuration, but **without `worlds`, only the default world i
 worlds = ["orewyn:*"]       # every world whose name starts with orewyn:
 # Only needed with `approve-all-permissions = false`.
 permissions = { approved = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage", "host:blocks/read", "host:worlds/read", "host:settings/read"] }
+```
 
-[plugins."anticheat:core".settings]
+The settings are in `plugins/anticheat.core/config.toml`, which the instance writes with every key commented out:
+
+```toml
 # Features: false turns one off.
 gate = true
 client = true

@@ -135,7 +135,7 @@ A case is one JSON file. Positions are relative: the layer `y = -1` is stone and
 ```
 
 `use` without an `item` is a click with the empty hand; `cursor` and `sneak` are optional. `"ignore": ["age"]` leaves
-out a property that vanilla draws at random. After adding or changing a case, record it:
+out a property that vanilla draws at random, which the recorder writes as its default. After adding or changing a case, record it:
 
 ```sh
 cargo xtask behaviour-record --accept-eula

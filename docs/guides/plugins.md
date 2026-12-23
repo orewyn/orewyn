@@ -41,18 +41,33 @@ Permissions in 0.0.2:
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
 
-## Plugin settings
+## Plugin folders
 
-A plugin reads values that the admin sets in its table, with the permission `host:settings/read` ([ADR 0116](../adr/0116-plugin-settings.md)):
+`orewyn.toml` holds what the instance needs to know about a plugin: whether it is on, its permissions, scope, worlds, band and database tables. Everything else is in the plugin's own folder next to the packages, named after its ID with `.` for `:` and `/`:
+
+```
+plugins/
+  orewyn_anticheat_movement.wasm
+  anticheat.movement/
+    config.toml
+  acme.guard.fly/
+    config.toml
+    kits/starter.toml
+```
+
+The instance creates the folder of each plugin that runs and writes the default files that the plugin ships, when they are not there. It never overwrites a file. A file you add yourself is read too, so a plugin can take any number of files.
+
+`config.toml` holds the plugin's settings:
 
 ```toml
-[plugins."acme:guard".settings]
 max-speed = 0.7
 alerts = true
 exempt-worlds = ["orewyn:lobby", "orewyn:arena"]
 ```
 
-Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A plugin reads only its own table and the tables of its parent IDs (`acme:guard/fly` reads `acme:guard` for keys it does not set). A nested table stops the start. A restart applies a change.
+Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A nested table stops the start. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)).
+
+Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of letters, digits, `.`, `_` and `-`. Symbolic links and other names are skipped with a warning. A folder is read when its plugin starts; a restart applies a change.
 
 ## Limits
 
