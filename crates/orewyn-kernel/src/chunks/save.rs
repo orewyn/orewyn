@@ -66,8 +66,8 @@ impl WorldChunks {
             return;
         }
         let snapshot = self.dirty(only);
-        // A format that rewrites one file takes them all at once.
-        let size = if storage.saves_whole() {
+        // A format that rewrites whole files takes them all at once.
+        let size = if storage.saves_whole() || storage.rewrites_regions() {
             snapshot.len().max(1)
         } else {
             SAVE_BATCH

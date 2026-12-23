@@ -115,6 +115,7 @@ mod status;
 mod support;
 mod swarm;
 mod templates;
+mod templates_far;
 mod together;
 mod upgrade_world;
 mod vanilla_world;

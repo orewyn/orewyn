@@ -92,7 +92,7 @@ A template is a named, read-only world, declared by the admin in config and open
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
 - A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0225](../adr/0225-saving-a-copy-as-a-template.md)), in the format of the template that it came from ([ADR 0662](../adr/0662-templates-in-every-storage-format.md)).
 - The format of a template is the storage that it names: Anvil, or a whole-world format such as Polar. The kernel knows no format.
-- Blocks of a copy change as in every world: by players and by `host:blocks/write` ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)). A plugin write to a copy also loads the template chunks that it needs.
+- Blocks of a copy change as in every world: by players and by `host:blocks/write` ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)). A plugin write to a temporary world also loads the chunks that it needs, and waits for the generator where a chunk is not finished ([ADR 0693](../adr/0693-writes-to-unloaded-chunks-of-temporary-worlds.md)).
 - The edge builds the packet of a shared chunk once for all its viewers ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
 
 ## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
@@ -128,6 +128,10 @@ World storage is an exclusive slot for each world. The default foundation is van
 `vanilla:anvil` calls it when it opens an older world (`level.dat` and the folder layout) and when it loads an older chunk. As vanilla does on load, it then makes the biomes of each block from the 4x4x4 biomes and the world seed, builds missing heightmaps, and has the chunk lit again. Originals are kept in a backup ([ADR 0145](../adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)). The known differences from vanilla are in [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
+
+## Linear region files ([ADR 0695](../adr/0695-linear-region-files.md))
+
+`linear:storage` is `vanilla:anvil` with `r.<x>.<z>.linear` in place of `region/r.<x>.<z>.mca`. Everything else of the world folder is as Anvil has it. Behind both is the trait `orewyn_storage::anvil::RegionContainer`. A Linear file is rewritten whole, to a temporary file that is renamed, so a kill leaves the old one. An open region keeps its chunks compressed in buckets of 16, and only changed buckets are compressed again.
 
 ## Whole-world formats
 

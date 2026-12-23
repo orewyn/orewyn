@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use orewyn_model::{ClientAction, PlayerCommand};
 use orewyn_world::behaviour::Pos;
 
+use crate::chunks::Write;
 use crate::store::EntityId;
 use crate::tick::State;
 
@@ -18,6 +19,7 @@ mod dig;
 mod entities;
 mod flush;
 mod game_master;
+mod held;
 pub mod neighbors;
 mod place;
 pub(crate) mod react;
@@ -177,10 +179,16 @@ impl State {
             return;
         };
         chunks.load_for_write(&self.pool, blocks.iter().map(|(p, _)| *p));
+        let now: Vec<_> = blocks
+            .iter()
+            .filter_map(|(p, s)| chunks.hold(Write::Block(*p, *s, updates)))
+            .collect();
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = write::Editor { chunks, changed };
-        for (pos, state) in blocks {
-            editor.set(*pos, *state, updates);
+        for write in now {
+            if let Write::Block(pos, state, updates) = write {
+                editor.set(pos, state, updates);
+            }
         }
     }
 

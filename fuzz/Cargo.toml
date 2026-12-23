@@ -204,6 +204,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "linear_region"
+path = "fuzz_targets/linear_region.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "link_reader"
 path = "fuzz_targets/link_reader.rs"
 test = false

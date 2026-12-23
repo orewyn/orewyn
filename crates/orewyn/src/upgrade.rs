@@ -21,7 +21,7 @@ pub struct Upgraded {
 /// # Errors
 ///
 /// Fails if the config has no such world, the world is read-only or does not use
-/// `vanilla:anvil`, or a file or chunk cannot be upgraded.
+/// `vanilla:anvil` or `linear:storage`, or a file or chunk cannot be upgraded.
 pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
     let world = config
         .worlds
@@ -29,9 +29,13 @@ pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
         .iter()
         .find(|w| w.id == id)
         .with_context(|| format!("the config has no world `{id}`"))?;
-    if world.storage.as_deref() != Some("vanilla:anvil") {
-        bail!("world `{id}` does not use `storage = \"vanilla:anvil\"`");
-    }
+    let Some(format) = world
+        .storage
+        .as_deref()
+        .and_then(first_party::folder_format)
+    else {
+        bail!("world `{id}` uses neither `vanilla:anvil` nor `linear:storage`");
+    };
     if world.read_only {
         bail!("world `{id}` is `read-only`: an upgrade would write it");
     }
@@ -42,7 +46,8 @@ pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
         &blocks,
         &biomes,
         config.worlds.keep_upgrade_backup,
-    )?;
+    )?
+    .with_region_format(format);
     // The lock is held until the last region file is written.
     let (jobs, _lock) = storage.upgrade_jobs(&world.path)?;
     let workers = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
