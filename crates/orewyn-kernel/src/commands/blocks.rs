@@ -107,7 +107,7 @@ impl State {
     fn registry_of(&self, world: &str) -> Result<Arc<BlockRegistry>, String> {
         self.chunks
             .get(world)
-            .and_then(|c| c.registry_arc())
+            .and_then(crate::chunks::WorldChunks::registry_arc)
             .ok_or_else(|| "That position is not loaded".to_owned())
     }
 

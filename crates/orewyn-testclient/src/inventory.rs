@@ -1,7 +1,9 @@
 //! The client side of an inventory or container screen.
 
 use orewyn_protocol::generated::play::Clientbound;
-use orewyn_protocol::generated::play::serverbound::{ContainerClick, ContainerClose};
+use orewyn_protocol::generated::play::serverbound::{
+    ContainerButtonClick, ContainerClick, ContainerClose,
+};
 use orewyn_protocol::generated::types::{ContainerInput, DataComponent, ItemStack};
 use orewyn_protocol::{PrefixedVec, VarInt};
 
@@ -121,6 +123,19 @@ impl TestClient {
             changed_slots: PrefixedVec::new(Vec::new())
                 .map_err(|_| ClientError::Unexpected("changed slots".into()))?,
             carried: None,
+        })
+        .await
+    }
+
+    /// Presses a button of a window, such as a recipe of a stonecutter.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn click_button(&mut self, window: i32, button: i32) -> Result<(), ClientError> {
+        self.send_packet(&ContainerButtonClick {
+            container: VarInt(window),
+            button: VarInt(button),
         })
         .await
     }

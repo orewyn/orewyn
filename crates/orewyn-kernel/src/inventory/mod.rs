@@ -4,13 +4,17 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use orewyn_model::item::{ItemData, ItemStack};
+use orewyn_model::item::{ContainerData, ItemData, ItemStack};
 use orewyn_model::{ClientAction, CreativeItem, PlayerCommand, SavedItems};
+use orewyn_world::behaviour::Pos;
 
 use crate::store::EntityId;
 use crate::tick::State;
 
+mod allowed;
+mod campfire;
 pub(crate) mod click;
+mod clicking;
 pub(crate) mod container;
 mod furnace;
 mod give;
@@ -39,7 +43,7 @@ const ENDER: usize = 27;
 pub(crate) struct Inventory {
     pub own: Vec<Option<ItemStack>>,
     pub ender: Vec<Option<ItemStack>>,
-    /// The output and the grid of an open crafting table.
+    /// The output and the grid of an open crafting table, or of a station.
     pub table: Vec<Option<ItemStack>>,
     pub cursor: Option<ItemStack>,
     pub selected: u8,
@@ -107,6 +111,8 @@ pub(crate) struct Inventories {
     pub data: Arc<ItemData>,
     pub players: BTreeMap<EntityId, Inventory>,
     pub furnaces: Furnaces,
+    /// The campfires with food that still cooks.
+    pub campfires: BTreeMap<(String, Pos), ContainerData>,
 }
 
 impl State {
@@ -168,6 +174,9 @@ impl State {
                 self.creative_slot(player, *slot, item.as_ref());
             }
             ClientAction::ContainerClosed(window) => self.client_closed(player, *window),
+            ClientAction::ContainerButton { window, button } => {
+                self.container_button(player, *window, *button);
+            }
             ClientAction::SwapHands => {
                 let inventory = self.inventory(player);
                 let held = HOTBAR + usize::from(inventory.selected);

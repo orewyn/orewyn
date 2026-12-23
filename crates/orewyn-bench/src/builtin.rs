@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::behaviour::Behaviour;
 
-const FILES: [&str; 10] = [
+const FILES: [&str; 11] = [
     include_str!("../../../bench/behaviours/idle.toml"),
     include_str!("../../../bench/behaviours/churn.toml"),
     include_str!("../../../bench/behaviours/pinger.toml"),

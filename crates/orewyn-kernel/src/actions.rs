@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 use orewyn_model::{ClientAction, Input, Movement};
 
 use crate::blocks::uses_item;
-use crate::events::chain::New;
-use crate::events::wire::{Body, ClientEvent};
 use crate::store::EntityId;
 use crate::tick::State;
+
+mod outcome;
 
 /// What the kernel keeps about the actions of clients.
 #[derive(Debug, Default)]
@@ -142,6 +142,20 @@ impl State {
         }
     }
 
+    /// Queues an event that the kernel itself raises for a container screen, if a plugin
+    /// watches it. It is decided in the next tick, or in this one for an action of a client
+    /// that raised no event.
+    pub(crate) fn raise_screen(&mut self, player: EntityId, action: ClientAction) -> bool {
+        if !action.event().is_some_and(|event| self.watched(event)) {
+            return false;
+        }
+        self.actions.seq += 1;
+        self.actions
+            .pending
+            .push((player, self.actions.seq, action));
+        true
+    }
+
     /// Sets the position of a player after one of its moves.
     pub(crate) fn apply_movement(&mut self, player: EntityId, m: &Movement) {
         let body = self.body(player);
@@ -155,74 +169,5 @@ impl State {
         if landed {
             self.resend_stance(player);
         }
-    }
-
-    /// The events of the watched actions, in the order the clients did them.
-    pub(crate) fn action_events(&mut self) -> Vec<New> {
-        std::mem::take(&mut self.actions.pending)
-            .into_iter()
-            .filter_map(|(entity, seq, action)| {
-                Some(New {
-                    event: action.event()?.to_owned(),
-                    world: self.members.get(&entity).cloned().unwrap_or_default(),
-                    region: self.parts.region_of(entity).map(|(_, k)| *k),
-                    body: Body::Client(ClientEvent {
-                        player: self.handles.ensure(entity),
-                        seq,
-                        command: match &action {
-                            ClientAction::Command(line) => self.command_call(entity, line),
-                            _ => None,
-                        },
-                        action,
-                    }),
-                    reply: None,
-                })
-            })
-            .collect()
-    }
-
-    /// Applies an action whose event nobody cancelled. A move behind a
-    /// cancelled one is refused: the client did it from the refused position.
-    pub(crate) fn apply_action(&mut self, e: &ClientEvent) -> Result<(), String> {
-        if let ClientAction::Command(line) = &e.action {
-            return match self.handles.resolve(e.player) {
-                Some(player) => self.run_command(Some(player), line),
-                None => Ok(()),
-            };
-        }
-        let Some(player) = self.handles.resolve(e.player) else {
-            return Ok(());
-        };
-        if let ClientAction::ContainerClick(click) = e.action {
-            self.container_click(player, click);
-            return Ok(());
-        }
-        let ClientAction::Move(m) = e.action else {
-            return self.block_action(player, Some(e.seq), &e.action);
-        };
-        if self.actions.held.contains_key(&player) {
-            return Err("the player is being set back".to_owned());
-        }
-        self.checked_move(player, &m).map_err(str::to_owned)
-    }
-
-    /// A cancelled move sets the client back to where the kernel has it.
-    pub(crate) fn cancel_action(&mut self, e: &ClientEvent) {
-        let Some(player) = self.handles.resolve(e.player) else {
-            return;
-        };
-        // The client moved the items on its own: it gets the true ones back.
-        if matches!(e.action, ClientAction::ContainerClick(_)) {
-            self.show_window(player);
-            return;
-        }
-        if !matches!(e.action, ClientAction::Move(_)) {
-            self.refuse_block_action(player, e.seq, &e.action);
-            return;
-        }
-        if self.actions.held.contains_key(&player) {
-            return;
-        }
-        self.set_back(player);
     }
 }

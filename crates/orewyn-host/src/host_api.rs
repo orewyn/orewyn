@@ -168,25 +168,9 @@ pub fn call(
         ("host:npcs/write", f, [Value::Handle(w), rest @ ..]) => {
             crate::host_npcs::call(worlds, &by, f, *w, rest)
         }
-        ("host:settings/read", "get", [Value::Str(key)]) => worlds
-            .plugin_values(&caller.plugin)
-            .remove(key)
-            .map(Value::Str)
-            .ok_or_else(|| failed(format!("no setting `{key}`"))),
-        ("host:settings/read", "keys", []) => Ok(Value::Str(
-            worlds
-                .plugin_values(&caller.plugin)
-                .into_keys()
-                .collect::<Vec<_>>()
-                .join("\n"),
-        )),
-        ("host:settings/read", "files", []) => Ok(Value::Str(
-            worlds.plugin_file_names(&caller.plugin).join("\n"),
-        )),
-        ("host:settings/read", "file", [Value::Str(path)]) => worlds
-            .plugin_file(&caller.plugin, path)
-            .map(Value::Bytes)
-            .ok_or_else(|| failed(format!("no file `{path}`"))),
+        ("host:settings/read", f, args) => {
+            crate::host_settings::call(worlds, &caller.plugin, f, args)
+        }
         (_, f, _) => Err(bad(f)),
     }
 }

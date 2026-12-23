@@ -8,7 +8,7 @@ The helpers of `orewyn-kit` ([ADR 0113](0113-the-orewyn-kit-crate.md)) depend on
 
 ## Decision
 
-- The helpers are `orewyn-satchel` in [orewyn/satchel](https://github.com/orewyn/satchel), made from orewyn/template. Their guides, design and decisions moved with them.
+- The helpers are the crate `satchel` (first named `orewyn-satchel`) in [orewyn/satchel](https://github.com/orewyn/satchel), made from orewyn/template. Their guides, design and decisions moved with them.
 - `orewyn-sdk` depends on it by git, pinned to one commit, and re-exports it as `orewyn::satchel`. Nothing else in this repository depends on it directly.
 - The repository is private, so `.cargo/config.toml` makes Cargo fetch with the git program, which has the user's credentials, and `deny.toml` allows this one git source.
 - The skill `orewyn-satchel` stays here: it teaches the SDK.

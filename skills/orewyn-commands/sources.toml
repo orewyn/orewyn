@@ -4,8 +4,8 @@
 sources = ["docs/guides/sdk/events.md", "crates/orewyn-sdk/src/cmd.rs", "crates/orewyn-sdk-macros/src/handlers/command.rs", "skills/orewyn-commands/examples/**", "crates/orewyn-sdk/src/events/command.rs", "crates/orewyn-plugin/src/manifest/commands.rs", "crates/orewyn-model/src/command/parse.rs"]
 
 [fingerprint]
-"crates/orewyn-model/src/command/parse.rs" = "2737951164e9d76f"
-"crates/orewyn-plugin/src/manifest/commands.rs" = "985895e1f15c9435"
+"crates/orewyn-model/src/command/parse.rs" = "b4a628aee7643d46"
+"crates/orewyn-plugin/src/manifest/commands.rs" = "79ed823d3b2638e5"
 "crates/orewyn-sdk-macros/src/handlers/command.rs" = "aa3e68a07457db6d"
 "crates/orewyn-sdk/src/cmd.rs" = "157f10e0c9557a34"
 "crates/orewyn-sdk/src/events/command.rs" = "24be6c084a8c8f91"

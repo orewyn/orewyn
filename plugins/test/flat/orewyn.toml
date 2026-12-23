@@ -10,4 +10,4 @@ kind = "foundation"
 
 # The generator asks the host for the IDs of the block states it places.
 [plugin.permissions]
-request = ["host:blocks/read"]
+request = ["host:blocks/read", "host:blocks/write"]

@@ -3,9 +3,9 @@
 
 use alloc::string::String;
 
-use orewyn_satchel::blueprint::Blueprint;
-use orewyn_satchel::geom::BlockPos;
 use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, HeightmapKind, Strategy};
+use satchel::blueprint::Blueprint;
+use satchel::geom::BlockPos;
 
 use super::stamp;
 

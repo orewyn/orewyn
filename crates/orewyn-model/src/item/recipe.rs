@@ -1,6 +1,9 @@
 //! The recipes of the vanilla data, as matching needs them.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use super::{Cut, ItemStack, ItemTable, Made, SpecialRecipe};
 
 /// The items that one place of a recipe takes, by registry ID.
 pub type Ingredient = BTreeSet<i32>;
@@ -34,11 +37,15 @@ pub enum CookingKind {
     Blasting,
     /// A smoker.
     Smoking,
+    /// A campfire or soul campfire.
+    Campfire,
 }
 
 /// What a furnace makes of one item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cooking {
+    /// The name of the recipe, which a furnace counts for the experience it owes.
+    pub recipe: Arc<str>,
     /// The item made, one at a time.
     pub result: i32,
     /// How long it cooks, in ticks.
@@ -54,9 +61,34 @@ pub struct Recipes {
     pub shapeless: Vec<Shapeless>,
     /// The cooking recipes by furnace and input.
     pub cooking: BTreeMap<(CookingKind, i32), Cooking>,
+    /// The stonecutter's recipes, in the order that clients number them.
+    pub cutting: Arc<[Cut]>,
+    /// The recipes that read components.
+    pub special: Vec<Arc<dyn SpecialRecipe>>,
 }
 
 impl Recipes {
+    /// What the crafting grid makes of the stacks, row by row and `width` wide: a plain
+    /// recipe, else the first special one.
+    #[must_use]
+    pub fn make(
+        &self,
+        grid: &[Option<&ItemStack>],
+        width: usize,
+        items: &ItemTable,
+    ) -> Option<Made> {
+        let ids: Vec<Option<i32>> = grid.iter().map(|s| s.map(|s| s.kind.id)).collect();
+        match self.craft(&ids, width) {
+            Some((id, count)) => ItemStack::new(items.by_id(id)?, count).map(Made::from),
+            None => self.special.iter().find_map(|r| r.craft(grid, width)),
+        }
+    }
+
+    /// The stonecutter's recipes for an item, in the order that its screen numbers them.
+    pub fn cuts(&self, item: i32) -> impl Iterator<Item = &Cut> {
+        self.cutting.iter().filter(move |c| c.input.contains(&item))
+    }
+
     /// What the crafting grid makes. `grid` holds item IDs row by row, `width` wide.
     #[must_use]
     pub fn craft(&self, grid: &[Option<i32>], width: usize) -> Option<(i32, u8)> {

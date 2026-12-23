@@ -6,6 +6,7 @@ use orewyn_world::ChunkPos;
 
 use crate::chunks::{ExportJob, Exporter};
 use crate::tick::State;
+use crate::tick::pool::spawn_thread;
 use crate::worlds::ExportRequest;
 
 impl State {
@@ -28,10 +29,10 @@ impl State {
             let worlds = Arc::clone(&self.worlds);
             // ponytail: a stop of the instance ends a running export. Upgrade path: join the
             // thread at shutdown.
-            std::thread::Builder::new()
-                .name("orewyn-export".to_owned())
-                .spawn(move || worlds.finish_export(&job.path, exporter.export(&job)))
-                .map_err(|e| format!("the export thread did not start: {e}"))
+            spawn_thread("orewyn-export", move || {
+                worlds.finish_export(&job.path, exporter.export(&job));
+            })
+            .map_err(|e| format!("the export thread did not start: {e}"))
         });
         if let Err(why) = started {
             self.worlds.finish_export(&path, Err(why));
@@ -60,7 +61,7 @@ impl State {
             format: request.format,
             path: request.path,
             region: request.region,
-            dimension: chunks.dimension_type(),
+            dimension: chunks.storage_dimension(),
             seed: chunks.seed(),
             spawn: (block(spawn.0), block(spawn.1), block(spawn.2)),
         };

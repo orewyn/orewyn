@@ -6,7 +6,7 @@ use orewyn_model::item::{Equip, ItemStack, Recipes};
 use orewyn_world::behaviour::Pos;
 
 use super::OWN;
-use super::click::{Grid, Rule};
+use super::click::{Grid, Make, Rule, is_one_of};
 use super::container::Kind;
 
 /// Where the stack of a slot is kept.
@@ -28,6 +28,8 @@ pub(crate) struct Open {
     pub kind: Kind,
     /// The blocks whose slots show, in order.
     pub at: Vec<Pos>,
+    /// The recipe that the player chose on a stonecutter.
+    pub choice: Option<u16>,
 }
 
 /// The slots of a screen. The player's 36 come last, then, on a container screen, the off hand,
@@ -40,6 +42,9 @@ pub(crate) struct Layout {
     pub off_hand: usize,
     pub grid: Option<Grid>,
 }
+
+/// What the second slot of a cartography table takes.
+const CHART_EXTRAS: [&str; 3] = ["paper", "map", "glass_pane"];
 
 const WEAR: [Equip; 4] = [Equip::Head, Equip::Chest, Equip::Legs, Equip::Feet];
 
@@ -63,7 +68,7 @@ fn own() -> Layout {
         grid: Some(Grid {
             result: 0,
             first: 1,
-            width: 2,
+            make: Make::Craft(2),
         }),
     }
 }
@@ -72,6 +77,16 @@ fn own() -> Layout {
 fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
     match open.kind {
         Kind::Ender => (0..27).map(|i| (SlotRef::Ender(i), Rule::Any)).collect(),
+        // Slot 0 of the table holds what a station makes, the others what it takes.
+        Kind::Stonecutter => vec![
+            (SlotRef::Table(1), Rule::Any),
+            (SlotRef::Table(0), Rule::Result),
+        ],
+        Kind::Cartography => vec![
+            (SlotRef::Table(1), Rule::Only(&["filled_map"])),
+            (SlotRef::Table(2), Rule::Only(&CHART_EXTRAS)),
+            (SlotRef::Table(0), Rule::Result),
+        ],
         Kind::Crafting => (0..10)
             .map(|i| {
                 let rule = if i == 0 { Rule::Result } else { Rule::Any };
@@ -94,6 +109,20 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
     }
 }
 
+fn grid(open: &Open) -> Option<Grid> {
+    let (result, first, make) = match open.kind {
+        Kind::Crafting => (0, 1, Make::Craft(3)),
+        Kind::Stonecutter => (1, 0, Make::Cut(open.choice)),
+        Kind::Cartography => (2, 0, Make::Chart),
+        _ => return None,
+    };
+    Some(Grid {
+        result,
+        first,
+        make,
+    })
+}
+
 pub(crate) fn of(open: Option<&Open>) -> Layout {
     let Some(open) = open else {
         return own();
@@ -107,11 +136,7 @@ pub(crate) fn of(open: Option<&Open>) -> Layout {
         off_hand: visible,
         visible,
         slots,
-        grid: (open.kind == Kind::Crafting).then_some(Grid {
-            result: 0,
-            first: 1,
-            width: 3,
-        }),
+        grid: grid(open),
     }
 }
 
@@ -130,7 +155,13 @@ pub(crate) fn targets(
     let (main, hot) = (upper..visible - 9, visible - 9..visible);
     if from < upper {
         // Out of the grid into the main part first; out of anything else from the far end.
-        return if open.kind == Kind::Crafting && from > 0 {
+        // What a station takes goes back as the crafting grid does.
+        let input = match open.kind {
+            Kind::Crafting => from > 0,
+            Kind::Stonecutter | Kind::Cartography => from + 1 < upper,
+            _ => false,
+        };
+        return if input {
             (upper..visible).collect()
         } else {
             (upper..visible).rev().collect()
@@ -144,8 +175,11 @@ pub(crate) fn targets(
     match open.kind {
         Kind::Furnace(kind) if recipes.cooking.contains_key(&(kind, stack.kind.id)) => vec![0],
         Kind::Furnace(_) if stack.kind.fuel > 0 => vec![1],
-        Kind::Furnace(_) => other,
         Kind::Crafting => (1..10).chain(other).collect(),
+        Kind::Stonecutter if recipes.cuts(stack.kind.id).next().is_some() => vec![0],
+        Kind::Cartography if is_one_of(stack, &["filled_map"]) => vec![0],
+        Kind::Cartography if is_one_of(stack, &CHART_EXTRAS) => vec![1],
+        Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
         _ => (0..upper).collect(),
     }
 }
@@ -185,6 +219,10 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         Kind::Furnace(CookingKind::Blasting) => (11, "Blast Furnace"),
         Kind::Furnace(CookingKind::Smoking) => (23, "Smoker"),
         Kind::Crafting => (13, "Crafting"),
+        Kind::Stonecutter => (25, "Stonecutter"),
+        Kind::Cartography => (24, "Cartography Table"),
+        // No screen opens for a campfire.
+        Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
     };
     (id, Text::plain(title))
 }

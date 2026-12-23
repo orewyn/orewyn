@@ -74,6 +74,37 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+[event."orewyn:player/container-open"]
+world = true
+
+[event."orewyn:player/container-open".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/container-craft"]
+world = true
+
+[event."orewyn:player/container-craft".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/container-drag"]
+world = true
+
+[event."orewyn:player/container-drag".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# No field: the screen is closed already.
+[event."orewyn:player/container-close"]
+world = true
+
 [event."orewyn:player/use-item"]
 world = true
 

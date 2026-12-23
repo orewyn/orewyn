@@ -27,7 +27,7 @@
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
 //! | [`text`] | Text components, the `text!` macro, `mini`, `legacy`, `gradient` |
-//! | [`satchel`] | Pure helpers: shapes, particle patterns, text to blocks, cooldowns ([`orewyn-satchel`](satchel)) |
+//! | [`satchel`] | Pure helpers: shapes, particle patterns, text to blocks, cooldowns ([`satchel`](satchel)) |
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -104,12 +104,12 @@ pub mod world;
 
 pub use ctx::{Ctx, Query};
 pub use error::Error;
-/// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/satchel.md).
-pub use orewyn_satchel as satchel;
 pub use orewyn_sdk_macros::{command, contract, handlers, plugin, provides};
 /// The chunk model and the bytes that the world contracts carry (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
 pub use orewyn_world as chunks;
+/// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/satchel.md).
+pub use satchel;
 pub use scope::Scope;
 
 /// What the macros expand to. Not for plugin code.
@@ -138,10 +138,11 @@ pub mod prelude {
     pub use crate::display::{BarColor, Team};
     pub use crate::events::{
         BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions, DigStage,
-        Hand, Kind, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick, PlayerDig,
-        PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove,
-        PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, Reaction,
-        SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,
+        Hand, Kind, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick,
+        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
+        PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
+        PlayerMove, PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
+        Reaction, SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

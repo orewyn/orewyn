@@ -1,11 +1,13 @@
 //! Opening, clicking and closing inventory screens.
 
-use orewyn_model::PlayerCommand;
-use orewyn_model::item::{ItemStack, SlotClick};
+use orewyn_model::item::ItemStack;
+use orewyn_model::{ClientAction, OpenedContainer, PlayerCommand};
 use orewyn_world::behaviour::Pos;
 
-use super::click::Board;
-use super::layout::{self, Open, SlotRef};
+use super::allowed::Allowed;
+use super::click::Drag;
+use super::container::Kind;
+use super::layout::Open;
 use crate::store::EntityId;
 use crate::tick::State;
 
@@ -15,13 +17,28 @@ const FIRST_WINDOW: i32 = 101;
 const REACH: f64 = 8.0;
 
 impl State {
-    /// Opens the screen of the block at `pos`, if it has one.
+    /// Opens the screen of the block at `pos`, if it has one, after the plugins that watch
+    /// `container-open`.
     pub(crate) fn open_container(&mut self, player: EntityId, pos: Pos) -> bool {
-        let Some(world) = self.members.get(&player).cloned() else {
+        let Some(world) = self.members.get(&player) else {
             return false;
         };
-        let Some((kind, at)) = self.container_at(&world, pos) else {
+        let kind = self.container_at(world, pos).map(|c| c.0);
+        if kind.is_none_or(|k| k == Kind::Campfire) {
             return false;
+        }
+        if !self.raise_screen(player, ClientAction::ContainerOpen(pos)) {
+            self.open_now(player, pos);
+        }
+        true
+    }
+
+    fn open_now(&mut self, player: EntityId, pos: Pos) {
+        let Some(world) = self.members.get(&player).cloned() else {
+            return;
+        };
+        let Some((kind, at)) = self.container_at(&world, pos) else {
+            return;
         };
         self.close_screen(player, false);
         let inventory = self.inventory(player);
@@ -32,9 +49,9 @@ impl State {
             used: pos,
             kind,
             at,
+            choice: None,
         });
         self.show_window(player);
-        true
     }
 
     /// The block of the open container window `window`.
@@ -44,7 +61,7 @@ impl State {
     }
 
     /// Whether the open screen still shows what is there and the player still stands by it.
-    fn still_valid(&self, player: EntityId, open: &Open) -> bool {
+    pub(super) fn still_valid(&self, player: EntityId, open: &Open) -> bool {
         let same = self.members.get(&player) == Some(&open.world)
             && self
                 .container_at(&open.world, open.used)
@@ -65,7 +82,7 @@ impl State {
         }
         let inventory = self.inventory(player);
         let open = inventory.open.take();
-        inventory.drag = super::click::Drag::default();
+        inventory.drag = Drag::default();
         let mut left: Vec<ItemStack> = inventory.cursor.take().into_iter().collect();
         left.extend(inventory.table.iter_mut().skip(1).filter_map(Option::take));
         left.extend(
@@ -77,6 +94,13 @@ impl State {
                 .filter_map(Option::take),
         );
         inventory.table.fill(None);
+        if let Some(open) = &open {
+            let closed = OpenedContainer {
+                window: open.window,
+                block: open.used,
+            };
+            self.raise_screen(player, ClientAction::ContainerClose(closed));
+        }
         let had = !left.is_empty();
         for stack in left {
             self.store_or_delete(player, stack);
@@ -94,6 +118,10 @@ impl State {
     /// Empties the cursor of a player who is about to be saved for the last time.
     pub(crate) fn stow(&mut self, uuid: uuid::Uuid) {
         if let Some(entity) = self.players.get(&uuid).copied() {
+            // A player who leaves closes nothing that plugins could still act on.
+            if let Some(inventory) = self.inventories.players.get_mut(&entity) {
+                inventory.open = None;
+            }
             self.close_screen(entity, false);
         }
     }
@@ -113,62 +141,40 @@ impl State {
         }
     }
 
-    /// Carries out a click that no plugin cancelled, then shows the true contents.
-    pub(crate) fn container_click(&mut self, player: EntityId, click: SlotClick) {
-        let open = self.inventory(player).open.clone();
-        if click.window != open.as_ref().map_or(0, |o| o.window) {
-            return self.show_window(player);
-        }
-        if let Some(open) = &open
-            && !self.still_valid(player, open)
-        {
-            return self.close_screen(player, true);
-        }
-        let layout = layout::of(open.as_ref());
-        let before = self.assemble(player, open.as_ref(), &layout);
-        let creative = self.game_mode(player) == orewyn_model::GameMode::Creative;
+    /// A button of the open screen: a recipe of a stonecutter.
+    pub(crate) fn container_button(&mut self, player: EntityId, window: i32, button: i32) {
         let data = std::sync::Arc::clone(&self.inventories.data);
-        let visible = layout.visible;
-        let targets = |from: usize, stack: &ItemStack| {
-            layout::targets(open.as_ref(), visible, &data.recipes, from, stack)
-        };
         let inventory = self.inventory(player);
-        let mut board = Board {
-            slots: before.clone(),
-            cursor: inventory.cursor.take(),
-            hotbar: layout.hotbar,
-            off_hand: layout.off_hand,
-            grid: layout.grid.clone(),
-            targets: &targets,
-            creative,
-            recipes: &data.recipes,
-            items: &data.table,
-            spill: Vec::new(),
+        let input = inventory.table.get(1).and_then(Option::as_ref);
+        let cuts = input.map_or(0, |i| data.recipes.cuts(i.kind.id).count());
+        let choice = u16::try_from(button)
+            .ok()
+            .filter(|b| usize::from(*b) < cuts);
+        let Some(open) = inventory
+            .open
+            .as_mut()
+            .filter(|o| o.window == window && o.kind == Kind::Stonecutter)
+        else {
+            return;
         };
-        board.click(click, &mut inventory.drag);
-        let Board {
-            slots,
-            cursor,
-            spill,
-            ..
-        } = board;
-        inventory.cursor = cursor;
-        let changed: Vec<(SlotRef, Option<ItemStack>)> = layout
-            .slots
-            .iter()
-            .zip(before.iter().zip(&slots))
-            .filter(|(_, (a, b))| a.stack != b.stack)
-            .map(|((at, _), (_, b))| (*at, b.stack.clone()))
-            .collect();
-        let blocks = self.write_back(player, open.as_ref(), changed);
-        for stack in spill {
-            self.store_or_delete(player, stack);
+        if choice.is_some() {
+            open.choice = choice;
+            self.show_window(player);
         }
-        self.show_window(player);
-        for pos in blocks {
-            if let Some(open) = &open {
-                self.show_viewers(&open.world, pos, Some(player));
+    }
+
+    /// Carries out a click, a craft or a drag that no plugin cancelled.
+    pub(crate) fn screen_action(&mut self, player: EntityId, action: &ClientAction) {
+        match action {
+            ClientAction::ContainerClick(click) => self.container_click(player, *click),
+            ClientAction::ContainerOpen(pos) => self.open_now(player, *pos),
+            ClientAction::ContainerCraft(craft) => {
+                self.click_screen(player, craft.click, &Allowed::Craft(craft));
             }
+            ClientAction::ContainerDrag(drag) => {
+                self.click_screen(player, drag.click, &Allowed::Drag(&drag.slots));
+            }
+            _ => {}
         }
     }
 }

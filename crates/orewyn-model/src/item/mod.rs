@@ -8,11 +8,16 @@ use serde::{Deserialize, Serialize};
 
 mod container;
 mod recipe;
+mod station;
 mod window;
 
-pub use container::{ContainerData, ContainerFormat, FurnaceTimes};
+pub use container::{ContainerData, ContainerFormat, CookingSlot, FurnaceTimes};
 pub use recipe::{Cooking, CookingKind, Ingredient, Recipes, Shaped, Shapeless};
-pub use window::{ClickMode, SlotClick, Window};
+pub use station::{Cut, Made, SpecialRecipe};
+pub use window::{ClickMode, SlotClick, Stonecutter, Window};
+
+/// The slots of a campfire.
+pub const CAMPFIRE_SLOTS: usize = 4;
 
 /// The most bytes of component data that one stack keeps.
 pub const MAX_COMPONENT_BYTES: usize = 32 * 1024;
@@ -84,6 +89,9 @@ pub struct ItemKind {
     pub tool: Option<Tool>,
     /// How long it burns in a furnace, in ticks; 0 for no fuel.
     pub fuel: u32,
+    /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
+    #[serde(default)]
+    pub dye: Option<u8>,
     /// What is left in the slot after it is used in crafting or as fuel.
     pub remainder: Option<String>,
 }
@@ -101,6 +109,7 @@ impl ItemKind {
             glider: false,
             tool: None,
             fuel: 0,
+            dye: None,
             remainder: None,
         }
     }

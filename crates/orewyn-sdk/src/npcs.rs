@@ -1,10 +1,10 @@
-//! Player NPCs (`host:npcs/write`): spawns what [`orewyn_satchel::npc::Npc`] describes.
+//! Player NPCs (`host:npcs/write`): spawns what [`satchel::npc::Npc`] describes.
 
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::format;
 
-    use orewyn_satchel::npc::Npc;
+    use satchel::npc::Npc;
 
     use crate::ctx::Ctx;
     use crate::error::Error;

@@ -18,6 +18,8 @@ pub struct Placement<'a> {
     pub yaw: f32,
     /// Degrees up (negative) or down (positive).
     pub pitch: f32,
+    /// The player sneaks, which keeps a chest from joining a chest beside it.
+    pub sneaking: bool,
 }
 
 /// What an item does when it is used on a block.

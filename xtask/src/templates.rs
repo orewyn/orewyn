@@ -4,9 +4,8 @@
 //! plugins pass clippy and `cargo orewyn test` in place.
 
 use std::path::Path;
-use std::process::Command;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Result, bail, ensure};
 
 use crate::{cargo_orewyn, workspace_root};
 

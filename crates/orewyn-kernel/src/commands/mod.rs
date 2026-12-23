@@ -14,6 +14,7 @@ mod locate;
 mod moderation;
 mod players;
 mod talk;
+mod tree;
 mod world;
 
 use std::collections::BTreeMap;
@@ -217,33 +218,6 @@ impl State {
             self.call_of(source, &spec, &invocation)?;
         }
         Ok(())
-    }
-
-    /// Sends a player its operator level and the tree of what it may run.
-    pub(crate) fn send_tree(&mut self, player: EntityId) {
-        let level = self.level_of(player);
-        self.send_command(player, PlayerCommand::OperatorLevel(level));
-        let tree = command::tree(&self.specs(level));
-        self.send_command(player, PlayerCommand::CommandTree(tree));
-    }
-
-    /// Sends every player its tree again, and publishes the permission levels
-    /// that plugins check.
-    pub(crate) fn publish_commands(&mut self) {
-        // Kept here, because the plugins are away while their events run.
-        self.plugin_commands = self.plugin_specs();
-        self.worlds.set_permissions(self.permission_levels());
-        let players: Vec<_> = self.players.values().copied().collect();
-        for p in players {
-            self.send_tree(p);
-        }
-    }
-
-    /// Completes what a player types.
-    pub(crate) fn suggest(&mut self, player: EntityId, id: i32, line: &str) {
-        let specs = self.specs(self.level_of(player));
-        let found = command::suggest(&specs, &self.online_names(), line);
-        self.send_command(player, PlayerCommand::Suggestions { id, found });
     }
 }
 

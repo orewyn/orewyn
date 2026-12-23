@@ -1,0 +1,85 @@
+//! What one tick does to a furnace: burning fuel and cooking.
+
+use orewyn_model::item::{CookingKind, ItemStack};
+
+use super::{Active, FUEL, INPUT, OUTPUT};
+use crate::inventory::click::split;
+use crate::tick::State;
+
+impl State {
+    /// One tick of one furnace. Returns whether its items changed.
+    pub(super) fn burn(&self, f: &mut Active) -> bool {
+        let data = &self.inventories.data;
+        f.times.lit = f.times.lit.saturating_sub(1);
+        let recipe = f.slots[INPUT]
+            .as_ref()
+            .and_then(|i| data.recipes.cooking.get(&(f.kind, i.kind.id)));
+        let made = recipe
+            .and_then(|r| ItemStack::new(data.table.by_id(r.result)?, 1))
+            .filter(|made| match &f.slots[OUTPUT] {
+                Some(out) => out.same_as(made) && out.count < out.kind.max_stack,
+                None => true,
+            });
+        let Some(made) = made else {
+            f.times.cooked = if f.times.lit > 0 {
+                0
+            } else {
+                f.times.cooked.saturating_sub(2)
+            };
+            return false;
+        };
+        let mut changed = false;
+        if f.times.lit == 0 {
+            changed = self.refuel(f);
+        }
+        if f.times.lit == 0 {
+            f.times.cooked = f.times.cooked.saturating_sub(2);
+            return changed;
+        }
+        f.times.cooked = f.times.cooked.saturating_add(1);
+        if f.times.cooked >= f.times.cook_total {
+            f.times.cooked = 0;
+            let count = f.slots[OUTPUT].as_ref().map_or(0, |o| o.count);
+            f.slots[OUTPUT] = made.with_count(count + 1);
+            // ponytail: players have no experience yet, so the furnace keeps counting what
+            // it owes, as vanilla reads it. Upgrade path: pay it when the output is taken,
+            // with the experience of players.
+            if let Some(recipe) = recipe {
+                let times = f.used.entry(recipe.recipe.to_string()).or_default();
+                *times = times.saturating_add(1);
+            }
+            let _ = split(&mut f.slots[INPUT], 1);
+            return true;
+        }
+        changed
+    }
+
+    fn refuel(&self, f: &mut Active) -> bool {
+        let Some(fuel) = f.slots[FUEL].as_ref() else {
+            return false;
+        };
+        // A blast furnace and a smoker cook twice as fast and burn fuel twice as fast.
+        let per = if f.kind == CookingKind::Smelting {
+            1
+        } else {
+            2
+        };
+        let time = u16::try_from(fuel.kind.fuel / per).unwrap_or(u16::MAX);
+        if time == 0 {
+            return false;
+        }
+        let left = fuel
+            .kind
+            .remainder
+            .as_deref()
+            .and_then(|r| self.inventories.data.table.get(r))
+            .and_then(|k| ItemStack::new(k, 1));
+        f.times.lit = time;
+        f.times.lit_total = time;
+        let _ = split(&mut f.slots[FUEL], 1);
+        if f.slots[FUEL].is_none() {
+            f.slots[FUEL] = left;
+        }
+        true
+    }
+}

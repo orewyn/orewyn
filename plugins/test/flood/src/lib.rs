@@ -1,13 +1,16 @@
 //! Places blocks on the ground of the flat world and takes them away again. With water sources,
 //! the default, the fluid queue always has work: the `fluid-flood` benchmark, where the sources
 //! are far enough apart that no flow meets another. With a block that gives light and a short
-//! period it is the `block-edit` benchmark.
+//! period it is the `block-edit` benchmark. With the `furnaces` setting it places loaded furnaces
+//! once, the `furnaces` benchmark.
 #![no_std]
 extern crate alloc;
 
 use alloc::vec::Vec;
 
 use orewyn::prelude::*;
+
+mod furnaces;
 
 const WORLD: &str = "orewyn:world";
 /// Ticks from one placing to the next, unless `period` says otherwise; the blocks are taken
@@ -17,6 +20,8 @@ const PERIOD: u32 = 80;
 const Y: i32 = 63;
 /// Blocks between sources, unless `apart` says otherwise: water reaches 7.
 const APART: i32 = 16;
+/// The tick that places the furnaces, after the chunks around spawn are loaded.
+const FURNACE_TICK: u32 = 40;
 
 #[orewyn::plugin(id = "test:flood")]
 #[derive(Default)]
@@ -50,6 +55,14 @@ impl Flood {
     #[orewyn::tick]
     fn tick(&mut self, ctx: &mut Ctx) {
         self.ticks += 1;
+        let count = ctx.setting_as::<u32>("furnaces").unwrap_or(0);
+        if count > 0 {
+            if self.ticks == FURNACE_TICK {
+                let at: Vec<_> = sources(count, 2).collect();
+                let _ = furnaces::place(ctx, WORLD, &at);
+            }
+            return;
+        }
         // A chunk that is not loaded yet is left out by the host, and a failed call shows in
         // the benchmark as a flood that costs nothing.
         let period = ctx.setting_as::<u32>("period").unwrap_or(PERIOD).max(2);

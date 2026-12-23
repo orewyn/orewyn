@@ -1,6 +1,8 @@
 //! Every component survives the way from save to client and back, byte for byte as vanilla
 //! writes both (`tests/components/`).
 
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 

@@ -102,7 +102,7 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-This builds the test plugins and the anti-cheat for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`. The tests load them from there.
+This builds the test plugins for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`. The tests load them from there.
 
 ### Install and enable a plugin
 
