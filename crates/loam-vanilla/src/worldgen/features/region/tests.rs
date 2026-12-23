@@ -11,6 +11,7 @@ use crate::worldgen::biome::ChunkBiomes;
 use crate::worldgen::features::heightmap::Heightmap;
 use crate::worldgen::features::promote::promote;
 use crate::worldgen::features::registry::flag;
+use crate::worldgen::features::survive::can_survive;
 use crate::worldgen::state::Anchors;
 
 fn shared() -> Option<Arc<Shared>> {
@@ -83,4 +84,22 @@ fn a_promoted_chunk_updates_only_its_marked_blocks() {
     assert_eq!(region.get(0, 71, 0), air);
     assert_eq!(region.get(1, 71, 0), grass);
     assert_eq!(region.get(2, 71, 0), grass);
+}
+
+/// A hanging propagule stands on the leaves above it, not on the soil below: the leaf update at a
+/// tree's edge once removed it, so later trees placed others.
+#[test]
+fn a_hanging_propagule_survives_under_mangrove_leaves() {
+    let Some(shared) = shared() else { return };
+    let registry = &shared.registry;
+    let leaves = registry.default_state("minecraft:mangrove_leaves").unwrap();
+    let propagule = registry
+        .default_state("minecraft:mangrove_propagule")
+        .unwrap();
+    let hanging = registry.with(propagule, "hanging", "true");
+    let mut region = air_region(shared);
+    region.set(1, 71, 1, leaves);
+    region.set(1, 70, 1, hanging);
+    assert!(can_survive(&region, hanging, [1, 70, 1]));
+    assert!(!can_survive(&region, hanging, [1, 60, 1]));
 }

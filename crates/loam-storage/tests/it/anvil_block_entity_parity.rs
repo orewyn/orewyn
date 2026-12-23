@@ -44,7 +44,8 @@ fn sorted(tag: &Nbt) -> Nbt {
     }
 }
 
-fn entity(nbt: &[u8]) -> Nbt {
+/// A stored block entity, with its entries by name.
+pub fn entity(nbt: &[u8]) -> Nbt {
     let compound = NbtCompound::decode_stored(&mut &*nbt).unwrap();
     sorted(&Nbt::Compound(compound))
 }

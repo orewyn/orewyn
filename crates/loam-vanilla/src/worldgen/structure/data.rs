@@ -35,6 +35,10 @@ pub struct StructureDef {
     pub biomes: BTreeSet<String>,
     /// Its terrain adaptation.
     pub adaptation: Adaptation,
+    /// The generation step that places it, as `GenerationStep.Decoration` numbers them.
+    pub step: usize,
+    /// Its place among the structures of its step, in the order of their IDs.
+    pub step_index: usize,
     /// The whole JSON, for the type specific keys.
     pub json: Value,
 }
@@ -120,8 +124,49 @@ fn structure(root: &Path, id: &str) -> Result<StructureDef, DataError> {
         kind: path(text(&json, "type", id)?).to_owned(),
         biomes: biome_set(root, &json["biomes"])?,
         adaptation,
+        step: step(&json, id)?,
+        step_index: 0,
         json,
     })
+}
+
+/// The names of `GenerationStep.Decoration`, in order.
+const STEPS: [&str; 11] = [
+    "raw_generation",
+    "lakes",
+    "local_modifications",
+    "underground_structures",
+    "surface_structures",
+    "strongholds",
+    "underground_ores",
+    "underground_decoration",
+    "fluid_springs",
+    "vegetal_decoration",
+    "top_layer_modification",
+];
+
+fn step(json: &Value, id: &str) -> Result<usize, DataError> {
+    let name = text(json, "step", id)?;
+    STEPS
+        .iter()
+        .position(|s| *s == name)
+        .ok_or_else(|| DataError::invalid(format!("{id}: generation step {name}")))
+}
+
+/// Numbers the structures of each step by their IDs, over every structure of the data:
+/// vanilla counts them all, whether or not a set places them.
+fn number_steps(root: &Path, structures: &mut [StructureDef]) -> Result<(), DataError> {
+    let mut seen = [0_usize; STEPS.len()];
+    for name in names(&root.join("worldgen/structure"))? {
+        let file = root.join(format!("worldgen/structure/{name}.json"));
+        let at = step(&read_json(&file)?, &name)?;
+        let id = full_id(&name);
+        if let Some(def) = structures.iter_mut().find(|s| s.id == id) {
+            def.step_index = seen[at];
+        }
+        seen[at] += 1;
+    }
+    Ok(())
 }
 
 /// The file stems of the JSON files in `dir`, sorted.
@@ -171,6 +216,7 @@ impl Catalog {
                 structures: entries,
             });
         }
+        number_steps(&root, &mut structures)?;
         Ok(Self {
             structures,
             sets,

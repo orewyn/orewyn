@@ -1,7 +1,9 @@
-//! Block boxes and rotations, as `BoundingBox` and `Rotation` compute them.
+//! Block boxes and directions, as `BoundingBox` and `Direction` compute them.
 
 /// A block position.
 pub type Pos = [i32; 3];
+
+pub use super::turn::{Mirror, Rotation};
 
 /// An inclusive box of blocks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -128,6 +130,19 @@ impl Direction {
         })
     }
 
+    /// The name in a block state.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Down => "down",
+            Self::Up => "up",
+            Self::North => "north",
+            Self::South => "south",
+            Self::West => "west",
+            Self::East => "east",
+        }
+    }
+
     /// The unit step.
     #[must_use]
     pub fn step(self) -> Pos {
@@ -160,7 +175,7 @@ impl Direction {
         !matches!(self, Self::Down | Self::Up)
     }
 
-    fn clockwise(self) -> Self {
+    pub(super) fn clockwise(self) -> Self {
         match self {
             Self::North => Self::East,
             Self::East => Self::South,
@@ -168,57 +183,5 @@ impl Direction {
             Self::West => Self::North,
             v => v,
         }
-    }
-}
-
-/// A rotation around Y, in vanilla's order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Rotation {
-    /// No rotation.
-    None,
-    /// A quarter turn clockwise.
-    Clockwise90,
-    /// A half turn.
-    Clockwise180,
-    /// A quarter turn counterclockwise.
-    Counterclockwise90,
-}
-
-impl Rotation {
-    /// Every rotation, in `Rotation.values()` order.
-    pub const ALL: [Self; 4] = [
-        Self::None,
-        Self::Clockwise90,
-        Self::Clockwise180,
-        Self::Counterclockwise90,
-    ];
-
-    /// The position turned about the origin (`StructureTemplate.transform`, no mirror).
-    #[must_use]
-    pub fn apply(self, [x, y, z]: Pos) -> Pos {
-        match self {
-            Self::None => [x, y, z],
-            Self::Clockwise90 => [-z, y, x],
-            Self::Clockwise180 => [-x, y, -z],
-            Self::Counterclockwise90 => [z, y, -x],
-        }
-    }
-
-    /// The direction turned.
-    #[must_use]
-    pub fn turn(self, d: Direction) -> Direction {
-        match self {
-            Self::None => d,
-            Self::Clockwise90 => d.clockwise(),
-            Self::Clockwise180 => d.clockwise().clockwise(),
-            Self::Counterclockwise90 => d.clockwise().clockwise().clockwise(),
-        }
-    }
-
-    /// The box of a template of `size` placed at `pos` (`StructureTemplate.getBoundingBox`).
-    #[must_use]
-    pub fn template_box(self, pos: Pos, size: Pos) -> BBox {
-        let far = self.apply([size[0] - 1, size[1] - 1, size[2] - 1]);
-        BBox::from_corners([0, 0, 0], far).moved(pos)
     }
 }

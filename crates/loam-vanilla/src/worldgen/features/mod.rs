@@ -12,6 +12,7 @@ mod decorate;
 pub mod feature;
 mod heightmap;
 mod java_set;
+pub(crate) mod jigsaw;
 pub mod library;
 mod modifier;
 mod placed;
@@ -26,6 +27,7 @@ mod state_provider;
 mod survive;
 mod tags;
 mod template;
+mod turn;
 mod world;
 
 pub use decorate::Decorator;

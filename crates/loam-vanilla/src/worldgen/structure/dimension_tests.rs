@@ -33,7 +33,8 @@ fn mismatch(
     let start = start?;
     let n = |i: usize| number(f[i]);
     if let Some(first) = start.pieces.first() {
-        let got = (first.bbox.min, first.bbox.max, start.pieces.len());
+        let first = first.bounding_box();
+        let got = (first.min, first.max, start.pieces.len());
         let want = (
             [n(10), n(11), n(12)],
             [n(13), n(14), n(15)],

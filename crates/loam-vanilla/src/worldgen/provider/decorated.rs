@@ -63,7 +63,7 @@ impl VanillaGenerator {
         let packed = self.terrain.get_or_make(key, || {
             let world = local.world.borrow();
             let terrain = world.terrain();
-            let around = self.shaping(local, terrain, pos, structures)?;
+            let around = self.shaping(local, terrain, pos)?;
             let (buffer, biomes) = terrain
                 .generate_bearded(pos.0, pos.1, around.beard.as_ref())
                 .map_err(|e| format!("{} chunk {} {}: {e}", self.stem.id, pos.0, pos.1))?;
@@ -166,7 +166,7 @@ impl VanillaGenerator {
         // The structure data of this chunk is saved with it, whether or not its terrain is kept.
         let saved = {
             let world = local.world.borrow();
-            self.shaping(local, world.terrain(), pos, structures)?.saved
+            self.shaping(local, world.terrain(), pos)?.saved
         };
         self.share_work(local, structures, order::writers(pos))?;
         let writers = self.decorations(local, structures, order::writers(pos))?;

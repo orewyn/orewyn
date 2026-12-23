@@ -1,0 +1,116 @@
+//! Processor lists from the worldgen data.
+
+use serde_json::Value;
+
+use super::rules::{Modifier, PosTest};
+use super::{Processor, Rule};
+use crate::worldgen::data::DataError;
+use crate::worldgen::features::blockset::{BlockSet, parse_state};
+use crate::worldgen::features::library::Library;
+use crate::worldgen::features::predicate::RuleTest;
+use crate::worldgen::features::provider::{bad, type_of};
+
+fn short(name: &str) -> &str {
+    name.strip_prefix("minecraft:").unwrap_or(name)
+}
+
+/// Reads a processor list: its name or an inline object.
+///
+/// # Errors
+/// When the data is missing or holds an unknown processor.
+pub(in crate::worldgen::features) fn parse_processors(
+    lib: &Library,
+    v: &Value,
+) -> Result<Vec<Processor>, DataError> {
+    let named;
+    let list = match v {
+        Value::String(name) => {
+            named = lib.data().read("processor_list", name)?;
+            &named
+        }
+        _ => v,
+    };
+    list["processors"]
+        .as_array()
+        .ok_or_else(|| bad("processors"))?
+        .iter()
+        .map(|p| one(lib, p))
+        .collect()
+}
+
+fn one(lib: &Library, v: &Value) -> Result<Processor, DataError> {
+    let ty = v["processor_type"].as_str().unwrap_or_else(|| type_of(v));
+    Ok(match short(ty) {
+        "block_rot" => Processor::Rot {
+            integrity: v["integrity"].as_f64().ok_or_else(|| bad("integrity"))? as f32,
+            blocks: v.get("rottable_blocks").map(BlockSet::parse).transpose()?,
+        },
+        "protected_blocks" => Processor::Protected(BlockSet::parse(&v["value"])?),
+        "rule" => Processor::Rules(
+            v["rules"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|r| rule(lib, r))
+                .collect::<Result<_, _>>()?,
+        ),
+        "capped" => Processor::Capped {
+            delegate: Box::new(one(lib, &v["delegate"])?),
+            limit: v["limit"]
+                .as_u64()
+                .ok_or_else(|| bad("capped limit that is not a number"))?
+                as usize,
+        },
+        "block_age" => Processor::Age {
+            mossiness: v["mossiness"].as_f64().ok_or_else(|| bad("mossiness"))? as f32,
+        },
+        "lava_submerged_block" => Processor::LavaSubmerged,
+        "blackstone_replace" => Processor::Blackstone,
+        other => return Err(bad(format!("structure processor {other}"))),
+    })
+}
+
+fn rule(lib: &Library, v: &Value) -> Result<Rule, DataError> {
+    let registry = &lib.shared.registry;
+    Ok(Rule {
+        input: RuleTest::parse(registry, &v["input_predicate"])?,
+        location: RuleTest::parse(registry, &v["location_predicate"])?,
+        position: position(&v["position_predicate"])?,
+        output: parse_state(registry, &v["output_state"])?,
+        modifier: modifier(&v["block_entity_modifier"])?,
+    })
+}
+
+fn position(v: &Value) -> Result<PosTest, DataError> {
+    let number = |key: &str| v[key].as_f64().unwrap_or(0.0);
+    let ty = v["predicate_type"].as_str().map(short);
+    let axis = match ty {
+        None | Some("always_true") => return Ok(PosTest::Always),
+        Some("linear_pos") => None,
+        Some("axis_aligned_linear_pos") => Some(match v["axis"].as_str() {
+            Some("x") => 0,
+            Some("z") => 2,
+            _ => 1,
+        }),
+        Some(other) => return Err(bad(format!("position test {other}"))),
+    };
+    Ok(PosTest::Linear {
+        chance: (number("min_chance") as f32, number("max_chance") as f32),
+        distance: (number("min_dist") as i32, number("max_dist") as i32),
+        axis,
+    })
+}
+
+fn modifier(v: &Value) -> Result<Modifier, DataError> {
+    Ok(match v["type"].as_str().map(short) {
+        None | Some("passthrough") => Modifier::Passthrough,
+        Some("clear") => Modifier::Clear,
+        Some("append_loot") => Modifier::AppendLoot(
+            v["loot_table"]
+                .as_str()
+                .ok_or_else(|| bad("append_loot table"))?
+                .to_owned(),
+        ),
+        Some(other) => return Err(bad(format!("block entity modifier {other}"))),
+    })
+}

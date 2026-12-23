@@ -21,6 +21,7 @@ mod saved;
 mod sidecar;
 mod storage;
 mod structures;
+mod tag;
 mod upgrade;
 mod world;
 

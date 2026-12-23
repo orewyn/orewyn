@@ -1,25 +1,32 @@
-//! The structure processors the feature templates use.
+//! The structure processors (`StructureProcessor`).
 
-use serde_json::Value;
+mod age;
+mod parse;
+mod rules;
 
-use crate::worldgen::data::DataError;
-use crate::worldgen::features::blockset::{BlockSet, parse_state};
+use std::sync::Arc;
+
+use loam_world::Tag;
+
+pub(in crate::worldgen::features) use parse::parse_processors;
+pub(in crate::worldgen::features) use rules::Rule;
+
+use super::place::{Info, position_seed};
+use super::settings::{PlaceRandom, Placement};
+use crate::worldgen::features::blockset::BlockSet;
 use crate::worldgen::features::feature::Ctx;
-use crate::worldgen::features::library::Library;
-use crate::worldgen::features::predicate::RuleTest;
-use crate::worldgen::features::provider::{bad, type_of};
-use crate::worldgen::features::registry::State;
-use crate::worldgen::random::{LegacyRandom, RandomSource};
-
-/// One rule of a `rule` processor.
-pub(in crate::worldgen::features) struct Rule {
-    input: RuleTest,
-    location: RuleTest,
-    output: State,
-}
+use crate::worldgen::features::heightmap::Heightmap;
+use crate::worldgen::features::registry::{State, StateRegistry, flag};
+use crate::worldgen::random::{LegacyRandom, PositionalFactory, RandomSource, shuffle};
 
 /// A `StructureProcessor`.
 pub(in crate::worldgen::features) enum Processor {
+    /// `block_ignore`: leaves these blocks of the template out.
+    Ignore(&'static [&'static str]),
+    /// `jigsaw_replacement`: a jigsaw becomes its final state.
+    ReplaceJigsaws,
+    /// `gravity`: each column follows the ground of a heightmap.
+    Gravity { map: Heightmap, offset: i32 },
     /// `block_rot`: keeps each block (of `blocks`, or all) with a chance of `integrity`.
     Rot {
         integrity: f32,
@@ -27,107 +34,150 @@ pub(in crate::worldgen::features) enum Processor {
     },
     /// `protected_blocks`: does not replace these world blocks.
     Protected(BlockSet),
-    /// `rule`: replaces a block when both tests pass.
+    /// `rule`: replaces a block when its tests pass.
     Rules(Vec<Rule>),
+    /// `capped`: the delegate changes at most `limit` blocks of the piece.
+    Capped {
+        delegate: Box<Processor>,
+        limit: usize,
+    },
+    /// `block_age`: cracked, mossy and broken stone.
+    Age { mossiness: f32 },
+    /// `lava_submerged_block`: a block that is not full stays lava where lava was.
+    LavaSubmerged,
+    /// `blackstone_replace`: stone as blackstone, for portals in the Nether.
+    Blackstone,
 }
 
 impl Processor {
-    /// Reads a processor list: its name or an inline object.
-    ///
-    /// # Errors
-    /// When the data is missing or holds an unknown processor.
-    pub(in crate::worldgen::features) fn list(
-        lib: &Library,
-        v: &Value,
-    ) -> Result<Vec<Self>, DataError> {
-        let named;
-        let list = match v {
-            Value::String(name) => {
-                named = lib.data().read("processor_list", name)?;
-                &named
-            }
-            _ => v,
-        };
-        list["processors"]
-            .as_array()
-            .ok_or_else(|| bad("processors"))?
-            .iter()
-            .map(|p| Self::parse(lib, p))
-            .collect()
+    /// `evaluatesEntirePieceState`: it sees the whole piece, not only the chunk's part.
+    pub(super) fn needs_whole_piece(&self) -> bool {
+        matches!(self, Self::Capped { .. })
     }
 
-    fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
-        let registry = &lib.shared.registry;
-        let ty = v["processor_type"].as_str().unwrap_or_else(|| type_of(v));
-        Ok(match ty.strip_prefix("minecraft:").unwrap_or(ty) {
-            "block_rot" => Self::Rot {
-                integrity: v["integrity"].as_f64().ok_or_else(|| bad("integrity"))? as f32,
-                blocks: v.get("rottable_blocks").map(BlockSet::parse).transpose()?,
-            },
-            "protected_blocks" => Self::Protected(BlockSet::parse(&v["value"])?),
-            "rule" => {
-                let mut rules = Vec::new();
-                for rule in v["rules"].as_array().into_iter().flatten() {
-                    rules.push(Rule {
-                        input: RuleTest::parse(registry, &rule["input_predicate"])?,
-                        location: RuleTest::parse(registry, &rule["location_predicate"])?,
-                        output: parse_state(registry, &rule["output_state"])?,
-                    });
-                }
-                Self::Rules(rules)
-            }
-            other => return Err(bad(format!("structure processor {other}"))),
-        })
-    }
-
-    /// `processBlock`: the state to place at the world position `pos`, or `None` to skip it.
-    pub(super) fn process(&self, ctx: &mut Ctx, pos: [i32; 3], state: State) -> Option<State> {
-        let [x, y, z] = pos;
+    /// `processBlock`: the block to place, or `None` to skip it.
+    pub(super) fn process(
+        &self,
+        ctx: &mut Ctx,
+        mut info: Info,
+        placement: &Placement,
+    ) -> Option<Info> {
+        let [x, y, z] = info.pos;
         match self {
+            Self::Ignore(names) => {
+                let name = ctx.region.shared.registry.name(info.state);
+                (!names.contains(&name)).then_some(info)
+            }
+            Self::ReplaceJigsaws => replace_jigsaw(&ctx.region.shared.registry, info),
+            Self::Gravity { map, offset } => {
+                info.pos[1] = ctx.region.height(*map, x, z) + offset + info.relative[1];
+                Some(info)
+            }
             Self::Rot { integrity, blocks } => {
                 let affected = blocks
                     .as_ref()
-                    .is_none_or(|b| b.contains(&ctx.region.shared, state));
-                (!affected || ctx.random.next_float() <= *integrity).then_some(state)
+                    .is_none_or(|b| b.contains(&ctx.region.shared, info.state));
+                if !affected {
+                    return Some(info);
+                }
+                let draw = match placement.random {
+                    PlaceRandom::Decoration => ctx.random.next_float(),
+                    PlaceRandom::Position => {
+                        LegacyRandom::new(position_seed(info.pos)).next_float()
+                    }
+                };
+                (draw <= *integrity).then_some(info)
             }
             Self::Protected(cannot) => {
                 let found = ctx.region.get(x, y, z);
-                (!cannot.contains(&ctx.region.shared, found)).then_some(state)
+                (!cannot.contains(&ctx.region.shared, found)).then_some(info)
             }
-            Self::Rules(rules) => {
-                let mut random = LegacyRandom::new(position_seed(pos));
-                let rule = rules.iter().find(|rule| {
-                    let found = ctx.region.get(x, y, z);
-                    rule.input.test(ctx.region, state, y, &mut random)
-                        && rule.location.test(ctx.region, found, y, &mut random)
-                });
-                Some(rule.map_or(state, |r| r.output))
+            Self::Rules(rules) => Some(rules::apply(rules, ctx, info, placement)),
+            Self::Capped { .. } => Some(info),
+            Self::Age { mossiness } => {
+                let mut random = LegacyRandom::new(position_seed(info.pos));
+                info.state = age::aged(&ctx.region.shared, info.state, *mossiness, &mut random);
+                Some(info)
+            }
+            Self::LavaSubmerged => {
+                let registry = &ctx.region.shared.registry;
+                let found = ctx.region.get(x, y, z);
+                if registry.name(found) == "minecraft:lava"
+                    && !registry.has(info.state, flag::FULL_COLLISION)
+                {
+                    info.state = found;
+                }
+                Some(info)
+            }
+            Self::Blackstone => {
+                info.state = age::blackstone(&ctx.region.shared.registry, info.state);
+                Some(info)
+            }
+        }
+    }
+
+    /// `finalizeProcessing`: only `capped` does something with the whole list.
+    pub(super) fn finish(
+        &self,
+        ctx: &mut Ctx,
+        at: [i32; 3],
+        original: &[Info],
+        processed: &mut [Info],
+        placement: &Placement,
+    ) {
+        let Self::Capped { delegate, limit } = self else {
+            return;
+        };
+        let max = (*limit).min(processed.len());
+        if max < 1 {
+            return;
+        }
+        let [x, y, z] = at;
+        let mut random = LegacyRandom::new(ctx.region.seed)
+            .fork_positional()
+            .at(x, y, z);
+        let mut indices: Vec<usize> = (0..processed.len()).collect();
+        shuffle(&mut indices, &mut random);
+        let mut replaced = 0;
+        for index in indices {
+            if replaced >= max {
+                break;
+            }
+            let mut input = processed[index].clone();
+            input.relative = original[index].pos;
+            let Some(mut changed) = delegate.process(ctx, input, placement) else {
+                continue;
+            };
+            changed.relative = processed[index].relative;
+            if differs(&changed, &processed[index]) {
+                replaced += 1;
+                processed[index] = changed;
             }
         }
     }
 }
 
-/// `Mth.getSeed(x, y, z)`.
-fn position_seed([x, y, z]: [i32; 3]) -> i64 {
-    let seed = i64::from(x.wrapping_mul(3_129_871))
-        ^ i64::from(z).wrapping_mul(116_129_781)
-        ^ i64::from(y);
-    let seed = seed
-        .wrapping_mul(seed)
-        .wrapping_mul(42_317_861)
-        .wrapping_add(seed.wrapping_mul(11));
-    seed >> 16
+fn differs(a: &Info, b: &Info) -> bool {
+    a.pos != b.pos || a.state != b.state || a.nbt != b.nbt
 }
 
-#[cfg(test)]
-mod tests {
-    use super::position_seed;
-
-    #[test]
-    fn position_seeds_follow_javas_int_and_long_arithmetic() {
-        // Values printed by `Mth.getSeed` under Java 25.
-        assert_eq!(position_seed([0, 0, 0]), 0);
-        assert_eq!(position_seed([1, 2, 3]), -33_674_130_277_896);
-        assert_eq!(position_seed([-5199, 40, -797]), -130_231_110_148_419);
+/// `JigsawReplacementProcessor`.
+fn replace_jigsaw(registry: &StateRegistry, mut info: Info) -> Option<Info> {
+    if registry.name(info.state) != "minecraft:jigsaw" {
+        return Some(info);
     }
+    let Some(nbt) = info.nbt.as_ref().map(Arc::clone) else {
+        return Some(info);
+    };
+    let text = match nbt.get("final_state") {
+        Some(Tag::String(text)) => text.as_str(),
+        _ => "minecraft:air",
+    };
+    let state: State = registry.parse(text)?;
+    if registry.name(state) == "minecraft:structure_void" {
+        return None;
+    }
+    info.state = state;
+    info.nbt = None;
+    Some(info)
 }

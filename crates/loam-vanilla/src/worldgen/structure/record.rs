@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use loam_world::structures::{ChunkStructures, JigsawPiece, PieceJunction, StructureStart};
+use loam_world::structures::{
+    ChunkStructures, JigsawPiece, PieceJunction, SavedPiece, StructureStart,
+};
 
 use super::data::Catalog;
 use super::geom::Rotation;
@@ -12,8 +14,8 @@ use super::world::Start;
 
 /// The starts of the chunk and the references of the starts that reach it.
 ///
-/// Only jigsaw starts are recorded: the pieces of the other types are not ported, and
-/// vanilla drops a start without pieces.
+/// A start whose pieces are not all ported is left out, and vanilla drops a start without
+/// pieces.
 #[must_use]
 pub fn chunk_structures(
     catalog: &Catalog,
@@ -21,17 +23,22 @@ pub fn chunk_structures(
     near: &[Rc<Start>],
 ) -> ChunkStructures {
     let id = |s: &Start| catalog.structures[s.structure].id.clone();
+    let saved = |s: &Start| -> Option<Vec<SavedPiece>> {
+        let pieces: Option<Vec<_>> = s.pieces.iter().map(|p| p.save()).collect();
+        pieces.filter(|p| !p.is_empty())
+    };
     let starts = own
         .iter()
-        .filter(|s| !s.pieces.is_empty())
-        .map(|s| StructureStart {
-            id: id(s),
-            chunk: s.chunk,
-            pieces: s.pieces.iter().map(piece).collect(),
+        .filter_map(|s| {
+            Some(StructureStart {
+                id: id(s),
+                chunk: s.chunk,
+                pieces: saved(s)?,
+            })
         })
         .collect();
     let mut references: BTreeMap<String, Vec<(i32, i32)>> = BTreeMap::new();
-    for start in near.iter().filter(|s| !s.pieces.is_empty()) {
+    for start in near.iter().filter(|s| saved(s).is_some()) {
         references.entry(id(start)).or_default().push(start.chunk);
     }
     ChunkStructures {
@@ -40,7 +47,8 @@ pub fn chunk_structures(
     }
 }
 
-fn piece(p: &Piece) -> JigsawPiece {
+/// The saved form of a jigsaw piece.
+pub(crate) fn jigsaw(p: &Piece) -> JigsawPiece {
     let ([x0, y0, z0], [x1, y1, z1]) = (p.bbox.min, p.bbox.max);
     JigsawPiece {
         bounding_box: [x0, y0, z0, x1, y1, z1],
