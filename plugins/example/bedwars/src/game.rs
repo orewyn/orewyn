@@ -2,7 +2,7 @@
 
 use alloc::collections::{BTreeMap, BTreeSet};
 
-use orewyn::kit::blueprint::Blueprint;
+use orewyn::satchel::blueprint::Blueprint;
 use orewyn::prelude::*;
 
 use crate::map::{self, TEAMS};

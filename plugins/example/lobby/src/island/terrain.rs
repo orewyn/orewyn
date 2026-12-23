@@ -2,8 +2,8 @@
 
 use alloc::string::String;
 
-use orewyn::kit::geom::BlockPos;
-use orewyn::kit::shapes::{self, Fill};
+use orewyn::satchel::geom::BlockPos;
+use orewyn::satchel::shapes::{self, Fill};
 
 use super::brush::{CHAIN, HANGING, at, hash, leaves, log, mix};
 use super::model::Model;

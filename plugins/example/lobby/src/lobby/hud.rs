@@ -2,7 +2,7 @@
 
 use alloc::format;
 
-use orewyn::kit::cooldowns::seconds;
+use orewyn::satchel::cooldowns::seconds;
 use orewyn::prelude::*;
 use orewyn::text::{Rgb, gradient, mini};
 

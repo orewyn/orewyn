@@ -11,7 +11,7 @@ pub mod arena;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn::kit::blueprint::Blueprint;
+use orewyn::satchel::blueprint::Blueprint;
 use orewyn::world::host::types::handles::WorldHandle;
 
 #[orewyn::plugin]

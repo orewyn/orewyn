@@ -6,8 +6,8 @@ use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use orewyn::kit::geom::BlockPos;
-use orewyn::kit::shapes::{self, Fill};
+use orewyn::satchel::geom::BlockPos;
+use orewyn::satchel::shapes::{self, Fill};
 
 /// Block states by position, as indices into a palette of state names.
 pub struct Model {
@@ -76,7 +76,7 @@ impl Model {
         self.palette.get(usize::from(*id)).map(String::as_str)
     }
 
-    /// Puts the positions of an `orewyn::kit` shape, and passes on its error.
+    /// Puts the positions of an `orewyn::satchel` shape, and passes on its error.
     pub fn shape<E: core::fmt::Display>(
         &mut self,
         positions: Result<Vec<BlockPos>, E>,

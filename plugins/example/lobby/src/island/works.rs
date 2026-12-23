@@ -2,7 +2,7 @@
 
 use alloc::string::String;
 
-use orewyn::kit::shapes::{self, Fill};
+use orewyn::satchel::shapes::{self, Fill};
 
 use super::brush::{at, stairs};
 use super::house::House;

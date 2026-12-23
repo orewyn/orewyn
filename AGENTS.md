@@ -28,7 +28,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/orewyn-guest` | Generated guest bindings for test plugins |
 | `crates/orewyn-sdk`, `orewyn-sdk-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
-| `crates/orewyn-kit` | Pure plugin helpers (preview), re-exported as `orewyn::kit`: shapes, particle patterns, text to blocks, cooldowns |
+| `crates/orewyn-satchel` | Pure plugin helpers (preview), re-exported as `orewyn::satchel`: shapes, particle patterns, text to blocks, cooldowns |
 | `crates/orewyn-sdk-test` | The plugin test harness (preview): scenarios, scope comparison |
 | `crates/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
 | `templates` | Plugin templates for `cargo orewyn new`; `templates/tests` holds the broken examples |
@@ -49,6 +49,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 | Task | Command |
 |---|---|
+| Set up Cargo, once for each checkout | `sh tools/sha256-cargo.sh` ([ADR 0505](docs/adr/0505-satchel-in-its-own-repository.md)) |
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
 | Check what you changed | `cargo xtask check --changed`, run by the pre-push hook (`--fast`, without tests and the bench gate, by the pre-commit hook) |
 | All checks | `cargo xtask check`, run on the latest main by one thread ([below](#merging-and-main)) |

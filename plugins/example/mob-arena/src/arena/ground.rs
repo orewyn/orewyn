@@ -1,7 +1,7 @@
 //! The floor and what stands on it.
 
-use orewyn::kit::blueprint::Blueprint;
-use orewyn::kit::geom::BlockPos;
+use orewyn::satchel::blueprint::Blueprint;
+use orewyn::satchel::geom::BlockPos;
 
 use super::{FLOOR_Y, scatter, within};
 

@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Write a world generator
 
-A world generator is a foundation that provides `orewyn:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `plugins/example/flat`; `plugins/example/lobby` builds a whole island with `orewyn::kit`, in one package with the game logic on it. `plugins/example/skyblock` shows a void world with islands: blocks with properties, heightmaps from the blocks, and a chest with items as a block entity.
+A world generator is a foundation that provides `orewyn:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `plugins/example/flat`; `plugins/example/lobby` builds a whole island with `orewyn::satchel`, in one package with the game logic on it. `plugins/example/skyblock` shows a void world with islands: blocks with properties, heightmaps from the blocks, and a chest with items as a block entity.
 
 ## Steps
 
@@ -48,7 +48,7 @@ impl Flat {
 
 ## A map baked into the plugin
 
-For a map that the plugin ships, such as a minigame arena, do not write `generate` by hand. Describe the map as an `orewyn::kit::blueprint::Blueprint` and hand the four functions to `orewyn::baked` (`statuses`, `generate`, `DIMENSION_TYPES`, `spawn`). The example is `plugins/example/mob-arena`. A block name has either no properties or all of them.
+For a map that the plugin ships, such as a minigame arena, do not write `generate` by hand. Describe the map as an `orewyn::satchel::blueprint::Blueprint` and hand the four functions to `orewyn::baked` (`statuses`, `generate`, `DIMENSION_TYPES`, `spawn`). The example is `plugins/example/mob-arena`. A block name has either no properties or all of them.
 
 ## Does not cover
 

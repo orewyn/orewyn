@@ -1,7 +1,7 @@
 //! The wall, the seats behind it, the gates through it and the balcony.
 
-use orewyn::kit::blueprint::Blueprint;
-use orewyn::kit::geom::BlockPos;
+use orewyn::satchel::blueprint::Blueprint;
+use orewyn::satchel::geom::BlockPos;
 
 use super::ground::OUTER;
 use super::{FLOOR_Y, LOBBY, scatter, within};

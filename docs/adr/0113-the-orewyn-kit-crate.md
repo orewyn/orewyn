@@ -1,10 +1,10 @@
 # 0113. The orewyn-kit crate
 
-Status: accepted
+Status: superseded by 0505
 
 ## Context
 
-Plugin authors on Paper and Spigot use shared libraries for shapes, particle patterns, block text, cooldowns and schematics ([the kit design](../design/sdk-kit.md)). orewyn's SDK is a thin layer over the host's WIT and adds no behaviour that the host does not have. These helpers are behaviour, but none of them calls the host: they compute positions, points and yes-or-no answers. Most of what consumes their output (placing blocks, showing particles) is not in the host yet.
+Plugin authors on Paper and Spigot use shared libraries for shapes, particle patterns, block text, cooldowns and schematics ([the kit design](https://github.com/orewyn/satchel/blob/main/docs/design/satchel.md)). orewyn's SDK is a thin layer over the host's WIT and adds no behaviour that the host does not have. These helpers are behaviour, but none of them calls the host: they compute positions, points and yes-or-no answers. Most of what consumes their output (placing blocks, showing particles) is not in the host yet.
 
 ## Decision
 

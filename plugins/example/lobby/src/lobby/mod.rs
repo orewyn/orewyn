@@ -10,8 +10,8 @@ use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::vec::Vec;
 
-use orewyn::kit::cooldowns::{Cooldowns, RateLimit, seconds};
-use orewyn::kit::geom::{BlockPos, Vec3};
+use orewyn::satchel::cooldowns::{Cooldowns, RateLimit, seconds};
+use orewyn::satchel::geom::{BlockPos, Vec3};
 use orewyn::prelude::*;
 
 use crate::island::Island;

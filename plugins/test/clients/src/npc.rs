@@ -1,7 +1,7 @@
 //! The test plugin of `host:npcs`.
 
-use orewyn::kit::geom::Vec3;
-use orewyn::kit::npc::Npc;
+use orewyn::satchel::geom::Vec3;
+use orewyn::satchel::npc::Npc;
 use orewyn::prelude::*;
 
 use crate::joined;

@@ -3,7 +3,7 @@
 
 use alloc::string::{String, ToString};
 
-use orewyn::kit::schematic::Schematic;
+use orewyn::satchel::schematic::Schematic;
 
 use super::brush::{HANGING, at, hash, leaves, log, mix, stairs, trapdoor};
 use super::model::Model;

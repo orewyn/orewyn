@@ -3,7 +3,7 @@
 
 use alloc::string::String;
 
-use orewyn::kit::shapes;
+use orewyn::satchel::shapes;
 
 use super::brush::{CHAIN, LANTERN, at, lamp_post, slab, stairs};
 use super::model::Model;

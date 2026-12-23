@@ -17,9 +17,8 @@ const COMPILED: [&str; 3] = ["bench", "schema", "wit"];
 
 /// What a plugin author builds with: a change here can break the templates and
 /// the skill examples.
-const AUTHOR_SURFACE: [&str; 11] = [
+const AUTHOR_SURFACE: [&str; 10] = [
     "crates/cargo-orewyn/",
-    "crates/orewyn-kit/",
     "crates/orewyn-sdk/",
     "crates/orewyn-sdk-macros/",
     "crates/orewyn-sdk-test/",

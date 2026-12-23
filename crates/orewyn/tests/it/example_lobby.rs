@@ -11,7 +11,7 @@ use common::worlds::seen;
 use orewyn_testclient::Seen;
 use orewyn_testclient::protocol::generated::types::BlockFace;
 
-/// The blocks that the kit built: `(position, block name)`.
+/// The blocks that satchel built: `(position, block name)`.
 const SIGHTS: [([i32; 3], &str); 6] = [
     ([0, 100, 0], "minecraft:glowstone"),
     ([4, 101, -5], "minecraft:lectern"),

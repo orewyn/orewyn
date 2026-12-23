@@ -1,5 +1,5 @@
 //! The world generator of `example:lobby`: a floating steampunk island. The land is computed
-//! column by column; everything built on it is a [`Model`] drawn with `orewyn::kit` over it.
+//! column by column; everything built on it is a [`Model`] drawn with `orewyn::satchel` over it.
 
 mod airship;
 mod billboard;

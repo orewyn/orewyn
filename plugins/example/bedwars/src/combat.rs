@@ -1,6 +1,6 @@
 //! Swings, hits and falls.
 
-use orewyn::kit::cooldowns::Cooldowns;
+use orewyn::satchel::cooldowns::Cooldowns;
 use orewyn::prelude::*;
 
 use crate::game::{Life, Match, Phase};

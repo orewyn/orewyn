@@ -1,4 +1,4 @@
-//! The example lobby: a steampunk skyport, written on the SDK and shown off with `orewyn::kit`.
+//! The example lobby: a steampunk skyport, written on the SDK and shown off with `orewyn::satchel`.
 //! Two plugins in one package.
 //!
 //! - `example:lobby` runs at world scope: it generates the island (`island`), and does the

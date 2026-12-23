@@ -1,7 +1,7 @@
 //! What players place and break.
 
-use orewyn::kit::blueprint::Blueprint;
-use orewyn::kit::geom::BlockPos;
+use orewyn::satchel::blueprint::Blueprint;
+use orewyn::satchel::geom::BlockPos;
 use orewyn::prelude::*;
 
 use crate::game::{Life, Match, Phase};

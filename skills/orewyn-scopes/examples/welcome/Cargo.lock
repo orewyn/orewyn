@@ -1784,15 +1784,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-kit"
-version = "0.0.1"
-dependencies = [
- "font8x8",
- "libm",
- "miniz_oxide",
-]
-
-[[package]]
 name = "orewyn-link"
 version = "0.0.1"
 dependencies = [
@@ -1868,11 +1859,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-satchel"
+version = "0.0.1"
+source = "git+https://github.com/orewyn/satchel?rev=1d0b17e2edee3a9fd3d6f9366040c8b140af90f813cf0a8b98b1f0e74fcfacfb#1d0b17e2edee3a9fd3d6f9366040c8b140af90f813cf0a8b98b1f0e74fcfacfb"
+dependencies = [
+ "font8x8",
+ "libm",
+ "miniz_oxide",
+]
+
+[[package]]
 name = "orewyn-sdk"
 version = "0.0.1"
 dependencies = [
  "orewyn-guest",
- "orewyn-kit",
+ "orewyn-satchel",
  "orewyn-sdk-macros",
  "orewyn-world",
  "wit-bindgen",

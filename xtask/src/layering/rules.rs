@@ -48,7 +48,7 @@ const HOST_CRATES: [&str; 12] = [
 ];
 
 /// Crates that must not reach each forbidden crate, through any chain of dependencies.
-pub(super) const FORBIDDEN: [(&str, &[&str]); 14] = [
+pub(super) const FORBIDDEN: [(&str, &[&str]); 13] = [
     // The vanilla providers are pure game logic. They serve the kernel, rewards and
     // commands, so they know none of them, and they never touch the network or a file
     // ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
@@ -66,8 +66,6 @@ pub(super) const FORBIDDEN: [(&str, &[&str]); 14] = [
         ],
     ),
     ("orewyn-sdk", &HOST_CRATES),
-    // The kit is pure: it computes and never calls the host ([ADR 0113](../../../docs/adr/0113-the-orewyn-kit-crate.md)).
-    ("orewyn-kit", &HOST_CRATES),
     ("orewyn-sdk-macros", &HOST_CRATES),
     ("cargo-orewyn", &["orewyn-protocol", "wasmtime"]),
     (

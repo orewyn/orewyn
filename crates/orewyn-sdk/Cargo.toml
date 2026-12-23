@@ -27,7 +27,7 @@ scoped-plugin = ["orewyn-guest/scoped-plugin"]
 
 [dependencies]
 orewyn-guest = { path = "../orewyn-guest", default-features = false, features = ["runtime"] }
-orewyn-kit = { path = "../orewyn-kit" }
+orewyn-satchel = { git = "https://github.com/orewyn/satchel", rev = "1d0b17e2edee3a9fd3d6f9366040c8b140af90f813cf0a8b98b1f0e74fcfacfb" }
 orewyn-sdk-macros = { path = "../orewyn-sdk-macros" }
 # The chunk model, for a plugin that implements a world contract; no I/O, no reader of the block report.
 orewyn-world = { path = "../orewyn-world", default-features = false }

@@ -64,7 +64,7 @@ fn column(canvas: &mut Canvas<'_>, x: i32, z: i32, inland: i32) {
 }
 
 /// Roots, vines of chain and lanterns under the island.
-fn hanging(canvas: &mut Canvas<'_>, under: orewyn::kit::geom::BlockPos) {
+fn hanging(canvas: &mut Canvas<'_>, under: orewyn::satchel::geom::BlockPos) {
     use super::brush::{CHAIN, HANGING, hash};
     let (x, y, z) = (under.x, under.y, under.z);
     match hash(x, 3, z) % 41 {

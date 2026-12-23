@@ -3,9 +3,9 @@
 
 use alloc::string::{String, ToString};
 
-use orewyn::kit::blocktext::{Font, Spacing};
-use orewyn::kit::geom::Facing;
-use orewyn::kit::shapes::{self, Fill};
+use orewyn::satchel::blocktext::{Font, Spacing};
+use orewyn::satchel::geom::Facing;
+use orewyn::satchel::shapes::{self, Fill};
 
 use super::brush::{CHAIN, at};
 use super::model::Model;

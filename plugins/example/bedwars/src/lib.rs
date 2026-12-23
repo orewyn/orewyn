@@ -15,8 +15,8 @@ mod rules;
 mod shop;
 
 use orewyn::events::Reaction;
-use orewyn::kit::blueprint::Blueprint;
-use orewyn::kit::cooldowns::Cooldowns;
+use orewyn::satchel::blueprint::Blueprint;
+use orewyn::satchel::cooldowns::Cooldowns;
 use orewyn::prelude::*;
 use orewyn::world::host::types::handles::WorldHandle as HostWorld;
 

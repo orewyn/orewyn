@@ -1,7 +1,7 @@
 //! Where things are on the island. The generator builds here and the lobby plays here, so
 //! both read these constants.
 
-use orewyn::kit::geom::{BlockPos, Vec3};
+use orewyn::satchel::geom::{BlockPos, Vec3};
 
 /// The top block of the island; players stand one above.
 pub const DECK: i32 = 100;
@@ -36,7 +36,7 @@ pub const GREETING_WIDTH: i32 = 54;
 /// The top left of the departure clock as a player on the island reads it, facing east. The
 /// clock is `CLOCK_WIDTH` blocks wide towards north and 8 tall.
 pub const CLOCK: BlockPos = BlockPos::new(-29, DECK + 12, 8);
-/// Two characters of the kit's fixed 8 by 8 font.
+/// Two characters of satchel's fixed 8 by 8 font.
 pub const CLOCK_WIDTH: i32 = 16;
 
 /// Right-click for the departures menu.

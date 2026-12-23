@@ -9,7 +9,7 @@ mod walls;
 #[cfg(test)]
 mod tests;
 
-use orewyn::kit::blueprint::Blueprint;
+use orewyn::satchel::blueprint::Blueprint;
 
 /// The y of the top block of the floor; fighters stand one above it.
 pub const FLOOR_Y: i32 = 63;

@@ -1,11 +1,11 @@
-//! Particles made with `orewyn::kit::fx`: smoke, a turning gear of sparks, a rainbow ring on the
+//! Particles made with `orewyn::satchel::fx`: smoke, a turning gear of sparks, a rainbow ring on the
 //! plaza and a glow around the airship.
 
 use alloc::vec::Vec;
 
-use orewyn::kit::fx::{Anchor, ColorBy, Effect, Frame, Gradient, Layer, Motion, Particle};
-use orewyn::kit::geom::Vec3;
-use orewyn::kit::patterns;
+use orewyn::satchel::fx::{Anchor, ColorBy, Effect, Frame, Gradient, Layer, Motion, Particle};
+use orewyn::satchel::geom::Vec3;
+use orewyn::satchel::patterns;
 use orewyn::prelude::*;
 
 use crate::layout::{BALLOON, BOILER, CHIMNEYS, DECK, GEAR};

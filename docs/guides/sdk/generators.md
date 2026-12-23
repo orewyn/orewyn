@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/lobby` builds a whole island with the [kit](kit.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a foundation that implements the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/lobby` builds a whole island with the [satchel helpers](satchel.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 One plugin ID can generate a world and play on it, as the lobby does. At world or region scope the generator then runs as a copy of its own that shares no memory with the other copies and gets no events ([ADR 0351](../../adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
 
@@ -70,11 +70,11 @@ A plugin that implements an engine contract builds with `cargo orewyn build`. `c
 
 ## Bake a world into a plugin
 
-A minigame can ship its own map: the plugin describes it in code as an `orewyn::kit::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `orewyn::baked` stamps it into each chunk. Everything outside the blueprint is void. `example:mob-arena` in `plugins/example/mob-arena` bakes an arena this way.
+A minigame can ship its own map: the plugin describes it in code as an `orewyn::satchel::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `orewyn::baked` stamps it into each chunk. Everything outside the blueprint is void. `example:mob-arena` in `plugins/example/mob-arena` bakes an arena this way.
 
 ```rust
-use orewyn::kit::blueprint::Blueprint;
-use orewyn::kit::geom::BlockPos;
+use orewyn::satchel::blueprint::Blueprint;
+use orewyn::satchel::geom::BlockPos;
 
 fn platform() -> Blueprint {
     let mut b = Blueprint::new();

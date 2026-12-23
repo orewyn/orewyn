@@ -32,7 +32,6 @@ members = [
     "crates/orewyn-contracts",
     "crates/orewyn-guest",
     "crates/orewyn-witgen",
-    "crates/orewyn-kit",
     "crates/orewyn-vanilla",
     "crates/orewyn-sdk",
     "crates/orewyn-sdk-macros",

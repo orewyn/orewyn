@@ -178,7 +178,7 @@ spawn     = [0.5, 128.0, 0.5]
 
 ## The example lobby: a steampunk skyport
 
-`cargo xtask plugins` builds `orewyn_example_lobby.wasm`: one package with the world generator that builds a floating island and the game logic on it, which shows off the [kit](sdk/kit.md). Copy it from `plugins/target/packages/` into the plugin folder and configure it as its README says. The `generator` line makes the island: without it the world is empty, and the lobby says so in chat and in the log.
+`cargo xtask plugins` builds `orewyn_example_lobby.wasm`: one package with the world generator that builds a floating island and the game logic on it, which shows off the [satchel](sdk/satchel.md). Copy it from `plugins/target/packages/` into the plugin folder and configure it as its README says. The `generator` line makes the island: without it the world is empty, and the lobby says so in chat and in the log.
 
 [Its README](../../plugins/example/lobby/README.md) shows how to install and configure it.
 
@@ -186,9 +186,9 @@ On the island:
 
 - A mountain behind the buildings, cut into terraces and cliffs with level bands of rock and snow on top. A stream falls down its terraces, a lake on the eastern ledge spills off the edge, and a path with lanterns climbs from the plaza to a lookout on the summit ([ADR 0352](../adr/0352-the-lobby-island-is-a-shell-computed-by-column.md)).
 - A clock tower, a boiler house, a gear workshop, market stalls, trees, a moored airship, and small rocks chained to the island, over a glowing engine underneath.
-- A billboard south of the island greets in one language after another, drawn again in blocks every three seconds with `kit::blocktext`.
+- A billboard south of the island greets in one language after another, drawn again in blocks every three seconds with `satchel::blocktext`.
 - A clock in blocks above the dock counts down to the next airship, and the boss bar shows the same.
-- Three staff NPCs from `kit::npc` stand by the lectern, under the clock tower and at the airship dock, and turn to look at whoever comes near.
+- Three staff NPCs from `satchel::npc` stand by the lectern, under the clock tower and at the airship dock, and turn to look at whoever comes near.
 - A player gets a title, a sidebar, a countdown to the next airship in a boss bar, and steam and spark particles.
 - Right-click the **lectern** for the departures menu, which moves you to the clock tower, the boiler works, the airship deck or back to the plaza.
 - Right-click the **bell** to ring it for everyone (three times in twenty seconds at most).

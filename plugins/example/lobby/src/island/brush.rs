@@ -3,7 +3,7 @@
 use alloc::format;
 use alloc::string::String;
 
-use orewyn::kit::geom::BlockPos;
+use orewyn::satchel::geom::BlockPos;
 
 use super::model::Model;
 
