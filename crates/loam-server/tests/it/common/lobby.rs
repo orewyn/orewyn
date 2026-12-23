@@ -69,6 +69,23 @@ pub fn touch_package(running: &reload::Running) {
     std::fs::rename(&tmp, &path).unwrap();
 }
 
+/// The island world seen eight chunks far, which takes in the whole mountain.
+pub async fn start_far() -> (plugins::Dir, TestClient, Instance) {
+    let far = WORLDS.replace("view-distance = 4", "view-distance = 8");
+    let dir = plugins::example_of("loam_example_lobby").set("example:lobby", "scope = \"world\"");
+    let instance = plugins::start(&dir, &far).await;
+    let (mut client, _) = join(&instance, "Ann").await;
+    for _ in 0..120 {
+        seen(&mut client, 500).await;
+        if client.chunk_positions().len() >= 17 * 17 {
+            break;
+        }
+    }
+    let loaded = client.chunk_positions().len();
+    assert_eq!(loaded, 17 * 17, "not every chunk arrived");
+    (dir, client, instance)
+}
+
 /// The lit blocks of the departure clock at the airship dock.
 pub fn lit_on_clock(client: &TestClient, registry: &BlockRegistry) -> usize {
     (105..=112)

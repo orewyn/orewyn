@@ -162,6 +162,7 @@ spawn     = [0.5, 128.0, 0.5]
 
 On the island:
 
+- A mountain behind the buildings, cut into terraces and cliffs with level bands of rock and snow on top. A stream falls down its terraces, a lake on the eastern ledge spills off the edge, and a path with lanterns climbs from the plaza to a lookout on the summit ([ADR 0352](../adr/0352-the-lobby-island-is-a-shell-computed-by-column.md)).
 - A clock tower, a boiler house, a gear workshop, market stalls, trees, a moored airship, and small rocks chained to the island, over a glowing engine underneath.
 - A billboard south of the island greets in one language after another, drawn again in blocks every three seconds with `kit::blocktext`.
 - A clock in blocks above the dock counts down to the next airship, and the boss bar shows the same.
