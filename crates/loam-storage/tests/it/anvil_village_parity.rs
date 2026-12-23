@@ -1,8 +1,8 @@
-//! The blocks of villages against the chunks the vanilla server wrote with structures
+//! The blocks of villages, woodland mansions and end cities against the chunks the vanilla server wrote with structures
 //! (`cargo xtask reference-chunks --set structures`): every block and block entity inside the box
-//! of a village piece, in a world decorated in the order that vanilla recorded. Without a recording the test
+//! of a piece of theirs, in a world decorated in the order that vanilla recorded. Without a recording the test
 //! says so and passes. `LOAM_PARITY_ALL=1` compares every village chunk, which needs
-//! `--release`; the default takes the first four of each seed.
+//! `--release`; the default takes the first four of each seed and kind.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
@@ -17,6 +17,7 @@ use std::sync::Arc;
 
 use loam_storage::anvil::{WorldFolder, block_entity_nbt};
 use loam_vanilla::worldgen::features::FeatureWorld;
+use loam_vanilla::worldgen::stem::Stem;
 use loam_vanilla::worldgen::structure::{BBox, Catalog, WorldStructures};
 
 use crate::anvil_block_entity_parity::entity;
@@ -47,16 +48,34 @@ struct Tally {
     kinds: BTreeMap<(String, String), usize>,
 }
 
-/// The boxes of the village pieces that reach the chunk.
-fn village_boxes(structures: &WorldStructures, world: &FeatureWorld, chunk: Pos) -> Vec<BBox> {
+/// The structures whose ID starts with one of the prefixes.
+type Kinds = &'static [&'static str];
+
+/// How far under a mansion piece the comparison looks, where its cobblestone foundation is.
+const FOUNDATION: i32 = 8;
+
+/// The boxes of the pieces of `kinds` that reach the chunk.
+fn boxes_of(
+    structures: &WorldStructures,
+    world: &FeatureWorld,
+    kinds: Kinds,
+    chunk: Pos,
+) -> Vec<BBox> {
     let near = structures.references(world.terrain(), chunk).unwrap();
     near.iter()
         .filter(|s| {
-            structures.catalog().structures[s.structure]
-                .id
-                .starts_with("minecraft:village_")
+            let id = &structures.catalog().structures[s.structure].id;
+            kinds.iter().any(|kind| id.starts_with(kind))
         })
-        .flat_map(|s| s.piece_boxes().collect::<Vec<_>>())
+        .flat_map(|s| {
+            let mut boxes: Vec<BBox> = s.piece_boxes().collect();
+            if structures.catalog().structures[s.structure].id == "minecraft:mansion" {
+                for b in &mut boxes {
+                    b.min[1] -= FOUNDATION;
+                }
+            }
+            boxes
+        })
         .filter(|b| b.meets_chunk(chunk.0, chunk.1, 0))
         .collect()
 }
@@ -135,7 +154,7 @@ fn compare_entities(
 fn compare_seed(
     case: &Case,
     dir: &Path,
-    catalog: &Arc<Catalog>,
+    (catalog, kinds): (&Arc<Catalog>, Kinds),
     recording: &Path,
     limit: usize,
     tally: &mut Tally,
@@ -154,7 +173,7 @@ fn compare_seed(
         .unwrap()
         .iter()
         .map(pair)
-        .filter(|&at| !village_boxes(&structures, &world, at).is_empty())
+        .filter(|&at| !boxes_of(&structures, &world, kinds, at).is_empty())
         .take(limit)
         .collect();
     let plan = Plan::new(&order(&file, case.stem.dimension_type), &targets);
@@ -164,23 +183,19 @@ fn compare_seed(
     plan.run(&mut world, |world, (x, z)| {
         let nbt = regions.read_nbt(x, z).unwrap().unwrap();
         let want = case.codec.decode(&nbt).unwrap();
-        let boxes = village_boxes(&structures, world, (x, z));
+        let boxes = boxes_of(&structures, world, kinds, (x, z));
         compare(case, world, &want, (x, z), &boxes, tally);
         compare_entities(world, &want, &boxes, tally);
     });
 }
 
-#[test]
-fn villages_match_the_reference_chunks() {
+/// Compares the pieces of `kinds` in the recordings of one dimension.
+fn compare_kinds(stem: Stem, kinds: Kinds) {
     let Some(dir) = vanilla_dir() else {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
         return;
     };
-    let case = case(
-        &dir,
-        loam_vanilla::worldgen::stem::Stem::OVERWORLD,
-        "structures",
-    );
+    let case = case(&dir, stem, "structures");
     let seeds = case.recorded_seeds();
     if seeds.is_empty() {
         return;
@@ -198,7 +213,7 @@ fn villages_match_the_reference_chunks() {
     let catalog = Arc::new(Catalog::load(&dir).unwrap());
     let mut tally = Tally::default();
     for seed in &seeds {
-        compare_seed(&case, &dir, &catalog, seed, limit, &mut tally);
+        compare_seed(&case, &dir, (&catalog, kinds), seed, limit, &mut tally);
     }
     let mut top: Vec<_> = tally.kinds.iter().collect();
     top.sort_by_key(|(_, n)| std::cmp::Reverse(**n));
@@ -210,7 +225,7 @@ fn villages_match_the_reference_chunks() {
         eprintln!("{line}");
     }
     eprintln!(
-        "{} village chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
+        "{} chunks of {kinds:?}, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
         tally.chunks,
         tally.blocks,
         tally.unsupported_plants,
@@ -219,8 +234,23 @@ fn villages_match_the_reference_chunks() {
     );
     assert!(
         tally.chunks > 0,
-        "the recording holds no village: record it again"
+        "the recording holds no {kinds:?}: record it again"
     );
     assert_eq!(wrong, 0);
     assert!(tally.wrong_entities.is_empty());
+}
+
+#[test]
+fn villages_match_the_reference_chunks() {
+    compare_kinds(Stem::OVERWORLD, &["minecraft:village_"]);
+}
+
+#[test]
+fn woodland_mansions_match_the_reference_chunks() {
+    compare_kinds(Stem::OVERWORLD, &["minecraft:mansion"]);
+}
+
+#[test]
+fn end_cities_match_the_reference_chunks() {
+    compare_kinds(Stem::END, &["minecraft:end_city"]);
 }

@@ -1,6 +1,5 @@
-//! The structures that the `structures` set of the overworld records besides the common chunks,
-//! which hold almost none: the nearest to the origin of each kind whose blocks Loam builds, for
-//! each seed. A new kind adds its positions here.
+//! The structures that the `structures` set records besides the common chunks, which hold almost
+//! none: one near the origin of each kind whose blocks Loam builds, for each seed. A new kind adds its positions here.
 
 use super::plan::Batch;
 
@@ -55,17 +54,53 @@ const STARTS: [(i64, [(i32, i32); 9]); 3] = [
     ),
 ];
 
-/// The batches around the structures of `seed`; none for a seed that is not listed.
-pub fn batches(seed: i64) -> Vec<Batch> {
-    STARTS
-        .iter()
-        .filter(|(listed, _)| *listed == seed)
-        .flat_map(|(_, starts)| starts)
-        .map(|&(x, z)| Batch {
-            min: (x - RADIUS, z - RADIUS),
-            max: (x + RADIUS, z + RADIUS),
-        })
-        .collect()
+/// The start chunks of the woodland mansions, which are larger than the structures above.
+const MANSIONS: [(i64, (i32, i32)); 3] = [
+    (12_345, (291, 441)),
+    (-7_788_990_011, (263, -276)),
+    (424_242_424_242, (-110, 110)),
+];
+
+/// The start chunks of the end cities, in the End: the one of the second seed has a ship.
+const END_CITIES: [(i64, (i32, i32)); 3] = [
+    (12_345, (62, 24)),
+    (-7_788_990_011, (147, 182)),
+    (424_242_424_242, (-57, -35)),
+];
+
+/// How far around the start of a mansion or an end city is recorded; one `forceload` command
+/// takes at most 16 by 16 chunks.
+const WIDE_RADIUS: i32 = 7;
+
+fn square((x, z): (i32, i32), radius: i32) -> Batch {
+    Batch {
+        min: (x - radius, z - radius),
+        max: (x + radius, z + radius),
+    }
+}
+
+/// The batches around the structures of `seed` in the dimension `id`; none for a seed that is
+/// not listed.
+pub fn batches(seed: i64, id: &str) -> Vec<Batch> {
+    let wide = |list: &[(i64, (i32, i32))]| {
+        let listed = list.iter().filter(move |(s, _)| *s == seed);
+        listed
+            .map(|&(_, at)| square(at, WIDE_RADIUS))
+            .collect::<Vec<_>>()
+    };
+    match id {
+        "minecraft:overworld" => {
+            let listed = STARTS.iter().filter(|(listed, _)| *listed == seed);
+            let mut out: Vec<Batch> = listed
+                .flat_map(|(_, starts)| starts)
+                .map(|&at| square(at, RADIUS))
+                .collect();
+            out.extend(wide(&MANSIONS));
+            out
+        }
+        "minecraft:the_end" => wide(&END_CITIES),
+        _ => Vec::new(),
+    }
 }
 
 #[cfg(test)]
@@ -76,8 +111,13 @@ mod tests {
     #[test]
     fn every_reference_seed_has_its_structures() {
         for seed in SEEDS {
-            assert_eq!(batches(seed).len(), 9, "seed {seed}");
+            assert_eq!(
+                batches(seed, "minecraft:overworld").len(),
+                10,
+                "seed {seed}"
+            );
+            assert_eq!(batches(seed, "minecraft:the_end").len(), 1, "seed {seed}");
         }
-        assert!(batches(1).is_empty());
+        assert!(batches(1, "minecraft:overworld").is_empty());
     }
 }

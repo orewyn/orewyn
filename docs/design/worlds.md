@@ -133,16 +133,16 @@ The Anvil save compresses each chunk with zlib and syncs the region file after e
 Game rules, weather, sleeping and the world border: [world-rules.md](world-rules.md).
 ## Structures (0.1.5, in progress)
 
-`vanilla:overworld`, `vanilla:nether` and `vanilla:end` place vanilla's structures for the seed. Jigsaw structures build their blocks; the other structure types do not yet. What a world with structures does today:
+`vanilla:overworld`, `vanilla:nether` and `vanilla:end` place vanilla's structures for the seed. Jigsaw structures, woodland mansions and end cities build their blocks; the other structure types do not yet. What a world with structures does today:
 
 1. **Starts.** `loam_vanilla::worldgen::structure::WorldStructures` answers which structures start in a chunk: the placements of all structure sets (random spread, concentric rings, exclusion zones, frequency reducers), the weighted choice within a set, the generation point of each type and the biome test there. A dimension tries only the sets that have a biome it can give ([ADR 0350](../adr/0350-structure-starts-in-the-nether-and-the-end.md)). Jigsaw structures, bastion remnants among them, are assembled into pieces; mineshafts have piece boxes ([ADR 0167](../adr/0167-structure-starts-and-templates.md)).
 2. **Terrain adaptation.** The starts up to 8 chunks away that reach a chunk shape its noise step (`beard_thin`, `beard_box`, `bury`, `encapsulate`).
-3. **Chunk data.** `structures.starts` and `structures.References` are written for jigsaw structures ([ADR 0168](../adr/0168-structure-data-in-chunks-and-the-lookup.md)).
+3. **Chunk data.** `structures.starts` and `structures.References` are written for jigsaw structures, woodland mansions and end cities ([ADR 0168](../adr/0168-structure-data-in-chunks-and-the-lookup.md)).
 4. **Lookup.** `WorldStructures::nearest` is vanilla's `/locate` search. It asks each candidate chunk only whether the structure can start there, and rules most chunks out by their climate without a terrain height ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)). Plugins call it through `host:structures/query`: the search runs on a thread of its own and the answer arrives in a later tick ([ADR 0390](../adr/0390-structure-searches-run-beside-the-tick.md)).
 
-Decoration calls each start's pieces at their generation step, before that step's features, through one piece interface ([ADR 0330](../adr/0330-one-piece-interface-for-all-structures.md)). Jigsaw pieces place their templates with the same placement as the template features ([ADR 0331](../adr/0331-one-template-placement-for-features-and-structures.md)).
+Decoration calls each start's pieces at their generation step, before that step's features, through one piece interface ([ADR 0330](../adr/0330-one-piece-interface-for-all-structures.md)). Jigsaw pieces place their templates with the same placement as the template features ([ADR 0331](../adr/0331-one-template-placement-for-features-and-structures.md)). Woodland mansions and end cities are one template piece for each room, wall or tower, with vanilla's shape updates ([ADR 0430](../adr/0430-template-pieces-and-their-shape-updates.md)).
 
-The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Not done: pieces of the other structure types (strongholds, temples, ships, fortresses, nether fossils, end cities and so on), so those neither save data nor shape the terrain.
+The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Not done: pieces of the other structure types (strongholds, temples, ships, fortresses, nether fossils and so on), so those neither save data nor shape the terrain, and the entities that mansions and end cities spawn (evokers, vindicators, allays, shulkers, the elytra's item frame).
 
 ## Sharding
 

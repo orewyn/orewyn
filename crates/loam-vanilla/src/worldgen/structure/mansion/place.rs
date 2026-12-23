@@ -100,20 +100,21 @@ fn outside(
         rotation,
         wall: "wall_flat",
     };
-    let above = |y: i32| Cursor {
-        position: add(first.position, [0, y, 0]),
-        rotation,
+    let above = |of: Cursor, y: i32| Cursor {
+        position: add(of.position, [0, y, 0]),
         wall: "wall_window",
+        ..of
     };
     let end = (START.0, ENTRANCE.1);
-    for mut cursor in [first, above(8)] {
-        cursor.walls(pieces, &plan.base, START, end)?;
-    }
+    let (mut ground, mut second) = (first, above(first, 8));
+    ground.walls(pieces, &plan.base, START, end)?;
+    second.walls(pieces, &plan.base, START, end)?;
     let first_house = (0..grid::SIZE)
         .flat_map(|y| (0..grid::SIZE).rev().map(move |x| (x, y)))
         .find(|&(x, y)| plan.third.is_house(x, y));
     if let Some((x, y)) = first_house {
-        let mut third = above(19);
+        // From where the walk of the ground floor ended.
+        let mut third = above(ground, 19);
         third.position = cell(third.position, rotation, (x, y));
         third.wall(pieces)?;
         third.walls(pieces, &plan.third, (x, y), (x, y))?;
