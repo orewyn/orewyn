@@ -25,3 +25,16 @@ size = 1
 read = ["host:player/profile"]
 without = ["anticheat:client/checked"]
 write = ["anticheat:client/checked"]
+
+# Written to plugins/anticheat.client/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# The client checks of the orewyn anti-cheat. The values shown are the defaults;
+# remove the # to change one. A restart applies a change.
+# markers = ["myhack"]      # more names to look for in brands and channel namespaces
+# kick-cheat-clients = true # kick a client that names a cheat client
+# kick-spoofed = false      # kick a vanilla brand with mod-loader channels
+# kick-no-brand = false     # kick a client with no brand
+# kick-bad-settings = false # kick a client with impossible settings
+# kick-message = "Your client is not allowed on this server."
+"""
