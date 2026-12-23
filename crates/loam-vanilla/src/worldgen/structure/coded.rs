@@ -2,6 +2,7 @@
 //! block writers.
 
 mod boxes;
+mod chest;
 mod ground;
 
 use std::cell::Cell;
@@ -10,6 +11,7 @@ use loam_world::Compound;
 use loam_world::structures::CodedPiece;
 
 pub use boxes::{BlockSelector, BoxSpec};
+pub use chest::create_chest;
 
 use super::geom::{BBox, Direction, Mirror, Pos, Rotation};
 use super::piece::Site;

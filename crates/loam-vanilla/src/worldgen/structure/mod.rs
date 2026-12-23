@@ -5,6 +5,7 @@
 mod beard;
 #[cfg(test)]
 mod beard_tests;
+mod buried_treasure;
 pub mod coded;
 mod context;
 mod data;
@@ -20,6 +21,7 @@ mod locate;
 #[cfg(test)]
 mod locate_tests;
 mod mineshaft;
+mod monument;
 pub mod piece;
 mod placement;
 mod placing;

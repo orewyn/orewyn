@@ -152,7 +152,7 @@ fn chest(ctx: &mut Ctx, origin: [i32; 3], size: Size) {
 }
 
 /// `StructurePiece.reorient`: a chest that faces away from the wall.
-fn reorient(ctx: &Ctx, pos: [i32; 3]) -> State {
+pub(crate) fn reorient(ctx: &Ctx, pos: [i32; 3]) -> State {
     let chest = state_of(ctx, "minecraft:chest");
     let opaque = |d: Dir| {
         let [x, y, z] = d.from(pos);

@@ -66,7 +66,15 @@ pub(super) fn generate(
         }
         "stronghold" => Some(corner),
         "swamp_hut" | "igloo" => on_top(ctx, (cx, cz), Surface::World),
-        "buried_treasure" | "ocean_ruin" => on_top(ctx, (cx, cz), Surface::OceanFloor),
+        "buried_treasure" => {
+            let top = on_top(ctx, (cx, cz), Surface::OceanFloor);
+            let made = top.filter(|&p| ctx.biome_allows(p)).map(|_| Made {
+                pieces: vec![super::buried_treasure::piece((cx, cz))],
+                point: None,
+            });
+            return Ok(made);
+        }
+        "ocean_ruin" => on_top(ctx, (cx, cz), Surface::OceanFloor),
         "shipwreck" => {
             let surface = if def.json["is_beached"].as_bool() == Some(true) {
                 Surface::World
@@ -77,7 +85,13 @@ pub(super) fn generate(
         }
         "desert_pyramid" => single_piece(ctx, (cx, cz), (21, 21)),
         "jungle_temple" => single_piece(ctx, (cx, cz), (12, 15)),
-        "ocean_monument" => monument(ctx, (cx, cz))?,
+        "ocean_monument" => {
+            let made = monument(ctx, (cx, cz))?.map(|_| Made {
+                pieces: vec![super::monument::building(&mut random, (cx, cz))],
+                point: None,
+            });
+            return Ok(made);
+        }
         // An end city has the point of a mansion, in the End.
         "woodland_mansion" | "end_city" => on_lowest_corner(ctx, (cx, cz), &mut random),
         // A fortress picks its height after it is built.
@@ -134,7 +148,8 @@ fn monument(ctx: &Context<'_>, (cx, cz): (i32, i32)) -> Result<Option<Pos>, Data
             }
         }
     }
-    Ok(on_top(ctx, (cx, cz), Surface::OceanFloor))
+    let top = on_top(ctx, (cx, cz), Surface::OceanFloor);
+    Ok(top.filter(|&p| ctx.biome_allows(p)))
 }
 
 /// The point of a woodland mansion and of an end city: the lowest corner of a 5 by 5 box

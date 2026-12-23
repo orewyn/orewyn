@@ -46,6 +46,7 @@ pub(crate) mod tree;
 mod vines;
 
 pub(super) use mossy::{has_faces as mossy_has_faces, updated as mossy_updated};
+pub(crate) use room::reorient as reorient_chest;
 
 use std::sync::Arc;
 
