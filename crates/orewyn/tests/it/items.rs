@@ -8,7 +8,9 @@ use crate::common;
 use common::building::{HOTBAR, assert_blocks, dig, item, joined, start, state, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
-use orewyn_testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
+use orewyn_testclient::protocol::generated::types::{
+    ContainerInput, InteractionHand, PlayerActionKind,
+};
 
 #[tokio::test]
 async fn give_click_and_clear_and_the_items_survive_a_restart() {
@@ -117,4 +119,51 @@ async fn a_pickaxe_mines_stone_faster_than_a_hand_and_wears() {
     }
     assert_eq!(ann.own.at(36).map(|s| s.damage), Some(1));
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_right_click_wears_what_is_worn_and_swaps_it_with_what_was() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    for given in ["iron_helmet", "diamond_helmet", "carved_pumpkin", "elytra"] {
+        instance.command(&format!("give Ann {given}"));
+    }
+    ann.wait(500).await;
+
+    right_click(&mut ann, 0, InteractionHand::MainHand).await;
+    assert_eq!(
+        (ann.own.at(5), ann.own.at(36)),
+        (some("iron_helmet", 1), None)
+    );
+    // The helmet that was worn comes back to the hand.
+    right_click(&mut ann, 1, InteractionHand::MainHand).await;
+    assert_eq!(ann.own.at(5), some("diamond_helmet", 1));
+    assert_eq!(ann.own.at(37), some("iron_helmet", 1));
+    // A pumpkin is worn only through the inventory screen.
+    right_click(&mut ann, 2, InteractionHand::MainHand).await;
+    assert_eq!(ann.own.at(38), some("carved_pumpkin", 1));
+    // From the off hand too.
+    ann.click(0, 39, 40, ContainerInput::Swap).await;
+    right_click(&mut ann, 3, InteractionHand::OffHand).await;
+    assert_eq!((ann.own.at(6), ann.own.at(45)), (some("elytra", 1), None));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_right_click_in_creative_keeps_the_hand_when_nothing_was_worn() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("give Ann elytra");
+    ann.wait(500).await;
+    right_click(&mut ann, 0, InteractionHand::MainHand).await;
+    assert_eq!(ann.own.at(6), some("elytra", 1));
+    assert_eq!(ann.own.at(36), some("elytra", 1));
+    instance.shutdown().await;
+}
+
+/// Uses what is in a hand, with a hotbar slot selected.
+async fn right_click(player: &mut Player, hotbar: i16, hand: InteractionHand) {
+    player.client.select_slot(hotbar).await.unwrap();
+    player.client.use_item(hand, (0.0, 0.0), 1).await.unwrap();
+    player.wait(400).await;
 }

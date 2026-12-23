@@ -9,6 +9,7 @@ use std::time::Duration;
 use common::clients::only;
 use common::inventory::wear_elytra;
 use common::worlds::{join, seen};
+use orewyn_testclient::protocol::generated::types::InteractionHand;
 use orewyn_testclient::{Other, Seen, TestClient};
 
 /// An adventure world and a spectator one, both void.
@@ -121,5 +122,27 @@ async fn a_glide_ends_on_the_players_own_client_when_it_lands() {
         pose: 0,
     };
     assert!(got.contains(&standing), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_elytra_put_on_with_a_right_click_glides() {
+    let instance = common::plugins::start(&only("", ""), WORLDS).await;
+    let (mut bob, joined) = join(&instance, "Bob").await;
+    instance.command("give Bob elytra");
+    others(&mut bob).await;
+    bob.use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
+        .await
+        .unwrap();
+    others(&mut bob).await;
+    bob.glide().await.unwrap();
+    // A refused glide gives the player its flags back; an accepted one needs no answer.
+    let got = others(&mut bob).await;
+    let standing = Other::Posed {
+        id: joined.entity_id,
+        flags: 0,
+        pose: 0,
+    };
+    assert!(!got.contains(&standing), "{got:?}");
     instance.shutdown().await;
 }
