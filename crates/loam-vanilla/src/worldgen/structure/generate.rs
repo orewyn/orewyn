@@ -14,6 +14,7 @@ use super::mineshaft;
 use super::piece::{Outline, StructurePiece};
 use super::placement::large_feature_random;
 use crate::worldgen::data::DataError;
+use crate::worldgen::features::fossil_piece;
 use crate::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::worldgen::random::{LegacyRandom, RandomSource};
 use crate::worldgen::terrain::Cell;
@@ -89,7 +90,7 @@ pub(super) fn generate(
         // An end city has the point of a mansion, in the End.
         "woodland_mansion" | "end_city" => on_lowest_corner(ctx, (cx, cz), &mut random),
         "fortress" => return Ok(fortress_start(ctx, random, (cx, cz))),
-        "nether_fossil" => nether_fossil(ctx, &def.json, (cx, cz), &mut random)?,
+        "nether_fossil" => return fossil_start(ctx, &def.json, (cx, cz), random),
         "ruined_portal" => super::portal::point(ctx, def, (cx, cz), &mut random)?,
         _ => None,
     };
@@ -106,6 +107,25 @@ fn fortress_start(ctx: &Context<'_>, random: LegacyRandom, (cx, cz): (i32, i32))
         pieces: fortress::layout(random, (cx, cz)),
         point: Some(point),
     })
+}
+
+/// The biome is checked at the point, before the rotation and the template are drawn.
+fn fossil_start(
+    ctx: &Context<'_>,
+    json: &serde_json::Value,
+    chunk: (i32, i32),
+    mut random: LegacyRandom,
+) -> Result<Option<Made>, DataError> {
+    let Some(point) =
+        nether_fossil(ctx, json, chunk, &mut random)?.filter(|&p| ctx.biome_allows(p))
+    else {
+        return Ok(None);
+    };
+    let size = |name: &str| ctx.library.template(name).map(|t| t.size);
+    Ok(Some(Made {
+        pieces: vec![fossil_piece::nether_fossil(&mut random, point, size)?],
+        point: Some(point),
+    }))
 }
 
 /// `onTopOfChunkCenter`, or `None` where no height of the column has a biome of the
