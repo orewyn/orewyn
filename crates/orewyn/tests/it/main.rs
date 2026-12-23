@@ -25,6 +25,7 @@ mod commands_typed;
 mod common;
 mod configs;
 mod configuration;
+mod console;
 mod containers;
 mod containers_plugins;
 mod containers_safety;

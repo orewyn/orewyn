@@ -22,6 +22,12 @@ allow = [
   "CDLA-Permissive-2.0",
 ]
 
+# Windows only, through the console's line editor (ADR 0690).
+exceptions = [
+  { crate = "clipboard-win", allow = ["BSL-1.0"] },
+  { crate = "error-code", allow = ["BSL-1.0"] },
+]
+
 # The crates of this repository are not published.
 [licenses.private]
 ignore = true

@@ -157,9 +157,14 @@ async fn five_wrong_passwords_refuse_the_address() {
 }
 
 #[test]
-fn rcon_without_a_password_does_not_start() {
-    let error = orewyn_config::Config::from_toml("[rcon]\nenabled = true\n").unwrap_err();
-    assert!(error.to_string().contains("rcon.password"), "{error}");
+fn rcon_without_a_password_of_8_characters_does_not_start() {
+    for password in ["", "password = \"seven77\"\n"] {
+        let text = format!("[rcon]\nenabled = true\n{password}");
+        let error = orewyn_config::Config::from_toml(&text).unwrap_err();
+        assert!(error.to_string().contains("rcon.password"), "{error}");
+    }
+    let enough = "[rcon]\nenabled = true\npassword = \"eight888\"\n";
+    assert!(orewyn_config::Config::from_toml(enough).is_ok());
 }
 
 /// The address in the log line with `message`.

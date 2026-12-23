@@ -43,7 +43,7 @@ pub struct RconFile {
     pub bind: String,
     /// TCP port.
     pub port: u16,
-    /// The password; RCON does not start without one.
+    /// The password; RCON does not start without one of 8 characters or more.
     pub password: String,
 }
 
@@ -69,12 +69,15 @@ impl fmt::Debug for RconFile {
     }
 }
 
+/// The fewest characters of an RCON password.
+const MIN_PASSWORD: usize = 8;
+
 /// Where RCON listens and what it asks for.
 #[derive(Clone, PartialEq, Eq)]
 pub struct RconSettings {
     /// Listen address.
     pub bind: SocketAddr,
-    /// The password; never empty.
+    /// The password; at least 8 characters.
     pub password: String,
 }
 
@@ -104,8 +107,9 @@ pub(crate) fn rcon(f: RconFile) -> Result<Option<RconSettings>, ConfigError> {
     if !f.enabled {
         return Ok(None);
     }
-    if f.password.is_empty() {
-        return Err(bad("rcon.password", "RCON needs a password"));
+    if f.password.chars().count() < MIN_PASSWORD {
+        let why = format!("RCON needs a password of at least {MIN_PASSWORD} characters");
+        return Err(bad("rcon.password", &why));
     }
     Ok(Some(RconSettings {
         bind,
@@ -141,6 +145,6 @@ pub(crate) const KEYS: &[Key] = &[
     },
     Key {
         name: "rcon.password",
-        doc: "The RCON password. It is required when RCON is enabled, and is redacted from logs and crash reports.",
+        doc: "The RCON password. It is required when RCON is enabled, has at least 8 characters, and is redacted from logs and crash reports.",
     },
 ];
