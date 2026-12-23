@@ -7,6 +7,17 @@ use super::{PalettedContainer, WireView};
 use crate::bits::unpack;
 
 impl PalettedContainer {
+    /// Whether `wanted` accepts a value of the palette. It reads no entries, so it may say yes
+    /// for a value that no entry holds any more.
+    #[must_use]
+    pub fn may_hold(&self, wanted: impl Fn(u32) -> bool) -> bool {
+        match self.wire() {
+            WireView::Single(v) => wanted(v),
+            WireView::Indirect { palette, .. } => palette.iter().any(|v| wanted(*v)),
+            WireView::Direct { .. } => self.count(wanted) > 0,
+        }
+    }
+
     /// The number of entries whose value `wanted` accepts.
     #[must_use]
     pub fn count(&self, wanted: impl Fn(u32) -> bool) -> usize {
@@ -61,6 +72,7 @@ fn count_index(bits: u8, words: &[u64], index: u64, len: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Strategy;
     use crate::bits::pack;
     use crate::prelude::*;
 
@@ -88,5 +100,17 @@ mod tests {
             let want = entries.iter().take(64).filter(|e| **e == 0).count();
             assert_eq!(count_index(bits, &words, 0, 64), want, "{bits} bits");
         }
+    }
+
+    /// The palette answers without reading the entries, so a replaced value may still count.
+    #[test]
+    fn a_palette_may_hold_a_value_that_no_entry_holds_any_more() {
+        let strategy = Strategy::Blocks { global_bits: 15 };
+        let mut blocks = PalettedContainer::filled(strategy, 1);
+        assert!(!blocks.may_hold(|v| v == 2));
+        blocks.set(0, 2);
+        blocks.set(0, 1);
+        assert!(blocks.may_hold(|v| v == 2));
+        assert_eq!(blocks.count(|v| v == 2), 0);
     }
 }

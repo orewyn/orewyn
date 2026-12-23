@@ -38,6 +38,7 @@ mod example_lucky_block;
 mod examples;
 mod forwarding;
 mod gate;
+mod growth;
 mod hostile;
 mod items;
 mod login;

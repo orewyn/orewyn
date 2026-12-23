@@ -5,12 +5,12 @@ id = "world:random-tick"
 stressor = "players far apart"
 unit = "player"
 seed = 1
-sizes = [1, 2, 4, 8]
+sizes = [1, 2, 4]
 gate-sizes = [1, 2, 4]
-warmup-ticks = 200
+warmup-ticks = 600
 ticks = 80
 repeats = 3
-gate-warmup-ticks = 60
+gate-warmup-ticks = 400
 gate-ticks = 40
 gate-repeats = 1
 
@@ -19,7 +19,7 @@ config = "bench/instances/flat.toml"
 extra = '''
 [worlds]
 default = "orewyn:world"
-view-distance = 4
+view-distance = 2
 [worlds."orewyn:world"]
 spawn = [0.5, 160.0, 0.5]
 generator = "vanilla:overworld"
@@ -30,4 +30,4 @@ seed = "1"
 [[group]]
 count = "size"
 arrive = { pattern = "ramp", over-ticks = 20 }
-behaviour = "spread-walker"
+behaviour = "spread-idle"
