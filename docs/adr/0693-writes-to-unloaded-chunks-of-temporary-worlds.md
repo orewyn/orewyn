@@ -1,4 +1,4 @@
-# 0674. Writes to unloaded chunks of temporary worlds
+# 0693. Writes to unloaded chunks of temporary worlds
 
 Status: accepted
 

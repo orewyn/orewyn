@@ -1,6 +1,6 @@
 //! Writes of plugins to chunks that no player is near: the chunks load for them, and a write
 //! to a chunk that the generator has not finished waits for it
-//! ([ADR 0674](../../../../docs/adr/0674-writes-to-unloaded-chunks-of-temporary-worlds.md)).
+//! ([ADR 0693](../../../../docs/adr/0693-writes-to-unloaded-chunks-of-temporary-worlds.md)).
 
 use std::collections::BTreeMap;
 
