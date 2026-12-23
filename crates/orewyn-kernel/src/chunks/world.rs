@@ -75,8 +75,7 @@ pub(super) struct Entry {
     pub failed: bool,
     /// Who wants the chunk, and at which status.
     pub wants: Wants,
-    /// The entry's place in [`WorldChunks::behind`] while it is there: the square of the
-    /// distance to the nearest viewer.
+    /// Its place in [`WorldChunks::behind`]: the squared distance to the nearest viewer.
     pub queued: Option<u64>,
     /// With no viewer: the tick from which it may leave memory.
     pub leaves_at: u64,
@@ -126,8 +125,7 @@ pub struct WorldChunks {
     pub(super) relight: BTreeSet<ChunkPos>,
     /// The template that this world is a copy of.
     pub(super) template: Option<Arc<Template>>,
-    /// How much the time of day darkens the sky; `ponytail:` always day. Upgrade path: the
-    /// growth rules of 0.2.3 set it from the world clock.
+    /// The sky darkening by the time of day; `ponytail:` always day, until growth sets it.
     pub(super) sky_darken: u8,
     /// Scheduled and random ticks.
     pub(crate) ticks: WorldTicks,

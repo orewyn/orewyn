@@ -89,7 +89,10 @@ impl BlockBehaviour for VanillaBlocks {
         }
         let rules = family(&w, state);
         let next = rules.update(&w, pos, state, side, neighbour);
-        if !w.data.states.has(next, flag::AIR) && !rules.survives(&w, pos, next) {
+        if !w.data.states.has(next, flag::AIR)
+            && rules.breaks_unsupported()
+            && !rules.survives(&w, pos, next)
+        {
             return w.data.air;
         }
         next
@@ -153,9 +156,7 @@ impl VanillaBlocks {
     #[must_use]
     pub fn family_of(&self, block: &str) -> Option<&'static str> {
         let state = self.data.states.default_state(block)?;
-        let class = families::TABLE
-            .iter()
-            .find(|(class, _)| self.data.states.is_class(state, class));
-        Some(class.map_or("plain", |(class, _)| class))
+        let row = self.data.families.of(state);
+        Some(row.map_or("plain", |(class, _)| class))
     }
 }

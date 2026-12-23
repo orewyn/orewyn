@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use crate::blocks::families::ByState;
 use crate::worldgen::features::{StateRegistry, Tags, flag};
 use orewyn_world::behaviour::Traits;
 use serde_json::Value;
@@ -43,6 +44,8 @@ pub struct Data {
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
+    /// The family of each state.
+    pub(crate) families: ByState,
 }
 
 impl Data {
@@ -79,6 +82,7 @@ impl Data {
             .default_state("minecraft:air")
             .ok_or_else(|| bad("no air"))?;
         Ok(Self {
+            families: ByState::new(&states),
             states,
             blocks: Tags::load(vanilla_dir, "block"),
             fluids: Tags::load(vanilla_dir, "fluid"),

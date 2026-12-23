@@ -52,7 +52,9 @@ pub(crate) fn tick(w: &World<'_>, pos: Pos, random: &mut TickRandom) -> Reaction
             return reaction;
         };
         let above = [at[0], y + 1, at[2]];
-        let free = w.view.state(above).is_some_and(|s| w.flag(s, flag::AIR));
+        // An earlier try may have lit it.
+        let taken = reaction.changes.iter().any(|c| c.blocks[0].0 == above);
+        let free = !taken && w.view.state(above).is_some_and(|s| w.flag(s, flag::AIR));
         if free
             && w.data.lava_lights(there)
             && let Some(fire) = state_at(w, at)

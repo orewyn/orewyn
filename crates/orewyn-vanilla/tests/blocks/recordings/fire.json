@@ -1,0 +1,18 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,0,"minecraft:fire[age=0,east=false,north=false,south=false,up=false,west=false]"]],
+ [[1,0,0,"minecraft:soul_fire"]],
+ [[-1,1,0,"minecraft:fire[age=0,east=false,north=false,south=false,up=false,west=true]"]],
+ [[-3,0,0,"minecraft:fire[age=0,east=false,north=false,south=false,up=false,west=false]"]],
+ [[2,0,0,"minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]"]],
+ [[3,0,0,"minecraft:candle[candles=2,lit=true,waterlogged=false]"]],
+ [[-1,0,1,"minecraft:candle_cake[lit=true]"]],
+ [[3,0,0,"minecraft:candle[candles=2,lit=false,waterlogged=false]"]],
+ [[-1,0,1,"minecraft:candle_cake[lit=false]"]],
+ [[-1,1,0,"minecraft:air"],[-2,1,0,"minecraft:air"]],
+ [[-3,0,0,"minecraft:air"],[-3,-1,0,"minecraft:air"]],
+ [[1,0,0,"minecraft:air"],[1,-1,0,"minecraft:air"]]
+]
+}
