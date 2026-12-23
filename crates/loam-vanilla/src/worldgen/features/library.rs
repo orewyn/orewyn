@@ -6,11 +6,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 use serde_json::Value;
 
 use super::feature::Feature;
+use super::jigsaw::PoolElement;
 use super::modifier::Modifier;
 use super::provider::bad;
 use super::region::Shared;
 use super::state_provider::StateProvider;
+use super::template::Template;
 use crate::worldgen::data::{DataError, WorldgenData, ids};
+use crate::worldgen::structure::Element;
 
 /// A feature with its placement modifiers.
 pub struct PlacedFeature {
@@ -22,6 +25,9 @@ pub struct PlacedFeature {
     pub modifiers: Vec<Modifier>,
 }
 
+/// The settings of pool elements, by their data and projection.
+type PoolElements = BTreeMap<(Box<str>, bool), Arc<PoolElement>>;
+
 /// Everything features read from the data.
 pub struct Library {
     /// The shared registries.
@@ -30,6 +36,10 @@ pub struct Library {
     placed: Mutex<BTreeMap<String, Arc<PlacedFeature>>>,
     configured: Mutex<BTreeMap<String, Arc<Feature>>>,
     biome_sets: Mutex<BTreeMap<String, BTreeSet<String>>>,
+    /// Structure templates that pieces place, and the settings of pool elements by their
+    /// data and projection.
+    templates: Mutex<BTreeMap<String, Arc<Template>>>,
+    pool_elements: Mutex<PoolElements>,
     /// Names of feature types that are not implemented and were reached.
     pub unsupported: Mutex<BTreeSet<String>>,
 }
@@ -44,6 +54,8 @@ impl Library {
             placed: Mutex::default(),
             configured: Mutex::default(),
             biome_sets: Mutex::default(),
+            templates: Mutex::default(),
+            pool_elements: Mutex::default(),
             unsupported: Mutex::default(),
         }
     }
@@ -52,6 +64,41 @@ impl Library {
     #[must_use]
     pub fn data(&self) -> &WorldgenData {
         &self.data
+    }
+
+    /// The structure template `id`, read once.
+    pub(super) fn template(&self, id: &str) -> Result<Arc<Template>, DataError> {
+        let lock = || {
+            self.templates
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+        };
+        if let Some(found) = lock().get(id) {
+            return Ok(Arc::clone(found));
+        }
+        let made = Arc::new(Template::load(self, id)?);
+        lock().insert(id.to_owned(), Arc::clone(&made));
+        Ok(made)
+    }
+
+    /// The settings of a single pool element, read once.
+    pub(super) fn pool_element(
+        &self,
+        element: &Element,
+        legacy: bool,
+    ) -> Result<Arc<PoolElement>, DataError> {
+        let lock = || {
+            self.pool_elements
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+        };
+        let key = (element.source.clone(), element.rigid);
+        if let Some(found) = lock().get(&key) {
+            return Ok(Arc::clone(found));
+        }
+        let made = Arc::new(PoolElement::load(self, element, legacy)?);
+        lock().insert(key, Arc::clone(&made));
+        Ok(made)
     }
 
     /// A placed feature from a name or an inline object.

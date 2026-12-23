@@ -12,6 +12,8 @@ use flate2::read::GzDecoder;
 use loam_protocol::{Nbt, NbtCompound};
 use serde_json::{Map, Value};
 
+use super::typed;
+
 /// Where the templates sit inside the jar.
 const RESOURCES: &str = "data/minecraft/structure";
 
@@ -58,7 +60,25 @@ fn convert(gzipped: &[u8]) -> Result<String> {
     let mut bytes = Vec::new();
     GzDecoder::new(gzipped).read_to_end(&mut bytes)?;
     let (_, root) = NbtCompound::decode_named(&mut bytes.as_slice())?;
-    Ok(serde_json::to_string(&compound(&root))?)
+    Ok(serde_json::to_string(&template(&root))?)
+}
+
+/// A template: the data of each block keeps its tag types, which block entities need.
+fn template(root: &NbtCompound) -> Value {
+    let mut out = compound(root);
+    let blocks = root.get("blocks").and_then(|b| match b {
+        Nbt::List(list) => Some(list.items()),
+        _ => None,
+    });
+    for (at, block) in blocks.into_iter().flatten().enumerate() {
+        let Nbt::Compound(block) = block else {
+            continue;
+        };
+        if let Some(nbt) = block.get("nbt") {
+            out["blocks"][at]["nbt"] = typed::value(nbt);
+        }
+    }
+    out
 }
 
 fn json(tag: &Nbt) -> Value {

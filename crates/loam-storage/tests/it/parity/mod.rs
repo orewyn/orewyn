@@ -9,6 +9,8 @@ use loam_storage::anvil::{ChunkCodec, Registries};
 use loam_vanilla::worldgen::provider::VanillaGenerator;
 use loam_vanilla::worldgen::stem::Stem;
 use loam_world::provider::{WorldCtx, WorldGenerator};
+mod washed;
+
 use loam_world::{BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Formats, Status, Strategy};
 
 pub fn vanilla_dir() -> Option<PathBuf> {
@@ -161,9 +163,9 @@ impl Case {
 
     /// The blocks of the chunk at `pos` that differ, `got` being the generated state at a
     /// position. Vanilla ticks fluids when it promotes a chunk and for a while after, so a fluid
-    /// flows into air next to it. That is the fluid step, not generation: an air block that
-    /// vanilla filled with the fluid of a neighbour is counted as spread instead, and so are the
-    /// bubble columns its block ticks made.
+    /// flows into its surroundings. That is the fluid step, not generation: what the flow did (see
+    /// [`washed`]) is counted as spread instead, and so are the bubble columns its block ticks
+    /// made.
     pub fn block_differences(
         &self,
         want: &Chunk,
@@ -185,30 +187,7 @@ impl Case {
         let mut spread: Vec<[i32; 3]> = Vec::new();
         loop {
             let (hit, rest): (Vec<_>, Vec<_>) = real.into_iter().partition(|at| {
-                let [x, y, z] = *at;
-                let fluid = self.name_of(want.block(x, y, z).unwrap());
-                if self.bubbled(want, *at, &got, &spread) {
-                    return true;
-                }
-                matches!(fluid, "minecraft:water" | "minecraft:lava")
-                    && self.name_of(got(*at).unwrap()) == "minecraft:air"
-                    && [
-                        [1, 0, 0],
-                        [-1, 0, 0],
-                        [0, 1, 0],
-                        [0, -1, 0],
-                        [0, 0, 1],
-                        [0, 0, -1],
-                    ]
-                    .iter()
-                    .any(|[dx, dy, dz]| {
-                        let next = [x + dx, y + dy, z + dz];
-                        // A neighbour in another chunk cannot be checked: the fluid may have
-                        // flowed in from there.
-                        (next[0] >> 4, next[2] >> 4) != (pos.x, pos.z)
-                            || got(next).is_some_and(|b| self.name_of(b) == fluid)
-                            || spread.contains(&next)
-                    })
+                self.bubbled(want, *at, &got, &spread) || self.washed(want, pos, *at, &got, &spread)
             });
             real = rest;
             if hit.is_empty() {

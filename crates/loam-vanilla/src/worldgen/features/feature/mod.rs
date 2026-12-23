@@ -32,6 +32,7 @@ mod nether;
 mod ore;
 mod parse;
 mod patch;
+mod pile;
 mod room;
 mod root;
 mod sculk;
@@ -77,6 +78,8 @@ pub enum Feature {
     Select(select::Select),
     /// `disk`.
     Disk(disk::Disk),
+    /// `block_pile`.
+    Pile(pile::BlockPile),
     /// `block_column`.
     Column(column::Column),
     /// `block_blob`.
@@ -160,6 +163,7 @@ impl Feature {
             Self::SimpleBlock(s) => s.place(ctx, origin),
             Self::Select(s) => s.place(ctx, origin),
             Self::Disk(f) => f.place(ctx, origin),
+            Self::Pile(f) => f.place(ctx, origin),
             Self::Column(f) => f.place(ctx, origin),
             Self::Blob(f) => f.place(ctx, origin),
             Self::Spring(f) => f.place(ctx, origin),

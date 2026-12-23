@@ -16,4 +16,4 @@ Compiling a component takes much longer than loading its machine code. A reload 
 
 ## Consequences
 
-The cache tests (second start compiles nothing and is faster; a changed package compiles again; a corrupt entry is recompiled; an unwritable directory warns) pass on Wasmtime 51, so the `unsafe` question is closed. Wasmtime cleans old entries with its own worker.
+The cache tests (second start compiles nothing, asserted on the log because start times differ less than a loaded machine varies; a changed package compiles again; a corrupt entry is recompiled; an unwritable directory warns) pass on Wasmtime 51, so the `unsafe` question is closed. Wasmtime cleans old entries with its own worker.
