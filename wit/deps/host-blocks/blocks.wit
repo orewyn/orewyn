@@ -31,6 +31,18 @@ interface read {
   /// The heights of columns for a heightmap kind: 1 world surface, 3 ocean floor,
   /// 4 motion blocking, 5 motion blocking without leaves.
   height: func(target: world-handle, kind: u8, columns: list<u8>) -> result<list<u8>, string>;
+
+  /// How far boxes get before the blocks stop them, as the physics of the world
+  /// moves an entity: y first, then the shorter horizontal axis, with a step up.
+  /// A box in a chunk that is not loaded meets no blocks. Fails in a world without
+  /// the `physics` key.
+  ///
+  /// Each move is 64 bytes, little-endian: the feet (x, y, z) and the motion
+  /// (x, y, z) as `f64`, then the width, the height and the highest step up as
+  /// `f32`, then a `u32` that is 1 when the box stands on the ground. An answer is
+  /// 24 bytes for each move: the motion that is left, as three `f64`. The boxes of
+  /// one call sweep at most 65536 blocks together.
+  collide: func(target: world-handle, moves: list<u8>) -> result<list<u8>, string>;
 }
 
 /// Changes blocks of loaded chunks. Needs the permission `host:blocks/write`.

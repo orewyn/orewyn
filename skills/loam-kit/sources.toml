@@ -39,6 +39,6 @@ sources = ["docs/guides/sdk/kit.md", "docs/guides/sdk/effects.md", "docs/design/
 "crates/loam-sdk/src/text/legacy.rs" = "165430c1f44b62dd"
 "crates/loam-sdk/src/text/mini.rs" = "8adbe9e4c4e8fcbe"
 "crates/loam-sdk/src/text/mini/tests.rs" = "c11b6f5f04824774"
-"docs/design/sdk-kit.md" = "3389f1c3c4843bfa"
+"docs/design/sdk-kit.md" = "f00e15b93f515f06"
 "docs/guides/sdk/effects.md" = "467445fb5538d189"
 "docs/guides/sdk/kit.md" = "9697ab14956d111d"

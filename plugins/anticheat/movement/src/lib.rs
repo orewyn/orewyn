@@ -1,6 +1,7 @@
 //! The movement checks of the Loam anti-cheat: `anticheat:movement` checks
-//! each player once a tick on a game instance. The checks are in
-//! [`checks`], as plain functions; this file only joins them to the host.
+//! each player on a game instance: each move against the vanilla rules of
+//! movement ([`predict`]), and once a tick where the player is ([`checks`]).
+//! Both are plain functions; this file, [`watch`] and `host` join them to the host.
 //! See the README for what each check catches and where its ideas come from.
 #![no_std]
 #![forbid(unsafe_code)]
@@ -8,6 +9,9 @@
 extern crate alloc;
 
 pub mod checks;
+mod host;
+pub mod predict;
+pub mod watch;
 
 use alloc::collections::BTreeSet;
 
@@ -16,21 +20,34 @@ use checks::state::{POSITION_SIZE, STATE_SIZE, Sample, State};
 use checks::verdict::{self, Context, Verdict};
 use checks::{Flag, motion};
 use loam::prelude::*;
+use watch::{Body, Watch};
 
 const POSITION: &str = "host:player/position";
 const STATE: &str = "anticheat:movement/state";
 
-/// Checks pitch, speed and aim each tick, sets cheaters back and kicks
-/// repeat offenders. What it remembers between ticks is in a component.
+/// Checks each move and each tick, sets cheaters back and kicks repeat
+/// offenders. What the checks of a tick remember is in a component; what the
+/// prediction remembers starts again with the plugin.
 #[loam::plugin(id = "anticheat:movement")]
 #[derive(Default)]
 struct Movement {
     /// Players whose client moved them in this tick. Every tick empties it.
     moved: BTreeSet<PlayerHandle>,
+    watch: Watch,
 }
 
 #[loam::handlers(id = "anticheat:movement")]
 impl Movement {
+    /// Refuses a move that the vanilla client cannot make.
+    #[loam::on("loam:player/move")]
+    fn judge(&mut self, ctx: &mut Ctx, m: &PlayerMove) -> Decisions<PlayerMove> {
+        if self.watch.refuses(ctx, m) {
+            Decisions::new().cancel()
+        } else {
+            Decisions::new()
+        }
+    }
+
     /// The host runs the reactions of a tick before its tick systems.
     #[loam::react("loam:player/move")]
     fn moved(&mut self, _: &mut Ctx, r: &Reaction<PlayerMove>) {
@@ -54,17 +71,29 @@ impl Movement {
         let tick = ctx.tick();
         let rules = rules(ctx);
         let handles: Vec<PlayerHandle> = players.players().collect();
+        self.watch.tick(rules, tick);
         let positions = players.column::<[u8; POSITION_SIZE]>(POSITION);
         let states = players.column::<[u8; STATE_SIZE]>(STATE);
         let mut rows = Vec::new();
         let mut verdicts = Vec::new();
+        let mut flagged = Vec::new();
         for ((player, p), s) in handles.iter().zip(positions.iter()).zip(states.iter()) {
             let mut state = State::decode(&s);
+            let place = Sample::decode(&p);
+            let (cx, body) = context(ctx, *player, tick, &rules);
+            if let Some(f) = self.watch.observe(*player, place, body) {
+                flagged.push((*player, f));
+            }
             let cx = Context {
                 moved: moved.contains(player),
-                ..context(ctx, *player, tick, &rules)
+                limit: if self.watch.judges(*player) {
+                    f64::INFINITY
+                } else {
+                    cx.limit
+                },
+                ..cx
             };
-            let v = verdict::judge(&mut state, Sample::decode(&p), cx, &rules);
+            let v = verdict::judge(&mut state, place, cx, &rules);
             rows.push(state.encode());
             verdicts.push((*player, v, state.vl, cx.illegal_fly));
         }
@@ -73,7 +102,16 @@ impl Movement {
             if illegal_fly && rules.setback {
                 land(ctx, player);
             }
-            act(ctx, player, v, vl, &rules);
+            let flags = vl.iter().copied().map(u32::from).sum();
+            act(ctx, player, v, flags, &rules);
+        }
+        for (player, f) in flagged {
+            let v = Verdict {
+                setback: None, // The host did it when it refused the move.
+                kick: f.kick,
+                alert: f.alert,
+            };
+            act(ctx, player, v, f.flags.into(), &rules);
         }
     }
 }
@@ -90,23 +128,48 @@ fn rules(ctx: &Ctx) -> Rules {
         forgive_ticks: ctx.setting_as("forgive-ticks").unwrap_or(d.forgive_ticks),
         setback: ctx.setting_as("setback").unwrap_or(d.setback),
         aim: ctx.setting_as("aim").unwrap_or(d.aim),
+        predict: ctx.setting_as("predict").unwrap_or(d.predict),
+        predict_allowance: ctx
+            .setting_as("predict-allowance")
+            .unwrap_or(d.predict_allowance),
+        predict_kick_after: ctx
+            .setting_as("predict-kick-after")
+            .unwrap_or(d.predict_kick_after),
         alert_player: ctx.setting_as("alert-player").unwrap_or(d.alert_player),
     }
 }
 
 /// What the host says about one player: the speed limit from the
-/// abilities and the round trip, and whether it flies without permission.
-fn context(ctx: &Ctx, player: PlayerHandle, tick: u64, rules: &Rules) -> Context {
+/// abilities and the round trip, whether it flies without permission, and
+/// what the prediction needs.
+fn context(ctx: &Ctx, player: PlayerHandle, tick: u64, rules: &Rules) -> (Context, Body) {
     let latency = ctx.latency(player).ok().flatten();
     let cap = rules.latency_cap_ms;
+    let late = motion::late_ticks(latency, cap);
     match ctx.abilities(player) {
-        Ok(a) => Context {
-            limit: motion::with_latency(motion::limit(a.may_fly, a.fly_speed, rules), latency, cap),
-            illegal_fly: motion::fly(a.flying, a.may_fly).is_some(),
-            moved: true,
-            tick,
-        },
-        Err(_) => Context::at(motion::with_latency(rules.max_flying, latency, cap), tick),
+        Ok(a) => (
+            Context {
+                limit: motion::with_latency(
+                    motion::limit(a.may_fly, a.fly_speed, rules),
+                    latency,
+                    cap,
+                ),
+                illegal_fly: motion::fly(a.flying, a.may_fly).is_some(),
+                moved: true,
+                tick,
+            },
+            Body {
+                may_fly: a.may_fly,
+                late,
+            },
+        ),
+        Err(_) => (
+            Context::at(motion::with_latency(rules.max_flying, latency, cap), tick),
+            Body {
+                may_fly: true,
+                late,
+            },
+        ),
     }
 }
 
@@ -119,10 +182,10 @@ fn land(ctx: &mut Ctx, player: PlayerHandle) {
     }
 }
 
-/// Carries out one verdict: alert, set back, kick.
-fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 4], rules: &Rules) {
+/// Carries out one verdict: alert, set back, kick. `flags` counts them.
+fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, flags: u32, rules: &Rules) {
     if let Some(flag) = v.alert {
-        let text = alert(flag, vl);
+        let text = alert(flag, flags);
         ctx.warn(format!("anti-cheat: {player:?}: {text}"));
         // ponytail: the flagged player reads the alert, not the staff.
         // Upgrade path: alert who has a `ctx.operator_level`.
@@ -146,16 +209,16 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, v: Verdict, vl: [u16; 4], rules: &Ru
 }
 
 /// The alert text for one flag.
-fn alert(flag: Flag, vl: [u16; 4]) -> String {
+fn alert(flag: Flag, flags: u32) -> String {
     let what = match flag {
         Flag::Pitch(p) => format!("pitch {p:.1} is past straight up or down"),
         Flag::Speed(d) => format!("moved {d:.1} blocks in one tick"),
         Flag::Aim(g) => format!("pitch changes share no mouse step (step {g:.4})"),
         Flag::Fly => "flying without permission".into(),
+        Flag::Predict(d) => format!("moved {d:.2} blocks past what a client can"),
     };
-    let total: u32 = vl.iter().copied().map(u32::from).sum();
     format!(
-        "Anti-cheat: {} check, {what} (flags: {total})",
+        "Anti-cheat: {} check, {what} (flags: {flags})",
         flag.check()
     )
 }

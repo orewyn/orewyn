@@ -12,7 +12,7 @@ use common::clients::only;
 use common::flat::{Flat, flat, registry};
 use common::movement::{PATIENCE, setbacks, teleport, walk, walk_until};
 use common::plugins::Dir;
-use common::worlds::{join, seen};
+use common::worlds::{join, message, seen};
 use loam_server::{Instance, WorldProviders};
 use loam_testclient::{Seen, TestClient};
 use loam_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
@@ -167,6 +167,33 @@ async fn a_plugin_sees_a_refused_move_and_a_cancelled_one_is_set_back_once() {
     assert_eq!(
         setbacks(&mut ann, &got).await,
         [(48.5, 66.0, 0.5)],
+        "{got:?}"
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_that_decides_a_move_asks_how_far_a_player_gets_and_what_it_does() {
+    let (instance, _dir) = start("test:moves", WORLD).await;
+    let mut ann = walker(&instance).await;
+    ann.sneak(true).await.unwrap();
+    seen(&mut ann, 200).await;
+    ann.look(10.0, 0.0).await.unwrap();
+    // The wall is at x = 3, and a player is 0.6 wide.
+    let answer = message("gets 2.2 0.0 0.0 sneaking true");
+    let got = seen(&mut ann, 500).await;
+    assert!(got.contains(&answer), "{got:?}");
+    instance.shutdown().await;
+
+    // Without physics nothing says how far a player gets.
+    let void = WORLD.replace("physics = \"vanilla:physics\"\n", "");
+    let (instance, _dir) = start("test:moves", &void).await;
+    let mut ann = walker(&instance).await;
+    ann.look(10.0, 0.0).await.unwrap();
+    let got = seen(&mut ann, 500).await;
+    assert!(
+        got.iter()
+            .any(|s| matches!(s, Seen::Message(m) if m.contains("has no physics"))),
         "{got:?}"
     );
     instance.shutdown().await;

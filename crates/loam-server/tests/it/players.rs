@@ -7,6 +7,7 @@ use crate::common;
 use std::time::Duration;
 
 use common::clients::only;
+use common::inventory::wear_elytra;
 use common::worlds::{join, seen};
 use loam_testclient::{Other, Seen, TestClient};
 
@@ -79,6 +80,10 @@ async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
     let got = others(&mut ann).await;
     assert_eq!(got.last(), Some(&posed(8, 0)));
     bob.sprint(false).await.unwrap();
+    // Nobody glides on nothing.
+    bob.glide().await.unwrap();
+    assert!(!others(&mut ann).await.contains(&posed(-128, 1)));
+    wear_elytra(&instance, &mut bob, "Bob").await;
     bob.glide().await.unwrap();
     let got = others(&mut ann).await;
     assert_eq!(got.last(), Some(&posed(-128, 1)), "{got:?}");

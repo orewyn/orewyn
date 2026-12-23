@@ -7,7 +7,7 @@
 //! of a tick.
 
 use loam_contracts::Handle;
-use loam_model::{Abilities, ClientInfo, GameMode, PlayerCommand, Text};
+use loam_model::{Abilities, ClientInfo, GameMode, PlayerCommand, Stance, Text};
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::store::EntityId;
@@ -25,6 +25,8 @@ pub struct ClientRow {
     pub latency: Option<u32>,
     /// The operator level, 0 for none.
     pub operator: u8,
+    /// What the body does, as of the start of this tick.
+    pub stance: Stance,
 }
 
 /// A change of a player's client, as a plugin asked for it.

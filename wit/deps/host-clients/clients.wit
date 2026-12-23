@@ -26,6 +26,10 @@ interface read {
   /// milliseconds; -1 before the client answered one.
   latency: func(player: player-handle) -> result<s32, string>;
 
+  /// What the player's body does, as `key=value` lines: `sneaking`, `sprinting`,
+  /// `swimming` and `gliding` (`true` or `false`), as of the start of this tick.
+  stance: func(player: player-handle) -> result<string, string>;
+
   /// The operator level from `ops.json`, 1 to 4; 0 for a player who is not
   /// an operator.
   operator-level: func(player: player-handle) -> result<u32, string>;

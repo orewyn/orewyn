@@ -22,6 +22,14 @@ pub struct Rules {
     pub setback: bool,
     /// `aim`: run the aim check.
     pub aim: bool,
+    /// `predict`: hold each move against the vanilla rules of movement.
+    pub predict: bool,
+    /// `predict-allowance`: how far past the prediction a player may go in
+    /// all before it is set back, in blocks.
+    pub predict_allowance: f64,
+    /// `predict-kick-after`: flags of the prediction before a kick; 0 never
+    /// kicks.
+    pub predict_kick_after: u16,
     /// `alert-player`: tell the flagged player.
     pub alert_player: bool,
 }
@@ -36,6 +44,9 @@ impl Default for Rules {
             forgive_ticks: 1200,
             setback: true,
             aim: true,
+            predict: true,
+            predict_allowance: 0.3,
+            predict_kick_after: 10,
             alert_player: true,
         }
     }

@@ -87,7 +87,7 @@ public final class BehaviourOracle {
     }
 
     /** The running server, from the task of its thread. */
-    private static MinecraftServer server() throws Exception {
+    static MinecraftServer server() throws Exception {
         Thread thread = Thread.getAllStackTraces().keySet().stream()
                 .filter(t -> t.getName().equals("Server thread"))
                 .findFirst()

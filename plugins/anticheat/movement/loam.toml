@@ -1,10 +1,11 @@
-# The movement checks of the Loam anti-cheat: impossible pitch, moves too far
-# for one tick, and aim that no mouse can produce. Pitch and speed flags set
-# the player back; five of them kick. It hears each move, to tell a move of the
-# client from one of the host. It reads positions, so it
-# runs on a game instance. Its state is a component, so it is world-safe.
-# Settings: max-walking, max-flying, latency-cap-ms, kick-after, forgive-ticks,
-# setback, aim, alert-player (see the README).
+# The movement checks of the Loam anti-cheat. It judges each move before it
+# happens, and refuses one that the vanilla client cannot make. Once a tick it
+# checks impossible pitch, aim that no mouse can produce, and too long moves of
+# players who may fly. It reads positions, so it runs on a game instance. Its
+# state is a component or follows its players, so it is world-safe.
+# Settings: predict, predict-allowance, predict-kick-after, max-walking,
+# max-flying, latency-cap-ms, kick-after, forgive-ticks, setback, aim,
+# alert-player (see the README).
 
 [[plugin]]
 id = "anticheat:movement"
@@ -20,9 +21,10 @@ roles = ["game"]
 safe = ["world"]
 
 [plugin.permissions]
-request = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage", "host:settings/read"]
+request = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage", "host:blocks/read", "host:worlds/read", "host:settings/read"]
 
 [plugin.events."loam:player/move"]
+sets = ["cancel"]
 react = true
 
 [plugin.components."anticheat:movement/state"]

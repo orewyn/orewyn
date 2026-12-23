@@ -27,6 +27,8 @@ pub(crate) const OWN: usize = 46;
 const HOTBAR: usize = 36;
 /// The off hand slot of the player's window.
 const OFF_HAND: usize = 45;
+/// The slots that a player wears.
+const WORN: std::ops::Range<usize> = 5..9;
 /// The slots of an ender chest.
 const ENDER: usize = 27;
 
@@ -129,6 +131,16 @@ impl State {
             self.send_command(player, PlayerCommand::HeldSlot(selected));
             self.show_window(player);
         }
+    }
+
+    /// Whether a player wears something to glide with, which its next damage does not break.
+    pub(crate) fn can_glide(&mut self, player: EntityId) -> bool {
+        self.inventory(player).own[WORN].iter().flatten().any(|s| {
+            let kind = &s.kind;
+            // ponytail: a changed `glider` component of the stack is not read. Upgrade path:
+            // typed components, with the item components of 0.3.
+            kind.glider && (kind.max_damage == 0 || s.damage + 1 < kind.max_damage)
+        })
     }
 
     /// What is saved of a player's items.
