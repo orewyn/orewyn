@@ -142,23 +142,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-satchel"
-version = "0.0.1"
-source = "git+https://github.com/orewyn/satchel?rev=9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6#9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6"
-dependencies = [
- "font8x8",
- "libm",
- "miniz_oxide",
-]
-
-[[package]]
 name = "orewyn-sdk"
 version = "0.0.1"
 dependencies = [
  "orewyn-guest",
- "orewyn-satchel",
  "orewyn-sdk-macros",
  "orewyn-world",
+ "satchel",
  "wit-bindgen",
 ]
 
@@ -213,6 +203,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
+]
+
+[[package]]
+name = "satchel"
+version = "0.0.1"
+source = "git+https://github.com/orewyn/satchel?rev=b52a055874e94ba7c16fe9645db6f71f88f7dc57ad97f4b7bfe0a1c7673340f4#b52a055874e94ba7c16fe9645db6f71f88f7dc57ad97f4b7bfe0a1c7673340f4"
+dependencies = [
+ "font8x8",
+ "libm",
+ "miniz_oxide",
 ]
 
 [[package]]

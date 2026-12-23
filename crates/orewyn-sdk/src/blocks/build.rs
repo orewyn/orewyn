@@ -5,8 +5,8 @@ use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::vec::Vec;
 
-use orewyn_satchel::geom::BlockPos;
-use orewyn_satchel::schematic::Schematic;
+use satchel::geom::BlockPos;
+use satchel::schematic::Schematic;
 
 use super::calls::block_bytes;
 use super::{BlockEntity, BlockState};

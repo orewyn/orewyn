@@ -31,11 +31,11 @@ use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
 
-use orewyn_satchel::blueprint::{Blueprint, Paint};
 use orewyn_world::codec::encode_spawn;
 #[cfg(orewyn_worlds)]
 use orewyn_world::codec::{decode_chunk, encode_chunk};
 use orewyn_world::{Chunk, HeightmapKind, Status, StatusPlan};
+use satchel::blueprint::{Blueprint, Paint};
 
 /// The dimension types of a baked world, as `dimension_types` answers them.
 pub const DIMENSION_TYPES: &str = "minecraft:overworld";

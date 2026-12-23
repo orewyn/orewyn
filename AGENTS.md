@@ -28,7 +28,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/orewyn-guest` | Generated guest bindings for test plugins |
 | `crates/orewyn-sdk`, `orewyn-sdk-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
-| `crates/orewyn-satchel` | Pure plugin helpers (preview), re-exported as `orewyn::satchel`: shapes, particle patterns, text to blocks, cooldowns |
+| [`satchel`](https://github.com/orewyn/satchel) | Pure plugin helpers (preview), re-exported as `orewyn::satchel`: shapes, particle patterns, text to blocks, cooldowns |
 | `crates/orewyn-sdk-test` | The plugin test harness (preview): scenarios, scope comparison |
 | `crates/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
 | `templates` | Plugin templates for `cargo orewyn new`; `templates/tests` holds the broken examples |
