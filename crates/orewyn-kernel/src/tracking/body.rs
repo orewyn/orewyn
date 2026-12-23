@@ -1,6 +1,6 @@
 //! What others see a player's body do: what it holds and wears, its arm swings and the cracks in
 //! the block that it mines
-//! ([ADR 0693](../../../../docs/adr/0693-equipment-swings-and-cracks.md)).
+//! ([ADR 0696](../../../../docs/adr/0696-equipment-swings-and-cracks.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

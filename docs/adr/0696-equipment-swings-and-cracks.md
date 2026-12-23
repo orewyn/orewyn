@@ -1,4 +1,4 @@
-# 0693. Equipment, swings and cracks go to whoever tracks the player
+# 0696. Equipment, swings and cracks go to whoever tracks the player
 
 Status: accepted. It adds to [ADR 0665](0665-tracking-in-the-tick.md).
 
