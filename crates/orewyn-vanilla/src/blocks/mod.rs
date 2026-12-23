@@ -206,7 +206,6 @@ impl BlockBehaviour for VanillaBlocks {
             return eye;
         }
         let state = w.get(used.pos);
-        // Doors and gates open; a lit candle goes out.
         match family(&w, state).clicked(&w, state, used.yaw) {
             None => families::fire::ignite::use_block(&w, used),
             Some(next) => Used::Done {
