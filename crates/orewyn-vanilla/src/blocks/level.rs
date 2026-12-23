@@ -63,6 +63,12 @@ impl World<'_> {
         self.data.blocks.contains(tag, self.name(state))
     }
 
+    /// The state with its `open` property turned over.
+    pub fn toggled(&self, state: State) -> State {
+        let open = self.prop(state, "open") != "true";
+        self.with(state, "open", if open { "true" } else { "false" })
+    }
+
     /// Whether two states are of the same block.
     pub fn same_block(&self, a: State, b: State) -> bool {
         self.data.states.block_index(a) == self.data.states.block_index(b)
