@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The `fossil` and `template` features place vanilla structure templates, which the server jar holds as gzipped NBT. `loam-vanilla-gen` may not depend on `loam-protocol`, where the NBT reader is, and the generator already reads all other vanilla data as JSON.
+The `fossil` and `template` features place vanilla structure templates, which the server jar holds as gzipped NBT. `orewyn-vanilla-gen` may not depend on `orewyn-protocol`, where the NBT reader is, and the generator already reads all other vanilla data as JSON.
 
 ## Decision
 

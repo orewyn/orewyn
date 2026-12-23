@@ -4,14 +4,14 @@ This guide is for admins and for people who write plugins. It describes plugins 
 
 ## Install a plugin
 
-1. Put the package, a `.wasm` file, in the plugin folder. The default folder is `plugins` next to `loam.toml`. Set `plugins.dir` to change it. A missing folder holds no plugins.
+1. Put the package, a `.wasm` file, in the plugin folder. The default folder is `plugins` next to `orewyn.toml`. Set `plugins.dir` to change it. A missing folder holds no plugins.
 2. Start the instance. It reads the manifest inside each package, logs each plugin that starts, and logs why a plugin does not.
 
 One package can supply many plugins. You do not see files in the config, only plugin IDs.
 
 ## Turn plugins on and off
 
-Each plugin ID is a key under `[plugins]` in `loam.toml`. A plugin that has no setting is on. A plugin with no setting follows its nearest parent that has one, and a setting on the plugin itself wins.
+Each plugin ID is a key under `[plugins]` in `orewyn.toml`. A plugin that has no setting is on. A plugin with no setting follows its nearest parent that has one, and a setting on the plugin itself wins.
 
 ```toml
 [plugins]
@@ -43,11 +43,11 @@ Permissions in 0.0.2:
 
 ## Plugin folders
 
-`loam.toml` holds what the instance needs to know about a plugin: whether it is on, its permissions, scope, worlds, band and database tables. Everything else is in the plugin's own folder next to the packages, named after its ID with `.` for `:` and `/`:
+`orewyn.toml` holds what the instance needs to know about a plugin: whether it is on, its permissions, scope, worlds, band and database tables. Everything else is in the plugin's own folder next to the packages, named after its ID with `.` for `:` and `/`:
 
 ```
 plugins/
-  loam_anticheat_movement.wasm
+  orewyn_anticheat_movement.wasm
   anticheat.movement/
     config.toml
   acme.guard.fly/
@@ -62,10 +62,10 @@ The instance creates the folder of each plugin that runs and writes the default 
 ```toml
 max-speed = 0.7
 alerts = true
-exempt-worlds = ["loam:lobby", "loam:arena"]
+exempt-worlds = ["orewyn:lobby", "orewyn:arena"]
 ```
 
-Values are read as text; a list arrives as `loam:lobby,loam:arena`. A nested table stops the start. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR 0500](../adr/0500-a-folder-for-each-plugin.md)).
+Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A nested table stops the start. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR 0500](../adr/0500-a-folder-for-each-plugin.md)).
 
 Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of letters, digits, `.`, `_` and `-`. Symbolic links and other names are skipped with a warning. A folder is read when its plugin starts; a restart applies a change.
 
@@ -79,7 +79,7 @@ memory-mib = 64             # for each plugin copy
 traps-before-disable = 3    # then the plugin and its hard dependents are turned off
 ```
 
-A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. When a plugin reaches the trap limit the instance logs an error with the target `loam::alert`.
+A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. When a plugin reaches the trap limit the instance logs an error with the target `orewyn::alert`.
 
 ## What startup refuses
 
@@ -115,13 +115,13 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packages to `plugins/target/packages/`. `plugins/example/status` is the example: one package with three plugins that change the version text, the MOTD and favicon, and the player sample of the server list. Copy `loam_example_status.wasm` into the plugin folder and approve `host:players/read` for `example:status/sample` to see all three.
+The command builds each crate of `plugins/` for `wasm32-wasip2` and writes packages to `plugins/target/packages/`. `plugins/example/status` is the example: one package with three plugins that change the version text, the MOTD and favicon, and the player sample of the server list. Copy `orewyn_example_status.wasm` into the plugin folder and approve `host:players/read` for `example:status/sample` to see all three.
 
 ## Write a plugin
 
 `plugins/example/skyblock` is a world generator for the SkyBlock islands ([setup](worlds.md#a-skyblock-world)).
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo loam new`, `cargo loam build`, `cargo loam test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo loam build` in their own folders. The test plugins in `plugins/test/*` use `loam-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of a `loam.toml` or `manifest.toml` to the package as the `loam:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `loam-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The example plugins `plugins/example/status`, `plugins/example/lobby` and `plugins/example/lucky-block` ([run it](../../examples/lucky-block/)) are written on it, as is the minigame `plugins/example/bedwars`, with its own map ([README](../../plugins/example/bedwars/README.md)), and so is the anti-cheat in `plugins/anticheat` ([README](../../plugins/anticheat/README.md)), whose three packages build with `cargo orewyn build` in their own folders. The test plugins in `plugins/test/*` use `orewyn-guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn-guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 
@@ -137,7 +137,7 @@ safe = ["world"]
 # the config
 [plugins."acme:bedwars"]
 scope = "world"                              # instance (default) or world
-worlds = ["loam:arena", "acme:match-*"]     # an entry can end with *
+worlds = ["orewyn:arena", "acme:match-*"]     # an entry can end with *
 ```
 
 - A plugin at world scope is world-safe: it keeps no state that depends on other worlds. Each copy sees only the events, the query rows and the contract calls of its world. Copies talk through `host:bus/send`.
@@ -151,8 +151,8 @@ The instance does not start, and the message names the plugin, when:
 
 - `scope` is not one the manifest declares: `acme:bedwars is set to scope = "world", but its manifest declares only: instance`;
 - `scope = "region"` and the manifest declares only `instance` or `world`: `declares only: world`;
-- a region-scope plugin subscribes to an event without a world, such as `loam:status/ping`;
-- a world-scope plugin subscribes to `loam:status/ping`, which has no world;
+- a region-scope plugin subscribes to an event without a world, such as `orewyn:status/ping`;
+- a world-scope plugin subscribes to `orewyn:status/ping`, which has no world;
 - a world-scope plugin provides a contract with a function that has no handle, so a call cannot find its copy (the message names the function);
 - a `worlds` entry without `*` names no persistent world.
 
@@ -166,15 +166,15 @@ The instance does not start, and the message names the plugin, when:
 | `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
 | `host:bus/send` | `host:bus/send` | `send` bytes to the copy of the same plugin in another world, or `send-region` to the copy in another region of the same world |
 | `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels, client settings), `operator-level` (1 to 4 from `ops.json`, 0 for none) `latency` (keep-alive round trip) and `stance` (sneaking, sprinting, swimming, gliding) of a player; decide may call them |
-| `loam:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel the `loam:player/use-on-block` of its block |
-| `host:menus/write` | `host:menus/write` | `open` a menu of 1 to 6 rows with a title and named items (count, name, lore) or change the open one, and `close` it. A click moves no item. Clicks and closing are the events `loam:player/menu-click` and `loam:player/menu-closed`, with the ID of the plugin that opened the menu |
-| `host:npcs/write` | `host:npcs/write` | `spawn` a player NPC in a world, or change the one with this number (name of 1 to 16 characters, place, signed skin, skin layers, sneaking), and `remove` it. At most 256 for each plugin. It goes when its world unloads or its plugin is disabled. A click on it reaches no plugin yet. SDK: `ctx.spawn_npc` with `loam::kit::npc::Npc` ([guide](sdk/kit.md#player-npcs)). |
+| `orewyn:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel the `orewyn:player/use-on-block` of its block |
+| `host:menus/write` | `host:menus/write` | `open` a menu of 1 to 6 rows with a title and named items (count, name, lore) or change the open one, and `close` it. A click moves no item. Clicks and closing are the events `orewyn:player/menu-click` and `orewyn:player/menu-closed`, with the ID of the plugin that opened the menu |
+| `host:npcs/write` | `host:npcs/write` | `spawn` a player NPC in a world, or change the one with this number (name of 1 to 16 characters, place, signed skin, skin layers, sneaking), and `remove` it. At most 256 for each plugin. It goes when its world unloads or its plugin is disabled. A click on it reaches no plugin yet. SDK: `ctx.spawn_npc` with `orewyn::kit::npc::Npc` ([guide](sdk/kit.md#player-npcs)). |
 | `host:display/write` | `host:display/write` | `message` (styled), `action-bar`, `title` with subtitle and times, `clear-title`, `boss-bar` (show or change a numbered bar of the plugin), `remove-boss-bar`, `sidebar` (a title and at most 15 lines), `clear-sidebar`, `team` (prefix, suffix, colour and members, on one client), `remove-team`, `particle` (a particle without options, a centre, a spread and a count, for one player), `particles` (up to 2048 particles with options and velocities in one call) |
 | `host:blocks/read` | `host:blocks/read` | `state-id` and `state-name` (a block state by name, such as `minecraft:oak_log[axis=y]`), `blocks` and `biomes` (many positions in one call), `height` (a heightmap for many columns), `collide` (how far boxes get before the blocks stop them, with the `physics` of the world, at most 65536 swept blocks a call); only loaded chunks, never loads one |
 | `host:blocks/write` | `host:blocks/write` | `set` blocks of loaded chunks at the end of the tick, with or without neighbour updates, at most 32768 blocks for each plugin and tick |
 | `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
-| `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `loam:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes) |
+| `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `orewyn:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes) |
 
 Limits, under `[plugin-limits]`: `max-copies` (256), `bus-payload-bytes` (65536) and `bus-messages-per-tick` (1024).
 
@@ -201,7 +201,7 @@ Config under `[regions]`: `merge-buffer-sections` (1), `split-delay-ticks` (600)
 
 ## Replace a plugin while the instance runs
 
-A WebAssembly plugin reloads without a restart. Put the new `.wasm` file in the plugin folder (write it to a temporary name and rename it over the old file, so that the watcher never reads half a file), or edit `loam.toml`. A toggle, a permission or a scope change in the config is a reload like a changed file.
+A WebAssembly plugin reloads without a restart. Put the new `.wasm` file in the plugin folder (write it to a temporary name and rename it over the old file, so that the watcher never reads half a file), or edit `orewyn.toml`. A toggle, a permission or a scope change in the config is a reload like a changed file.
 
 ```toml
 [plugin-reload]
@@ -241,6 +241,6 @@ The cache directory holds native code that the host loads without further checks
 
 ### Write a plugin that reloads
 
-- Export `loam:lifecycle/state` (world `stateful-plugin`) to keep memory state. `save` returns entries keyed by `instance`, a world or a section; `restore` receives the entries of the old version, so new code can read an old format. Keep the state small: the pause grows by about 2 ms for each MiB.
-- A component defined by the plugin has `version` (default 1) in its manifest. To change its layout, raise the version, list the old versions in `migrates-from`, and export `loam:lifecycle/migrate` (world `migrating-plugin`): `migrate(component, from-version, rows, bytes)` returns the same number of rows in the new layout. A plugin that reads the component declares `read-versions` in its query, and must reload in the same set as the owner.
+- Export `orewyn:lifecycle/state` (world `stateful-plugin`) to keep memory state. `save` returns entries keyed by `instance`, a world or a section; `restore` receives the entries of the old version, so new code can read an old format. Keep the state small: the pause grows by about 2 ms for each MiB.
+- A component defined by the plugin has `version` (default 1) in its manifest. To change its layout, raise the version, list the old versions in `migrates-from`, and export `orewyn:lifecycle/migrate` (world `migrating-plugin`): `migrate(component, from-version, rows, bytes)` returns the same number of rows in the new layout. A plugin that reads the component declares `read-versions` in its query, and must reload in the same set as the owner.
 - To drop a component, list it in `dropped-components`. A component that another plugin reads cannot be dropped.

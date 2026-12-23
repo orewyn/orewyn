@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Vanilla's turning corridors and blaze spawner clear `Chest` or set `Mob` on the piece when its block is placed, so the value in a saved chunk depends on which chunks were decorated before the save. A Loam piece is immutable and placed on any worker ([ADR 0330](0330-one-piece-interface-for-all-structures.md)).
+Vanilla's turning corridors and blaze spawner clear `Chest` or set `Mob` on the piece when its block is placed, so the value in a saved chunk depends on which chunks were decorated before the save. An orewyn piece is immutable and placed on any worker ([ADR 0330](0330-one-piece-interface-for-all-structures.md)).
 
 ## Decision
 
@@ -14,4 +14,4 @@ Vanilla's turning corridors and blaze spawner clear `Chest` or set `Mob` on the 
 
 ## Consequences
 
-Vanilla reads the flags only when it decorates the chunk that holds the block, which it has not done for any chunk that still needs it. A world that moves between Loam and vanilla gets each chest and spawner once.
+Vanilla reads the flags only when it decorates the chunk that holds the block, which it has not done for any chunk that still needs it. A world that moves between orewyn and vanilla gets each chest and spawner once.

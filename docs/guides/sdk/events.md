@@ -5,14 +5,14 @@ Preview: this API changes before 0.7.3.
 An event is something the server raises: a server list request, a login, a join, a player entering or leaving a world, or an event that another plugin defines. A plugin subscribes in two places: the manifest and a handler method.
 
 ```toml
-# loam.toml
-[plugin.events."loam:status/ping"]
+# orewyn.toml
+[plugin.events."orewyn:status/ping"]
 sets = ["motd"]
 ```
 
 ```rust,ignore
 // templates/extension/src/lib.rs
-#[loam::on("loam:status/ping")]
+#[orewyn::on("orewyn:status/ping")]
 fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
 ```
 
@@ -23,7 +23,7 @@ The macro checks, at compile time, that the event is in the manifest, that the m
 A decision is a change to the event's outcome: set a field (`set_motd`), transform one with steps, cancel the event. Each event has its own builder, `Decisions<E>`, so a ping has no `cancel`. The fields are the ones in the [events reference](../../reference/events.md); the builders are generated from the same table, and a test compares them with the sidecar so they cannot drift.
 
 ```rust
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 fn motd(pings: u32) -> Decisions<StatusPing> {
     Decisions::new().set_motd(text!("Ping {}", pings).color("gold"))
@@ -33,14 +33,14 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 ## Reactions and world events
 
-`#[loam::react]` handles an event after the decisions are made, without deciding. `#[loam::on_world]` handles `loam:world/player-entered` and `player-left`. `#[loam::tick]` runs a system each tick; `#[loam::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
+`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered` and `player-left`. `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
 
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
 
 ```rust
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
     match ev.position {
@@ -51,7 +51,7 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 # let _ = check;
 ```
 
-The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."loam:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
+The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
 
 ### Hands, slot and payloads
 
@@ -59,33 +59,33 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
-| `loam:player/swing` | `PlayerSwing` | none: a swing at nothing | no |
-| `loam:player/dig` | `PlayerDig` | `stage` (`DigStage`), `block`, `face` (`BlockFace`) | yes |
-| `loam:player/use-on-block` | `PlayerUseOnBlock` | `hand`, `block`, `face`, `cursor`, `inside` | yes |
-| `loam:player/use-item` | `PlayerUseItem` | `hand`, `rotation` | no |
-| `loam:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
-| `loam:player/payload` | `PlayerPayload` | `channel`, `data` | no |
+| `orewyn:player/swing` | `PlayerSwing` | none: a swing at nothing | no |
+| `orewyn:player/dig` | `PlayerDig` | `stage` (`DigStage`), `block`, `face` (`BlockFace`) | yes |
+| `orewyn:player/use-on-block` | `PlayerUseOnBlock` | `hand`, `block`, `face`, `cursor`, `inside` | yes |
+| `orewyn:player/use-item` | `PlayerUseItem` | `hand`, `rotation` | no |
+| `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
+| `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 
 ```toml
-# loam.toml
-[plugin.events."loam:player/dig"]
+# orewyn.toml
+[plugin.events."orewyn:player/dig"]
 sets = ["cancel"]
 react = true
 ```
 
-A cancelled event reaches no `#[loam::react]` handler. No client can break or place a block yet, so a cancel changes nothing that the player sees. The values are what the client claims: check the reach and the face yourself.
+A cancelled event reaches no `#[orewyn::react]` handler. No client can break or place a block yet, so a cancel changes nothing that the player sees. The values are what the client claims: check the reach and the face yourself.
 
 ## Chat
 
-`loam:player/chat` is raised for each chat message before anyone sees it. Subscribe with the kinds you use, in `loam.toml`:
+`orewyn:player/chat` is raised for each chat message before anyone sees it. Subscribe with the kinds you use, in `orewyn.toml`:
 
 ```toml
-[plugin.events."loam:player/chat"]
+[plugin.events."orewyn:player/chat"]
 decide = { cancel = ["cancel"], message = ["set"], format = ["set"], recipients = ["remove"] }
 ```
 
 ```rust
-use loam::prelude::*;
+use orewyn::prelude::*;
 
 fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
     if ev.message.contains("secret") {
@@ -101,24 +101,24 @@ fn check(ev: &PlayerChat) -> Decisions<PlayerChat> {
 
 ## Commands
 
-Write a method, get a command. Put `#[loam::command("...")]` on a method of the handlers block:
+Write a method, get a command. Put `#[orewyn::command("...")]` on a method of the handlers block:
 
 ```rust,ignore
-// skills/loam-commands/examples/warps/src/lib.rs
-#[loam::plugin]
+// skills/orewyn-commands/examples/warps/src/lib.rs
+#[orewyn::plugin]
 struct Warps;
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl Warps {
     /// Goes to a place.
-    #[loam::command("warp <place:spawn|arena>")]
+    #[orewyn::command("warp <place:spawn|arena>")]
     fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
         let x = if place == "spawn" { 0.5 } else { 40.5 };
         ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
         Ok(text!("Welcome to {place}"))
     }
 
-    #[loam::command(
+    #[orewyn::command(
         "warp send <who:players> <to:position>",
         permission = "acme:warp-admin"
     )]
@@ -137,7 +137,7 @@ impl Warps {
 }
 ```
 
-That is all. Nothing is declared in `loam.toml` except the permissions that the code uses (`host:display/write` for replies), and the plugin builds with `features = ["world-plugin"]` (or `scoped-plugin`) on `loam`.
+That is all. Nothing is declared in `orewyn.toml` except the permissions that the code uses (`host:display/write` for replies), and the plugin builds with `features = ["world-plugin"]` (or `scoped-plugin`) on `orewyn`.
 
 The instance does the rest for each command:
 
@@ -170,7 +170,7 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere.
 
-**To watch or stop any command**, subscribe to `loam:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed.
+**To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed.
 
 ## Plugin-defined events
 

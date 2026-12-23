@@ -1,0 +1,9 @@
+// The contract. Its package is the namespace of the plugins that define it.
+package acme:greetings@1.0.0;
+
+/// orewyn:contract exclusive
+interface greeter {
+  /// Greets someone by name. Every function of a contract returns `result<_, string>`:
+  /// the provider can be off, busy, or can refuse.
+  greet: func(name: string) -> result<string, string>;
+}

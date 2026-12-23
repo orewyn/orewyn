@@ -2,14 +2,14 @@
 //!
 //! `xtask/java/LightReport.java` runs against the server's own classes and writes
 //! `reports/light.json`: emission, dampening, whether the shape counts and the face
-//! occlusion masks. `loam_vanilla::light` reads it.
+//! occlusion masks. `orewyn_vanilla::light` reads it.
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
-use loam_protocol::NbtCompound;
+use orewyn_protocol::NbtCompound;
 
 use crate::workspace_root;
 

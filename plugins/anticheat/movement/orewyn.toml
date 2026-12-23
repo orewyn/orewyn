@@ -1,0 +1,58 @@
+# The movement checks of the orewyn anti-cheat. It judges each move before it
+# happens, and refuses one that the vanilla client cannot make. Once a tick it
+# checks impossible pitch, aim that no mouse can produce, and too long moves of
+# players who may fly. It reads positions, so it runs on a game instance. Its
+# state is a component or follows its players, so it is world-safe.
+# Settings: predict, predict-allowance, predict-kick-after, max-walking,
+# max-flying, latency-cap-ms, kick-after, forgive-ticks, setback, aim,
+# alert-player (see the README).
+
+[[plugin]]
+id = "anticheat:movement"
+version = "0.1.0"
+kind = "extension"
+roles = ["game"]
+
+# ponytail: region scope is safe by design (all state is in a component), but
+# the test harness places players with client moves at region scope, which this
+# plugin rightly flags as teleports. Upgrade path: declare "region" once the
+# harness can move players from the server side.
+[plugin.scaling]
+safe = ["world"]
+
+[plugin.permissions]
+request = ["host:log/write", "host:players/read", "host:players/message", "host:clients/read", "host:clients/manage", "host:blocks/read", "host:worlds/read", "host:settings/read"]
+
+[plugin.events."orewyn:player/move"]
+sets = ["cancel"]
+react = true
+
+[plugin.components."anticheat:movement/state"]
+size = 64
+
+[plugin.queries.fresh]
+read = ["host:player/position"]
+without = ["anticheat:movement/state"]
+write = ["anticheat:movement/state"]
+
+[plugin.queries.players]
+read = ["host:player/position", "anticheat:movement/state"]
+write = ["anticheat:movement/state"]
+
+# Written to plugins/anticheat.movement/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# The movement checks of the orewyn anti-cheat. The values shown are the
+# defaults; remove the # to change one. A restart applies a change.
+# predict = true            # hold each move against the vanilla rules of movement
+# predict-allowance = 0.3   # blocks a player may go past the prediction in all before a setback
+# predict-kick-after = 10   # refused moves before a kick; 0 never kicks
+# max-walking = 5.0         # blocks a tick for a player who may not fly, where nothing is predicted
+# max-flying = 10.0         # blocks a tick at the vanilla fly speed; scales with a faster one
+# latency-cap-ms = 1000     # the most round trip that widens the limit; 0 turns the allowance off
+# kick-after = 5            # fly, pitch and speed flags before a kick; 0 never kicks
+# forgive-ticks = 1200      # how often one flag of each check is forgiven; 0 never forgives
+# setback = true            # refuse an impossible move, move a flagged player back
+# aim = true                # run the aim check
+# alert-player = true       # tell the flagged player; the log always gets the alert
+"""

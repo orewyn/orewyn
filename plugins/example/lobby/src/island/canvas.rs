@@ -4,8 +4,8 @@
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 
-use loam::chunks::Chunk;
-use loam::world::host::blocks::read;
+use orewyn::chunks::Chunk;
+use orewyn::world::host::blocks::read;
 
 /// One chunk under construction.
 pub struct Canvas<'a> {

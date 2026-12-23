@@ -1,0 +1,31 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept orewyn-foundation`.
+sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/test-engine-motion/api.wit", "wit/deps/test-engine-collision/api.wit", "templates/foundation/**", "crates/orewyn-plugin/src/manifest/kinds.rs", "skills/orewyn-foundation/examples/**"]
+
+[fingerprint]
+"crates/orewyn-plugin/src/manifest/kinds.rs" = "e1f19d70653434c7"
+"docs/design/plugins.md" = "aacc6ae4d199dcc9"
+"docs/guides/sdk/contracts.md" = "849ffda961ffcd38"
+"skills/orewyn-foundation/examples/physics/Cargo.toml" = "d07ffb9ef4503bab"
+"skills/orewyn-foundation/examples/physics/README.md" = "40cabc2d4c291b32"
+"skills/orewyn-foundation/examples/physics/caller/Cargo.toml" = "4a22d5df76f42f8b"
+"skills/orewyn-foundation/examples/physics/caller/orewyn.toml" = "57bcc0401d9a3143"
+"skills/orewyn-foundation/examples/physics/caller/src/lib.rs" = "c22f46356073a17a"
+"skills/orewyn-foundation/examples/physics/clippy.toml" = "ed22a16db49a56e0"
+"skills/orewyn-foundation/examples/physics/engine/Cargo.toml" = "8b4dc9c2fb9f560f"
+"skills/orewyn-foundation/examples/physics/engine/orewyn.toml" = "73684705b6808b04"
+"skills/orewyn-foundation/examples/physics/engine/src/lib.rs" = "73dbcd86afe03557"
+"skills/orewyn-foundation/examples/physics/engine/tests/scenario.rs" = "195e847e88e297f5"
+"templates/foundation/Cargo.toml" = "4fb1f79f7fdb91db"
+"templates/foundation/README.md" = "40cabc2d4c291b32"
+"templates/foundation/caller/Cargo.toml" = "b0667fbe26109364"
+"templates/foundation/caller/orewyn.toml" = "ca01948c9a5f2d8a"
+"templates/foundation/caller/src/lib.rs" = "c22f46356073a17a"
+"templates/foundation/clippy.toml" = "ed22a16db49a56e0"
+"templates/foundation/engine/Cargo.toml" = "e27ef5e7cd6c9512"
+"templates/foundation/engine/orewyn.toml" = "987884fad100e5b1"
+"templates/foundation/engine/src/lib.rs" = "73dbcd86afe03557"
+"templates/foundation/engine/tests/scenario.rs" = "c629f91b10bc3208"
+"wit/deps/test-engine-collision/api.wit" = "c3e82088d460c79d"
+"wit/deps/test-engine-motion/api.wit" = "55f65ca908ef3907"

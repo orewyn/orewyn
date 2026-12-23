@@ -28,7 +28,7 @@ Mixed clients in one world (after v1):
 
 ## The Java adapter in 0.0.1
 
-The adapter lives in `loam-edge`. It speaks Java Edition 26.4.1 (protocol 779). Each state is a type with a method that consumes it and returns the next state ([ADR 0007](../adr/0007-typestate-connection.md)).
+The adapter lives in `orewyn-edge`. It speaks Java Edition 26.4.1 (protocol 779). Each state is a type with a method that consumes it and returns the next state ([ADR 0007](../adr/0007-typestate-connection.md)).
 
 | State | What the instance does |
 |---|---|
@@ -53,4 +53,4 @@ Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla), the firs
 
 ## The edge and the kernel (0.0.2)
 
-The edge turns Java packets into `loam-model` types and talks to the kernel through two bounded queues ([ADR 0029](../adr/0029-tick-loop-and-channels.md)): players (joined, left) and status requests. The edge answers a status request with its defaults when the queue is full, the kernel is gone or the wait ends. A joined player never depends on a plugin answer. The favicon is a 64 x 64 PNG that the edge turns into a data URL.
+The edge turns Java packets into `orewyn-model` types and talks to the kernel through two bounded queues ([ADR 0029](../adr/0029-tick-loop-and-channels.md)): players (joined, left) and status requests. The edge answers a status request with its defaults when the queue is full, the kernel is gone or the wait ends. A joined player never depends on a plugin answer. The favicon is a 64 x 64 PNG that the edge turns into a data URL.

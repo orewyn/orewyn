@@ -15,7 +15,7 @@ From the repository root:
 
 ```sh
 cargo xtask plugins
-cp plugins/target/packages/loam_example_skyblock.wasm /path/to/instance/plugins/
+cp plugins/target/packages/orewyn_example_skyblock.wasm /path/to/instance/plugins/
 ```
 
 ## Configure
@@ -24,9 +24,9 @@ An overworld and a Nether, both saved to disk:
 
 ```toml
 [worlds]
-default = "loam:world"
+default = "orewyn:world"
 
-[worlds."loam:world"]
+[worlds."orewyn:world"]
 generator = "example:skyblock"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
@@ -35,7 +35,7 @@ path      = "worlds/skyblock"
 spawn     = [0.5, 64.0, 0.5]
 game-mode = "survival"
 
-[worlds."loam:world_nether"]
+[worlds."orewyn:world_nether"]
 type      = "minecraft:the_nether"
 generator = "example:skyblock"
 storage   = "vanilla:anvil"

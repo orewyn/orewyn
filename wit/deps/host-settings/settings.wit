@@ -5,7 +5,7 @@ package host:settings@0.1.0;
 /// values of its parent IDs for keys that it does not set. Needs the
 /// permission `host:settings/read`. Every function may be called in decide.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface read {
   /// The value of a setting; an error when it is not set.
   get: func(key: string) -> result<string, string>;

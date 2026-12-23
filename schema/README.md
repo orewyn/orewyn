@@ -1,6 +1,6 @@
 # Packet schema
 
-`schema/java/` describes every packet of the Java Edition release that Loam targets. It is the single source of truth for packets ([ADR 0004](../docs/adr/0004-schema-is-source-of-truth.md)). `cargo xtask codegen` turns it into `crates/loam-protocol/src/generated/`, one Rust file per packet and per shared type.
+`schema/java/` describes every packet of the Java Edition release that orewyn targets. It is the single source of truth for packets ([ADR 0004](../docs/adr/0004-schema-is-source-of-truth.md)). `cargo xtask codegen` turns it into `crates/orewyn-protocol/src/generated/`, one Rust file per packet and per shared type.
 
 ## Why TOML
 
@@ -83,4 +83,4 @@ Shared types live in `types.toml` and in the files of `types/`, which are read i
 
 Packet names and IDs come from the vanilla packets report (`cargo xtask extract-data`). Field layouts were read from the stream codecs of the 26.4.1 game, and cross-checked with the protocol pages on minecraft.wiki. When the report is present, `cargo xtask codegen` fails if a packet is missing or has a different ID.
 
-The schema is Loam's own description of the wire format. It holds facts about the protocol (names, IDs, field order and types), not Mojang's code or data files ([ADR 0015](../docs/adr/0015-schema-is-original-work.md)).
+The schema is orewyn's own description of the wire format. It holds facts about the protocol (names, IDs, field order and types), not Mojang's code or data files ([ADR 0015](../docs/adr/0015-schema-is-original-work.md)).

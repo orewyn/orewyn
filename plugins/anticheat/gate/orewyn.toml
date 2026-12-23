@@ -1,0 +1,29 @@
+# The login gate of the orewyn anti-cheat: refuses bursts of logins from one
+# address and floods of new names (bot attacks) before they reach play. It
+# runs on a game instance or a proxy, at instance scope: login has no world.
+# Settings: window-ticks, per-address, flood, lockdown-ticks, start-grace-ticks
+# (see the README).
+
+[[plugin]]
+id = "anticheat:gate"
+version = "0.1.0"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[plugin.permissions]
+request = ["host:log/write", "host:settings/read"]
+
+[plugin.events."orewyn:player/login"]
+sets = ["cancel", "reason"]
+
+# Written to plugins/anticheat.gate/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# The login gate of the orewyn anti-cheat. The values shown are the defaults;
+# remove the # to change one. A restart applies a change.
+# window-ticks = 100        # ticks that a login counts for (20 ticks are one second)
+# per-address = 3           # logins from one address in the window; 0 turns the rule off
+# flood = 10                # logins from all addresses in the window that start a lockdown; 0 turns it off
+# lockdown-ticks = 1200     # how long a lockdown lasts after the last flood
+# start-grace-ticks = 1200  # after a start, floods start no lockdown for this long
+"""

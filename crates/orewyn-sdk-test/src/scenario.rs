@@ -1,0 +1,111 @@
+//! The scenario: the inputs of a run, and nothing else.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use orewyn_testclient::protocol::generated::types::BlockFace as Face;
+
+/// What a scripted player does.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Action {
+    /// The player stands at a position (a movement packet).
+    MoveTo(f64, f64, f64),
+    /// The player reads the block at a position from the chunks the instance sent, and the log
+    /// gets a `block` observation, `x,y,z name[properties]`, or `unloaded` when the player
+    /// never received that chunk. Use [`Scenario::observe_block`](crate::Scenario::observe_block).
+    ObserveBlock(i32, i32, i32),
+    /// The player left-clicks a slot of the menu it has open.
+    ClickMenu(i16),
+    /// The player closes the menu it has open.
+    CloseMenu,
+    /// The player turns to `(yaw, pitch)` where it stands.
+    Look(f32, f32),
+    /// The player swings its arm at nothing: what an attack starts with.
+    Swing,
+    /// The player starts to dig a block.
+    StartDig(i32, i32, i32),
+    /// The player finishes the dig. In survival the instance refuses one that came sooner than
+    /// the block takes to break, so leave steps between the two.
+    FinishDig(i32, i32, i32),
+    /// The player uses its hand on a face of a block: a right click.
+    Use(i32, i32, i32, Face),
+    /// The player runs a command, typed without its `/`.
+    Command(String),
+}
+
+/// A scripted step: an action of one player, or a look at the server list.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Scripted {
+    Act(String, Action),
+    Status,
+}
+
+/// What one simulated player is, apart from its name. The default is a
+/// vanilla client of a player who is not an operator.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Persona {
+    pub(crate) brand: Option<String>,
+    pub(crate) channels: Vec<String>,
+    pub(crate) operator: u8,
+}
+
+/// The inputs of a run. A run is deterministic: the same scenario gives the
+/// same observation log.
+#[derive(Debug, Clone)]
+pub struct Plan {
+    pub(crate) seed: u64,
+    pub(crate) packages: Vec<PathBuf>,
+    pub(crate) under_test: bool,
+    /// A package under test by path, instead of `OREWYN_PACKAGE`.
+    pub(crate) tested: Option<PathBuf>,
+    pub(crate) worlds: Vec<String>,
+    pub(crate) generator: Option<String>,
+    /// `(world, generator, seed)` of the worlds that differ from the rest.
+    pub(crate) generated: Vec<(String, String, i64)>,
+    pub(crate) players: Vec<String>,
+    pub(crate) personas: BTreeMap<String, Persona>,
+    /// `(plugin ID, key, value)` of the `config.toml` of a plugin.
+    pub(crate) settings: Vec<(String, String, String)>,
+    pub(crate) steps: u64,
+    pub(crate) script: Vec<(u64, Scripted)>,
+    pub(crate) reload_at: Option<u64>,
+    pub(crate) name: String,
+}
+
+impl Plan {
+    pub(crate) fn new(name: &str) -> Self {
+        Self {
+            seed: 0,
+            packages: Vec::new(),
+            under_test: false,
+            tested: None,
+            worlds: Vec::new(),
+            generator: None,
+            generated: Vec::new(),
+            players: Vec::new(),
+            personas: BTreeMap::new(),
+            settings: Vec::new(),
+            steps: 10,
+            script: Vec::new(),
+            reload_at: None,
+            name: name.to_owned(),
+        }
+    }
+}
+
+/// The world names of a plan as IDs (`arena-1` is `orewyn:arena-1`).
+pub(crate) fn world_ids(worlds: &[String]) -> Vec<String> {
+    if worlds.is_empty() {
+        return vec!["orewyn:world".to_owned()];
+    }
+    worlds
+        .iter()
+        .map(|w| {
+            if w.contains(':') {
+                w.clone()
+            } else {
+                format!("orewyn:{w}")
+            }
+        })
+        .collect()
+}

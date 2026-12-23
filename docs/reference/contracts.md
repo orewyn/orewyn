@@ -2,7 +2,7 @@
 
 # Contracts
 
-The contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `loam.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.
+The contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `orewyn.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.
 
 ## `host:blocks/read`
 
@@ -152,13 +152,13 @@ Version 0.4.0; implemented by the host.
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 
-## `loam:lighting/api`
+## `orewyn:lighting/api`
 
 Version 0.1.0; exclusive: one provider.
 
 - `light(target: Handle, chunk: Vec<u8>, neighbours: Vec<u8>) -> Vec<u8>`
 
-## `loam:world-gen/api`
+## `orewyn:world-gen/api`
 
 Version 0.1.0; exclusive: one provider.
 
@@ -167,7 +167,7 @@ Version 0.1.0; exclusive: one provider.
 - `spawn(target: Handle, seed: i64) -> Vec<u8>`
 - `dimension-types(target: Handle) -> String`
 
-## `loam:world-storage/api`
+## `orewyn:world-storage/api`
 
 Version 0.2.0; exclusive: one provider.
 
@@ -177,7 +177,7 @@ Version 0.2.0; exclusive: one provider.
 - `save(target: Handle, chunks: Vec<u8>) -> ()`
 - `close(target: Handle) -> ()`
 
-## `loam:world-upgrade/api`
+## `orewyn:world-upgrade/api`
 
 Version 0.1.0; shared: many providers.
 

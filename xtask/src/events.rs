@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use loam_plugin::{MergeRule, SIDECARS, parse_sidecar};
+use orewyn_plugin::{MergeRule, SIDECARS, parse_sidecar};
 
 use crate::workspace_root;
 
@@ -24,7 +24,7 @@ pub fn check() -> Result<()> {
             problems.push(format!("{path}: {e}"));
         }
         if !SIDECARS.iter().any(|(p, _)| p == path) {
-            problems.push(format!("{path}: not listed in SIDECARS of loam-plugin"));
+            problems.push(format!("{path}: not listed in SIDECARS of orewyn-plugin"));
         }
     }
     for (path, _) in SIDECARS {

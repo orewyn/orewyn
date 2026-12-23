@@ -1,0 +1,40 @@
+# The client checks of the orewyn anti-cheat: what the client says about itself
+# in configuration (brand, registered channels, settings). A cheat client that
+# names itself is kicked on its first tick in play; a spoofed or odd client is
+# logged. It needs no world, so it can run on a game instance or a proxy, and
+# it keeps its state in a component, so it is world-safe. Settings: markers,
+# kick-cheat-clients, kick-spoofed, kick-no-brand, kick-bad-settings,
+# kick-message (see the README).
+
+[[plugin]]
+id = "anticheat:client"
+version = "0.1.0"
+kind = "extension"
+roles = ["game", "proxy"]
+
+[plugin.scaling]
+safe = ["world"]
+
+[plugin.permissions]
+request = ["host:log/write", "host:players/read", "host:clients/read", "host:clients/manage", "host:settings/read"]
+
+[plugin.components."anticheat:client/checked"]
+size = 1
+
+[plugin.queries.fresh]
+read = ["host:player/profile"]
+without = ["anticheat:client/checked"]
+write = ["anticheat:client/checked"]
+
+# Written to plugins/anticheat.client/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# The client checks of the orewyn anti-cheat. The values shown are the defaults;
+# remove the # to change one. A restart applies a change.
+# markers = ["myhack"]      # more names to look for in brands and channel namespaces
+# kick-cheat-clients = true # kick a client that names a cheat client
+# kick-spoofed = false      # kick a vanilla brand with mod-loader channels
+# kick-no-brand = false     # kick a client with no brand
+# kick-bad-settings = false # kick a client with impossible settings
+# kick-message = "Your client is not allowed on this server."
+"""

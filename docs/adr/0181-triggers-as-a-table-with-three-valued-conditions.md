@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Vanilla has 58 triggers with similar conditions. Loam has no item components or full entities yet, so some conditions cannot be checked, and an event may not carry every fact.
+Vanilla has 58 triggers with similar conditions. orewyn has no item components or full entities yet, so some conditions cannot be checked, and an event may not carry every fact.
 
 ## Decision
 

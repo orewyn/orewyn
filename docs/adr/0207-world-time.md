@@ -1,4 +1,4 @@
-# 0207. Each world has its own time, kept in a file of Loam's own
+# 0207. Each world has its own time, kept in a file of orewyn's own
 
 Status: accepted
 
@@ -11,11 +11,11 @@ The day cycle runs in each world, a client has to see it, and the time of a save
 - Each world keeps its age and its time of day. Both rise by one each tick.
 - A client gets `set_time` when it enters a world, every 20 ticks and after `time set` or `time add`. It drives the overworld clock.
 - `time` acts on the world of the sender; standard input acts on the default world.
-- A world with storage keeps its time in `loam-time.json` in its folder, written every 6000 ticks and at shutdown. A world without storage starts at sunrise.
+- A world with storage keeps its time in `orewyn-time.json` in its folder, written every 6000 ticks and at shutdown. A world without storage starts at sunrise.
 - The time packets are not part of replay records, and a replay reads and writes no time.
 
 ## Consequences
 
-- Vanilla does not see the time of a Loam save, and Loam does not read a vanilla save's time.
+- Vanilla does not see the time of an orewyn save, and orewyn does not read a vanilla save's time.
 - A recording in which `time query` was answered can differ on replay.
 - The End and the Nether show what their clients make of the overworld clock. `doDaylightCycle` and other game rules do not exist yet.

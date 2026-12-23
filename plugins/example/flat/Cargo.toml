@@ -1,6 +1,6 @@
-# Built by `cargo loam build` (see `cargo xtask plugins`), because it implements an engine contract.
+# Built by `cargo orewyn build` (see `cargo xtask plugins`), because it implements an engine contract.
 [package]
-name = "loam-example-flat"
+name = "orewyn-example-flat"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -10,7 +10,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["world-plugin"] }
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["world-plugin"] }
 
 [workspace]
 

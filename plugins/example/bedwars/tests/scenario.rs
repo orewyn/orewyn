@@ -1,6 +1,6 @@
-//! A match as two players see it: run with `cargo loam test`.
+//! A match as two players see it: run with `cargo orewyn test`.
 
-use loam_sdk_test::prelude::*;
+use orewyn_sdk_test::prelude::*;
 
 /// Alice is on Ember, at +x; Bob is on Tide, at -x. The match starts a second after they join.
 fn match_of_two() -> Scenario {

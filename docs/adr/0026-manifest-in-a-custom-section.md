@@ -8,9 +8,9 @@ An admin sees plugin IDs, not files, and one WebAssembly file can supply many pl
 
 ## Decision
 
-- A package is one WebAssembly component. Its custom section `loam:manifest` holds one or more manifests. Each is a TOML document; a line that holds only `---` separates two documents.
+- A package is one WebAssembly component. Its custom section `orewyn:manifest` holds one or more manifests. Each is a TOML document; a line that holds only `---` separates two documents.
 - A native foundation passes the same TOML text to `Manifest::parse` at compile time.
-- `loam-plugin` reads the section with `wasmparser`, looks at the top-level sections only, and refuses a package with the same plugin ID twice, a section over 256 KiB, or more than 64 manifests.
+- `orewyn-plugin` reads the section with `wasmparser`, looks at the top-level sections only, and refuses a package with the same plugin ID twice, a section over 256 KiB, or more than 64 manifests.
 - Each plugin ID in a package gets its own copy of the component. The host passes the ID to the guest's `init` function, so one component can supply a parent and its children.
 - The guest also reports, in `init`, which components it reads and which contracts it calls. The host compares both lists with the manifest and refuses to load a plugin whose code uses more than its manifest declares.
 

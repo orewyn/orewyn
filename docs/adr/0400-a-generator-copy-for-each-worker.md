@@ -8,9 +8,9 @@ A plugin has one copy, so pool jobs that generate chunks with a WebAssembly gene
 
 ## Decision
 
-- A plugin that provides `loam:world-gen/api` gets spare copies, next to its copy at instance scope or, at world and region scope, next to the generator's own copy ([0351](0351-a-generator-at-world-scope-has-its-own-copy.md)). A call to `generate` takes the plugin's own copy when it is free and a spare one when it is not. A spare is made on first need and kept for the next call. There are never more spares than calls that ran at once, which the pool bounds by its workers. The engine reserves room for one spare for each worker and generator.
+- A plugin that provides `orewyn:world-gen/api` gets spare copies, next to its copy at instance scope or, at world and region scope, next to the generator's own copy ([0351](0351-a-generator-at-world-scope-has-its-own-copy.md)). A call to `generate` takes the plugin's own copy when it is free and a spare one when it is not. A spare is made on first need and kept for the next call. There are never more spares than calls that ran at once, which the pool bounds by its workers. The engine reserves room for one spare for each worker and generator.
 - Only `generate` uses a spare. It is a pure function of its arguments, so which copy answers cannot change a chunk. Every other call of the contract, and every event, goes to the plugin's own copy.
-- A plugin with state hooks (`loam:lifecycle/state`) gets no spare: the spare would not have its state.
+- A plugin with state hooks (`orewyn:lifecycle/state`) gets no spare: the spare would not have its state.
 - A reload drops the spares of the old code. A trap in a spare drops that spare and counts as a trap of the plugin. A plugin that is off answers with no spare.
 
 ## Consequences
