@@ -49,11 +49,12 @@ pub fn fill_chunk(
     env: &SurfaceEnv,
 ) -> Result<(), crate::worldgen::data::DataError> {
     let volume = *noise.volume();
+    let mut column = super::NoiseColumn::new(volume.min_y, volume.size_y);
     for x in 0..volume.size_x {
         let block_x = volume.block_x(x);
         for z in 0..volume.size_z {
             let block_z = volume.block_z(z);
-            let mut column = noise.prepare_column(x, z);
+            noise.prepare_column(x, z, &mut column);
             let initial_height = column.top_block_y() + 1;
             let biome = env.biome(block_x, initial_height, block_z);
             if &*biome == "minecraft:eroded_badlands" {

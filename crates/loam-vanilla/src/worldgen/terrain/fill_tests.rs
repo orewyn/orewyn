@@ -6,7 +6,7 @@ use std::path::Path;
 
 use super::aquifer::{Aquifer, Config, NoiseBasedAquifer, SeaFluidPicker};
 use super::material::{BlockRule, MaterialContext, MaterialRule, OreVeinRule, SequenceRule};
-use super::{Block, ChunkBuffer, NoiseChunk, fill_column};
+use super::{Block, ChunkBuffer, NoiseChunk, NoiseColumn, fill_column};
 use crate::worldgen::data::WorldgenData;
 use crate::worldgen::density::compile;
 use crate::worldgen::state::{Anchors, RandomState};
@@ -79,7 +79,8 @@ fn filled_chunks_match_vanilla() {
         let mut got = String::new();
         for x in 0..16 {
             for z in 0..16 {
-                let column = noise.prepare_column(x, z);
+                let mut column = NoiseColumn::new(volume.min_y, volume.size_y);
+                noise.prepare_column(x, z, &mut column);
                 let (bx, bz) = (volume.block_x(x), volume.block_z(z));
                 fill_column(
                     &mut chunk,

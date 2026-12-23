@@ -40,43 +40,51 @@ pub(super) fn unary(op: Unary, v: f32) -> f32 {
 pub(super) fn binary(op: Binary, left: &[f32], right: &[f32]) -> Values {
     left.iter()
         .zip(right)
-        .map(|(&l, &r)| match op {
-            Binary::Add => l + r,
-            Binary::Sub => l + -r,
-            Binary::Mul => l * r,
-            Binary::Div => l / r,
-            Binary::Min => {
-                if r < l {
-                    r
-                } else {
-                    l
-                }
-            }
-            Binary::Max => {
-                if r > l {
-                    r
-                } else {
-                    l
-                }
-            }
-        })
+        .map(|(&l, &r)| binary_value(op, l, r))
         .collect()
+}
+
+/// One point of [`binary`].
+pub(super) fn binary_value(op: Binary, l: f32, r: f32) -> f32 {
+    match op {
+        Binary::Add => l + r,
+        Binary::Sub => l + -r,
+        Binary::Mul => l * r,
+        Binary::Div => l / r,
+        Binary::Min => {
+            if r < l {
+                r
+            } else {
+                l
+            }
+        }
+        Binary::Max => {
+            if r > l {
+                r
+            } else {
+                l
+            }
+        }
+    }
 }
 
 pub(super) fn lerp_each(alpha: &[f32], first: &[f32], second: &[f32]) -> Values {
     alpha
         .iter()
         .zip(first.iter().zip(second))
-        .map(|(&a, (&f, &s))| {
-            if a == 0.0 {
-                f
-            } else if a == 1.0 {
-                s
-            } else {
-                lerp(a, f, s)
-            }
-        })
+        .map(|(&a, (&f, &s))| lerp_value(a, f, s))
         .collect()
+}
+
+/// One point of [`lerp_each`].
+pub(super) fn lerp_value(a: f32, first: f32, second: f32) -> f32 {
+    if a == 0.0 {
+        first
+    } else if a == 1.0 {
+        second
+    } else {
+        lerp(a, first, second)
+    }
 }
 
 /// A buffer of a function of the block position, in the volume's index order.
