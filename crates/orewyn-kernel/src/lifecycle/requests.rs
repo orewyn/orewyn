@@ -12,6 +12,7 @@ impl State {
     /// messages to the copies for the next tick.
     pub(crate) fn apply_requests(&mut self) {
         let (ops, mut bus) = self.worlds.take();
+        self.worlds.drop_fetched();
         for op in ops {
             match op {
                 Op::Create { id, spawn, from } => {
@@ -28,6 +29,7 @@ impl State {
                 Op::SetBlocks(world, blocks, updates) => {
                     self.write_blocks(&world, &blocks, updates);
                 }
+                Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {
                         self.send_command(entity, PlayerCommand::Message(text));

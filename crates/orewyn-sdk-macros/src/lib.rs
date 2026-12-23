@@ -6,7 +6,7 @@
 //! - `#[orewyn::handlers]` on an impl block finds the handler methods
 //!   (`#[orewyn::on("event")]`, `#[orewyn::react("event")]`,
 //!   `#[orewyn::on_world("event")]`, `#[orewyn::tick]`, `#[orewyn::message]`, `#[orewyn::database]`,
-//!   `#[orewyn::located]`,
+//!   `#[orewyn::located]`, `#[orewyn::fetched]`,
 //!   `#[orewyn::start]` and the hooks `#[orewyn::save]`, `#[orewyn::restore]`,
 //!   `#[orewyn::merge_out]`, `#[orewyn::merge_in]`, `#[orewyn::split_out]`,
 //!   `#[orewyn::split_in]`) and the commands (`#[orewyn::command("name <arg:kind>")]`).

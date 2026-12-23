@@ -6,7 +6,7 @@ The contracts that the platform defines, from `wit/`. A plugin lists the ones it
 
 ## `host:blocks/read`
 
-Version 0.1.0; implemented by the host.
+Version 0.2.0; implemented by the host.
 
 - `state-id(state: String) -> u32`
 - `state-name(state: u32) -> String`
@@ -14,10 +14,13 @@ Version 0.1.0; implemented by the host.
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
 - `collide(target: Handle, moves: Vec<u8>) -> Vec<u8>`
+- `light(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
+- `fetch(target: Handle, columns: Vec<u8>) -> u64`
 
 ## `host:blocks/write`
 
-Version 0.1.0; implemented by the host.
+Version 0.2.0; implemented by the host.
 
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
 

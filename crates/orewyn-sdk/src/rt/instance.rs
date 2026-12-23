@@ -31,6 +31,8 @@ pub trait Instance: Any {
     fn database(&mut self, ctx: &mut Ctx, reply: &crate::db::Reply);
     /// See [`Handlers::located`].
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located);
+    /// See [`Handlers::fetched`].
+    fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Fetched);
     /// See [`Handlers::tick`].
     fn tick(&mut self, ctx: &mut Ctx);
     /// See [`StateHooks::save`].
@@ -76,6 +78,10 @@ impl<P: Plugin + Handlers + StateHooks + RegionHooks> Instance for P {
     }
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located) {
         Handlers::located(self, ctx, reply);
+    }
+
+    fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Fetched) {
+        Handlers::fetched(self, ctx, reply);
     }
     fn tick(&mut self, ctx: &mut Ctx) {
         Handlers::tick(self, ctx);

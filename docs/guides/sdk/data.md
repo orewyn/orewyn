@@ -64,3 +64,25 @@ fn found(ctx: &mut Ctx, answer: &Located) {
     }
 }
 ```
+
+## Read chunks that are not loaded
+
+`ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR 0641](../../adr/0641-plugins-fetch-unloaded-chunks.md)).
+
+```rust
+use orewyn::blocks::Fetched;
+use orewyn::prelude::*;
+
+fn ask(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.fetch_chunks(world, &[[1000, 1000]])?;
+    Ok(())
+}
+
+fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Fetched) -> Result<(), Error> {
+    if reply.result.as_ref().is_ok_and(|stored| stored.first() == Some(&true)) {
+        let block = ctx.block(world, [16_000, 0, 16_000])?;
+        ctx.info(format!("{block:?}"));
+    }
+    Ok(())
+}
+```

@@ -1,8 +1,9 @@
-package host:blocks@0.1.0;
+package host:blocks@0.2.0;
 
-/// Reads blocks, biomes and heights of loaded chunks. Needs the permission
-/// `host:blocks/read`. A call never loads a chunk: a position in a chunk that is
-/// not loaded answers `none`. Answers come from the chunks as the phase began.
+/// Reads blocks, biomes, heights, light and block entities. Needs the permission
+/// `host:blocks/read`. A read never loads a chunk: it answers for the loaded chunks
+/// and for the ones that `fetch` brought, and `none` for every other position.
+/// Answers come from the chunks as the phase began.
 ///
 /// Positions are packed as three little-endian `s32` (x, y, z), 12 bytes each. A
 /// block answer is a little-endian `u32` for each position, the block state ID of
@@ -43,6 +44,28 @@ interface read {
   /// 24 bytes for each move: the motion that is left, as three `f64`. The boxes of
   /// one call sweep at most 65536 blocks together.
   collide: func(target: world-handle, moves: list<u8>) -> result<list<u8>, string>;
+
+  /// The light at positions: two bytes for each, sky light then block light (0 to
+  /// 15), or `ff` for none. It takes positions as `blocks` does.
+  light: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
+
+  /// The block entities of chunks. A column is the chunk position, as two
+  /// little-endian `s32` (x, z). Each block entity of the answer is x, y, z as
+  /// `s32`, the length of its NBT as a `u32`, then the NBT compound without the
+  /// position keys. A chunk that cannot be read adds none. At most 4 MiB a call.
+  block-entities: func(target: world-handle, columns: list<u8>) -> result<list<u8>, string>;
+
+  /// Brings chunks that need not be loaded, by chunk position, as `block-entities`
+  /// takes them. The loaded chunk is taken where there is one, else the stored one
+  /// (of the template, in a copy). Nothing is generated, loaded into the world or
+  /// saved. A plugin fetches at most 64 chunks in one tick. Returns a ticket.
+  ///
+  /// The answer is a message from `host:blocks` in the next tick, with the ticket
+  /// as its number: the byte 0 and one byte for each column, 1 when the chunk is
+  /// there and 0 when it is not stored, or the byte 1 and why the fetch failed.
+  /// The reads answer for the fetched chunks during that tick only. `collide`
+  /// does not see them. Not for decide.
+  fetch: func(target: world-handle, columns: list<u8>) -> result<u64, string>;
 }
 
 /// Changes blocks of loaded chunks. Needs the permission `host:blocks/write`.

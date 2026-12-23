@@ -107,6 +107,8 @@ pub struct Worlds {
     folders: RwLock<BTreeMap<String, PluginFolder>>,
     /// The chunks that plugins read, published by the kernel.
     chunks: RwLock<blocks::Snapshot>,
+    /// The chunks that `fetch` brought, for the reads of one tick.
+    fetched: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<orewyn_world::BlockRegistry>>>,
     /// The templates and generators that temporary worlds can name.
@@ -139,6 +141,7 @@ impl Worlds {
             queue: Mutex::default(),
             folders: RwLock::default(),
             chunks: RwLock::default(),
+            fetched: RwLock::default(),
             registry: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
@@ -214,7 +217,8 @@ mod copies;
 mod npcs;
 mod op;
 pub use copies::{Catalog, check_template_path};
-pub use op::Op;
+pub use op::{Fetch, Op};
+mod fetch;
 mod items;
 mod permissions;
 mod settings;

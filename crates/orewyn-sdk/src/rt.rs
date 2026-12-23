@@ -156,6 +156,8 @@ fn run_systems(
             inst.database(ctx, &crate::db::reply(m.seq, &m.payload));
         } else if m.from_world == crate::structures::SENDER {
             inst.located(ctx, &crate::structures::reply(m.seq, &m.payload));
+        } else if m.from_world == crate::blocks::SENDER {
+            inst.fetched(ctx, &crate::blocks::reply(m.seq, &m.payload));
         } else {
             inst.message(ctx, &m);
         }

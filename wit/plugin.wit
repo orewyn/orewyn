@@ -272,8 +272,8 @@ world world-plugin {
   import host:display/write@0.1.0;
   import host:menus/write@0.1.0;
   import host:npcs/write@0.1.0;
-  import host:blocks/read@0.1.0;
-  import host:blocks/write@0.1.0;
+  import host:blocks/read@0.2.0;
+  import host:blocks/write@0.2.0;
   import host:templates/write@0.1.0;
   import host:database/query@0.1.0;
   import host:structures/query@0.1.0;

@@ -31,11 +31,10 @@ pub(crate) fn link(
         host_api::checked(&worlds, cx.data(), &c, &f, args)
     };
     Some(match (contract, function) {
-        ("host:blocks/read", "blocks" | "biomes" | "collide") => {
-            def.func_wrap(function, move |cx, (w, b): (WorldHandle, Vec<u8>)| {
+        ("host:blocks/read", "blocks" | "biomes" | "collide" | "light" | "block-entities") => def
+            .func_wrap(function, move |cx, (w, b): (WorldHandle, Vec<u8>)| {
                 Ok(bytes(ask(&cx, &[handle(w), Value::Bytes(b)])))
-            })
-        }
+            }),
         ("host:blocks/read", "height") => def.func_wrap(
             function,
             move |cx, (w, kind, b): (WorldHandle, u8, Vec<u8>)| {
