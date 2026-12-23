@@ -1,4 +1,4 @@
-# 0692. The kernel ticks and enforces the world border
+# 0693. The kernel ticks and enforces the world border
 
 Status: accepted
 
