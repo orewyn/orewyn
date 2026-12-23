@@ -30,7 +30,7 @@ Where the milestones stand:
 | [0.1.5](docs/milestones/0.1.5.md): structures | In progress: structure starts in all three dimensions, the terrain around them, and the blocks of jigsaw structures (all of them, camps included), strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, ocean structures, desert pyramids, jungle temples, swamp huts, igloos and ruined portals. Structure mobs do not spawn yet. |
 | 0.2.x: players, blocks, inventories, commands | In progress: walking, breaking and placing, inventories and commands work; no real vanilla client has checked them. |
 
-A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), and `orewyn convert` copies worlds between storage formats. After the 0.1.x and 0.2.x milestones come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), which can also be the [template](docs/guides/worlds.md#templates-and-copies) of temporary worlds, and `orewyn convert` copies worlds between storage formats. After the 0.1.x and 0.2.x milestones come entities and mobs, redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
 ## Build
 
@@ -89,7 +89,7 @@ To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The plugins in this repository are the test plugins in `plugins/test/`. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in a repository of its own. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in this repository are the test plugins in `test/plugins/`. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in a repository of its own. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Write a plugin
 
@@ -102,7 +102,7 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-This builds the test plugins for `wasm32-wasip2` and writes the packages to `plugins/target/packages/`. The tests load them from there.
+This builds the test plugins for `wasm32-wasip2` and writes the packages to `test/plugins/target/packages/`. The tests load them from there.
 
 ### Install and enable a plugin
 

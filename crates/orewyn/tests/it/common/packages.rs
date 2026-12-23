@@ -31,7 +31,7 @@ pub fn packages_of(names: &[&str]) -> Dir {
     let mut requested = Vec::new();
     for name in names {
         let from = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(format!("../../plugins/target/packages/{name}.wasm"));
+            .join(format!("../../test/plugins/target/packages/{name}.wasm"));
         let bytes = std::fs::read(&from)
             .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", from.display()));
         requested.extend(

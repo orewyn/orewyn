@@ -1,5 +1,5 @@
 //! The host contract `host:loot/tables`
-//! ([ADR 0671](../../../docs/adr/0671-plugins-edit-loot-tables-through-keyed-edits.md)).
+//! ([ADR 0672](../../../docs/adr/0672-plugins-edit-loot-tables-through-keyed-edits.md)).
 
 use orewyn_contracts::{ContractError, Value};
 use orewyn_kernel::{Sender, Worlds};

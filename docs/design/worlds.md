@@ -61,11 +61,11 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 - Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in orewyn.
 - Fluid ticks run after block ticks, from their own queue. A tick or a use of an item can set blocks, ask for more ticks, let blocks fall and offer changes that plugins cancel ([ADR 0510](../adr/0510-block-events-and-fluid-ticks.md)).
-- Random ticks pick `tick.random-tick-speed` positions in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
+- Random ticks pick `random_tick_speed` positions ([game rules](world-rules.md#game-rules)) in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks`, water and lava flow, mix and waterlog, buckets fill and empty, sponges soak up water and bubble columns form, as in vanilla ([ADR 0511](../adr/0511-vanilla-water-and-lava.md)).
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks` the blocks that fall and fire do too.
 - `vanilla:blocks` grows and decays ([ADR 0530](../adr/0530-growth-and-decay.md)): crops, stems, saplings and propagules (with the tree features of world generation), sugar cane, cactus, bamboo, kelp and vines, berries, cocoa and nether wart, farmland moisture, grass, mycelium, nylium and mushrooms, leaf decay, ice and snow melting, copper ageing, amethyst, and the cracking of eggs. Not yet: hatching, the loot of decayed leaves, and rain on farmland.
-- `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. There is no difficulty, rain or fire game rule yet ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
+- `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. There is no difficulty or rain yet, and `fire_spread_radius_around_player` only stops fire at 0 ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
 - Falling blocks move after the random ticks, in the same chunks. A client gets each one as an entity and moves it itself; it is saved with its chunk as vanilla's `minecraft:falling_block` ([ADR 0630](../adr/0630-falling-blocks.md)). A block that cannot be placed where it arrives is lost until there are item entities.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
@@ -90,7 +90,8 @@ A template is a named, read-only world, declared by the admin in config and open
 
 - A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0224](../adr/0224-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
-- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0225](../adr/0225-saving-a-copy-as-a-template.md)).
+- A copy never saves. `reset` drops its changes; `save-template` writes it as a new template ([ADR 0225](../adr/0225-saving-a-copy-as-a-template.md)), in the format of the template that it came from ([ADR 0662](../adr/0662-templates-in-every-storage-format.md)).
+- The format of a template is the storage that it names: Anvil, or a whole-world format such as Polar. The kernel knows no format.
 - Blocks of a copy change as in every world: by players and by `host:blocks/write` ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)). A plugin write to a copy also loads the template chunks that it needs.
 - The edge builds the packet of a shared chunk once for all its viewers ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
 
@@ -98,7 +99,7 @@ A template is a named, read-only world, declared by the admin in config and open
 
 Worlds with the same `storage` and `path` are the dimensions of one save, and their portals link them: overworld with Nether, overworld with End. An overworld can name other worlds with `nether` and `end`, and the way back is the same link reversed. A fire in an obsidian frame of 2 by 3 to 21 by 21 fills it with portal blocks. A player in survival travels after 80 ticks in the portal, in creative at once. The destination is loaded first; then the nearest portal within 16 blocks of the scaled position in the Nether, or 128 in the overworld, is used, and without one a portal is built as vanilla builds it. Loaded chunks are searched as they are, the others through the storage's index, which for `vanilla:anvil` is vanilla's `poi/` files. Twelve eyes of ender in a ring of frames open an end portal. It leads to the obsidian platform at 100, 49, 0 of the End, and an end portal there leads back to the spawn point.
 
-Not as vanilla: the delay does not follow the game rules, a player that joins inside a portal has no cooldown, an End arrival shows no credits and there are no beds to return to, only players travel, and no plugin can cancel a travel.
+Not as vanilla: a player that joins inside a portal has no cooldown, an End arrival shows no credits and there are no beds to return to, only players travel, and no plugin can cancel a travel.
 
 ## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
 

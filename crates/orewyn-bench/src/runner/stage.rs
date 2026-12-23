@@ -132,7 +132,7 @@ fn plugin(
         return Ok(String::new());
     }
     let snake = spec.package.replace('-', "_");
-    let packaged = root.join(format!("plugins/target/packages/{snake}.wasm"));
+    let packaged = root.join(format!("test/plugins/target/packages/{snake}.wasm"));
     let (bytes, manifests) = if spec.manifest.trim().is_empty() {
         let bytes = read(&packaged)?;
         let found = orewyn_plugin::manifests_from_wasm(&bytes)
@@ -143,7 +143,9 @@ fn plugin(
             .collect();
         (bytes, texts)
     } else {
-        let wasm = read(&root.join(format!("plugins/target/wasm32-wasip2/release/{snake}.wasm")))?;
+        let wasm = read(&root.join(format!(
+            "test/plugins/target/wasm32-wasip2/release/{snake}.wasm"
+        )))?;
         let mut texts = Vec::new();
         let mut all = Vec::new();
         for i in 0..copies {

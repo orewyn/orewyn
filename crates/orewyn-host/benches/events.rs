@@ -79,7 +79,7 @@ fn main() {
     let dir = std::env::temp_dir().join(format!("orewyn-bench-ev-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_test_status.wasm");
+        .join("../../test/plugins/target/packages/orewyn_test_status.wasm");
     std::fs::copy(from, dir.join("status.wasm")).expect("run `cargo xtask plugins` first");
     let settings = settings(&dir);
     let limits = PluginLimits {

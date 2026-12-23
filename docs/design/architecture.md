@@ -59,7 +59,7 @@ orewyn ──> orewyn-host ──> orewyn-kernel ──> orewyn-contracts
                     ├────────> orewyn-plugin    └─> orewyn-plugin
                     └────────> Wasmtime
 orewyn-edge ──────> orewyn-model
-orewyn-guest (generated bindings; plugins under plugins/ depend on it)
+orewyn-guest (generated bindings; plugins under test/plugins/ depend on it)
 ```
 
 - `orewyn-model` holds neutral types. The edge turns Java packets into them and the kernel never sees anything else.

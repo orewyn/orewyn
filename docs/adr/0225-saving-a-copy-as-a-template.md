@@ -1,6 +1,6 @@
 # 0225. Saving a copy as a template
 
-Status: accepted
+Status: accepted. The format of the saved copy is decided by [0662](0662-templates-in-every-storage-format.md).
 
 ## Context
 

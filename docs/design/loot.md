@@ -39,7 +39,7 @@ A stack is an item ID, a count and the components that differ from the item's de
 
 ## Plugin edits
 
-A plugin reacts to `orewyn:loot/load`, raised in the first tick and after each reload, and edits tables with `host:loot/tables`: it adds or replaces a table, or appends a named pool. The host keeps each plugin's edits apart, so the order in which plugins run does not matter, and a reload drops the edits of the plugins that changed ([ADR 0671](../adr/0671-plugins-edit-loot-tables-through-keyed-edits.md)). `orewyn_vanilla::loot::Book` holds the tables and the edits; the plugin host sees it as `orewyn_world::loot::LootBook`.
+A plugin reacts to `orewyn:loot/load`, raised in the first tick and after each reload, and edits tables with `host:loot/tables`: it adds or replaces a table, or appends a named pool. The host keeps each plugin's edits apart, so the order in which plugins run does not matter, and a reload drops the edits of the plugins that changed ([ADR 0672](../adr/0672-plugins-edit-loot-tables-through-keyed-edits.md)). `orewyn_vanilla::loot::Book` holds the tables and the edits; the plugin host sees it as `orewyn_world::loot::LootBook`.
 
 Nothing in the game rolls a table yet: blocks, mobs, structure chests and fishing come next. A plugin can roll one itself.
 

@@ -23,6 +23,7 @@ pub mod db;
 mod dimension;
 mod error;
 mod falling;
+pub mod game_rules;
 mod heightmap;
 pub mod http;
 pub mod images;

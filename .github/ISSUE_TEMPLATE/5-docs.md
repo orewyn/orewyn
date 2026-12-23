@@ -19,7 +19,7 @@ labels: docs
 
 <!--
 Before you submit:
-- Set the milestone of the version this belongs to.
+- Set the milestone that names the goal this serves. A milestone never names a version.
 - Add what blocks it under "Relationships".
 - Add the label `breaking` only when the break is the point of this issue.
 -->

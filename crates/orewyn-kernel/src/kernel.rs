@@ -139,6 +139,10 @@ fn run(state: &mut State, stop: &AtomicBool) {
     state.save_clocks();
 }
 
+fn tap(r: Recording) -> crate::replay::Tap {
+    crate::replay::Tap::new(r.full, Some(r.recorder))
+}
+
 /// The rank of each plugin, by its place in the list of the config.
 fn ranks(list: &[orewyn_plugin::PluginId]) -> BTreeMap<orewyn_plugin::PluginId, u32> {
     list.iter()
@@ -210,6 +214,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         console_answer: None,
         locating: None,
         clocks: crate::clock::Clocks::default(),
+        rules: crate::rules::WorldRules::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
         loot_load: true,
@@ -218,9 +223,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         tick: 0,
         cfg: parts.config,
         stats: Arc::clone(stats),
-        tap: parts
-            .recording
-            .map(|r| crate::replay::Tap::new(r.full, Some(r.recorder))),
+        tap: parts.recording.map(tap),
     };
     st.share_settings();
     st.define_host_components();

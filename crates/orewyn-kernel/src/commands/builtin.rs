@@ -2,7 +2,7 @@
 
 use orewyn_model::command::{CommandSpec, parse_syntax};
 
-use super::{Run, blocks, info, items, lists, locate, moderation, players, talk, world};
+use super::{Run, blocks, gamerule, info, items, lists, locate, moderation, players, talk, world};
 
 /// One built-in command.
 pub(super) struct Builtin {
@@ -65,6 +65,10 @@ builtins! {
     "gamemode" [] 2 players::gamemode, "Sets the game mode", [
         "<mode:survival|creative|adventure|spectator>",
         "<mode:survival|creative|adventure|spectator> <targets:players>"
+    ];
+    "gamerule" [] 2 gamerule::gamerule, "Sets or asks a game rule", [
+        "<rule:word>",
+        "<rule:word> <value:word>"
     ];
     "give" [] 2 items::give, "Gives items to players", [
         "<targets:players> <item:word>",

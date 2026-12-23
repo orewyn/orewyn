@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use orewyn_world::behaviour::Pos;
+use orewyn_world::game_rules::GameRules;
 use orewyn_world::provider::WorldCtx;
 use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, Status};
 
@@ -116,6 +117,8 @@ pub struct WorldChunks {
     pub(super) template: Option<Arc<Template>>,
     /// The sky darkening by the time of day; `ponytail:` always day, until growth sets it.
     pub(super) sky_darken: u8,
+    /// The game rules that the behaviours of blocks read.
+    pub(super) rules: GameRules,
     /// Scheduled and random ticks.
     pub(crate) ticks: WorldTicks,
     /// Where the portals of this world lead.
@@ -154,6 +157,7 @@ impl WorldChunks {
             relight: BTreeSet::new(),
             template: None,
             sky_darken: 0,
+            rules: GameRules::default(),
             ticks: WorldTicks::default(),
             links: crate::portals::Links::default(),
             falls: Fallers::default(),

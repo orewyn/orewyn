@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use orewyn_model::{GameMode, Movement};
 use orewyn_world::ChunkPos;
+use orewyn_world::game_rules::{ELYTRA_MOVEMENT_CHECK, PLAYER_MOVEMENT_CHECK};
 use orewyn_world::physics::{Aabb, BlockReader, Physics};
 
 use crate::chunks::WorldChunks;
@@ -54,6 +55,19 @@ impl State {
         Loaded(self.members.get(&player).and_then(|w| self.chunks.get(w)))
     }
 
+    /// Whether the game rules limit how far a player moves.
+    fn checks_speed(&mut self, player: EntityId, gliding: bool) -> bool {
+        let Some(world) = self.members.get(&player) else {
+            return true;
+        };
+        let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
+        rules.bool(if gliding {
+            ELYTRA_MOVEMENT_CHECK
+        } else {
+            PLAYER_MOVEMENT_CHECK
+        })
+    }
+
     fn check(&mut self, player: EntityId, m: &Movement) -> Result<(), &'static str> {
         let (Some(to), Some(physics), Some(from)) = (
             m.position,
@@ -63,6 +77,7 @@ impl State {
             return Ok(());
         };
         let body = self.bodies.get(&player).copied().unwrap_or_default();
+        let limited = self.checks_speed(player, body.stance.gliding);
         let (start, count) = self.moves.entry(player).or_insert((from, 0));
         *count += 1;
         // As vanilla, more than five packets in a tick count as five.
@@ -76,7 +91,7 @@ impl State {
             .zip(start.block())
             .map(|(a, b)| (a - b) * (a - b))
             .sum();
-        if squared > allowed {
+        if limited && squared > allowed {
             return Err("moved too quickly");
         }
         let mode = self.worlds.client_of(player).map(|c| c.mode);

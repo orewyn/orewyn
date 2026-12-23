@@ -67,7 +67,7 @@ pub fn with_caller(edit: impl Fn(String) -> String, edit_caller: impl Fn(String)
         ),
     ];
     for (file, name, text) in parts {
-        let raw = read(&format!("plugins/target/packages/{name}.wasm"));
+        let raw = read(&format!("test/plugins/target/packages/{name}.wasm"));
         // A manifest that is wrong on purpose is left to the host to refuse.
         if let Ok(list) = orewyn_plugin::manifests_from_section(text.as_bytes()) {
             for m in list {

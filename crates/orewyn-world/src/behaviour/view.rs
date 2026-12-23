@@ -1,6 +1,7 @@
 //! What a provider reads of the world.
 
 use super::Pos;
+use crate::game_rules::GameRules;
 
 /// What a provider reads of the world.
 pub trait BlockView {
@@ -32,5 +33,10 @@ pub trait BlockView {
     // `water_evaporates`; read them once a custom dimension needs them.
     fn ultrawarm(&self) -> bool {
         self.dimension_type() == crate::DimensionType::THE_NETHER
+    }
+
+    /// The game rules of the world. A view that wraps another passes them on.
+    fn game_rules(&self) -> GameRules {
+        GameRules::default()
     }
 }

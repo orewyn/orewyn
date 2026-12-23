@@ -18,7 +18,7 @@ const CONTRACT: &str = "orewyn:world-gen/api";
 /// `test:flat` as the provider of the world generation contract, and a handle of a world.
 fn flat() -> (Arc<WasmProvider>, Value) {
     let package = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_test_flat.wasm");
+        .join("../../test/plugins/target/packages/orewyn_test_flat.wasm");
     let bytes = std::fs::read(package).expect("test:flat: run `cargo xtask plugins`");
     let manifests = orewyn_plugin::manifests_from_wasm(&bytes).expect("a manifest");
     let limits = orewyn_config::Config::from_toml("")
