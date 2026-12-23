@@ -98,9 +98,9 @@ fn specificity(s: &CommandSyntax) -> (Vec<u8>, &str) {
         Part::Arg { kind, .. } => match kind {
             K::Choice(_) => 1,
             K::Int { .. } | K::Bool => 2,
-            K::Position => 3,
+            K::Position | K::BlockPos => 3,
             K::Player | K::Players => 4,
-            K::Word => 5,
+            K::Word | K::Block | K::BlockPredicate | K::Structure | K::Biome => 5,
             K::Text => 6,
         },
     };

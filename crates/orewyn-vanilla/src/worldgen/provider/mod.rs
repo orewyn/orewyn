@@ -8,6 +8,7 @@
 mod bare;
 mod convert;
 mod decorated;
+mod find;
 mod locate;
 mod memo;
 mod order;
@@ -20,7 +21,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_world::provider::{Found, NeighbourRef, Sought, WorldCtx, WorldGenerator};
 use orewyn_world::structures::ChunkStructures;
 use orewyn_world::{BiomeRegistry, BlockRegistry, Chunk, Compound, Status, StatusPlan};
 
@@ -198,6 +199,18 @@ impl WorldGenerator for VanillaGenerator {
         }
         chunk.status = status;
         Ok(chunk)
+    }
+
+    fn find(
+        &self,
+        world: &WorldCtx,
+        sought: Sought<'_>,
+        from: [i32; 3],
+    ) -> Result<Option<Found>, String> {
+        match sought {
+            Sought::Structure(name) => self.find_structure(world, name, from),
+            Sought::Biome(name) => self.find_biome(world, name, from),
+        }
     }
 
     fn locate_structure(

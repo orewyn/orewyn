@@ -20,6 +20,7 @@ mod chunk_cost;
 mod chunks;
 mod cluster_certs;
 mod commands;
+mod commands_blocks;
 mod commands_typed;
 mod common;
 mod configuration;

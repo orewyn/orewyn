@@ -69,6 +69,16 @@ pub enum ArgKind {
     Position,
     /// One of these words.
     Choice(Vec<String>),
+    /// The position of a block: three coordinates, whole numbers or `~` with an offset.
+    BlockPos,
+    /// A block state, such as `oak_stairs[facing=east]`.
+    Block,
+    /// A block or a block tag, with the properties that must match.
+    BlockPredicate,
+    /// A structure or a structure tag.
+    Structure,
+    /// A biome or a biome tag.
+    Biome,
 }
 
 /// One step of a syntax.

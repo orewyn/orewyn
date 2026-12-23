@@ -41,6 +41,24 @@ pub struct WorldCtx {
     pub structures: bool,
 }
 
+/// What a search looks for: an ID (`namespace:name`), or a tag written with `#`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sought<'a> {
+    /// A structure.
+    Structure(&'a str),
+    /// A biome.
+    Biome(&'a str),
+}
+
+/// What a search found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    /// The ID of the structure or biome, which a tag does not say.
+    pub id: String,
+    /// Where it is.
+    pub at: [i32; 3],
+}
+
 /// `orewyn:world-gen/api`. A generator is pure: its output depends only on the seed, the chunk
 /// position, the status and the neighbours, so it is the same on any worker.
 pub trait WorldGenerator: Send + Sync {
@@ -80,6 +98,22 @@ pub trait WorldGenerator: Send + Sync {
         _radius: i32,
     ) -> Result<Option<[i32; 3]>, String> {
         Err("the generator of this world has no structures".into())
+    }
+
+    /// What `/locate` answers: the nearest structure or biome that `sought` means, within
+    /// vanilla's reach of the command, or `None`. Like [`Self::locate_structure`] it reads
+    /// nothing of the world.
+    ///
+    /// # Errors
+    ///
+    /// There is no such structure, biome or tag, or the search cannot run.
+    fn find(
+        &self,
+        _world: &WorldCtx,
+        _sought: Sought<'_>,
+        _from: [i32; 3],
+    ) -> Result<Option<Found>, String> {
+        Err("the generator of this world cannot be searched".into())
     }
 
     /// The IDs of the dimension types that the generator can fill. The default is the overworld.

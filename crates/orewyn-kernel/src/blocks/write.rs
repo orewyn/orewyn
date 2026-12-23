@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_world::behaviour::{BlockView, Pos};
+use orewyn_world::behaviour::{BlockView, Pos, Side};
 
 use super::neighbors::{NeighbourQueue, Update};
 use crate::chunks::WorldChunks;
@@ -29,6 +29,37 @@ impl Editor<'_> {
             tracing::error!(?pos, dropped, "a chain of neighbour updates was cut");
         }
         true
+    }
+
+    /// Tells the neighbours of a block that was set without updates, as vanilla does after
+    /// `setblock` and `fill`.
+    pub(crate) fn notify(&mut self, pos: Pos) {
+        let mut queue = NeighbourQueue::default();
+        queue.changed(pos);
+        self.chunks.tick_after_update(pos);
+        let dropped = queue.run(|u, q| self.update(u, q));
+        if dropped > 0 {
+            tracing::error!(?pos, dropped, "a chain of neighbour updates was cut");
+        }
+    }
+
+    /// The state that `state` turns into at `pos` when it sees the blocks around it. A state
+    /// that would turn into air stays.
+    pub(crate) fn shaped(&self, pos: Pos, state: u32) -> u32 {
+        let shaped = Side::SHAPE_ORDER.iter().fold(state, |state, side| {
+            let (Some(provider), Some(other)) = (
+                self.chunks.behaviour(state),
+                self.chunks.state(side.from(pos)),
+            ) else {
+                return state;
+            };
+            provider.update_shape(&*self.chunks, pos, state, *side, other)
+        });
+        if shaped == self.chunks.air() {
+            state
+        } else {
+            shaped
+        }
     }
 
     fn change(&mut self, pos: Pos, state: u32, queue: Option<&mut NeighbourQueue>) -> bool {

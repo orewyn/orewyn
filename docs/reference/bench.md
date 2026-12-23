@@ -38,6 +38,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | ID | Stressor | One unit is | Sizes |
 |---|---|---|---|
 | `core:bus-messages` | bus messages | entering player (7 messages) | [8, 16, 32, 64, 128, 256] |
+| `core:chat-fanout` | players who receive every chat line | player | [1, 8, 64, 256, 512] |
 | `core:connections` | players | player | [16, 32, 64, 128, 256, 512, 1024] |
 | `core:contract-calls` | contract calls | call | [8, 16, 32, 64, 128, 256] |
 | `core:decisions` | decisions on one field | decision | [1, 2, 4, 8, 16, 32, 64] |
@@ -66,6 +67,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `world:explore-nether` | players | player | [1, 2, 4, 8, 16] |
 | `world:explore-vanilla` | players | player | [1, 2, 4, 8] |
 | `world:explore` | players | player | [1, 2, 4, 8, 16, 32, 64] |
+| `world:fluid-flood` | water sources | source | [4, 8, 16, 32, 64] |
 | `world:join-burst` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:player-walk` | players who walk on the ground | player | [1, 8, 64, 256, 512] |
 | `world:save` | changed chunks | chunk | [64, 128, 256, 512, 1024] |

@@ -100,8 +100,14 @@ fn choices(kind: &ArgKind, players: &[String]) -> Vec<String> {
         ArgKind::Choice(c) => c.clone(),
         ArgKind::Player => with(&["@p", "@s"]),
         ArgKind::Players => with(&["@a", "@p", "@s"]),
-        ArgKind::Position => vec!["~".into()],
-        ArgKind::Word | ArgKind::Text | ArgKind::Int { .. } => Vec::new(),
+        ArgKind::Position | ArgKind::BlockPos => vec!["~".into()],
+        ArgKind::Word
+        | ArgKind::Text
+        | ArgKind::Int { .. }
+        | ArgKind::Block
+        | ArgKind::BlockPredicate
+        | ArgKind::Structure
+        | ArgKind::Biome => Vec::new(),
     }
 }
 
@@ -127,7 +133,7 @@ fn follow<'a>(nodes: Vec<&'a Node>, typed: &[(usize, &str)]) -> Vec<&'a Node> {
             matches!(
                 &n.kind,
                 NodeKind::Arg {
-                    kind: ArgKind::Position,
+                    kind: ArgKind::Position | ArgKind::BlockPos,
                     ..
                 }
             )

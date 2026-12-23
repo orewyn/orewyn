@@ -1,52 +1,85 @@
-//! The time of each world and the file that keeps it
-//! ([ADR 0207](../../../docs/adr/0207-world-time.md)).
+//! The time of a world, as vanilla's clocks count it
+//! ([ADR 0590](../../../docs/adr/0590-world-time-in-vanillas-files.md)).
 
-use std::collections::BTreeMap;
+use std::fmt::Debug;
 use std::io;
-use std::path::Path;
+use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
-
-/// The file in a world's folder.
-const FILE: &str = "orewyn-time.json";
-
-/// The clocks of one world, in ticks.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// The clocks of one world.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WorldTime {
     /// Ticks that the world has run.
     pub game: u64,
-    /// The time of day: 0 is sunrise, one day is 24000.
+    /// The time of day over all days: 0 is sunrise, one day is 24000.
     pub day: u64,
+    /// The part of a tick of day time that a slow or fast clock has collected.
+    pub partial: f32,
+    /// Ticks of day time for each tick of the world.
+    pub rate: f32,
+    /// Whether the time of day stands still.
+    pub paused: bool,
 }
 
-/// The time that `folder` keeps for a world; a new world starts at sunrise.
-///
-/// # Errors
-///
-/// The file exists and cannot be read.
-pub fn read_time(folder: &Path, world: &str) -> io::Result<WorldTime> {
-    Ok(read_all(folder)?.get(world).copied().unwrap_or_default())
-}
-
-/// Keeps the time of a world. Several dimensions can share a folder.
-///
-/// # Errors
-///
-/// The file cannot be read or written.
-pub fn write_time(folder: &Path, world: &str, time: WorldTime) -> io::Result<()> {
-    let mut all = read_all(folder)?;
-    all.insert(world.to_owned(), time);
-    let text = serde_json::to_string(&all)?;
-    std::fs::create_dir_all(folder)?;
-    let tmp = folder.join("orewyn-time.json.new");
-    std::fs::write(&tmp, text)?;
-    std::fs::rename(tmp, folder.join(FILE))
-}
-
-fn read_all(folder: &Path) -> io::Result<BTreeMap<String, WorldTime>> {
-    match std::fs::read_to_string(folder.join(FILE)) {
-        Ok(text) => Ok(serde_json::from_str(&text)?),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(BTreeMap::new()),
-        Err(e) => Err(e),
+impl Default for WorldTime {
+    /// A new world: sunrise.
+    fn default() -> Self {
+        Self {
+            game: 0,
+            day: 0,
+            partial: 0.0,
+            rate: 1.0,
+            paused: false,
+        }
     }
+}
+
+impl WorldTime {
+    /// Advances the clocks by one tick of the world.
+    pub fn tick(&mut self) {
+        self.game += 1;
+        if !self.paused {
+            self.partial += self.rate;
+            let full = self.partial.floor();
+            self.partial -= full;
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a whole number that is not negative"
+            )]
+            let full = full as u64;
+            self.day = self.day.saturating_add(full);
+        }
+    }
+
+    /// The rate that a client is to count at.
+    #[must_use]
+    pub const fn shown_rate(&self) -> f32 {
+        if self.paused { 0.0 } else { self.rate }
+    }
+}
+
+/// The files that keep one clock of a save.
+pub trait SavedClock: Debug + Send + Sync {
+    /// The saved time, or `None` for a save that has none.
+    ///
+    /// # Errors
+    ///
+    /// A file exists and cannot be read.
+    fn read(&self) -> io::Result<Option<WorldTime>>;
+
+    /// Keeps the time. A read-only save is left alone.
+    ///
+    /// # Errors
+    ///
+    /// A file cannot be read or written.
+    fn write(&self, time: WorldTime) -> io::Result<()>;
+}
+
+/// The clock that a world runs on. Worlds of one save can share it.
+#[derive(Debug, Clone)]
+pub struct ClockSlot {
+    /// The same for the worlds that share a clock.
+    pub id: String,
+    /// Where it is kept.
+    pub saved: Arc<dyn SavedClock>,
 }

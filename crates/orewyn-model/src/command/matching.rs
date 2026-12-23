@@ -33,6 +33,15 @@ fn coordinate(word: &str) -> bool {
     (word.starts_with('~') && rest.is_empty()) || rest.parse::<f64>().is_ok_and(f64::is_finite)
 }
 
+/// A coordinate of a block: a whole number, or `~` with any offset.
+fn block_coordinate(word: &str) -> bool {
+    if word.starts_with('~') {
+        coordinate(word)
+    } else {
+        word.parse::<i32>().is_ok()
+    }
+}
+
 fn selector(word: &str, many: bool) -> bool {
     match word.strip_prefix('@') {
         Some("s" | "p") => true,
@@ -45,7 +54,13 @@ fn selector(word: &str, many: bool) -> bool {
 /// Whether a word fits a one-word argument.
 pub(super) fn fits(kind: &ArgKind, word: &str) -> bool {
     match kind {
-        ArgKind::Word | ArgKind::Text => true,
+        ArgKind::Word
+        | ArgKind::Text
+        | ArgKind::Block
+        | ArgKind::BlockPredicate
+        | ArgKind::Structure
+        | ArgKind::Biome => true,
+        ArgKind::BlockPos => block_coordinate(word),
         ArgKind::Int { min, max } => word.parse::<i32>().is_ok_and(|v| v >= *min && v <= *max),
         ArgKind::Bool => word == "true" || word == "false",
         ArgKind::Player => selector(word, false),
@@ -70,7 +85,7 @@ fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, usize> {
             }
             Part::Arg { name, kind } => {
                 let take = match kind {
-                    ArgKind::Position => 3,
+                    ArgKind::Position | ArgKind::BlockPos => 3,
                     ArgKind::Text => words.len().saturating_sub(at).max(1),
                     _ => 1,
                 };

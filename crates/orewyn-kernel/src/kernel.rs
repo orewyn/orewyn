@@ -209,6 +209,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         addresses: BTreeMap::new(),
         plugin_commands: Vec::new(),
         console_answer: None,
+        locating: None,
         clocks: crate::clock::Clocks::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),

@@ -1,0 +1,7 @@
+format = 1
+id = "talker"
+# Joins and writes a chat line each second, which vanilla's spam counter allows.
+steps = [
+  { at = 0, do = "join" },
+  { at = 30, do = "send", packet = "chat", every = 20 },
+]
