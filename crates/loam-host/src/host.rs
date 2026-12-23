@@ -95,14 +95,19 @@ impl Host {
         limits: PluginLimits,
         world_set: &WorldSet,
         natives: Vec<Box<dyn NativeFoundation>>,
-        pipeline: &PipelineSettings<'_>,
+        mut pipeline: PipelineSettings<'_>,
         full: bool,
     ) -> Result<Headless, BootError> {
+        let chunk_worlds = std::mem::take(&mut pipeline.chunk_worlds);
+        let templates = std::mem::take(&mut pipeline.templates);
         let (link, events) = loam_model::edge_channel(4096, 256, std::time::Duration::from_secs(1));
         let tick = std::time::Duration::from_millis(50);
-        let (mut parts, mut prepared) =
-            prepare(settings, limits, world_set, natives, events, tick, pipeline)?;
+        let (mut parts, mut prepared) = prepare(
+            settings, limits, world_set, natives, events, tick, &pipeline,
+        )?;
         crate::wasm_generator::bind_all(&pipeline.generators, &prepared.registry, &parts.handles)?;
+        parts.chunk_worlds = chunk_worlds;
+        parts.templates = templates;
         // A replay has no clock to measure the budget against.
         parts.config.reload_budget = None;
         let reload = prepared.reload.take();
