@@ -112,9 +112,8 @@ fn read_campfire(c: &NbtCompound) -> [CookingSlot; CAMPFIRE_SLOTS] {
         Some(Nbt::IntArray(values)) => values.as_slice(),
         _ => &[],
     });
-    let at = |values: &[i32], i: usize| {
-        u16::try_from(values.get(i).copied().unwrap_or(0)).unwrap_or(0)
-    };
+    let at =
+        |values: &[i32], i: usize| u16::try_from(values.get(i).copied().unwrap_or(0)).unwrap_or(0);
     std::array::from_fn(|i| CookingSlot {
         cooked: at(cooked, i),
         total: at(total, i),

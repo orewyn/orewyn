@@ -50,6 +50,9 @@ bytes-out = "constant"
 [scenario."core:inbound-packets"]
 default = "linear"
 
+[scenario."core:inventory-click"]
+default = "linear"
+
 [scenario."core:login-churn"]
 default = "linear"
 
@@ -161,6 +164,9 @@ default = "linear"
 default = "linear"
 
 [scenario."world:block-edit"]
+default = "linear"
+
+[scenario."world:furnaces"]
 default = "linear"
 
 [scenario."world:player-walk"]

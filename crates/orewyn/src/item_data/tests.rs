@@ -34,9 +34,6 @@ fn every_recipe_type_is_built_or_listed() {
         files.filter(|f| typed(f.as_ref().unwrap().path())).count()
     };
     assert_eq!(recipes.cutting.len(), count("minecraft:stonecutting"));
-    assert_eq!(
-        recipes.shaped.len(),
-        count("minecraft:crafting_shaped")
-    );
+    assert_eq!(recipes.shaped.len(), count("minecraft:crafting_shaped"));
     assert!(recipes.special.len() >= count("minecraft:crafting_transmute"));
 }

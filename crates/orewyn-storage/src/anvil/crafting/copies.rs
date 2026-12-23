@@ -84,7 +84,12 @@ pub(super) fn repair(items: &Placed<'_>) -> Option<Made> {
     let mut enchantments = NbtCompound::new();
     let (a, b) = (curses(first), curses(second));
     for name in CURSES {
-        let level = a.iter().chain(&b).filter(|c| c.0 == name).map(|c| c.1).max();
+        let level = a
+            .iter()
+            .chain(&b)
+            .filter(|c| c.0 == name)
+            .map(|c| c.1)
+            .max();
         if let Some(level) = level {
             enchantments.insert(name, Nbt::Int(level));
         }

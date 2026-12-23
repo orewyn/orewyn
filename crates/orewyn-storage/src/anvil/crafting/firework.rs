@@ -133,9 +133,7 @@ pub(super) fn fade(recipe: &Special, items: &Placed<'_>) -> Option<Made> {
         .get(EXPLOSION)
         .and_then(Nbt::as_compound)
         .cloned()
-        .unwrap_or_else(|| {
-            NbtCompound::new().with("shape", Nbt::String("small_ball".to_owned()))
-        });
+        .unwrap_or_else(|| NbtCompound::new().with("shape", Nbt::String("small_ball".to_owned())));
     explosion.insert("fade_colors", list(colors));
     kept.insert(EXPLOSION, Nbt::Compound(explosion));
     with(result, 1, found.damage, &kept).map(Made::from)

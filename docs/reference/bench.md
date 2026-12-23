@@ -45,6 +45,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `core:events` | events times handlers | status event | [8, 16, 32, 64, 128, 256] |
 | `core:handlers` | handlers | handler | [1, 2, 4, 8, 16, 32, 64] |
 | `core:inbound-packets` | serverbound packets | packet | [1, 2, 4, 8, 16, 32, 64] |
+| `core:inventory-click` | inventory clicks | click | [1, 2, 4, 8, 16, 32] |
 | `core:login-churn` | joins and leaves | player cycling | [8, 16, 32, 64, 128, 256] |
 | `core:login-events` | login checks | login | [2, 4, 8, 16, 32] |
 | `core:plugin-calls` | plugins | plugin | [1, 2, 4, 8, 16, 32, 64] |
@@ -68,6 +69,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `world:explore-vanilla` | players | player | [1, 2, 4, 8] |
 | `world:explore` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:fluid-flood` | water sources | source | [4, 8, 16, 32, 64] |
+| `world:furnaces` | burning furnaces | furnace | [16, 64, 256, 1024] |
 | `world:join-burst` | players | player | [1, 2, 4, 8, 16, 32, 64] |
 | `world:player-walk` | players who walk on the ground | player | [1, 8, 64, 256, 512] |
 | `world:random-tick` | players far apart | player | [1, 2, 4] |

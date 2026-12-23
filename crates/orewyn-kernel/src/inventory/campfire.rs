@@ -17,7 +17,10 @@ const WRITE_EVERY: u64 = 20;
 
 fn at(data: &ContainerData, place: usize) -> Option<&ItemStack> {
     let items = data.items.iter();
-    items.map(|(i, s)| (usize::from(*i), s)).find(|i| i.0 == place).map(|i| i.1)
+    items
+        .map(|(i, s)| (usize::from(*i), s))
+        .find(|i| i.0 == place)
+        .map(|i| i.1)
 }
 
 /// Whether some food still has to cook.
@@ -82,8 +85,9 @@ impl State {
         let mut data = self.read_container(world, pos);
         let cooking = data.campfire;
         let done = |i: u8| cooking.get(usize::from(i)).is_some_and(|s| s.total == 0);
-        let (taken, left): (Vec<_>, Vec<_>) =
-            std::mem::take(&mut data.items).into_iter().partition(|i| done(i.0));
+        let (taken, left): (Vec<_>, Vec<_>) = std::mem::take(&mut data.items)
+            .into_iter()
+            .partition(|i| done(i.0));
         data.items = left;
         if taken.is_empty() {
             return false;

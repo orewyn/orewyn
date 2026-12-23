@@ -44,7 +44,8 @@ impl Allowed<'_> {
                 })))
             }
             Self::Craft(asked) => {
-                let same = made.is_some_and(|m| m.kind.name == asked.item && m.count == asked.count);
+                let same =
+                    made.is_some_and(|m| m.kind.name == asked.item && m.count == asked.count);
                 (!same).then_some(Ask::Refuse)
             }
             Self::Drag(_) => None,

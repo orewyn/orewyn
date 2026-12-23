@@ -36,7 +36,6 @@ mod tracking;
 mod world;
 
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
-pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use hash::{StableHasher, hash_bytes};
@@ -52,6 +51,7 @@ pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
 pub use reply::HostReply;
+pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};

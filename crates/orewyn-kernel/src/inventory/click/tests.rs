@@ -27,6 +27,7 @@ fn targets(from: usize, _: &ItemStack) -> Vec<usize> {
     }
 }
 
+mod stations;
 mod table;
 
 struct Screen {

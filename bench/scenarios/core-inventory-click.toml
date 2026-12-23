@@ -1,0 +1,24 @@
+format = 1
+id = "core:inventory-click"
+stressor = "inventory clicks"
+unit = "click"
+seed = 1
+sizes = [1, 2, 4, 8, 16, 32]
+gate-sizes = [2, 4, 8]
+units-per-size = 32
+per-tick = true
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/void.toml"
+plugins = []
+
+[[group]]
+count = 32
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "inventory-clicks"
+burst = "size"

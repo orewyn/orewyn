@@ -2,8 +2,7 @@
 
 use orewyn_model::item::{Cut, FurnaceTimes, Stonecutter, Window};
 use orewyn_protocol::generated::play::clientbound::{
-    ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen, SetHeldSlot,
-    UpdateRecipes,
+    ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen, SetHeldSlot, UpdateRecipes,
 };
 use orewyn_protocol::generated::types::{
     ComponentPatch, ItemStack as Wire, ItemStackTemplate, SlotDisplay, StonecutterRecipe,

@@ -60,7 +60,8 @@ impl Kind {
             Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
             Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
             Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),
-            Self::Campfire | Self::Furnace(CookingKind::Campfire) => {
+            Self::Campfire | Self::Furnace(CookingKind::Campfire) =>
+            {
                 #[allow(clippy::cast_possible_truncation, reason = "four slots")]
                 Some(("minecraft:campfire", CAMPFIRE_SLOTS as u8))
             }

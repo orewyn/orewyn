@@ -152,7 +152,10 @@ pub(super) fn load(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Re
     let mut cuts = Vec::new();
     for file in files {
         let recipe = json(&file)?;
-        let name = file.file_stem().and_then(|n| n.to_str()).unwrap_or_default();
+        let name = file
+            .file_stem()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
         let what = || file.display().to_string();
         if recipe.get("type").and_then(Value::as_str) == Some("minecraft:stonecutting") {
             cuts.push(reader.cut(&recipe).with_context(what)?);

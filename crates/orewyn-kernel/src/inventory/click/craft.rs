@@ -53,7 +53,10 @@ impl Board<'_> {
             return;
         };
         let made = self.made.take();
-        self.taken = self.taken.take().or_else(|| made.as_ref().map(|m| m.stack.clone()));
+        self.taken = self
+            .taken
+            .take()
+            .or_else(|| made.as_ref().map(|m| m.stack.clone()));
         let keep = made.map(|m| m.keep).unwrap_or_default();
         let inputs = self.slots.iter_mut().skip(first).take(make.inputs());
         for (i, slot) in inputs.enumerate() {

@@ -9,7 +9,7 @@ use orewyn_protocol::generated::play::Clientbound;
 use orewyn_protocol::generated::play::serverbound::{
     ClientTickEnd, KeepAlive, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
 };
-use orewyn_protocol::generated::types::MoveFlags;
+use orewyn_protocol::generated::types::{ContainerInput, MoveFlags};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
@@ -32,12 +32,13 @@ pub struct Pumped {
 }
 
 /// The names `send_named` knows.
-pub const SEND_NAMES: [&str; 5] = [
+pub const SEND_NAMES: [&str; 6] = [
     "client-tick-end",
     "move-pos",
     "move-pos-rot",
     "move-rot",
     "stale-keep-alive",
+    "inventory-click",
 ];
 
 impl TestClient {
@@ -169,6 +170,11 @@ impl TestClient {
             "stale-keep-alive" => {
                 let id = i64::try_from(seed >> 1).unwrap_or(0);
                 self.send_packet(&KeepAlive { id }).await
+            }
+            "inventory-click" => {
+                // A left click on a slot of the main inventory or hotbar.
+                let slot = 9 + i16::try_from(seed % 36).unwrap_or(0);
+                self.click(0, slot, 0, ContainerInput::Pickup).await
             }
             other => Err(ClientError::Unexpected(format!("unknown packet {other:?}"))),
         }

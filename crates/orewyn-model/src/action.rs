@@ -10,8 +10,8 @@ use uuid::Uuid;
 
 use crate::interaction::{Dig, Payload, UseItem, UseOnBlock};
 use crate::item::SlotClick;
-use crate::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 use crate::menu::MenuId;
+use crate::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 
 /// One movement packet. A packet that only turns has no position, one that
 /// only moves has no rotation, and one that only reports flags has neither.

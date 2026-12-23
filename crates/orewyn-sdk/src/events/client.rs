@@ -105,17 +105,15 @@ fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
             seq,
             block: [b.x, b.y, b.z],
         }),
-        pe::ClientAction::ContainerCraft(c) => {
-            Raised::PlayerContainerCraft(PlayerContainerCraft {
-                player,
-                seq,
-                window: c.window,
-                block: c.block.map(|b| [b.x, b.y, b.z]),
-                item: c.item,
-                count: c.count,
-                all: c.all,
-            })
-        }
+        pe::ClientAction::ContainerCraft(c) => Raised::PlayerContainerCraft(PlayerContainerCraft {
+            player,
+            seq,
+            window: c.window,
+            block: c.block.map(|b| [b.x, b.y, b.z]),
+            item: c.item,
+            count: c.count,
+            all: c.all,
+        }),
         pe::ClientAction::ContainerDrag(d) => Raised::PlayerContainerDrag(PlayerContainerDrag {
             player,
             seq,
@@ -123,14 +121,12 @@ fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
             block: d.block.map(|b| [b.x, b.y, b.z]),
             slots: d.slots,
         }),
-        pe::ClientAction::ContainerClose(c) => {
-            Raised::PlayerContainerClose(PlayerContainerClose {
-                player,
-                seq,
-                window: c.window,
-                block: [c.block.x, c.block.y, c.block.z],
-            })
-        }
+        pe::ClientAction::ContainerClose(c) => Raised::PlayerContainerClose(PlayerContainerClose {
+            player,
+            seq,
+            window: c.window,
+            block: [c.block.x, c.block.y, c.block.z],
+        }),
         pe::ClientAction::MenuClick(m) => Raised::PlayerMenuClick(PlayerMenuClick {
             player,
             seq,
