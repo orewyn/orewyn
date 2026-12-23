@@ -37,25 +37,61 @@ macro_rules! counted {
                 add(cx, $key)
             }
 
-            fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-                if side == Side::Down && !self.survives(w, pos, state) {
-                    w.data.air
-                } else {
-                    state
-                }
+            fn breaks_unsupported(&self) -> bool {
+                false
             }
 
             fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-                let below = w.get(Side::Down.from(pos));
-                w.center_sturdy(below, Side::Up)
+                w.center_sturdy(w.get(Side::Down.from(pos)), Side::Up)
             }
         }
     };
 }
 
+// Vanilla's candle stays when its support goes: only its placement asks for one.
 counted!(Candle, "candles", 4);
-counted!(Pickle, "pickles", 4);
-counted!(Egg, "eggs", 4);
+
+/// Turtle eggs lie anywhere: vanilla asks for no support.
+pub(crate) struct Egg;
+
+impl Family for Egg {
+    fn merges(&self, cx: &Place<'_>, there: State, _: bool) -> bool {
+        room(cx, there, "eggs", 4)
+    }
+
+    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
+        add(cx, "eggs")
+    }
+
+    fn survives(&self, _: &World<'_>, _: Pos, _: State) -> bool {
+        true
+    }
+}
+
+/// Sea pickles break with their support.
+pub(crate) struct Pickle;
+
+impl Family for Pickle {
+    fn merges(&self, cx: &Place<'_>, there: State, _: bool) -> bool {
+        room(cx, there, "pickles", 4)
+    }
+
+    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
+        add(cx, "pickles")
+    }
+
+    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
+        if side == Side::Down && !self.survives(w, pos, state) {
+            w.data.air
+        } else {
+            state
+        }
+    }
+
+    fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
+        w.center_sturdy(w.get(Side::Down.from(pos)), Side::Up)
+    }
+}
 
 pub(crate) struct Snow;
 

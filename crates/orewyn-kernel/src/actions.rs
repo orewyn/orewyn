@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use orewyn_model::{ClientAction, Input, Movement};
 
+use crate::blocks::uses_item;
 use crate::events::chain::New;
 use crate::events::wire::{Body, ClientEvent};
 use crate::store::EntityId;
@@ -58,7 +59,7 @@ impl State {
     /// Whether a plugin subscribes to an event. An action that nobody
     /// watches costs no event. World and region copies may not exist yet in
     /// the tick of a join, so their plugins count too.
-    fn watched(&self, event: &str) -> bool {
+    pub(crate) fn watched(&self, event: &str) -> bool {
         self.slots
             .iter()
             .filter(|s| s.on)
@@ -107,7 +108,7 @@ impl State {
                 self.actions
                     .pending
                     .push((player, self.actions.seq, action));
-            } else if matches!(action, ClientAction::Dig(_) | ClientAction::UseOnBlock(_)) {
+            } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
                 // The reach check needs the position of the moves before the action.
                 if let Some(m) = last.remove(&player) {
                     self.apply_movement(player, &m);

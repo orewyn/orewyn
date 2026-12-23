@@ -3,8 +3,8 @@
 
 use alloc::vec::Vec;
 
-use crate::kit::fx::{Data, Dot, Frame, Particle};
-use crate::kit::geom::Vec3;
+use crate::satchel::fx::{Data, Dot, Frame, Particle};
+use crate::satchel::geom::Vec3;
 
 /// The most particles one host call takes.
 const CALL: usize = 2048;
@@ -114,7 +114,7 @@ pub(super) fn calls(frame: &Frame) -> impl Iterator<Item = Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kit::fx::Color;
+    use crate::satchel::fx::Color;
 
     #[test]
     fn a_frame_over_one_call_is_split_and_an_empty_one_makes_none() {

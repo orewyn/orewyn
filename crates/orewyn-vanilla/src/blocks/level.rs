@@ -31,6 +31,12 @@ impl Level for World<'_> {
 }
 
 impl World<'_> {
+    /// Whether the biome at a position makes fire burn out faster.
+    pub fn humid(&self, pos: Pos) -> bool {
+        let id = self.view.biome(pos).map(|id| id as usize);
+        id.is_some_and(|id| self.data.humid.get(id) == Some(&true))
+    }
+
     /// The state at a position; air where nothing is loaded.
     pub fn get(&self, pos: Pos) -> State {
         self.view.state(pos).unwrap_or(self.data.air)
@@ -61,6 +67,12 @@ impl World<'_> {
 
     pub fn tagged(&self, state: State, tag: &str) -> bool {
         self.data.blocks.contains(tag, self.name(state))
+    }
+
+    /// The state with its `open` property turned over.
+    pub fn toggled(&self, state: State) -> State {
+        let open = self.prop(state, "open") != "true";
+        self.with(state, "open", if open { "true" } else { "false" })
     }
 
     /// Whether two states are of the same block.

@@ -8,15 +8,14 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use super::lints::{members, read};
+use crate::workspace::Member;
 
 /// The one file that may print a skip.
 const HELPER: &str = "tests/it/common/recordings.rs";
 
-pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
-    let workspace = read(&root.join("Cargo.toml"))?;
-    for member in members(&workspace)? {
-        scan(root, &root.join(member).join("tests"), problems)?;
+pub fn check(root: &Path, members: &[Member], problems: &mut Vec<String>) -> Result<()> {
+    for member in members {
+        scan(root, &root.join(&member.dir).join("tests"), problems)?;
     }
     Ok(())
 }

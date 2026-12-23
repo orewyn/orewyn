@@ -34,6 +34,8 @@ pub struct Providers {
 pub struct Settings {
     /// The vertical extent of the world.
     pub dimension: Dimension,
+    /// The ID of its dimension type, such as `minecraft:the_end`.
+    pub dimension_type: String,
     /// How containers are stored in chunks that the kernel makes.
     pub formats: Formats,
     /// The block state ID of air, for the chunks that the kernel makes.
@@ -73,8 +75,7 @@ pub(super) struct Entry {
     pub failed: bool,
     /// Who wants the chunk, and at which status.
     pub wants: Wants,
-    /// The entry's place in [`WorldChunks::behind`] while it is there: the square of the
-    /// distance to the nearest viewer.
+    /// Its place in [`WorldChunks::behind`]: the squared distance to the nearest viewer.
     pub queued: Option<u64>,
     /// With no viewer: the tick from which it may leave memory.
     pub leaves_at: u64,
@@ -124,6 +125,8 @@ pub struct WorldChunks {
     pub(super) relight: BTreeSet<ChunkPos>,
     /// The template that this world is a copy of.
     pub(super) template: Option<Arc<Template>>,
+    /// The sky darkening by the time of day; `ponytail:` always day, until growth sets it.
+    pub(super) sky_darken: u8,
     /// Scheduled and random ticks.
     pub(crate) ticks: WorldTicks,
     /// In a replay: the jobs of the next tick, in place of the budget.
@@ -156,6 +159,7 @@ impl WorldChunks {
             tick: 0,
             relight: BTreeSet::new(),
             template: None,
+            sky_darken: 0,
             ticks: WorldTicks::default(),
             counted: None,
             ran: 0,

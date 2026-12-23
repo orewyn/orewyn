@@ -26,7 +26,7 @@ async fn two_instances_count_their_visitors_in_one_database() {
             "{TWO_WORLDS}[database]\nurl = \"sqlite:{}\"\n",
             shared.display()
         );
-        let dir = plugins::example_of("orewyn_test_database");
+        let dir = plugins::package_of("orewyn_test_database");
         let dir = if scope.is_empty() {
             dir
         } else {

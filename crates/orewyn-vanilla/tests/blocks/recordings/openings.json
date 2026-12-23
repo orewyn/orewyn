@@ -1,0 +1,30 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,0,"minecraft:oak_door[facing=south,half=lower,hinge=left,open=false,powered=false]"],[0,1,0,"minecraft:oak_door[facing=south,half=upper,hinge=left,open=false,powered=false]"]],
+ [[0,0,0,"minecraft:oak_door[facing=south,half=lower,hinge=left,open=true,powered=false]"],[0,1,0,"minecraft:oak_door[facing=south,half=upper,hinge=left,open=true,powered=false]"]],
+ [[0,0,0,"minecraft:oak_door[facing=south,half=lower,hinge=left,open=false,powered=false]"],[0,1,0,"minecraft:oak_door[facing=south,half=upper,hinge=left,open=false,powered=false]"]],
+ [[0,0,0,"minecraft:oak_door[facing=south,half=lower,hinge=left,open=true,powered=false]"],[0,1,0,"minecraft:oak_door[facing=south,half=upper,hinge=left,open=true,powered=false]"]],
+ [[1,0,0,"minecraft:iron_door[facing=south,half=lower,hinge=left,open=false,powered=false]"],[1,1,0,"minecraft:iron_door[facing=south,half=upper,hinge=left,open=false,powered=false]"]],
+ [],
+ [[2,0,0,"minecraft:copper_door[facing=south,half=lower,hinge=left,open=false,powered=false]"],[2,1,0,"minecraft:copper_door[facing=south,half=upper,hinge=left,open=false,powered=false]"]],
+ [[2,0,0,"minecraft:copper_door[facing=south,half=lower,hinge=left,open=true,powered=false]"],[2,1,0,"minecraft:copper_door[facing=south,half=upper,hinge=left,open=true,powered=false]"]],
+ [[2,0,0,"minecraft:copper_door[facing=south,half=lower,hinge=left,open=false,powered=false]"],[2,1,0,"minecraft:copper_door[facing=south,half=upper,hinge=left,open=false,powered=false]"]],
+ [[-1,0,0,"minecraft:oak_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"]],
+ [[-1,0,0,"minecraft:oak_trapdoor[facing=north,half=bottom,open=true,powered=false,waterlogged=false]"]],
+ [[-1,0,0,"minecraft:oak_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"]],
+ [[-2,0,0,"minecraft:iron_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"]],
+ [],
+ [[0,0,1,"minecraft:oak_fence_gate[facing=north,in_wall=false,open=false,powered=false]"]],
+ [[0,0,1,"minecraft:oak_fence_gate[facing=south,in_wall=false,open=true,powered=false]"]],
+ [[0,0,1,"minecraft:oak_fence_gate[facing=south,in_wall=false,open=false,powered=false]"]],
+ [[0,0,1,"minecraft:oak_fence_gate[facing=north,in_wall=false,open=true,powered=false]"]],
+ [[0,0,1,"minecraft:oak_fence_gate[facing=north,in_wall=false,open=false,powered=false]"]],
+ [[1,0,1,"minecraft:spruce_fence_gate[facing=east,in_wall=false,open=false,powered=false]"]],
+ [[1,0,1,"minecraft:spruce_fence_gate[facing=west,in_wall=false,open=true,powered=false]"]],
+ [[-4,0,1,"minecraft:stone"]],
+ [[1,1,1,"minecraft:stone"]],
+ [[-1,0,0,"minecraft:oak_trapdoor[facing=north,half=bottom,open=true,powered=false,waterlogged=false]"]]
+]
+}

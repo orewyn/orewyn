@@ -62,12 +62,18 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
          [replay]\nrecord = true\npath = {:?}\n\
          [rcon]\nenabled = true\nport = 0\npassword = \"planted-password\"\n\
          [plugins]\ndir = {:?}\n\
-         [plugins.\"test:bomb\".settings]\nwebhook = \"planted-webhook\"\n\
          [worlds.\"orewyn:world\"]\n",
         dir.path().join("run.orewynrpl"),
         dir.path().join("plugins"),
     );
     std::fs::write(&file, text).unwrap();
+    let folder = dir.path().join("plugins/test.bomb");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join("config.toml"),
+        "webhook = \"planted-webhook\"\n",
+    )
+    .unwrap();
     let config = Config::load(&file).unwrap();
     let crashes = CrashReporter::new(&config);
     crashes.install();

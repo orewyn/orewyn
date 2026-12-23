@@ -1,16 +1,15 @@
-//! Test and example plugins live outside the workspace. They may depend on
+//! Test plugins live outside the workspace. They may depend on
 //! `orewyn-guest` and `orewyn-sdk`, their tests also on the harness `orewyn-sdk-test`,
 //! and on no other orewyn crate. A template (under `templates/`)
 //! may depend on the SDK crates and on no host crate
 //! ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
-//! So may a first-party SDK plugin (under `plugins/anticheat/`).
 
 use std::fs;
 use std::path::Path;
 
 use anyhow::Result;
 
-/// The orewyn crates that a test or example plugin may use.
+/// The orewyn crates that a test plugin may use.
 const PLUGIN_CRATES: [&str; 2] = ["orewyn-guest", "orewyn-sdk"];
 
 /// True when a plugin may have `name` in this dependency table. The harness runs
@@ -24,11 +23,8 @@ fn plugin_may_use(table: &str, name: &str) -> bool {
 /// Errors for every plugin crate under `plugins/`.
 pub fn errors(root: &Path) -> Result<Vec<String>> {
     let mut errors = Vec::new();
-    for group in ["test", "example"] {
-        let dir = root.join("plugins").join(group);
-        if !dir.exists() {
-            continue;
-        }
+    let dir = root.join("plugins/test");
+    if dir.exists() {
         for entry in fs::read_dir(&dir)? {
             let manifest = entry?.path().join("Cargo.toml");
             if !manifest.exists() {
@@ -78,7 +74,7 @@ fn manifests(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> Result<()> {
 }
 
 /// The folders whose crates are built on the SDK alone.
-const SDK_DIRS: [&str; 2] = ["templates", "plugins/anticheat"];
+const SDK_DIRS: [&str; 1] = ["templates"];
 
 fn templates(root: &Path) -> Result<Vec<String>> {
     let mut found = Vec::new();

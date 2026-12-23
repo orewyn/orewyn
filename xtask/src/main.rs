@@ -7,11 +7,13 @@ mod bench;
 mod capture;
 mod cargo_orewyn;
 mod check;
+mod client;
 mod codegen;
+mod commit_msg;
 mod compare;
 mod contracts;
 mod docs;
-mod engine_examples;
+mod engine_plugins;
 mod events;
 mod extract_data;
 mod files;
@@ -29,6 +31,7 @@ mod skills;
 mod standards;
 mod templates;
 mod upgrades;
+mod workspace;
 
 use std::path::PathBuf;
 
@@ -39,12 +42,12 @@ const USAGE: &str = "usage: cargo xtask <task>
 tasks:
   check [--changed] [--fast]
                           every check (--changed: only what differs from origin/main, as the git hooks do;
-                          --fast: no tests and no bench gate); installs the git hooks
+                          --fast: no tests); installs the git hooks
   merge <number>          squash merge a pull request, unless main is failing
   main <status | red <reason> | green>
                           say whether main passes the full check; red pauses merges
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
-  bench --gate            only the bench gate of `check`, on its lighter build
+  bench --gate            the bench gate: growth curves and codecs, on a lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
@@ -52,7 +55,7 @@ tasks:
   install-hooks           use the git hooks in .githooks/ (cargo xtask check does this too)
   codegen [--check]       generate crates/orewyn-protocol/src/generated/ from schema/java/
   contracts [--check]     generate contract traits and guest bindings from wit/
-  plugins                 build the test and example plugins (wasm32-wasip2) into plugins/target/
+  plugins                 build the test and first-party plugins (wasm32-wasip2) into plugins/target/
   skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change
   skills-examples         build and test each skill example, and check that cargo orewyn new installs the skills
   skill-eval <list | setup <task> <dir> | check <task> <dir>>
@@ -62,6 +65,9 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
+  client-check --accept-eula [options]
+                          drive the real Minecraft client on an instance and write a report with screenshots
+                          (--java <path>, --out <dir>, --step <name>, --version <id>)
   compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
@@ -76,7 +82,7 @@ tasks:
       --dimension <name>  overworld or nether (default: both)
       --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
-  movement-record [options]  walk the movement cases with the vanilla player and write their recordings
+  movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
   reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/
@@ -98,7 +104,7 @@ fn main() -> Result<()> {
         "check" => check::run(rest),
         "merge" => merge::run(rest),
         "main" => merge::main_state(rest),
-        "commit-msg" => check::commit_msg(rest),
+        "commit-msg" => commit_msg::run(rest),
         "install-hooks" => hooks::install(),
         "codegen" => codegen::run(rest),
         "fuzz" => fuzz::run(rest),
@@ -113,6 +119,7 @@ fn main() -> Result<()> {
         "parity" => parity::run(rest),
         "reference-upgrades" => upgrades::run(rest),
         "bench" => bench::run(rest),
+        "client-check" => client::run(rest),
         "compare" => compare::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),

@@ -11,11 +11,19 @@ use crate::chunks::WorldChunks;
 #[derive(Debug, Default)]
 pub(crate) struct WorldTicks {
     pub(super) blocks: TickQueue,
-    /// ponytail: fluid ticks are loaded, kept and saved, and never run, so none of a vanilla
-    /// save is lost. Upgrade path: the fluids of 0.2.3 run this queue after `blocks`.
+    /// Ticks of fluids, which run after those of blocks.
     pub(super) fluids: TickQueue,
     /// By state ID, whether random ticks reach it; empty when they reach no state.
     pub(super) randomly: Vec<bool>,
+    /// Ticks in which blocks did not tick, which their clock does not count.
+    skipped: i64,
+}
+
+impl WorldTicks {
+    /// Blocks do not tick in this tick.
+    pub(crate) fn skip(&mut self) {
+        self.skipped = self.skipped.saturating_add(1);
+    }
 }
 
 impl WorldChunks {
@@ -83,22 +91,46 @@ impl WorldChunks {
         }
     }
 
-    /// Asks the provider of the block at `pos` whether it wants a tick, after the block was set
-    /// or told of a neighbour change.
+    /// Schedules a tick of the fluid that is at `pos`, `delay` ticks from now.
+    pub(crate) fn schedule_fluid_tick(&mut self, pos: Pos, delay: u32, priority: TickPriority) {
+        let Some(name) = self
+            .state(pos)
+            .and_then(|s| self.behaviour(s)?.fluid_of(s))
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let at = self.now().saturating_add(i64::from(delay));
+        if self.ticks.fluids.schedule(Due { pos, name }, at, priority) {
+            self.touch(ChunkPos::of_block(pos[0], pos[2]));
+        }
+    }
+
+    /// Asks the provider of the block at `pos` whether it and its fluid want a tick, after the
+    /// block was set or told of a neighbour change.
     pub(crate) fn tick_after_update(&mut self, pos: Pos) {
         let Some(state) = self.state(pos) else {
             return;
         };
-        let wanted = self
-            .behaviour(state)
-            .and_then(|b| b.tick_after_update(&*self, pos, state));
-        if let Some((delay, priority)) = wanted {
+        let Some(provider) = self.behaviour(state) else {
+            return;
+        };
+        let block = provider.tick_after_update(&*self, pos, state);
+        let fluid = provider
+            .fluid_of(state)
+            .and_then(|_| provider.fluid_tick_after_update(&*self, pos, state));
+        if let Some((delay, priority)) = block {
             self.schedule_tick(pos, delay, priority);
+        }
+        if let Some((delay, priority)) = fluid {
+            self.schedule_fluid_tick(pos, delay, priority);
         }
     }
 
-    /// The tick that runs, counted from when the world was opened.
+    /// The tick of blocks that runs, counted from when the world was opened.
     pub(crate) fn now(&self) -> i64 {
-        i64::try_from(self.tick).unwrap_or(i64::MAX)
+        i64::try_from(self.tick)
+            .unwrap_or(i64::MAX)
+            .saturating_sub(self.ticks.skipped)
     }
 }

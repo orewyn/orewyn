@@ -131,7 +131,7 @@ See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...
 
 ## Add a Nether world
 
-A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `vanilla:nether` and `example:flat` do, `vanilla:overworld` does not and stops the start.
+A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `vanilla:nether` and `test:flat` do, `vanilla:overworld` does not and stops the start.
 
 `vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are placed, though not yet block for block as vanilla. Fortresses, bastion remnants and nether fossils are placed and saved as chunk data; Nether ruined portals are not placed yet. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
 
@@ -174,36 +174,7 @@ spawn     = [0.5, 128.0, 0.5]
 
 ## A generator that is a plugin
 
-`generator` can also name a plugin that provides `orewyn:world-gen/api`. `cargo xtask plugins` builds `example:flat` (`plugins/example/flat`, a flat world as WebAssembly): copy `plugins/target/packages/orewyn_example_flat.wasm` into the plugin folder and set `generator = "example:flat"` and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. See [its README](../../plugins/example/flat/README.md). To write one, see the [generators guide](sdk/generators.md).
-
-## The example lobby: a steampunk skyport
-
-`cargo xtask plugins` builds `orewyn_example_lobby.wasm`: one package with the world generator that builds a floating island and the game logic on it, which shows off the [kit](sdk/kit.md). Copy it from `plugins/target/packages/` into the plugin folder and configure it as its README says. The `generator` line makes the island: without it the world is empty, and the lobby says so in chat and in the log.
-
-[Its README](../../plugins/example/lobby/README.md) shows how to install and configure it.
-
-On the island:
-
-- A mountain behind the buildings, cut into terraces and cliffs with level bands of rock and snow on top. A stream falls down its terraces, a lake on the eastern ledge spills off the edge, and a path with lanterns climbs from the plaza to a lookout on the summit ([ADR 0352](../adr/0352-the-lobby-island-is-a-shell-computed-by-column.md)).
-- A clock tower, a boiler house, a gear workshop, market stalls, trees, a moored airship, and small rocks chained to the island, over a glowing engine underneath.
-- A billboard south of the island greets in one language after another, drawn again in blocks every three seconds with `kit::blocktext`.
-- A clock in blocks above the dock counts down to the next airship, and the boss bar shows the same.
-- Three staff NPCs from `kit::npc` stand by the lectern, under the clock tower and at the airship dock, and turn to look at whoever comes near.
-- A player gets a title, a sidebar, a countdown to the next airship in a boss bar, and steam and spark particles.
-- Right-click the **lectern** for the departures menu, which moves you to the clock tower, the boiler works, the airship deck or back to the plaza.
-- Right-click the **bell** to ring it for everyone (three times in twenty seconds at most).
-- Swing your arm to vent steam (once every three seconds).
-- Right-click the **copper bulb** at the airship dock to join the arena list. Two players on the list go to a temporary world `example:match-1`, which unloads when both have left. The island effects stay off there.
-- The match world is a copy of the template that the `template` setting of `example:matches` names (`settings = { template = "example:arena" }`, with a `[templates."example:arena"]` table), or an empty world without it.
-- A player who falls off is put back at the plaza, and nobody can dig the island.
-
-## The arena of the Mob Arena example
-
-`cargo xtask plugins` builds `example:mob-arena` (`plugins/example/mob-arena`), a world that is baked into the plugin: see [its README](../../plugins/example/mob-arena/README.md).
-
-## A SkyBlock world
-
-`example:skyblock` (`plugins/example/skyblock`) builds the starting islands of Noobcrew's SkyBlock 2.1 map in an empty world, with their chests. [Its README](../../plugins/example/skyblock/README.md) shows how to install and configure it and what each island holds.
+`generator` can also name a plugin that provides `orewyn:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `plugins/test/flat` is the smallest.
 
 ## Slime worlds
 

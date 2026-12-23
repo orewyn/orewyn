@@ -17,8 +17,8 @@ path = "src/main.rs"
 
 [dependencies]
 orewyn-vanilla = { path = "../orewyn-vanilla" }
-anyhow = "1.0.105"
-getrandom = "0.4.4"
+anyhow = { workspace = true }
+getrandom = { workspace = true }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-edge = { path = "../orewyn-edge" }
 orewyn-host = { path = "../orewyn-host" }
@@ -29,27 +29,27 @@ orewyn-storage = { path = "../orewyn-storage" }
 orewyn-world = { path = "../orewyn-world" }
 orewyn-net = { path = "../orewyn-net" }
 orewyn-plugin = { path = "../orewyn-plugin" }
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = { version = "1.0.157", features = ["preserve_order"] }
-stats_alloc = { version = "0.1.10", optional = true }
-thiserror = "2.0.21"
-toml = "1.2.3"
-tokio = { version = "1.54.2", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
-tokio-util = { version = "0.7.18", features = ["rt"] }
-tracing = "0.1.45"
-tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
-uuid = "1.29.3"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+stats_alloc = { workspace = true, optional = true }
+thiserror = { workspace = true, features = ["default"] }
+toml = { workspace = true }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { workspace = true, features = ["rt"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+uuid = { workspace = true }
 
 [dev-dependencies]
-tempfile = "3"
+tempfile = { workspace = true }
 orewyn-testclient = { path = "../orewyn-testclient" }
 orewyn-protocol = { path = "../orewyn-protocol" }
 orewyn-contracts = { path = "../orewyn-contracts" }
 # Recorded positions are read back to the last bit.
-serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
-tokio = { version = "1.54.2", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync"] }
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync"] }
 orewyn-bench = { path = "../orewyn-bench" }
-stats_alloc = "0.1.10"
+stats_alloc = { workspace = true }
 
 [[bench]]
 name = "ping"

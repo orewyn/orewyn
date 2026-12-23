@@ -12,7 +12,7 @@ fn a_plugin_with_generated_bindings_builds_without_warnings() {
         .nth(2)
         .unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_cargo-orewyn"))
-        .current_dir(root.join("plugins/example/flat"))
+        .current_dir(root.join("plugins/test/flat"))
         .env(
             "CARGO_TARGET_DIR",
             Path::new(env!("CARGO_TARGET_TMPDIR")).join("own-wit"),

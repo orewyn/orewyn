@@ -56,10 +56,9 @@ fn config(dir: &plugins::Dir, template: &Path, more: &str) -> orewyn_config::Con
 }
 
 async fn start(template: &Path, more: &str) -> anyhow::Result<(Instance, plugins::Dir)> {
-    let dir = plugins::example_of("orewyn_test_templates").set(
-        "test:templates",
-        &format!("worlds = [\"orewyn:lobby\", \"test:*\"]\nsettings = {{ save-to = {SAVED:?} }}"),
-    );
+    let dir = plugins::package_of("orewyn_test_templates")
+        .set("test:templates", "worlds = [\"orewyn:lobby\", \"test:*\"]")
+        .settings("test:templates", &format!("save-to = {SAVED:?}"));
     let config = config(&dir, template, more);
     let providers = WorldProviders::default().generator("test:other", other());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers).await?;

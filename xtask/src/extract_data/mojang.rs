@@ -81,6 +81,19 @@ pub fn find_release(id: Option<&str>) -> Result<(String, VersionInfo)> {
     Ok((id, serde_json::from_slice(&bytes)?))
 }
 
+/// The whole version file of release `id`, for what [`VersionInfo`] leaves out.
+pub fn version_json(id: &str) -> Result<serde_json::Value> {
+    let manifest: Manifest = get_json(MANIFEST_URL)?;
+    let entry = manifest
+        .versions
+        .iter()
+        .find(|v| v.id == id)
+        .with_context(|| format!("version {id} is not in the Mojang version manifest"))?;
+    let bytes = get_bytes(&entry.url)?;
+    check_sha1(&bytes, &entry.sha1, &entry.url)?;
+    Ok(serde_json::from_slice(&bytes)?)
+}
+
 fn get_bytes(url: &str) -> Result<Vec<u8>> {
     let mut body = ureq::get(url)
         .call()

@@ -1,0 +1,14 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,0,"minecraft:sunflower[half=lower]"],[0,1,0,"minecraft:sunflower[half=upper]"]],
+ [[1,0,0,"minecraft:tall_grass[half=lower]"],[1,1,0,"minecraft:tall_grass[half=upper]"]],
+ [[2,0,0,"minecraft:large_fern[half=lower]"],[2,1,0,"minecraft:large_fern[half=upper]"]],
+ [[-2,0,1,"minecraft:small_dripleaf[facing=north,half=lower,waterlogged=true]"],[-2,1,1,"minecraft:small_dripleaf[facing=north,half=upper,waterlogged=false]"]],
+ [[-3,0,1,"minecraft:small_dripleaf[facing=north,half=lower,waterlogged=false]"],[-3,1,1,"minecraft:small_dripleaf[facing=north,half=upper,waterlogged=false]"]],
+ [],
+ [[0,0,0,"minecraft:air"],[0,1,0,"minecraft:air"]],
+ [[1,0,0,"minecraft:air"],[1,1,0,"minecraft:air"],[1,-1,0,"minecraft:air"]]
+]
+}
