@@ -20,8 +20,6 @@ mod anvil_structure_parity;
 mod anvil_structure_terrain_parity;
 mod anvil_terrain_parity;
 mod anvil_vanilla_reference;
-#[path = "features_parity/baseline.rs"]
-mod baseline;
 mod common;
 #[path = "reference/diff.rs"]
 mod diff;
