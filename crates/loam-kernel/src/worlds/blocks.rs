@@ -5,8 +5,10 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use loam_contracts::Handle;
+use loam_world::physics::BlockReader;
 use loam_world::{BlockRegistry, Chunk, ChunkPos, HeightmapKind};
 
+use super::collide::Published;
 use super::{Op, Sender, Worlds};
 
 /// The most blocks that one plugin writes in one tick.
@@ -103,8 +105,12 @@ impl Worlds {
     /// The block state at each position, `None` where the chunk is not loaded. Never loads.
     #[must_use]
     pub fn blocks_at(&self, world: &str, at: &[[i32; 3]]) -> Vec<Option<u32>> {
+        let Ok(chunks) = self.chunks.read() else {
+            return vec![None; at.len()];
+        };
+        let blocks = Published::of(&chunks, world);
         at.iter()
-            .map(|[x, y, z]| self.with_chunk(world, *x, *z, |c| c.block(*x, *y, *z)))
+            .map(|[x, y, z]| blocks.block(*x, *y, *z))
             .collect()
     }
 

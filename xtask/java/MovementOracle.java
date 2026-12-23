@@ -1,0 +1,241 @@
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Walks a player through Loam's movement cases with the movement code of the vanilla game and
+ * writes where it is after each tick. Run by {@code cargo xtask movement-record}.
+ *
+ * <p>The client class for the own player is not in the server, so {@link Walker} turns the held
+ * keys into the inputs of a player the way that class does, and the shared player class of the
+ * game does the rest.
+ *
+ * <p>Arguments: the case directory, the output directory and the version.
+ */
+public final class MovementOracle {
+    private MovementOracle() {}
+
+    public static void main(String[] args) throws Exception {
+        net.minecraft.server.Main.main(new String[] {"--nogui"});
+        MinecraftServer server = BehaviourOracle.server();
+        try {
+            while (!server.isReady()) {
+                Thread.sleep(100);
+            }
+            server.submit(() -> server.tickRateManager().setFrozen(true)).join();
+            try (Stream<Path> cases = Files.list(Path.of(args[0]))) {
+                for (Path file : cases.sorted().toList()) {
+                    JsonObject spec = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                    List<String> moves = server.submit(() -> record(server.overworld(), spec)).join();
+                    write(Path.of(args[1]).resolve(file.getFileName()), args[2], moves);
+                }
+            }
+        } finally {
+            server.halt(false);
+        }
+    }
+
+    private static List<String> record(ServerLevel level, JsonObject spec) {
+        List<BlockPos> placed = new ArrayList<>();
+        for (JsonElement e : spec.getAsJsonArray("blocks")) {
+            JsonObject block = e.getAsJsonObject();
+            BlockState state = parse(level, block.get("state").getAsString());
+            BlockPos from = pos(block.getAsJsonArray("at"));
+            BlockPos to = block.has("to") ? pos(block.getAsJsonArray("to")) : from;
+            for (BlockPos p : BlockPos.betweenClosed(from, to)) {
+                BlockPos at = p.immutable();
+                level.getChunk(ChunkPos.containing(at).x(), ChunkPos.containing(at).z());
+                // Not even the shape of a neighbour changes: a case places what it means.
+                level.setBlock(at, state, 2 | 16);
+                placed.add(at);
+            }
+        }
+        Walker walker = new Walker(level, spec);
+        List<String> moves = new ArrayList<>();
+        for (JsonElement e : spec.getAsJsonArray("keys")) {
+            JsonObject part = e.getAsJsonObject();
+            for (int i = 0; i < part.get("ticks").getAsInt(); i++) {
+                walker.press(part, i == 0);
+                walker.tick();
+                moves.add(walker.line());
+            }
+        }
+        placed.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
+        return moves;
+    }
+
+    private static BlockPos pos(JsonArray a) {
+        return new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt());
+    }
+
+    private static BlockState parse(ServerLevel level, String text) {
+        try {
+            return BlockStateParser.parseForBlock(level.registryAccess().lookupOrThrow(Registries.BLOCK), text, false)
+                    .blockState();
+        } catch (Exception e) {
+            throw new IllegalArgumentException(text, e);
+        }
+    }
+
+    /** One line for each tick, so that a change reads well in a diff. */
+    private static void write(Path out, String version, List<String> moves) throws Exception {
+        Files.writeString(
+                out,
+                "{\n\"version\": \"" + version + "\",\n"
+                        + "\"command\": \"cargo xtask movement-record --accept-eula\",\n"
+                        + "\"moves\": [\n " + String.join(",\n ", moves) + "\n]\n}\n");
+        System.out.println("recorded " + out.getFileName());
+    }
+
+    /** A player whose keys come from a case. */
+    private static final class Walker extends Player {
+        private static final Gson GSON = new Gson();
+        private Set<String> held = Set.of();
+        private Set<String> before = Set.of();
+        private boolean sneaks;
+
+        Walker(ServerLevel level, JsonObject spec) {
+            super(level, new GameProfile(new UUID(0, 1), "walker"));
+            JsonArray start = spec.getAsJsonArray("start");
+            snapTo(start.get(0).getAsDouble(), start.get(1).getAsDouble(), start.get(2).getAsDouble());
+            getAbilities().invulnerable = true;
+            if (spec.has("elytra")) {
+                setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+            }
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.SHIELD));
+        }
+
+        void press(JsonObject part, boolean first) {
+            before = held;
+            held = Set.of(part.get("hold").getAsString().split(" "));
+            if (first && part.has("look")) {
+                JsonArray look = part.getAsJsonArray("look");
+                setYRot(look.get(0).getAsFloat());
+                setXRot(look.get(1).getAsFloat());
+            }
+            if (part.has("turn")) {
+                JsonArray turn = part.getAsJsonArray("turn");
+                setYRot(getYRot() + turn.get(0).getAsFloat());
+                setXRot(Math.clamp(getXRot() + turn.get(1).getAsFloat(), -90.0F, 90.0F));
+            }
+            if (held.contains("use") && !isUsingItem()) {
+                startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+            } else if (!held.contains("use") && isUsingItem()) {
+                stopUsingItem();
+            }
+        }
+
+        String line() {
+            return GSON.toJson(new Object[] {
+                getX(), getY(), getZ(), getYRot(), getXRot(), onGround(), horizontalCollision, isSprinting(),
+                isShiftKeyDown(), isFallFlying()
+            });
+        }
+
+        private float axis(String plus, String minus) {
+            return (held.contains(plus) ? 1.0F : 0.0F) - (held.contains(minus) ? 1.0F : 0.0F);
+        }
+
+        @Override
+        public void aiStep() {
+            sneaks = !isSwimming()
+                    && canPlayerFitWithinBlocksAndEntitiesWhen(Pose.CROUCHING)
+                    && (before.contains("sneak") || !canPlayerFitWithinBlocksAndEntitiesWhen(Pose.STANDING));
+            boolean ahead = axis("forward", "back") > 0.0F;
+            boolean slow = (isCrouching() || isVisuallyCrawling()) && !isEyeInFluid(FluidTags.WATER);
+            if (ahead && held.contains("sprint") && !isUsingItem() && !slow && !isFallFlying()) {
+                setSprinting(true);
+            }
+            boolean swims = isSwimming() && isInWater();
+            if (!ahead || isUsingItem() || (!swims && horizontalCollision && !minorHorizontalCollision)) {
+                setSprinting(false);
+            }
+            if (held.contains("jump") && !before.contains("jump") && !onClimbable()) {
+                tryToStartFallFlying();
+            }
+            if (isInWater() && isShiftKeyDown()) {
+                goDownInWater();
+            }
+            super.aiStep();
+        }
+
+        @Override
+        protected void applyInput() {
+            float side = axis("left", "right");
+            float ahead = axis("forward", "back");
+            jumping = held.contains("jump");
+            xxa = 0.0F;
+            zza = 0.0F;
+            if (side == 0.0F && ahead == 0.0F) {
+                return;
+            }
+            float length = 0.98F;
+            if (isUsingItem()) {
+                length *= 0.2F;
+            }
+            if (isCrouching() || isVisuallyCrawling()) {
+                length *= 0.3F;
+            }
+            // Two keys reach the corner of the square of inputs, up to the length of 1.
+            float keys = (float) Math.sqrt(side * side + ahead * ahead);
+            length = Math.min(length * keys, 1.0F);
+            xxa = side / keys * length;
+            zza = ahead / keys * length;
+        }
+
+        /** A wall that the player only grazes does not end its sprint: 8 degrees. */
+        @Override
+        protected boolean isHorizontalCollisionMinor(Vec3 moved) {
+            Vec3 wish = new Vec3(xxa, 0.0, zza).yRot((float) -Math.toRadians(getYRot()));
+            Vec3 flat = new Vec3(moved.x, 0.0, moved.z);
+            double lengths = wish.length() * flat.length();
+            return lengths > 1.0E-5 && wish.dot(flat) / lengths > Math.cos(Math.toRadians(8.0));
+        }
+
+        @Override
+        public boolean isShiftKeyDown() {
+            return held.contains("sneak");
+        }
+
+        @Override
+        public boolean isCrouching() {
+            return sneaks;
+        }
+
+        @Override
+        public boolean isClientAuthoritative() {
+            return false;
+        }
+
+        @Override
+        public GameType gameMode() {
+            return GameType.SURVIVAL;
+        }
+    }
+}

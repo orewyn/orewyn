@@ -13,6 +13,7 @@ Version 0.1.0; implemented by the host.
 - `blocks(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
+- `collide(target: Handle, moves: Vec<u8>) -> Vec<u8>`
 
 ## `host:blocks/write`
 
@@ -46,6 +47,7 @@ Version 0.1.0; implemented by the host.
 - `abilities(player: Handle) -> String`
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
+- `stance(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 

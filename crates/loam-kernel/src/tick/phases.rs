@@ -25,7 +25,22 @@ impl State {
         self.apply_presence();
         self.moves.clear();
         self.apply_actions();
+        self.publish_stances();
         self.update_regions();
+    }
+
+    /// Lets plugins read what each player's body does.
+    fn publish_stances(&self) {
+        for (&entity, body) in &self.bodies {
+            if self
+                .worlds
+                .client_of(entity)
+                .is_some_and(|row| row.stance != body.stance)
+            {
+                self.worlds
+                    .set_client(entity, |row| row.stance = body.stance);
+            }
+        }
     }
 
     /// The region that the player of a handle is in, if it is in one.

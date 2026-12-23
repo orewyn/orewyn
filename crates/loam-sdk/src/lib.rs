@@ -123,8 +123,8 @@ pub mod prelude {
     pub use alloc::vec;
     pub use alloc::vec::Vec;
 
-    pub use crate::blocks::{BiomeId, BlockState, HeightKind};
-    pub use crate::clients::{Abilities, ClientInfo, GameMode};
+    pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};
+    pub use crate::clients::{Abilities, ClientInfo, GameMode, Stance};
     pub use crate::cmd::Command;
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};

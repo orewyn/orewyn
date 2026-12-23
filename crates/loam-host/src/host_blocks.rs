@@ -2,7 +2,7 @@
 //! chunks. A call never loads a chunk; reads answer from the chunks as the phase began.
 
 use loam_contracts::{ContractError, Handle, Value};
-use loam_kernel::{Sender, Worlds};
+use loam_kernel::{BoxMove, Sender, Worlds};
 use loam_world::HeightmapKind;
 
 /// The answer for a position in a chunk that is not loaded.
@@ -50,6 +50,40 @@ fn kind(n: u8) -> Result<HeightmapKind, ContractError> {
     }
 }
 
+/// One box of `collide`: six `f64`, three `f32` and a `u32`.
+fn box_move(bytes: &[u8; 64]) -> BoxMove {
+    let (longs, _) = bytes.as_chunks::<8>();
+    let (words, _) = bytes.as_chunks::<4>();
+    let long = |i: usize| f64::from_le_bytes(longs.get(i).copied().unwrap_or_default());
+    let word = |i: usize| words.get(i).copied().unwrap_or_default();
+    let short = |i: usize| f32::from_le_bytes(word(i));
+    BoxMove {
+        feet: [long(0), long(1), long(2)],
+        motion: [long(3), long(4), long(5)],
+        width: short(12),
+        height: short(13),
+        step: short(14),
+        on_ground: u32::from_le_bytes(word(15)) == 1,
+    }
+}
+
+fn collide(worlds: &Worlds, world: &str, bytes: &[u8]) -> Result<Value, ContractError> {
+    let (moves, []) = bytes.as_chunks::<64>() else {
+        return Err(failed("a move is 64 bytes"));
+    };
+    if moves.len() > MAX {
+        return Err(failed(format!("at most {MAX} moves in one call")));
+    }
+    let moves: Vec<BoxMove> = moves.iter().map(box_move).collect();
+    let left = worlds.collide(world, &moves).map_err(failed)?;
+    Ok(Value::Bytes(
+        left.into_iter()
+            .flatten()
+            .flat_map(f64::to_le_bytes)
+            .collect(),
+    ))
+}
+
 /// Answers one call of `host:blocks/read`.
 pub(crate) fn call(
     worlds: &Worlds,
@@ -73,6 +107,7 @@ pub(crate) fn call(
                 .into_iter()
                 .map(|v| v.unwrap_or(NONE)),
         )),
+        ("collide", [Value::Bytes(b)]) => collide(worlds, &id, b),
         ("height", [Value::U8(k), Value::Bytes(b)]) => Ok(Value::Bytes(
             worlds
                 .heights_at(&id, kind(*k)?, &ints::<2>(b)?)

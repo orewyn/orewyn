@@ -7,12 +7,17 @@ use loam::prelude::*;
 pub(crate) struct Moves {
     /// The height of the lowest move that the handler decided about.
     lowest: Option<f64>,
+    /// What the handler found out when it decided about a turn.
+    found: Option<String>,
 }
 
 #[loam::handlers(id = "test:moves")]
 impl Moves {
     #[loam::on("loam:player/move")]
-    fn check(&mut self, _: &mut Ctx, ev: &PlayerMove) -> Decisions<PlayerMove> {
+    fn check(&mut self, ctx: &mut Ctx, ev: &PlayerMove) -> Decisions<PlayerMove> {
+        if ev.position.is_none() {
+            self.found = Some(self::found(ctx, ev.player));
+        }
         if let Some([_, y, _]) = ev.position
             && self.lowest.is_none_or(|low| y < low)
         {
@@ -26,6 +31,9 @@ impl Moves {
 
     #[loam::react("loam:player/move")]
     fn moved(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMove>) {
+        if let Some(found) = self.found.take() {
+            let _ = ctx.tell(r.event.player, &found);
+        }
         if let Some([x, y, z]) = r.event.position {
             let text = format!("moved {x} {y} {z} ground {}", r.event.on_ground);
             if self.lowest.is_some_and(|low| low < 63.0) && y >= 63.0 {
@@ -35,6 +43,20 @@ impl Moves {
             }
             let _ = ctx.tell(r.event.player, &text);
         }
+    }
+}
+
+/// How far a player gets who walks 5 blocks east from the spawn point, and
+/// whether this one sneaks. Both may be asked while deciding.
+fn found(ctx: &mut Ctx, player: PlayerHandle) -> String {
+    let walk = BoxMove::player([0.5, 63.0, 0.5], [5.0, -1.0, 0.0], true);
+    let name = ctx.event_world().to_owned();
+    let got = ctx.world(&name).and_then(|w| ctx.collide(w, &[walk]));
+    let sneaking = ctx.stance(player).is_ok_and(|s| s.sneaking);
+    match got.as_deref() {
+        Ok([[x, y, z]]) => format!("gets {x:.1} {y:.1} {z:.1} sneaking {sneaking}"),
+        Ok(other) => format!("gets {} answers", other.len()),
+        Err(why) => why.to_string(),
     }
 }
 

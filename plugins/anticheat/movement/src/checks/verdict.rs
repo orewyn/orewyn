@@ -106,7 +106,8 @@ const fn index(flag: Flag) -> usize {
         Flag::Pitch(_) => 0,
         Flag::Speed(_) => 1,
         Flag::Aim(_) => 2,
-        Flag::Fly => 3,
+        // The prediction counts its own flags.
+        Flag::Fly | Flag::Predict(_) => 3,
     }
 }
 

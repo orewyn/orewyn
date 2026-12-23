@@ -77,6 +77,9 @@ pub struct ItemKind {
     pub max_damage: u32,
     /// Where it is worn.
     pub equip: Option<Equip>,
+    /// Who wears it can glide: the `glider` component.
+    #[serde(default)]
+    pub glider: bool,
     /// How it mines.
     pub tool: Option<Tool>,
     /// How long it burns in a furnace, in ticks; 0 for no fuel.
@@ -95,6 +98,7 @@ impl ItemKind {
             max_stack,
             max_damage: 0,
             equip: None,
+            glider: false,
             tool: None,
             fuel: 0,
             remainder: None,

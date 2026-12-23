@@ -188,7 +188,10 @@ impl State {
             }),
             ClientChange::Sneaking(on) => self.body(entity).stance.sneaking = on,
             ClientChange::Sprinting(on) => self.body(entity).stance.sprinting = on,
-            ClientChange::Gliding => self.body(entity).stance.gliding = true,
+            // As vanilla: the client asks, and only an elytra makes it glide.
+            ClientChange::Gliding => {
+                self.body(entity).stance.gliding = self.can_glide(entity);
+            }
         }
     }
 
