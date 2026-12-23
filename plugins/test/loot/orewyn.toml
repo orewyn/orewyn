@@ -1,0 +1,24 @@
+# `test:loot` changes loot tables when they load. `test:loot-viewer` tells each player who
+# enters what the tables give. Both IDs share one component, so both ask for all it imports.
+# `host:blocks/write` is only here because the SDK imports it in every world plugin (#374).
+[[plugin]]
+id = "test:loot"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:loot/write", "host:players/message", "host:blocks/write"]
+
+[plugin.events."orewyn:loot/load"]
+
+[[plugin]]
+id = "test:loot-viewer"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:loot/write", "host:players/message", "host:blocks/write"]
+
+[plugin.events."orewyn:world/player-entered"]

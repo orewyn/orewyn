@@ -65,6 +65,16 @@ pub struct LootTable {
 }
 
 impl LootTable {
+    /// A table with nothing in it.
+    pub(crate) fn empty(id: Id) -> Self {
+        Self {
+            id,
+            random_sequence: None,
+            functions: Vec::new(),
+            pools: Vec::new(),
+        }
+    }
+
     /// The table's ID, such as `minecraft:chests/simple_dungeon`.
     #[must_use]
     pub fn id(&self) -> &Id {

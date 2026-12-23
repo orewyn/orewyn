@@ -35,6 +35,23 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 `#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered` and `player-left`. `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
 
+## Loot tables
+
+A `world-plugin` or `scoped-plugin` crate with `host:loot/write` adds and changes vanilla's loot tables. React to `orewyn:loot/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only.
+
+```rust
+use orewyn::events::{LootLoad, Reaction};
+use orewyn::prelude::*;
+
+fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
+    let pool = r#"{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:emerald"}]}"#;
+    ctx.add_loot_pool("minecraft:chests/simple_dungeon", "emeralds", pool)
+}
+# let _ = load;
+```
+
+`ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game does not roll tables itself yet.
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:

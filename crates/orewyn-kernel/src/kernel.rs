@@ -156,9 +156,8 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     stats.set_inspector(Arc::clone(&inspector));
     let rank = ranks(&parts.events_settings.rank);
     let (catalog, components) = declared::declared(&parts);
-    let pool = declared::pool(parts.config.workers);
     let mut st = State {
-        pool,
+        pool: declared::pool(parts.config.workers),
         pace: crate::tick::pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
@@ -213,6 +212,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         clocks: crate::clock::Clocks::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
+        loot_load: true,
         inboxes: BTreeMap::new(),
         trap_totals: BTreeMap::new(),
         tick: 0,

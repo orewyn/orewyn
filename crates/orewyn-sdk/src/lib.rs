@@ -22,6 +22,7 @@
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`images`] | Rendering pictures of a world |
+//! | [`loot`] | Loot tables |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
@@ -73,6 +74,7 @@ pub mod handles;
 pub mod hooks;
 pub mod http;
 pub mod images;
+pub mod loot;
 pub mod manifest;
 pub mod menus;
 pub mod messages;
@@ -138,7 +140,7 @@ pub mod prelude {
     pub use crate::display::{BarColor, Team};
     pub use crate::events::{
         BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions, DigStage,
-        Hand, Kind, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick,
+        Hand, Kind, LootLoad, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick,
         PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
         PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
         PlayerMove, PlayerPayload, PlayerPong, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,

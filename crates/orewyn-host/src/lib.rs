@@ -30,6 +30,7 @@ mod host_clients;
 mod host_database;
 mod host_display;
 mod host_images;
+mod host_loot;
 mod host_menus;
 mod host_npcs;
 mod host_settings;

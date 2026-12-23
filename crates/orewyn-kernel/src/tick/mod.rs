@@ -35,6 +35,8 @@ pub const PING: &str = "orewyn:status/ping";
 pub const LOGIN: &str = "orewyn:player/login";
 /// The join event.
 pub const JOIN: &str = "orewyn:player/join";
+/// The event that asks plugins for their loot table edits.
+pub const LOOT_LOAD: &str = "orewyn:loot/load";
 
 /// Everything the tick loop owns.
 pub(crate) struct State {
@@ -72,6 +74,8 @@ pub(crate) struct State {
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
+    /// Whether the next tick raises `orewyn:loot/load`.
+    pub loot_load: bool,
     pub pending_joins: Vec<JoinInfo>,
     /// The rules of players, from the config.
     pub player_settings: crate::PlayerSettings,

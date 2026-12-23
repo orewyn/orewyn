@@ -32,6 +32,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:npcs/write", "host:npcs/write"),
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
+    ("host:loot/tables", "host:loot/write"),
     ("host:templates/write", "host:templates/write"),
     ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
@@ -45,6 +46,9 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
 pub fn read_only(contract: &str, function: &str) -> bool {
     if (contract, function) == ("host:blocks/read", "fetch") {
         return false;
+    }
+    if contract == "host:loot/tables" {
+        return matches!(function, "vanilla" | "roll");
     }
     matches!(
         contract,
@@ -115,6 +119,7 @@ pub fn call(
             crate::host_worlds::call(worlds, &by, contract, f, args)
         }
         ("host:storage/write", f, args) => crate::host_storage::call(worlds, &by, f, args),
+        ("host:loot/tables", f, args) => crate::host_loot::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)
