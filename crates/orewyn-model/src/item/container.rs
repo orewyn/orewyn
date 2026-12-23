@@ -29,6 +29,13 @@ pub trait ContainerFormat: Send + Sync {
     /// What a block entity holds. An item that the table does not have is left out.
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData;
 
+    /// A block entity from outside in the stored form, without its position keys.
+    ///
+    /// # Errors
+    ///
+    /// The bytes are no NBT compound, or name no type in `id`.
+    fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String>;
+
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
 

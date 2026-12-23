@@ -122,9 +122,33 @@ let arena = ctx.create_world_from("example:match-1", &orewyn::WorldOptions::temp
 A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
 
 - `ctx.fetch_chunks(world, &chunks)` (permission `host:blocks/read`) reads chunks that are not loaded: the reads see them during the next tick, at `#[orewyn::fetched]`. It reads the template or storage, never generates and changes nothing ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
-- `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. In a copy it loads the chunks that it writes; in other worlds a write to a chunk that is not loaded is left out. It works in the tick that creates the world.
+- `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. In a copy it loads the chunks that it writes; in other worlds a write to a chunk that is not loaded is left out. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.paste` write any number of blocks over several ticks, with block entities and schematics ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
 - `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new Anvil template. The path is relative, with no `..`, and does not exist yet or is empty. Add the template to the config to keep it after a restart.
+
+## Save and export a world from a plugin
+
+A plugin with the permission `host:storage/write` can write worlds. With the SDK:
+
+```rust,ignore
+let lobby = ctx.world("orewyn:lobby")?;
+let gold = ctx.block_state("minecraft:gold_block")?;
+ctx.set_stored_blocks(lobby, &[([4000, 64, 0], gold)], false)?; // the chunk need not be loaded
+ctx.save_world(lobby)?; // now, not at the next `worlds.save-interval`
+ctx.export_world(lobby, ExportFormat::Schem, "exports/spawn.schem", Some(([0, 60, 0], [31, 90, 31])))?;
+```
+
+- `save_world` and `set_stored_blocks` need a persistent world with `storage` that is not `read-only`. A block in a chunk that storage does not hold is left out. A plugin reaches at most 64 chunks with stored writes in one tick, within the 32768 blocks of `set_blocks`.
+- `export_world` writes any world, temporary and read-only ones too. The path is relative to the instance, has no `..`, and holds nothing yet.
+
+| Format | Written as | Without a region |
+|---|---|---|
+| `Anvil` | a world folder | the whole world |
+| `Polar` | one file | the whole world |
+| `Slime` | one file | the whole world |
+| `Schem` | one `.schem` file of exactly the region, at most 4194304 blocks | refused |
+
+With a region, the world formats write the chunks that it touches. An export runs beside the tick and a plugin runs one at a time. `ctx.export_status(path)` is `false` while it runs, `true` when it is written, and an error with the reason when it failed. Chunks that the generator has not finished are left out of a Polar file. Entities are not exported yet.
 
 ## Run a plugin in each world
 

@@ -26,6 +26,20 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 - 0.1.4: World upgrade foundation for older Anvil data, from 1.18 on ([prompt](../milestones/0.1.4.md)). Done.
 - 0.1.5: Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/0.1.5.md)). In progress: structure starts in all three dimensions, references and terrain adaptation, and the blocks of jigsaw structures, strongholds, mineshafts, Nether fortresses and nether fossils.
 
+### Known gaps of 0.1
+
+0.1 closed on 2026-12-23 with these open. The owner deferred structure mobs and performance past 0.1.
+
+| Gap | Where it goes |
+|---|---|
+| Structures spawn no mobs (villagers, guardians, shulkers, illagers, witches, cats). | With the entity framework and mobs, [0.3.x](#03x-entities-and-mobs). |
+| Terrain generation allocates about 2.8 MB a chunk against vanilla's 1.3 MB, so memory misses the target of twice vanilla's efficiency. Time meets it. | A later performance pass, at the latest [0.5.3](../milestones/0.5.3.md). |
+| Light is about 1.4 times as fast as vanilla's engine, not 2 times, and features have not been compared with vanilla's cost ([measurements](performance.md)). | The same performance pass. |
+| On seed 12345 and seed 424242424242, one block each of the overworld differs after features (leaf litter where vanilla has water, a spore blossom where it has air). | Open. |
+| The full structures comparison of the overworld differs in 6 crop blocks and 1 sculk vein. | Open. |
+| Ruined portals cannot be lit. | [0.2.3](../milestones/0.2.3.md). |
+| No real vanilla client has checked world generation. | [Client check](../guides/client-check.md). |
+
 The 0.1.x milestones overlap. Each prompt has a "Can start" section; in short:
 
 | Work | Can start after |
@@ -56,7 +70,7 @@ Each prompt ends with the choices that the planner made. The owner can change an
 - 0.2.0: Player movement, collision, movement validation. The movement event, ping and pong, and custom payloads moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.0.md)). In progress: players see each other, game modes, player data, collision, validation and payloads are in, and so are recorded vanilla traces, which the anti-cheat's [movement prediction](https://github.com/orewyn/assay/blob/main/docs/design/anticheat.md#how-the-prediction-works) replays, fluids, climbing, block effects, elytra and creative flight in `vanilla:physics` and the `player-walk` benchmark. A session with a vanilla client is not.
 - 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [0.0.12](../milestones/0.0.12.md). Setting blocks in bounded batches, for `orewyn-satchel` ([0.0.11](../milestones/0.0.11.md)) ([prompt](../milestones/0.2.1.md)). In progress: breaking, placing, the behaviour contract, light updates and bounded batches are in; the [prompt](../milestones/0.2.1.md) lists what is open.
 - 0.2.2: Inventories, items, crafting, containers. Menus for `orewyn-satchel` moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.2.md)). In progress: the inventory, containers, crafting, furnaces, tools and cancellable clicks are in; the [prompt](../milestones/0.2.2.md) lists what is open.
-- 0.2.3: Fluids, gravity blocks, fire, random ticks (the scheduled tick queue and random tick dispatcher and gravity blocks are built). Nether and End portals (built, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md)) ([prompt](../milestones/0.2.3.md)).
+- 0.2.3: Fluids, gravity blocks, fire, random ticks (the scheduled tick queue, the random tick dispatcher, growth and decay and gravity blocks are built). Nether and End portals (built, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md)) ([prompt](../milestones/0.2.3.md)).
 - 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md). The running day cycle, moved from 0.5.2 because mob spawning needs it ([prompt](../milestones/0.2.4.md)). Partly built: chat, the commands that need no blocks or items, and the day cycle; the [prompt](../milestones/0.2.4.md) lists what is open.
 
 Result: a playable creative server, ready for minigames.

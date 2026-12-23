@@ -15,7 +15,8 @@ pub(super) fn source(seed: i64, chunk: ChunkPos, now: i64) -> TickRandom {
     ])
 }
 
-/// The positions that random ticks pick in a chunk, lowest chunk section first.
+/// The positions that random ticks pick in a chunk, lowest chunk section first. A section
+/// whose palette holds a ticking state is picked from.
 pub(super) fn picks(
     chunk: &Chunk,
     speed: u32,
@@ -26,7 +27,8 @@ pub(super) fn picks(
     let (x, z) = (chunk.pos.x << 4, chunk.pos.z << 4);
     let mut out = Vec::new();
     for (bottom, section) in (chunk.dimension.min_y..).step_by(16).zip(&chunk.sections) {
-        if section.blocks.count(ticks) == 0 {
+        // A false yes costs picks that find nothing to tick.
+        if !section.blocks.may_hold(ticks) {
             continue;
         }
         for _ in 0..speed {

@@ -25,6 +25,11 @@ pub(crate) fn open(sh: &Shared<'_>, providers: &WorldProviders) -> anyhow::Resul
         blocks: providers.blocks.clone(),
         physics: providers.physics.get(crate::first_party::PHYSICS).cloned(),
         max_chunks: t.max_chunks,
+        exporter: Some(Arc::new(crate::export::FileExporter {
+            data_dir: sh.config.data_dir.clone(),
+            blocks: Arc::clone(sh.blocks),
+            biomes: sh.biomes.clone(),
+        })),
         ..TemplateWorlds::default()
     };
     for def in &t.templates {

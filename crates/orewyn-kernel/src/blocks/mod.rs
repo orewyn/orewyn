@@ -6,7 +6,7 @@
 //! changed to every client that has the chunk, and then acknowledges the client's sequence
 //! number, as vanilla does at the end of a tick.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_model::{ClientAction, PlayerCommand};
 use orewyn_world::behaviour::Pos;
@@ -15,6 +15,7 @@ use crate::store::EntityId;
 use crate::tick::State;
 
 mod dig;
+mod entities;
 mod flush;
 mod game_master;
 pub mod neighbors;
@@ -40,6 +41,8 @@ pub(crate) struct Blocks {
     acks: BTreeMap<EntityId, i32>,
     /// Changed blocks by world, to send at the end of the tick.
     pub(crate) changed: BTreeMap<String, write::Changed>,
+    /// Block entities that a plugin set, by world, to send at the end of the tick.
+    pub(crate) entities: BTreeMap<String, BTreeSet<Pos>>,
     /// Changes that plugins decide on in the next tick.
     pub(crate) deferred: Vec<react::Deferred>,
 }
@@ -173,7 +176,7 @@ impl State {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
-        chunks.load_for_write(&self.pool, blocks);
+        chunks.load_for_write(&self.pool, blocks.iter().map(|(p, _)| *p));
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = write::Editor { chunks, changed };
         for (pos, state) in blocks {

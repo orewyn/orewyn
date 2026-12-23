@@ -18,7 +18,7 @@ The data generator does not write the structure templates. `extract-data` unpack
 
 ## Light data
 
-`extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `xtask/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine (from `xtask/java/LightOracle.java`). `orewyn_vanilla::light` reads the first and its tests compare with the second ([ADR 0112](../../docs/adr/0112-the-vanilla-light-engine-and-its-oracle.md)).
+`extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `xtask/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine, before and after random block changes (from `xtask/java/LightOracle.java`). `orewyn_vanilla::light` reads the first and its tests compare with the second ([ADR 0112](../../docs/adr/0112-the-vanilla-light-engine-and-its-oracle.md)).
 
 ## Loot data
 

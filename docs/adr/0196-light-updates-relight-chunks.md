@@ -1,6 +1,6 @@
 # 0196. A block change relights whole chunks
 
-Status: accepted
+Status: superseded by 0550
 
 ## Context
 

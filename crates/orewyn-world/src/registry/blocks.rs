@@ -210,6 +210,23 @@ impl BlockRegistry {
         self.inner.names.get(s.block as usize).map(String::as_str)
     }
 
+    /// A state written as `minecraft:oak_log[axis=y]`, or the block name alone when it has no
+    /// properties.
+    #[must_use]
+    pub fn state_string(&self, id: u32) -> Option<String> {
+        let name = self.block_name(id)?;
+        let pairs: Vec<String> = self
+            .state(id)?
+            .pairs()
+            .map(|(k, v)| alloc::format!("{k}={v}"))
+            .collect();
+        Some(if pairs.is_empty() {
+            name.to_owned()
+        } else {
+            alloc::format!("{name}[{}]", pairs.join(","))
+        })
+    }
+
     /// Whether a state is air: `air`, `cave_air` or `void_air`.
     #[must_use]
     pub fn is_air(&self, id: u32) -> bool {

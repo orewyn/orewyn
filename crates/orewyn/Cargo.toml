@@ -45,6 +45,7 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
+orewyn-satchel = { workspace = true }
 orewyn-testclient = { path = "../orewyn-testclient" }
 orewyn-protocol = { path = "../orewyn-protocol" }
 orewyn-contracts = { path = "../orewyn-contracts" }

@@ -19,6 +19,7 @@
 //! | [`cmd`] | Commands: `#[orewyn::command]`, typed arguments, replies |
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
+//! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`menus`] | Chest screens with named items |
@@ -79,6 +80,7 @@ pub mod random;
 pub mod rt;
 mod scope;
 pub mod settings;
+pub mod storage;
 pub mod structures;
 pub mod temporary;
 pub mod text;
@@ -145,6 +147,7 @@ pub mod prelude {
     pub use crate::messages::Message;
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;
+    pub use crate::storage::ExportFormat;
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
     pub use crate::{Ctx, Error, Query, Scope, text};

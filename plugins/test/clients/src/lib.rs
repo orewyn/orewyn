@@ -6,6 +6,7 @@ use orewyn::blocks::Fetched;
 use orewyn::prelude::*;
 
 mod board;
+mod builds;
 mod chat;
 mod commands;
 mod events;
@@ -14,6 +15,7 @@ mod menu;
 mod npc;
 
 use board::{Board, Particles};
+use builds::Builds;
 use chat::Chat;
 use commands::Commands;
 use events::{Moves, Payloads, Pings};
@@ -242,7 +244,7 @@ impl Bossbar {
 
 orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide
+    Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide, Builds
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

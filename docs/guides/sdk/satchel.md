@@ -6,6 +6,30 @@ Preview: this API changes before 0.7.3.
 
 This page covers what the SDK adds around it.
 
+## Placing shapes, block text and schematics
+
+`ctx.set_blocks` takes at most 32768 blocks in a tick. For more, these calls write over as many ticks as it takes, 16384 blocks in each (permission `host:blocks/write`):
+
+- `ctx.fill(world, &positions, state, updates)` sets one state at the positions of a shape or of block text.
+- `ctx.paste(world, &schematic, at)` places a schematic with its air and block entities, its lowest corner at `at` plus its offset. It also needs `host:blocks/read`.
+- `ctx.build(world, blocks, block_entities, updates)` takes any list; `ctx.building()` says how much still waits.
+
+Builds queue behind each other and a reload forgets them.
+
+```rust
+use orewyn::prelude::*;
+use orewyn::satchel::geom::BlockPos;
+use orewyn::satchel::shapes::{self, Fill};
+
+fn dome(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let glass = ctx.block_state("minecraft:glass")?;
+    let shell = shapes::sphere(BlockPos::new(0, 80, 0), 30.0, Fill::Hollow)
+        .map_err(|e| Error::new(e.to_string()))?;
+    ctx.fill(world, &shell, glass, false)
+}
+# let _ = dome;
+```
+
 ## Player NPCs
 
 `orewyn::satchel::npc::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `orewyn.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.

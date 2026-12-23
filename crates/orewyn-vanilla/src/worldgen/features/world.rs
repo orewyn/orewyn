@@ -25,6 +25,17 @@ pub mod alone;
 static LIBRARIES: crate::worldgen::shared::Shared<PathBuf, Library> =
     crate::worldgen::shared::Shared::new();
 
+/// The library of a data directory, read once for every user of it.
+///
+/// # Errors
+/// When the data is missing or malformed.
+pub fn library_of(vanilla_dir: &Path) -> Result<Arc<Library>, DataError> {
+    LIBRARIES.get(&vanilla_dir.to_path_buf(), || {
+        let shared = Arc::new(Shared::load(vanilla_dir)?);
+        Ok::<_, DataError>(Library::new(shared, WorldgenData::new(vanilla_dir)))
+    })
+}
+
 /// Terrain chunks and the decoration written into them.
 pub struct FeatureWorld {
     terrain: TerrainGenerator,
@@ -51,10 +62,7 @@ impl FeatureWorld {
     /// # Errors
     /// When the data is missing or malformed.
     pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
-        let lib = LIBRARIES.get(&vanilla_dir.to_path_buf(), || {
-            let shared = Arc::new(Shared::load(vanilla_dir)?);
-            Ok::<_, DataError>(Library::new(shared, WorldgenData::new(vanilla_dir)))
-        })?;
+        let lib = library_of(vanilla_dir)?;
         let shared = Arc::clone(&lib.shared);
         let terrain = TerrainGenerator::for_stem(vanilla_dir, stem, seed)?;
         let mut region = Region::new(shared, seed, stem.dimension, terrain.anchors());

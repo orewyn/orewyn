@@ -1950,6 +1950,7 @@ dependencies = [
  "orewyn-net",
  "orewyn-plugin",
  "orewyn-protocol",
+ "orewyn-satchel",
  "orewyn-storage",
  "orewyn-testclient",
  "orewyn-vanilla",
@@ -2159,7 +2160,7 @@ dependencies = [
 [[package]]
 name = "orewyn-satchel"
 version = "0.0.1"
-source = "git+https://github.com/orewyn/satchel?rev=1d0b17e2edee3a9fd3d6f9366040c8b140af90f813cf0a8b98b1f0e74fcfacfb#1d0b17e2edee3a9fd3d6f9366040c8b140af90f813cf0a8b98b1f0e74fcfacfb"
+source = "git+https://github.com/orewyn/satchel?rev=9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6#9350c55aaf300514d2dc8edaeacd691bd82dfc6e893ea82fb122a9b5cf54fcc6"
 dependencies = [
  "font8x8",
  "libm",
@@ -2216,6 +2217,7 @@ dependencies = [
  "lz4_flex",
  "orewyn-model",
  "orewyn-protocol",
+ "orewyn-satchel",
  "orewyn-vanilla",
  "orewyn-world",
  "proptest",
