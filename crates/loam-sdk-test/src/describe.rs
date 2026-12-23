@@ -96,7 +96,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::TeamRemoved(_)) => board(s),
         Seen::Particles(name, (x, y, z), _, count) => (
             "particles",
-            format!("{count} {name} at {x:.1},{y:.1},{z:.1}"),
+            // A count of 0 is one particle with a velocity.
+            format!("{} {name} at {x:.1},{y:.1},{z:.1}", count.max(1)),
         ),
         Seen::Title {
             title, subtitle, ..

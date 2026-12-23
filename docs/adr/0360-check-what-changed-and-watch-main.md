@@ -1,6 +1,6 @@
 # 0360. A push checks what it changed; one thread checks main
 
-Status: accepted (changes [ADR 0147](0147-hooks-install-themselves.md) and [ADR 0014](0014-pre-commit-checks-instead-of-ci.md); its bench gate step is removed by [ADR 0480](0480-performance-does-not-block-merges.md))
+Status: accepted (changes [ADR 0147](0147-hooks-install-themselves.md) and [ADR 0014](0014-pre-commit-checks-instead-of-ci.md); its bench gate step is removed by [ADR 0490](0490-performance-does-not-block-merges.md))
 
 ## Context
 

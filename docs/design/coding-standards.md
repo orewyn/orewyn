@@ -79,7 +79,7 @@ A change to Loam is good when all of this holds:
 
 ## Efficiency
 
-- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench. After a change to it, run the benchmark or `cargo xtask bench --gate` and compare; no check does it for you ([ADR 0480](../adr/0480-performance-does-not-block-merges.md)).
+- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench. After a change to it, run the benchmark or `cargo xtask bench --gate` and compare; no check does it for you ([ADR 0490](../adr/0490-performance-does-not-block-merges.md)).
 - **review**: in a hot path, size a collection with `with_capacity` when the size is known, reuse a buffer with `clear()` instead of allocating a new one, and pass `&mut Vec<T>` to fill instead of returning a new vector from a loop.
 - **lint** (`or_fun_call`, `format_push_string`, `iter_with_drain`, `set_contains_or_insert`, `trivially_copy_pass_by_ref`, `verbose_file_reads`): no work or allocation for a value that may not be used.
 - **review**: borrow instead of cloning; use `Cow` when a value is usually borrowed and sometimes changed. A `clone()` in a hot path needs a reason.

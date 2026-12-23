@@ -8,7 +8,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 - 0.0.2: Plugin support at instance scope, with the data-access design. First event: the status ping, which lets plugins set the MOTD, player counts, player sample and version text ([requirements](../milestones/0.0.2.md)).
 - 0.0.3: Plugin support at world scope ([prompt](../milestones/0.0.3.md)).
 - 0.0.4: Event pipeline: decide, resolve, apply, react. Merge rules. Conflict reports at load.
-- 0.0.5: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate (run by hand since [ADR 0480](../adr/0480-performance-does-not-block-merges.md)). Deterministic replay ([prompt](../milestones/0.0.5.md)).
+- 0.0.5: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate (run by hand since [ADR 0490](../adr/0490-performance-does-not-block-merges.md)). Deterministic replay ([prompt](../milestones/0.0.5.md)).
 - 0.0.6: Region scope and parallel ticks ([prompt](../milestones/0.0.6.md)). Done.
 - 0.0.7: Hot reload: save and restore hooks, schema versions, precompiled plugin cache ([prompt](../milestones/0.0.7.md)). Done.
 - 0.0.8: Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/0.0.8.md)). Done.

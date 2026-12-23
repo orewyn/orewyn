@@ -108,7 +108,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 
 ## Merging and main
 
-One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks hold a merge or make main red. Benchmarks never do: the performance goal is measured by hand ([ADR 0480](docs/adr/0480-performance-does-not-block-merges.md)).
+One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks hold a merge or make main red. Benchmarks never do: the performance goal is measured by hand ([ADR 0490](docs/adr/0490-performance-does-not-block-merges.md)).
 
 - The watching thread runs `cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails: `cargo xtask main red "<what fails, at which commit>"`, then have another thread fix it. Merges are paused until `cargo xtask main green`, after a full check that passes.

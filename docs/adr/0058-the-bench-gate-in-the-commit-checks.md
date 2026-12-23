@@ -1,6 +1,6 @@
 # 0058. The bench gate in the commit checks
 
-Status: superseded in part by [ADR 0480](0480-performance-does-not-block-merges.md): `cargo xtask check` no longer runs the gate (amends [ADR 0014](0014-pre-commit-checks-instead-of-ci.md)); the build it measures is in [ADR 0285](0285-the-gate-measures-a-lighter-build.md)
+Status: superseded in part by [ADR 0490](0490-performance-does-not-block-merges.md): `cargo xtask check` no longer runs the gate (amends [ADR 0014](0014-pre-commit-checks-instead-of-ci.md)); the build it measures is in [ADR 0285](0285-the-gate-measures-a-lighter-build.md)
 
 ## Context
 
