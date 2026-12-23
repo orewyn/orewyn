@@ -26,6 +26,9 @@ struct Recorded {
     dimension_type: &'static str,
     folder: &'static str,
     extent: Dimension,
+    /// The player who looks at this world. The save keeps where a player was, so one who
+    /// has been in the other world would be moved back to it.
+    player: &'static str,
 }
 
 const DIMENSIONS: [Recorded; 2] = [
@@ -34,12 +37,14 @@ const DIMENSIONS: [Recorded; 2] = [
         dimension_type: "minecraft:overworld",
         folder: "reference/terrain",
         extent: Dimension::OVERWORLD,
+        player: "Ann",
     },
     Recorded {
         world: "loam:world_nether",
         dimension_type: "minecraft:the_nether",
         folder: "reference/the_nether/terrain",
         extent: Dimension::NETHER,
+        player: "Ben",
     },
 ];
 
@@ -137,7 +142,7 @@ async fn the_overworld_and_the_nether_of_a_vanilla_save_open_from_one_path() {
         let instance = Instance::start(&d.config(save.path()))
             .await
             .expect("instance starts");
-        let (mut client, joined) = join(&instance, "Ann").await;
+        let (mut client, joined) = join(&instance, d.player).await;
         assert_eq!(joined.dimension, d.world);
         assert!(
             client
