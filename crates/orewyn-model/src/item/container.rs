@@ -29,6 +29,28 @@ pub trait ContainerFormat: Send + Sync {
     /// What a block entity holds. An item that the table does not have is left out.
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData;
 
+    /// A block entity from outside in the stored form, without its position keys.
+    ///
+    /// # Errors
+    ///
+    /// The bytes are no NBT compound, or name no type in `id`.
+    fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String>;
+
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
+
+    /// The components of the item that keeps what a broken block entity held: its items and
+    /// its custom name. Empty if there is neither.
+    fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8>;
+
+    /// The block entity `old` of a block just placed, with what the item's components keep;
+    /// `None` if they keep nothing. Only slots below `size` are filled.
+    fn from_item(
+        &self,
+        table: &ItemTable,
+        old: &[u8],
+        block_entity: &str,
+        size: u8,
+        components: &[u8],
+    ) -> Option<Vec<u8>>;
 }

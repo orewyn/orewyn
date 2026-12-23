@@ -157,6 +157,36 @@ pub(crate) fn blocks(bytes: &[u8]) -> Result<Vec<([i32; 3], u32)>, ContractError
         .collect())
 }
 
+/// Block entities as `host:blocks` packs them: x, y, z, the length, then the NBT.
+fn entities(mut bytes: &[u8]) -> Result<Vec<([i32; 3], Vec<u8>)>, ContractError> {
+    let mut out = Vec::new();
+    while !bytes.is_empty() {
+        let bad = || failed("a block entity is x, y, z, the length of its NBT and the NBT");
+        let (head, rest) = bytes.split_first_chunk::<16>().ok_or_else(bad)?;
+        let (words, _) = head.as_chunks::<4>();
+        let word = |i: usize| words.get(i).copied().unwrap_or_default();
+        let len = usize::try_from(u32::from_le_bytes(word(3))).map_err(|_| bad())?;
+        let (nbt, rest) = rest.split_at_checked(len).ok_or_else(bad)?;
+        let at = [0, 1, 2].map(|i| i32::from_le_bytes(word(i)));
+        out.push((at, nbt.to_vec()));
+        bytes = rest;
+    }
+    Ok(out)
+}
+
+/// Answers `host:blocks/write.set-block-entities`.
+pub(crate) fn write_entities(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    world: Handle,
+    bytes: &[u8],
+) -> Result<Value, ContractError> {
+    worlds
+        .set_block_entities(by, world, entities(bytes)?)
+        .map(|()| Value::Unit)
+        .map_err(failed)
+}
+
 /// Answers `host:blocks/write.set`.
 pub(crate) fn write(
     worlds: &Worlds,

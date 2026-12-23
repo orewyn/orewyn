@@ -6,13 +6,20 @@ use orewyn_protocol::generated::types::{
     ArgumentParser, CommandArgument, CommandNode, EntityArgumentOptions, IntBounds,
     SuggestionEntry, SuggestionProvider,
 };
-use orewyn_protocol::{BoundedString, PrefixedVec, VarInt, marker};
+use orewyn_protocol::{BoundedString, Identifier, PrefixedVec, VarInt, marker};
 
 use crate::error::EdgeError;
 use crate::io::Io;
 
 fn setup(e: &impl ToString) -> EdgeError {
     EdgeError::Setup(e.to_string())
+}
+
+/// An entry of a registry, or a tag of it.
+fn tagged(registry: &str) -> ArgumentParser {
+    Identifier::minecraft(registry).map_or(ArgumentParser::Word, |registry| {
+        ArgumentParser::ResourceOrTag { registry }
+    })
 }
 
 /// The parser of an argument, and the completions the client cannot make
@@ -40,6 +47,11 @@ fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
         ArgKind::Position => plain(ArgumentParser::Vec3 {
             center_correct: true,
         }),
+        ArgKind::BlockPos => plain(ArgumentParser::BlockPos),
+        ArgKind::Block => plain(ArgumentParser::BlockState),
+        ArgKind::BlockPredicate => plain(ArgumentParser::BlockPredicate),
+        ArgKind::Structure => plain(tagged("worldgen/structure")),
+        ArgKind::Biome => plain(tagged("worldgen/biome")),
         ArgKind::Choice(c) => {
             let values = c.iter().map(|v| BoundedString::truncated(v)).collect();
             let provider = PrefixedVec::new(values)

@@ -35,6 +35,7 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:storage/write",
         "host:database/use",
         "host:structures/read",
+        "host:images/render",
         "host:http/serve",
     ]
     .iter()

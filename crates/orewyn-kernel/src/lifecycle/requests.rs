@@ -32,6 +32,14 @@ impl State {
                 Op::SetBlocks(world, blocks, updates) => {
                     self.write_blocks(&world, &blocks, updates);
                 }
+                Op::SetBlockEntities(world, entities) => {
+                    self.write_block_entities(&world, entities);
+                }
+                Op::Wake {
+                    plugin,
+                    world,
+                    region,
+                } => self.wake(plugin, world, region),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {

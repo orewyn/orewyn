@@ -3,7 +3,8 @@
 //! `cargo xtask extract-data` runs `xtask/java/LightOracle.java`, which builds worlds of 3 by 3
 //! chunks, lights them with the vanilla engine, and writes blocks and light to
 //! `data/vanilla/<version>/light-oracle/`. This test lights the same blocks with orewyn and
-//! compares every block of the middle chunk.
+//! compares every block of the middle chunk. It then makes the oracle's block changes one at a
+//! time, updates the light after each, and compares again.
 
 #![allow(
     clippy::unwrap_used,
@@ -16,8 +17,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use orewyn_vanilla::light::{LightProps, VanillaLighting};
-use orewyn_world::provider::NeighbourRef;
-use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
+use orewyn_world::provider::{Lighting, NeighbourRef};
+use orewyn_world::{Chunk, ChunkLight, ChunkPos, Dimension, Formats, Strategy};
 
 const SECTIONS: usize = 24;
 
@@ -26,6 +27,10 @@ struct Scene {
     sky: Vec<u8>,
     block: Vec<u8>,
     middle: ChunkPos,
+    /// Block changes as x, y, z and state, and the light of the middle chunk after all of them.
+    changes: Vec<([i32; 3], u32)>,
+    sky_after: Vec<u8>,
+    block_after: Vec<u8>,
 }
 
 struct Bytes<'a>(&'a [u8]);
@@ -71,34 +76,84 @@ fn read_scene(bytes: &[u8], dimension: Dimension) -> Scene {
         }
     }
     let n = (SECTIONS + 2) * 4096;
+    let (sky, block) = (b.take(n), b.take(n));
+    // Scenes from before the oracle made changes end here: run `cargo xtask extract-data` again.
+    let count = if b.0.is_empty() { 0 } else { b.int() };
+    let changes = (0..count)
+        .map(|_| {
+            let pos = [b.int(), b.int(), b.int()];
+            (pos, u32::try_from(b.int()).unwrap())
+        })
+        .collect();
+    let after = if count == 0 { 0 } else { n };
     Scene {
         chunks,
-        sky: b.take(n),
-        block: b.take(n),
+        sky,
+        block,
         middle: ChunkPos { x: mx, z: mz },
+        changes,
+        sky_after: b.take(after),
+        block_after: b.take(after),
     }
 }
 
-fn compare(scene: &Scene, lighting: &VanillaLighting) -> Result<(), String> {
-    let middle = &scene.chunks[4];
-    let around: Vec<NeighbourRef<'_>> = scene
-        .chunks
+/// The light of one of the nine chunks, with the others around it.
+fn light_of(chunks: &[Chunk], at: usize, lighting: &VanillaLighting) -> Result<ChunkLight, String> {
+    let step = |a: usize, b: usize| i8::try_from(a).unwrap() - i8::try_from(b).unwrap();
+    let around: Vec<NeighbourRef<'_>> = chunks
         .iter()
         .enumerate()
-        .filter(|(i, _)| *i != 4)
-        .map(|(i, chunk)| NeighbourRef {
-            dx: i8::try_from(i % 3).unwrap() - 1,
-            dz: i8::try_from(i / 3).unwrap() - 1,
-            chunk,
+        .filter_map(|(i, chunk)| {
+            let (dx, dz) = (step(i % 3, at % 3), step(i / 3, at / 3));
+            (i != at && dx.abs() <= 1 && dz.abs() <= 1).then_some(NeighbourRef { dx, dz, chunk })
         })
         .collect();
-    let light = lighting.light_chunk(middle, &around)?;
+    lighting.light_chunk(&chunks[at], &around)
+}
+
+/// Makes the changes of the scene one at a time and returns the middle chunk's light.
+fn changed(scene: &Scene, lighting: &VanillaLighting) -> Result<ChunkLight, String> {
+    let mut chunks = scene.chunks.clone();
+    for (at, chunk) in chunks.iter_mut().enumerate() {
+        chunk.light = light_of(&scene.chunks, at, lighting)?;
+    }
+    for &([x, y, z], state) in &scene.changes {
+        let pos = ChunkPos::of_block(x, z);
+        let chunk = chunks.iter_mut().find(|c| c.pos == pos).ok_or("outside")?;
+        chunk.set_block(x, y, z, state).ok_or("outside")?;
+        let sections = lighting.update(&chunks.iter().collect::<Vec<_>>(), &[[x, y, z]]);
+        for s in sections {
+            let chunk = chunks
+                .iter_mut()
+                .find(|c| c.pos == s.chunk)
+                .ok_or("outside")?;
+            let light = &mut chunk.light;
+            let layer = if s.sky {
+                &mut light.sky
+            } else {
+                &mut light.block
+            };
+            layer[s.index] = s.light;
+        }
+    }
+    Ok(chunks.swap_remove(4).light)
+}
+
+fn compare(scene: &Scene, lighting: &VanillaLighting) -> Result<(), String> {
+    let first = light_of(&scene.chunks, 4, lighting)?;
+    differences(scene, &first, &scene.sky, &scene.block)?;
+    if scene.changes.is_empty() {
+        return Ok(());
+    }
+    let last = changed(scene, lighting)?;
+    differences(scene, &last, &scene.sky_after, &scene.block_after)
+        .map_err(|e| format!("after the changes: {e}"))
+}
+
+fn differences(scene: &Scene, light: &ChunkLight, sky: &[u8], block: &[u8]) -> Result<(), String> {
     let mut shown = 0;
     let mut wrong = 0;
-    for (name, layer, expected) in [
-        ("sky", &light.sky, &scene.sky),
-        ("block", &light.block, &scene.block),
-    ] {
+    for (name, layer, expected) in [("sky", &light.sky, sky), ("block", &light.block, block)] {
         for (s, section) in layer.iter().enumerate() {
             for i in 0..4096 {
                 let (x, y, z) = (i & 15, i >> 8, (i >> 4) & 15);

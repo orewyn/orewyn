@@ -1,6 +1,7 @@
 //! Reading and writing one block of the loaded chunks: the only place where the blocks of a
 //! running world change.
 
+use super::daylight::darkening;
 use std::sync::Arc;
 
 use orewyn_world::behaviour::{BlockView, Pos, Traits};
@@ -64,6 +65,15 @@ fn counts(kind: HeightmapKind, air: bool, t: Option<Traits>) -> bool {
 }
 
 impl WorldChunks {
+    /// Sets the time of day that light is read at.
+    pub(crate) fn set_day_time(&mut self, day_time: u64) {
+        // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
+        // does not know its dimension type here. Upgrade path: the timeline of the type.
+        if self.settings.dimension.sky_light {
+            self.sky_darken = darkening(day_time);
+        }
+    }
+
     /// Whether a block height is inside the world.
     pub(crate) fn inside_height(&self, y: i32) -> bool {
         let d = self.settings.dimension;
@@ -159,6 +169,28 @@ impl WorldChunks {
     /// The block states of the world.
     pub(crate) fn registry(&self) -> Option<&orewyn_world::BlockRegistry> {
         self.settings.blocks.as_deref()
+    }
+
+    /// [`Self::registry`], to keep while the chunks change.
+    pub(crate) fn registry_arc(&self) -> Option<Arc<orewyn_world::BlockRegistry>> {
+        self.settings.blocks.clone()
+    }
+
+    /// Whether a block of this height is one of the world.
+    pub(crate) fn in_build_height(&self, y: i32) -> bool {
+        let d = self.settings.dimension;
+        y >= d.min_y && y < d.min_y.saturating_add(d.height)
+    }
+
+    /// The generator of this world, with what it is asked with.
+    pub(crate) fn generator(
+        &self,
+    ) -> Option<(
+        Arc<dyn orewyn_world::provider::WorldGenerator>,
+        orewyn_world::provider::WorldCtx,
+    )> {
+        let generator = self.providers.generator.as_ref()?;
+        Some((Arc::clone(generator), self.ctx.clone()))
     }
 
     /// The NBT of the block entity at a position of a full chunk.

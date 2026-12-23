@@ -5,6 +5,10 @@
 //! `None`. States are typed by name, such as `"minecraft:stone"` or
 //! `"minecraft:oak_log[axis=y]"`.
 //!
+//! A build larger than one tick takes, a shape, block text or a schematic goes through
+//! [`Ctx::build`](crate::Ctx), [`Ctx::fill`](crate::Ctx) or [`Ctx::paste`](crate::Ctx), which
+//! write it over several ticks.
+//!
 //! To read chunks that no player holds, ask for them with [`Ctx::fetch_chunks`](crate::Ctx).
 //! The answer arrives in the next tick at `#[orewyn::fetched]`, and the reads see the chunks
 //! during that tick only. A fetch never generates a chunk and never changes the world.
@@ -43,6 +47,9 @@
 mod fetch;
 pub use fetch::{BlockEntity, Fetched, Light};
 pub(crate) use fetch::{SENDER, reply};
+
+/// Who the host says woke a copy that asked for it with `host:blocks/write.wake`.
+pub(crate) const WRITER: &str = "host:blocks/write";
 
 /// A block state: the ID of the vanilla block report, which the Java client also uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -98,5 +105,7 @@ impl BoxMove {
     }
 }
 
+#[cfg(orewyn_worlds)]
+pub(crate) mod build;
 #[cfg(orewyn_worlds)]
 pub(crate) mod calls;

@@ -15,4 +15,4 @@ Inventories, player files, block entities, packets and later item entities and t
 
 ## Consequences
 
-A vanilla stack keeps its components through orewyn without code for each. Two stacks share a slot only when their component bytes are equal, so the same components written in another order do not stack. Clients are shown only the damage, names, lore and `unbreakable` until the edge gets more codecs. A component that changes the stack limit is ignored.
+A vanilla stack keeps its components through orewyn without code for each. Two stacks share a slot only when their component bytes are equal, so the same components written in another order do not stack. Clients are sent every component that vanilla sends ([ADR 0581](0581-component-codec-on-the-packet-types.md)). A component that changes the stack limit is ignored.

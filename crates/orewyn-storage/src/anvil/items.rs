@@ -98,6 +98,8 @@ pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) 
     Nbt::List(NbtList::new(entries).unwrap_or_default())
 }
 
+mod held;
+
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct VanillaContainers;
@@ -121,6 +123,24 @@ fn decode(nbt: &[u8]) -> NbtCompound {
 }
 
 impl ContainerFormat for VanillaContainers {
+    fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String> {
+        let mut input = nbt;
+        let mut c = NbtCompound::decode_stored(&mut input)
+            .map_err(|e| format!("a block entity's NBT: {e}"))?;
+        if !input.is_empty() {
+            return Err("bytes follow a block entity's NBT".to_owned());
+        }
+        if !matches!(c.get("id"), Some(Nbt::String(_))) {
+            return Err("a block entity names no type in `id`".to_owned());
+        }
+        for key in ["x", "y", "z"] {
+            c.remove(key);
+        }
+        let mut out = Vec::new();
+        c.encode(&mut out);
+        Ok(out)
+    }
+
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData {
         let c = decode(nbt);
         let [lit, lit_total, cooked, cook_total] =
@@ -153,6 +173,21 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
+        held::to_item(table, nbt)
+    }
+
+    fn from_item(
+        &self,
+        table: &ItemTable,
+        old: &[u8],
+        block_entity: &str,
+        size: u8,
+        components: &[u8],
+    ) -> Option<Vec<u8>> {
+        held::from_item(table, old, block_entity, size, components)
     }
 }
 

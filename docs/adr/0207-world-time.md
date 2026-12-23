@@ -1,6 +1,6 @@
 # 0207. Each world has its own time, kept in a file of orewyn's own
 
-Status: accepted
+Status: superseded by [ADR 0590](0590-world-time-in-vanillas-files.md)
 
 ## Context
 

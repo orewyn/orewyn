@@ -79,15 +79,27 @@ pub(super) fn read_json(file: &Path) -> Result<Value, DataError> {
 
 /// The members of a biome tag, with nested tags expanded.
 pub(crate) fn biome_tag(root: &Path, tag: &str) -> Result<BTreeSet<String>, DataError> {
+    registry_tag(root, "biome", tag)
+}
+
+/// The members of a tag of a worldgen registry (`biome`, `structure`), with nested tags
+/// expanded.
+pub(crate) fn registry_tag(
+    root: &Path,
+    registry: &str,
+    tag: &str,
+) -> Result<BTreeSet<String>, DataError> {
     let name = path(tag.trim_start_matches('#'));
-    let json = read_json(&root.join(format!("tags/worldgen/biome/{name}.json")))?;
+    let json = read_json(&root.join(format!("tags/worldgen/{registry}/{name}.json")))?;
     let mut out = BTreeSet::new();
     for value in list(&json, "values", tag)? {
         let id = value.as_str().or_else(|| value["id"].as_str());
         match id {
-            Some(nested) if nested.starts_with('#') => out.extend(biome_tag(root, nested)?),
-            Some(biome) => {
-                out.insert(full_id(biome));
+            Some(nested) if nested.starts_with('#') => {
+                out.extend(registry_tag(root, registry, nested)?);
+            }
+            Some(one) => {
+                out.insert(full_id(one));
             }
             None => return Err(DataError::invalid(format!("tag {tag}: bad value"))),
         }

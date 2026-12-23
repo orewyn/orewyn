@@ -42,7 +42,7 @@ impl State {
         if creative {
             // The client of a creative player only starts.
             return match dig.stage {
-                DigStage::Start => self.break_block(player, dig.block),
+                DigStage::Start => self.break_block(player, dig.block, true),
                 _ => Ok(()),
             };
         }
@@ -92,7 +92,7 @@ impl State {
         pos: Pos,
         traits: Traits,
     ) -> Result<(), String> {
-        self.break_block(player, pos)?;
+        self.break_block(player, pos, false)?;
         if traits.hardness == 0.0 {
             return Ok(());
         }
@@ -124,23 +124,10 @@ impl State {
             .ok_or_else(|| "no behaviour is loaded for this block".to_owned())
     }
 
-    /// What a broken container held goes to the player: there are no items on the ground yet.
-    fn empty_container(&mut self, player: EntityId, world: &str, pos: Pos) {
-        let Some((kind, _)) = self.container_at(world, pos) else {
-            return;
-        };
-        if kind.entity().is_some() {
-            for (_, stack) in self.read_container(world, pos).items {
-                self.store_or_delete(player, stack);
-            }
-            self.show_window(player);
-        }
-    }
-
-    fn break_block(&mut self, player: EntityId, pos: Pos) -> Result<(), String> {
+    fn break_block(&mut self, player: EntityId, pos: Pos, creative: bool) -> Result<(), String> {
         self.may_use_game_master(player, &[], Some(pos))?;
         if let Some(world) = self.members.get(&player).cloned() {
-            self.empty_container(player, &world, pos);
+            self.empty_container(player, &world, pos, creative)?;
         }
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let chunks = self

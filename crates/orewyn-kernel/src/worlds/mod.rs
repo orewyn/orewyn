@@ -78,8 +78,8 @@ struct Queue {
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
     tickets: BTreeMap<(String, String, u64), u64>,
-    /// The structure searches of each plugin that have no answer yet.
-    searches: BTreeMap<String, u32>,
+    /// The jobs of each plugin that have no answer yet.
+    jobs: BTreeMap<(String, Job), u32>,
     /// The HTTP requests that wait for a response, by number, with their plugin.
     http: BTreeMap<u64, (String, orewyn_model::HttpAnswer)>,
     /// The number of the last HTTP request.
@@ -115,6 +115,8 @@ pub struct Worlds {
     fetched: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<orewyn_world::BlockRegistry>>>,
+    /// How block entities are stored; unset where no storage does.
+    format: RwLock<Option<std::sync::Arc<dyn orewyn_model::item::ContainerFormat>>>,
     /// The templates and generators that temporary worlds can name.
     catalog: RwLock<Catalog>,
     /// The operator level that each named permission needs.
@@ -149,6 +151,7 @@ impl Worlds {
             chunks: RwLock::default(),
             fetched: RwLock::default(),
             registry: RwLock::default(),
+            format: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
             searchable: RwLock::default(),
@@ -221,6 +224,7 @@ mod blocks;
 mod clients;
 mod collide;
 mod copies;
+mod entities;
 mod http;
 mod npcs;
 mod op;
@@ -228,13 +232,17 @@ pub use copies::{Catalog, check_template_path};
 pub use op::{Fetch, Op};
 mod fetch;
 mod items;
+mod jobs;
 mod permissions;
 mod settings;
 pub use settings::PluginFolder;
+mod scene;
 mod structures;
 pub use clients::{ClientOp, ClientRow};
 pub use collide::BoxMove;
+pub use jobs::Job;
 pub use npcs::NpcKey;
+pub use scene::Scene;
 pub use structures::Searchable;
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;

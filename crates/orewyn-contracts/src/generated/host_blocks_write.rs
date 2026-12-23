@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.2.0",
     exclusive: true,
     engine: false,
-    functions: &[("set", true)],
+    functions: &[("set", true), ("set-block-entities", true), ("wake", false)],
 };
 
 /// The contract `host:blocks/write`.
@@ -33,6 +33,18 @@ pub trait BlocksWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn set(&self, target: Handle, blocks: Vec<u8>, updates: bool) -> Result<(), ContractError>;
+    /// `set-block-entities`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn set_block_entities(&self, target: Handle, entities: Vec<u8>) -> Result<(), ContractError>;
+    /// `wake`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn wake(&self) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -47,6 +59,15 @@ impl BlocksWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.set(target, blocks, updates)
+    }
+    fn set_block_entities(&self, target: Handle, entities: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.set_block_entities(target, entities)
+    }
+    fn wake(&self) -> Result<(), ContractError> {
+        self.inner.wake()
     }
 }
 
@@ -63,6 +84,18 @@ impl DynContract for Adapter {
                 let updates = a.boolean()?;
                 a.done()?;
                 self.0.set(target, blocks, updates).map(Value::from)
+            }
+            "set-block-entities" => {
+                let mut a = Args::new("set-block-entities", args);
+                let target = a.handle()?;
+                let entities = a.bytes()?;
+                a.done()?;
+                self.0.set_block_entities(target, entities).map(Value::from)
+            }
+            "wake" => {
+                let mut a = Args::new("wake", args);
+                a.done()?;
+                self.0.wake().map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -82,6 +115,15 @@ impl BlocksWrite for Proxy {
                 Value::from(updates),
             ],
         )?)
+    }
+    fn set_block_entities(&self, target: Handle, entities: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "set-block-entities",
+            vec![Value::from(target), Value::from(entities)],
+        )?)
+    }
+    fn wake(&self) -> Result<(), ContractError> {
+        from_value(self.0.call("wake", vec![])?)
     }
 }
 

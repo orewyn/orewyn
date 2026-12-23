@@ -56,6 +56,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
 - **test** (`plugins_limits.rs`, `crates/orewyn-kernel/tests/it/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
+- **test** (`orewyn-sdk-test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.

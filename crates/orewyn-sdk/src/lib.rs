@@ -21,6 +21,7 @@
 //! | [`messages`] | The host message bus |
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
+//! | [`images`] | Rendering pictures of a world |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
@@ -71,6 +72,7 @@ mod export;
 pub mod handles;
 pub mod hooks;
 pub mod http;
+pub mod images;
 pub mod manifest;
 pub mod menus;
 pub mod messages;

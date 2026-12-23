@@ -209,6 +209,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         addresses: BTreeMap::new(),
         plugin_commands: Vec::new(),
         console_answer: None,
+        locating: None,
         clocks: crate::clock::Clocks::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
@@ -222,6 +223,8 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
             .map(|r| crate::replay::Tap::new(r.full, Some(r.recorder))),
     };
     st.worlds.set_physics(st.player_settings.physics.clone());
+    st.worlds
+        .set_block_entity_format(st.inventories.data.format.clone());
     st.define_host_components();
     st.publish_plugins();
     st.load_persistent(&parts.world_set);

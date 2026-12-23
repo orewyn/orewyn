@@ -7,6 +7,7 @@ use orewyn_protocol::generated::play::clientbound::{
 use orewyn_protocol::generated::types::ItemStack as Wire;
 use orewyn_protocol::{PrefixedVec, VarInt, marker};
 
+use crate::components::ComponentCodec;
 use crate::error::EdgeError;
 use crate::io::Io;
 use crate::states::items::wire;
@@ -62,10 +63,15 @@ impl Screens {
     pub(crate) async fn show(
         &mut self,
         io: &mut Io<marker::Play>,
+        codec: &ComponentCodec,
         window: Window,
     ) -> Result<(), EdgeError> {
-        let items: Vec<Wire> = window.slots.iter().map(|s| wire(s.as_ref())).collect();
-        let cursor = wire(window.cursor.as_ref());
+        let items: Vec<Wire> = window
+            .slots
+            .iter()
+            .map(|s| wire(codec, s.as_ref()))
+            .collect();
+        let cursor = wire(codec, window.cursor.as_ref());
         let Some(menu) = window.menu else {
             self.lower = items.iter().skip(9).take(PLAYER_SLOTS).cloned().collect();
             self.own.clone_from(&items);

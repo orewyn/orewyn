@@ -32,12 +32,13 @@ pub struct Pumped {
 }
 
 /// The names `send_named` knows.
-pub const SEND_NAMES: [&str; 5] = [
+pub const SEND_NAMES: [&str; 6] = [
     "client-tick-end",
     "move-pos",
     "move-pos-rot",
     "move-rot",
     "stale-keep-alive",
+    "chat",
 ];
 
 impl TestClient {
@@ -170,6 +171,7 @@ impl TestClient {
                 let id = i64::try_from(seed >> 1).unwrap_or(0);
                 self.send_packet(&KeepAlive { id }).await
             }
+            "chat" => self.say("hello from the swarm").await,
             other => Err(ClientError::Unexpected(format!("unknown packet {other:?}"))),
         }
     }

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use orewyn_model::Spawns;
 use orewyn_model::access::Access;
+use orewyn_model::time::ClockSlot;
 use uuid::Uuid;
 
 /// The settings of the commands and what they act on.
@@ -18,10 +19,10 @@ pub struct CommandEnv {
     pub access: Arc<Access>,
     /// Spawn points that `setworldspawn` moved.
     pub spawns: Spawns,
-    /// The folder of each world that is saved, where its time is kept.
-    pub time_folders: BTreeMap<String, std::path::PathBuf>,
-    /// The worlds whose time is read from their folder and never written back.
-    pub read_only_worlds: BTreeSet<String>,
+    /// The clock of each world that is saved.
+    pub clocks: BTreeMap<String, ClockSlot>,
+    /// The blocks of each block tag (`minecraft:logs`), for the filter of `fill`.
+    pub block_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
     /// The seed of each world that has one.
     pub seeds: BTreeMap<String, i64>,
     /// The ID of a player who has never joined, in offline mode. In online

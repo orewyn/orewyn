@@ -1,13 +1,14 @@
 //! The packets of swinging, digging, using, the held slot and custom
 //! payloads, as neutral client actions.
 
+use crate::components::ComponentCodec;
 use orewyn_model::{ClientAction, Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 use orewyn_protocol::Position;
 use orewyn_protocol::generated::play::Serverbound;
 use orewyn_protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 
 /// The action that a packet reports, if it is one of these.
-pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
+pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<ClientAction> {
     Some(match packet {
         Serverbound::Punch(_) => ClientAction::Swing,
         Serverbound::PlayerAction(p) => match p.action {
@@ -38,7 +39,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
         }
         Serverbound::SetCreativeModeSlot(s) => ClientAction::CreativeSlot {
             slot: s.slot,
-            item: super::items::creative(&s.item),
+            item: super::items::creative(codec, &s.item),
         },
         Serverbound::CustomPayload(p) => ClientAction::Payload(Payload {
             channel: p.channel.as_str().to_owned(),

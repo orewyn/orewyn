@@ -1,0 +1,8 @@
+format = 1
+id = "spread-idle"
+# Joins, goes once to a home 1000 blocks from the next player's and stays there, so that its
+# chunks are loaded and then only ticked.
+steps = [
+  { at = 0, do = "join" },
+  { at = 1, do = "move", every = 1, until = 1, spread = 1000 },
+]

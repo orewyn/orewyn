@@ -1,5 +1,5 @@
-//! The answer of a host service that does not answer in the call: the database and the
-//! structure search.
+//! The answer of a host service that does not answer in the call: the database, the
+//! structure search and the renderer.
 
 use std::sync::mpsc::TrySendError;
 
@@ -17,8 +17,8 @@ pub struct HostReply {
     pub region: u64,
     /// The number that the request got.
     pub ticket: u64,
-    /// The reply in the form of the service: `orewyn_world::db` or
-    /// `orewyn_world::structures`.
+    /// The reply in the form of the service: `orewyn_world::db`,
+    /// `orewyn_world::structures` or `orewyn_world::images`.
     pub bytes: Vec<u8>,
 }
 
@@ -42,11 +42,20 @@ impl EdgeLink {
         self.send_reply(EdgeEvent::Located(reply))
     }
 
+    /// Gives the kernel a rendered picture.
+    ///
+    /// # Errors
+    ///
+    /// As [`EdgeLink::database`].
+    pub fn rendered(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::Rendered(reply))
+    }
+
     fn send_reply(&self, event: EdgeEvent) -> Result<(), Box<HostReply>> {
         match self.presence.try_send(event) {
-            Err(TrySendError::Full(EdgeEvent::Database(reply) | EdgeEvent::Located(reply))) => {
-                Err(reply)
-            }
+            Err(TrySendError::Full(
+                EdgeEvent::Database(reply) | EdgeEvent::Located(reply) | EdgeEvent::Rendered(reply),
+            )) => Err(reply),
             _ => Ok(()),
         }
     }

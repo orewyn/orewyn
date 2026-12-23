@@ -12,7 +12,10 @@
 
 mod border;
 mod rules;
+mod time;
 mod weather;
+
+pub use time::{AnvilClock, END_CLOCK, OVERWORLD_CLOCK};
 
 use std::path::{Path, PathBuf};
 

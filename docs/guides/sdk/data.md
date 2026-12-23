@@ -65,6 +65,34 @@ fn found(ctx: &mut Ctx, answer: &Located) {
 }
 ```
 
+## Render pictures
+
+`ctx.render_image(world, &view)` draws a PNG of a world (permission `host:images/render`). The picture is drawn beside the tick, so the call returns a ticket and the file arrives later at `#[orewyn::rendered]`. A view is a camera: `View::perspective(position, fov)` or `View::orthographic(position, height_in_blocks)`, then `looking(yaw, pitch)`, `size(width, height)` (at most 1024 a side), `distance(blocks)` (at most 256) and `cut_above(y)`, which draws nothing above `y` and so shows the inside of a building. A plugin has at most 2 renders open. The picture shows the loaded chunks only; the rest is sky. Each block is a cube of one colour: there are no textures, block shapes, light or entities ([ADR 0660](../../adr/0660-plugins-render-pictures-beside-the-tick.md)).
+
+```rust
+use orewyn::images::{Rendered, View};
+use orewyn::prelude::*;
+
+fn map(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    // Straight down on 128 by 128 blocks, without what is above y 70.
+    let view = View::orthographic([0.0, 200.0, 0.0], 128.0)
+        .looking(180.0, 90.0)
+        .size(512, 512)
+        .cut_above(70);
+    ctx.render_image(world, &view)?;
+    Ok(())
+}
+
+fn drawn(ctx: &mut Ctx, picture: &Rendered) {
+    match &picture.result {
+        Ok(png) => ctx.info(format!("a picture of {} bytes", png.len())),
+        Err(why) => ctx.warn(why.message()),
+    }
+}
+```
+
+To show the picture on a web page, keep the bytes and serve them with `host:http/serve`.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
@@ -74,6 +102,8 @@ You may keep the `id` and answer in a later tick, within 30 seconds. A plugin is
 ## Read chunks that are not loaded
 
 `ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR 0641](../../adr/0641-plugins-fetch-unloaded-chunks.md)).
+
+`ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air or in a chunk that is not loaded is left out ([ADR 0560](../../adr/0560-large-builds-by-plugins.md)). For builds larger than a tick takes, see [satchel](satchel.md#placing-shapes-block-text-and-schematics).
 
 ```rust
 use orewyn::blocks::Fetched;

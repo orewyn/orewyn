@@ -1,6 +1,7 @@
 //! `time`, `setworldspawn` and `stop`.
 
 use orewyn_model::command::Invocation;
+use orewyn_world::behaviour::BlockView;
 
 use super::Source;
 use super::players::coordinates;
@@ -12,6 +13,18 @@ const DAY: u64 = 24_000;
 /// Acts on the world of the sender: each world has its own time.
 pub(super) fn time(st: &mut State, by: Source, i: &Invocation) {
     let world = st.world_of_source(by);
+    // As in vanilla, the Nether has no clock of its own to read or set.
+    let gametime = i.syntax == 3 && i.arg("what") == "gametime";
+    let nether = st
+        .chunks
+        .get(&world)
+        .is_some_and(|c| c.dimension_type() == "minecraft:the_nether");
+    if nether && !gametime {
+        return st.reply(
+            by,
+            "There is no default clock in dimension minecraft:the_nether",
+        );
+    }
     let now = *st.time_of(&world);
     let ticks = i.arg("ticks").parse::<u64>().unwrap_or(0);
     let day = match i.syntax {

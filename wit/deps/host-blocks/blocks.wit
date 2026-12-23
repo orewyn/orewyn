@@ -82,4 +82,15 @@ interface write {
 
   /// Sets blocks.
   set: func(target: world-handle, blocks: list<u8>, updates: bool) -> result<_, string>;
+
+  /// Sets block entities, in the form that `read.block-entities` answers: x, y, z as `s32`,
+  /// the length of the NBT as a `u32`, then the NBT compound without the position keys, which
+  /// must name its type in `id`. They are set at the end of the tick, after the blocks of
+  /// earlier calls, so set a block before its entity. An entity where no block is (the chunk
+  /// is not loaded, or the block is air) is left out. At most 4 MiB for each plugin and tick.
+  set-block-entities: func(target: world-handle, entities: list<u8>) -> result<_, string>;
+
+  /// Asks for one empty message from `host:blocks/write` in the next tick, so that a plugin
+  /// with more blocks to write than one tick takes can go on.
+  wake: func() -> result<_, string>;
 }

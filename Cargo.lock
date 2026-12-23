@@ -2020,6 +2020,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "tokio-util",
+ "toml",
  "tracing",
 ]
 
@@ -2043,6 +2044,7 @@ dependencies = [
  "orewyn-model",
  "orewyn-plugin",
  "orewyn-world",
+ "png",
  "sha2 0.11.3",
  "sqlx",
  "thiserror",
@@ -2221,6 +2223,7 @@ dependencies = [
  "orewyn-world",
  "proptest",
  "rustix",
+ "serde",
  "serde_json",
  "tempfile",
  "thiserror",

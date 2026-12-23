@@ -1,0 +1,61 @@
+//! The work that runs beside the tick for a plugin: how much of each kind one plugin has
+//! open, and the ticket that its answer carries.
+
+use super::{Sender, Worlds, lock_err};
+
+/// A kind of work that answers in a later tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Job {
+    /// A structure search of `host:structures`.
+    Search,
+    /// A picture of `host:images`.
+    Render,
+}
+
+impl Job {
+    /// The most of this kind that one plugin has open.
+    #[must_use]
+    pub const fn limit(self) -> u32 {
+        match self {
+            Self::Search => 4,
+            Self::Render => 2,
+        }
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Search => "structure searches",
+            Self::Render => "renders",
+        }
+    }
+}
+
+impl Worlds {
+    /// Counts one more job of a plugin and gives its ticket.
+    ///
+    /// # Errors
+    ///
+    /// When the plugin has as many open as [`Job::limit`] allows.
+    pub fn open_job(&self, by: &Sender<'_>, job: Job) -> Result<u64, String> {
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let open = q.jobs.entry((by.plugin.to_owned(), job)).or_default();
+        if *open >= job.limit() {
+            return Err(format!(
+                "a plugin has at most {} {} open",
+                job.limit(),
+                job.name()
+            ));
+        }
+        *open += 1;
+        Ok(Self::ticket_locked(&mut q, by))
+    }
+
+    /// The answer of one job of `plugin` arrived, or the job never started.
+    pub fn end_job(&self, plugin: &str, job: Job) {
+        if let Ok(mut q) = self.queue.lock()
+            && let Some(open) = q.jobs.get_mut(&(plugin.to_owned(), job))
+        {
+            *open = open.saturating_sub(1);
+        }
+    }
+}

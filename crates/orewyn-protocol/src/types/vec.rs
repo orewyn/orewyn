@@ -8,8 +8,15 @@ use crate::error::DecodeResult;
 use super::{BoundsError, DEFAULT_ARRAY_MAX};
 
 /// A list with a VarInt length prefix and at most `MAX` elements.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PrefixedVec<T, const MAX: usize = DEFAULT_ARRAY_MAX>(Vec<T>);
+
+// Not derived: an empty list needs no default of its items.
+impl<T, const MAX: usize> Default for PrefixedVec<T, MAX> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
 
 impl<T, const MAX: usize> PrefixedVec<T, MAX> {
     /// Makes a prefixed list.
