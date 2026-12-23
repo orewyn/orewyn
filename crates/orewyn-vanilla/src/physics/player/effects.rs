@@ -118,7 +118,7 @@ impl Step<'_> {
                         }
                         seen.push([x, y, z]);
                         let min = [x, y, z].map(f64::from);
-                        let block = orewyn_world::physics::Aabb {
+                        let block = Aabb {
                             min,
                             max: min.map(|v| v + 1.0),
                         };

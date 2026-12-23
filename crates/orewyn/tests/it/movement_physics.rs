@@ -4,13 +4,15 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+use std::sync::Arc;
+
 use crate::common;
 
 use common::clients::only;
 use common::inventory::wear_elytra;
 use common::movement::{PATIENCE, teleport};
 use common::traces::{Blocks, Course, Trace, names};
-use common::walking::walk_as_vanilla;
+use common::walking::{turns, walk_as_vanilla};
 use common::worlds::{join, seen};
 use orewyn::{Instance, WorldProviders};
 use orewyn_testclient::Seen;
@@ -96,8 +98,13 @@ async fn setbacks(name: String) -> (String, Vec<Seen>) {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_instance_refuses_no_move_of_a_recorded_course() {
     let mut walks = tokio::task::JoinSet::new();
+    let turns = turns();
     for name in names() {
-        walks.spawn(setbacks(name));
+        let turns = Arc::clone(&turns);
+        walks.spawn(async move {
+            let _turn = turns.acquire_owned().await.unwrap();
+            setbacks(name).await
+        });
     }
     let mut refused = walks.join_all().await;
     refused.retain(|(_, got)| !got.is_empty());

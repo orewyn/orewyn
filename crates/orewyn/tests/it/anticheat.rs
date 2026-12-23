@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+use std::sync::Arc;
+
 use crate::common;
 
 use common::examples::example_of;
@@ -11,7 +13,7 @@ use common::inventory::wear_elytra;
 use common::movement::{PATIENCE, teleport};
 use common::plugins::Dir;
 use common::traces::{Course, Tick, Trace, names};
-use common::walking::walk_as_vanilla;
+use common::walking::{turns, walk_as_vanilla};
 use common::worlds::{join, seen};
 use orewyn::{Instance, WorldProviders};
 use orewyn_testclient::Seen;
@@ -83,8 +85,11 @@ const FORGIVE_NOTHING: &str =
 #[tokio::test(flavor = "multi_thread")]
 async fn every_recorded_walk_of_the_vanilla_player_passes_without_an_allowance() {
     let mut walks = tokio::task::JoinSet::new();
+    let turns = turns();
     for name in names() {
+        let turns = Arc::clone(&turns);
         walks.spawn(async move {
+            let _turn = turns.acquire_owned().await.unwrap();
             let trace = Trace::read(&name);
             let got = play(&trace, FORGIVE_NOTHING, &trace.moves).await;
             let bad: Vec<String> = trouble(&got).iter().map(|s| format!("{s:?}")).collect();

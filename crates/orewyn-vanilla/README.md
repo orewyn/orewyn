@@ -7,7 +7,7 @@ Purpose: the first-party vanilla providers, which make an orewyn world behave li
 | `worldgen` | `vanilla:overworld`, `vanilla:nether` and `vanilla:end`: Java-exact random sources, noise, density functions, biomes, surface, carvers, features |
 | `light` | `vanilla:lighting`: initial sky and block light |
 | `blocks` | `vanilla:blocks`: placement states, shape updates, support rules |
-| `physics` | `vanilla:physics`: collision of a box with block shapes |
+| `physics` | `vanilla:physics`: collision of a box with block shapes, and the movement of a player |
 | `redstone` | The parity redstone engine of `vanilla:redstone`, on its own `Host` trait |
 | `loot` | The loot table engine |
 | `rules` | World rules: game rules, weather, sleeping, the world border |
@@ -105,9 +105,9 @@ Must not depend on: the kernel, the edge or the host.
 
 ## `physics`
 
-`vanilla:physics`, the first provider of `orewyn:physics/api` ([ADR 0198](../../docs/adr/0198-collision-shapes-and-vanilla-physics.md)). It moves any box through the collision shapes of vanilla: it stops at blocks and steps up as the game does.
+`vanilla:physics`, the first provider of `orewyn:physics/api` ([ADR 0198](../../docs/adr/0198-collision-shapes-and-vanilla-physics.md)). It moves any box through the collision shapes of vanilla: it stops at blocks and steps up as the game does. `Physics::tick` moves a player by one tick under its keys, with fluids, climbing, the blocks that change movement, elytra and creative flight ([ADR 0540](../../docs/adr/0540-player-movement-in-vanilla-physics.md)); `crates/orewyn/tests/it/movement_physics.rs` holds it to the recorded courses.
 
-The shapes are read from `reports/collision.json`, which `cargo xtask extract-data` writes. Friction, fluids, climbing, the block effects on movement and elytra flight are not here yet.
+The shapes, and the friction, speed, jump and bounce of the blocks, are read from `reports/collision.json`, which `cargo xtask extract-data` writes.
 
 ## `redstone`
 
