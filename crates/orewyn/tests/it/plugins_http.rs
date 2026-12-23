@@ -39,9 +39,17 @@ async fn a_plugin_answers_requests_below_its_own_path() {
         let body = format!("POST /{path} a=1 hi\nbody");
         assert!(response.ends_with(&body), "{response}");
     }
-    let unknown = send(address, "GET /test/other HTTP/1.1\r\nHost: localhost\r\n\r\n").await;
+    let unknown = send(
+        address,
+        "GET /test/other HTTP/1.1\r\nHost: localhost\r\n\r\n",
+    )
+    .await;
     assert!(unknown.starts_with("HTTP/1.1 404"), "{unknown}");
-    let rebound = send(address, "GET /test/http HTTP/1.1\r\nHost: evil.example\r\n\r\n").await;
+    let rebound = send(
+        address,
+        "GET /test/http HTTP/1.1\r\nHost: evil.example\r\n\r\n",
+    )
+    .await;
     assert!(rebound.starts_with("HTTP/1.1 403"), "{rebound}");
     instance.shutdown().await;
 }
