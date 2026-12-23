@@ -1,6 +1,6 @@
 # 0217. Example configurations live in `examples/` and a test starts them
 
-Status: accepted
+Status: superseded by [0661](0661-no-example-server-configurations.md)
 
 ## Context
 

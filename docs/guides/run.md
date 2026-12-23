@@ -36,8 +36,6 @@ The [configure guide](configure.md) covers the rest.
 
 The default world is a vanilla overworld in `worlds/world`, with a random seed that the world keeps. To open a world that vanilla 26.4.1 saved, copy it first and point `path` at the copy ([worlds](worlds.md)). orewyn writes to the folder that it opens.
 
-Other setups to copy are in [examples/](../../examples/).
-
 ## Memory
 
 An instance with the default world uses about 30 MB before a player joins, and about 90 MB with a few players at view distance 8. Most of the difference is not the chunks (30 KB each) but memory that chunk generation frees and the system allocator keeps. On Linux with glibc, start the instance with
