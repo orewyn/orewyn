@@ -34,7 +34,11 @@ async fn the_tree_and_the_commands_follow_the_operator_level() {
     bob.complete("/gam").await.unwrap();
     let found = seen(&mut bob, 800).await;
     assert!(
-        found.contains(&Seen::Suggestions(1, 3, vec!["gamemode".to_owned()])),
+        found.contains(&Seen::Suggestions(
+            1,
+            3,
+            vec!["gamemode".to_owned(), "gamerule".to_owned()]
+        )),
         "{found:?}"
     );
     instance.shutdown().await;

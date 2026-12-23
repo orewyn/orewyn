@@ -117,6 +117,8 @@ pub(crate) struct State {
     pub locating: Option<crate::commands::Locating>,
     /// The day cycle of each world.
     pub clocks: crate::clock::Clocks,
+    /// The game rules of each world.
+    pub rules: crate::rules::WorldRules,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::replay::Tap>,
 }

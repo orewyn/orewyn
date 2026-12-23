@@ -7,6 +7,7 @@ mod blocks;
 mod builtin;
 mod call;
 mod env;
+mod gamerule;
 mod info;
 mod items;
 mod lists;

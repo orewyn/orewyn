@@ -61,7 +61,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `regions.simulation-distance-chunks` | `2` | Chunks around a player that keep sections active; the sections of a player's square are its footprint. |
 | `tick.workers` | `0` | Threads that tick regions and plugin copies on a work-stealing pool. 0 is the number of cores. 1 runs every phase on the tick thread with no pool. The result of a tick does not depend on this number. |
 | `tick.max-call-rounds` | `8` | Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins. |
-| `tick.random-tick-speed` | `3` | Random ticks in each chunk section in each tick, within the simulation distance (vanilla's `random_tick_speed` game rule). 0 turns random ticks off; at most 4096. |
+| `tick.random-tick-speed` | `3` | Random ticks in each chunk section in each tick, within the simulation distance This starts the game rule `random_tick_speed` of a world with no saved rules; a save or `/gamerule` wins. 0 turns random ticks off; at most 4096. |
 | `plugin-reload.enabled` | `true` | Look for changed, added and removed plugin files, and for changed toggles, permissions and scopes in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only. |
 | `plugin-reload.poll-ms` | `1000` | Milliseconds between two looks at the plugin directory and the config file. |
 | `plugin-reload.debounce-ms` | `500` | Changes that are seen within this many milliseconds of each other make one reload. |
