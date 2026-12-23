@@ -32,7 +32,7 @@ Design topics:
 - [security.md](design/security.md): the threat model, the security rules and their checks, the secure defaults, what later milestones must keep
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
 - [parity.md](design/parity.md): parity tiers and success metrics
-- [performance.md](design/performance.md): stressors, the benchmark tool and its gate
+- [performance.md](design/performance.md): stressors, the benchmark tool and its gate (run by hand)
 - [terrain-generation-speed.md](design/terrain-generation-speed.md): the floor of vanilla terrain generation and the ranked plan to 1 ms a chunk
 - [anticheat.md](design/anticheat.md): the anti-cheat plugin, cheat patterns and the host features they need
 - [anticheat-learning.md](design/anticheat-learning.md): the self-learning layer of the anti-cheat: models, guards against poisoning, packet oddities, repeated behaviour, monitoring, phases
