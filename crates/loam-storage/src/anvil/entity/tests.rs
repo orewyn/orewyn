@@ -8,7 +8,7 @@ use loam_protocol::{Nbt, NbtCompound};
 
 use super::{Entity, Family};
 
-#[path = "../../../tests/common/canonical.rs"]
+#[path = "../../../tests/it/common/canonical.rs"]
 mod canonical;
 
 /// Decodes and encodes, and checks that nothing changed.

@@ -7,7 +7,7 @@ use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 
-use crate::cargo_loam::deny_warnings;
+use crate::cargo_loam::{deny_warnings, lock_like_workspace, nested, target_dir};
 
 /// Copies the template with `cargo loam new`, builds it, and writes both packages to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
@@ -20,11 +20,11 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     let work = root.join("target/foundation-fixture");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work)?;
-    let target = root.join("target/templates-target");
+    let target = target_dir(root);
     let loam = |dir: &Path, args: &[&str]| -> Result<()> {
-        let status = deny_warnings(&mut Command::new(root.join("target/debug/cargo-loam")))
+        let mut command = Command::new(root.join("target/debug/cargo-loam"));
+        let status = deny_warnings(nested(root, &mut command))
             .current_dir(dir)
-            .env("CARGO_TARGET_DIR", &target)
             .arg("loam")
             .args(args)
             .status()
@@ -33,6 +33,7 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
         Ok(())
     };
     loam(&work, &["new", "ff", "--template", "foundation"])?;
+    lock_like_workspace(root, &work.join("ff"))?;
     loam(&work.join("ff"), &["build"])?;
     // The code only: the tests embed the manifests themselves, so they can change them.
     for (from, to) in [

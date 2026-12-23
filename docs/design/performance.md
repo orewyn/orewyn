@@ -313,7 +313,7 @@ The memory for each copy is far below the size of the template: a copy holds the
 
 ### `vanilla:overworld` (0.1.0)
 
-Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test chunk_cost -- --ignored --nocapture`:
+Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p loam-vanilla chunk_cost -- --ignored --nocapture` and `cargo test --release -p loam-server --test it chunk_cost -- --ignored --nocapture`:
 
 | Unit cost | Value |
 |---|---|
@@ -376,7 +376,7 @@ The chunk packet is measured on the same three places with `packet_cost` ([ADR 0
 
 ### `vanilla:nether` (0.1.1)
 
-Measured on the same 4-core machine, release build, seed 1, with `cargo test --release -p loam-server --test nether_cost -- --ignored --nocapture`. Another process was busy during the measurement, so read the times as upper bounds.
+Measured on the same 4-core machine, release build, seed 1, with `cargo test --release -p loam-server --test it nether_cost -- --ignored --nocapture`. Another process was busy during the measurement, so read the times as upper bounds.
 
 | Unit cost | Value |
 |---|---|
