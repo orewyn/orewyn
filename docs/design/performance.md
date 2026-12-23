@@ -422,6 +422,8 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
 Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p loam-vanilla locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
 
+In the Nether and the End, finding the starts that reach a chunk takes 0.06 to 0.2 ms, and 4 ms where a bastion is assembled (32 neighbouring chunks, seeds 1, 42 and 12345, release build).
+
 | Unit cost | Before | Now |
 |---|---|---|
 | First chunk of a worker, with its generator built | 2.9 s | 0.14 s |

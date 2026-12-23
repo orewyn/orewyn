@@ -17,25 +17,6 @@ use crate::worldgen::structure::heights::Surface;
 use crate::worldgen::structure::json::{full_id, int};
 use crate::worldgen::structure::pool::ElementKind;
 
-/// The lowest block and the last one of the overworld.
-const HEIGHT: (i32, i32) = (-64, 319);
-
-/// `HeightProvider.sample` with the anchors of the overworld.
-fn height(v: &Value, random: &mut LegacyRandom) -> Result<i32, DataError> {
-    let anchor = |a: &Value| -> Result<i32, DataError> {
-        let n = |key: &str| a[key].as_i64().map(|n| n as i32);
-        n("absolute")
-            .or_else(|| n("above_bottom").map(|n| HEIGHT.0 + n))
-            .or_else(|| n("below_top").map(|n| HEIGHT.1 - n))
-            .ok_or_else(|| DataError::invalid("vertical anchor"))
-    };
-    if v["type"].as_str() == Some("minecraft:uniform") {
-        let (min, max) = (anchor(&v["min_inclusive"])?, anchor(&v["max_inclusive"])?);
-        return Ok(random.next_int_between_inclusive(min, max));
-    }
-    anchor(v)
-}
-
 /// A number, or `{key: n}`, as `max_distance_from_center` and `dimension_padding` allow.
 fn pair(v: &Value, first: &str, second: &str, default: i32) -> (i32, i32) {
     let n = |v: &Value| v.as_i64().map_or(default, |n| n as i32);
@@ -54,7 +35,7 @@ pub(crate) fn start(
     mut random: LegacyRandom,
     (cx, cz): (i32, i32),
 ) -> Result<Option<Vec<Piece>>, DataError> {
-    let start_height = height(&def["start_height"], &mut random)?;
+    let start_height = ctx.sample_height(&def["start_height"], &mut random)?;
     let position = [cx * 16, start_height, cz * 16];
     let aliases = Aliases::new(&def["pool_aliases"], position, ctx.terrain.seed());
     let rotation = Rotation::ALL[random.next_int_bounded(4) as usize];
@@ -112,8 +93,8 @@ pub(crate) fn start(
         junctions: Vec::new(),
     };
     let padding = pair(&def["dimension_padding"], "bottom", "top", 0);
-    if padding != (0, 0)
-        && (bbox.min[1] < HEIGHT.0 + padding.0 || bbox.max[1] > HEIGHT.1 - padding.1)
+    let (lowest, highest) = ctx.level();
+    if padding != (0, 0) && (bbox.min[1] < lowest + padding.0 || bbox.max[1] > highest - padding.1)
     {
         return Ok(None);
     }
@@ -148,15 +129,16 @@ fn grow(
         "vertical",
         80,
     );
+    let (lowest, highest) = ctx.level();
     let space = BBox {
         min: [
             x - across,
-            (center[1] - up).max(HEIGHT.0 + padding.0),
+            (center[1] - up).max(lowest + padding.0),
             z - across,
         ],
         max: [
             x + across,
-            (center[1] + up).min(HEIGHT.1 - padding.1),
+            (center[1] + up).min(highest - padding.1),
             z + across,
         ],
     };

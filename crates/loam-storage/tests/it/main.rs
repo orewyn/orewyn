@@ -25,5 +25,7 @@ mod common;
 mod diff;
 mod parity;
 mod read_only;
+#[path = "structure_parity/nbt.rs"]
+mod structure_nbt;
 mod upgrade_reference;
 mod upgrade_reference_block_entities;

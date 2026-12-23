@@ -2,10 +2,14 @@
 
 use std::collections::BTreeSet;
 
+use serde_json::Value;
+
 use super::geom::Pos;
-use super::heights::{FIRST_FREE, Heights};
+use super::heights::Heights;
 use super::pool::Library;
 use crate::worldgen::biome::BiomeFilter;
+use crate::worldgen::data::DataError;
+use crate::worldgen::random::{LegacyRandom, RandomSource};
 use crate::worldgen::terrain::TerrainGenerator;
 
 /// How much of a start is worked out.
@@ -29,6 +33,44 @@ pub(crate) struct Context<'a> {
 }
 
 impl Context<'_> {
+    /// The lowest and the highest block of the level (vanilla's `LevelHeightAccessor`).
+    pub(crate) fn level(&self) -> (i32, i32) {
+        let d = self.terrain.stem().dimension;
+        (d.min_y, d.min_y + d.height - 1)
+    }
+
+    /// The least and the greatest answer of [`Heights::first_free`]: the bottom of the noise
+    /// for an empty column, and the block above its top.
+    pub(crate) fn first_free_range(&self) -> (i32, i32) {
+        let a = self.terrain.anchors();
+        (a.min_y, a.min_y + a.height)
+    }
+
+    /// `HeightProvider.sample` for a constant or a `uniform` provider, with the anchors of
+    /// the generator (`WorldGenerationContext`).
+    pub(crate) fn sample_height(
+        &self,
+        v: &Value,
+        random: &mut LegacyRandom,
+    ) -> Result<i32, DataError> {
+        let (min_y, above) = self.first_free_range();
+        let anchor = |a: &Value| -> Result<i32, DataError> {
+            let n = |key: &str| a[key].as_i64().map(|n| n as i32);
+            n("absolute")
+                .or_else(|| n("above_bottom").map(|n| min_y + n))
+                .or_else(|| n("below_top").map(|n| above - 1 - n))
+                .ok_or_else(|| DataError::invalid("vertical anchor"))
+        };
+        match v["type"].as_str() {
+            None => anchor(v),
+            Some("minecraft:uniform") => {
+                let (min, max) = (anchor(&v["min_inclusive"])?, anchor(&v["max_inclusive"])?);
+                Ok(random.next_int_between_inclusive(min, max))
+            }
+            Some(other) => Err(DataError::invalid(format!("height provider {other}"))),
+        }
+    }
+
     /// Whether the biome at block `pos` is one of the structure's (`isValidBiome`).
     pub(crate) fn biome_allows(&self, pos: Pos) -> bool {
         let biome = self
@@ -51,6 +93,7 @@ impl Context<'_> {
 
     /// [`Self::may_allow`] for a point `above` blocks over a first free height of the column.
     pub(crate) fn may_allow_over_surface(&self, x: i32, z: i32, above: i32) -> bool {
-        self.may_allow(x, z, (FIRST_FREE.0 + above, FIRST_FREE.1 + above))
+        let (low, high) = self.first_free_range();
+        self.may_allow(x, z, (low + above, high + above))
     }
 }
