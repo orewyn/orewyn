@@ -1,4 +1,6 @@
-//! The security defaults of the config, pinned.
+//! The security defaults of the config, pinned, and what tells that they are off.
+
+use orewyn_config::Config;
 
 /// The defaults that keep a fresh instance safe on the open internet
 /// ([security standards](../../../../docs/design/security.md#secure-defaults)).
@@ -38,4 +40,14 @@ fn the_security_defaults_are_pinned() {
             "the default of `{key}` changed"
         );
     }
+}
+
+#[test]
+fn offline_mode_means_that_nobody_checks_the_players() {
+    let offline = |text: &str| Config::from_toml(text).unwrap().offline_mode();
+    assert!(!offline(""));
+    assert!(offline("online-mode = false"));
+    assert!(!offline(
+        "online-mode = false\n[forwarding]\nmode = \"velocity\"\nsecret-file = \"proxy.secret\""
+    ));
 }
