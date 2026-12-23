@@ -29,6 +29,11 @@ impl Tags {
         Self { sets, raw }
     }
 
+    /// Every tag with its members, by name without a namespace.
+    pub fn all(&self) -> impl Iterator<Item = (&str, &BTreeSet<String>)> {
+        self.sets.iter().map(|(name, set)| (name.as_str(), set))
+    }
+
     /// The members in the order the game's `HolderSet` holds them: the file's order, a
     /// nested tag in place, each block once.
     #[must_use]

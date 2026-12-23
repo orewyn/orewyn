@@ -25,6 +25,10 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
 | `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
+| `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
+| `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
+| `fill <from> <to> <block> replace [<filter> [destroy|hollow|outline|strict]]` | 2 | Changes the blocks of a box that the filter names |
+| `locate structure <structure or #tag>`, `locate biome <biome or #tag>` | 2 | Finds the nearest one |
 | `seed` | 2 | Shows the seed of the world |
 | `time set <day|noon|night|midnight|ticks>`, `time add <ticks>`, `time query <daytime|gametime|day>` | 2 | The time of your world |
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
@@ -39,11 +43,21 @@ It lasts, because it is written to the ops file. As an operator you also have th
 
 A player is named by name, `@s`, `@p` (both the sender) or, where many fit, `@a`. A coordinate is a number or `~` with an offset.
 
-`setblock`, `fill` and `locate` are not there yet.
+## Blocks
+
+A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without spaces; what you leave out is the block's default. A filter of `fill` can also be a tag, `#logs`. Modes, limits and answers are vanilla's: `fill` changes at most 32768 blocks, `strict` tells no neighbour, and `destroy` breaks what was there. Where orewyn differs:
+
+- Block data in `{...}` is refused.
+- Nothing drops from a broken block, and a container loses what it held.
+- `fill` refuses a box with a chunk that is not loaded, where vanilla loads it.
+
+## Locate
+
+`locate` searches as far as vanilla does: 100 placement cells for a structure and 6400 blocks for a biome. It reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. `locate poi` is not there yet, and the position in the answer cannot be clicked.
 
 ## Time
 
-Each world has its own day cycle, 24000 ticks long. A world with storage keeps its time in `orewyn-time.json` in its folder. This is orewyn's own file: vanilla does not read it.
+Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older orewyn kept in `orewyn-time.json` or `loam-time.json` is moved to vanilla's files at the first save.
 
 ## Turn commands off and change levels
 

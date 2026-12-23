@@ -171,6 +171,28 @@ impl WorldChunks {
         self.settings.blocks.as_deref()
     }
 
+    /// [`Self::registry`], to keep while the chunks change.
+    pub(crate) fn registry_arc(&self) -> Option<Arc<orewyn_world::BlockRegistry>> {
+        self.settings.blocks.clone()
+    }
+
+    /// Whether a block of this height is one of the world.
+    pub(crate) fn in_build_height(&self, y: i32) -> bool {
+        let d = self.settings.dimension;
+        y >= d.min_y && y < d.min_y.saturating_add(d.height)
+    }
+
+    /// The generator of this world, with what it is asked with.
+    pub(crate) fn generator(
+        &self,
+    ) -> Option<(
+        Arc<dyn orewyn_world::provider::WorldGenerator>,
+        orewyn_world::provider::WorldCtx,
+    )> {
+        let generator = self.providers.generator.as_ref()?;
+        Some((Arc::clone(generator), self.ctx.clone()))
+    }
+
     /// The NBT of the block entity at a position of a full chunk.
     pub(crate) fn block_entity(&self, [x, y, z]: Pos) -> Option<&[u8]> {
         let chunk = self

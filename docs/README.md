@@ -49,6 +49,7 @@ Guides:
 - [replay.md](guides/replay.md): record ticks and run them again
 - [reference-chunks.md](guides/reference-chunks.md): record chunks from the vanilla server for the parity check
 - [clusters.md](guides/clusters.md): make the certificates of a cluster
+- [configure.md](guides/configure.md): which config keys to set for what
 - [commands.md](guides/commands.md): commands, operator levels, bans and the whitelist
 - [plugins.md](guides/plugins.md): install, toggle, approve and limit plugins; build the test plugins
 - [database.md](guides/database.md): the shared database of the plugins: set it up, namespaces and migrations

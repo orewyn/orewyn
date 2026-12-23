@@ -1,0 +1,26 @@
+format = 1
+id = "core:chat-fanout"
+# Eight talkers and `size` listeners: a delivery is one line to one player.
+stressor = "players who receive every chat line"
+unit = "player"
+seed = 1
+sizes = [1, 8, 64, 256, 512]
+gate-sizes = [8, 16, 32]
+warmup-ticks = 60
+ticks = 100
+repeats = 3
+gate-warmup-ticks = 35
+gate-ticks = 40
+
+[instance]
+config = "bench/instances/void.toml"
+
+[[group]]
+count = 8
+arrive = { pattern = "at-once" }
+behaviour = "talker"
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "idle"

@@ -2,12 +2,15 @@
 //! players and for standard input
 //! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
 
+mod block_arg;
+mod blocks;
 mod builtin;
 mod call;
 mod env;
 mod info;
 mod items;
 mod lists;
+mod locate;
 mod moderation;
 mod players;
 mod talk;
@@ -20,6 +23,7 @@ use orewyn_model::{PlayerCommand, Text};
 use orewyn_plugin::Manifest;
 
 pub use env::CommandEnv;
+pub(crate) use locate::Locating;
 
 use crate::store::EntityId;
 use crate::tick::State;

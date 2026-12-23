@@ -2221,6 +2221,7 @@ dependencies = [
  "orewyn-world",
  "proptest",
  "rustix",
+ "serde",
  "serde_json",
  "tempfile",
  "thiserror",

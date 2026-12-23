@@ -113,6 +113,8 @@ pub(crate) struct State {
     pub plugin_commands: Vec<orewyn_model::command::CommandSpec>,
     /// What the console command that runs now has said.
     pub console_answer: Option<String>,
+    /// The search of `/locate` that runs.
+    pub locating: Option<crate::commands::Locating>,
     /// The day cycle of each world.
     pub clocks: crate::clock::Clocks,
     /// Collects the record of each tick, when recording or replaying.
@@ -165,6 +167,7 @@ impl State {
             })
             .collect();
         self.tick_clocks();
+        self.poll_locate();
         let changed = self.tick_chunks();
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);

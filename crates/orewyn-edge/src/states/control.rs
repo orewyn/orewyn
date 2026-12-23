@@ -114,7 +114,7 @@ impl Control {
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
             PlayerCommand::TickEnd(tick) => world::ping(io, orewyn_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
-            PlayerCommand::Time { game, day } => super::time::send(io, game, day).await,
+            PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => {
                 self.operator_level = level;

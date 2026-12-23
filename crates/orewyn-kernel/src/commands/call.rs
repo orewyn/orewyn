@@ -29,7 +29,7 @@ impl State {
                 CommandValue::Int(text.parse().map_err(|_| not("a whole number"))?)
             }
             ArgKind::Bool => CommandValue::Bool(text == "true"),
-            ArgKind::Position => {
+            ArgKind::Position | ArgKind::BlockPos => {
                 let here = self.position_of(by).block();
                 CommandValue::Position(coordinates(text, here).ok_or_else(|| not("a position"))?)
             }
@@ -41,9 +41,13 @@ impl State {
                 let handle = |p: EntityId| self.handles.ensure(p);
                 CommandValue::Players(found.into_iter().map(handle).collect())
             }
-            ArgKind::Word | ArgKind::Text | ArgKind::Choice(_) => {
-                CommandValue::Text(text.to_owned())
-            }
+            ArgKind::Word
+            | ArgKind::Text
+            | ArgKind::Choice(_)
+            | ArgKind::Block
+            | ArgKind::BlockPredicate
+            | ArgKind::Structure
+            | ArgKind::Biome => CommandValue::Text(text.to_owned()),
         })
     }
 

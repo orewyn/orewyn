@@ -25,6 +25,8 @@ Add `localhost:25565`, or the machine's address, in the client's multiplayer scr
 
 ## Settings that matter first
 
+The [configure guide](configure.md) covers the rest.
+
 | Key | Default | Note |
 |---|---|---|
 | `online-mode` | `true` | Mojang checks each player. `false` lets anyone join under any name: use it only on a machine that nobody else can reach. |
