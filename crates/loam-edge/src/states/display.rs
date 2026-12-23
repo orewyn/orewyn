@@ -1,16 +1,15 @@
-//! What `host:display` shows a client: the action bar, titles, boss bars
-//! and particles
+//! What `host:display` shows a client: the action bar, titles and boss bars
 //! ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
 
 use loam_model::PlayerCommand;
-use loam_protocol::generated::play::clientbound::{BossEvent, LevelParticles};
+use loam_protocol::generated::play::clientbound::BossEvent;
 use loam_protocol::generated::play::clientbound::{
     ClearTitles, SetActionBarText, SetSubtitleText, SetTitleText, SetTitlesAnimation,
 };
 use loam_protocol::generated::types::{
-    BossBarColor, BossBarFlags, BossBarOverlay, BossEventOperation, Particle, ParticleRandomization,
+    BossBarColor, BossBarFlags, BossBarOverlay, BossEventOperation,
 };
-use loam_protocol::{Uuid, VarInt, marker};
+use loam_protocol::{Uuid, marker};
 use std::collections::BTreeSet;
 
 use crate::error::EdgeError;
@@ -100,39 +99,6 @@ pub(crate) async fn show(
         }
         _ => Ok(()),
     }
-}
-
-/// `ponytail:` a particle that is unknown or takes options is dropped with a
-/// warning. Upgrade path: the kernel reads the particle registry and the host
-/// refuses the call, and a later `host:display` takes the options.
-pub(crate) async fn particles(
-    io: &mut Io<marker::Play>,
-    name: &str,
-    [x, y, z]: [f64; 3],
-    [x_dist, y_dist, z_dist]: [f32; 3],
-    count: u32,
-) -> Result<(), EdgeError> {
-    let Some(particle) = Particle::from_name(name) else {
-        tracing::warn!("no particle `{name}` without options: not shown");
-        return Ok(());
-    };
-    io.send(&LevelParticles {
-        particle,
-        override_limiter: false,
-        always_show: false,
-        x,
-        y,
-        z,
-        x_dist,
-        y_dist,
-        z_dist,
-        x_max_speed: 0.0,
-        y_max_speed: 0.0,
-        z_max_speed: 0.0,
-        count: VarInt(i32::try_from(count).unwrap_or(i32::MAX)),
-        randomization: ParticleRandomization::Default,
-    })
-    .await
 }
 
 fn bar_color(name: &str) -> BossBarColor {
