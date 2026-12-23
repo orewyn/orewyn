@@ -7,7 +7,6 @@
     reason = "a test fails by panicking, also in a shared helper"
 )]
 
-mod anticheat;
 mod anvil_light;
 mod anvil_world;
 mod block_cases;

@@ -48,7 +48,5 @@ pub mod replays;
 pub mod sets;
 pub mod status;
 pub mod templates;
-pub mod traces;
 pub mod vanilla;
-pub mod walking;
 pub mod worlds;
