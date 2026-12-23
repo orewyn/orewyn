@@ -98,7 +98,7 @@ EyeblossomBlock plain
 FarmlandBlock plain
 FenceBlock FenceBlock
 FenceGateBlock FenceGateBlock
-FireBlock plain 0.2.3 burning
+FireBlock FireBlock
 FireflyBushBlock plain
 FlowerBedBlock plain 0.5.2 its own shapes and uses
 FlowerBlock plain
@@ -208,7 +208,7 @@ SmokerBlock AbstractFurnaceBlock
 SnifferEggBlock plain 0.3.3 hatching into sniffers
 SnowLayerBlock SnowLayerBlock
 SnowyBlock SnowyBlock
-SoulFireBlock plain 0.2.3 burning
+SoulFireBlock SoulFireBlock
 SoulSandBlock plain
 SpawnerBlock plain 0.5.2 its own shapes and uses
 SpongeBlock plain 0.2.3 flowing

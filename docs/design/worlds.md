@@ -23,7 +23,7 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 
 | Contract | What it does | First-party provider |
 |---|---|---|
-| `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
+| `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `test:flat` |
 | `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
 | `orewyn:lighting/api` | `light` | `vanilla:lighting` |
 
@@ -60,6 +60,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - Random ticks pick `tick.random-tick-speed` positions in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
 - A block behaviour provider says which of its blocks want ticks and what a tick does.
 - `vanilla:blocks` grows and decays ([ADR 0530](../adr/0530-growth-and-decay.md)): crops, stems, saplings and propagules (with the tree features of world generation), sugar cane, cactus, bamboo, kelp and vines, berries, cocoa and nether wart, farmland moisture, grass, mycelium, nylium and mushrooms, leaf decay, ice and snow melting, copper ageing, amethyst, and the cracking of eggs. Not yet: hatching, the loot of decayed leaves, and rain on farmland.
+- `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. There is no difficulty, rain or fire game rule yet ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 
@@ -71,7 +72,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 ### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
 
-A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes an `orewyn_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `orewyn_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `orewyn:world-gen/api`. `orewyn-world` is `no_std` and the SDK re-exports it as `orewyn::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `example:flat` is the reference.
+A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes an `orewyn_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `orewyn_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `orewyn:world-gen/api`. `orewyn-world` is `no_std` and the SDK re-exports it as `orewyn::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `test:flat` is the reference.
 
 ## Templates and copies (0.1.3)
 

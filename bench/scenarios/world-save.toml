@@ -24,14 +24,14 @@ view-distance = 16
 save-interval = 20
 [worlds."orewyn:world"]
 spawn = [0.5, 64.0, 0.5]
-generator = "example:flat"
+generator = "test:flat"
 storage = "vanilla:anvil"
 path = "{dir}/world"
 '''
 
 [[instance.plugins]]
-package = "orewyn-example-flat"
-id = "example:flat"
+package = "orewyn-test-flat"
+id = "test:flat"
 
 [[instance.plugins]]
 package = "orewyn-test-saves"

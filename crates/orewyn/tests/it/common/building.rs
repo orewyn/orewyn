@@ -24,6 +24,16 @@ use super::worlds::{join, seen};
 /// The first hotbar slot of the inventory.
 pub const HOTBAR: i16 = 36;
 
+/// A config without plugins, with `extra` appended.
+pub fn plain(extra: &str) -> Config {
+    logs::capture();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
+    );
+    Config::from_toml(&text).expect("test config")
+}
+
 /// The ID of an item in the registry of the data generator.
 pub fn item(name: &str) -> i32 {
     let path = concat!(

@@ -1,4 +1,4 @@
-//! `cargo xtask plugins`: build the test and example plugins for
+//! `cargo xtask plugins`: build the test and first-party plugins for
 //! `wasm32-wasip2` and package the ones that carry a manifest.
 //!
 //! Each plugin builds alone: the bindings of two worlds cannot be compiled
@@ -34,7 +34,7 @@ pub fn run(_args: &[String]) -> Result<()> {
         package(&root, &dir, &name, &out)?;
     }
     crate::foundation_fixture::build(&workspace_root(), &out)?;
-    crate::engine_examples::build(&workspace_root(), &out)?;
+    crate::engine_plugins::build(&workspace_root(), &out)?;
     eprintln!("plugins built; packages are in {}", out.display());
     Ok(())
 }

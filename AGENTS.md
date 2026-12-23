@@ -28,7 +28,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/orewyn-guest` | Generated guest bindings for test plugins |
 | `crates/orewyn-sdk`, `orewyn-sdk-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
-| `crates/orewyn-kit` | Pure plugin helpers (preview), re-exported as `orewyn::kit`: shapes, particle patterns, text to blocks, cooldowns |
+| `crates/orewyn-satchel` | Pure plugin helpers (preview), re-exported as `orewyn::satchel`: shapes, particle patterns, text to blocks, cooldowns |
 | `crates/orewyn-sdk-test` | The plugin test harness (preview): scenarios, scope comparison |
 | `crates/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
 | `templates` | Plugin templates for `cargo orewyn new`; `templates/tests` holds the broken examples |
@@ -36,8 +36,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `examples` | Example configurations, one directory each; `crates/orewyn/tests/it/examples.rs` starts them |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
-| `plugins` | Test and example plugins, outside the workspace |
-| `plugins/anticheat` | The first-party anti-cheat: `gate`, `client` and `movement`, each its own SDK crate |
+| `plugins` | Test plugins, outside the workspace |
 | `xtask` | `codegen`, `extract-data`, `docs` |
 | `schema/java` | Packet schema, the source of truth for packets |
 | `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |
@@ -49,8 +48,9 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 | Task | Command |
 |---|---|
+| Set up Cargo, once for each checkout | `sh tools/sha256-cargo.sh` ([ADR 0605](docs/adr/0605-satchel-in-its-own-repository.md)) |
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
-| Check what you changed | `cargo xtask check --changed`, run by the pre-push hook (`--fast`, without tests, by the pre-commit hook) |
+| Check what you changed | `cargo xtask check --changed`, with its tests, by hand; `--fast`, without tests, is run by the pre-commit hook |
 | All checks | `cargo xtask check`, run on the latest main by one thread ([below](#merging-and-main)) |
 | Merge a pull request | `cargo xtask merge <number>` |
 | Build | `cargo build --workspace` |
@@ -65,7 +65,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn-vanilla/tests/redstone/cases` or `tests/blocks/cases`) |
-| Record vanilla movement | `cargo xtask movement-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/movement/cases`) |
+| Record vanilla movement | `cargo xtask movement-record --accept-eula --dir <folder>` (after `extract-data`; after a change to a case in `crates/assay/tests/movement/cases` of [orewyn/assay](https://github.com/orewyn/assay)) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [fuzz/README.md](fuzz/README.md)) |
 | Licences, advisories (by hand) | `cargo deny check` |
@@ -81,7 +81,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 ## Rules
 
-Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](docs/adr/0014-pre-commit-checks-instead-of-ci.md), [ADR 0147](docs/adr/0147-hooks-install-themselves.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines per function), the same lints in every crate, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
+Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](docs/adr/0014-pre-commit-checks-instead-of-ci.md), [ADR 0147](docs/adr/0147-hooks-install-themselves.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines per function), the same lints in every crate, dependencies stated only in the workspace, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
 
 
 - A change to the SDK, `cargo-orewyn`, the templates, the manifest, WIT contracts or the SDK guides updates the affected skills in the same commit. `cargo xtask skills` names them.
@@ -91,17 +91,19 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
 - Never edit `crates/orewyn-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
 - Only `orewyn-protocol` and `orewyn-edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+- A dependency is stated in `[workspace.dependencies]`; a crate takes it with `workspace = true`.
+- A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.
 - A new integration test is a module in `tests/it/` of its crate, never a file of its own at the top of `tests/` ([ADR 0282](docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `xtask/src/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast` and each push passes `cargo xtask check --changed`; the hooks run both. Do not run the full check for your own change ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Never use `--no-verify`.
+- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR 0621](docs/adr/0621-no-tests-before-a-push.md)). Do not run the full check for your own change. Never use `--no-verify`.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 
 ## Definition of done
 
-1. `cargo xtask check --changed` passes, and the pull request is merged with `cargo xtask merge`.
+1. `cargo xtask check --changed --fast` passes, and the pull request is merged with `cargo xtask merge`.
 2. Behaviour changes have an integration test that asserts what a client observes.
 3. Docs change in the same commit as the behaviour.
 4. Each decision has an ADR.
@@ -116,12 +118,17 @@ One thread watches main; every other thread checks only what it changed ([ADR 03
 - The pull request that fixes main takes the label `fixes-main` (`gh api repos/{owner}/{repo}/issues/<number>/labels -f 'labels[]=fixes-main'`), so `cargo xtask merge` lets it through.
 - `cargo xtask main status` says whether merges are paused.
 
+## Template
+
+This repository follows [orewyn/template](https://github.com/orewyn/template) with [copier](https://copier.readthedocs.io/) ([ADR 0620](docs/adr/0620-follow-the-orewyn-template.md)). A change that every orewyn Rust repository should have goes into the template, then comes here with `copier update`, run with a clean working tree; `.copier-answers.yml` records the version and is never edited by hand. Where this repository is stricter or more specific than the template, its own text and code stay.
+
 ## Where documents go
 
 | Kind | Place |
 |---|---|
 | Design, one topic per file | `docs/design/` |
-| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/0000-template.md); take the next free number, `cargo xtask check` refuses a number used twice |
+| Background: problem, domain, constraints, research | `docs/context/` |
+| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/.TEMPLATE.md); take the next free number, `cargo xtask check` refuses a number used twice |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | How to report a flaw | `SECURITY.md` |

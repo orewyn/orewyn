@@ -15,6 +15,8 @@ mod look;
 
 use std::path::Path;
 
+use crate::worldgen::features::flag;
+use orewyn_world::BiomeRegistry;
 use orewyn_world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
 };
@@ -44,6 +46,18 @@ impl VanillaBlocks {
         })
     }
 
+    /// Knows the biomes by their IDs in `biomes`, for the rules that depend on one.
+    #[must_use]
+    pub fn with_biomes(mut self, biomes: &BiomeRegistry) -> Self {
+        self.data.humid = (0..u32::try_from(biomes.len()).unwrap_or(u32::MAX))
+            .map(|id| {
+                let name = biomes.name(id);
+                name.is_some_and(|n| self.data.humid_biomes.contains(n))
+            })
+            .collect();
+        self
+    }
+
     fn world<'a>(&'a self, view: &'a dyn BlockView) -> World<'a> {
         World {
             data: &self.data,
@@ -70,6 +84,26 @@ impl VanillaBlocks {
             state,
         };
         Some((rules, cx))
+    }
+    /// Bone meal on the clicked block.
+    fn bone_meal(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {
+        let Some((pos, ..)) = used.clicked else {
+            return Used::NotMine;
+        };
+        let state = view.state(pos).unwrap_or(self.data.air);
+        if state as usize >= self.data.states.len() {
+            return Used::NotMine;
+        }
+        let cx = Cx {
+            w: self.world(view),
+            trees: &self.trees,
+            pos,
+            state,
+        };
+        growth::bonemeal(cx, &mut Dice(random)).map_or(Used::NotMine, |reaction| Used::Done {
+            reaction,
+            held: Held::UseOne,
+        })
     }
 }
 
@@ -99,10 +133,7 @@ impl BlockBehaviour for VanillaBlocks {
         }
         let rules = family(&w, state);
         let next = rules.update(&w, pos, state, side, neighbour);
-        if !w
-            .data
-            .states
-            .has(next, crate::worldgen::features::flag::AIR)
+        if !w.data.states.has(next, flag::AIR)
             && rules.breaks_unsupported()
             && !rules.survives(&w, pos, next)
             && !growth::breaks_later(&w, next)
@@ -118,9 +149,11 @@ impl BlockBehaviour for VanillaBlocks {
         pos: Pos,
         state: u32,
     ) -> Option<(u32, TickPriority)> {
-        let (rules, cx) = self.growth(view, pos, state)?;
-        let delay = rules.wants_tick(cx)?;
-        Some((delay, TickPriority::Normal))
+        if let Some((rules, cx)) = self.growth(view, pos, state) {
+            return Some((rules.wants_tick(cx)?, TickPriority::Normal));
+        }
+        let w = self.world(view);
+        family(&w, state).tick_after_update(&w, pos, state)
     }
 
     fn scheduled_tick(
@@ -130,29 +163,11 @@ impl BlockBehaviour for VanillaBlocks {
         state: u32,
         random: &mut TickRandom,
     ) -> Reaction {
-        self.growth(view, pos, state)
-            .map(|(rules, cx)| rules.scheduled(cx, &mut Dice(random)))
-            .unwrap_or_default()
-    }
-
-    fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {
-        let Some((pos, ..)) = used.clicked else {
-            return Used::NotMine;
-        };
-        let state = view.state(pos).unwrap_or(self.data.air);
-        if used.item != "minecraft:bone_meal" || state as usize >= self.data.states.len() {
-            return Used::NotMine;
+        if let Some((rules, cx)) = self.growth(view, pos, state) {
+            return rules.scheduled(cx, &mut Dice(random));
         }
-        let cx = Cx {
-            w: self.world(view),
-            trees: &self.trees,
-            pos,
-            state,
-        };
-        growth::bonemeal(cx, &mut Dice(random)).map_or(Used::NotMine, |reaction| Used::Done {
-            reaction,
-            held: Held::UseOne,
-        })
+        let w = self.world(view);
+        family(&w, state).scheduled_tick(&w, pos, state, random)
     }
 
     fn ticks_randomly(&self, state: u32) -> bool {
@@ -162,8 +177,10 @@ impl BlockBehaviour for VanillaBlocks {
                 None
             }
         }
-        self.growth(&Empty, [0, 0, 0], state)
-            .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
+        self.data.states.has(state, flag::LAVA)
+            || self
+                .growth(&Empty, [0, 0, 0], state)
+                .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
     }
 
     fn random_tick(
@@ -173,6 +190,9 @@ impl BlockBehaviour for VanillaBlocks {
         state: u32,
         random: &mut TickRandom,
     ) -> Reaction {
+        if self.data.states.has(state, flag::LAVA) {
+            return families::fire::lava::tick(&self.world(view), pos, random);
+        }
         self.growth(view, pos, state)
             .map(|(rules, cx)| rules.random(cx, &mut Dice(random)))
             .unwrap_or_default()
@@ -181,8 +201,9 @@ impl BlockBehaviour for VanillaBlocks {
     fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
         let w = self.world(view);
         let state = w.get(used.pos);
+        // Doors and gates open; a lit candle goes out.
         match family(&w, state).clicked(&w, state, used.yaw) {
-            None => Used::NotMine,
+            None => families::fire::ignite::use_block(&w, used),
             Some(next) => Used::Done {
                 reaction: Reaction {
                     blocks: vec![(used.pos, next)],
@@ -191,6 +212,13 @@ impl BlockBehaviour for VanillaBlocks {
                 held: Held::Keep,
             },
         }
+    }
+
+    fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {
+        if used.item == "minecraft:bone_meal" {
+            return self.bone_meal(view, used, random);
+        }
+        families::fire::ignite::use_item(&self.world(view), used)
     }
 
     fn traits(&self, state: u32) -> Traits {

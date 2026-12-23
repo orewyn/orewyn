@@ -56,7 +56,7 @@ fn config(dir: &plugins::Dir, template: &Path, more: &str) -> orewyn_config::Con
 }
 
 async fn start(template: &Path, more: &str) -> anyhow::Result<(Instance, plugins::Dir)> {
-    let dir = plugins::example_of("orewyn_test_templates")
+    let dir = plugins::package_of("orewyn_test_templates")
         .set("test:templates", "worlds = [\"orewyn:lobby\", \"test:*\"]")
         .settings("test:templates", &format!("save-to = {SAVED:?}"));
     let config = config(&dir, template, more);

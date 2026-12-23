@@ -1,8 +1,7 @@
 //! `cargo xtask templates`: every template builds and passes `cargo orewyn test`
 //! after `cargo orewyn new`, the broken example fails the way it should
 //! ([ADR 0092](../../docs/adr/0092-templates.md)), the first-party SDK
-//! plugins pass clippy and `cargo orewyn test` in place, and the example plugins
-//! with their own bindings pass `cargo orewyn test`.
+//! plugins pass clippy and `cargo orewyn test` in place.
 
 use std::path::Path;
 use std::process::Command;
@@ -13,12 +12,6 @@ use crate::{cargo_orewyn, workspace_root};
 
 /// The templates that `cargo orewyn new` offers.
 const TEMPLATES: [&str; 4] = ["extension", "contract", "scoped", "foundation"];
-/// The first-party plugins built on the SDK, each its own crate.
-pub const SDK_PLUGINS: [&str; 3] = [
-    "plugins/anticheat/gate",
-    "plugins/anticheat/client",
-    "plugins/anticheat/movement",
-];
 
 pub fn run() -> Result<()> {
     let root = workspace_root();
@@ -47,36 +40,7 @@ pub fn run() -> Result<()> {
             cargo_orewyn::text(&out)
         );
     }
-    wrong_scope(&root, &work)?;
-    sdk_plugins(&root)?;
-    crate::engine_examples::test(&root)
-}
-
-/// Each first-party SDK plugin passes clippy and its tests where it lives.
-fn sdk_plugins(root: &Path) -> Result<()> {
-    for plugin in SDK_PLUGINS {
-        let dir = root.join(plugin);
-        eprintln!("check: plugin {plugin}: clippy, build, test");
-        // Its lock file is not committed, so give it the workspace's versions.
-        cargo_orewyn::lock_like_workspace(root, &dir)?;
-        let out = cargo_orewyn::nested(root, &mut Command::new(env!("CARGO")))
-            .current_dir(&dir)
-            .args(["clippy", "--quiet", "--all-targets", "--", "-D", "warnings"])
-            .output()
-            .context("cargo clippy")?;
-        ensure!(
-            out.status.success(),
-            "{plugin} fails clippy:\n{}",
-            cargo_orewyn::text(&out)
-        );
-        let out = cargo_orewyn::run(root, &dir, &["test"])?;
-        ensure!(
-            out.status.success(),
-            "{plugin} does not pass its tests:\n{}",
-            cargo_orewyn::text(&out)
-        );
-    }
-    Ok(())
+    wrong_scope(&root, &work)
 }
 
 /// The broken example must fail, and the message must say the declaration is wrong.

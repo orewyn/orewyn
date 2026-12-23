@@ -3,6 +3,7 @@
 
 use crate::worldgen::features::{State, can_survive, flag};
 use orewyn_world::behaviour::{Placement, Pos, Side};
+use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
 use crate::blocks::families;
 use crate::blocks::level::World;
@@ -120,6 +121,27 @@ pub(crate) trait Family: Sync {
     /// Whether the block can stay where it is.
     fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
         can_survive(w, state, pos)
+    }
+
+    /// The scheduled tick that the block wants once it is set or a neighbour changed.
+    fn tick_after_update(
+        &self,
+        _w: &World<'_>,
+        _pos: Pos,
+        _state: State,
+    ) -> Option<(u32, TickPriority)> {
+        None
+    }
+
+    /// Its scheduled tick is due.
+    fn scheduled_tick(
+        &self,
+        _w: &World<'_>,
+        _pos: Pos,
+        _state: State,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        Reaction::default()
     }
 }
 
