@@ -78,6 +78,13 @@ impl State {
         tracing::info!(world = %info.id, persistent, "world loaded");
     }
 
+    /// Loads the worlds of the config.
+    pub(crate) fn load_persistent(&mut self, set: &orewyn_model::WorldSet) {
+        for w in &set.worlds {
+            self.load_world(w, true);
+        }
+    }
+
     /// Unloads a temporary world: its players leave, its copies end, it goes.
     pub(crate) fn unload_world(&mut self, id: &str) {
         let default = self.worlds.default_world().to_owned();
@@ -150,6 +157,7 @@ impl State {
             self.raise(LEFT, player, &world, "");
         }
         self.worlds.forget(entity);
+        self.portals.forget(entity);
         self.parts.touch();
     }
 
@@ -180,6 +188,7 @@ impl State {
             return;
         }
         self.close_screen(entity, true);
+        self.portals.forget(entity);
         let player = self.handles.ensure(entity);
         self.raise(LEFT, player, &from, to);
         self.enter_world(entity, to);

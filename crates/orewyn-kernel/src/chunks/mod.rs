@@ -13,6 +13,7 @@ mod factory;
 mod jobs;
 mod load;
 mod plan;
+mod portals;
 mod relight;
 mod save;
 mod state;
@@ -24,6 +25,7 @@ mod tickets;
 mod world;
 
 pub use factory::{CopyRequest, TemplateWorlds};
+pub(crate) use portals::NETHER_PORTAL;
 pub(crate) use relight::Relit;
 pub use state::ChunkWorld;
 pub(crate) use state::build;

@@ -10,6 +10,8 @@ use crate::anvil::compression::Compression;
 use crate::anvil::error::AnvilError;
 use crate::anvil::world::Regions;
 
+const PORTAL: &str = "minecraft:nether_portal";
+
 /// One point of interest.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoiRecord {
@@ -99,6 +101,31 @@ impl PoiChunk {
         let mut bytes = Vec::new();
         self.encode().encode_named("", &mut bytes);
         regions.write_chunk(x, z, &bytes, Compression::Zlib, timestamp)
+    }
+
+    /// The Nether portal points.
+    pub fn portals(&self) -> impl Iterator<Item = BlockPos> {
+        let records = self.sections.values().flat_map(PoiSection::records);
+        records.filter(|r| r.kind == PORTAL).map(|r| r.pos)
+    }
+
+    /// Makes `portals` the Nether portal points, and keeps every other point. Returns whether
+    /// anything changed. A section made here is not `valid`: vanilla then looks at its blocks
+    /// for the points that orewyn does not keep.
+    pub fn set_portals(&mut self, portals: &[BlockPos]) -> bool {
+        let before = self.clone();
+        for section in self.sections.values_mut() {
+            section.records.retain(|_, r| r.kind != PORTAL);
+        }
+        for &pos in portals {
+            let section = self.sections.entry(pos.y.div_euclid(16)).or_default();
+            section.insert(PoiRecord {
+                pos,
+                kind: PORTAL.to_owned(),
+                free_tickets: 0,
+            });
+        }
+        *self != before
     }
 
     /// Reads the NBT of a POI chunk. `what` names it in errors.

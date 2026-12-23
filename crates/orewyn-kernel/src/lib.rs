@@ -55,6 +55,8 @@ mod worlds;
 mod writes;
 
 pub mod players;
+mod portals;
+pub use portals::Links as PortalLinks;
 
 /// The sender of the message that carries a database reply to a copy. No
 /// world has this name: the namespace `host` is not a plugin's.

@@ -67,7 +67,7 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. orewyn leaves them as they are: the server does not load or save them yet. The library that reads and writes them is described in the [crate README](../../crates/orewyn-storage/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. orewyn keeps them as they are, except the Nether portal points, which it updates when it saves a chunk. It does not run entities or other points of interest yet. The library that reads and writes them is described in the [crate README](../../crates/orewyn-storage/README.md).
 ## Open a world of an older version
 
 Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
@@ -84,7 +84,7 @@ The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>
 
 ## Move players
 
-A plugin moves a player with `host:worlds/manage`. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
+A plugin moves a player with `host:worlds/manage`: `move-player` to the spawn point of a world, `move-player-to` to a position in it, which may be the world the player is in. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 
@@ -154,7 +154,7 @@ path      = "worlds/world"        # the same save: the Nether is in dimensions/m
 seed      = "orewyn"
 ```
 
-Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. A plugin moves a player between them with `host:worlds/manage`; portals are not in.
+Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. Portals link the worlds that share a `path`: see [Portals](#portals). A plugin can also move a player between any worlds with `host:worlds/manage`.
 
 To turn a vanilla generator off, set `"vanilla:nether" = false` in `[plugins]`, or `"vanilla:worldgen" = false` for all of them. A world that names a generator that is off stops the start.
 
@@ -171,6 +171,21 @@ lighting  = "vanilla:lighting"
 path      = "worlds/world"        # the same save: the End is in dimensions/minecraft/the_end
 spawn     = [0.5, 128.0, 0.5]
 ```
+
+## Portals
+
+Portals work between the worlds that have the same `storage` and `path`, one for each type, as the dimensions of a vanilla save do. There is nothing else to configure for that. To link worlds in different folders, or with no storage, name them on the overworld:
+
+```toml
+[worlds."orewyn:world"]
+nether = "orewyn:hell"   # a world with type = "minecraft:the_nether"
+end    = "orewyn:void"   # a world with type = "minecraft:the_end"
+```
+
+A named world wins over the shared folder, and its portals lead back to the overworld that names it. Only an overworld can have these keys, and two overworlds cannot name the same world. A world without a linked world has portals that lead nowhere.
+
+- A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
+- An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
 
 ## A generator that is a plugin
 

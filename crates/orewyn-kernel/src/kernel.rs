@@ -203,6 +203,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
         chunks: crate::chunks::build(parts.chunk_worlds, &parts.worlds),
         templates: parts.templates,
         streams: BTreeMap::new(),
+        portals: crate::portals::Portals::default(),
         reload: parts.reload,
         commands: parts.commands,
         addresses: BTreeMap::new(),
@@ -223,9 +224,7 @@ fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     st.worlds.set_physics(st.player_settings.physics.clone());
     st.define_host_components();
     st.publish_plugins();
-    for w in &parts.world_set.worlds {
-        st.load_world(w, true);
-    }
+    st.load_persistent(&parts.world_set);
     st.publish_commands();
     st.publish_templates();
     st

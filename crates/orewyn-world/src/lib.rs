@@ -26,6 +26,7 @@ mod heightmap;
 mod light;
 pub mod palette;
 pub mod physics;
+pub mod portal;
 mod pos;
 mod prime;
 pub mod provider;
