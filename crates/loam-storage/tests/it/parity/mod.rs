@@ -2,6 +2,8 @@
 //! chunk differs from a recorded one.
 #![allow(dead_code, reason = "each parity test uses a part of this module")]
 
+use crate::common::recordings;
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -82,7 +84,7 @@ pub fn case(dir: &Path, stem: Stem, set: &str) -> Case {
 
 impl Case {
     /// The folders of the recorded seeds of this dimension and set, sorted. Without a recording
-    /// it says so and returns none, unless `LOAM_PARITY_REQUIRE` is set, which the commit check
+    /// it says so and returns none, unless `LOAM_PARITY_REQUIRE` is set, which the full check
     /// does: then it fails with the command that records them.
     pub fn recorded_seeds(&self) -> Vec<PathBuf> {
         let mut seeds: Vec<PathBuf> = std::fs::read_dir(&self.recordings)
@@ -105,11 +107,7 @@ impl Case {
             "{}: {why}; record it with `cargo xtask reference-chunks --accept-eula --set {} --dimension {}` (add `--quick` for the small set that the commit check samples)",
             self.name, self.set, self.name
         );
-        assert!(
-            std::env::var_os("LOAM_PARITY_REQUIRE").is_none(),
-            "{message}"
-        );
-        eprintln!("skipped: {message}");
+        recordings::skip(&message);
     }
 
     pub fn generate(&self, seed: i64, x: i32, z: i32) -> Chunk {

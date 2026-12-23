@@ -13,12 +13,14 @@ use crate::common;
 use crate::support;
 
 use loam_server::upgrade_world;
-use support::{config, copy_tree, differences, references, start, view};
+
+use crate::recordings;
+use support::{config, copy_tree, differences, start, view};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_client_sees_in_an_old_world_what_it_sees_in_vanillas_upgrade_of_it() {
     common::logs::capture();
-    for reference in references() {
+    for reference in recordings::upgrades() {
         let dir = tempfile::tempdir().unwrap();
         let (ours, theirs) = (dir.path().join("ours"), dir.path().join("theirs"));
         copy_tree(&reference.join("input"), &ours);
@@ -41,7 +43,7 @@ async fn a_client_sees_in_an_old_world_what_it_sees_in_vanillas_upgrade_of_it() 
 
 #[test]
 fn upgrade_upgrades_every_chunk_keeps_the_backup_and_a_second_run_changes_nothing() {
-    let Some(reference) = references().into_iter().next() else {
+    let Some(reference) = recordings::upgrades().into_iter().next() else {
         return;
     };
     let dir = tempfile::tempdir().unwrap();
@@ -63,7 +65,7 @@ fn upgrade_upgrades_every_chunk_keeps_the_backup_and_a_second_run_changes_nothin
 
 #[test]
 fn upgrade_without_the_backup_removes_it_when_the_world_is_done() {
-    let Some(reference) = references().into_iter().next() else {
+    let Some(reference) = recordings::upgrades().into_iter().next() else {
         return;
     };
     let dir = tempfile::tempdir().unwrap();

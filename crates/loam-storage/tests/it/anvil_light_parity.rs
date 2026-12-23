@@ -1,7 +1,8 @@
 //! The light parity check: Loam lights the blocks of the reference chunks of the `features`
 //! set, and the result is compared with the light that the vanilla server stored with them.
 //! Chunks whose stored data depends on the load order are skipped and counted: vanilla keeps
-//! the light of before a neighbour wrote a spike into such a chunk. Without a recording the test says so and passes. `LOAM_PARITY_DIMENSION` picks one
+//! the light of before a neighbour wrote a spike into such a chunk. Without a recording the test says so and passes, unless
+//! `LOAM_PARITY_REQUIRE` is set. `LOAM_PARITY_DIMENSION` picks one
 //! dimension.
 #![allow(
     missing_docs,
@@ -123,7 +124,7 @@ fn light_matches_the_reference_chunks() {
             continue;
         }
         let Some(tally) = compare(&case, &lighting, limit) else {
-            eprintln!("skipped: no {} features reference", case.name);
+            case.missing("no recording");
             continue;
         };
         eprintln!(

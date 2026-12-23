@@ -1,15 +1,16 @@
 //! Upgrades the old worlds that `cargo xtask reference-upgrades` recorded and compares
-//! them with vanilla's upgrade of the same worlds. Without them it says so and passes.
+//! them with vanilla's upgrade of the same worlds. Without them it says so and passes, unless
+//! `LOAM_PARITY_REQUIRE` is set (the full check).
 #![expect(
     clippy::unwrap_used,
-    clippy::print_stderr,
     clippy::panic,
     reason = "a test reports through panics and messages"
 )]
 
+use crate::common::recordings;
 use crate::diff;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use loam_protocol::{Nbt, NbtCompound};
 use loam_storage::anvil::RegionFile;
@@ -24,20 +25,6 @@ const DIMENSIONS: [(&str, &str); 3] = [
 ];
 /// How many differences a failure shows.
 const SHOWN: usize = 20;
-
-fn references() -> Vec<PathBuf> {
-    let root =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1/reference/upgrade");
-    let Ok(entries) = std::fs::read_dir(&root) else {
-        eprintln!("skipped: no reference worlds in {}", root.display());
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.join("manifest.json").is_file())
-        .collect()
-}
 
 fn version_of(chunk: &NbtCompound) -> i32 {
     match chunk.get("DataVersion") {
@@ -78,7 +65,7 @@ fn report(world: &Path, out: &[String]) {
 
 #[test]
 fn upgraded_chunks_equal_vanillas() {
-    for world in references() {
+    for world in recordings::upgrades() {
         let mut out = Vec::new();
         for (old, dimension) in DIMENSIONS {
             let new = world.join(format!("forced/dimensions/minecraft/{dimension}/region"));
