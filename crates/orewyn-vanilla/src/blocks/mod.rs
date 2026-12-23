@@ -16,9 +16,9 @@ mod look;
 use std::path::Path;
 
 use orewyn_world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Placed, Placement, Pos, Side, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Held, Placed, Placement, Pos, Side, Traits, Used,
 };
-use orewyn_world::ticks::TickRandom;
+use orewyn_world::ticks::{Reaction, TickRandom};
 
 pub use data::{Data, LoadError};
 use family::family;
@@ -88,7 +88,21 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
-        families::portal::use_eye(&self.world(view), used)
+        let w = self.world(view);
+        if let eye @ Used::Done { .. } = families::portal::use_eye(&w, used) {
+            return eye;
+        }
+        let state = w.get(used.pos);
+        match family(&w, state).clicked(&w, state, used.yaw) {
+            None => Used::NotMine,
+            Some(next) => Used::Done {
+                reaction: Reaction {
+                    blocks: vec![(used.pos, next)],
+                    ..Reaction::default()
+                },
+                held: Held::Keep,
+            },
+        }
     }
 
     fn traits(&self, state: u32) -> Traits {

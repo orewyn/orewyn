@@ -41,3 +41,9 @@ react = true
 # query. This one reads nothing from it.
 [plugin.queries.players]
 read = ["host:player/profile"]
+
+# Written to plugins/example.bedwars/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# countdown-seconds = 5     # the wait before a match starts
+"""

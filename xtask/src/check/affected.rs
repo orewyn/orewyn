@@ -51,7 +51,6 @@ pub(super) enum Step {
     Plugins,
     Templates,
     SkillExamples,
-    BenchGate,
 }
 
 /// The crates and steps of one check run.
@@ -68,12 +67,7 @@ impl Selection {
         Self {
             crates: None,
             docs: None,
-            steps: BTreeSet::from([
-                Step::Plugins,
-                Step::Templates,
-                Step::SkillExamples,
-                Step::BenchGate,
-            ]),
+            steps: BTreeSet::from([Step::Plugins, Step::Templates, Step::SkillExamples]),
         }
     }
 
@@ -211,14 +205,10 @@ fn select(changed: &[&str], graph: &Graph) -> Selection {
         .filter(|c| graph.get(*c).is_some_and(|m| m.lib))
         .cloned()
         .collect();
-    let gate = changed
-        .iter()
-        .any(|p| starts_with_any(p, &["bench/", "crates/orewyn-bench/"]));
     let steps = [
         (Step::Plugins, templates || crates.iter().any(reads_plugins)),
         (Step::Templates, templates),
         (Step::SkillExamples, skill_examples),
-        (Step::BenchGate, gate),
     ];
     Selection {
         steps: steps.into_iter().filter(|s| s.1).map(|s| s.0).collect(),

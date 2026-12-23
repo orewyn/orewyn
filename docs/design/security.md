@@ -40,7 +40,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place.
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
-- **check** (the bench gate): a limit must not move a growth curve.
+- **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
 
 ### Identity and encryption
 

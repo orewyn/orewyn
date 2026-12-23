@@ -38,8 +38,12 @@ spawn = [0.5, 91.0, 0.5]
 [plugins."example:bedwars"]
 scope = "world"                   # one match in each listed world
 worlds = ["orewyn:world"]           # an entry can end with *
+```
 
-[plugins."example:bedwars".settings]
+The settings are in `plugins/example.bedwars/config.toml`, which the instance writes with every key
+commented out:
+
+```toml
 countdown-seconds = 10
 ```
 

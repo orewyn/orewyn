@@ -201,7 +201,7 @@ On the island:
 - Right-click the **bell** to ring it for everyone (three times in twenty seconds at most).
 - Swing your arm to vent steam (once every three seconds).
 - Right-click the **copper bulb** at the airship dock to join the arena list. Two players on the list go to a temporary world `example:match-1`, which unloads when both have left. The island effects stay off there.
-- The match world is a copy of the template that the `template` setting of `example:matches` names (`settings = { template = "example:arena" }`, with a `[templates."example:arena"]` table), or an empty world without it.
+- The match world is a copy of the template that the `template` setting of `example:matches` names (`template = "example:arena"` in `plugins/example.matches/config.toml`, with a `[templates."example:arena"]` table in `orewyn.toml`), or an empty world without it.
 - A player who falls off is put back at the plaza, and nobody can dig the island.
 
 ## The arena of the Mob Arena example
