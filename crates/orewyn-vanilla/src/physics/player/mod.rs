@@ -14,6 +14,7 @@ mod travel;
 
 use orewyn_world::physics::{Aabb, BlockReader, Keys, Mover, Pose};
 
+use self::effects::Cold;
 use self::fluids::Wet;
 use crate::physics::VanillaPhysics;
 use crate::physics::block::Kind;
@@ -30,6 +31,7 @@ pub(in crate::physics) struct Step<'a> {
     pub wet: Wet,
     /// The straight parts of this tick's move: from, to and what was wanted.
     pub moved: Vec<([f64; 3], [f64; 3], [f64; 3])>,
+    pub cold: Cold,
 }
 
 /// The height and the eye height of a pose.
@@ -91,8 +93,10 @@ impl Step<'_> {
     /// beyond a jump.
     fn steer(&mut self, keys: Keys, before: Keys) {
         let swimming = self.body.swimming && !self.body.flying;
-        self.body.crouching =
-            !swimming && self.fits(Pose::Crouching) && (before.sneak || !self.fits(Pose::Standing));
+        self.body.crouching = !self.body.flying
+            && !swimming
+            && self.fits(Pose::Crouching)
+            && (before.sneak || !self.fits(Pose::Standing));
         let ahead = keys.forward && !keys.back;
         let crawling = self.body.pose == Pose::Flat && !self.wet.in_water();
         let slow = (self.body.crouching || crawling) && !self.wet.eyes_in_water;
@@ -108,7 +112,7 @@ impl Step<'_> {
             let may = !self.body.flying && !self.body.on_ground && self.body.glider;
             self.body.gliding |= may && !self.wet.in_liquid();
         }
-        if self.wet.in_water() && keys.sneak {
+        if self.wet.in_water() && keys.sneak && !self.body.flying {
             self.body.velocity[1] -= f64::from(0.04_f32);
         }
         if self.body.flying && keys.jump != keys.sneak {
@@ -232,6 +236,7 @@ impl VanillaPhysics {
             body,
             wet: Wet::default(),
             moved: Vec::new(),
+            cold: Cold::default(),
         }
         .tick(keys);
     }

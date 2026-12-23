@@ -2,10 +2,21 @@
 //! and the count of its fall.
 
 use super::Step;
+use orewyn_world::physics::Aabb;
+
 use super::math::floor;
 use crate::physics::block::{Inside, Kind, Traits};
 
 type Cell = [i32; 3];
+
+/// The freezing of powder snow. Vanilla counts it once for each step of a
+/// pass in which some block is met: the cells left behind are step 0, those
+/// reached are step 1.
+#[derive(Debug, Default)]
+pub(in crate::physics) struct Cold {
+    step: Option<usize>,
+    pending: bool,
+}
 
 impl Step<'_> {
     fn stick(&mut self, by: [f64; 3]) {
@@ -70,10 +81,7 @@ impl Step<'_> {
                 if here.kind == Kind::PowderSnow {
                     self.stick([0.9_f32, 1.5, 0.9].map(f64::from));
                 }
-                if !self.body.in_powder_snow {
-                    self.body.frozen = (self.body.frozen + 1).min(140);
-                    self.body.in_powder_snow = true;
-                }
+                self.cold.pending = true;
             }
             Inside::Bubbles { down } if precise => self.bubble(at, down),
             Inside::Nothing | Inside::Bubbles { .. } => {}
@@ -83,11 +91,18 @@ impl Step<'_> {
         }
     }
 
+    fn thaw_or_freeze(&mut self) {
+        if std::mem::take(&mut self.cold.pending) {
+            self.body.frozen = (self.body.frozen + 1).min(140);
+            self.body.in_powder_snow = true;
+        }
+    }
+
     /// The blocks that the box touches on the way from one place to another.
     fn pass(&mut self, from: [f64; 3], to: [f64; 3], seen: &mut Vec<Cell>) {
         let target = self.bounds_at(to, self.body.pose).shrunk(1.0e-5);
         let far = (0..3).map(|a| (to[a] - from[a]).powi(2)).sum::<f64>() > 0.999_99_f64.powi(2);
-        for feet in [from, to] {
+        for (step, feet) in [from, to].into_iter().enumerate() {
             let area = self.bounds_at(feet, self.body.pose).shrunk(1.0e-5);
             let cells = |a: usize| floor(area.min[a])..=floor(area.max[a]);
             for x in cells(0) {
@@ -107,7 +122,27 @@ impl Step<'_> {
                             min,
                             max: min.map(|v| v + 1.0),
                         };
+                        // A long fall lands on powder snow: who stands on it
+                        // is not in it.
+                        let top = Aabb {
+                            max: [block.max[0], min[1] + f64::from(0.9_f32), block.max[2]],
+                            ..block
+                        };
+                        if traits.kind == Kind::PowderSnow
+                            && self.body.fall > 2.5
+                            && !area.intersects(&top)
+                        {
+                            continue;
+                        }
                         let precise = far || target.intersects(&block);
+                        let step = if from.map(f64::to_bits) == to.map(f64::to_bits) {
+                            0
+                        } else {
+                            step
+                        };
+                        if self.cold.step.replace(step) != Some(step) {
+                            self.thaw_or_freeze();
+                        }
                         self.inside([x, y, z], traits, precise);
                     }
                 }
@@ -157,6 +192,7 @@ impl Step<'_> {
                 self.pass(from, to, &mut seen);
             }
         }
+        self.thaw_or_freeze();
         self.count_fall(moves.iter().map(|(from, to, _)| to[1] - from[1]).sum());
     }
 
@@ -177,9 +213,12 @@ impl Step<'_> {
         }
         let [x, y, z] = self.under(0.2);
         let under = self.physics.traits_of(self.blocks.block(x, y, z));
-        if under.kind != Kind::Air {
-            let part = f32::from(u16::try_from(self.body.frozen).unwrap_or(140)) / 140.0;
-            self.body.chill = 0.05 * part;
-        }
+        // In the air, freezing takes nothing from the walking speed.
+        let part = f32::from(u16::try_from(self.body.frozen).unwrap_or(140)) / 140.0;
+        self.body.chill = if under.kind == Kind::Air {
+            0.0
+        } else {
+            0.05 * part
+        };
     }
 }

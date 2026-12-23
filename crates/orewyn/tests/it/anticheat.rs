@@ -26,11 +26,13 @@ async fn start(trace: &Trace, settings: &str) -> (Instance, Dir) {
         "anticheat:movement",
         &format!("worlds = [\"orewyn:*\"]\nsettings = {{ {settings} }}"),
     );
+    // The anti-cheat judges nobody who may fly.
+    let mode = if trace.fly { "creative" } else { "survival" };
     let extra = format!(
         "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
          [worlds]\ndefault = \"orewyn:course\"\nview-distance = 4\n\
          [worlds.\"orewyn:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\n\
-         spawn = {:?}\ngame-mode = \"survival\"\n",
+         spawn = {:?}\ngame-mode = \"{mode}\"\n",
         trace.start
     );
     let config = common::plugins::config(&dir, &extra);

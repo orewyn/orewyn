@@ -6,7 +6,14 @@
 
 use crate::common;
 
-use common::traces::{Blocks, Trace, names};
+use common::clients::only;
+use common::inventory::wear_elytra;
+use common::movement::{PATIENCE, teleport};
+use common::traces::{Blocks, Course, Trace, names};
+use common::walking::walk_as_vanilla;
+use common::worlds::{join, seen};
+use orewyn::{Instance, WorldProviders};
+use orewyn_testclient::Seen;
 use orewyn_vanilla::physics::VanillaPhysics;
 use orewyn_world::physics::{Build, Mover, Physics};
 
@@ -49,6 +56,52 @@ fn differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// Walks a course on an instance that only has its own checks, and gives the
+/// setbacks.
+async fn setbacks(name: String) -> (String, Vec<Seen>) {
+    let trace = Trace::read(&name);
+    let providers = WorldProviders::default().generator("test:course", Course::of(&trace));
+    let mode = if trace.fly { "creative" } else { "survival" };
+    let extra = format!(
+        "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
+         [worlds]\ndefault = \"orewyn:course\"\nview-distance = 4\n\
+         [worlds.\"orewyn:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\n\
+         spawn = {:?}\ngame-mode = \"{mode}\"\n",
+        trace.start
+    );
+    let dir = only("", "");
+    let config = common::plugins::config(&dir, &extra);
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert!(ann.wait_for_chunks(81, PATIENCE).await.unwrap());
+    seen(&mut ann, 300).await;
+    if trace.elytra {
+        wear_elytra(&instance, &mut ann, "Ann").await;
+    }
+    let mut got: Vec<Seen> = walk_as_vanilla(&mut ann, &trace.moves)
+        .await
+        .into_iter()
+        .map(|(_, s)| s)
+        .collect();
+    got.extend(seen(&mut ann, 500).await);
+    got.retain(teleport);
+    instance.shutdown().await;
+    (name, got)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_instance_refuses_no_move_of_a_recorded_course() {
+    let mut walks = tokio::task::JoinSet::new();
+    for name in names() {
+        walks.spawn(setbacks(name));
+    }
+    let mut refused = walks.join_all().await;
+    refused.retain(|(_, got)| !got.is_empty());
+    assert!(refused.is_empty(), "{refused:#?}");
 }
 
 #[test]

@@ -7,6 +7,8 @@ mod block;
 mod collide;
 mod player;
 
+use self::collide::Who;
+
 use std::collections::BTreeMap;
 
 use orewyn_world::BlockRegistry;
@@ -88,6 +90,25 @@ impl VanillaPhysics {
     }
 }
 
+/// A box of which only its place is known: it stands on the scaffolding
+/// below its feet.
+fn standing(body: Aabb) -> Who {
+    Who {
+        bottom: body.min[1],
+        descending: false,
+        fall: 0.0,
+    }
+}
+
+/// Whether a box may be where it is: nobody knows here that it sneaks its way
+/// down through scaffolding, so it may.
+fn sinking(body: Aabb) -> Who {
+    Who {
+        descending: true,
+        ..standing(body)
+    }
+}
+
 impl Physics for VanillaPhysics {
     fn collide(
         &self,
@@ -99,20 +120,29 @@ impl Physics for VanillaPhysics {
     ) -> [f64; 3] {
         #[expect(clippy::cast_possible_truncation, reason = "a step height")]
         let step = step as f32;
-        self.walk(blocks, body, motion, step, (on_ground, None))
+        self.walk(
+            blocks,
+            body,
+            motion,
+            step,
+            (on_ground, Some(standing(body))),
+        )
     }
 
     fn is_free(&self, blocks: &dyn BlockReader, body: Aabb) -> bool {
         let body = body.shrunk(collide::EPSILON);
-        self.no_collision(blocks, body, None)
+        self.no_collision(blocks, body, Some(sinking(body)))
     }
 
     fn enters(&self, blocks: &dyn BlockReader, from: Aabb, to: Aabb) -> bool {
         // As vanilla: per block, with both boxes shrunk by 1e-5.
         let (from, to) = (from.shrunk(1.0e-5), to.shrunk(1.0e-5));
-        self.around(blocks, to, None).iter().any(|(_, block)| {
-            block.iter().any(|b| b.intersects(&to)) && !block.iter().any(|b| b.intersects(&from))
-        })
+        self.around(blocks, to, Some(sinking(to)))
+            .iter()
+            .any(|(_, block)| {
+                block.iter().any(|b| b.intersects(&to))
+                    && !block.iter().any(|b| b.intersects(&from))
+            })
     }
 
     fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys) {
