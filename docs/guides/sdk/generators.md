@@ -64,7 +64,7 @@ kind = "foundation"
 request = ["host:blocks/read"]
 ```
 
-A plugin that implements an engine contract builds with `cargo loam build`. `cargo xtask plugins` builds `example:flat`, and `crates/loam-server/tests/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
+A plugin that implements an engine contract builds with `cargo loam build`. `cargo xtask plugins` builds `example:flat`, and `crates/loam-server/tests/it/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
 
 ## Bake a world into a plugin
 

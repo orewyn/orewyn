@@ -1,5 +1,5 @@
 //! The CPU that one Nether chunk costs, for [performance](../../../../docs/design/performance.md):
-//! `cargo test --release -p loam-server --test nether_cost -- --ignored --nocapture`.
+//! `cargo test --release -p loam-server --test it nether_cost -- --ignored --nocapture`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 

@@ -3,7 +3,7 @@
 //! Every file at the top of `tests/` is a program of its own, linked with all of
 //! its dependencies: the server crate had 79, which was most of the time and of
 //! the 50 GB that the check needed
-//! ([ADR 0280](../../../docs/adr/0280-the-check-runs-its-tests-with-nextest.md)).
+//! ([ADR 0282](../../../docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
 //! And a file in `tests/it/` that no `mod` names is never compiled, so its
 //! tests would be lost without a word.
 

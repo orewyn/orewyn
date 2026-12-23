@@ -132,7 +132,7 @@ fn best_of(n: usize, mut work: impl FnMut()) -> Duration {
 }
 
 /// Light for each chunk of generated terrain, one core:
-/// `cargo test --release -p loam-server --test chunk_cost light_cost -- --ignored --nocapture`.
+/// `cargo test --release -p loam-server --test it chunk_cost::light_cost -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement, not a check"]
 fn light_cost() {
@@ -155,7 +155,7 @@ fn light_cost() {
 }
 
 /// The chunk packet of lit terrain, one core: building it, and framing it with compression.
-/// `cargo test --release -p loam-server --test chunk_cost packet_cost -- --ignored --nocapture`.
+/// `cargo test --release -p loam-server --test it chunk_cost::packet_cost -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement, not a check"]
 fn packet_cost() {

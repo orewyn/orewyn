@@ -14,7 +14,7 @@ A world generator is a foundation that provides `loam:world-gen/api`. The kernel
 2. Implement `statuses`, `generate`, `spawn` and `dimension-types` with `#[loam::provides("loam:world-gen/api@0.1")]`. Use `loam::chunks` for the chunk model: decode the chunk with `loam::chunks::codec::decode_chunk`, change it, set the `status`, and encode it with `encode_chunk`. Scheduled ticks that the chunk should start with go in `chunk.ticks`, with the delay counted from the time the chunk reaches `full`.
 3. Make `generate` pure: the answer depends on the seed, the chunk position, the status and the neighbours only. No clock, no randomness that the seed does not feed.
 4. Set the four heightmaps and give blocks by ID (`read::state_id("minecraft:stone")`; a name is bare or gives every property).
-5. Pick it in the config: `generator = "<plugin id>"` on the world. Test it by joining a client, as `crates/loam-server/tests/plugins_generator.rs` does.
+5. Pick it in the config: `generator = "<plugin id>"` on the world. Test it by joining a client, as `crates/loam-server/tests/it/plugins_generator.rs` does.
 
 ```toml manifest
 [[plugin]]

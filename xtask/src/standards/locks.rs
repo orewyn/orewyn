@@ -4,7 +4,7 @@
 //! The check builds them all into one target folder. A crate that they lock to
 //! another version than the workspace does is compiled again, and so is all
 //! that depends on it, the engine included
-//! ([ADR 0280](../../../docs/adr/0280-the-check-runs-its-tests-with-nextest.md)).
+//! ([ADR 0282](../../../docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
