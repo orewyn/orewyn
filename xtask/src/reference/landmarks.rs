@@ -109,6 +109,39 @@ const NETHER_STARTS: [(i64, [(i32, i32); 3]); 3] = [
     (424_242_424_242, [(-22, -17), (11, 5), (4, -4)]),
 ];
 
+/// A camp is small, so less is recorded around it.
+const CAMP_RADIUS: i32 = 2;
+
+/// One abandoned camp of each of the 18 kinds, on the seed whose nearest one is closest to
+/// the origin, in the order of the structure set.
+const CAMPS: [(i64, &[(i32, i32)]); 3] = [
+    (
+        12_345,
+        &[
+            (-343, -17),
+            (-201, -121),
+            (41, 45),
+            (-11, 130),
+            (39, -28),
+            (-290, -290),
+        ],
+    ),
+    (-7_788_990_011, &[(195, 4), (-34, 12), (53, -13), (-20, 47)]),
+    (
+        424_242_424_242,
+        &[
+            (44, 50),
+            (10, -51),
+            (21, -106),
+            (-100, -63),
+            (21, 22),
+            (-120, 42),
+            (-93, 102),
+            (-13, 80),
+        ],
+    ),
+];
+
 /// The batches around the structures of `seed` in a dimension; none for a seed that is not
 /// listed.
 pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
@@ -116,6 +149,7 @@ pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
         "minecraft:overworld" => {
             let mut out = around(&STARTS, seed, RADIUS);
             out.extend(wide(&MANSIONS, seed));
+            out.extend(around_each(&CAMPS, seed, CAMP_RADIUS));
             out
         }
         "minecraft:the_nether" => around(&NETHER_STARTS, seed, NETHER_RADIUS),
@@ -148,6 +182,15 @@ fn around<const N: usize>(table: &[(i64, [(i32, i32); N])], seed: i64, radius: i
         .collect()
 }
 
+fn around_each(table: &[(i64, &[(i32, i32)])], seed: i64, radius: i32) -> Vec<Batch> {
+    table
+        .iter()
+        .filter(|(listed, _)| *listed == seed)
+        .flat_map(|(_, starts)| starts.iter())
+        .map(|&at| square(at, radius))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::plan::SEEDS;
@@ -155,12 +198,10 @@ mod tests {
 
     #[test]
     fn every_reference_seed_has_its_structures() {
+        // Seventeen starts and a mansion, and the camps of the seed.
+        let counts = SEEDS.map(|seed| batches("minecraft:overworld", seed).len());
+        assert_eq!(counts, [18 + 6, 18 + 4, 18 + 8]);
         for seed in SEEDS {
-            assert_eq!(
-                batches("minecraft:overworld", seed).len(),
-                18,
-                "seed {seed}"
-            );
             assert_eq!(
                 batches("minecraft:the_nether", seed).len(),
                 3,
