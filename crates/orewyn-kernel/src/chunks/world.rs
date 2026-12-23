@@ -34,6 +34,8 @@ pub struct Providers {
 pub struct Settings {
     /// The vertical extent of the world.
     pub dimension: Dimension,
+    /// The ID of its dimension type, such as `minecraft:the_end`.
+    pub dimension_type: String,
     /// How containers are stored in chunks that the kernel makes.
     pub formats: Formats,
     /// The block state ID of air, for the chunks that the kernel makes.

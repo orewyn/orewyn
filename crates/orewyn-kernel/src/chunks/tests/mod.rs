@@ -14,6 +14,7 @@ use mock::{Dark, Memory, Test};
 
 fn settings() -> Settings {
     Settings {
+        dimension_type: "minecraft:overworld".to_owned(),
         dimension: Dimension {
             min_y: -64,
             height: 32,

@@ -90,6 +90,11 @@ pub trait BlockView {
         0
     }
 
+    /// The dimension type of the world, such as `minecraft:the_end`.
+    fn dimension_type(&self) -> &str {
+        crate::DimensionType::OVERWORLD
+    }
+
     /// The biome ID at a position, or `None` outside the loaded world.
     fn biome(&self, _pos: Pos) -> Option<u32> {
         None
