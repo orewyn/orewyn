@@ -7,6 +7,7 @@ mod bench;
 mod capture;
 mod cargo_loam;
 mod check;
+mod client;
 mod codegen;
 mod compare;
 mod contracts;
@@ -62,6 +63,9 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
+  client-check --accept-eula [options]
+                          drive the real Minecraft client on an instance and write a report with screenshots
+                          (--java <path>, --out <dir>, --step <name>, --version <id>)
   compare --accept-eula [options]  Loam against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
@@ -113,6 +117,7 @@ fn main() -> Result<()> {
         "parity" => parity::run(rest),
         "reference-upgrades" => upgrades::run(rest),
         "bench" => bench::run(rest),
+        "client-check" => client::run(rest),
         "compare" => compare::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),
