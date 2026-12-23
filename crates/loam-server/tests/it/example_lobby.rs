@@ -18,8 +18,8 @@ const SIGHTS: [([i32; 3], &str); 6] = [
     ([4, 101, -5], "minecraft:lectern"),
     ([-4, 101, -5], "minecraft:bell"),
     ([-28, 102, 3], "minecraft:waxed_copper_bulb"),
-    ([1, 112, -15], "minecraft:smooth_quartz"),
-    ([-15, 108, 13], "minecraft:waxed_copper_block"),
+    ([-1, 121, -18], "minecraft:smooth_quartz"),
+    ([-18, 107, 15], "minecraft:waxed_copper_block"),
 ];
 
 /// What the lobby tells a player when the island is not there.
@@ -78,6 +78,38 @@ async fn the_island_is_built_and_greets_the_player() {
     );
     assert!(has(|s| matches!(s, Seen::BossBar { .. })), "{got:?}");
     assert!(has(|s| matches!(s, Seen::Particles(..))), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// The lit blocks of the greeting on the billboard south of the island.
+fn greeting(client: &TestClient, registry: &BlockRegistry) -> Vec<[i32; 3]> {
+    (108..=115)
+        .flat_map(|y| (-27..=26).map(move |x| [x, y, 46]))
+        .filter(|[x, y, z]| {
+            let state = client.block_at(*x, *y, *z).unwrap_or(0);
+            !matches!(registry.block_name(state), Some("minecraft:air") | None)
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn the_billboard_greets_in_one_language_after_another() {
+    let (_dir, instance) = start().await;
+    let (mut ann, _) = arrive(&instance, "Ann").await;
+    let registry = common::flat::registry();
+    let mut texts: Vec<Vec<[i32; 3]>> = Vec::new();
+    // A greeting stays three seconds, so ten seconds show at least three.
+    for _ in 0..40 {
+        seen(&mut ann, 250).await;
+        let now = greeting(&ann, &registry);
+        if !now.is_empty() && !texts.contains(&now) {
+            texts.push(now);
+        }
+        if texts.len() >= 3 {
+            break;
+        }
+    }
+    assert!(texts.len() >= 3, "{} greetings", texts.len());
     instance.shutdown().await;
 }
 

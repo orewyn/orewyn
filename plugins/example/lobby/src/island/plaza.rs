@@ -1,123 +1,166 @@
-//! The plaza, the paths, the rim lamps, the sign and the things players click.
+//! The ground level: the compass rose, the streets, the wall around the edge with its lamps,
+//! and the things players click.
 
-use alloc::string::{String, ToString};
+use alloc::string::String;
 
-use loam::kit::blocktext::{self, Spacing};
-use loam::kit::geom::{BlockPos, Facing};
-use loam::kit::shapes::{self, Fill};
+use loam::kit::geom::BlockPos;
 
+use super::brush::{at, lamp_post, mix, slab, stairs};
 use super::model::Model;
 use crate::layout::{BELL, BOARD, BOARDING_LAMP, DECK, RADIUS};
 
-const PATH: &str = "minecraft:spruce_planks";
-
-fn at(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, y, z)
+/// Whether a column is on one of the four streets, and how far from its middle line.
+fn street(x: i32, z: i32) -> Option<i32> {
+    [(x, z), (z, x)]
+        .iter()
+        .filter(|(across, _)| across.abs() <= 3)
+        .map(|(across, _)| across.abs())
+        .min()
 }
 
-fn floor(m: &mut Model) -> Result<(), String> {
-    let ground = at(0, DECK, 0);
-    // Paths to the tower, the sign, the dock and the machines.
-    for (a, b) in [
-        ((-1, -16), (1, 21)),
-        ((-RADIUS, -1), (13, 1)),
-        ((-13, 12), (15, 14)),
-    ] {
-        m.shape(
-            shapes::cuboid(at(a.0, DECK, a.1), at(b.0, DECK, b.1), Fill::Solid),
-            PATH,
-        )?;
+/// The compass rose: rings of copper and stone with four long points.
+fn rose(x: i32, z: i32) -> &'static str {
+    let d2 = x * x + z * z;
+    let (ax, az) = (x.abs(), z.abs());
+    let point = ax.min(az) * 3 <= 9 - ax.max(az);
+    let diagonal = ax == az && ax <= 5;
+    if d2 <= 2 {
+        "minecraft:waxed_chiseled_copper"
+    } else if point {
+        "minecraft:waxed_cut_copper"
+    } else if diagonal {
+        "minecraft:polished_blackstone"
+    } else if d2 <= 56 {
+        "minecraft:calcite"
+    } else if d2 <= 72 {
+        "minecraft:waxed_weathered_cut_copper"
+    } else if d2 <= 90 {
+        "minecraft:polished_deepslate"
+    } else {
+        "minecraft:waxed_cut_copper"
     }
-    m.shape(
-        shapes::cylinder(ground, 8.5, 1, Fill::Solid),
-        "minecraft:polished_andesite",
-    )?;
-    m.shape(shapes::circle(ground, 8.5), "minecraft:waxed_cut_copper")?;
-    m.shape(
-        shapes::circle(ground, 4.5),
-        "minecraft:waxed_weathered_cut_copper",
-    )?;
-    m.put(ground, "minecraft:glowstone");
-    Ok(())
 }
 
-/// Lamp posts around the rim, with a gap at the dock in the west.
-fn rim(m: &mut Model) -> Result<(), String> {
-    let ring = shapes::circle(at(0, DECK + 1, 0), f64::from(RADIUS) - 1.0);
-    let ring = ring.map_err(|e| e.to_string())?;
-    for p in ring {
-        if p.x < -20 && p.z.abs() < 5 {
-            continue;
+fn paving(p: BlockPos) -> &'static str {
+    let (x, z) = (p.x, p.z);
+    let d2 = x * x + z * z;
+    if d2 <= 105 {
+        return rose(x, z);
+    }
+    if let Some(across) = street(x, z) {
+        return match across {
+            3 => "minecraft:polished_deepslate",
+            0 if (x + z).rem_euclid(4) == 0 => "minecraft:waxed_cut_copper",
+            _ => mix(
+                p,
+                &["minecraft:stone_bricks", "minecraft:polished_andesite"],
+            ),
+        };
+    }
+    let rim = (RADIUS - 4) * (RADIUS - 4);
+    if d2 > rim {
+        mix(
+            p,
+            &[
+                "minecraft:deepslate_tiles",
+                "minecraft:deepslate_tiles",
+                "minecraft:cracked_deepslate_tiles",
+            ],
+        )
+    } else if (196..=240).contains(&d2) {
+        "minecraft:bricks"
+    } else if d2 < 196 {
+        mix(
+            p,
+            &[
+                "minecraft:polished_andesite",
+                "minecraft:polished_andesite",
+                "minecraft:andesite",
+                "minecraft:stone_bricks",
+            ],
+        )
+    } else if lawn(x, z) {
+        mix(
+            p,
+            &[
+                "minecraft:moss_block",
+                "minecraft:moss_block",
+                "minecraft:grass_block[snowy=false]",
+            ],
+        )
+    } else {
+        mix(
+            p,
+            &[
+                "minecraft:stone_bricks",
+                "minecraft:stone_bricks",
+                "minecraft:cracked_stone_bricks",
+                "minecraft:mossy_stone_bricks",
+            ],
+        )
+    }
+}
+
+/// Round lawns between the buildings.
+fn lawn(x: i32, z: i32) -> bool {
+    [
+        (-13, -16),
+        (-23, -13),
+        (-12, -28),
+        (17, 25),
+        (-17, 24),
+        (-24, 13),
+        (27, -6),
+        (-18, -23),
+        (18, 24),
+        (-22, 21),
+        (27, 16),
+    ]
+    .iter()
+    .any(|(cx, cz)| (x - cx) * (x - cx) + (z - cz) * (z - cz) <= 26)
+}
+
+/// The wall around the edge, with an opening to the dock, and lamps along it.
+fn rim(m: &mut Model) {
+    let span = RADIUS + 2;
+    let inside = |x: i32, z: i32| m_inside(x, z);
+    // One further than the kept columns: the lip juts out from the wall.
+    let near = |r: core::ops::RangeInclusive<i32>| r.start() - 1..=r.end() + 1;
+    for x in near(m.xs(-span, span)) {
+        for z in near(m.zs(-span, span)) {
+            if !inside(x, z) {
+                continue;
+            }
+            let edge =
+                !(inside(x + 1, z) && inside(x - 1, z) && inside(x, z + 1) && inside(x, z - 1));
+            let dock = x < -26 && z.abs() <= 3;
+            if !edge || dock {
+                continue;
+            }
+            m.put(at(x, DECK + 1, z), "minecraft:stone_brick_wall");
+            // A lip that juts out under the wall.
+            let (out_x, out_z, facing) = if x.abs() > z.abs() {
+                (x.signum(), 0, if x > 0 { "west" } else { "east" })
+            } else {
+                (0, z.signum(), if z > 0 { "north" } else { "south" })
+            };
+            m.put(
+                at(x + out_x, DECK, z + out_z),
+                &stairs("polished_blackstone_brick", facing, true),
+            );
+            m.put(at(x, DECK, z), "minecraft:polished_blackstone_bricks");
         }
-        if (p.x + p.z).rem_euclid(7) == 0 {
-            m.put(p, "minecraft:dark_oak_fence");
-            m.put(p.offset(0, 1, 0), "minecraft:lantern");
-        }
-    }
-    Ok(())
-}
-
-/// Lamp posts beside the paths.
-fn lamps(m: &mut Model) {
-    for (x, z) in [
-        (3, -12),
-        (-3, -12),
-        (3, 10),
-        (-3, 10),
-        (3, 17),
-        (-3, 17),
-        (-12, -3),
-        (-20, -3),
-        (-20, 3),
-        (-12, 3),
-        (11, -3),
-        (11, 3),
-    ] {
-        for y in 1..=3 {
-            m.put(at(x, DECK + y, z), "minecraft:dark_oak_fence");
-        }
-        m.put(at(x, DECK + 4, z), "minecraft:lantern");
     }
 }
 
-/// The word LOAM in glowing letters on a framed board, read from the plaza.
-fn sign(m: &mut Model) -> Result<(), String> {
-    let text = "LOAM";
-    let width = blocktext::width(text, Spacing::Proportional).map_err(|e| e.to_string())?;
-    let width = i32::try_from(width).unwrap_or(0);
-    let (z, top) = (23, DECK + 14);
-    let (west, east) = (-(width / 2) - 2, width - width / 2 + 1);
-    m.shape(
-        shapes::cuboid(
-            at(west, top - 9, z + 1),
-            at(east, top + 2, z + 1),
-            Fill::Solid,
-        ),
-        "minecraft:deepslate_tiles",
-    )?;
-    m.shape(
-        shapes::edges(at(west, top - 9, z), at(east, top + 2, z)),
-        "minecraft:waxed_copper_block",
-    )?;
-    // The reader looks south, so their left is the east.
-    let top_left = at(width - width / 2 - 1, top, z);
-    m.shape(
-        blocktext::render(text, top_left, Facing::North, 1, Spacing::Proportional),
-        "minecraft:sea_lantern",
-    )?;
-    for x in [west, east] {
-        m.shape(
-            shapes::line(at(x, DECK + 1, z), at(x, top - 10, z)),
-            "minecraft:dark_oak_fence",
-        )?;
-    }
-    Ok(())
+fn m_inside(x: i32, z: i32) -> bool {
+    x * x + z * z <= RADIUS * RADIUS
 }
 
 fn fixtures(m: &mut Model) {
     m.put(
         BOARD,
-        "minecraft:lectern[facing=south,has_book=false,powered=false]",
+        "minecraft:lectern[facing=north,has_book=false,powered=false]",
     );
     m.put(
         BELL,
@@ -131,10 +174,40 @@ fn fixtures(m: &mut Model) {
 }
 
 pub fn build(m: &mut Model) -> Result<(), String> {
-    floor(m)?;
-    rim(m)?;
-    lamps(m);
-    sign(m)?;
+    for x in m.xs(-RADIUS, RADIUS) {
+        for z in m.zs(-RADIUS, RADIUS) {
+            if m_inside(x, z) {
+                m.put(at(x, DECK, z), paving(at(x, DECK, z)));
+            }
+        }
+    }
+    // The light in the middle of the plaza also tells the lobby that the island is there.
+    m.put(at(0, DECK, 0), "minecraft:glowstone");
+    rim(m);
+    for (x, z) in [(5, -12), (-5, -12)] {
+        lamp_post(m, x, DECK + 1, z, true);
+    }
+    for (x, z) in [
+        (13, -5),
+        (13, 5),
+        (-13, -5),
+        (-13, 5),
+        (24, -5),
+        (24, 5),
+        (-23, -5),
+        (-23, 5),
+    ] {
+        lamp_post(m, x, DECK + 1, z, false);
+    }
+    // Planters between the plaza and the streets.
+    for (sx, sz) in [(1, 1), (1, -1), (-1, 1), (-1, -1)] {
+        for (dx, dz) in [(8, 5), (7, 6), (6, 7), (5, 8)] {
+            m.put(
+                at(sx * dx, DECK + 1, sz * dz),
+                &slab("polished_blackstone", false),
+            );
+        }
+    }
     fixtures(m);
     Ok(())
 }
