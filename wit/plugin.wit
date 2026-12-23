@@ -3,7 +3,7 @@ package orewyn:plugin@0.4.0;
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use orewyn:status/ping@0.3.0.{ping-request, span, sample-entry};
-  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change};
+  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -136,6 +136,7 @@ interface types {
     join(join-request),
     client(client-event),
     block(block-change),
+    portal(portal-travel),
     /// The payload of an event that a plugin defines.
     custom(list<u8>),
   }

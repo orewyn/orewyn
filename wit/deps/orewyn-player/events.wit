@@ -260,6 +260,22 @@ interface events {
     state: u32,
   }
 
+  enum portal-kind {
+    nether,
+    end,
+  }
+
+  /// A travel through a portal that is about to start: the body of `orewyn:player/portal`.
+  /// The event's world is the one that the player leaves.
+  record portal-travel {
+    player: player-handle,
+    portal: portal-kind,
+    /// The portal block that the player stands in.
+    block: block-position,
+    /// The ID of the linked world, which the player travels to unless a plugin sets another.
+    to: string,
+  }
+
   /// The body of every client event.
   record client-event {
     player: player-handle,

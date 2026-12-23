@@ -1,7 +1,9 @@
 //! What a client did, from the kernel's types to the bindings. A new client
 //! event adds one arm here.
 
-use orewyn_kernel::events::wire::{BlockChange, ClientEvent, CommandCall, CommandValue};
+use orewyn_kernel::events::wire::{
+    BlockChange, ClientEvent, CommandCall, CommandValue, PortalKind, PortalTravel,
+};
 use orewyn_model::item::ClickMode;
 use orewyn_model::{ClientAction, DigStage, Face, Hand};
 
@@ -172,6 +174,18 @@ pub(super) fn block_to_wit(change: &BlockChange) -> pe::BlockChange {
         from: block(change.from),
         to: block(to),
         state,
+    }
+}
+
+pub(super) fn portal_to_wit(travel: &PortalTravel) -> pe::PortalTravel {
+    pe::PortalTravel {
+        player: handle_to_wit(travel.player),
+        portal: match travel.portal {
+            PortalKind::Nether => pe::PortalKind::Nether,
+            PortalKind::End => pe::PortalKind::End,
+        },
+        block: block(travel.block),
+        to: travel.to.clone(),
     }
 }
 
