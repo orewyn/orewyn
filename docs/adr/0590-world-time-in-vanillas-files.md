@@ -11,7 +11,7 @@ Status: accepted; supersedes [ADR 0207](0207-world-time.md)
 - A saved world runs on the clock of its save: the End on `minecraft:the_end`, the other dimensions on `minecraft:overworld`. Worlds of one save folder share a clock, which advances once a tick.
 - The kernel knows a clock as `SavedClock` and nothing of files. `vanilla:anvil`'s code reads and writes them. It is used for every storage with a `path`.
 - A paused clock and a rate are followed and written back. The `advance_time` game rule is not read yet.
-- An entry of `orewyn-time.json` or `loam-time.json` wins over vanilla's files until the first save, which writes vanilla's files and removes the entry.
+- An entry of `orewyn-time.json` wins over vanilla's files until the first save, which writes vanilla's files and removes the entry.
 - A read-only world is never written.
 - A world without storage starts at sunrise, as before.
 

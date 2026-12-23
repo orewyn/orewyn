@@ -20,11 +20,11 @@ const FILE: &str = "world_clocks.dat";
 pub const OVERWORLD_CLOCK: &str = "minecraft:overworld";
 /// The clock of the End.
 pub const END_CLOCK: &str = "minecraft:the_end";
-/// The files in which orewyn kept the time itself, newest first. What they hold wins over
-/// vanilla's files until the first save moves it there.
-const OLD_FILES: [&str; 2] = ["orewyn-time.json", "loam-time.json"];
+/// The file in which orewyn kept the time itself. What it holds wins over vanilla's files
+/// until the first save moves it there.
+const OLD_FILE: &str = "orewyn-time.json";
 
-/// One entry of an old file.
+/// One entry of the old file.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 struct OldTime {
     game: u64,
@@ -45,31 +45,28 @@ pub struct AnvilClock {
 }
 
 impl AnvilClock {
-    fn old(&self, file: &str) -> io::Result<BTreeMap<String, OldTime>> {
-        match std::fs::read_to_string(self.folder.join(file)) {
+    fn old(&self) -> io::Result<BTreeMap<String, OldTime>> {
+        match std::fs::read_to_string(self.folder.join(OLD_FILE)) {
             Ok(text) => Ok(serde_json::from_str(&text)?),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(BTreeMap::new()),
             Err(e) => Err(e),
         }
     }
 
-    /// Takes the worlds of this clock out of the old files.
+    /// Takes the worlds of this clock out of the old file.
     fn forget_old(&self) -> io::Result<()> {
-        for file in OLD_FILES {
-            let mut all = self.old(file)?;
-            let before = all.len();
-            all.retain(|world, _| !self.worlds.contains(world));
-            if all.len() == before {
-                continue;
-            }
-            let path = self.folder.join(file);
-            if all.is_empty() {
-                std::fs::remove_file(path)?;
-            } else {
-                std::fs::write(path, serde_json::to_string(&all)?)?;
-            }
+        let mut all = self.old()?;
+        let before = all.len();
+        all.retain(|world, _| !self.worlds.contains(world));
+        if all.len() == before {
+            return Ok(());
         }
-        Ok(())
+        let path = self.folder.join(OLD_FILE);
+        if all.is_empty() {
+            std::fs::remove_file(path)
+        } else {
+            std::fs::write(path, serde_json::to_string(&all)?)
+        }
     }
 
     fn read_vanilla(&self) -> Result<Option<WorldTime>, AnvilError> {
@@ -148,15 +145,13 @@ impl AnvilClock {
 
 impl SavedClock for AnvilClock {
     fn read(&self) -> io::Result<Option<WorldTime>> {
-        for file in OLD_FILES {
-            let all = self.old(file)?;
-            if let Some(old) = self.worlds.iter().find_map(|w| all.get(w)) {
-                return Ok(Some(WorldTime {
-                    game: old.game,
-                    day: old.day,
-                    ..WorldTime::default()
-                }));
-            }
+        let all = self.old()?;
+        if let Some(old) = self.worlds.iter().find_map(|w| all.get(w)) {
+            return Ok(Some(WorldTime {
+                game: old.game,
+                day: old.day,
+                ..WorldTime::default()
+            }));
         }
         self.read_vanilla().map_err(io::Error::other)
     }
@@ -207,7 +202,7 @@ mod tests {
     #[test]
     fn an_old_file_is_carried_over_and_removed() {
         let dir = tempfile::tempdir().unwrap();
-        let old = dir.path().join("loam-time.json");
+        let old = dir.path().join("orewyn-time.json");
         std::fs::write(&old, r#"{"test:world":{"game":7,"day":13000}}"#).unwrap();
         let clock = clock(dir.path());
         let time = clock.read().unwrap().unwrap();
