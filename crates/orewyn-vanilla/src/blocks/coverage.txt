@@ -34,7 +34,7 @@ BonemealableFeaturePlacerBlock plain
 BrewingStandBlock plain 0.2.2 opening
 BrittleIceBlock plain 0.2.3 growth and random ticks
 BrushableBlock BrushableBlock 0.5.2 brushing
-BubbleColumnBlock plain 0.2.3 flowing
+BubbleColumnBlock BubbleColumnBlock
 BuddingAmethystBlock plain 0.2.3 growth and random ticks
 BushBlock plain
 ButtonBlock FaceAttachedHorizontalDirectionalBlock 0.4.0 redstone signals
@@ -139,7 +139,7 @@ LeverBlock FaceAttachedHorizontalDirectionalBlock 0.4.0 redstone signals
 LightBlock plain
 LightningRodBlock RodBlock 0.4.0 redstone signals
 LilyPadBlock plain 0.5.2 its own shapes and uses
-LiquidBlock plain 0.2.3 flowing
+LiquidBlock LiquidBlock
 LoomBlock plain 0.2.2 opening
 MagmaBlock plain
 MangroveLeavesBlock LeavesBlock
@@ -211,7 +211,7 @@ SnowyBlock SnowyBlock
 SoulFireBlock SoulFireBlock
 SoulSandBlock plain
 SpawnerBlock plain 0.5.2 its own shapes and uses
-SpongeBlock plain 0.2.3 flowing
+SpongeBlock plain
 SporeBlossomBlock SporeBlossomBlock
 StainedGlassBlock plain
 StainedGlassPaneBlock IronBarsBlock
@@ -273,7 +273,7 @@ WebBlock plain
 WeepingVinesBlock GrowingPlantBlock 0.2.3 growth and random ticks
 WeepingVinesPlantBlock GrowingPlantBlock
 WeightedPressurePlateBlock BasePressurePlateBlock 0.4.0 redstone signals
-WetSpongeBlock plain 0.2.3 flowing
+WetSpongeBlock plain
 WitherRoseBlock plain
 WitherSkullBlock AbstractSkullBlock
 WitherWallSkullBlock AbstractSkullBlock

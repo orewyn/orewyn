@@ -4,14 +4,14 @@
 use orewyn_model::{HttpCall, Input};
 use orewyn_world::http::{Request, Response};
 
-use crate::kernel::Kernel;
 use crate::slot::PluginSlot;
+use crate::tick::State;
 use crate::{BusMessage, HTTP_PERMISSION, HTTP_SENDER};
 
 /// Headers that carry a secret: a recording holds no secret.
 const SECRET: [&str; 3] = ["authorization", "cookie", "proxy-authorization"];
 
-impl Kernel {
+impl State {
     /// Puts a request into the inbox of the plugin whose prefix its path has.
     // ponytail: the instance-scope copy serves; to serve from world or region
     // copies, a request has to name the world.

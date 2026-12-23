@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use crate::blocks::families::ByState;
+use crate::blocks::families::fluid::Holds;
+use crate::physics::{Shapes, state_shapes};
 use crate::worldgen::features::{StateRegistry, Tags, flag};
 use orewyn_world::behaviour::Traits;
 use serde_json::Value;
@@ -33,6 +35,10 @@ pub struct Data {
     pub(crate) blocks: Tags,
     pub(crate) fluids: Tags,
     rows: Vec<Row>,
+    /// The collision boxes, which fluids flow past.
+    pub(crate) shapes: Shapes,
+    /// Which fluids each state holds.
+    pub(crate) holds: Holds,
     /// The odds of each block that fire can catch: `(catch, burn)`.
     pub(crate) flammable: BTreeMap<String, (u32, u32)>,
     /// The blocks that fire burns on for ever, by dimension type: a tag name.
@@ -81,10 +87,18 @@ impl Data {
         let air = states
             .default_state("minecraft:air")
             .ok_or_else(|| bad("no air"))?;
+        let path = vanilla_dir.join("reports/collision.json");
+        let shapes = std::fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| state_shapes(&text).map_err(|e| e.to_string()))
+            .map_err(|reason| LoadError::File { path, reason })?;
+        let blocks = Tags::load(vanilla_dir, "block");
         Ok(Self {
             families: ByState::new(&states),
+            holds: Holds::new(&states, &blocks),
+            shapes,
             states,
-            blocks: Tags::load(vanilla_dir, "block"),
+            blocks,
             fluids: Tags::load(vanilla_dir, "fluid"),
             rows,
             flammable: flammable(&doc).ok_or_else(|| bad("no `flammable`"))?,

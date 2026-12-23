@@ -10,6 +10,7 @@ mod double;
 mod facing;
 pub(crate) mod falling;
 pub(crate) mod fire;
+pub(crate) mod fluid;
 mod gate;
 mod grass;
 mod hanging;
@@ -34,6 +35,8 @@ use crate::worldgen::features::{State, StateRegistry};
 pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("FireBlock", &fire::Fire),
     ("SoulFireBlock", &fire::SoulFire),
+    ("LiquidBlock", &fluid::Bubble),
+    ("BubbleColumnBlock", &fluid::Bubble),
     ("SlabBlock", &slab::Slab),
     ("StairBlock", &stairs::Stairs),
     ("DoorBlock", &door::Door),

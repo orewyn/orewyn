@@ -18,6 +18,8 @@ pub struct ItemUse<'a> {
     pub yaw: f32,
     /// Degrees up (negative) or down (positive).
     pub pitch: f32,
+    /// How far the player reaches a block, in blocks.
+    pub reach: f64,
 }
 
 /// A click on a block with whatever the player holds, such as on a door.
