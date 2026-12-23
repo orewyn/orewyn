@@ -5,9 +5,9 @@ use orewyn_model::Text;
 use orewyn_model::item::{Equip, ItemStack, Recipes};
 use orewyn_world::behaviour::Pos;
 
-use super::OWN;
 use super::click::{Grid, Make, Rule, is_one_of};
 use super::container::Kind;
+use super::{OFF_HAND, OWN, WORN};
 
 /// Where the stack of a slot is kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +54,9 @@ fn own() -> Layout {
         .map(|i| {
             let rule = match i {
                 0 => Rule::Result,
-                5..9 => WEAR.get(i - 5).map_or(Rule::Any, |e| Rule::Wear(*e)),
+                5..9 => WEAR
+                    .get(i - WORN.start)
+                    .map_or(Rule::Any, |e| Rule::Wear(*e)),
                 _ => Rule::Any,
             };
             (SlotRef::Own(i), rule)
@@ -184,12 +186,16 @@ pub(crate) fn targets(
     }
 }
 
+/// The slot of the player's window in which an item is worn.
+pub(super) fn worn_slot(at: Equip) -> Option<usize> {
+    match at {
+        Equip::OffHand => Some(OFF_HAND),
+        _ => WEAR.iter().position(|e| *e == at).map(|i| WORN.start + i),
+    }
+}
+
 fn own_targets(from: usize, stack: &ItemStack) -> Vec<usize> {
-    let worn = match stack.kind.equip {
-        Some(Equip::OffHand) => Some(45),
-        Some(at) => WEAR.iter().position(|e| *e == at).map(|i| 5 + i),
-        None => None,
-    };
+    let worn = stack.kind.equip.and_then(worn_slot);
     let rest: Vec<usize> = match from {
         0 => (9..45).rev().collect(),
         9..36 => (36..45).collect(),

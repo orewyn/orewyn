@@ -31,12 +31,12 @@ impl State {
         used: &UseItem,
         hotbar: u8,
     ) -> Result<(), String> {
-        // ponytail: only the main hand, as for placing.
-        if used.hand != Hand::Main {
+        // ponytail: the providers see only the main hand, as for placing.
+        let [yaw, pitch] = used.rotation;
+        if used.hand == Hand::Main && self.use_held(player, hotbar, None, (yaw, pitch))? {
             return Ok(());
         }
-        let [yaw, pitch] = used.rotation;
-        self.use_held(player, hotbar, None, (yaw, pitch))?;
+        self.equip_held(player, used.hand, hotbar);
         Ok(())
     }
 
