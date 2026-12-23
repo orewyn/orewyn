@@ -165,7 +165,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "templates.max-chunks",
-        doc: "Most stored chunks of one template; a template over the limit stops the start. Each template is a table `[templates.\"namespace:name\"]`. Its keys: `storage` (a plugin ID that provides `orewyn:world-storage/api` and can open a world read-only, for example `vanilla:anvil`), `path` (the storage settings, for example the folder of an Anvil world) and `preload` (load every chunk at start; default `false`: a chunk loads when a copy first uses it). A template is never written.",
+        doc: "Most stored chunks of one template; a template over the limit stops the start. Each template is a table `[templates.\"namespace:name\"]`. Its keys: `storage` (a plugin ID that provides `orewyn:world-storage/api` and can open a world read-only, for example `vanilla:anvil` or `polar:storage`), `path` (the storage settings, for example the folder of an Anvil world or a Polar file) and `preload` (load every chunk at start; default `false`: a chunk loads when a copy first uses it). A template is never written.",
     },
     Key {
         name: "plugins.dir",
