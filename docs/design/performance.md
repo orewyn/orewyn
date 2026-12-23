@@ -70,7 +70,7 @@ In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
 - A swarm of simulated players (one async task each, on the test client's codecs) runs scripted behaviours against the real `loam-server` binary as a child process, so the CPU and memory of the swarm are not the instance's. The schedule of every player is a pure function of scenario, seed, size and index; a run whose swarm falls behind its schedule (median slip over 5 ms, p99 over 25 ms) is invalid.
 - A scenario is one stressor at several sizes. The tool fits `log(cost) = a + b·log(size)` to the marginal cost (minus the idle instance) of each metric: `b < 0.3` constant or logarithmic, `0.7..1.3` linear, `>= 1.7` quadratic ([ADR 0056](../adr/0056-curve-fitting-and-classes.md)).
 - Metrics: tick time (median, p99), CPU time and peak memory of the child, packets and bytes, allocations (counting allocator, `metrics` feature), join and status latency.
-- The gate runs in `cargo xtask check` ([ADR 0058](../adr/0058-the-bench-gate-in-the-commit-checks.md)) against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). The measured unit costs are in the next section.
+- The gate runs in `cargo xtask check` ([ADR 0058](../adr/0058-the-bench-gate-in-the-commit-checks.md)) against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). It measures the lighter Cargo profile `gate`; every published number is of the release build ([ADR 0284](../adr/0284-the-gate-measures-a-lighter-build.md)). The measured unit costs are in the next section.
 
 ## Measured unit costs (0.0.5)
 
