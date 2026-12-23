@@ -1,0 +1,12 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept orewyn-satchel`.
+sources = ["docs/guides/sdk/satchel.md", "crates/orewyn-sdk/src/text.rs", "crates/orewyn-sdk/src/text/**"]
+
+[fingerprint]
+"crates/orewyn-sdk/src/text.rs" = "6b5039a5147ed08d"
+"crates/orewyn-sdk/src/text/color.rs" = "f7191c0600a08f2e"
+"crates/orewyn-sdk/src/text/legacy.rs" = "8a4862ff7aa03ceb"
+"crates/orewyn-sdk/src/text/mini.rs" = "8d0214bcfb9cc862"
+"crates/orewyn-sdk/src/text/mini/tests.rs" = "c11b6f5f04824774"
+"docs/guides/sdk/satchel.md" = "c49dde987bd4b5e5"

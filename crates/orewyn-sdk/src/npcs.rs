@@ -1,10 +1,10 @@
-//! Player NPCs (`host:npcs/write`): spawns what [`orewyn_kit::npc::Npc`] describes.
+//! Player NPCs (`host:npcs/write`): spawns what [`orewyn_satchel::npc::Npc`] describes.
 
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::format;
 
-    use orewyn_kit::npc::Npc;
+    use orewyn_satchel::npc::Npc;
 
     use crate::ctx::Ctx;
     use crate::error::Error;
@@ -16,8 +16,8 @@ mod calls {
         /// plugin numbers its own NPCs in each world. Needs `host:npcs/write`.
         ///
         /// ```
-        /// use orewyn::kit::geom::Vec3;
-        /// use orewyn::kit::npc::Npc;
+        /// use orewyn::satchel::geom::Vec3;
+        /// use orewyn::satchel::npc::Npc;
         /// use orewyn::prelude::*;
         ///
         /// fn guide(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {

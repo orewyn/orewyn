@@ -1,0 +1,48 @@
+# Satchel: shapes and other helpers
+
+Preview: this API changes before 0.7.3.
+
+`orewyn::satchel` holds helpers that plugins on other platforms take from shared libraries: shapes, particle patterns and animated effects, text drawn in blocks, blueprints, schematics, cooldowns and player NPCs. A helper computes and never calls the host. The crate lives in [orewyn/satchel](https://github.com/orewyn/satchel), with its [guide](https://github.com/orewyn/satchel/blob/main/docs/guides/satchel.md), [particle effects guide](https://github.com/orewyn/satchel/blob/main/docs/guides/effects.md) and [design](https://github.com/orewyn/satchel/blob/main/docs/design/satchel.md); its kitchen sink plugin shows every helper. The SDK pins one commit of it, so a plugin depends on `orewyn-sdk` only.
+
+This page covers what the SDK adds around it.
+
+## Player NPCs
+
+`orewyn::satchel::npc::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `orewyn.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.
+
+```rust
+use orewyn::satchel::geom::Vec3;
+use orewyn::satchel::npc::Npc;
+use orewyn::prelude::*;
+
+/// A guide who looks at a player.
+fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Error> {
+    let guide = Npc::new("Guide", Vec3::new(2.5, 64.0, 0.5)).looking_at(player_eyes);
+    ctx.spawn_npc(world, 1, &guide)
+}
+# let _ = guide;
+```
+
+- Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. A plugin has no network, so put both strings in the plugin or in its settings.
+- A player sees the NPCs of its world within the view distance. They are not in the tab list.
+- `ctx.remove_npc(world, number)` takes one away. They also go when the world unloads or the plugin is disabled.
+- A click on an NPC reaches no plugin yet.
+
+## Formatted text
+
+`orewyn::text` builds the SDK's `Text` from the formats plugin authors write in configs and messages. Colours are the sixteen names or hex (`#ff8800`).
+
+```rust
+use orewyn::text::{Rgb, gradient, legacy, mini};
+
+let motd = mini("<gold>orewyn</gold> <gray>|</gray> <gradient:#55ff55:#5555ff>a modular cluster</gradient>");
+let old = legacy("&aGreen &lbold&r plain &#ff8800orange", '&');
+let rainbow = gradient("Rainbow", &[Rgb(0xff, 0, 0), Rgb(0, 0xff, 0), Rgb(0, 0, 0xff)], 0);
+assert_eq!(motd.plain_text(), "orewyn | a modular cluster");
+assert_eq!(old.plain_text(), "Green bold plain orange");
+assert_eq!(rainbow.0.len(), 7);
+```
+
+`mini` reads a subset of [MiniMessage](https://docs.advntr.dev/minimessage/format.html): colour tags (`<red>`, `<#ff8800>`, `<color:red>`), style tags (`<b>`, `<i>`, `<u>`, `<st>`, `<obf>` and their long names), `<gradient:a:b:...>`, closing tags and `<reset>`. A tag it does not know stays as text, and `\<` is a plain `<`. `legacy` reads `&` or `§` codes, with `&#rrggbb` for hex; a colour code clears the style, as the client does.
+
+The status ping's MOTD takes a `Text` now; `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take one ([0.0.11](../../milestones/0.0.11.md)).
