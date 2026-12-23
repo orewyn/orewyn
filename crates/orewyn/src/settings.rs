@@ -137,6 +137,7 @@ pub(crate) fn limits(config: &Config) -> Limits {
 /// The host services that answer in a later tick, through `link`.
 pub(crate) fn services(config: &Config, link: &EdgeLink) -> anyhow::Result<Arc<HostServices>> {
     Ok(Arc::new(HostServices {
+        offline_mode: config.offline_mode(),
         setting_read: Some(crate::redact::protect_setting),
         database: database(config, link.clone())?,
         structures: Locator::new(link.clone())?,

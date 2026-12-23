@@ -193,3 +193,23 @@ async fn a_plugin_that_is_off_in_the_config_does_not_run() {
     assert!(instance.load_report().loaded.is_empty());
     instance.shutdown().await;
 }
+
+/// What the test plugin of `host:instance` reads on an instance with `online-mode` as given.
+async fn motd_of(online: bool) -> String {
+    let dir = common::packages::package_of("orewyn_test_instance");
+    let mut text = plugins::config_text(&dir, "");
+    if online {
+        text = text.replace("online-mode = false", "online-mode = true");
+    }
+    let config = orewyn_config::Config::from_toml(&text).unwrap();
+    let instance = orewyn::Instance::start(&config).await.unwrap();
+    let motd = status(&instance).await["description"].to_string();
+    instance.shutdown().await;
+    motd
+}
+
+#[tokio::test]
+async fn a_plugin_reads_whether_the_instance_is_in_offline_mode() {
+    assert!(motd_of(false).await.contains("offline mode: true"));
+    assert!(motd_of(true).await.contains("offline mode: false"));
+}

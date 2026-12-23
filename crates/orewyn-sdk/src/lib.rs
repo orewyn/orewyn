@@ -23,6 +23,7 @@
 //! | [`structures`] | Finding structures |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`http`] | Serving HTTP through the instance |
+//! | [`instance`] | Facts about the instance: offline mode |
 //! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
@@ -73,6 +74,7 @@ pub mod handles;
 pub mod hooks;
 pub mod http;
 pub mod images;
+pub mod instance;
 pub mod manifest;
 pub mod menus;
 pub mod messages;
