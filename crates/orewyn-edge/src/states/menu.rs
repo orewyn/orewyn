@@ -3,16 +3,18 @@
 //! predicts what a click does to its items, so after every click the edge
 //! sends the contents again: a click never moves an item.
 
-use orewyn_model::{Menu, MenuClick, MenuId, MenuItem};
+use orewyn_model::{Menu, MenuClick, MenuId};
 use orewyn_protocol::generated::play::clientbound::{
     ContainerClose, ContainerSetContent, OpenScreen,
 };
 use orewyn_protocol::generated::play::serverbound::ContainerClick;
-use orewyn_protocol::generated::types::{ComponentPatch, ContainerInput, DataComponent, ItemStack};
-use orewyn_protocol::{Patch, PrefixedVec, VarInt, marker};
+use orewyn_protocol::generated::types::{ContainerInput, ItemStack};
+use orewyn_protocol::{PrefixedVec, VarInt, marker};
 
+use crate::components::ComponentCodec;
 use crate::error::EdgeError;
 use crate::io::Io;
+use crate::states::items::wire;
 use crate::states::window::PLAYER_SLOTS;
 use crate::states::world::component;
 
@@ -35,6 +37,7 @@ impl MenuView {
     pub(crate) async fn open(
         &mut self,
         io: &mut Io<marker::Play>,
+        codec: &ComponentCodec,
         menu: Menu,
         lower: &[ItemStack],
     ) -> Result<Option<MenuId>, EdgeError> {
@@ -57,7 +60,7 @@ impl MenuView {
             .replace(menu)
             .map(|o| o.id)
             .filter(|old| self.open.as_ref().is_some_and(|o| o.id != *old));
-        self.send_contents(io, lower).await?;
+        self.send_contents(io, codec, lower).await?;
         Ok(replaced)
     }
 
@@ -98,6 +101,7 @@ impl MenuView {
     pub(crate) async fn clicked(
         &mut self,
         io: &mut Io<marker::Play>,
+        codec: &ComponentCodec,
         click: &ContainerClick,
         lower: &[ItemStack],
     ) -> Result<Option<MenuClick>, EdgeError> {
@@ -115,7 +119,7 @@ impl MenuView {
                 shift,
             })
         });
-        self.send_contents(io, lower).await?;
+        self.send_contents(io, codec, lower).await?;
         Ok(seen)
     }
 
@@ -123,6 +127,7 @@ impl MenuView {
     pub(crate) async fn send_contents(
         &mut self,
         io: &mut Io<marker::Play>,
+        codec: &ComponentCodec,
         lower: &[ItemStack],
     ) -> Result<(), EdgeError> {
         let Some(menu) = &self.open else {
@@ -136,7 +141,7 @@ impl MenuView {
         }
         for item in &menu.items {
             if let Some(slot) = items.get_mut(usize::from(item.slot)) {
-                *slot = stack(item)?;
+                *slot = wire(codec, Some(&item.stack));
             }
         }
         self.state = self.state.wrapping_add(1) & 0x7fff;
@@ -149,34 +154,4 @@ impl MenuView {
         })
         .await
     }
-}
-
-fn stack(item: &MenuItem) -> Result<ItemStack, EdgeError> {
-    let mut added = Vec::new();
-    if let Some(name) = &item.name {
-        added.push(DataComponent::ItemName {
-            value: component(name)?,
-        });
-    }
-    if !item.lore.is_empty() {
-        let lines = item
-            .lore
-            .iter()
-            .map(component)
-            .collect::<Result<Vec<_>, _>>()?;
-        added.push(DataComponent::Lore {
-            value: PrefixedVec::new(lines)
-                .map_err(|_| EdgeError::Setup("too many lore lines".into()))?,
-        });
-    }
-    Ok(ItemStack::Stack {
-        count: VarInt(item.count.into()),
-        item: VarInt(item.item),
-        components: ComponentPatch {
-            changes: Patch {
-                added,
-                removed: Vec::new(),
-            },
-        },
-    })
 }

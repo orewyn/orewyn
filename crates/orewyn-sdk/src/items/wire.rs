@@ -1,0 +1,84 @@
+//! Items as they cross the host contracts.
+
+use alloc::vec::Vec;
+
+use orewyn_world::item_stacks::{self, Entry, Stack};
+use orewyn_world::tag::{Compound, binary};
+
+use super::Item;
+use crate::error::Error;
+
+/// Appends one entry; `None` empties the slot.
+pub(crate) fn pack(out: &mut Vec<u8>, slot: u8, item: Option<&Item>) -> Result<(), Error> {
+    let Some(item) = item else {
+        item_stacks::write(out, &Entry { slot, stack: None });
+        return Ok(());
+    };
+    if item.count == 0 || item.id.len() > usize::from(u8::MAX) {
+        return Err(Error::new("an item has a count of at least 1 and a short name"));
+    }
+    let components = if item.components.is_empty() {
+        Vec::new()
+    } else {
+        binary::write(&item.components)
+    };
+    let stack = Stack {
+        count: item.count,
+        item: &item.id,
+        damage: item.damage,
+        components: &components,
+    };
+    let entry = Entry {
+        slot,
+        stack: Some(stack),
+    };
+    item_stacks::write(out, &entry);
+    Ok(())
+}
+
+/// The slots that hold something.
+pub(crate) fn unpack(bytes: &[u8]) -> Result<Vec<(u8, Item)>, Error> {
+    let bad = |_| Error::new("the instance sent items that do not read");
+    item_stacks::read(bytes)
+        .map_err(bad)?
+        .into_iter()
+        .filter_map(|e| Some((e.slot, e.stack?)))
+        .map(|(slot, stack)| {
+            let components = if stack.components.is_empty() {
+                Compound::new()
+            } else {
+                binary::read(stack.components)
+                    .map_err(|_| Error::new("an item's components do not read"))?
+            };
+            let item = Item {
+                id: stack.item.into(),
+                count: stack.count,
+                damage: stack.damage,
+                components,
+            };
+            Ok((slot, item))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::text::Text;
+
+    #[test]
+    fn what_is_packed_reads_back() {
+        let item = Item::new("minecraft:player_head")
+            .count(3)
+            .damage(7)
+            .name(Text::plain("a").color("red").then(Text::plain("b")))
+            .lore(Text::plain("c"))
+            .model_data(&["x"])
+            .head_of("Ann");
+        let mut out = Vec::new();
+        pack(&mut out, 4, Some(&item)).unwrap_or_default();
+        pack(&mut out, 5, None).unwrap_or_default();
+        assert_eq!(unpack(&out).ok(), Some(alloc::vec![(4, item.clone())]));
+        assert_eq!(item.name_text().as_deref(), Some("ab"));
+    }
+}

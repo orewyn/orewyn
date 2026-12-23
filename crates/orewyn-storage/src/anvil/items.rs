@@ -144,6 +144,20 @@ impl ContainerFormat for VanillaContainers {
         Ok(out)
     }
 
+    fn check_components(&self, components: &[u8]) -> Result<(), String> {
+        if components.is_empty() {
+            return Ok(());
+        }
+        let mut input = components;
+        NbtCompound::decode_stored(&mut input)
+            .map_err(|e| format!("an item's components: {e}"))?;
+        if input.is_empty() {
+            Ok(())
+        } else {
+            Err("bytes follow an item's components".to_owned())
+        }
+    }
+
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData {
         let c = decode(nbt);
         let [lit, lit_total, cooked, cook_total] =

@@ -25,10 +25,12 @@ mod give;
 mod hand;
 mod held;
 mod layout;
+mod outside;
 mod screen;
 mod view;
 
 pub(crate) use furnace::Furnaces;
+pub(crate) use outside::Before;
 use layout::Open;
 
 /// The slots of the player's window: result, grid, armour, main, hotbar, off hand.

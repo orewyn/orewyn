@@ -2,6 +2,7 @@
 //! ([ADR 0128](../../../docs/adr/0128-plugin-menus.md)). A menu is not an
 //! inventory: a click never moves an item.
 
+use crate::item::ItemStack;
 use crate::text::Text;
 
 /// The most rows of 9 slots that a menu has.
@@ -34,12 +35,6 @@ pub struct MenuId {
 pub struct MenuItem {
     /// The slot, 0 at the top left.
     pub slot: u8,
-    /// How many, 1 to 99.
-    pub count: u8,
-    /// The ID in the item registry.
-    pub item: i32,
-    /// The display name; `None` keeps the vanilla name.
-    pub name: Option<Text>,
-    /// The lines below the name.
-    pub lore: Vec<Text>,
+    /// What it shows; its count may pass the item's limit, up to 99.
+    pub stack: ItemStack,
 }

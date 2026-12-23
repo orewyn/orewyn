@@ -24,7 +24,7 @@ pub(crate) async fn clicked(
 ) -> Result<(), EdgeError> {
     if control.menu.is_for(click.container.0) {
         let lower = &control.screens.lower;
-        if let Some(click) = control.menu.clicked(io, click, lower).await? {
+        if let Some(click) = control.menu.clicked(io, &ctx.components, click, lower).await? {
             acted(ctx, profile, ClientAction::MenuClick(click));
         }
         // The client may have moved something of its own, such as with the off hand key.

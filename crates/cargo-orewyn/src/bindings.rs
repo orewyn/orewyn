@@ -28,6 +28,8 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:settings/read",
         "host:display/write",
         "host:menus/write",
+        "host:inventory/read",
+        "host:inventory/write",
         "host:npcs/write",
         "host:blocks/read",
         "host:blocks/write",

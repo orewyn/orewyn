@@ -30,6 +30,8 @@ mod host_clients;
 mod host_database;
 mod host_display;
 mod host_images;
+mod host_inventory;
+mod host_items;
 mod host_instance;
 mod host_loot;
 mod host_menus;

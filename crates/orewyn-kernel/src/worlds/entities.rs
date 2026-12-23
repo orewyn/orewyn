@@ -1,10 +1,7 @@
 //! `host:blocks/write.set-block-entities` and `wake`
 //! ([ADR 0560](../../../../docs/adr/0560-large-builds-by-plugins.md)).
 
-use std::sync::Arc;
-
 use orewyn_contracts::Handle;
-use orewyn_model::item::ContainerFormat;
 
 use super::{Op, Sender, Worlds, lock_err};
 
@@ -12,13 +9,6 @@ use super::{Op, Sender, Worlds, lock_err};
 const MAX_WRITE: usize = 4 << 20;
 
 impl Worlds {
-    /// Sets how block entities are stored.
-    pub(crate) fn set_block_entity_format(&self, format: Option<Arc<dyn ContainerFormat>>) {
-        if let Ok(mut f) = self.format.write() {
-            *f = format;
-        }
-    }
-
     /// Asks to set block entities of a world at the end of the tick.
     ///
     /// # Errors
@@ -48,7 +38,7 @@ impl Worlds {
                 "a plugin writes at most {MAX_WRITE} bytes of block entities in one tick; {waiting} wait and {asked} more were asked"
             ));
         }
-        let format = self.format.read().map_err(|_| lock_err())?.clone();
+        let format = self.item_data()?.format.clone();
         let format = format.ok_or("this instance keeps no block entities")?;
         let entities = entities
             .into_iter()

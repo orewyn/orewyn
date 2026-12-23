@@ -1,0 +1,66 @@
+package host:inventory@0.1.0;
+
+/// Reads what players carry and what containers hold, as of the start of this tick. Needs the
+/// permission `host:inventory/read`.
+///
+/// Items are packed one entry after another: the slot (one byte), the count (one byte), the
+/// item's name such as `minecraft:stone` (one byte of length, then the bytes), the damage (four
+/// bytes, little-endian) and the other changed components as network NBT, in the form that
+/// vanilla stores them (four bytes of length, then the compound; length 0 for none). An entry
+/// with count 0 is an empty slot and ends after the count.
+///
+/// The slots of a player are those of the client's inventory window: 5 to 8 armour (head,
+/// chest, legs, feet), 9 to 35 the main part, 36 to 44 the hotbar, 45 the off hand.
+///
+/// orewyn:contract host
+interface read {
+  use host:types/handles@0.2.0.{player-handle, world-handle};
+
+  /// The slots 5 to 45 of a player that hold something.
+  player: func(player: player-handle) -> result<list<u8>, string>;
+
+  /// The hotbar slot that a player holds, 0 to 8.
+  selected: func(player: player-handle) -> result<u8, string>;
+
+  /// The container block at a position: one byte with its number of slots (54 for a double
+  /// chest), then the slots that hold something. Fails where the chunk is not loaded or the
+  /// block holds no items.
+  container: func(target: world-handle, x: s32, y: s32, z: s32) -> result<list<u8>, string>;
+}
+
+/// Changes what players carry and what containers hold. Needs the permission
+/// `host:inventory/write`. Each call applies after the plugin calls of this tick, in the order
+/// asked, to what is there then. A player or a block that is gone by then is left alone.
+///
+/// `set` and `set-container` write a slot only while it still holds what the plugin was shown,
+/// as the other reads answer: a slot that a player has changed since is left alone, so writing
+/// back what was read never duplicates an item. `give`, `take` and the clears always apply.
+/// Items are packed as in `read`, and a count is 1 to the item's limit.
+///
+/// orewyn:contract host
+interface write {
+  use host:types/handles@0.2.0.{player-handle, world-handle};
+
+  /// Sets the slots of the entries, 5 to 45; an entry with count 0 empties its slot.
+  set: func(player: player-handle, items: list<u8>) -> result<_, string>;
+
+  /// Puts the stacks of the entries where there is room, the hotbar first; their slots are
+  /// not read. What does not fit is deleted.
+  give: func(player: player-handle, items: list<u8>) -> result<_, string>;
+
+  /// Takes up to `count` of an item from anywhere in the inventory and the cursor.
+  take: func(player: player-handle, item: string, count: u32) -> result<_, string>;
+
+  /// Empties the inventory, the cursor and the crafting grid.
+  clear: func(player: player-handle) -> result<_, string>;
+
+  /// Makes a player hold the hotbar slot 0 to 8.
+  select: func(player: player-handle, slot: u8) -> result<_, string>;
+
+  /// Sets slots of the container at a position, 0 first; an entry with count 0 empties its
+  /// slot. A slot that the container does not have is left out.
+  set-container: func(target: world-handle, x: s32, y: s32, z: s32, items: list<u8>) -> result<_, string>;
+
+  /// Empties the container at a position.
+  clear-container: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+}

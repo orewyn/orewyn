@@ -32,6 +32,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
     ("host:menus/write", "host:menus/write"),
+    ("host:inventory/read", "host:inventory/read"),
+    ("host:inventory/write", "host:inventory/write"),
     ("host:npcs/write", "host:npcs/write"),
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
@@ -60,6 +62,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:worlds/read"
             | "host:clients/read"
             | "host:settings/read"
+            | "host:inventory/read"
             | "host:blocks/read"
             | INSTANCE
     )
@@ -174,6 +177,9 @@ pub fn call(
         }
         ("host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::host_menus::call(worlds, &by, f, *p, rest)
+        }
+        ("host:inventory/read" | "host:inventory/write", f, args) => {
+            crate::host_inventory::call(worlds, &by, contract, f, args)
         }
         ("host:npcs/write", f, [Value::Handle(w), rest @ ..]) => {
             crate::host_npcs::call(worlds, &by, f, *w, rest)

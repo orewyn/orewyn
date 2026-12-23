@@ -13,6 +13,7 @@ impl State {
     pub(crate) fn apply_requests(&mut self) {
         let (ops, mut bus) = self.worlds.take();
         self.worlds.drop_fetched();
+        let mut before = crate::inventory::Before::default();
         for op in ops {
             match op {
                 Op::Create { id, spawn, from } => {
@@ -34,6 +35,10 @@ impl State {
                 }
                 Op::SetBlockEntities(world, entities) => {
                     self.write_block_entities(&world, entities);
+                }
+                Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
+                Op::Container { world, pos, slots } => {
+                    self.apply_container(&mut before, &world, pos, slots.as_deref());
                 }
                 Op::Wake {
                     plugin,

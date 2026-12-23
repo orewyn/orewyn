@@ -129,7 +129,6 @@ impl Instance {
                 generators: chunked.generators.into_values().collect(),
                 commands,
                 players: crate::player_store::settings(config, chunked.physics, &items)?,
-                items: Arc::clone(&items),
                 loot: Some(vanilla::loot(&config.data_dir)),
                 services,
             },

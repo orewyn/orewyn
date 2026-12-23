@@ -25,6 +25,8 @@
 //! | [`loot`] | Loot tables |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
+//! | [`items`] | Item stacks with names, lore, heads and model data |
+//! | [`inventory`] | What players carry and what containers hold |
 //! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
@@ -76,6 +78,8 @@ pub mod hooks;
 pub mod http;
 pub mod images;
 pub mod instance;
+pub mod inventory;
+pub mod items;
 pub mod loot;
 pub mod manifest;
 pub mod menus;
@@ -151,6 +155,8 @@ pub mod prelude {
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
+    pub use crate::inventory::Container;
+    pub use crate::items::{Item, slot};
     pub use crate::menus::{Menu, MenuItem};
     pub use crate::messages::Message;
     pub use crate::plugin::{Handlers, Plugin};
