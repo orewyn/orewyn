@@ -1,0 +1,44 @@
+use super::*;
+
+#[test]
+fn player_data_round_trips_and_keeps_unknown_keys() {
+    let dir = tempfile::tempdir().unwrap();
+    let world = WorldFolder::new(dir.path());
+    let uuid = Uuid::from_u128(7);
+    let table = ItemTable::new([orewyn_model::item::ItemKind::plain(
+        "minecraft:stick",
+        1,
+        64,
+    )]);
+    let stick = ItemStack::new(table.get("stick").unwrap(), 3).unwrap();
+    assert_eq!(world.read_player(uuid, &table).unwrap(), None);
+    let data = PlayerData {
+        dimension: "minecraft:overworld".into(),
+        position: [1.5, 64.0, -2.0],
+        rotation: [90.0, 10.0],
+        game_type: 1,
+        flying: true,
+        items: SavedItems {
+            inventory: vec![(5, stick.clone()), (20, stick.clone()), (36, stick.clone())],
+            ender: vec![(1, stick)],
+            selected: 4,
+        },
+        experience: Experience {
+            level: 3,
+            progress: 0.5,
+            total: 34,
+        },
+    };
+    world.write_player(uuid, &data, 1).unwrap();
+    let path = world.player_dat(uuid);
+    let mut raw = read_gzip_nbt(&path).unwrap();
+    raw.insert("XpSeed", Nbt::Int(30));
+    write_gzip_nbt(&path, &raw).unwrap();
+    world.write_player(uuid, &data, 1).unwrap();
+    assert_eq!(world.read_player(uuid, &table).unwrap(), Some(data));
+    let raw = read_gzip_nbt(&path).unwrap();
+    assert_eq!(raw.get("XpSeed"), Some(&Nbt::Int(30)));
+    assert_eq!(raw.get("XpLevel"), Some(&Nbt::Int(3)));
+    assert_eq!(raw.get("XpP"), Some(&Nbt::Float(0.5)));
+    assert_eq!(raw.get("XpTotal"), Some(&Nbt::Int(34)));
+}

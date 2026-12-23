@@ -4,11 +4,12 @@
 //! orewyn writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.
 
-use orewyn_model::SavedItems;
 use orewyn_model::item::{ItemStack, ItemTable};
+use orewyn_model::{Experience, SavedItems};
 use orewyn_protocol::{Nbt, NbtCompound, NbtList, Uuid};
 
 use crate::anvil::error::AnvilError;
+use crate::anvil::experience::{read_experience, write_experience};
 use crate::anvil::items::{read_slots, read_stack, write_slots, write_stack};
 use crate::anvil::level::write_gzip_nbt;
 use crate::anvil::world::{WorldFolder, read_gzip_nbt};
@@ -28,6 +29,8 @@ pub struct PlayerData {
     pub flying: bool,
     /// What the player carries.
     pub items: SavedItems,
+    /// The experience of the player.
+    pub experience: Experience,
 }
 
 fn floats<const N: usize>(
@@ -68,6 +71,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         game_type,
         flying,
         items: read_items(root, table),
+        experience: read_experience(root),
     })
 }
 
@@ -197,46 +201,10 @@ impl WorldFolder {
         root.insert("playerGameType", Nbt::Int(data.game_type));
         root.insert("abilities", Nbt::Compound(abilities));
         write_items(&mut root, &data.items);
+        write_experience(&mut root, data.experience);
         write_gzip_nbt(&path, &root)
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn player_data_round_trips_and_keeps_unknown_keys() {
-        let dir = tempfile::tempdir().unwrap();
-        let world = WorldFolder::new(dir.path());
-        let uuid = Uuid::from_u128(7);
-        let table = ItemTable::new([orewyn_model::item::ItemKind::plain(
-            "minecraft:stick",
-            1,
-            64,
-        )]);
-        let stick = ItemStack::new(table.get("stick").unwrap(), 3).unwrap();
-        assert_eq!(world.read_player(uuid, &table).unwrap(), None);
-        let data = PlayerData {
-            dimension: "minecraft:overworld".into(),
-            position: [1.5, 64.0, -2.0],
-            rotation: [90.0, 10.0],
-            game_type: 1,
-            flying: true,
-            items: SavedItems {
-                inventory: vec![(5, stick.clone()), (20, stick.clone()), (36, stick.clone())],
-                ender: vec![(1, stick)],
-                selected: 4,
-            },
-        };
-        world.write_player(uuid, &data, 1).unwrap();
-        let path = world.player_dat(uuid);
-        let mut raw = read_gzip_nbt(&path).unwrap();
-        raw.insert("XpLevel", Nbt::Int(30));
-        write_gzip_nbt(&path, &raw).unwrap();
-        world.write_player(uuid, &data, 1).unwrap();
-        assert_eq!(world.read_player(uuid, &table).unwrap(), Some(data));
-        let raw = read_gzip_nbt(&path).unwrap();
-        assert_eq!(raw.get("XpLevel"), Some(&Nbt::Int(30)));
-    }
-}
+mod tests;

@@ -27,6 +27,7 @@ mod configs;
 mod configuration;
 mod console;
 mod containers;
+mod containers_experience;
 mod containers_plugins;
 mod containers_safety;
 mod containers_station_events;
