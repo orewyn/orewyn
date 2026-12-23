@@ -32,6 +32,15 @@ impl WorldStorage for DetachedWorlds {
         self.inner.open_read_only(world, settings, dimension)
     }
 
+    fn open_read_only(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        self.open(world, settings, dimension)
+    }
+
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
         let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
         if absent.contains(world) {
@@ -76,6 +85,6 @@ impl PlayerStore for DetachedPlayers {
 }
 
 /// `inner`, writing nothing.
-pub(super) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
+pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
     Arc::new(DetachedPlayers(inner))
 }

@@ -32,6 +32,9 @@ pub struct WorldTable {
     pub game_mode: String,
     /// Whether the generator places structures (vanilla's `generate-structures`).
     pub structures: bool,
+    /// The stored world is read and never written; changes are lost when the instance stops.
+    #[serde(rename = "read-only")]
+    pub read_only: bool,
 }
 
 /// The default dimension type.
@@ -59,6 +62,7 @@ impl Default for WorldTable {
             path: String::new(),
             game_mode: String::new(),
             structures: true,
+            read_only: false,
         }
     }
 }
@@ -108,6 +112,8 @@ pub struct WorldDef {
     pub game_mode: Option<String>,
     /// Whether the generator places structures.
     pub structures: bool,
+    /// Whether the stored world is never written.
+    pub read_only: bool,
 }
 
 pub(crate) fn plugin_id(
@@ -177,6 +183,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
         seed: t.seed,
         path: t.path,
         structures: t.structures,
+        read_only: t.read_only,
         storage,
         spawn,
         game_mode,

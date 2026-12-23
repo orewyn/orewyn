@@ -141,6 +141,7 @@ fn start(
             // A replay writes no list and no time.
             commands: loam_kernel::CommandEnv {
                 time_folders: std::collections::BTreeMap::new(),
+                read_only_worlds: std::collections::BTreeSet::new(),
                 seeds: chunked.seeds,
                 ..crate::commands::env(
                     config,
