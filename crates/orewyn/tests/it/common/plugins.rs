@@ -22,6 +22,7 @@ pub(super) static NEXT: AtomicU32 = AtomicU32::new(0);
 /// A directory of packages that is removed when the test ends, not before: an
 /// instance that started from it keeps it, or its reload watcher would see the
 /// packages go and remove the plugins.
+#[derive(Clone)]
 pub struct Dir {
     /// The directory.
     pub path: PathBuf,
