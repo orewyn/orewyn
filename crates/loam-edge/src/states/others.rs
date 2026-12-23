@@ -104,7 +104,9 @@ impl Others {
                     }
                 }
                 Tracked::Stance { uuid, stance } => {
-                    if let Some(&id) = self.shown.get(&uuid) {
+                    // The client's own player is never among the shown ones.
+                    let own = || ctx.roster.get(uuid).map(|m| m.entity_id);
+                    if let Some(id) = self.shown.get(&uuid).copied().or_else(own) {
                         io.send(&SetEntityData {
                             id: VarInt(id),
                             values: data(stance_data(stance))?,

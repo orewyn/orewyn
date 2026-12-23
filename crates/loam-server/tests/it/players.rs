@@ -103,3 +103,23 @@ async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
     );
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_glide_ends_on_the_players_own_client_when_it_lands() {
+    // A test package with no plugin that does anything.
+    let instance = common::plugins::start(&only("", ""), WORLDS).await;
+    let (mut bob, joined) = join(&instance, "Bob").await;
+    wear_elytra(&instance, &mut bob, "Bob").await;
+    bob.glide().await.unwrap();
+    others(&mut bob).await;
+    // On the ground again. Only the instance can tell the client that it no longer glides.
+    bob.move_to(1.5, 64.0, 0.5).await.unwrap();
+    let got = others(&mut bob).await;
+    let standing = Other::Posed {
+        id: joined.entity_id,
+        flags: 0,
+        pose: 0,
+    };
+    assert!(got.contains(&standing), "{got:?}");
+    instance.shutdown().await;
+}

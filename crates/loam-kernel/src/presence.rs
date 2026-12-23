@@ -190,7 +190,11 @@ impl State {
             ClientChange::Sprinting(on) => self.body(entity).stance.sprinting = on,
             // As vanilla: the client asks, and only an elytra makes it glide.
             ClientChange::Gliding => {
-                self.body(entity).stance.gliding = self.can_glide(entity);
+                let glides = self.can_glide(entity);
+                self.body(entity).stance.gliding = glides;
+                if !glides {
+                    self.resend_stance(entity);
+                }
             }
         }
     }

@@ -165,6 +165,17 @@ impl State {
         })
     }
 
+    /// Tells a player's own client its stance. The client starts and keeps a
+    /// glide by itself, so only this ends one.
+    pub(crate) fn resend_stance(&mut self, player: EntityId) {
+        let stance = self.body(player).stance;
+        let uuid = self.players.iter().find(|(_, e)| **e == player);
+        if let Some((&uuid, _)) = uuid {
+            let change = Tracked::Stance { uuid, stance };
+            self.send_command(player, PlayerCommand::Others(vec![change]));
+        }
+    }
+
     fn update_swimming(&mut self) {
         let swimming: Vec<(EntityId, bool)> = self
             .bodies
