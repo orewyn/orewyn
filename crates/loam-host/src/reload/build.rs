@@ -40,7 +40,9 @@ fn replace(
         .providers
         .get(id)
         .cloned()
-        .ok_or_else(|| format!("{id} is not a WebAssembly plugin"))?;
+        .ok_or_else(|| format!("{id} is not a WebAssembly plugin"))?
+        .reloaded(&shared, manifest)
+        .map_err(|e| format!("{id}: {e}"))?;
     let factory: Option<Box<dyn loam_kernel::CopyFactory>> = (provider.scope != Scope::Instance)
         .then(|| -> Box<dyn loam_kernel::CopyFactory> {
             Box::new(WasmFactory {

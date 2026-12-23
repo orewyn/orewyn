@@ -1,6 +1,6 @@
 # 0057. Baselines on the machine, not in git
 
-Status: accepted
+Status: accepted (the gate section holds the costs of the gate's build, [ADR 0285](0285-the-gate-measures-a-lighter-build.md))
 
 ## Context
 
