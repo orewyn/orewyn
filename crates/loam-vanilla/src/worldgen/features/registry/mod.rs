@@ -89,6 +89,13 @@ impl StateRegistry {
             by_name.insert(name.clone(), blocks.len());
             blocks.push(info);
         }
+        // An extract from before 2026-12-23 marked no state as lava, so features took lava for
+        // water. Refuse it rather than generate a different world.
+        if !flags.iter().any(|f| f & flag::LAVA != 0) {
+            return Err(DataError::invalid(
+                "block_flags.json marks no lava: run `cargo xtask extract-data` again",
+            ));
+        }
         Ok(Self {
             blocks,
             by_name,

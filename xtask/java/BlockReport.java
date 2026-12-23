@@ -9,6 +9,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 
 /**
  * Writes the behaviour flags of every block state that world generation reads, for Loam's
@@ -48,7 +49,8 @@ public final class BlockReport {
                 f |= fluid.isSource() ? 1 << 9 : 0;
                 f |= fluid.isFalling() ? 1 << 11 : 0;
                 f |= ((long) fluid.getAmount()) << 18;
-                f |= fluid.is(net.minecraft.tags.FluidTags.LAVA) ? 1L << 22 : 0;
+                // Not `FluidTags.LAVA`: no tag is loaded here, so a tag test is always false.
+                f |= fluid.getType() == Fluids.LAVA ? 1L << 22 : 0;
             }
             for (int i = 0; i < 6; i++) {
                 if (s.isFaceSturdy(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, DIRS[i])) {

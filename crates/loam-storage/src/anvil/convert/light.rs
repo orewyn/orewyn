@@ -27,7 +27,7 @@ pub fn repeat_bottom(above: &SectionLight) -> SectionLight {
         SectionLight::Data(data) => {
             let mut out = Box::new([0u8; LIGHT_BYTES]);
             // 16 layers of 256 nibbles, the lowest first.
-            for layer in out.chunks_exact_mut(LIGHT_BYTES / 16) {
+            for layer in out.as_chunks_mut::<{ LIGHT_BYTES / 16 }>().0 {
                 layer.copy_from_slice(&data[..LIGHT_BYTES / 16]);
             }
             compact(out)

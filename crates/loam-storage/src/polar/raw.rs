@@ -45,8 +45,10 @@ fn longs(input: &mut &[u8], count: usize) -> Result<Vec<u64>, String> {
     }
     let bytes = take(input, len * 8).map_err(text)?;
     Ok(bytes
-        .chunks_exact(8)
-        .map(|w| u64::from_be_bytes(w.try_into().unwrap_or_default()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|w| u64::from_be_bytes(*w))
         .collect())
 }
 
@@ -159,8 +161,10 @@ pub(super) fn heightmaps(input: &mut &[u8], chunk: &mut Chunk) -> Result<(), Str
         let len = length(input, 256, 8, "heightmap")?;
         let bytes = take(input, len * 8).map_err(text)?;
         let words: Vec<u64> = bytes
-            .chunks_exact(8)
-            .map(|w| u64::from_be_bytes(w.try_into().unwrap_or_default()))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|w| u64::from_be_bytes(*w))
             .collect();
         // The reference writes an empty array for an empty map, and has 32 slots.
         if let (false, Some(kind)) = (words.is_empty(), HEIGHTMAPS.get(bit)) {

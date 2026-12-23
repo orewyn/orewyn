@@ -33,7 +33,7 @@ fn writer() {
     };
     let mut file = RegionFile::open_or_create(std::path::Path::new(&path)).unwrap();
     println!("started");
-    for round in 0.. {
+    for round in 0..=i32::MAX {
         for i in 0..16 {
             let size = 1_000 + usize::try_from((round * 7 + i) % 9).unwrap() * 3_000;
             file.write_chunk(i % 4, i / 4, &nbt(size, round), Compression::Zlib, 1)

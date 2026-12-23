@@ -7,6 +7,18 @@ use crate::worldgen::features::predicate::Dir;
 use crate::worldgen::features::registry::flag;
 
 impl Region {
+    /// Whether the state at a position has a flag.
+    #[must_use]
+    pub fn has(&self, x: i32, y: i32, z: i32, flag: u64) -> bool {
+        self.shared.registry.has(self.get(x, y, z), flag)
+    }
+
+    /// `isAir` at a position.
+    #[must_use]
+    pub fn is_air(&self, x: i32, y: i32, z: i32) -> bool {
+        self.has(x, y, z, flag::AIR)
+    }
+
     /// A heightmap of the chunk at `pos`, computed from its blocks as they are now: heights
     /// above the lowest block, `z * 16 + x`.
     #[must_use]
@@ -40,19 +52,5 @@ impl Region {
             }
             self.mark(pos[0], pos[1] + dy, pos[2]);
         }
-    }
-}
-
-impl Region {
-    /// Whether the state at a position has a flag.
-    #[must_use]
-    pub fn has(&self, x: i32, y: i32, z: i32, flag: u64) -> bool {
-        self.shared.registry.has(self.get(x, y, z), flag)
-    }
-
-    /// `isAir` at a position.
-    #[must_use]
-    pub fn is_air(&self, x: i32, y: i32, z: i32) -> bool {
-        self.has(x, y, z, flag::AIR)
     }
 }

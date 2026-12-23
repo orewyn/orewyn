@@ -19,6 +19,14 @@ pub struct ChunkChanges {
     block_entities: Vec<([i32; 3], Option<Compound>)>,
 }
 
+impl ChunkChanges {
+    /// The positions that the decoration marked for the update of their shape.
+    #[must_use]
+    pub fn marks(&self) -> &[[i32; 3]] {
+        &self.post_process
+    }
+}
+
 /// How many states are compared at once: one layer of a chunk.
 const LAYER: usize = 256;
 

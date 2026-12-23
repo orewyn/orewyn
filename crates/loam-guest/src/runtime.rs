@@ -2,6 +2,7 @@
 //! panic handler and the canonical ABI's `cabi_realloc`.
 
 use alloc::alloc::{Layout, alloc, realloc};
+use core::ffi::{c_int, c_void};
 
 #[global_allocator]
 static ALLOCATOR: dlmalloc::GlobalDlmalloc = dlmalloc::GlobalDlmalloc;
@@ -49,7 +50,8 @@ pub unsafe extern "C" fn cabi_realloc(
 ///
 /// `a` and `b` must be valid for reads of `n` bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn memcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+pub unsafe extern "C" fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> c_int {
+    let (a, b) = (a.cast::<u8>(), b.cast::<u8>());
     let mut i = 0;
     while i < n {
         // SAFETY: the caller guarantees both ranges hold `n` bytes.
@@ -68,7 +70,7 @@ pub unsafe extern "C" fn memcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
 ///
 /// `a` and `b` must be valid for reads of `n` bytes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn bcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
+pub unsafe extern "C" fn bcmp(a: *const c_void, b: *const c_void, n: usize) -> c_int {
     // SAFETY: the same guarantee as for `memcmp`.
     unsafe { memcmp(a, b, n) }
 }

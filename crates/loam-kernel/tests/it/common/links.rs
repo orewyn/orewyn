@@ -80,8 +80,10 @@ pub type Seen = Arc<Mutex<Vec<Vec<u8>>>>;
 
 pub fn handle_of(bytes: &[u8]) -> Vec<Handle> {
     bytes
-        .chunks_exact(8)
-        .map(|c| Handle::from_bytes(c.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|c| Handle::from_bytes(*c))
         .collect()
 }
 

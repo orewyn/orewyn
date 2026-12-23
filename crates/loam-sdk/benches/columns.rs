@@ -18,7 +18,7 @@ use loam::components::{Rows, encode_rows};
 
 fn raw_sum(bytes: &[u8]) -> u64 {
     let mut total = 0u64;
-    for chunk in bytes.chunks_exact(4) {
+    for chunk in bytes.as_chunks::<4>().0 {
         let mut word = [0u8; 4];
         word.copy_from_slice(chunk);
         total += u64::from(u32::from_le_bytes(word));

@@ -13,6 +13,25 @@ use crate::worldgen::features::{ChunkChanges, ChunkData, Decoration, Heightmap, 
 /// Decorations by the chunk that each decorated.
 type Decorations = Vec<((i32, i32), Arc<Decoration>)>;
 
+/// The chunks beside `pos` that the marks of `changed` at its borders look into.
+fn beside<'a>(
+    changed: impl Iterator<Item = &'a ChunkChanges>,
+    (cx, cz): (i32, i32),
+) -> BTreeSet<(i32, i32)> {
+    let step = |v: i32| match v & 15 {
+        0 => Some(-1),
+        15 => Some(1),
+        _ => None,
+    };
+    changed
+        .flat_map(ChunkChanges::marks)
+        .flat_map(|&[x, _, z]| {
+            let west_east = step(x).map(|d| (cx + d, cz));
+            west_east.into_iter().chain(step(z).map(|d| (cx, cz + d)))
+        })
+        .collect()
+}
+
 /// What `decorations` changed in the chunk at `pos`, in their order.
 fn changes(decorations: &Decorations, pos: (i32, i32)) -> impl Iterator<Item = &ChunkChanges> {
     decorations
@@ -152,9 +171,20 @@ impl VanillaGenerator {
         self.share_work(local, structures, order::writers(pos))?;
         let writers = self.decorations(local, structures, order::writers(pos))?;
         let terrain = self.undecorated(local, structures, pos)?;
+        let beside = beside(changes(&writers, pos), pos)
+            .into_iter()
+            .map(|at| Ok((at, self.undecorated(local, structures, at)?)))
+            .collect::<Result<Vec<_>, String>>()?;
         let mut world = local.world.borrow_mut();
         world.clear();
         world.load(pos, terrain, changes(&writers, pos));
+        // ponytail: a chunk beside this one gets the decorations that also write into this one,
+        // not its other writers, so a support that only those place is missed. Upgrade path:
+        // decorate the 5 by 5 chunks around before promotion, as vanilla does.
+        for (at, terrain) in beside {
+            world.load(at, terrain, changes(&writers, at));
+        }
+        world.promote(pos);
         let air = self.blocks.state_id("minecraft:air", &[]).ok_or("no air")?;
         let extent = chunk.dimension;
         let heights = extent.min_y..=extent.min_y + extent.height - 1;
@@ -196,3 +226,25 @@ const MAPS: [(HeightmapKind, Heightmap); 6] = [
         Heightmap::MotionBlockingNoLeaves,
     ),
 ];
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::{ChunkData, beside};
+    use crate::worldgen::biome::ChunkBiomes;
+
+    /// A served chunk is promoted alone, so a mark at its border needs the chunk beside it.
+    #[test]
+    fn a_mark_at_a_border_names_the_chunk_beside_it() {
+        let biomes = ChunkBiomes::new((1, 1), (0, 16), 0, |_, _, _| "minecraft:plains".into());
+        let before = ChunkData::new(vec![0; 4096], biomes.into());
+        let mut after = before.clone();
+        after
+            .post_process
+            .extend([[16, 3, 20], [20, 3, 31], [24, 3, 24]]);
+        let changes = after.changes_since(&before);
+        let found = beside(std::iter::once(&changes), (1, 1));
+        assert_eq!(found, BTreeSet::from([(0, 1), (1, 2)]));
+    }
+}

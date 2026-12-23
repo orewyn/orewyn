@@ -10,10 +10,12 @@ mod changes;
 mod height;
 mod packed;
 mod query;
+mod random;
 mod shared;
 
 pub use changes::ChunkChanges;
 pub use packed::PackedChunk;
+pub use random::LEVEL_RANDOM;
 pub use shared::Shared;
 
 use self::height::{prime, update_height};
@@ -68,6 +70,7 @@ pub struct Region {
     void_air: State,
     extent: Dimension,
     anchors: Anchors,
+    level_random: random::LevelRandom,
 }
 
 /// The index of a block in the states of a chunk that starts at `min_y`.
@@ -92,6 +95,7 @@ impl Region {
             void_air,
             extent,
             anchors,
+            level_random: random::LevelRandom::default(),
         }
     }
 
