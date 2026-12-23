@@ -1,9 +1,11 @@
-//! `updateShape` of the blocks that structures place: fences, iron bars, torches and ladders.
+//! `updateShape` of the blocks that structures place: fences, iron bars, torches, ladders and
+//! wall banners.
 
 use super::{Dir, Region, State, removed};
 use crate::worldgen::features::registry::flag;
 
-/// The new state of a fence, a pane, a torch or a ladder; `None` for other blocks.
+/// The new state of a fence, a pane, a torch, a ladder or a wall banner; `None` for other
+/// blocks.
 pub(super) fn update(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> Option<State> {
     let reg = &region.shared.registry;
     let fence = reg.is_class(state, "FenceBlock");
@@ -18,6 +20,12 @@ pub(super) fn update(region: &Region, state: State, pos: [i32; 3], towards: Dir)
         };
         let joins = if joins { "true" } else { "false" };
         return Some(reg.with(state, towards.name(), joins));
+    }
+    if reg.is_class(state, "WallBannerBlock") {
+        let holder = Dir::parse(reg.get(state, "facing")?)?.opposite();
+        let at = holder.from(pos);
+        let held = towards != holder || region.has(at[0], at[1], at[2], flag::SOLID);
+        return Some(if held { state } else { removed(region, state) });
     }
     // Where the block that holds it is, and the face of that block it hangs on.
     let (holder, face) =
