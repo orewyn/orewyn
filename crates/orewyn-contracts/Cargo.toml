@@ -1,0 +1,15 @@
+[package]
+name = "orewyn-contracts"
+description = "Contract traits, adapters and proxies generated from WIT, and the contract registry."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror = "2.0.21"
+
+[lints]
+workspace = true

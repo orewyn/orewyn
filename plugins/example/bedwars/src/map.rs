@@ -1,8 +1,8 @@
 //! "Lanternfall": four team islands around a lantern tower, high above the void. The map is
 //! original and built from fills, so it ships inside the plugin.
 
-use loam::kit::blueprint::Blueprint;
-use loam::kit::geom::BlockPos;
+use orewyn::kit::blueprint::Blueprint;
+use orewyn::kit::geom::BlockPos;
 
 /// One team: its name, chat colour, wool, and the direction of its island from the tower.
 pub struct TeamSpec {

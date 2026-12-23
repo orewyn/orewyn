@@ -2,7 +2,7 @@ package test:engine-motion@1.0.0;
 
 /// A test engine contract: how fast a player moves. Real engine contracts come with 0.1.0.
 ///
-/// loam:contract engine exclusive
+/// orewyn:contract engine exclusive
 interface api {
   use host:types/handles@0.2.0.{player-handle};
 

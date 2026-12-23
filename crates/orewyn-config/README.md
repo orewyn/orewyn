@@ -1,0 +1,21 @@
+# orewyn-config
+
+Purpose: parse the TOML config file into typed, validated settings, with vanilla-like defaults. A config with no world table gets the default world `orewyn:world`: `vanilla:overworld`, `vanilla:anvil` at `worlds/world` and `vanilla:lighting`; a world table that the config writes keeps the keys it writes, so an empty one is a void world.
+
+Public API:
+
+- `Config::load(path)`, `Config::from_toml(text)` and `Config::default()`.
+- `KEYS`: the documented list of keys, used by `cargo xtask docs`.
+- `ConfigError`.
+
+Must not depend on: other orewyn crates, or any Java packet type.
+
+Since 0.0.3: the `[worlds]` table (`WorldSettings`), `scope` and `worlds` in a plugin's table, and `max-copies`, `bus-payload-bytes` and `bus-messages-per-tick` in `[plugin-limits]`.
+
+Since 0.0.4: the `[events]` table (`max-child-depth`, `rank`, `[events.inspector]`) and `band` in a plugin's table.
+
+Since 0.0.5: the `[replay]` table (`record`, `path`, `full-outputs`; `ReplaySettings`). See [the replay guide](../../docs/guides/replay.md) and the [config reference](../../docs/reference/config.md).
+
+Since 0.0.6: the `[regions]` table (`merge-buffer-sections`, `split-delay-ticks`, `simulation-distance-chunks`), the `[tick]` table (`workers`, `max-call-rounds`; `RegionSettings`) and `[plugins] preset` (`Preset`).
+
+Since 0.7.0 (in part): the `[metrics]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.

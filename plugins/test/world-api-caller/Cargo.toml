@@ -1,5 +1,5 @@
 [package]
-name = "loam-test-world-api-caller"
+name = "orewyn-test-world-api-caller"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-loam-guest = { path = "../../../crates/loam-guest", features = ["runtime", "world-api-caller"] }
+orewyn-guest = { path = "../../../crates/orewyn-guest", features = ["runtime", "world-api-caller"] }
 
 [lints]
 workspace = true

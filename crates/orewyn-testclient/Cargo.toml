@@ -1,0 +1,23 @@
+[package]
+name = "orewyn-testclient"
+description = "A Java Edition client built on the generated codecs, for tests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-net = { path = "../orewyn-net" }
+orewyn-protocol = { path = "../orewyn-protocol" }
+orewyn-world = { path = "../orewyn-world" }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["io-util", "net", "rt", "time"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["macros", "rt"] }

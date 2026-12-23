@@ -2,9 +2,9 @@
 
 use alloc::format;
 
-use loam::kit::cooldowns::seconds;
-use loam::prelude::*;
-use loam::text::{Rgb, gradient, mini};
+use orewyn::kit::cooldowns::seconds;
+use orewyn::prelude::*;
+use orewyn::text::{Rgb, gradient, mini};
 
 use super::board;
 
@@ -19,7 +19,7 @@ const GREETING_SECONDS: u64 = 3;
 const CYCLE: u64 = seconds(60);
 
 pub fn welcome(ctx: &mut Ctx, player: PlayerHandle, count: u32) {
-    let title = gradient("LOAM SKYPORT", &[BRASS, COPPER], 0);
+    let title = gradient("orewyn skyport", &[BRASS, COPPER], 0);
     let sub = mini("<gray><i>Steam up. Cast off.</i></gray>");
     let _ = ctx.title(player, &title, &sub, [10, 50, 20]);
     let lines = [

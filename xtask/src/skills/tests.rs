@@ -8,7 +8,7 @@ use super::{code, coverage, fingerprint, glob, layout, names};
 use crate::workspace_root;
 
 fn temp(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("loam-skills-test-{}-{tag}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("orewyn-skills-test-{}-{tag}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_default();
     dir
@@ -23,18 +23,18 @@ fn skill_in(root: &std::path::Path, name: &str, text: &str) -> Skill {
 }
 
 const GOOD: &str =
-    "---\nname: loam-demo\ndescription: Use it.\n---\nPreview: this API changes before 0.7.3.\n";
+    "---\nname: orewyn-demo\ndescription: Use it.\n---\nPreview: this API changes before 0.7.3.\n";
 
 #[test]
 fn a_name_that_differs_from_the_folder_and_a_long_description_fail() {
     let root = temp("front");
-    let bad = GOOD.replace("name: loam-demo", "name: loam-other");
+    let bad = GOOD.replace("name: orewyn-demo", "name: orewyn-other");
     let long = GOOD.replace("Use it.", &"x".repeat(1100));
     for (text, want) in [
         (bad.as_str(), "is not the folder name"),
         (long.as_str(), "at most 1024"),
     ] {
-        let skill = skill_in(&root, "loam-demo", text);
+        let skill = skill_in(&root, "orewyn-demo", text);
         let mut problems = Vec::new();
         layout::check(&root, &[skill], &mut problems);
         assert!(
@@ -47,7 +47,7 @@ fn a_name_that_differs_from_the_folder_and_a_long_description_fail() {
 #[test]
 fn a_missing_dangling_wrong_and_extra_symlink_each_fail() {
     let root = temp("links");
-    let skill = skill_in(&root, "loam-demo", GOOD);
+    let skill = skill_in(&root, "orewyn-demo", GOOD);
     let claude = root.join(".claude/skills");
     fs::create_dir_all(&claude).unwrap_or_default();
     let mut problems = Vec::new();
@@ -58,8 +58,8 @@ fn a_missing_dangling_wrong_and_extra_symlink_each_fail() {
     );
     #[cfg(unix)]
     {
-        std::os::unix::fs::symlink("/abs/path", claude.join("loam-demo")).unwrap_or_default();
-        std::os::unix::fs::symlink("../../skills/loam-demo", claude.join("stray"))
+        std::os::unix::fs::symlink("/abs/path", claude.join("orewyn-demo")).unwrap_or_default();
+        std::os::unix::fs::symlink("../../skills/orewyn-demo", claude.join("stray"))
             .unwrap_or_default();
         let mut problems = Vec::new();
         layout::check(&root, std::slice::from_ref(&skill), &mut problems);
@@ -81,9 +81,9 @@ fn a_flag_that_does_not_exist_and_a_link_that_does_not_resolve_fail() {
     let root = temp("names");
     let skill = skill_in(
         &root,
-        "loam-demo",
+        "orewyn-demo",
         &format!(
-            "{GOOD}\nRun `cargo loam build --turbo` and see [x](missing.md) and `acme:nope/api`.\n"
+            "{GOOD}\nRun `cargo orewyn build --turbo` and see [x](missing.md) and `acme:nope/api`.\n"
         ),
     );
     let known = names::Known {
@@ -111,7 +111,7 @@ fn a_flag_that_does_not_exist_and_a_link_that_does_not_resolve_fail() {
 #[test]
 fn a_changed_source_fails_until_accepted() {
     let root = temp("print");
-    let skill = skill_in(&root, "loam-demo", GOOD);
+    let skill = skill_in(&root, "orewyn-demo", GOOD);
     fs::write(root.join("src.txt"), "one").unwrap_or_default();
     fs::write(skill.dir.join("sources.toml"), "sources = [\"src.txt\"]\n").unwrap_or_default();
     fingerprint::accept(&root, &skill).unwrap_or_else(|e| panic!("{e}"));
@@ -123,7 +123,7 @@ fn a_changed_source_fails_until_accepted() {
     assert!(
         problems
             .iter()
-            .any(|p| p.contains("src.txt") && p.contains("--accept loam-demo")),
+            .any(|p| p.contains("src.txt") && p.contains("--accept orewyn-demo")),
         "{problems:?}"
     );
     fingerprint::accept(&root, &skill).unwrap_or_else(|e| panic!("{e}"));
@@ -136,7 +136,7 @@ fn a_changed_source_fails_until_accepted() {
 fn front_matter_and_globs_read_what_they_should() {
     assert_eq!(
         front_matter(GOOD).map(|f| f.0),
-        Some("loam-demo".to_owned())
+        Some("orewyn-demo".to_owned())
     );
     let root = temp("glob");
     fs::create_dir_all(root.join("a/b")).unwrap_or_default();
@@ -149,7 +149,7 @@ fn front_matter_and_globs_read_what_they_should() {
 /// Check 3 on one skill against the real SDK, in a work folder of its own.
 fn compile_problems(tag: &str, body: &str) -> Vec<String> {
     let dir = temp(tag);
-    let skill = skill_in(&dir, "loam-demo", &format!("{GOOD}\n{body}\n"));
+    let skill = skill_in(&dir, "orewyn-demo", &format!("{GOOD}\n{body}\n"));
     let root = workspace_root();
     let work = root.join(format!("target/skills-check-{tag}"));
     let known = names::Known::read(&root);
@@ -175,12 +175,12 @@ fn work_folders_that_share_a_target_build_different_packages() {
 }
 
 #[test]
-fn a_loam_path_that_does_not_exist_fails() {
-    let problems = compile_problems("path", "Use `loam::no_such_thing`.");
+fn an_orewyn_path_that_does_not_exist_fails() {
+    let problems = compile_problems("path", "Use `orewyn::no_such_thing`.");
     assert!(
         problems
             .iter()
-            .any(|p| p.contains("skills/loam-demo/SKILL.md:7")
+            .any(|p| p.contains("skills/orewyn-demo/SKILL.md:7")
                 && p.contains("no_such_thing")
                 && p.contains("fix the name")),
         "{problems:?}"
@@ -203,13 +203,13 @@ fn a_manifest_block_with_an_unknown_key_fails() {
 #[test]
 fn a_new_public_sdk_module_that_no_skill_names_fails_until_one_does() {
     let root = temp("cover");
-    let src = root.join("crates/loam-sdk/src");
+    let src = root.join("crates/orewyn-sdk/src");
     fs::create_dir_all(&src).unwrap_or_default();
-    let lib = fs::read_to_string(workspace_root().join("crates/loam-sdk/src/lib.rs"))
+    let lib = fs::read_to_string(workspace_root().join("crates/orewyn-sdk/src/lib.rs"))
         .unwrap_or_else(|e| panic!("{e}"));
     fs::write(src.join("lib.rs"), format!("{lib}\npub mod brand_new;\n")).unwrap_or_default();
-    for (text, reported) in [("", true), ("See `loam::brand_new`.\n", false)] {
-        let skill = skill_in(&root, "loam-demo", &format!("{GOOD}{text}"));
+    for (text, reported) in [("", true), ("See `orewyn::brand_new`.\n", false)] {
+        let skill = skill_in(&root, "orewyn-demo", &format!("{GOOD}{text}"));
         let mut problems = Vec::new();
         coverage::check(&root, &[skill], &[], &mut problems);
         assert_eq!(

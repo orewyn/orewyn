@@ -2,7 +2,7 @@ package test:unroutable@1.0.0;
 
 /// A contract with a function that has no handle, so it cannot route.
 ///
-/// loam:contract exclusive
+/// orewyn:contract exclusive
 interface api {
   /// No handle: a call cannot find its world.
   ping: func(n: u32) -> result<u32, string>;

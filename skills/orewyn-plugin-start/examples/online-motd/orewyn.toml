@@ -1,0 +1,17 @@
+# The manifest of this crate. `cargo orewyn build` checks it and writes it into the package.
+[[plugin]]
+id = "acme:online-motd"
+version = "0.1.0"
+kind = "extension"
+
+# The query below reads player profiles, so the plugin asks for this permission.
+[plugin.permissions]
+request = ["host:players/read"]
+
+# The one event the plugin decides on: it sets the MOTD.
+[plugin.events."orewyn:status/ping"]
+sets = ["motd"]
+
+# One row for each online player.
+[plugin.queries.players]
+read = ["host:player/profile"]

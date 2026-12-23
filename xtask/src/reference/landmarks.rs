@@ -1,5 +1,5 @@
 //! The structures that the `structures` sets record besides the common chunks, which hold
-//! almost none: the nearest to the origin of each kind whose blocks Loam builds, for each
+//! almost none: the nearest to the origin of each kind whose blocks orewyn builds, for each
 //! dimension and seed. A new kind adds its positions here.
 
 mod scattered;

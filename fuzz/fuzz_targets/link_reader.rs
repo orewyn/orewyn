@@ -5,7 +5,7 @@
 
 use bytes::BytesMut;
 use libfuzzer_sys::fuzz_target;
-use loam_link::{frame, handshake, token};
+use orewyn_link::{frame, handshake, token};
 
 fuzz_target!(|data: &[u8]| {
     let mut buf = BytesMut::from(data);

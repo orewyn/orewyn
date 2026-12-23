@@ -8,12 +8,12 @@ Placing and breaking blocks (milestone 0.2.1) needs per-block rules: the state t
 
 ## Decision
 
-- The trait `loam_world::behaviour::BlockBehaviour` is the contract: `claims`, `place`, `update_shape`, `neighbour_changed` and `traits`. It is shared and routed by block: a world holds a list of providers, and the first that claims a block answers for it. For placement the providers are asked in turn until one knows the item.
-- `vanilla:blocks` is the crate `loam-blocks`, native. It claims `minecraft:*` and is added to every world that loads chunks. Providers that an embedder adds (`WorldProviders::block_behaviour`) are asked first.
+- The trait `orewyn_world::behaviour::BlockBehaviour` is the contract: `claims`, `place`, `update_shape`, `neighbour_changed` and `traits`. It is shared and routed by block: a world holds a list of providers, and the first that claims a block answers for it. For placement the providers are asked in turn until one knows the item.
+- `vanilla:blocks` is the crate `orewyn-blocks`, native. It claims `minecraft:*` and is added to every world that loads chunks. Providers that an embedder adds (`WorldProviders::block_behaviour`) are asked first.
 - One module for each family of blocks, chosen by the Java class of the block. `coverage.txt` lists every class with its family and, where behaviour is missing, the milestone that adds it; a test fails for a class that is not listed.
-- Support rules of plants are the ones of world generation (`loam_vanilla_gen::features::can_survive`), so there is one source.
+- Support rules of plants are the ones of world generation (`orewyn_vanilla_gen::features::can_survive`), so there is one source.
 - Items map to blocks through `reports/behaviour.json`, which `xtask/java/BehaviourReport.java` writes from the server's classes, with the hardness of every state.
 
 ## Consequences
 
-A new family is one file and one row. Only native code can provide behaviour: the trait is called inside neighbour chains on the tick thread, and no WebAssembly binding exists for it. A WIT form of the contract can follow when a plugin needs to add blocks; it needs a batched call, because one call for each neighbour update is too slow. `loam-blocks` depends on `loam-vanilla-gen` for the state registry, tags and survival rules.
+A new family is one file and one row. Only native code can provide behaviour: the trait is called inside neighbour chains on the tick thread, and no WebAssembly binding exists for it. A WIT form of the contract can follow when a plugin needs to add blocks; it needs a batched call, because one call for each neighbour update is too slow. `orewyn-blocks` depends on `orewyn-vanilla-gen` for the state registry, tags and survival rules.

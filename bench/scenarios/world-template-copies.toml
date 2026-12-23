@@ -18,15 +18,15 @@ config = "bench/instances/flat.toml"
 template-chunks = 1024
 extra = '''
 [worlds]
-default = "loam:world"
+default = "orewyn:world"
 max = 512
 view-distance = 4
-[worlds."loam:world"]
+[worlds."orewyn:world"]
 spawn = [0.5, 64.0, 0.5]
 '''
 
 [[instance.plugins]]
-package = "loam-test-templates"
+package = "orewyn-test-templates"
 id = "test:templates"
 config = 'settings = { bench = "1" }'
 

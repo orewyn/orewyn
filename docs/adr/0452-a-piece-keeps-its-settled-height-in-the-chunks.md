@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Vanilla moves a temple or a hut to the ground when the first chunk places it, from the heights of that moment, and keeps the result on the piece. Later chunks of the piece use it. Loam's served world may not keep anything on a piece ([ADR 0370](0370-served-chunks-are-decorated-once-in-a-colour-order.md)): a worker would then give other bytes for a chunk depending on what it decorated before. Taking the heights of the bare terrain instead would be deterministic, but would differ from vanilla wherever an earlier decoration put a tree under the piece.
+Vanilla moves a temple or a hut to the ground when the first chunk places it, from the heights of that moment, and keeps the result on the piece. Later chunks of the piece use it. orewyn's served world may not keep anything on a piece ([ADR 0370](0370-served-chunks-are-decorated-once-in-a-colour-order.md)): a worker would then give other bytes for a chunk depending on what it decorated before. Taking the heights of the bare terrain instead would be deterministic, but would differ from vanilla wherever an earlier decoration put a tree under the piece.
 
 ## Decision
 

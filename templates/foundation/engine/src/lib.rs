@@ -4,27 +4,27 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
-use loam::prelude::*;
+use orewyn::prelude::*;
 // A contract function takes the handle of the WIT. The SDK's `PlayerHandle` has `to_wit()` for callers.
-use loam::world::host::types::handles::PlayerHandle as Who;
+use orewyn::world::host::types::handles::PlayerHandle as Who;
 
 /// Blocks per second before any boost.
 const BASE_SPEED: u32 = 4;
 
-#[loam::plugin]
+#[orewyn::plugin]
 struct Engine;
 
-#[loam::handlers]
+#[orewyn::handlers]
 impl Engine {
     /// The extension part: game logic on an event.
-    #[loam::on("loam:status/ping")]
+    #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, _ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
         Decisions::new().set_motd(Text::plain(format!("Engine on, base speed {BASE_SPEED}")))
     }
 }
 
 /// The foundation part, first contract. The signatures are the WIT's.
-#[loam::provides("test:engine-motion/api@1.0")]
+#[orewyn::provides("test:engine-motion/api@1.0")]
 impl Engine {
     fn speed_of(&mut self, _who: Who) -> Result<u32, String> {
         Ok(BASE_SPEED)
@@ -36,7 +36,7 @@ impl Engine {
 }
 
 /// The foundation part, second contract.
-#[loam::provides("test:engine-collision/api@1.0")]
+#[orewyn::provides("test:engine-collision/api@1.0")]
 impl Engine {
     fn can_stand(&mut self, _who: Who, _x: i32, y: i32, _z: i32) -> Result<bool, String> {
         Ok(y >= 0)

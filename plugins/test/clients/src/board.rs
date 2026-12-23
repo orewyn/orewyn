@@ -1,9 +1,9 @@
 //! `test:board`: shows each player who joins a sidebar and a team, changes
 //! both 5 ticks later and takes both away 10 ticks later.
 
-use loam::kit::fx::{Color, Data, Frame, Particle};
-use loam::kit::geom::Vec3;
-use loam::prelude::*;
+use orewyn::kit::fx::{Color, Data, Frame, Particle};
+use orewyn::kit::geom::Vec3;
+use orewyn::prelude::*;
 
 use crate::joined;
 
@@ -14,15 +14,15 @@ fn red(member: &str) -> Team {
         .member(member)
 }
 
-#[loam::plugin(id = "test:board")]
+#[orewyn::plugin(id = "test:board")]
 #[derive(Default)]
 pub struct Board {
     shown: Vec<(PlayerHandle, u64)>,
 }
 
-#[loam::handlers(id = "test:board")]
+#[orewyn::handlers(id = "test:board")]
 impl Board {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         let lines = [
             Text::plain("Kills: 3"),
@@ -38,7 +38,7 @@ impl Board {
         }
     }
 
-    #[loam::tick]
+    #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let now = ctx.tick();
         let shown = core::mem::take(&mut self.shown);
@@ -62,12 +62,12 @@ impl Board {
 /// drops a particle that needs options, and refuses a count that is too high.
 /// Then shows one frame with options and a velocity, and a block that does
 /// not exist.
-#[loam::plugin(id = "test:particles")]
+#[orewyn::plugin(id = "test:particles")]
 pub struct Particles;
 
-#[loam::handlers(id = "test:particles")]
+#[orewyn::handlers(id = "test:particles")]
 impl Particles {
-    #[loam::on_world("loam:world/player-entered")]
+    #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !joined(event) {
             return;

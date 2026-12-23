@@ -5,5 +5,5 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
-    let _ = loam_config::Config::from_toml(text);
+    let _ = orewyn_config::Config::from_toml(text);
 });

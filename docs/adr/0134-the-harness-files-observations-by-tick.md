@@ -14,7 +14,7 @@ The kernel has controls that nothing uses unless a harness asks (`KernelStats::p
 - A hold between two ticks: the harness logs the players in, holds the loop at a multiple of 20 ticks, lets the players join one by one and releases it. They all join in the next tick.
 - A gate on a tick: the loop does not run the first tick of the reload step before it has applied a reload set, and reports the outcome.
 
-The harness derives steps from ticks only (`loam-sdk-test`, `clock.rs`).
+The harness derives steps from ticks only (`orewyn-sdk-test`, `clock.rs`).
 
 ## Consequences
 
@@ -22,4 +22,4 @@ A block observation is filed under the step that the scenario scripts it at, whi
 
 The instance has a test control that production does not use. The other ways, guessing from arrival times or matching client packets with the replay recording, stay timing-dependent or are fragile.
 
-A tick mark is a play ping with an ID below `i32::MIN / 2` (`loam_model::tick_mark`). Pings that plugins send with `host:clients` use the same packet, so the harness records a ping as an observation unless its ID is in that range.
+A tick mark is a play ping with an ID below `i32::MIN / 2` (`orewyn_model::tick_mark`). Pings that plugins send with `host:clients` use the same packet, so the harness records a ping as an observation unless its ID is in that range.

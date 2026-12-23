@@ -1,4 +1,4 @@
-# 0104. Vanilla 26.4.1 noise is float and batched, and Loam ports both paths
+# 0104. Vanilla 26.4.1 noise is float and batched, and orewyn ports both paths
 
 Status: accepted
 

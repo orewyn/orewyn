@@ -2,7 +2,7 @@ package test:world-api@1.0.0;
 
 /// A contract for the tests of world scope: every function is routable.
 ///
-/// loam:contract exclusive
+/// orewyn:contract exclusive
 interface api {
   use host:types/handles@0.2.0.{player-handle, world-handle};
 

@@ -1,0 +1,13 @@
+# The Sunken Colosseum: an arena world that is baked into the plugin. A world picks it with
+# `generator = "example:mob-arena"`.
+[[plugin]]
+id = "example:mob-arena"
+version = "0.1.0"
+kind = "foundation"
+
+[plugin.provides]
+"orewyn:world-gen/api" = "0.1"
+
+# The generator asks the host for the IDs of the block states it places.
+[plugin.permissions]
+request = ["host:blocks/read"]

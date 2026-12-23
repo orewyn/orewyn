@@ -1,0 +1,20 @@
+# A plugin that only calls the engine contracts, so that the tests of the engine have a caller.
+[[plugin]]
+id = "acme:template-caller"
+version = "0.1.0"
+kind = "extension"
+
+# `optional`: the plugin loads when the engine is off, and every call then returns an error.
+[plugin.optional]
+"test:engine-motion/api" = "^1"
+"test:engine-collision/api" = "^1"
+
+[plugin.events."orewyn:status/ping"]
+sets = ["version-name"]
+
+# A system (`#[orewyn::tick]`) runs only for a plugin that declares a query.
+[plugin.permissions]
+request = ["host:players/read"]
+
+[plugin.queries.players]
+read = ["host:player/profile"]

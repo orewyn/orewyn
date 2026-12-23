@@ -10,7 +10,7 @@ Wasmtime's `bindgen!` makes host traits for imports and wrappers for exports, bu
 
 `cargo xtask contracts` reads `wit/` with `wit-parser` and writes two committed trees. `cargo xtask check` runs it with `--check`.
 
-For each contract (an interface with functions and a `loam:contract exclusive|shared|host` line in its doc comment), in `crates/loam-contracts/src/generated/`:
+For each contract (an interface with functions and an `orewyn:contract exclusive|shared|host` line in its doc comment), in `crates/orewyn-contracts/src/generated/`:
 
 - a Rust trait, one method for each function, returning `Result<T, ContractError>`;
 - a guard that checks every handle argument before it calls the provider, so the host checks each handle for native and WebAssembly providers alike;
@@ -18,13 +18,13 @@ For each contract (an interface with functions and a `loam:contract exclusive|sh
 - a proxy that makes a dynamic provider, such as a WebAssembly plugin, a typed trait object;
 - `provide`, `provide_dynamic`, `get` and `get_all` for the registry.
 
-For each world of `loam:plugin`, in `crates/loam-guest/src/generated/`, the guest bindings. They come from `wit-bindgen-rust`, which the generator calls as a library. One build compiles one world, because the bindings of two worlds define the same macros; a plugin enables the feature of its world.
+For each world of `orewyn:plugin`, in `crates/orewyn-guest/src/generated/`, the guest bindings. They come from `wit-bindgen-rust`, which the generator calls as a library. One build compiles one world, because the bindings of two worlds define the same macros; a plugin enables the feature of its world.
 
 Rules that the generator enforces, so `cargo xtask check` fails on a break:
 
 - Every function of every interface returns `result<_, string>` or `result<T, string>`.
 - Arguments use host handles. A parameter that looks like a raw ID (`id`, `entity`, `*-id`) is refused unless its type is a `*-handle` record of `host:types`.
-- Contract functions use these types: `bool`, `u8` to `u64`, `s32`, `s64`, `string`, `list<u8>` and handles. Records, variants and options come with the SDK (0.0.8). The entry point types of `loam:plugin` use richer types because they are not contracts.
+- Contract functions use these types: `bool`, `u8` to `u64`, `s32`, `s64`, `string`, `list<u8>` and handles. Records, variants and options come with the SDK (0.0.8). The entry point types of `orewyn:plugin` use richer types because they are not contracts.
 - A contract has a package version.
 
 ## Consequences

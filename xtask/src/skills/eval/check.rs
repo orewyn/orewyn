@@ -1,14 +1,14 @@
-//! Scores a task folder: `cargo loam test` of each project, then the task's criteria on
+//! Scores a task folder: `cargo orewyn test` of each project, then the task's criteria on
 //! the manifests and tests.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use loam_plugin::Manifest;
+use orewyn_plugin::Manifest;
 
 use super::tasks::Task;
-use crate::cargo_loam;
+use crate::cargo_orewyn;
 
 /// What a tool can read of a solution.
 #[derive(Default)]
@@ -20,7 +20,7 @@ pub struct Facts {
     pub folders: Vec<PathBuf>,
     /// The text of every `.rs` file in a `tests/` folder.
     pub tests: String,
-    /// Each `loam.toml` that does not parse.
+    /// Each `orewyn.toml` that does not parse.
     pub broken: Vec<String>,
 }
 
@@ -47,7 +47,7 @@ impl Facts {
                     "Cargo.toml" if text.lines().any(|l| l.trim() == "[workspace]") => {
                         self.projects.push(dir.to_path_buf());
                     }
-                    "loam.toml" => self.manifest(&path, &text),
+                    "orewyn.toml" => self.manifest(&path, &text),
                     _ if in_tests && path.extension().is_some_and(|e| e == "rs") => {
                         self.tests.push_str(&text);
                     }
@@ -59,8 +59,8 @@ impl Facts {
     }
 
     fn manifest(&mut self, path: &Path, text: &str) {
-        let parsed = loam_plugin::documents_from_loam_toml(text)
-            .and_then(|docs| loam_plugin::manifests_from_section(docs.as_bytes()));
+        let parsed = orewyn_plugin::documents_from_orewyn_toml(text)
+            .and_then(|docs| orewyn_plugin::manifests_from_section(docs.as_bytes()));
         match parsed {
             Ok(found) => {
                 let folder = path.parent().unwrap_or(path).to_path_buf();
@@ -91,7 +91,7 @@ impl Facts {
     /// The criteria of a task, apart from the build, with whether each holds.
     pub fn score(&self, task: &Task) -> Vec<(&'static str, bool)> {
         let mut out = vec![
-            ("every loam.toml parses", self.broken.is_empty()),
+            ("every orewyn.toml parses", self.broken.is_empty()),
             ("there is a test", self.tests.contains("#[test]")),
         ];
         out.extend(task.expect.iter().map(|(what, holds)| (*what, holds(self))));
@@ -101,14 +101,14 @@ impl Facts {
 
 pub fn run(root: &Path, task: &Task, dir: &Path) -> Result<()> {
     let facts = Facts::read(dir)?;
-    cargo_loam::build(root)?;
+    cargo_orewyn::build(root)?;
     let added = facts.add_hidden_test(task)?;
     let mut builds = !facts.projects.is_empty();
     for project in &facts.projects {
-        let out = cargo_loam::run(root, project, &["test"])?;
+        let out = cargo_orewyn::run(root, project, &["test"])?;
         if !out.status.success() {
             builds = false;
-            eprintln!("{}:\n{}", project.display(), cargo_loam::text(&out));
+            eprintln!("{}:\n{}", project.display(), cargo_orewyn::text(&out));
         }
     }
     for file in added {
@@ -118,7 +118,7 @@ pub fn run(root: &Path, task: &Task, dir: &Path) -> Result<()> {
         eprintln!("{broken}");
     }
     let mut results = vec![(
-        "`cargo loam test` passes in every project, hidden test included",
+        "`cargo orewyn test` passes in every project, hidden test included",
         builds,
     )];
     results.extend(facts.score(task));

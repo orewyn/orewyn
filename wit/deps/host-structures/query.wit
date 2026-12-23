@@ -3,7 +3,7 @@ package host:structures@0.1.0;
 /// Finds structures, as `/locate structure` and eyes of ender do. Needs the permission
 /// `host:structures/read`.
 ///
-/// loam:contract host
+/// orewyn:contract host
 interface query {
   use host:types/handles@0.2.0.{world-handle};
 

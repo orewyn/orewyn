@@ -1,0 +1,160 @@
+//! Walks the methods of a handlers block: which are handlers, which are
+//! commands, and what is wrong with them.
+
+use syn::{Attribute, Error, FnArg, ImplItem, ImplItemFn, ItemImpl, LitStr, Result, Type};
+
+use super::PLAIN;
+use super::command::{self, CommandMethod};
+use super::dispatch::{Marked, Role};
+use crate::manifest::{self, Manifest};
+
+/// What the block holds.
+pub(super) struct Found {
+    pub(super) marked: Vec<Marked>,
+    pub(super) commands: Vec<CommandMethod>,
+    /// Every error of the block, to report them together.
+    pub(super) errors: Option<Error>,
+}
+
+impl Found {
+    fn fail(&mut self, e: Error) {
+        match &mut self.errors {
+            Some(all) => all.combine(e),
+            none => *none = Some(e),
+        }
+    }
+}
+
+/// Whether the attribute is `#[orewyn::name]`.
+fn is_orewyn(attr: &Attribute, name: &str) -> bool {
+    let segments = &attr.path().segments;
+    segments.len() == 2 && segments[0].ident == "orewyn" && segments[1].ident == name
+}
+
+fn role(attr: &Attribute) -> Result<Option<Role>> {
+    let Some(ident) = attr.path().segments.last().map(|s| s.ident.to_string()) else {
+        return Ok(None);
+    };
+    let is_orewyn = attr.path().segments.len() == 2 && attr.path().segments[0].ident == "orewyn";
+    if !is_orewyn {
+        return Ok(None);
+    }
+    Ok(match ident.as_str() {
+        "on" => Some(Role::Decide(attr.parse_args()?)),
+        "react" => Some(Role::React(attr.parse_args()?)),
+        "on_world" => Some(Role::World(attr.parse_args()?)),
+        other => PLAIN.iter().find(|p| **p == other).map(|p| Role::Plain(p)),
+    })
+}
+
+/// The type of the event argument: the second typed argument, without `&`.
+fn event_type(f: &ImplItemFn) -> Result<Type> {
+    let ty = f
+        .sig
+        .inputs
+        .iter()
+        .filter_map(|a| match a {
+            FnArg::Typed(t) => Some(&*t.ty),
+            FnArg::Receiver(_) => None,
+        })
+        .nth(1)
+        .ok_or_else(|| {
+            Error::new_spanned(
+                &f.sig,
+                "a handler takes `(&mut self, ctx: &mut Ctx, event: &Event)`",
+            )
+        })?;
+    match ty {
+        Type::Reference(r) => Ok((*r.elem).clone()),
+        other => Ok(other.clone()),
+    }
+}
+
+fn check_subscribed(manifest: &Manifest, id: Option<&str>, event: &LitStr) -> Result<()> {
+    let plugin = manifest.plugin(id)?;
+    let have = manifest::subscribed(plugin);
+    if have.iter().any(|e| *e == event.value()) {
+        return Ok(());
+    }
+    Err(Error::new(
+        event.span(),
+        format!(
+            "the handler is for `{}`, but orewyn.toml does not subscribe plugin `{}` to it; add [plugin.events.\"{}\"]",
+            event.value(),
+            manifest::id_of(plugin),
+            event.value()
+        ),
+    ))
+}
+
+/// Takes the `orewyn` attributes off the methods and reads them.
+pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>) -> Result<Found> {
+    let mut found = Found {
+        marked: Vec::new(),
+        commands: Vec::new(),
+        errors: None,
+    };
+    for it in &mut imp.items {
+        let ImplItem::Fn(f) = it else { continue };
+        commands_of(f, &mut found);
+        let Some(role) = role_of(f)? else { continue };
+        let event = match &role {
+            Role::Decide(e) | Role::React(e) | Role::World(e) => {
+                if let Err(e) = check_subscribed(manifest, id, e) {
+                    found.fail(e);
+                }
+                match event_type(f) {
+                    Ok(t) => Some(t),
+                    Err(e) => {
+                        found.fail(e);
+                        continue;
+                    }
+                }
+            }
+            Role::Plain(_) => None,
+        };
+        found.marked.push(Marked {
+            name: f.sig.ident.clone(),
+            role,
+            event,
+        });
+    }
+    if let Err(e) = command::no_duplicates(&found.commands) {
+        found.fail(e);
+    }
+    Ok(found)
+}
+
+/// Reads the `#[orewyn::command]` attributes of a method.
+fn commands_of(f: &mut ImplItemFn, found: &mut Found) {
+    let (mine, attrs): (Vec<_>, Vec<_>) = std::mem::take(&mut f.attrs)
+        .into_iter()
+        .partition(|a| is_orewyn(a, "command"));
+    f.attrs = attrs;
+    for a in &mine {
+        match command::read(a, f) {
+            Ok(c) => found.commands.push(c),
+            Err(e) => found.fail(e),
+        }
+    }
+}
+
+/// The one handler attribute of a method, if it has one.
+fn role_of(f: &mut ImplItemFn) -> Result<Option<Role>> {
+    let mut found = None;
+    let mut keep = Vec::new();
+    for a in std::mem::take(&mut f.attrs) {
+        match role(&a)? {
+            Some(r) if found.is_none() => found = Some(r),
+            Some(_) => {
+                return Err(Error::new_spanned(
+                    &a,
+                    "one handler attribute for each method",
+                ));
+            }
+            None => keep.push(a),
+        }
+    }
+    f.attrs = keep;
+    Ok(found)
+}
