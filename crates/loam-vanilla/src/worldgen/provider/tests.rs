@@ -131,7 +131,7 @@ fn the_spawn_stands_on_dry_ground() {
         .generate(
             &world,
             empty(&blocks, &biomes, x >> 4, z >> 4),
-            Status::Carvers,
+            Status::Features,
             &[],
         )
         .unwrap();
