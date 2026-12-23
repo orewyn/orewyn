@@ -7,6 +7,9 @@ use std::collections::BTreeMap;
 use orewyn_model::GameMode;
 use orewyn_world::ChunkPos;
 use orewyn_world::behaviour::Pos;
+use orewyn_world::game_rules::{
+    PLAYERS_NETHER_PORTAL_CREATIVE_DELAY, PLAYERS_NETHER_PORTAL_DEFAULT_DELAY,
+};
 
 use crate::chunks::{NETHER_PORTAL, WorldChunks};
 use crate::partition::Position;
@@ -18,11 +21,6 @@ mod forcer;
 pub(crate) mod light;
 mod travel;
 
-/// The ticks that a player in survival stays in a Nether portal (vanilla's
-/// `players_nether_portal_default_delay`).
-// ponytail: vanilla's default. Upgrade path: read the game rule once the kernel reads world
-// rules; the creative delay is its default, 0.
-const DELAY: u32 = 80;
 /// The ticks outside a portal before a player that travelled can travel again.
 const COOLDOWN: u32 = 10;
 /// The half width and the height of a standing player.
@@ -120,23 +118,35 @@ impl State {
         self.arrive();
     }
 
+    /// The ticks that a player stays in a Nether portal before it travels. Creative and
+    /// spectator players have a delay of their own.
+    fn portal_delay(&mut self, player: EntityId, immune: bool) -> u32 {
+        let Some(world) = self.members.get(&player) else {
+            return 0;
+        };
+        let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
+        let delay = rules.int(if immune {
+            PLAYERS_NETHER_PORTAL_CREATIVE_DELAY
+        } else {
+            PLAYERS_NETHER_PORTAL_DEFAULT_DELAY
+        });
+        delay.unsigned_abs()
+    }
+
     /// Counts one tick of a visit; the portal to travel through when it is time.
     fn stay(&mut self, player: EntityId, at: Option<(Kind, Pos)>) -> Option<(Kind, Pos)> {
         let immune = matches!(
             self.game_mode(player),
             GameMode::Creative | GameMode::Spectator
         );
+        let delay = self.portal_delay(player, immune);
         let visit = self.portals.visits.entry(player).or_default();
         let mut leaves = None;
         if visit.cooldown > 0 {
             // A player that stays in the portal it arrived in does not go back.
             visit.cooldown = at.map_or(visit.cooldown - 1, |_| COOLDOWN);
         } else if let Some((kind, block)) = at {
-            let delay = if immune || kind == Kind::End {
-                0
-            } else {
-                DELAY
-            };
+            let delay = if kind == Kind::End { 0 } else { delay };
             if visit.time >= delay {
                 visit.time = 0;
                 visit.cooldown = COOLDOWN;

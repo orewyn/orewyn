@@ -2,6 +2,7 @@
 
 mod coverage;
 mod fire;
+mod game_rules;
 mod growth;
 mod placement;
 mod table;

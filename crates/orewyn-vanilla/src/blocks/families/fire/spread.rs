@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::worldgen::features::{State, flag};
 use orewyn_world::behaviour::{BlockView, Pos, Side};
+use orewyn_world::game_rules::FIRE_SPREAD_RADIUS_AROUND_PLAYER;
 use orewyn_world::ticks::{Cause, Change, Reaction, TickPriority, TickRandom};
 
 use super::{SIDES, age, aged, beside_fuel, delay, odds};
@@ -29,12 +30,22 @@ impl BlockView for Pending<'_> {
     }
 }
 
+/// Whether `fire_spread_radius_around_player` stops fire: no flame ages, burns or catches.
+// ponytail: only 0 is applied; a positive radius burns wherever blocks tick. Upgrade path: the
+// view says how near the nearest player is.
+pub(super) fn fire_is_off(w: &World<'_>) -> bool {
+    w.view.game_rules().int(FIRE_SPREAD_RADIUS_AROUND_PLAYER) == 0
+}
+
 /// One tick of a flame.
 pub(super) fn tick(w: &World<'_>, pos: Pos, state: State, random: &mut TickRandom) -> Reaction {
     let mut reaction = Reaction {
         ticks: vec![(pos, delay(random.next_below(10)), TickPriority::Normal)],
         ..Reaction::default()
     };
+    if fire_is_off(w) {
+        return reaction;
+    }
     let below = w.get(Side::Down.from(pos));
     let forever = w
         .data

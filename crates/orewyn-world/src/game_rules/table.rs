@@ -1,6 +1,6 @@
 //! Every game rule of vanilla 26.4.1, one line each: variant, typed key, ID path,
 //! category, `[bool default]` or `[int default, min, max]`. The test
-//! `tests/vanilla_game_rules.rs` compares this table with the recorded vanilla list.
+//! `tests/rules` of `orewyn-vanilla` compares this table with the recorded vanilla list.
 
 use super::{BoolRule, BoundKey, Category, IntRule, RuleKind};
 

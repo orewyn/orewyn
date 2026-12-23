@@ -44,6 +44,7 @@ mod query;
 pub mod region;
 pub mod reload;
 pub mod replay;
+mod rules;
 mod saving;
 pub mod sim;
 mod slot;

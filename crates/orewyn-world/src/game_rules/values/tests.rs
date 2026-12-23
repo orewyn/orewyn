@@ -1,5 +1,5 @@
 use super::*;
-use crate::rules::game_rules::{KEEP_INVENTORY, MAX_SNOW_ACCUMULATION_HEIGHT, RANDOM_TICK_SPEED};
+use crate::game_rules::{KEEP_INVENTORY, MAX_SNOW_ACCUMULATION_HEIGHT, RANDOM_TICK_SPEED};
 
 #[test]
 fn a_new_world_has_the_defaults() {

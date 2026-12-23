@@ -141,6 +141,9 @@ fn start(
             // A replay writes no list and no time.
             commands: orewyn_kernel::CommandEnv {
                 clocks: std::collections::BTreeMap::new(),
+                // ponytail: a replay starts from the default rules. Upgrade path: record
+                // the rules of each world in the header of the replay.
+                rules: std::collections::BTreeMap::new(),
                 seeds: chunked.seeds,
                 ..crate::commands::env(
                     config,

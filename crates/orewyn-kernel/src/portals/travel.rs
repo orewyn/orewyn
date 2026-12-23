@@ -2,6 +2,7 @@
 //! stood there, then the portal back is found or built and the player moved.
 
 use orewyn_world::behaviour::{BlockView, Pos};
+use orewyn_world::game_rules::ALLOW_ENTERING_NETHER_USING_PORTALS;
 use orewyn_world::{ChunkPos, Dimension};
 
 use super::arrive::Entry;
@@ -78,13 +79,18 @@ impl State {
     }
 
     fn plan(&mut self, player: EntityId, kind: Kind, block: Pos) -> Option<(Travel, bool)> {
-        let chunks = self.chunks.get(self.members.get(&player)?)?;
+        let world = self.members.get(&player)?;
+        let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
+        let chunks = self.chunks.get(world)?;
         let links = chunks.links();
         let to = match kind {
             Kind::Nether => links.nether.clone(),
             Kind::End => links.end.clone(),
         }?;
         let dimension = self.chunks.get(&to)?.dimension();
+        if dimension == Dimension::NETHER && !rules.bool(ALLOW_ENTERING_NETHER_USING_PORTALS) {
+            return None;
+        }
         let (journey, ideal, home) = match kind {
             Kind::End => (
                 Journey::End,
