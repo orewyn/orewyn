@@ -91,6 +91,12 @@ A feature that crosses a chunk border sees what the neighbours have already writ
 
 The overworld comparison fails for now: trees, fallen trees, crevasses and templates are not ported, and `LOAM_PARITY_ALL=1` stops at the `volume_match` block predicate.
 
+The test `anvil_vanilla_reference` of `loam-storage` also reads the recorded chunks into the chunk model, writes them and reads them again. It takes 256 chunks of each recording, or all of them with `LOAM_PARITY_ALL=1` and `--release`.
+
+## The block entity parity check
+
+`cargo test -p loam-storage --test it anvil_block_entity_parity --release -- --nocapture` compares the block entities that decoration fills with those of the `features` set, field by field. It takes two chunks of each seed that hold one, or every one with `LOAM_PARITY_ALL=1`, and skips the `order_dependent_blocks` chunks. A position whose block differs is counted and left to the features check. Without a recording the test says so and passes.
+
 ## The light parity check
 
 The light that vanilla stores while it generates can be older than the blocks of its chunk: a feature of a later chunk places leaves next to a chunk that is already lit. So the light has a set of its own, `reference/<dimension>/light/<seed>/`, which the vanilla server makes from the `features` set ([ADR 0380](../adr/0380-light-reference-and-spawn-on-finished-chunks.md)):

@@ -55,7 +55,7 @@ to give that memory back: about half the resident size, for about a tenth more C
 - The server list entry, and login with compression and encryption.
 - Joining the vanilla overworld: terrain, caves, biomes and light, with chunks that follow the player. For three recorded seeds, 182 generated chunks matched vanilla 26.4.1 block for block.
 - Saving the world, and loading it again after a restart.
-- Opening a vanilla 26.4.1 world: for 81 chunks, what Loam sends matched what the vanilla server sends, apart from block entities (below) and blocks that vanilla changed between the recordings.
+- Opening a vanilla 26.4.1 world: for 81 chunks, what Loam sends matched what the vanilla server sends, apart from block entities (not sent then) and blocks that vanilla changed between the recordings.
 - Walking in survival mode (the default world), with other players visible; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
 - Chat, vanilla commands that need no items or block edits (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
@@ -66,7 +66,7 @@ to give that memory back: about half the resident size, for about a tenth more C
 - No inventory, items, crafting, containers, health or damage. Blocks that break drop nothing. Survival digging uses the empty hand, and placing uses the creative hotbar.
 - No entities or mobs other than players. No fluid flow, climbing, block effects on movement or elytra physics.
 - Generated terrain has no trees, ores, plants or other features, and no structures. No Nether or End generation. No portals.
-- Block entities are not sent: in a loaded vanilla world, chests, spawners, sculk sensors and signs may look wrong or be missing.
+- Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a chest with a loot table opens empty, and a block that a player or plugin places gets no block entity.
 - Only worlds saved by 26.4.1 open. Older worlds are not upgraded.
 - Weather does not change.
 - While new terrain generates, the instance runs under 20 ticks a second. On a 4-core machine the first join of a new world took about 12 seconds for 441 chunks, with ticks of about 100 ms. Loading saved chunks does not do this.

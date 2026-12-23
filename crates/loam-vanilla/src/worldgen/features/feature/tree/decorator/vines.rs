@@ -1,5 +1,7 @@
 //! Vines, cocoa pods and the beehive.
 
+use loam_world::{Compound, Tag};
+
 use super::Context;
 use crate::worldgen::features::pos::{Pos, rel};
 use crate::worldgen::features::predicate::Dir;
@@ -76,6 +78,16 @@ pub(super) fn cocoa(c: &mut Context, prob: f32) {
     }
 }
 
+/// `BeehiveBlockEntity.Occupant.create`: a bee that has been in the nest for `ticks`.
+fn bee(ticks: i32) -> Tag {
+    let entity = Compound::from([("id".into(), Tag::String("minecraft:bee".into()))]);
+    Tag::Compound(Compound::from([
+        ("entity_data".into(), Tag::Compound(entity)),
+        ("ticks_in_hive".into(), Tag::Int(ticks)),
+        ("min_ticks_in_hive".into(), Tag::Int(600)),
+    ]))
+}
+
 pub(super) fn beehive(c: &mut Context, prob: f32) {
     if c.logs.is_empty() || c.p.random.next_float() >= prob {
         return;
@@ -105,9 +117,12 @@ pub(super) fn beehive(c: &mut Context, prob: f32) {
         let s = c.block("minecraft:bee_nest", &[("facing", "south")]);
         c.set(pos, s);
         // The bee nest's block entity exists during generation: it draws the bees' ticks.
-        let bees = 2 + c.p.random.next_int_bounded(2);
-        for _ in 0..bees {
-            c.p.random.next_int_bounded(599);
+        let count = 2 + c.p.random.next_int_bounded(2);
+        let bees = (0..count)
+            .map(|_| bee(c.p.random.next_int_bounded(599)))
+            .collect();
+        if let Some(nest) = c.p.region.block_entity_mut(pos[0], pos[1], pos[2]) {
+            nest.insert("bees".into(), Tag::List(bees));
         }
     }
 }

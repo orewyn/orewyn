@@ -3,6 +3,7 @@
 //! This crate reads and writes the container. It does no I/O outside the
 //! world folder it is given.
 
+mod block_entity;
 mod compression;
 mod convert;
 pub mod coverage;
@@ -23,6 +24,7 @@ mod structures;
 mod upgrade;
 mod world;
 
+pub use block_entity::block_entity_nbt;
 pub use compression::{Compression, MAX_DECOMPRESSED};
 pub use convert::{ChunkCodec, Registries};
 pub use error::AnvilError;
