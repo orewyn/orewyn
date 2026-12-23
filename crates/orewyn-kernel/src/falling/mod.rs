@@ -1,0 +1,150 @@
+//! Blocks that fall: the falling entities of each world, their flight and landing
+//! ([ADR 0630](../../../docs/adr/0630-falling-blocks.md)). What falls and what it lands on is
+//! the block provider's to say.
+//!
+//! `ponytail:` a falling block moves only down: water currents do not push it and it hurts
+//! nothing. Upgrade path: the entity framework of 0.3.0 and damage of 0.3.1.
+
+mod step;
+mod view;
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use orewyn_world::behaviour::Pos;
+use orewyn_world::{Chunk, ChunkPos, SavedFall};
+use uuid::Uuid;
+
+use crate::chunks::WorldChunks;
+
+/// One block in the air.
+#[derive(Debug)]
+pub(crate) struct Faller {
+    pub state: u32,
+    pub position: [f64; 3],
+    /// Blocks per tick, downwards negative.
+    pub velocity: f64,
+    time: u32,
+    /// How far it has fallen since it was last held.
+    distance: f64,
+    /// What the block that it is in keeps of its speed.
+    slowed: Option<f64>,
+    /// What the saved entity had that the kernel does not read.
+    nbt: Vec<u8>,
+}
+
+/// The falling blocks of one world.
+#[derive(Debug, Default)]
+pub(crate) struct Fallers {
+    /// By number, which is the order in which they started.
+    all: BTreeMap<u64, Faller>,
+    /// The numbers by chunk. A chunk stays here when its last block has landed, so that its
+    /// next save says so.
+    chunks: BTreeMap<ChunkPos, BTreeSet<u64>>,
+    next: u64,
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "a block coordinate; saturates"
+)]
+fn block_of([x, y, z]: [f64; 3]) -> Pos {
+    [x.floor() as i32, y.floor() as i32, z.floor() as i32]
+}
+
+fn chunk_at(position: [f64; 3]) -> ChunkPos {
+    let [x, _, z] = block_of(position);
+    ChunkPos::of_block(x, z)
+}
+
+impl Fallers {
+    fn add(&mut self, faller: Faller) {
+        let id = self.next;
+        self.next += 1;
+        self.chunks
+            .entry(chunk_at(faller.position))
+            .or_default()
+            .insert(id);
+        self.all.insert(id, faller);
+    }
+
+    fn remove(&mut self, id: u64) {
+        if let Some(f) = self.all.remove(&id)
+            && let Some(ids) = self.chunks.get_mut(&chunk_at(f.position))
+        {
+            ids.remove(&id);
+        }
+    }
+
+    /// Every falling block with its number.
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (u64, &Faller)> {
+        self.all.iter().map(|(&id, f)| (id, f))
+    }
+
+    /// The identity that clients know a falling block of `world` by.
+    pub(crate) fn uuid(world: &str, id: u64) -> Uuid {
+        let hash = orewyn_model::hash_bytes(world.as_bytes());
+        let mut bytes = Uuid::from_u64_pair(hash, id).into_bytes();
+        bytes[6] = 0x30 | (bytes[6] & 0x0f);
+        bytes[8] = 0x80 | (bytes[8] & 0x3f);
+        Uuid::from_bytes(bytes)
+    }
+
+    /// Takes up the falling blocks of a chunk that reached `full`.
+    pub(crate) fn open(&mut self, falls: &[SavedFall]) {
+        for f in falls {
+            self.add(Faller {
+                state: f.state,
+                position: f.position,
+                velocity: f.motion[1],
+                time: f.time,
+                distance: 0.0,
+                slowed: None,
+                nbt: f.nbt.clone(),
+            });
+        }
+    }
+
+    /// Whether a chunk has or had a falling block since it loaded.
+    pub(crate) fn tracks(&self, pos: ChunkPos) -> bool {
+        self.chunks.contains_key(&pos)
+    }
+
+    /// Writes the falling blocks of a chunk into the copy that is saved.
+    pub(crate) fn save(&self, pos: ChunkPos, chunk: &mut Chunk) {
+        let Some(ids) = self.chunks.get(&pos) else {
+            return;
+        };
+        let saved = ids.iter().filter_map(|id| self.all.get(id));
+        chunk.falling = Some(
+            saved
+                .map(|f| SavedFall {
+                    state: f.state,
+                    position: f.position,
+                    motion: [0.0, f.velocity, 0.0],
+                    time: f.time,
+                    nbt: f.nbt.clone(),
+                })
+                .collect(),
+        );
+    }
+
+    /// Drops the falling blocks of a chunk that left memory.
+    pub(crate) fn close(&mut self, pos: ChunkPos) {
+        for id in self.chunks.remove(&pos).unwrap_or_default() {
+            self.all.remove(&id);
+        }
+    }
+}
+
+pub(crate) use view::Shown;
+
+impl WorldChunks {
+    /// Takes up the falling blocks of a chunk that reached `full`.
+    pub(crate) fn open_falls(&mut self, pos: ChunkPos) {
+        if let Some(chunk) = self.full(pos)
+            && let Some(falls) = &chunk.falling
+        {
+            self.falls.open(falls);
+        }
+    }
+}

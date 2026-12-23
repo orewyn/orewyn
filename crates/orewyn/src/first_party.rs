@@ -16,6 +16,7 @@ use crate::world_providers::WorldProviders;
 const ANVIL: &str = "vanilla:anvil";
 const SLIME: &str = "slime:storage";
 const POLAR: &str = "polar:storage";
+pub(crate) const PHYSICS: &str = "vanilla:physics";
 const STORAGES: [&str; 3] = [ANVIL, POLAR, SLIME];
 
 /// Adds the first-party providers that a world names and the caller did not give.
@@ -195,15 +196,9 @@ pub(crate) fn anvil_storage(
     Ok(orewyn_storage::anvil::AnvilStorage::new(codec).with_upgrade(upgrade))
 }
 
-/// `vanilla:physics`, for worlds that name it in `physics`.
+/// `vanilla:physics`: what worlds name in `physics`, and what stops falling blocks.
 fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> anyhow::Result<()> {
-    const PHYSICS: &str = "vanilla:physics";
-    let wants = config
-        .worlds
-        .worlds
-        .iter()
-        .any(|w| w.physics.as_deref() == Some(PHYSICS));
-    if !wants || p.physics.contains_key(PHYSICS) {
+    if p.physics.contains_key(PHYSICS) {
         return Ok(());
     }
     let path = config

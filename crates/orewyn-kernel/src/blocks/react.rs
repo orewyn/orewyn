@@ -2,7 +2,7 @@
 //! at once when nobody watches its event; otherwise it waits one tick to be decided
 //! ([ADR 0510](../../../../docs/adr/0510-block-events-and-fluid-ticks.md)).
 
-use orewyn_world::behaviour::{BlockView, Pos};
+use orewyn_world::behaviour::BlockView;
 use orewyn_world::ticks::{Cause, Change, Reaction};
 
 use super::write::Editor;
@@ -43,7 +43,6 @@ pub(crate) struct Reactor<'a> {
     pub world: &'a str,
     pub watched: Watched,
     pub deferred: &'a mut Vec<Deferred>,
-    pub falls: &'a mut Vec<(String, Pos)>,
 }
 
 impl Reactor<'_> {
@@ -60,9 +59,9 @@ impl Reactor<'_> {
         for (pos, delay, priority) in reaction.fluid_ticks {
             self.editor.chunks.schedule_fluid_tick(pos, delay, priority);
         }
-        let world = self.world;
-        self.falls
-            .extend(reaction.falls.into_iter().map(|p| (world.to_owned(), p)));
+        for pos in reaction.falls {
+            self.editor.fall(pos);
+        }
     }
 
     fn change(&mut self, change: Change) {

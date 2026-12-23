@@ -37,6 +37,10 @@ impl WorldChunks {
     fn to_save(&self, pos: ChunkPos, chunk: &Chunk) -> Chunk {
         let mut chunk = chunk.clone();
         self.save_ticks(pos, &mut chunk);
+        // Only a chunk that reached `full` has handed its falling blocks to the world.
+        if self.entries.get(&pos).is_some_and(|e| e.reported) {
+            self.falls.save(pos, &mut chunk);
+        }
         chunk
     }
 
@@ -125,6 +129,7 @@ impl WorldChunks {
                 self.leaving.insert((self.tick, pos));
             } else if let Some(e) = self.entries.remove(&pos) {
                 self.close_ticks(pos);
+                self.falls.close(pos);
                 if e.reported {
                     report.unloaded.push(pos);
                 }

@@ -55,6 +55,12 @@ impl WorldChunks {
     /// A template chunk that cannot be read.
     pub(crate) fn snapshot(&self) -> Result<Vec<Arc<Chunk>>, String> {
         let mut out = self.full_chunks();
+        // The blocks in the air are the world's to say, not the loaded chunk's.
+        for (pos, chunk) in &mut out {
+            if self.falls.tracks(*pos) {
+                self.falls.save(*pos, Arc::make_mut(chunk));
+            }
+        }
         if let Some(t) = &self.template {
             let rest: Vec<ChunkPos> = t
                 .positions()

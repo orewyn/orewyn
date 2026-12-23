@@ -8,6 +8,7 @@ mod connect;
 mod door;
 mod double;
 mod facing;
+pub(crate) mod falling;
 pub(crate) mod fire;
 mod gate;
 mod grass;
@@ -16,6 +17,7 @@ mod multiface;
 mod plain;
 mod plant;
 pub(crate) mod portal;
+mod scaffolding;
 mod slab;
 mod stack;
 mod stairs;
@@ -82,6 +84,11 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("HopperBlock", &facing::Hopper),
     ("ObserverBlock", &facing::Observer),
     ("AnvilBlock", &facing::Anvil),
+    ("ConcretePowderBlock", &falling::ConcretePowder),
+    ("DragonEggBlock", &falling::Falling(5)),
+    ("ScaffoldingBlock", &scaffolding::Scaffolding),
+    ("BrushableBlock", &falling::Falling(2)),
+    ("FallingBlock", &falling::Falling(2)),
     ("RodBlock", &facing::Clicked),
     ("AbstractCrystalClusterBlock", &facing::Clicked),
     ("ShulkerBoxBlock", &facing::Clicked),

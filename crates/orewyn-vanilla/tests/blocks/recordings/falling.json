@@ -1,0 +1,16 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[1,2,0,"minecraft:sand"]],
+ [[-1,2,0,"minecraft:gravel"]],
+ [[1,1,0,"minecraft:air"]],
+ [[-1,1,0,"minecraft:air"]],
+ [[1,0,0,"minecraft:sand"],[-1,0,0,"minecraft:gravel"],[1,2,0,"minecraft:air"],[-1,2,0,"minecraft:air"]],
+ [[2,0,0,"minecraft:suspicious_sand[dusted=0]"]],
+ [[-2,0,0,"minecraft:white_concrete_powder"]],
+ [[0,0,1,"minecraft:dragon_egg"]],
+ [[0,0,0,"minecraft:scaffolding[bottom=false,distance=0,waterlogged=false]"]],
+ []
+]
+}

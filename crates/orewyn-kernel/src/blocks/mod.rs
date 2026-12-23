@@ -42,8 +42,6 @@ pub(crate) struct Blocks {
     pub(crate) changed: BTreeMap<String, write::Changed>,
     /// Changes that plugins decide on in the next tick.
     pub(crate) deferred: Vec<react::Deferred>,
-    /// Blocks that start to fall, by world.
-    pub(crate) falls: Vec<(String, Pos)>,
 }
 
 impl Blocks {

@@ -144,7 +144,7 @@ impl Instance {
                 chunked.blocks,
                 access,
                 spawns,
-                vanilla::player_type(&config.data_dir)?,
+                vanilla::entity_types(&config.data_dir)?,
             ),
             auth,
             link,

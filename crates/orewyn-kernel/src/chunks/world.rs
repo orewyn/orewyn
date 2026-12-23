@@ -4,30 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
-use orewyn_world::behaviour::BlockBehaviour;
-use orewyn_world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
+use orewyn_world::provider::WorldCtx;
 use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, Status};
 
+use super::Providers;
 use super::plan::Pipeline;
 use super::template::Template;
 use super::tickets::{Shape, Wants};
+use crate::falling::Fallers;
 use crate::tick::pool::Pool;
 use crate::ticks::WorldTicks;
-
-/// The three providers of a world. A missing one has the defaults of the world config: a void
-/// world, chunks kept in memory, full sky light.
-#[derive(Clone, Default)]
-pub struct Providers {
-    /// `orewyn:world-gen/api`.
-    pub generator: Option<Arc<dyn WorldGenerator>>,
-    /// `orewyn:world-storage/api`.
-    pub storage: Option<Arc<dyn WorldStorage>>,
-    /// `orewyn:lighting/api`.
-    pub lighting: Option<Arc<dyn Lighting>>,
-    /// The providers of `orewyn:block-behaviour/api`, routed by block: the first that claims a
-    /// block answers for it.
-    pub blocks: Vec<Arc<dyn BlockBehaviour>>,
-}
 
 /// How a world loads its chunks.
 #[derive(Debug, Clone)]
@@ -131,6 +117,8 @@ pub struct WorldChunks {
     pub(crate) ticks: WorldTicks,
     /// Where the portals of this world lead.
     pub(super) links: crate::portals::Links,
+    /// The blocks in the air.
+    pub(crate) falls: Fallers,
     /// In a replay: the jobs of the next tick, in place of the budget.
     pub(super) counted: Option<u32>,
     /// The jobs that the last tick ran.
@@ -164,6 +152,7 @@ impl WorldChunks {
             sky_darken: 0,
             ticks: WorldTicks::default(),
             links: crate::portals::Links::default(),
+            falls: Fallers::default(),
             counted: None,
             ran: 0,
         };
@@ -234,6 +223,7 @@ impl WorldChunks {
             e.reported = true;
             self.ready.insert(pos);
             self.open_ticks(pos);
+            self.open_falls(pos);
         }
     }
 

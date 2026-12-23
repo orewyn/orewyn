@@ -74,6 +74,18 @@ pub enum Tracked {
         /// What it does.
         stance: Stance,
     },
+    /// A falling block came into view. The client moves it by itself; it leaves view as a
+    /// player does.
+    SpawnFalling {
+        /// Which one.
+        uuid: Uuid,
+        /// The block state that it shows.
+        state: u32,
+        /// Where it is.
+        position: [f64; 3],
+        /// Blocks per tick.
+        velocity: [f64; 3],
+    },
     /// A player in view moved or turned.
     Move {
         /// Who.

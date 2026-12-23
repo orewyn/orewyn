@@ -181,6 +181,12 @@ fn one_world(
             .map(|id| pick(&p.lightings, &w.id, "lighting", id))
             .transpose()?,
         blocks: p.blocks.clone(),
+        // The named physics, and vanilla's for a world that trusts its clients: blocks fall
+        // there too.
+        physics: match w.physics.as_deref() {
+            Some(id) => Some(pick(&p.physics, &w.id, "physics", id)?),
+            None => p.physics.get(crate::first_party::PHYSICS).cloned(),
+        },
     };
     // A replay reads the worlds and writes nothing to them.
     let mut providers = providers;
