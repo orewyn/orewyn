@@ -28,7 +28,13 @@ fn a_failed_test_leaves_a_replay_that_runs_again() {
         })
         .unwrap()
         .join();
-    assert!(result.is_err(), "the probe must fail");
+    // A probe that fails before its own assertion leaves no usable recording: say why.
+    let why = result.expect_err("the probe must fail");
+    let why = why.downcast_ref::<String>().map_or("", String::as_str);
+    assert!(
+        why.contains("the probe fails on purpose"),
+        "the probe failed for another reason: {why}"
+    );
     let out = common::replays::out_dir();
     let file =
         read(&std::fs::read(out.join("failing_probe_for_replay.orewynrpl")).unwrap()).unwrap();
