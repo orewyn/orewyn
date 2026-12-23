@@ -50,7 +50,7 @@ A plugin is a foundation, an extension, or both. All kinds use the same manifest
 | Attribute | Foundation | Extension |
 |---|---|---|
 | Role | Implements an engine contract | Adds game logic |
-| Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, vanilla:redstone, polar:storage | vanilla:mobs/zombie, acme:bedwars |
+| Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, vanilla:redstone, vanilla:mobs/zombie, polar:storage | acme:bedwars |
 | Runtime | Native or WebAssembly | WebAssembly |
 | Native code | First-party, or third-party if the admin approves | Not permitted |
 | Enabled in | All worlds, unless the admin restricts it | Worlds that the admin selects |
@@ -73,7 +73,7 @@ An engine contract is marked `orewyn:contract engine exclusive` or `orewyn:contr
 - Format: `namespace:name`. A name can nest with `/`.
 - A parent ID groups its children. Disable a parent to disable all its children. A child setting overrides its parent.
 - IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
-- One file can supply many plugins. For example, one WebAssembly file supplies all of `vanilla:mobs`. Admins do not see files.
+- One file can supply many plugins. Admins do not see files. The vanilla mobs are native and part of the `orewyn` binary, and each still has its ID ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)).
 
 ```toml
 [plugins]
