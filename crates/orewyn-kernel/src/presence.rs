@@ -78,6 +78,7 @@ impl State {
                     self.worlds.end_search(&reply.plugin);
                     self.host_reply(crate::STRUCTURES_SENDER, *reply);
                 }
+                EdgeEvent::Http(call) => self.http_request(*call),
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
                     self.reserved.remove(&uuid);

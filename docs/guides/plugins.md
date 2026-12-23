@@ -37,9 +37,27 @@ Permissions in 0.0.2:
 | Permission | Allows |
 |---|---|
 | `host:database/use` | Using the shared database ([database guide](database.md)). The plugin's SQL can name the tables of other plugins. |
+| `host:http/serve` | Answering the HTTP requests for the plugin's own path ([Serve HTTP](#serve-http)). |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
+
+## Serve HTTP
+
+A plugin with the permission `host:http/serve` answers HTTP requests. The instance listens; the plugin opens no socket. Turn the listener on in `orewyn.toml`:
+
+```toml
+[http]
+enabled = true
+# bind = "127.0.0.1"
+# port = 8765
+```
+
+The plugin `acme:shop` gets every request under `http://127.0.0.1:8765/acme/shop/`, with the path below that prefix. Only its instance-scope copy serves. The SDK side is in [Data](sdk/data.md#serve-http).
+
+The instance checks no password and has no TLS. The plugin checks its callers. To reach it from another machine, use a reverse proxy that sends `Host: 127.0.0.1` (nginx does by default), or set `bind`.
+
+A request body is at most 1 MiB and a response body 8 MiB. A plugin has at most 32 requests open; the next gets 503. A request with no response after 30 seconds gets 504.
 
 ## Plugin folders
 
@@ -159,6 +177,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:display/write` | `host:display/write` | `message` (styled), `action-bar`, `title` with subtitle and times, `clear-title`, `boss-bar` (show or change a numbered bar of the plugin), `remove-boss-bar`, `sidebar` (a title and at most 15 lines), `clear-sidebar`, `team` (prefix, suffix, colour and members, on one client), `remove-team`, `particle` (a particle without options, a centre, a spread and a count, for one player), `particles` (up to 2048 particles with options and velocities in one call) |
 | `host:blocks/read` | `host:blocks/read` | `state-id` and `state-name` (a block state by name, such as `minecraft:oak_log[axis=y]`), `blocks` and `biomes` (many positions in one call), `height` (a heightmap for many columns), `collide` (how far boxes get before the blocks stop them, with the `physics` of the world, at most 65536 swept blocks a call); only loaded chunks, never loads one |
 | `host:blocks/write` | `host:blocks/write` | `set` blocks of loaded chunks at the end of the tick, with or without neighbour updates, at most 32768 blocks for each plugin and tick |
+| `host:http/serve` | `host:http/serve` | `respond` to an HTTP request ([Serve HTTP](#serve-http)); decide cannot call it |
 | `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
 | `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `orewyn:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes) |

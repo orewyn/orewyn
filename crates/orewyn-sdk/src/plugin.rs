@@ -70,6 +70,9 @@ pub trait Handlers {
     /// A structure search of this copy ended.
     fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::structures::Located) {}
 
+    /// An HTTP request for this plugin.
+    fn http(&mut self, _ctx: &mut Ctx, _request: &crate::http::Incoming) {}
+
     /// Runs once for each tick that has no decide work: the place for systems
     /// that read queries and write columns. The host ticks a copy only if its
     /// manifest has a query, or a bus message waits for it.

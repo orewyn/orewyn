@@ -52,6 +52,12 @@ pub(crate) fn link(
                 Ok::<Unit, _>((ask(&cx, &args).map(|_| ()).map_err(|e| e.to_string()),))
             },
         ),
+        ("host:http/serve", "respond") => {
+            def.func_wrap(function, move |cx, (request, b): (u64, Vec<u8>)| {
+                let args = [Value::U64(request), Value::Bytes(b)];
+                Ok::<Unit, _>((ask(&cx, &args).map(|_| ()).map_err(|e| e.to_string()),))
+            })
+        }
         _ => return None,
     })
 }

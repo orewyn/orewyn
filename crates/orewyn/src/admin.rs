@@ -1,5 +1,5 @@
-//! The operator tools that listen on the network: the metrics endpoint and
-//! RCON. Both are off unless the config turns them on.
+//! What listens on the network beside the game: the metrics endpoint, RCON and
+//! the HTTP listener of the plugins. All are off unless the config turns them on.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -13,18 +13,20 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::metrics::{alloc_stats, http};
-use crate::rcon;
+use crate::{plugin_http, rcon};
 
 /// The bound listeners, before the kernel runs.
 pub(crate) struct Listeners {
     metrics: Option<TcpListener>,
     rcon: Option<(TcpListener, String)>,
+    http: Option<TcpListener>,
 }
 
 /// The running tools.
 pub(crate) struct Admin {
     metrics: Option<SocketAddr>,
     rcon: Option<SocketAddr>,
+    http: Option<SocketAddr>,
     stop: CancellationToken,
     tasks: TaskTracker,
 }
@@ -45,7 +47,15 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
         Some(r) => Some((bind(r.bind, "RCON").await?, r.password.clone())),
         None => None,
     };
-    Ok(Listeners { metrics, rcon })
+    let http = match config.http {
+        Some(addr) => Some(bind(addr, "the HTTP listener").await?),
+        None => None,
+    };
+    Ok(Listeners {
+        metrics,
+        rcon,
+        http,
+    })
 }
 
 impl Listeners {
@@ -67,6 +77,17 @@ impl Listeners {
                 tasks.clone(),
             ));
         }
+        let http = self.http.as_ref().and_then(|l| l.local_addr().ok());
+        if let (Some(listener), Some(addr)) = (self.http, http) {
+            tracing::info!(%addr, "serving HTTP for plugins");
+            tasks.spawn(plugin_http::serve(
+                listener,
+                addr,
+                console.clone(),
+                stop.clone(),
+                tasks.clone(),
+            ));
+        }
         if let Some((listener, password)) = self.rcon {
             if let Some(addr) = rcon {
                 tracing::info!(%addr, "RCON listening");
@@ -83,6 +104,7 @@ impl Listeners {
         Admin {
             metrics,
             rcon,
+            http,
             stop,
             tasks,
         }
@@ -98,7 +120,11 @@ impl Admin {
         self.rcon
     }
 
-    /// Stops both and lets answers that are being written go out.
+    pub(crate) const fn http_addr(&self) -> Option<SocketAddr> {
+        self.http
+    }
+
+    /// Stops them and lets answers that are being written go out.
     pub(crate) async fn shutdown(self) {
         self.stop.cancel();
         self.tasks.close();
