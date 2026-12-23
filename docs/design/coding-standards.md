@@ -40,7 +40,6 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
 | Security | lints, `crates/orewyn-config/tests/it/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
-| Growth curves | the bench gate | A scenario's cost class does not get worse |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks before each commit, the checks of what changed before each push ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
@@ -85,7 +84,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 ## Efficiency
 
-- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench, and the bench gate holds its growth class.
+- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench. After a change to it, run the benchmark or `cargo xtask bench --gate` and compare; no check does it for you ([ADR 0505](../adr/0505-performance-does-not-block-merges.md)).
 - **review**: in a hot path, size a collection with `with_capacity` when the size is known, reuse a buffer with `clear()` instead of allocating a new one, and pass `&mut Vec<T>` to fill instead of returning a new vector from a loop.
 - **lint** (`or_fun_call`, `format_push_string`, `iter_with_drain`, `set_contains_or_insert`, `trivially_copy_pass_by_ref`, `verbose_file_reads`): no work or allocation for a value that may not be used.
 - **review**: borrow instead of cloning; use `Cow` when a value is usually borrowed and sometimes changed. A `clone()` in a hot path needs a reason.
