@@ -94,6 +94,7 @@ mod plugins_worlds_faults;
 mod plugins_worlds_more;
 mod portals;
 mod portals_rules;
+mod query;
 mod read_only;
 #[path = "../../../orewyn-storage/tests/it/common/recordings.rs"]
 mod recordings;
@@ -110,6 +111,7 @@ mod replay_chunks;
 mod replay_failed;
 mod replay_regions;
 mod shutdown;
+mod sounds;
 mod status;
 #[path = "upgrade_world/support.rs"]
 mod support;

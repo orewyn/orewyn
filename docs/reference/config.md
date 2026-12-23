@@ -89,3 +89,6 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `http.enabled` | `false` | Serve HTTP for the plugins that have the permission `host:http/serve`, at `http://<bind>:<port>/<namespace>/<name>/`. The instance checks no password: each plugin checks its own callers. |
 | `http.bind` | `"127.0.0.1"` | IP address of the HTTP listener. On localhost, only requests whose `Host` is localhost are taken. It has no TLS: put a reverse proxy in front to reach it from other machines. |
 | `http.port` | `8765` | TCP port of the HTTP listener. |
+| `query.enabled` | `false` | Answer the vanilla Query protocol over UDP: the MOTD, the world, and the players online with their names. Anyone who can reach the port can ask. |
+| `query.bind` | `"127.0.0.1"` | IP address of the Query listener. `0.0.0.0` opens it to every machine that reaches the host. |
+| `query.port` | `0` | UDP port of the Query listener; 0 is the port of the game, as in vanilla. |

@@ -18,6 +18,7 @@ pub mod metrics;
 mod player_store;
 mod plugin_http;
 mod portal_links;
+mod query;
 mod rcon;
 pub mod redact;
 pub mod replay;

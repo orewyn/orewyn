@@ -1,0 +1,9 @@
+[
+  { "name": "basic stat", "send": "fefd0001020304{token}" },
+  { "name": "full stat", "send": "fefd0001020304{token}00000000" },
+  { "name": "basic stat with one more byte", "send": "fefd0001020304{token}00" },
+  { "name": "wrong token", "send": "fefd0001020304{wrong}" },
+  { "name": "short token", "send": "fefd0001020304000000" },
+  { "name": "unknown type", "send": "fefd0501020304" },
+  { "name": "wrong magic", "send": "feff0901020304" }
+]

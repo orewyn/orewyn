@@ -2,12 +2,14 @@
 //! at once when nobody watches its event; otherwise it waits one tick to be decided
 //! ([ADR 0510](../../../../docs/adr/0510-block-events-and-fluid-ticks.md)).
 
-use orewyn_world::behaviour::BlockView;
+use orewyn_world::behaviour::{BlockView, Effect};
 use orewyn_world::ticks::{Cause, Change, Reaction};
 
+use super::effects::Cue;
 use super::write::Editor;
 use crate::events::chain::New;
 use crate::events::wire::{BlockChange, Body};
+use crate::store::EntityId;
 use crate::tick::State;
 
 /// The events of the changes that blocks make by themselves.
@@ -41,13 +43,21 @@ pub(crate) struct Deferred {
 pub(crate) struct Reactor<'a> {
     pub editor: Editor<'a>,
     pub world: &'a str,
+    /// The player whose use this is, if any.
+    pub actor: Option<EntityId>,
     pub watched: Watched,
     pub deferred: &'a mut Vec<Deferred>,
 }
 
 impl Reactor<'_> {
     pub(crate) fn react(&mut self, reaction: Reaction) {
+        for (pos, effect) in reaction.effects {
+            let except = self.actor.filter(|_| matches!(effect, Effect::Sound(_)));
+            let cue = Cue::new(pos, effect).except(except);
+            self.editor.changed.cues.push(cue);
+        }
         for (pos, state) in reaction.blocks {
+            self.editor.hear(pos, state, self.actor);
             self.editor.set(pos, state, true);
         }
         for change in reaction.changes {
@@ -70,6 +80,7 @@ impl Reactor<'_> {
         };
         if !self.watched.0[index(change.cause)] {
             for (pos, state) in change.blocks {
+                self.editor.hear(pos, state, None);
                 self.editor.set(pos, state, true);
             }
             return;
@@ -125,6 +136,7 @@ impl State {
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = Editor { chunks, changed };
         for (pos, state) in &change.blocks {
+            editor.hear(*pos, *state, None);
             editor.set(*pos, *state, true);
         }
         Ok(())

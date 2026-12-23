@@ -5,8 +5,9 @@
 //! effects, out of water. Upgrade path: the enchantments and effects of 0.5.0.
 
 use orewyn_model::{Dig, DigStage};
-use orewyn_world::behaviour::{BlockView, Pos, Traits};
+use orewyn_world::behaviour::{BREAK, BlockView, Effect, Pos, Traits};
 
+use super::effects::Cue;
 use super::write::Editor;
 use crate::store::EntityId;
 use crate::tick::State;
@@ -157,7 +158,23 @@ impl State {
         let state = editor.chunks.state(pos).ok_or("the chunk is not loaded")?;
         let air = editor.chunks.air();
         let left = editor.left_behind(state, air);
+        let before = editor.changed.cues.len();
         editor.set(pos, left, true);
+        // The other half of a door or a bed breaks with it; the digger's client has both.
+        let block = |s: u32| editor.chunks.registry().and_then(|r| r.block_name(s));
+        let broken = block(state);
+        for cue in editor.changed.cues.iter_mut().skip(before) {
+            if let Effect::Level { event: BREAK, data } = cue.effect
+                && u32::try_from(data).ok().and_then(block) == broken
+            {
+                cue.except = Some(player);
+            }
+        }
+        // The digger's client has broken the block itself.
+        if let Some(effect) = Effect::broken(state) {
+            let cue = Cue::new(pos, effect).except(Some(player));
+            editor.changed.cues.push(cue);
+        }
         Ok(())
     }
 }

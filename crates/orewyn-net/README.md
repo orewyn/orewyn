@@ -15,6 +15,10 @@ Since 0.0.5: `counters::snapshot()` gives packets and bytes in and out, per-thre
 
 Since 0.1.0: zlib through libdeflate with one compressor for each thread, and batched writes ([ADR 0150](../../docs/adr/0150-libdeflate-and-batched-writes.md)). `cargo bench -p orewyn-net` measures framing. `reference/DeflateBench.java` compresses chunk packets as the vanilla server does, for the comparison in the [performance design](../../docs/design/performance.md).
 
+## `query`
+
+Purpose: the datagrams of the vanilla Query protocol and its challenge tokens ([ADR 0700](../../docs/adr/0700-the-query-listener.md)). It holds no socket; the binary listens.
+
 ## `auth`
 
 Purpose: authenticate a Java Edition player. Holds the login key exchange of 26.4 ([ADR 0018](../../docs/adr/0018-login-key-exchange.md)) and the Mojang session check, and returns a neutral profile.

@@ -50,8 +50,10 @@ pub struct ChunkChange {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
-    /// The world border of the player's world, whole, on each change of it.
+    /// The whole world border, on each change.
     Border(Box<orewyn_world::border::Border>),
+    /// A sound, a level event or a block event.
+    Effect(crate::WorldEffect),
     /// The world's age and time of day, in ticks.
     Time {
         /// Ticks that the world has run.
@@ -78,8 +80,7 @@ pub enum PlayerCommand {
     TickEnd(u64),
     /// The tree of the commands that the player may run.
     CommandTree(Vec<crate::command::Node>),
-    /// The operator level of the player, 0 to 4. The client needs it for its
-    /// own shortcuts, such as the game mode switcher.
+    /// The operator level, 0 to 4, for the client's own shortcuts, such as F3+F4.
     OperatorLevel(u8),
     /// The completions that the client asked for.
     Suggestions {

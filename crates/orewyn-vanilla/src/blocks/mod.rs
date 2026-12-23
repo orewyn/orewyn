@@ -12,63 +12,23 @@ mod families;
 mod family;
 mod level;
 mod look;
+mod sounds;
 mod ticking;
-
-use std::path::Path;
+mod vanilla;
 
 use crate::worldgen::features::flag;
-use orewyn_world::BiomeRegistry;
 use orewyn_world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Fall, Held, ItemUse, Landing, Placed, Placement, Pos,
-    Side, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Effect, Fall, Held, ItemUse, Landing, Lid, Placed,
+    Placement, Pos, Side, Sound, Traits, Used,
 };
 use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
 
 pub use data::{Data, LoadError};
 use families::fluid;
-use families::growth::{self, Dice, Trees};
+use families::growth::{self, Dice};
 use family::family;
-use level::World;
 use ticking::Nowhere;
-
-/// The vanilla blocks.
-pub struct VanillaBlocks {
-    data: Data,
-    trees: Trees,
-}
-
-impl VanillaBlocks {
-    /// Reads the reports and tags of `data/vanilla/<version>`.
-    ///
-    /// # Errors
-    ///
-    /// Fails if a report is missing or has another shape.
-    pub fn load(vanilla_dir: &Path) -> Result<Self, LoadError> {
-        Ok(Self {
-            data: Data::load(vanilla_dir)?,
-            trees: Trees::load(vanilla_dir)?,
-        })
-    }
-
-    /// Knows the biomes by their IDs in `biomes`, for the rules that depend on one.
-    #[must_use]
-    pub fn with_biomes(mut self, biomes: &BiomeRegistry) -> Self {
-        self.data.humid = (0..u32::try_from(biomes.len()).unwrap_or(u32::MAX))
-            .map(|id| {
-                let name = biomes.name(id);
-                name.is_some_and(|n| self.data.humid_biomes.contains(n))
-            })
-            .collect();
-        self
-    }
-
-    fn world<'a>(&'a self, view: &'a dyn BlockView) -> World<'a> {
-        World {
-            data: &self.data,
-            view,
-        }
-    }
-}
+pub use vanilla::VanillaBlocks;
 
 impl BlockBehaviour for VanillaBlocks {
     fn claims(&self, block: &str) -> bool {
@@ -242,6 +202,27 @@ impl BlockBehaviour for VanillaBlocks {
             "minecraft:powder_snow" => Some(1.5),
             _ => None,
         }
+    }
+
+    fn place_sound(&self, state: u32) -> Option<Sound> {
+        self.data.sounds.place(state)
+    }
+
+    fn change_effect(&self, old: u32, new: u32) -> Option<Effect> {
+        let w = self.world(&Nowhere);
+        (self.known(old) && self.known(new))
+            .then(|| sounds::change_effect(&w, &self.data.sounds, old, new))?
+    }
+
+    fn break_effect(&self, state: u32) -> Option<Effect> {
+        let w = self.world(&Nowhere);
+        self.known(state).then(|| sounds::break_effect(&w, state))?
+    }
+
+    fn lid(&self, state: u32, open: bool) -> Option<Lid> {
+        let w = self.world(&Nowhere);
+        self.known(state)
+            .then(|| sounds::lid(&w, &self.data.sounds, state, open))?
     }
 
     fn traits(&self, state: u32) -> Traits {

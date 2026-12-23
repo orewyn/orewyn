@@ -33,6 +33,17 @@ impl Roster {
         self.lock().get(&uuid).cloned()
     }
 
+    /// The names of the players, sorted.
+    pub(crate) fn names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .lock()
+            .values()
+            .map(|m| m.profile.name.clone())
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
     /// Removes a player, unless a newer connection of the same player took its place.
     pub(crate) fn remove(&self, uuid: Uuid, entity_id: i32) {
         let mut members = self.lock();
