@@ -10,6 +10,7 @@ use loam_kernel::reload::StateEntry;
 use loam_kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
 
 use crate::copy::{Copy, Shared};
+use crate::spares::Spares;
 
 /// The copy of one plugin and its trap count.
 pub struct Cell {
@@ -20,6 +21,8 @@ pub struct Cell {
     traps: Arc<AtomicU32>,
     /// The last good save: the version that saved, and the entries.
     pub(crate) saved: Option<(String, Vec<StateEntry>)>,
+    /// Spare copies for the calls of a world generator that find the cell locked.
+    pub(crate) spares: Arc<Spares>,
 }
 
 /// A new copy that waits for the swap of a reload.
@@ -41,14 +44,28 @@ impl Cell {
         traps: Arc<AtomicU32>,
         context: ScopeContext,
     ) -> Result<Self, String> {
-        let copy = Copy::new(&shared, &context)?;
+        let mut copy = Copy::new(&shared, &context)?;
+        let spares = Arc::new(Spares::new(context.clone(), Arc::clone(&traps)));
+        spares.follow(&mut copy);
         Ok(Self {
             shared,
             context,
             copy: Some(copy),
             traps,
             saved: None,
+            spares,
         })
+    }
+
+    /// Takes the place of this cell with the code of a reload. The spares stay the same
+    /// object, so a provider that a world already holds does not answer from the old code.
+    pub(crate) fn replace(&mut self, mut next: Self) {
+        next.spares = Arc::clone(&self.spares);
+        match next.copy.as_mut() {
+            Some(copy) => next.spares.follow(copy),
+            None => next.spares.close(),
+        }
+        *self = next;
     }
 
     /// After a trap the old memory is gone: start a fresh copy and run `init`,
@@ -175,6 +192,8 @@ impl Routes {
 pub struct WasmProvider {
     /// The plugin's cell.
     pub cell: Arc<Mutex<Cell>>,
+    /// The spares of the cell, outside its lock.
+    pub(crate) spares: Arc<Spares>,
     /// The contract ID.
     pub contract: String,
     /// The contract version.
@@ -185,7 +204,10 @@ impl DynContract for WasmProvider {
     fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
         match self.cell.try_lock() {
             Ok(mut c) => c.contract(&self.contract, &self.version, function, &args),
-            Err(TryLockError::WouldBlock) => Err(ContractError::Busy(self.contract.clone())),
+            Err(TryLockError::WouldBlock) => self
+                .spares
+                .call(&self.contract, &self.version, function, &args)
+                .unwrap_or_else(|| Err(ContractError::Busy(self.contract.clone()))),
             Err(TryLockError::Poisoned(_)) => Err(ContractError::Trapped("poisoned".to_owned())),
         }
     }
