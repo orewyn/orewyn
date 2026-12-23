@@ -6,6 +6,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use crate::common;
+use crate::recordings;
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -121,7 +122,9 @@ impl Recorded {
 #[tokio::test]
 async fn the_overworld_and_the_nether_of_a_vanilla_save_open_from_one_path() {
     if DIMENSIONS.iter().any(|d| !d.recording().is_dir()) {
-        eprintln!("skipped: no reference chunks of seed {SEED} for both dimensions");
+        recordings::skip(&format!(
+            "no reference chunks of seed {SEED} for both dimensions (run `cargo xtask reference-chunks --accept-eula --set terrain`, with and without `--dimension nether`)"
+        ));
         return;
     }
     let save = tempfile::tempdir().unwrap();

@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used, reason = "test helpers")]
 
 pub mod canonical;
+pub mod recordings;
 
 use std::path::PathBuf;
 
