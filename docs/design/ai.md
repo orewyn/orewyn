@@ -25,10 +25,11 @@ A budget of 5,000 nodes a tick is then 3 to 6 ms of one core. The default budget
 
 ## Where the code of a mob lives
 
-Not built yet; decided in [ADR 0670](../adr/0670-shared-mob-behaviours-are-a-module-of-the-mob-plugins.md).
+Not built yet; decided in [ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md).
 
 | Code | Place |
 |---|---|
-| The mob engine: movement, goals, brains, sensors, paths, spawning | Behind `orewyn::mobs` of the SDK, for every plugin |
-| Behaviours that vanilla mobs share: breeding, growth, taming, following, panic, leashing, anger | The module `behaviour` of `crates/orewyn-mobs`; it names no mob |
-| One vanilla mob | A module of `crates/orewyn-mobs`, with its own plugin ID |
+| The mob engine: movement, goals, brains, sensors, paths, spawning | The kernel side; third-party mobs reach it through `orewyn::mobs` of the SDK |
+| Behaviours that vanilla mobs share: breeding, growth, taming, following, panic, leashing, anger | The module `mobs::behaviour` of the vanilla module, native; it names no mob |
+| One vanilla mob | A module of `mobs` in the vanilla module, native, with its own ID `vanilla:mobs/<name>` |
+| A third-party mob | A WebAssembly extension |
