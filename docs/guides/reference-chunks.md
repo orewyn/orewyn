@@ -107,7 +107,7 @@ For single feature types, compare in a synthetic world instead: `crates/orewyn-v
 
 ### Where the features stand
 
-With `OREWYN_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), one recording of 2026-12-23, the Nether matches vanilla in every block and the overworld differs in 2 blocks ([known gaps](../design/roadmap.md#known-gaps-of-01)). Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
+With `OREWYN_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), one recording of 2026-12-23, the Nether matches vanilla in every block. In new recordings of the same day, the overworld of seeds 12345 and 424242424242 (2,176 chunks) does too. Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
 
 Run `cargo xtask extract-data` again if your extract is older than 2026-12-23: its block flags mark no lava, and generation refuses them.
 
