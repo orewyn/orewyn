@@ -63,9 +63,9 @@ impl Kind {
     /// The `StructurePieceType` ID.
     const fn id(self) -> &'static str {
         match self {
-            Self::Start => "minecraft:nestart",
             Self::BridgeStraight => "minecraft:nebs",
-            Self::BridgeCrossing => "minecraft:nebcr",
+            // `StartPiece` is saved with the type of the crossing it extends.
+            Self::Start | Self::BridgeCrossing => "minecraft:nebcr",
             Self::RoomCrossing => "minecraft:nerc",
             Self::StairsRoom => "minecraft:nesr",
             Self::MonsterThrone => "minecraft:nemt",
