@@ -88,6 +88,7 @@ fn compare(
                 "nether_fossil",
                 "woodland_mansion",
                 "end_city",
+                "ruined_portal",
                 "ocean_monument",
                 "ocean_ruin",
                 "shipwreck",
@@ -141,7 +142,7 @@ fn compare(
         compared += 1;
         let want = vanilla_starts(&nbt, &laid_out);
         let own = structures.starts(&terrain, (x, z)).unwrap();
-        let got = mine(&structures, &own);
+        let got = mine(&structures, &own, &laid_out);
         for id in want.keys() {
             *totals.found.entry(id.clone()).or_default() += 1;
         }
@@ -150,7 +151,15 @@ fn compare(
                 "{name} seed {seed} chunk ({x}, {z}): {want:?} != {got:?}"
             ));
         }
-        totals.saved += same_saved_starts(&structures, &own, &nbt, (seed, x, z), &mut totals.wrong);
+        // A piece that settles on the ground saves where a decorated world put it: the block
+        // parity compares those.
+        let fixed: Vec<_> = own
+            .iter()
+            .filter(|s| laid_out.contains(&structures.catalog().structures[s.structure].id))
+            .cloned()
+            .collect();
+        totals.saved +=
+            same_saved_starts(&structures, &fixed, &nbt, (seed, x, z), &mut totals.wrong);
         // References exist from `structure_references` on; vanilla fills them for every
         // chunk at least at `biomes`.
         let status = nbt.get("status").and_then(Nbt::as_str).unwrap_or_default();

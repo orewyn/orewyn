@@ -68,7 +68,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 
 - No entities or mobs other than players, so no dropped items: a block that breaks drops nothing. No health or damage.
 - No fluid flow, climbing, block effects on movement or elytra physics.
-- Only jigsaw structures such as villages and bastion remnants, Nether fortresses, nether fossils and the ocean structures (monuments, ruins, shipwrecks, buried treasure) place their blocks: the others shape the terrain at most. No dragon fight.
+- Jigsaw structures such as villages and bastion remnants, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals and the ocean structures (monuments, ruins, shipwrecks, buried treasure) place their blocks: the others shape the terrain at most. No mobs come with them, ruined portals do not light, and there is no dragon fight.
 - Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a chest with a loot table opens empty, and a block that a player or plugin places gets no block entity.
 - Weather does not change.
 - Generating new terrain is slower than vanilla. While many players enter new terrain at once, chunks arrive late and ticks can pass 50 ms ([measurements](../design/performance.md#worlds-010)). Loading saved chunks costs far less.
