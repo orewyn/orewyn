@@ -1,4 +1,4 @@
-# 0285. The first keep-alive of play waits one interval
+# 0286. The first keep-alive of play waits one interval
 
 Status: accepted
 
