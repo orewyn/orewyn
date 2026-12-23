@@ -17,7 +17,6 @@ mod scratch;
 mod sky;
 mod spread;
 mod update;
-mod update;
 
 use std::sync::Arc;
 
