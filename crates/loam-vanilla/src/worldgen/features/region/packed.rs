@@ -1,6 +1,9 @@
 //! A terrain chunk kept small: most of its chunk sections hold one state or few.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
+
+use loam_world::Compound;
 
 use super::ChunkData;
 use crate::worldgen::biome::ChunkBiomes;
@@ -21,6 +24,7 @@ pub struct PackedChunk {
     sections: Vec<Section>,
     biomes: Arc<ChunkBiomes>,
     post_process: Vec<[i32; 3]>,
+    block_entities: BTreeMap<[i32; 3], Compound>,
 }
 
 fn pack(states: &[State]) -> Section {
@@ -42,6 +46,7 @@ impl PackedChunk {
             sections: chunk.states.chunks(SECTION).map(pack).collect(),
             biomes: Arc::clone(&chunk.biomes),
             post_process: chunk.post_process.clone(),
+            block_entities: chunk.block_entities.clone(),
         }
     }
 
@@ -58,6 +63,7 @@ impl PackedChunk {
         }
         let mut chunk = ChunkData::new(states, Arc::clone(&self.biomes));
         chunk.post_process.clone_from(&self.post_process);
+        chunk.block_entities.clone_from(&self.block_entities);
         chunk
     }
 }

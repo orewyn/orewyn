@@ -3,9 +3,11 @@
 
 use std::sync::Arc;
 
-use loam_world::{BiomeRegistry, BlockRegistry, Chunk, PaletteKind};
+use loam_world::{BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, Chunk, PaletteKind};
 
+use super::EncodeBlockEntity;
 use crate::worldgen::biome::ChunkBiomes;
+use crate::worldgen::features::ChunkData;
 use crate::worldgen::terrain::{Block, ChunkBuffer};
 
 /// Marks a noise biome that the registry does not know; an error only when a block has it.
@@ -62,6 +64,18 @@ fn biome_ids(biomes: &ChunkBiomes, registry: &BiomeRegistry) -> Vec<u32> {
             id
         })
         .collect()
+}
+
+/// Writes the block entities of a decorated chunk into `chunk`.
+pub(super) fn block_entities(chunk: &mut Chunk, data: &ChunkData, encode: EncodeBlockEntity) {
+    chunk.block_entities = data
+        .block_entities()
+        .map(|([x, y, z], data)| {
+            let pos = BlockPos { x, y, z };
+            let nbt = encode(data);
+            (pos, BlockEntity { pos, nbt })
+        })
+        .collect();
 }
 
 /// Writes the blocks and the block biomes of `buffer` into `chunk`. Air leaves the block

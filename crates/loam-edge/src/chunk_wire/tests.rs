@@ -2,8 +2,10 @@
 
 #![expect(clippy::indexing_slicing, reason = "a test")]
 
+use loam_protocol::{Nbt, NbtCompound, OptionalNbt, encode_to_vec};
 use loam_world::{
-    BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, SectionLight, Strategy,
+    BlockEntity, BlockPos, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind,
+    SectionLight, Strategy,
 };
 
 use super::level_chunk;
@@ -93,4 +95,47 @@ fn the_open_sky_above_the_terrain_is_not_sent() {
 
     c.light.sky = vec![SectionLight::Uniform(15); layers];
     assert_eq!(sky_sent(&c), (vec![false; layers], 0), "a chunk of air");
+}
+
+#[test]
+fn a_block_entity_is_sent_with_its_type_and_without_its_loot() {
+    let types = [("minecraft:chest", 1), ("minecraft:mob_spawner", 9)];
+    let types = types.map(|(n, id)| (n.to_owned(), id)).into();
+    let reg = BlockRegistry::from_report(REPORT)
+        .expect("test report")
+        .with_block_entity_types(types);
+    let mut c = chunk();
+    let chest = NbtCompound::new()
+        .with("id", Nbt::String("minecraft:chest".to_owned()))
+        .with(
+            "LootTable",
+            Nbt::String("minecraft:chests/simple_dungeon".to_owned()),
+        )
+        .with("LootTableSeed", Nbt::Long(7));
+    let spawner = NbtCompound::new()
+        .with("id", Nbt::String("minecraft:mob_spawner".to_owned()))
+        .with("Delay", Nbt::Short(20));
+    for (pos, data) in [((1, -5, 2), &chest), ((15, 70, 14), &spawner)] {
+        let pos = BlockPos {
+            x: pos.0,
+            y: pos.1,
+            z: pos.2,
+        };
+        let nbt = encode_to_vec(data);
+        c.block_entities.insert(pos, BlockEntity { pos, nbt });
+    }
+    let packet = level_chunk(&c, Some(&reg)).expect("packet");
+    let sent: Vec<_> = packet.chunk.block_entities.iter().collect();
+    assert_eq!(sent.len(), 2);
+    let chest = sent.iter().find(|e| e.y == -5).expect("the chest");
+    assert_eq!((chest.packed_xz, chest.block_entity_type.0), (0x12, 1));
+    assert_eq!(
+        chest.data,
+        OptionalNbt(None),
+        "the loot stays on the server"
+    );
+    let spawner = sent.iter().find(|e| e.y == 70).expect("the spawner");
+    assert_eq!((spawner.packed_xz, spawner.block_entity_type.0), (0xfe, 9));
+    let delay = NbtCompound::new().with("Delay", Nbt::Short(20));
+    assert_eq!(spawner.data, OptionalNbt(Some(Nbt::Compound(delay))));
 }

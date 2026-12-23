@@ -165,6 +165,9 @@ impl VanillaGenerator {
             .chunk(pos)
             .ok_or_else(|| format!("{id}: chunk {cx} {cz} was not generated"))?;
         convert::biomes(chunk, data.biomes(), &self.biomes)?;
+        if let Some(encode) = self.encode_entity {
+            convert::block_entities(chunk, data, encode);
+        }
         for (kind, map) in MAPS {
             let heights = world
                 .region()

@@ -34,6 +34,7 @@ mod section;
 mod seed;
 mod status;
 pub mod structures;
+mod tag;
 pub mod ticks;
 
 pub use bits::{BitStorage, pack, unpack};
@@ -48,3 +49,4 @@ pub use registry::{BiomeRegistry, BlockRegistry, Properties, StateInfo};
 pub use section::{ChunkSection, biome_index, block_index};
 pub use seed::{java_hash, seed_from_text};
 pub use status::{Status, StatusPlan, Step};
+pub use tag::{Compound, Tag};
