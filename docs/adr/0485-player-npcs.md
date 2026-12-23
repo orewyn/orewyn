@@ -1,4 +1,4 @@
-# 0470. Player NPCs through `host:npcs` and `loam::kit::npc`
+# 0485. Player NPCs through `host:npcs` and `loam::kit::npc`
 
 Status: accepted
 

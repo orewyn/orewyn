@@ -1,5 +1,5 @@
 //! A player NPC: a player entity that no client controls
-//! ([ADR 0470](../../../docs/adr/0470-player-npcs.md)).
+//! ([ADR 0485](../../../docs/adr/0485-player-npcs.md)).
 
 use std::sync::Arc;
 
