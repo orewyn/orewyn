@@ -90,7 +90,7 @@ For single feature types, compare in a synthetic world instead: `crates/loam-van
 
 ### Where the features stand
 
-With `LOAM_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), one recording of 2026-12-23: the Nether matches vanilla in every block, and 6 overworld chunks differ, in 3,380 blocks. 3,367 of them are mangroves in one chunk (seed -7788990011, chunk -5792, 1861). Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
+With `LOAM_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), one recording of 2026-12-23: the Nether matches vanilla in every block, and 5 overworld chunks differ, in 13 blocks. Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
 
 Run `cargo xtask extract-data` again if your extract is older than 2026-12-23: its block flags mark no lava, and generation refuses them.
 
