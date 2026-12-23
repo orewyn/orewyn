@@ -35,6 +35,7 @@ impl WorldChunks {
         self.behind.clear();
         self.leaving.clear();
         self.ready.clear();
+        self.light_changes.clear();
         self.relight.clear();
     }
 

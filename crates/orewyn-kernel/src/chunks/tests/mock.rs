@@ -2,10 +2,12 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use orewyn_world::behaviour::Pos;
 use orewyn_world::codec::WorldMeta;
 use orewyn_world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator, WorldStorage};
 use orewyn_world::{
-    Chunk, ChunkLight, ChunkPos, DimensionType, SectionLight, Status, StatusPlan, Step,
+    Chunk, ChunkLight, ChunkPos, DimensionType, LightSection, SectionLight, Status, StatusPlan,
+    Step,
 };
 
 /// A generator that writes the status number into one block of its chunk, and in `features`
@@ -109,5 +111,9 @@ impl Lighting for Dark {
             .iter_mut()
             .for_each(|s| *s = SectionLight::Uniform(0));
         Ok(light)
+    }
+
+    fn update(&self, _: &[&Chunk], _: &[Pos]) -> Vec<LightSection> {
+        Vec::new()
     }
 }

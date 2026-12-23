@@ -13,6 +13,7 @@ pub(crate) mod fire;
 pub(crate) mod fluid;
 mod gate;
 mod grass;
+pub(crate) mod growth;
 mod hanging;
 mod multiface;
 mod plain;

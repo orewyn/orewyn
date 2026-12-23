@@ -1,0 +1,92 @@
+//! What the block hooks take from the growth rules.
+
+use orewyn_world::behaviour::{BlockView, Held, ItemUse, Pos, Used};
+use orewyn_world::ticks::TickRandom;
+
+use super::VanillaBlocks;
+use super::families::fluid;
+use super::families::growth::{self, Cx, Dice};
+
+impl VanillaBlocks {
+    /// The growth rules of a state, and what they read.
+    pub(super) fn growth<'a>(
+        &'a self,
+        view: &'a dyn BlockView,
+        pos: Pos,
+        state: u32,
+    ) -> Option<(&'static dyn growth::Growth, Cx<'a>)> {
+        if state as usize >= self.data.states.len() {
+            return None;
+        }
+        let w = self.world(view);
+        let rules = growth::rules(&w, state)?;
+        let cx = Cx {
+            w,
+            trees: &self.trees,
+            pos,
+            state,
+        };
+        Some((rules, cx))
+    }
+    /// Bone meal on the clicked block.
+    pub(super) fn bone_meal(
+        &self,
+        view: &dyn BlockView,
+        used: &ItemUse<'_>,
+        random: &mut TickRandom,
+    ) -> Used {
+        let Some((pos, ..)) = used.clicked else {
+            return Used::NotMine;
+        };
+        let state = view.state(pos).unwrap_or(self.data.air);
+        if state as usize >= self.data.states.len() {
+            return Used::NotMine;
+        }
+        let cx = Cx {
+            w: self.world(view),
+            trees: &self.trees,
+            pos,
+            state,
+        };
+        growth::bonemeal(cx, &mut Dice(random)).map_or(Used::NotMine, |reaction| Used::Done {
+            reaction,
+            held: Held::UseOne,
+        })
+    }
+
+    /// Whether the registry has the state.
+    pub(super) fn known(&self, state: u32) -> bool {
+        (state as usize) < self.data.states.len()
+    }
+
+    pub(super) fn changed(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        placed: bool,
+    ) -> Vec<(Pos, u32)> {
+        if !self.known(state) {
+            return Vec::new();
+        }
+        fluid::changed(&self.world(view), pos, state, placed)
+    }
+
+    /// The family of a block, as `coverage.txt` names it: the Java class that picks its rules,
+    /// or `plain`. `None` for an unknown block.
+    #[must_use]
+    pub fn family_of(&self, block: &str) -> Option<&'static str> {
+        let state = self.data.states.default_state(block)?;
+        let row = self.data.families.of(state);
+        Some(row.map_or("plain", |(class, _)| class))
+    }
+}
+
+/// A view with no blocks, for what only a state says.
+pub(super) struct Nowhere;
+
+impl BlockView for Nowhere {
+    fn state(&self, _pos: Pos) -> Option<u32> {
+        None
+    }
+}

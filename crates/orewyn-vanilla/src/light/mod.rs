@@ -5,8 +5,8 @@
 //! the gap between them; sky light is 15 in every column above its lowest source and spreads
 //! from there, in a dimension that has sky light. The engine lights a chunk once, with its
 //! 3 by 3 neighbours, on bit masks: one bit for each block, so that most of the work is 64
-//! blocks at a time, and only in the band of heights that light can reach. The kernel lights
-//! the chunks around a changed block again.
+//! blocks at a time, and only in the band of heights that light can reach. A block change
+//! updates the stored light with vanilla's decrease and increase queues.
 
 mod bits;
 mod grid;
@@ -16,11 +16,14 @@ mod reach;
 mod scratch;
 mod sky;
 mod spread;
+mod update;
+mod update;
 
 use std::sync::Arc;
 
+use orewyn_world::behaviour::Pos;
 use orewyn_world::provider::{Lighting, NeighbourRef, WorldCtx};
-use orewyn_world::{Chunk, ChunkLight, SectionLight};
+use orewyn_world::{Chunk, ChunkLight, LightSection, SectionLight};
 
 pub use props::{DIRECTIONS, LightProps, Mask, StateLight};
 
@@ -109,6 +112,10 @@ impl Lighting for VanillaLighting {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<ChunkLight, String> {
         self.light_chunk(chunk, neighbours)
+    }
+
+    fn update(&self, chunks: &[&Chunk], changed: &[Pos]) -> Vec<LightSection> {
+        update::update(&self.props, chunks, changed)
     }
 
     fn changes_light(&self, old: u32, new: u32) -> bool {

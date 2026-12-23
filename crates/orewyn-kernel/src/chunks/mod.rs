@@ -8,6 +8,7 @@
 //! order, so the chunks are the same on one worker and on sixteen.
 
 mod copy;
+mod daylight;
 mod edit;
 mod export;
 mod factory;

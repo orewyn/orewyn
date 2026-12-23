@@ -11,10 +11,10 @@ AirBlock plain
 AmethystBlock plain
 AmethystClusterBlock AbstractCrystalClusterBlock
 AnvilBlock AnvilBlock 0.2.2 opening
-AttachedStemBlock plain 0.2.3 growth and random ticks
+AttachedStemBlock plain
 AzaleaBlock plain
-BambooSaplingBlock plain 0.2.3 growth and random ticks
-BambooStalkBlock plain 0.5.2 its own shapes and uses
+BambooSaplingBlock plain
+BambooStalkBlock plain 0.5.2 its shape
 BannerBlock AbstractBannerBlock
 BarrelBlock BarrelBlock
 BarrierBlock plain
@@ -24,7 +24,7 @@ BaseCoralWallFanBlock BaseCoralFanBlock
 BeaconBlock plain 0.2.2 opening
 BedBlock AbstractBedBlock
 BeehiveBlock plain 0.5.2 its own shapes and uses
-BeetrootBlock CropBlock 0.2.3 growth and random ticks
+BeetrootBlock CropBlock
 BellBlock plain 0.5.2 its own shapes and uses
 BigDripleafBlock plain 0.5.2 its own shapes and uses
 BigDripleafStemBlock plain 0.5.2 its own shapes and uses
@@ -32,25 +32,25 @@ BlastFurnaceBlock AbstractFurnaceBlock
 Block plain
 BonemealableFeaturePlacerBlock plain
 BrewingStandBlock plain 0.2.2 opening
-BrittleIceBlock plain 0.2.3 growth and random ticks
+BrittleIceBlock plain
 BrushableBlock BrushableBlock 0.5.2 brushing
 BubbleColumnBlock BubbleColumnBlock
-BuddingAmethystBlock plain 0.2.3 growth and random ticks
+BuddingAmethystBlock plain
 BushBlock plain
 ButtonBlock FaceAttachedHorizontalDirectionalBlock 0.4.0 redstone signals
-CactusBlock plain 0.2.3 growth and random ticks
-CactusFlowerBlock plain 0.2.3 growth and random ticks
+CactusBlock plain
+CactusFlowerBlock plain
 CakeBlock plain 0.5.2 its own shapes and uses
 CalibratedSculkSensorBlock plain 0.4.0 redstone signals
 CampfireBlock CampfireBlock 0.5.2 its own shapes and uses
 CandleBlock AbstractCandleBlock
 CandleCakeBlock AbstractCandleBlock 0.5.2 its own shapes and uses
 CarpetBlock plain
-CarrotBlock CropBlock 0.2.3 growth and random ticks
+CarrotBlock CropBlock
 CartographyTableBlock plain 0.2.2 opening
 CarvedPumpkinBlock plain
 CauldronBlock plain 0.5.2 its own shapes and uses
-CaveVinesBlock GrowingPlantBlock 0.2.3 growth and random ticks
+CaveVinesBlock GrowingPlantBlock
 CaveVinesPlantBlock GrowingPlantBlock
 CeilingHangingSignBlock CeilingHangingSignBlock
 ChainBlock RotatedPillarBlock
@@ -58,7 +58,7 @@ ChestBlock ChestBlock
 ChiseledBookShelfBlock plain 0.2.2 opening
 ChorusFlowerBlock plain 0.5.2 its own shapes and uses
 ChorusPlantBlock plain 0.5.2 its own shapes and uses
-CocoaBlock CocoaBlock 0.2.3 growth and random ticks
+CocoaBlock CocoaBlock
 ColoredFallingBlock FallingBlock
 CommandBlock plain 0.5.2 its own shapes and uses
 ComparatorBlock DiodeBlock 0.4.0 redstone signals
@@ -75,7 +75,7 @@ CoralWallFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
 CrafterBlock plain 0.2.2 opening
 CraftingTableBlock plain
 CreakingHeartBlock plain 0.5.2 its own shapes and uses
-CropBlock CropBlock 0.2.3 growth and random ticks
+CropBlock CropBlock
 CryingObsidianBlock plain
 DaylightDetectorBlock plain 0.4.0 redstone signals
 DecoratedPotBlock plain 0.2.2 opening
@@ -95,7 +95,7 @@ EndPortalFrameBlock EndPortalFrameBlock
 EndRodBlock RodBlock
 EnderChestBlock EnderChestBlock
 EyeblossomBlock plain
-FarmlandBlock plain 0.2.3 growth and random ticks
+FarmlandBlock plain
 FenceBlock FenceBlock
 FenceGateBlock FenceGateBlock
 FireBlock FireBlock
@@ -103,12 +103,12 @@ FireflyBushBlock plain
 FlowerBedBlock plain 0.5.2 its own shapes and uses
 FlowerBlock plain
 FlowerPotBlock plain 0.5.2 its own shapes and uses
-FrogspawnBlock plain 0.2.3 growth and random ticks
-FrostedIceBlock plain 0.2.3 growth and random ticks
+FrogspawnBlock plain 0.3.3 hatching into tadpoles
+FrostedIceBlock plain
 FurnaceBlock AbstractFurnaceBlock
 GlazedTerracottaBlock plain
 GlowLichenBlock MultifaceBlock
-GrassBlock SnowyBlock 0.2.3 growth and random ticks
+GrassBlock SnowyBlock
 GrindstoneBlock FaceAttachedHorizontalDirectionalBlock 0.2.2 opening
 HalfTransparentBlock plain
 HangingMossBlock plain 0.5.2 its own shapes and uses
@@ -118,7 +118,7 @@ HeavyCoreBlock plain
 HoneyBlock plain
 HopperBlock HopperBlock 0.4.1 moving and powered parts
 HugeMushroomBlock plain 0.5.2 its own shapes and uses
-IceBlock plain 0.2.3 growth and random ticks
+IceBlock plain
 IceCrystalBlock AbstractCrystalClusterBlock
 IcicleBlock plain 0.5.2 its own shapes and uses
 InfestedBlock plain
@@ -126,7 +126,7 @@ InfestedRotatedPillarBlock plain
 IronBarsBlock IronBarsBlock
 JigsawBlock plain 0.5.2 its own shapes and uses
 JukeboxBlock plain 0.5.2 its own shapes and uses
-KelpBlock GrowingPlantBlock 0.2.3 growth and random ticks
+KelpBlock GrowingPlantBlock
 KelpPlantBlock GrowingPlantBlock
 LadderBlock LadderBlock
 LanternBlock LanternBlock
@@ -143,32 +143,32 @@ LiquidBlock LiquidBlock
 LoomBlock plain 0.2.2 opening
 MagmaBlock plain
 MangroveLeavesBlock LeavesBlock
-MangrovePropaguleBlock plain 0.2.3 growth and random ticks
+MangrovePropaguleBlock plain
 MangroveRootsBlock plain
 MossyCarpetBlock plain 0.5.2 its own shapes and uses
 MovingPistonBlock plain 0.4.1 moving and powered parts
 MudBlock plain
 MultifaceBlock MultifaceBlock
 MushroomBlock plain
-MyceliumBlock SnowyBlock 0.2.3 growth and random ticks
+MyceliumBlock SnowyBlock
 NetherFungusBlock plain
 NetherPortalBlock NetherPortalBlock
 NetherRootsBlock plain
 NetherSproutsBlock plain
-NetherWartBlock NetherWartBlock 0.2.3 growth and random ticks
+NetherWartBlock NetherWartBlock
 NetherrackBlock plain
 NoteBlock plain 0.4.1 moving and powered parts
-NyliumBlock plain 0.2.3 growth and random ticks
+NyliumBlock plain
 ObserverBlock ObserverBlock 0.4.1 moving and powered parts
-PathBlock plain 0.2.3 growth and random ticks
+PathBlock plain
 PiglinWallSkullBlock AbstractSkullBlock
 PistonBaseBlock plain 0.4.1 moving and powered parts
 PistonHeadBlock plain 0.4.1 moving and powered parts
-PitcherCropBlock DoublePlantBlock 0.2.3 growth and random ticks
+PitcherCropBlock DoublePlantBlock
 PlayerHeadBlock AbstractSkullBlock
 PlayerWallHeadBlock AbstractSkullBlock
 PointedDripstoneBlock plain 0.5.2 its own shapes and uses
-PotatoBlock CropBlock 0.2.3 growth and random ticks
+PotatoBlock CropBlock
 PotentSulfurBlock plain 0.5.2 its own shapes and uses
 PowderSnowBlock plain 0.2.3 flowing
 PoweredBlock plain 0.4.0 redstone signals
@@ -186,10 +186,10 @@ RespawnAnchorBlock plain 0.5.2 its own shapes and uses
 RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
 SandBlock FallingBlock
-SaplingBlock plain 0.2.3 growth and random ticks
+SaplingBlock plain
 ScaffoldingBlock ScaffoldingBlock 0.5.2 extending it by placing against it
-SculkBlock plain 0.2.3 growth and random ticks
-SculkCatalystBlock plain 0.2.3 growth and random ticks
+SculkBlock plain 0.3.1 spreading when a mob dies
+SculkCatalystBlock plain 0.3.1 spreading when a mob dies
 SculkSensorBlock plain 0.4.0 redstone signals
 SculkShriekerBlock plain 0.4.0 redstone signals
 SculkVeinBlock MultifaceBlock 0.5.2 its own shapes and uses
@@ -205,7 +205,7 @@ SlimeBlock plain
 SmallDripleafBlock SmallDripleafBlock 0.5.2 its own shapes and uses
 SmithingTableBlock plain 0.2.2 opening
 SmokerBlock AbstractFurnaceBlock
-SnifferEggBlock plain 0.2.3 growth and random ticks
+SnifferEggBlock plain 0.3.3 hatching into sniffers
 SnowLayerBlock SnowLayerBlock
 SnowyBlock SnowyBlock
 SoulFireBlock SoulFireBlock
@@ -217,14 +217,14 @@ StainedGlassBlock plain
 StainedGlassPaneBlock IronBarsBlock
 StairBlock StairBlock
 StandingSignBlock StandingSignBlock
-StemBlock StemBlock 0.2.3 growth and random ticks
+StemBlock StemBlock
 StonecutterBlock plain 0.2.2 opening
 StrawBedBlock AbstractBedBlock
 StructureBlock plain 0.5.2 its own shapes and uses
 StructureVoidBlock plain
-SugarCaneBlock plain 0.2.3 growth and random ticks
+SugarCaneBlock plain
 SulfurSpikeBlock plain 0.5.2 its own shapes and uses
-SweetBerryBushBlock plain 0.2.3 growth and random ticks
+SweetBerryBushBlock plain
 TallDryGrassBlock plain
 TallFlowerBlock DoublePlantBlock
 TallGrassBlock plain
@@ -236,19 +236,19 @@ TintedGlassBlock plain
 TintedParticleLeavesBlock LeavesBlock
 TntBlock plain 0.2.3 burning
 TorchBlock BaseTorchBlock
-TorchflowerCropBlock CropBlock 0.2.3 growth and random ticks
+TorchflowerCropBlock CropBlock
 TransparentBlock plain
 TrapDoorBlock TrapDoorBlock
 TrappedChestBlock ChestBlock
 TrialSpawnerBlock plain 0.5.2 its own shapes and uses
 TripWireBlock plain 0.4.0 redstone signals
 TripWireHookBlock plain 0.4.0 redstone signals
-TurtleEggBlock TurtleEggBlock 0.2.3 growth and random ticks
-TwistingVinesBlock GrowingPlantBlock 0.2.3 growth and random ticks
+TurtleEggBlock TurtleEggBlock 0.3.3 hatching into turtles
+TwistingVinesBlock GrowingPlantBlock
 TwistingVinesPlantBlock GrowingPlantBlock
 UntintedParticleLeavesBlock LeavesBlock
 VaultBlock plain 0.5.2 its own shapes and uses
-VineBlock VineBlock 0.2.3 growth and random ticks
+VineBlock VineBlock
 WallBannerBlock AbstractBannerBlock
 WallBlock WallBlock
 WallHangingSignBlock WallHangingSignBlock
@@ -270,7 +270,7 @@ WeatheringCopperTrapDoorBlock TrapDoorBlock
 WeatheringLanternBlock LanternBlock
 WeatheringLightningRodBlock RodBlock 0.4.0 redstone signals
 WebBlock plain
-WeepingVinesBlock GrowingPlantBlock 0.2.3 growth and random ticks
+WeepingVinesBlock GrowingPlantBlock
 WeepingVinesPlantBlock GrowingPlantBlock
 WeightedPressurePlateBlock BasePressurePlateBlock 0.4.0 redstone signals
 WetSpongeBlock plain
