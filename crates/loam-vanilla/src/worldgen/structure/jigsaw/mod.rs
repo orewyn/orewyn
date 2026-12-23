@@ -11,14 +11,8 @@ pub(crate) use start::start;
 
 use std::rc::Rc;
 
-use loam_world::structures::SavedPiece;
-
 use super::geom::{BBox, Pos, Rotation};
-use super::piece::{Site, StructurePiece};
 use super::pool::Element;
-use super::record;
-use crate::worldgen::data::DataError;
-use crate::worldgen::features::feature::Ctx;
 
 /// `JigsawJunction`: where two pieces meet, which the beardifier smooths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,23 +44,4 @@ pub struct Piece {
     pub ground_level_delta: i32,
     /// The joins with other pieces.
     pub junctions: Vec<Junction>,
-}
-
-impl StructurePiece for Piece {
-    fn bounding_box(&self) -> BBox {
-        self.bbox
-    }
-
-    // ponytail: template placement is the next step of milestone 0.1.5.
-    fn post_process(&self, _: &mut Ctx<'_>, _: &Site) -> Result<(), DataError> {
-        Ok(())
-    }
-
-    fn as_jigsaw(&self) -> Option<&Piece> {
-        Some(self)
-    }
-
-    fn save(&self) -> Option<SavedPiece> {
-        Some(SavedPiece::Jigsaw(record::jigsaw(self)))
-    }
 }

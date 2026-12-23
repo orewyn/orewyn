@@ -5,8 +5,8 @@
 //! passes.
 //!
 //! Every stored chunk near a target is compared, whatever its status. `LOAM_PARITY_ALL=1`
-//! compares them all, which needs `--release`; the default takes the first hundred of each
-//! seed. `LOAM_PARITY_DIMENSION` picks one of `overworld`, `nether` and `end`.
+//! compares them all, which needs `--release`; the default takes about a hundred of each
+//! seed, spread over the set. `LOAM_PARITY_DIMENSION` picks one of `overworld`, `nether` and `end`.
 #![allow(
     missing_docs,
     clippy::unwrap_used,
@@ -102,11 +102,11 @@ fn compare(
             }
         }
     }
+    // The sample spreads over the whole set: its first chunks by position are far single ones,
+    // which hold no structure.
+    let stride = (near.len() / limit).max(1);
     let mut compared = 0;
-    for &(x, z) in &near {
-        if compared >= limit {
-            break;
-        }
+    for &(x, z) in near.iter().step_by(stride) {
         let Some(nbt) = regions.read_nbt(x, z).unwrap() else {
             continue;
         };
@@ -170,7 +170,13 @@ fn structures_match_the_reference_chunks() {
             continue;
         };
         for seed_dir in seeds.flatten() {
+            let before = totals.referenced;
             compare((&dir, &catalog), dimension, &seed_dir.path(), &mut totals);
+            assert!(
+                totals.referenced > before,
+                "{} holds no structure: record it again",
+                seed_dir.path().display()
+            );
         }
     }
     let Totals {

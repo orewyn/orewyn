@@ -47,6 +47,7 @@ pub use placement::{Grid, Placement, PlacementQuery, Reducer, Spread, potential_
 pub use placing::{Placed, place_in_chunk};
 pub use pool::{Element, ElementKind};
 pub use record::chunk_structures;
+pub(crate) use record::jigsaw as saved_jigsaw;
 pub use rings::{Rings, ring_positions};
 pub use template::{Jigsaw, Template};
 pub use world::{Start, WorldStructures};

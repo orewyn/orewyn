@@ -9,6 +9,25 @@ use loam_vanilla::worldgen::features::FeatureWorld;
 
 pub type Pos = (i32, i32);
 
+/// A chunk position of a manifest.
+pub fn pair(value: &serde_json::Value) -> Pos {
+    let at = |i: usize| i32::try_from(value[i].as_i64().unwrap()).unwrap();
+    (at(0), at(1))
+}
+
+/// The chunks of `dimension` in the order in which vanilla decorated them.
+pub fn order(file: &str, dimension: &str) -> Vec<Pos> {
+    file.lines()
+        .filter_map(|line| {
+            let mut words = line.split(' ');
+            (words.next()? == dimension).then(|| {
+                let mut number = || words.next().unwrap().parse().unwrap();
+                (number(), number())
+            })
+        })
+        .collect()
+}
+
 /// A chunk and the eight around it, which its decoration reads and writes.
 fn around((x, z): Pos) -> impl Iterator<Item = Pos> {
     (-1..=1).flat_map(move |dz| (-1..=1).map(move |dx| (x + dx, z + dz)))
