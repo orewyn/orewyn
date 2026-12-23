@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/orewyn/orewyn/blob/main/SECURITY.md
+    about: Report a security flaw in private, not in an issue.
