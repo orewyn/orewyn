@@ -1,6 +1,6 @@
 # Terrain generation speed
 
-How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: what was measured, where the floor is, and the work in order of value. The decision is [ADR 0149](../adr/0149-prune-by-bounds-then-vectorise-terrain-noise.md). Status: steps 0 to 3 and 6 are built, step 2 only in part (block states are interned references, not numbers, and the rule tree is not flat). Steps 4, 5, 7 and 8 are open. The measurements below are those the design started from; today's are in [performance](performance.md#vanillaoverworld-010).
+How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: what was measured, where the floor is, and the work in order of value. The decision is [ADR 0149](../adr/0149-prune-by-bounds-then-vectorise-terrain-noise.md). Status: steps 0 to 4 and 6 are built, step 2 only in part (block states are interned references, not numbers, and the rule tree is not flat). Steps 5, 7 and 8 are open. The measurements below are those the design started from; today's are in [performance](performance.md#vanillaoverworld-010).
 
 "Terrain" means what the generator does in one step today: biomes, density, aquifers, ore veins, surface rules and carvers. It does not include features or light.
 
@@ -151,6 +151,8 @@ Two traps:
 - AVX-512 looks up all hashes of a column in one register. AVX2 uses ordinary table reads and keeps the hashes while the lattice Z stays the same. Neither uses gather instructions, which are slow on many Intel CPUs since the Downfall fix.
 - Pick the version once at start. Keep the scalar code as the reference and the fallback, and as the path for other CPUs.
 - **No fused multiply-add and no reordering**: both change the last bit. The compiler does not do either by itself.
+
+Built as [ADR 0361](../adr/0361-noise-volumes-blend-rows-in-simd-lanes.md). It takes the terrain step from 6.32 to 5.52 billion instructions for 64 chunks and about 13% off its time, far less than the table above estimated: after step 3 few volume samples are left, many volumes are flat layers or a few points, and hashing each corner stays scalar. Most of the gain is in the scalar code (the Y part once a volume, `floor` without a call, gradients as floats). The kernel itself saves about a fifth of the volume pass, or 4% to 5% of the step. AVX2 reads ordinary tables for the hashes; AVX-512 does too, not the one-register lookup described above.
 
 ### 5. Decide by cell
 
