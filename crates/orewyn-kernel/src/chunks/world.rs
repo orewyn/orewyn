@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
+use orewyn_world::behaviour::Pos;
 use orewyn_world::provider::WorldCtx;
 use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, Status};
 
@@ -107,7 +108,9 @@ pub struct WorldChunks {
     /// Entries that reached `full` since the last report.
     pub(super) ready: BTreeSet<ChunkPos>,
     pub(crate) tick: u64,
-    /// Chunks whose light a block change may have changed.
+    /// Blocks whose change of this tick may have changed light.
+    pub(super) light_changes: Vec<Pos>,
+    /// Chunks that wait to be lit as a whole.
     pub(super) relight: BTreeSet<ChunkPos>,
     /// The template that this world is a copy of.
     pub(super) template: Option<Arc<Template>>,
@@ -147,6 +150,7 @@ impl WorldChunks {
             leaving: BTreeSet::new(),
             ready: BTreeSet::new(),
             tick: 0,
+            light_changes: Vec::new(),
             relight: BTreeSet::new(),
             template: None,
             sky_darken: 0,

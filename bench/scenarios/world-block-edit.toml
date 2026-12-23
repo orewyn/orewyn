@@ -1,0 +1,41 @@
+format = 1
+id = "world:block-edit"
+# A plugin places `size` glowstone blocks on a flat floor, 4 blocks apart, on one tick and takes
+# them away on the next, so that every tick changes `size` blocks and their light. One player at
+# spawn keeps the chunks loaded.
+stressor = "changed blocks"
+unit = "block"
+seed = 1
+sizes = [16, 64, 256, 1024]
+gate-sizes = [64, 256, 1024]
+warmup-ticks = 100
+ticks = 160
+repeats = 3
+gate-warmup-ticks = 80
+gate-ticks = 80
+gate-repeats = 1
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "orewyn:world"
+view-distance = 10
+[worlds."orewyn:world"]
+spawn = [0.5, 64.0, 0.5]
+generator = "example:flat"
+'''
+
+[[instance.plugins]]
+package = "orewyn-example-flat"
+id = "example:flat"
+
+[[instance.plugins]]
+package = "orewyn-test-flood"
+id = "test:flood"
+config = 'settings = { sources = "{size}", apart = "4", period = "2", light = "1" }'
+
+[[group]]
+count = 1
+arrive = { pattern = "at-once" }
+behaviour = "idle"
