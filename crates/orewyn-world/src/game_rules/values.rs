@@ -24,8 +24,8 @@ pub enum RuleError {
     OutOfRange(GameRule, i32),
 }
 
-impl std::fmt::Display for RuleError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for RuleError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::WrongType(rule) => write!(f, "{}: wrong type of value", rule.id()),
             Self::OutOfRange(rule, v) => write!(f, "{}: {v} is out of range", rule.id()),
@@ -33,7 +33,7 @@ impl std::fmt::Display for RuleError {
     }
 }
 
-impl std::error::Error for RuleError {}
+impl core::error::Error for RuleError {}
 
 /// The game rules of one world. A new one holds vanilla's defaults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

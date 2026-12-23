@@ -10,9 +10,9 @@
 //! caller seeds, so a run can be repeated.
 
 pub mod border;
-pub mod game_rules;
 mod pos;
 pub mod sleep;
 pub mod weather;
 
+pub use orewyn_world::game_rules;
 pub use pos::BlockPos;

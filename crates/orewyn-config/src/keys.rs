@@ -237,6 +237,6 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "tick.random-tick-speed",
-        doc: "Random ticks in each chunk section in each tick, within the simulation distance (vanilla's `random_tick_speed` game rule). 0 turns random ticks off; at most 4096.",
+        doc: "Random ticks in each chunk section in each tick, within the simulation distance This starts the game rule `random_tick_speed` of a world with no saved rules; a save or `/gamerule` wins. 0 turns random ticks off; at most 4096.",
     },
 ];

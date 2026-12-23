@@ -39,6 +39,7 @@ mod fire;
 mod fluids;
 mod forwarding;
 mod game_master_blocks;
+mod game_rules;
 mod gate;
 mod growth;
 mod hostile;
@@ -85,6 +86,7 @@ mod plugins_worlds_bus;
 mod plugins_worlds_faults;
 mod plugins_worlds_more;
 mod portals;
+mod portals_rules;
 mod read_only;
 #[path = "../../../orewyn-storage/tests/it/common/recordings.rs"]
 mod recordings;

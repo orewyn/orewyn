@@ -54,6 +54,14 @@ Rust hash map.
 Among the blocks of this engine only doors read a second position: both halves. Pistons,
 droppers and dispensers (0.4.1) use `has_quasi_signal`.
 
+## Circuit cases
+
+A case in `crates/orewyn-vanilla/tests/redstone/cases` states the blocks, the inputs of each
+tick, what to watch and how many ticks to run. `cargo xtask behaviour-record --accept-eula`
+writes what vanilla showed on each tick to `tests/redstone/recordings`; no expected value is
+written by hand. `cargo test -p orewyn-vanilla --test redstone` fails at the first tick and
+watch that differ. After a change to a case, record again.
+
 ## What is verified
 
 22 circuits match the vanilla server on every tick

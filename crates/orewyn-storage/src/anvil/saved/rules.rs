@@ -1,5 +1,9 @@
 //! `game_rules.dat`: each rule's ID and value.
 
+use std::io;
+use std::path::PathBuf;
+
+use orewyn_model::rules::SavedRules;
 use orewyn_protocol::Nbt;
 use orewyn_vanilla::rules::game_rules::{GameRule, GameRules, RuleKind, RuleValue};
 
@@ -67,5 +71,31 @@ impl WorldFolder {
             })
             .collect();
         write_data(&path, data_version, values)
+    }
+}
+
+/// The game rules of one save folder, as a running instance keeps them.
+#[derive(Debug, Clone)]
+pub struct AnvilRules {
+    /// The save.
+    pub folder: PathBuf,
+    /// The save is never written.
+    pub read_only: bool,
+}
+
+impl SavedRules for AnvilRules {
+    fn read(&self) -> io::Result<Option<GameRules>> {
+        let folder = WorldFolder::new(&self.folder);
+        folder.read_game_rules().map_err(io::Error::other)
+    }
+
+    fn write(&self, rules: &GameRules) -> io::Result<()> {
+        if self.read_only {
+            return Ok(());
+        }
+        let version = i32::try_from(orewyn_vanilla::progress::DATA_VERSION).unwrap_or(i32::MAX);
+        WorldFolder::new(&self.folder)
+            .write_game_rules(rules, version)
+            .map_err(io::Error::other)
     }
 }

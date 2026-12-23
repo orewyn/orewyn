@@ -6,17 +6,13 @@ use std::sync::Arc;
 use orewyn_model::command::Invocation;
 use orewyn_world::BlockRegistry;
 use orewyn_world::behaviour::{BlockView, Pos};
+use orewyn_world::game_rules::MAX_BLOCK_MODIFICATIONS;
 
 use super::Source;
 use super::block_arg::{self, Predicate};
 use super::players::coordinates;
 use crate::blocks::write::Editor;
 use crate::tick::State;
-
-/// The default of the game rule `max_block_modifications`.
-// ponytail: the rule is not read. Upgrade path: the game rules of a world, when the kernel
-// holds them.
-const MAX_BLOCKS: u64 = 32_768;
 
 /// The modes of the commands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,9 +156,11 @@ impl State {
         let area = (0..3)
             .map(|a| u64::from(high[a].abs_diff(low[a])) + 1)
             .fold(1u64, u64::saturating_mul);
-        if area > MAX_BLOCKS {
+        let limit = self.rules_of(&world).int(MAX_BLOCK_MODIFICATIONS);
+        let limit = u64::from(limit.unsigned_abs());
+        if area > limit {
             return Err(format!(
-                "Too many blocks in the specified area (maximum {MAX_BLOCKS}, but specified \
+                "Too many blocks in the specified area (maximum {limit}, but specified \
                  {area})"
             ));
         }
