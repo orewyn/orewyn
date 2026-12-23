@@ -24,6 +24,8 @@ cargo xtask replay replays/loam.loamrpl --config loam.toml --full
 
 The command starts the plugins of the config's plugin directory with no listener and runs every recorded tick. It prints either that every digest matches, or the first tick that differs. With `--full`, and a recording made with `full-outputs`, it lists the outputs that only one of the two runs produced. Exit status: 0 when every digest matches, 1 when a tick differs, 2 when this run is not the recorded one.
 
+A replay loads, generates and lights the chunks again, and runs in each tick as many chunk jobs as the recording counted ([ADR 0402](../adr/0402-replays-run-the-chunk-jobs-that-the-recording-counted.md)). It reads stored worlds and writes nothing to them. A stored world changes while it is recorded, so copy its folder before you start the recording, and point the world's `path` at a copy of that copy for each replay. A world that did not exist yet needs a path where there is nothing.
+
 A replay refuses to run, and names what differs, when a plugin package or a part of the config that decides outputs (`max-players`, `[worlds]`, `[plugins]` without the directory, `[plugin-limits]`, `[events]`) is not the recorded one, or when the protocol version differs. It does not compare the Loam version: a new build may well differ, and the digests then say where.
 
 A tick differs when a plugin depends on something that the inputs do not hold: a counter in a native foundation, the order of a hash map, the time of day. The first differing tick is where that value first mattered.
