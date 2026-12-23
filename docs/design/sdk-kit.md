@@ -24,7 +24,7 @@ Paper and Spigot plugin authors lean on a handful of shared libraries for the wo
 | [ParticleSFX](https://github.com/hazeldritch/ParticleSFX) | Bukkit | Not read (ideas only) | Shapes, rotation, particle options, images, text | `kit::patterns` and `kit::fx`; no code ported |
 | [triumph-gui](https://github.com/TriumphTeam/triumph-gui) | Bukkit | MIT | Chest menus with click handlers, pagination | Waits for inventories (0.2.2) |
 | Cooldown maps (hand-written in most plugins) | Any | n/a | Ability and command cooldowns | `kit::cooldowns`, measured in ticks |
-| [font8x8](https://crates.io/crates/font8x8) | Rust | MIT | 8×8 bitmap glyphs for ASCII | Dependency of `kit::blocktext` |
+| [font8x8](https://crates.io/crates/font8x8) | Rust | MIT | 8×8 bitmap glyphs for ASCII and Latin-1 | Dependency of `kit::blocktext`: the `classic` font |
 | [libm](https://crates.io/crates/libm) | Rust | MIT | `sin`, `cos`, `sqrt` in `no_std` | Dependency of `kit::patterns` and `kit::shapes` |
 | [miniz_oxide](https://crates.io/crates/miniz_oxide) | Rust | MIT OR Zlib OR Apache-2.0 | Inflate, `no_std` with `alloc` | Dependency of `kit::schematic` |
 
@@ -39,7 +39,7 @@ Licences were read from each project's repository or crates.io page on 2026-12-2
 | `kit::patterns` | Points for particle effects: curves, surfaces, solids, text and character art | Built |
 | `kit::fx` | Animated particle effects: layers, keyframes, gradients, particle options, a stage that runs them, presets ([ADR 0480](../adr/0480-particle-batches.md), [guide](../guides/sdk/effects.md)) | Built |
 | `kit::npc` | A player NPC as data: name, place, skin, pose; the SDK spawns it with `ctx.spawn_npc` ([ADR 0485](../adr/0485-player-npcs.md)) | Built |
-| `kit::blocktext` | Text to blocks: a string drawn with the 8×8 font, proportional spacing, a scale, on a vertical or horizontal plane facing a direction | Built |
+| `kit::blocktext` | Text to blocks: a string drawn with one of five fonts or a parsed custom one ([ADR 0500](../adr/0500-block-text-fonts.md)), proportional spacing, a scale, on a vertical or horizontal plane facing a direction | Built |
 | `text::mini`, `text::legacy`, `text::gradient` | Parse MiniMessage-style tags and `&` codes into `Text`; colour a text with a gradient | Built |
 | `kit::cooldowns` | `Cooldowns<K>`: per-key cooldowns in ticks from `Ctx::tick`, and `RateLimit<K>`: at most N uses in a window of ticks, both savable in a save hook | Built |
 | `kit::schematic` | Read a Sponge `.schem`, versions 2 and 3 (gzip, NBT): size, offset, palette, blocks in order | Built |

@@ -6,7 +6,7 @@ use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::vec::Vec;
 
-use orewyn::kit::blocktext::{self, Spacing};
+use orewyn::kit::blocktext::{Font, Spacing};
 use orewyn::kit::geom::{BlockPos, Facing};
 use orewyn::kit::shapes::{self, Fill};
 use orewyn::prelude::*;
@@ -53,7 +53,7 @@ fn lettered(
     spacing: Spacing,
 ) -> BTreeMap<BlockPos, bool> {
     let background = shapes::cuboid(board[0], board[1], Fill::Solid).unwrap_or_default();
-    let letters = blocktext::render(text, top_left, facing, 1, spacing);
+    let letters = Font::classic().render(text, top_left, facing, 1, spacing);
     let mut blocks: BTreeMap<BlockPos, bool> = background.into_iter().map(|p| (p, false)).collect();
     blocks.extend(letters.unwrap_or_default().into_iter().map(|p| (p, true)));
     blocks
@@ -85,7 +85,9 @@ pub fn greet(ctx: &mut Ctx, world: WorldHandle, turn: u64) {
     let Some((text, lit)) = GREETINGS.get(index) else {
         return;
     };
-    let width = blocktext::width(text, Spacing::Proportional).unwrap_or(0);
+    let width = Font::classic()
+        .width(text, Spacing::Proportional)
+        .unwrap_or(0);
     let width = i32::try_from(width).unwrap_or(0).min(GREETING_WIDTH);
     let half = GREETING_WIDTH / 2;
     let blocks = lettered(

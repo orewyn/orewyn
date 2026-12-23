@@ -18,6 +18,8 @@ mod dig;
 mod flush;
 pub mod neighbors;
 mod place;
+pub(crate) mod react;
+mod use_item;
 pub(crate) mod write;
 
 /// The farthest a player reaches from the eyes to a block: vanilla's 4.5 or 5 and its allowance
@@ -37,6 +39,10 @@ pub(crate) struct Blocks {
     acks: BTreeMap<EntityId, i32>,
     /// Changed blocks by world, to send at the end of the tick.
     pub(crate) changed: BTreeMap<String, write::Changed>,
+    /// Changes that plugins decide on in the next tick.
+    pub(crate) deferred: Vec<react::Deferred>,
+    /// Blocks that start to fall, by world.
+    pub(crate) falls: Vec<(String, Pos)>,
 }
 
 impl Blocks {
@@ -46,8 +52,16 @@ impl Blocks {
     }
 }
 
+/// Whether the client may have used up an item on its own.
+pub(crate) const fn uses_item(action: &ClientAction) -> bool {
+    matches!(
+        action,
+        ClientAction::UseOnBlock(_) | ClientAction::UseItem(_)
+    )
+}
+
 impl State {
-    /// Applies a dig or a use on a block that nothing cancelled. `seq` names the queued action.
+    /// Applies a dig or a use of an item that nothing cancelled. `seq` names the queued action.
     ///
     /// # Errors
     ///
@@ -72,12 +86,18 @@ impl State {
                 let hotbar = seq.and_then(|s| self.blocks.held.remove(&s));
                 self.use_on_block(player, u, hotbar.unwrap_or(selected))
             }
+            ClientAction::UseItem(u) => {
+                self.acknowledge(player, u.sequence);
+                let selected = self.inventory(player).selected;
+                let hotbar = seq.and_then(|s| self.blocks.held.remove(&s));
+                self.use_in_air(player, u, hotbar.unwrap_or(selected))
+            }
             _ => return Ok(()),
         };
         if result.is_err() {
             self.show_true_blocks(player, action);
             // The client may have used up an item on its own.
-            if matches!(action, ClientAction::UseOnBlock(_)) {
+            if uses_item(action) {
                 self.resend_if_holding(player);
             }
         }
@@ -86,7 +106,7 @@ impl State {
 
     /// Remembers the selected slot when a use-on-block action was queued.
     pub(crate) fn queued_hand(&mut self, player: EntityId, seq: u64, action: &ClientAction) {
-        if matches!(action, ClientAction::UseOnBlock(_)) {
+        if uses_item(action) {
             let selected = self.inventory(player).selected;
             self.blocks.held.insert(seq, selected);
         }
@@ -114,12 +134,13 @@ impl State {
         let sequence = match action {
             ClientAction::Dig(d) => d.sequence,
             ClientAction::UseOnBlock(u) => u.sequence,
+            ClientAction::UseItem(u) => u.sequence,
             _ => return,
         };
         self.blocks.held.remove(&seq);
         self.acknowledge(player, sequence);
         self.show_true_blocks(player, action);
-        if matches!(action, ClientAction::UseOnBlock(_)) {
+        if uses_item(action) {
             self.resend_if_holding(player);
         }
     }
