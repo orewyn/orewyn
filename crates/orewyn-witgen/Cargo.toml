@@ -9,10 +9,10 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-anyhow = "1.0.105"
-wit-bindgen-core = "0.64.1"
-wit-bindgen-rust = "0.64.1"
-wit-parser = "0.264.0"
+anyhow = { workspace = true }
+wit-bindgen-core = { workspace = true }
+wit-bindgen-rust = { workspace = true }
+wit-parser = { workspace = true }
 
 [lints]
 workspace = true
