@@ -114,7 +114,9 @@ impl PluginInstance for WasmPlugin {
         let p = *p;
         if let Ok(mut c) = self.cell.lock() {
             c.shared = p.shared;
-            c.copy = Some(p.copy);
+            let mut copy = p.copy;
+            c.spares.follow(&mut copy);
+            c.copy = Some(copy);
             c.saved = p.saved;
             self.hooks = p.hooks;
         }
@@ -169,6 +171,9 @@ impl PluginInstance for WasmPlugin {
     }
 
     fn disabled(&mut self) {
+        if let Ok(c) = self.cell.lock() {
+            c.spares.close();
+        }
         if let Some((routes, world)) = &self.route {
             routes.remove(world);
         }

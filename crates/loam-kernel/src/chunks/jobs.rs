@@ -137,14 +137,17 @@ impl WorldChunks {
     /// Runs one step for each chunk that is ready, nearest to a player first, within the budget
     /// of the tick, and applies the results in position order.
     pub(super) fn advance(&mut self, pool: &Pool) {
+        self.ran = 0;
         if self.behind.is_empty() {
             return;
         }
         let done = self.run_waves(pool);
+        self.ran = u32::try_from(done.len()).unwrap_or(u32::MAX);
         self.apply(done);
     }
 
-    /// Runs the ready steps in waves until the budget is spent. A wave is only put together when
+    /// Runs the ready steps in waves until the budget is spent, or, in a replay, until the
+    /// counted number of jobs has run. A wave is only put together when
     /// it runs, so a long queue costs what the tick gets through. Results wait for the last
     /// wave: every step reads the chunks as they were before the tick.
     fn run_waves(&self, pool: &Pool) -> Vec<Job> {
@@ -152,18 +155,17 @@ impl WorldChunks {
         let wave = pool.workers().saturating_mul(2).max(1);
         let mut done = Vec::new();
         let mut ready = self.behind.iter().filter_map(|(_, pos)| self.job(*pos));
+        let most = self.counted.map_or(usize::MAX, |n| n as usize);
         loop {
-            let mut batch: Vec<Job> = ready.by_ref().take(wave).collect();
+            let room = wave.min(most - done.len());
+            let mut batch: Vec<Job> = ready.by_ref().take(room).collect();
             if batch.is_empty() {
                 break;
             }
             pool.map(&mut batch, |j| run(j, &self.ctx, &self.providers));
             done.append(&mut batch);
-            if self
-                .settings
-                .job_budget
-                .is_some_and(|b| started.elapsed() >= b)
-            {
+            let spent = |b| started.elapsed() >= b;
+            if self.counted.is_none() && self.settings.job_budget.is_some_and(spent) {
                 break;
             }
         }

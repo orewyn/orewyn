@@ -124,6 +124,10 @@ pub struct WorldChunks {
     pub(super) template: Option<Arc<Template>>,
     /// Scheduled and random ticks.
     pub(crate) ticks: WorldTicks,
+    /// In a replay: the jobs of the next tick, in place of the budget.
+    pub(super) counted: Option<u32>,
+    /// The jobs that the last tick ran.
+    pub(super) ran: u32,
 }
 
 impl WorldChunks {
@@ -151,9 +155,16 @@ impl WorldChunks {
             relight: BTreeSet::new(),
             template: None,
             ticks: WorldTicks::default(),
+            counted: None,
+            ran: 0,
         };
         world.find_random_states();
         world
+    }
+
+    /// Makes the next tick run `jobs` chunk jobs, whatever the clock says.
+    pub(crate) fn replay_jobs(&mut self, jobs: u32) {
+        self.counted = Some(jobs);
     }
 
     /// The chunk at `pos` if it is at `full`.
