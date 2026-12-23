@@ -82,8 +82,8 @@ fn plugin_keys_are_toggles_or_tables_with_approvals() {
         r#"
 [plugins]
 dir = "mods"
-"example:status" = true
-"example:status/frames" = false
+"test:status" = true
+"test:status/frames" = false
 [plugins."a:b"]
 enabled = false
 permissions.approved = ["host:players/read"]
@@ -91,8 +91,8 @@ permissions.approved = ["host:players/read"]
     )
     .unwrap();
     assert_eq!(c.plugins.dir.to_str(), Some("mods"));
-    assert!(c.plugins.toggles["example:status"]);
-    assert!(!c.plugins.toggles["example:status/frames"]);
+    assert!(c.plugins.toggles["test:status"]);
+    assert!(!c.plugins.toggles["test:status/frames"]);
     assert!(!c.plugins.toggles["a:b"]);
     assert!(c.plugins.approved["a:b"].contains("host:players/read"));
 }

@@ -27,6 +27,26 @@ impl BlockView for WorldChunks {
             .then(|| chunk.block(x, y, z))
             .flatten()
     }
+
+    fn light(&self, [x, y, z]: Pos) -> Option<(u8, u8)> {
+        let chunk = self.full(ChunkPos::of_block(x, z))?;
+        let sky = chunk.light_at(true, x, y, z);
+        let block = chunk.light_at(false, x, y, z);
+        (sky.is_some() || block.is_some())
+            .then(|| (sky.unwrap_or_default(), block.unwrap_or_default()))
+    }
+
+    fn sky_darken(&self) -> u8 {
+        self.sky_darken
+    }
+
+    fn dimension_type(&self) -> &str {
+        &self.settings.dimension_type
+    }
+
+    fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
+        self.full(ChunkPos::of_block(x, z))?.biome(x, y, z)
+    }
 }
 
 /// Whether a block of a state counts for the heightmap.

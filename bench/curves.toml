@@ -1,6 +1,6 @@
 # The expected growth class of each scenario and metric, and the margins of
 # the gate. A curve in a class above its expected class fails
-# `cargo xtask check` (two of three repeats). Review a change here like code.
+# `cargo xtask bench --gate` (two of three repeats). Review a change here like code.
 #
 # `default` is the class that no metric of the scenario may exceed. A metric
 # can name a lower class. Margins are the rise over the baseline of the same
@@ -75,7 +75,7 @@ default = "linear"
 [scenario."core:worlds"]
 default = "linear"
 
-[scenario."example:status"]
+[scenario."test:status"]
 default = "linear"
 
 # Walking players see each other, so each move goes to every other player in view: the packets
@@ -117,7 +117,7 @@ default = "linear"
 [scenario."core:region-calls"]
 default = "linear"
 
-# Worlds (0.1.0): chunks are made by `example:flat`, a copy of it for each pool worker
+# Worlds (0.1.0): chunks are made by `test:flat`, a copy of it for each pool worker
 # ([ADR 0400](docs/adr/0400-a-generator-copy-for-each-worker.md)). New chunks per second grow with
 # the players, so the cost is linear; shared chunks at spawn keep a join burst under that.
 # The median tick of `world:explore` is a step at the gate sizes: a tick with chunks to make lasts

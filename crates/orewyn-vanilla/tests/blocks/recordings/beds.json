@@ -1,0 +1,11 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,0,"minecraft:red_bed[facing=south,occupied=false,part=foot]"],[0,0,1,"minecraft:red_bed[facing=south,occupied=false,part=head]"]],
+ [],
+ [[-1,0,0,"minecraft:white_bed[facing=east,occupied=false,part=head]"],[-2,0,0,"minecraft:white_bed[facing=east,occupied=false,part=foot]"]],
+ [[0,0,0,"minecraft:air"],[0,0,1,"minecraft:air"]],
+ [[-1,0,0,"minecraft:air"],[-2,0,0,"minecraft:air"]]
+]
+}

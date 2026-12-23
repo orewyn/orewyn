@@ -22,6 +22,7 @@ mod copy_ops;
 pub mod entity_tracking;
 mod event_settings;
 pub mod events;
+mod falling;
 pub mod grid;
 mod handles;
 mod inventory;
@@ -89,6 +90,6 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
-    BoxMove, Catalog, ClientOp, ClientRow, Sender, Sent, WorldLimits, WorldRow, Worlds,
-    check_template_path,
+    BoxMove, Catalog, ClientOp, ClientRow, PluginFolder, Sender, Sent, WorldLimits, WorldRow,
+    Worlds, check_template_path,
 };

@@ -1,0 +1,27 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,1,"minecraft:ladder[facing=north,waterlogged=false]"]],
+ [[-1,1,2,"minecraft:ladder[facing=west,waterlogged=false]"]],
+ [[-1,0,2,"minecraft:lever[face=wall,facing=west,powered=false]"]],
+ [[1,1,2,"minecraft:stone_button[face=wall,facing=east,powered=false]"]],
+ [[1,0,0,"minecraft:oak_button[face=floor,facing=south,powered=false]"]],
+ [[2,1,1,"minecraft:oak_button[face=ceiling,facing=south,powered=false]"]],
+ [[2,0,0,"minecraft:lantern[hanging=false,waterlogged=false]"]],
+ [],
+ [[-1,0,0,"minecraft:stone_pressure_plate[powered=false]"]],
+ [[-2,0,0,"minecraft:rail[shape=east_west,waterlogged=false]"]],
+ [[-2,0,2,"minecraft:powered_rail[powered=false,shape=north_south,waterlogged=false]"]],
+ [[-1,0,1,"minecraft:repeater[delay=1,facing=east,locked=false,powered=false]"]],
+ [],
+ [[-3,0,0,"minecraft:cocoa[age=0,facing=south]"]],
+ [[-2,0,1,"minecraft:cocoa[age=0,facing=west]"]],
+ [[3,0,1,"minecraft:stone_pressure_plate[powered=false]"]],
+ [[0,0,1,"minecraft:air"],[0,0,2,"minecraft:air"],[-1,0,2,"minecraft:air"]],
+ [[0,1,2,"minecraft:air"],[1,1,2,"minecraft:air"],[-1,1,2,"minecraft:air"]],
+ [[2,1,1,"minecraft:air"],[2,2,1,"minecraft:air"]],
+ [[-1,0,0,"minecraft:air"],[-1,-1,0,"minecraft:air"]],
+ [[-3,0,0,"minecraft:air"],[-2,0,1,"minecraft:air"],[-3,0,1,"minecraft:air"]]
+]
+}

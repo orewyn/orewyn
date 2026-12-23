@@ -1,4 +1,4 @@
-//! The harness against the SDK-built example plugin `example:status`
+//! The harness against the SDK-built test plugin `test:status`
 //! (`cargo xtask plugins` builds it).
 
 use std::path::PathBuf;
@@ -7,7 +7,7 @@ use orewyn_sdk_test::prelude::*;
 
 fn status_package() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_example_status.wasm")
+        .join("../../plugins/target/packages/orewyn_test_status.wasm")
 }
 
 fn scenario() -> Scenario {
@@ -47,14 +47,14 @@ fn the_plugin_under_test_needs_cargo_orewyn_test() {
 
 fn flat_package() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../plugins/target/packages/orewyn_example_flat.wasm")
+        .join("../../plugins/target/packages/orewyn_test_flat.wasm")
 }
 
 #[test]
 fn a_player_observes_the_blocks_that_a_generator_made() {
     Scenario::new()
         .plugin(flat_package())
-        .generator("example:flat")
+        .generator("test:flat")
         .player("alice")
         .steps(8)
         .observe_block(2, "alice", 5, -64, 5)

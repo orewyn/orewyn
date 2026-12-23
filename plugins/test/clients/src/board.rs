@@ -1,8 +1,8 @@
 //! `test:board`: shows each player who joins a sidebar and a team, changes
 //! both 5 ticks later and takes both away 10 ticks later.
 
-use orewyn::kit::fx::{Color, Data, Frame, Particle};
-use orewyn::kit::geom::Vec3;
+use orewyn::satchel::fx::{Color, Data, Frame, Particle};
+use orewyn::satchel::geom::Vec3;
 use orewyn::prelude::*;
 
 use crate::joined;

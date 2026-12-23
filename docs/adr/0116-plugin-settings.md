@@ -1,6 +1,6 @@
 # 0116. Plugin settings in the instance config
 
-Status: accepted
+Status: superseded by [0580](0580-a-folder-for-each-plugin.md)
 
 ## Context
 

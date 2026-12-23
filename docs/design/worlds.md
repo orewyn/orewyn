@@ -23,7 +23,7 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 
 | Contract | What it does | First-party provider |
 |---|---|---|
-| `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `example:flat` |
+| `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `test:flat` |
 | `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
 | `orewyn:lighting/api` | `light` | `vanilla:lighting` |
 
@@ -41,7 +41,11 @@ A generator gives each block that has a block entity vanilla's data for a new on
 
 A client digs and places in creative and survival mode (the `game-mode` key of its world; the default world is survival, and a world with no key leaves players as spectators). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
 
+Command, structure, jigsaw and test blocks are placed and broken only by a creative player of operator level 2 or more, as in vanilla; plugins write them freely.
+
 What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); `vanilla:blocks` is the module `orewyn_vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
+
+Block cases that vanilla recorded check these rules: each is played on an instance by a test client, which must see vanilla's blocks after every step ([ADR 0520](../adr/0520-block-cases-are-recorded-from-vanilla.md), [the cases](../../crates/orewyn-vanilla/README.md#block-cases)). A click opens and closes doors, trapdoors and fence gates, but not iron ones. A click places a command block for a player who is not an operator.
 
 Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and tick ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
 
@@ -49,12 +53,13 @@ Not built: block entities of placed or written blocks, drops, tools, the off han
 
 ## Ticks (0.2.3, [ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
 
-Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks.
+Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks. A test can freeze both and run one tick at a time.
 
 - Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in orewyn.
-- Fluid ticks are loaded and saved, and run once fluids exist.
+- Fluid ticks run after block ticks, from their own queue. A tick or a use of an item can set blocks, ask for more ticks, let blocks fall and offer changes that plugins cancel ([ADR 0510](../adr/0510-block-events-and-fluid-ticks.md)).
 - Random ticks pick `tick.random-tick-speed` positions in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
-- A block behaviour provider says which of its blocks want ticks and what a tick does. `vanilla:blocks` has none yet.
+- A block behaviour provider says which of its blocks want ticks and what a tick does.
+- `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. There is no difficulty, rain or fire game rule yet ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 
@@ -66,7 +71,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 ### Generators that are plugins ([ADR 0131](../adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md))
 
-A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes an `orewyn_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `orewyn_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `orewyn:world-gen/api`. `orewyn-world` is `no_std` and the SDK re-exports it as `orewyn::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `example:flat` is the reference.
+A world's `generator` is a native provider linked into the server, or else a plugin ID. For a plugin the server makes an `orewyn_host::WasmGenerator`, which implements `WorldGenerator` over the contract and the bytes of `orewyn_world::codec`; the host binds it to the registry once the plugins have loaded and refuses to start if the plugin does not provide `orewyn:world-gen/api`. `orewyn-world` is `no_std` and the SDK re-exports it as `orewyn::chunks`, so the plugin works on the same chunk model as a native generator. Each pool worker that generates at once gets its own copy of the plugin, unless the plugin has state hooks ([ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md)); `test:flat` is the reference.
 
 ## Templates and copies (0.1.3)
 

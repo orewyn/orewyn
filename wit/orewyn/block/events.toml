@@ -1,0 +1,29 @@
+# What blocks do by themselves. A plugin that cancels one stops that one change. A change
+# whose event a plugin watches applies one tick later.
+
+[event."orewyn:block/flow"]
+world = true
+
+[event."orewyn:block/flow".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:block/spread"]
+world = true
+
+[event."orewyn:block/spread".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:block/grow"]
+world = true
+
+[event."orewyn:block/grow".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"

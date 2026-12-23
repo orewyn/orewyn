@@ -17,9 +17,8 @@ const COMPILED: [&str; 3] = ["bench", "schema", "wit"];
 
 /// What a plugin author builds with: a change here can break the templates and
 /// the skill examples.
-const AUTHOR_SURFACE: [&str; 11] = [
+const AUTHOR_SURFACE: [&str; 10] = [
     "crates/cargo-orewyn/",
-    "crates/orewyn-kit/",
     "crates/orewyn-sdk/",
     "crates/orewyn-sdk-macros/",
     "crates/orewyn-sdk-test/",
@@ -32,26 +31,26 @@ const AUTHOR_SURFACE: [&str; 11] = [
 ];
 
 /// The other paths that the templates step covers.
-const TEMPLATE_PATHS: [&str; 2] = ["plugins/", "xtask/src/engine_examples.rs"];
+const TEMPLATE_PATHS: [&str; 1] = ["plugins/"];
 
 /// Paths that only the static checks read.
-const STATIC_ONLY: [&str; 6] = [
+const STATIC_ONLY: [&str; 7] = [
     ".claude/",
     ".githooks/",
     "docs/",
     "fuzz/",
     ".gitignore",
+    ".copier-answers.yml",
     "LICENSE",
 ];
 
 /// A slow step that runs beside the lints and tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Step {
-    /// Build the test and example plugins, which tests load.
+    /// Build the test and first-party plugins, which tests load.
     Plugins,
     Templates,
     SkillExamples,
-    BenchGate,
 }
 
 /// The crates and steps of one check run.
@@ -68,12 +67,7 @@ impl Selection {
         Self {
             crates: None,
             docs: None,
-            steps: BTreeSet::from([
-                Step::Plugins,
-                Step::Templates,
-                Step::SkillExamples,
-                Step::BenchGate,
-            ]),
+            steps: BTreeSet::from([Step::Plugins, Step::Templates, Step::SkillExamples]),
         }
     }
 
@@ -211,14 +205,10 @@ fn select(changed: &[&str], graph: &Graph) -> Selection {
         .filter(|c| graph.get(*c).is_some_and(|m| m.lib))
         .cloned()
         .collect();
-    let gate = changed
-        .iter()
-        .any(|p| starts_with_any(p, &["bench/", "crates/orewyn-bench/"]));
     let steps = [
         (Step::Plugins, templates || crates.iter().any(reads_plugins)),
         (Step::Templates, templates),
         (Step::SkillExamples, skill_examples),
-        (Step::BenchGate, gate),
     ];
     Selection {
         steps: steps.into_iter().filter(|s| s.1).map(|s| s.0).collect(),

@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `plugins/example/lobby` builds a whole island with the [kit](kit.md). `example:flat` in `plugins/example/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a foundation that implements the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `test:flat` in `plugins/test/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 One plugin ID can generate a world and play on it, as the lobby does. At world or region scope the generator then runs as a copy of its own that shares no memory with the other copies and gets no events ([ADR 0351](../../adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
 
@@ -10,13 +10,11 @@ A world picks its generator in the config:
 
 ```toml
 [worlds."orewyn:world"]
-generator = "example:flat"
+generator = "test:flat"
 spawn = [0.5, 64.0, 0.5]
 ```
 
 Put the package of the plugin in the plugin directory. A world that names a generator that no plugin provides stops the start with a message that names both.
-
-`example:skyblock` in `plugins/example/skyblock` is a void world with islands: it draws each island layer by layer, computes the heightmaps from the blocks it places, gives the leaves their `distance`, and puts items into chests as block entities. Its setup is in the [worlds guide](../worlds.md#a-skyblock-world).
 
 ## The four functions
 
@@ -25,10 +23,10 @@ Put the package of the plugin in the plugin directory. A world that names a gene
 - `spawn(world, seed)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
 - `dimension_types(world)` gives the dimension types that the generator fills, one ID on each line (contracts carry no `list<string>`). A world with another `type` stops the start with this list. `chunk.dimension` has the lowest block, the height and whether there is sky light, so read them from there.
 
-A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn-world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A call has a hard deadline, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `plugins/example/flat` does, instead of setting its 4096 blocks one by one.
+A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn-world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A call has a hard deadline, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `plugins/test/flat` does, instead of setting its 4096 blocks one by one.
 
 ```rust,ignore
-// plugins/example/flat/src/lib.rs
+// plugins/test/flat/src/lib.rs
 #[orewyn::provides("orewyn:world-gen/api@0.1")]
 impl Flat {
     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
@@ -41,7 +39,7 @@ impl Flat {
 A block state is an ID of the vanilla block report. A name is either bare, which is the default state, or gives every property, as in `minecraft:lantern[hanging=false,waterlogged=false]`; a name with only some properties is refused. Ask the host for the ID of a name with `host:blocks/read` (`state_id`), and ask once: the plugin needs the permission in its manifest.
 
 ```rust,ignore
-// plugins/example/flat/src/lib.rs
+// plugins/test/flat/src/lib.rs
 fn state(name: &str) -> Result<u32, String> {
     read::state_id(name)
 }
@@ -55,7 +53,7 @@ The manifest provides the contract and has the kind `foundation`:
 
 ```toml manifest
 [[plugin]]
-id = "example:flat"
+id = "test:flat"
 version = "0.1.0"
 kind = "foundation"
 
@@ -66,15 +64,15 @@ kind = "foundation"
 request = ["host:blocks/read"]
 ```
 
-A plugin that implements an engine contract builds with `cargo orewyn build`. `cargo xtask plugins` builds `example:flat`, and `crates/orewyn/tests/it/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
+A plugin that implements an engine contract builds with `cargo orewyn build`. `cargo xtask plugins` builds `test:flat`, and `crates/orewyn/tests/it/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
 
 ## Bake a world into a plugin
 
-A minigame can ship its own map: the plugin describes it in code as an `orewyn::kit::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `orewyn::baked` stamps it into each chunk. Everything outside the blueprint is void. `example:mob-arena` in `plugins/example/mob-arena` bakes an arena this way.
+A minigame can ship its own map: the plugin describes it in code as an `orewyn::satchel::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `orewyn::baked` stamps it into each chunk. Everything outside the blueprint is void.
 
 ```rust
-use orewyn::kit::blueprint::Blueprint;
-use orewyn::kit::geom::BlockPos;
+use orewyn::satchel::blueprint::Blueprint;
+use orewyn::satchel::geom::BlockPos;
 
 fn platform() -> Blueprint {
     let mut b = Blueprint::new();

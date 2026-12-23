@@ -222,7 +222,7 @@ fn one_world(
         s.world_ready(&w.id, seed, found_spawn)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
-    let mut settings = crate::templates::settings(sh, dimension.extent)?;
+    let mut settings = crate::templates::settings(sh, &dimension)?;
     settings.read_only = w.read_only;
     Ok((
         ChunkWorld {

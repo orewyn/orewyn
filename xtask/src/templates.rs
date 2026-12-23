@@ -1,8 +1,7 @@
 //! `cargo xtask templates`: every template builds and passes `cargo orewyn test`
 //! after `cargo orewyn new`, the broken example fails the way it should
 //! ([ADR 0092](../../docs/adr/0092-templates.md)), the first-party SDK
-//! plugins pass clippy and `cargo orewyn test` in place, and the example plugins
-//! with their own bindings pass `cargo orewyn test`.
+//! plugins pass clippy and `cargo orewyn test` in place.
 
 use std::path::Path;
 use std::process::Command;
@@ -14,11 +13,7 @@ use crate::{cargo_orewyn, workspace_root};
 /// The templates that `cargo orewyn new` offers.
 const TEMPLATES: [&str; 4] = ["extension", "contract", "scoped", "foundation"];
 /// The first-party plugins built on the SDK, each its own crate.
-pub const SDK_PLUGINS: [&str; 3] = [
-    "plugins/anticheat/gate",
-    "plugins/anticheat/client",
-    "plugins/anticheat/movement",
-];
+pub const SDK_PLUGINS: [&str; 1] = ["plugins/anticheat"];
 
 pub fn run() -> Result<()> {
     let root = workspace_root();
@@ -48,8 +43,7 @@ pub fn run() -> Result<()> {
         );
     }
     wrong_scope(&root, &work)?;
-    sdk_plugins(&root)?;
-    crate::engine_examples::test(&root)
+    sdk_plugins(&root)
 }
 
 /// Each first-party SDK plugin passes clippy and its tests where it lives.

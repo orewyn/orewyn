@@ -27,19 +27,19 @@ scoped-plugin = ["orewyn-guest/scoped-plugin"]
 
 [dependencies]
 orewyn-guest = { path = "../orewyn-guest", default-features = false, features = ["runtime"] }
-orewyn-kit = { path = "../orewyn-kit" }
+orewyn-satchel = { workspace = true }
 orewyn-sdk-macros = { path = "../orewyn-sdk-macros" }
 # The chunk model, for a plugin that implements a world contract; no I/O, no reader of the block report.
 orewyn-world = { path = "../orewyn-world", default-features = false }
 # The generated bindings of a plugin with its own WIT use it.
-wit-bindgen = { version = "0.64.1", default-features = false, features = ["macros", "bitflags"] }
+wit-bindgen = { workspace = true, features = ["macros", "bitflags"] }
 
 [dev-dependencies]
 # The doc examples call world functions, so tests are built against the world plugin's
 # interfaces, also without `--all-features`.
 orewyn-sdk = { path = ".", features = ["world-plugin"] }
-proptest = "1.12.0"
-trybuild = "1.0"
+proptest = { workspace = true }
+trybuild = { workspace = true }
 
 [lints.rust]
 # ponytail: the bindings that `cargo orewyn build` generates for a plugin with its own WIT contain

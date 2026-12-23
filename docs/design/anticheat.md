@@ -1,10 +1,10 @@
 # Anti-cheat
 
-Status: the login gate, the client checks, the tick-sampled movement checks and the movement prediction exist, with setback and kick through `host:clients` ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)) ([plugins/anticheat](../../plugins/anticheat/README.md), [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md), [ADR 0460](../adr/0460-predictive-movement-checks.md)). The checks on swings, digging and placing are not built. "Needs" below names what a check still waits for.
+Status: the login gate, the client checks, the tick-sampled movement checks and the movement prediction exist in one plugin, `anticheat:core` ([ADR 0470](../adr/0470-a-self-learning-anti-cheat.md), [ADR 0471](../adr/0471-one-anti-cheat-plugin-and-its-settings.md)), with setback and kick through `host:clients` ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)) ([plugins/anticheat](../../plugins/anticheat/README.md), [ADR 0151](../adr/0151-the-anticheat-as-sdk-plugins.md), [ADR 0460](../adr/0460-predictive-movement-checks.md)). The checks on swings, digging and placing are not built. "Needs" below names what a check still waits for.
 
 ## Goal
 
-Stop cheats at the source: refuse the action before it changes the world, not punish it after. A plugin cannot see packets ([ADR 0006](../adr/0006-one-protocol-variant-behind-the-edge.md)), so "at the source" means a cancellable decision on a neutral event that the edge raises for each client action. The anti-cheat is a set of SDK plugins, so it runs the same on a game instance and, for the parts that need no world, on a proxy.
+Stop cheats at the source: refuse the action before it changes the world, not punish it after. A plugin cannot see packets ([ADR 0006](../adr/0006-one-protocol-variant-behind-the-edge.md)), so "at the source" means a cancellable decision on a neutral event that the edge raises for each client action. The anti-cheat is an SDK plugin, so it runs the same on a game instance and, for the parts that need no world, on a proxy.
 
 ## Layers
 
@@ -42,7 +42,7 @@ The open-source anti-cheats (Grim, NoCheatPlus, Vulcan's public docs, Sonar for 
 
 ## How the prediction works
 
-`anticheat:movement` keeps, for each player, the position and what the last move leaves of its speed. For each `orewyn:player/move` it asks which moves the vanilla client can make from there ([ADR 0460](../adr/0460-predictive-movement-checks.md)). It reads only what the instance knows: blocks (`ctx.blocks`), collision (`ctx.collide`), and whether the player glides (`ctx.stance`).
+The movement checks keep, for each player, the position and what the last move leaves of its speed. For each `orewyn:player/move` they ask which moves the vanilla client can make from there ([ADR 0460](../adr/0460-predictive-movement-checks.md)). They read only what the instance knows: blocks (`ctx.blocks`), collision (`ctx.collide`), and whether the player glides (`ctx.stance`).
 
 | Part | Rule | Compared |
 |---|---|---|
@@ -63,7 +63,7 @@ Three things look like a cheat and are not, so the plugin knows them:
 - **A block that the instance does not have yet.** A client stands on a block in the tick in which it places it. A move that did not fit is judged again in the next tick, and if it fits then, the debt is taken back.
 - **A block that the client does not know to be gone.** If the last good move no longer fits, the blocks changed, and a wrong height is forgiven for one round trip (`latency-cap-ms` at most).
 
-The modules in `plugins/anticheat/movement/src/predict` know nothing of the host. The courses in `crates/orewyn/tests/movement` are walks of the vanilla player, and every one of their moves has to fit with no allowance.
+The modules in `plugins/anticheat/src/movement/predict` know nothing of the host. The courses in `crates/orewyn/tests/movement` are walks of the vanilla player, and every one of their moves has to fit with no allowance.
 
 ### What it costs
 
@@ -84,7 +84,7 @@ These were reported while building the first version. They belong on the critica
 5. Done: arm swing, dig, place, held slot and payload events ([ADR 0127](../adr/0127-interaction-and-payload-events.md)). Attack and use entity are missing (0.3.1).
 6. Done: plugin settings (`ctx.setting`, ADR 0116). Every threshold and action of the anti-cheat is a setting.
 7. Done: `ctx.operator_level` ([ADR 0129](../adr/0129-operator-levels.md)). Staff alerts do not use it yet.
-8. Test harness: `.at_every_declared_scope()` sets the scope of every plugin of the package, so plugins with different scopes need separate packages; region placement uses client moves; a refused login is not an observation. Done: setbacks are confirmed, a scenario sets brands, channels and settings, and a kick is an observation.
+8. Test harness: `.at_every_declared_scope()` sets the scope of every plugin of the package; region placement uses client moves; a refused login is not an observation. Done: setbacks are confirmed, a scenario sets brands, channels and settings, and a kick is an observation.
 9. A package with several plugins must request, for each plugin, every permission that any of them imports.
 
 10. Done: collision and the pose of a player for plugins (`ctx.collide`, `ctx.stance`, ADR 0460).
