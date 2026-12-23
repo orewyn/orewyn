@@ -10,6 +10,7 @@ impl Worlds {
             return (Vec::new(), Vec::new());
         };
         q.this_tick.clear();
+        q.sounds.clear();
         q.op_seq.clear();
         // By sender, then in the order that sender asked, whatever thread ran first.
         let mut ops = std::mem::take(&mut q.ops);

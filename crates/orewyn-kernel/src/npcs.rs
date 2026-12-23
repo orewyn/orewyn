@@ -32,6 +32,12 @@ impl Npcs {
         self.0.remove(world);
     }
 
+    /// The UUID of a plugin's NPC in a world.
+    pub(crate) fn uuid(&self, world: &str, plugin: &str, number: u32) -> Option<Uuid> {
+        let key = (plugin.to_owned(), number);
+        self.0.get(world)?.get(&key).map(|(uuid, _)| *uuid)
+    }
+
     /// The NPCs of a world with their UUIDs.
     pub(crate) fn of(&self, world: &str) -> impl Iterator<Item = &(Uuid, Npc)> {
         self.0.get(world).into_iter().flat_map(BTreeMap::values)

@@ -81,13 +81,45 @@ fn effect(seen: &Seen) -> (&'static str, String) {
         Seen::BlockEvent((x, y, z), action, param, _) => {
             ("block-event", format!("{action} {param} at {x},{y},{z}"))
         }
+        Seen::PlayedSound {
+            name,
+            category,
+            at: (x, y, z),
+            volume,
+            pitch,
+            ..
+        } => (
+            "sound",
+            format!("{name} {category} at {x:.1},{y:.1},{z:.1} {volume:.2} {pitch:.2}"),
+        ),
+        // The entity's ID depends on the order of joins, so it is left out.
+        Seen::EntitySound {
+            name,
+            category,
+            volume,
+            pitch,
+            ..
+        } => (
+            "sound",
+            format!("{name} {category} from an entity {volume:.2} {pitch:.2}"),
+        ),
+        Seen::SoundStopped { name, category } => {
+            let or_all = |v: &Option<String>| v.clone().unwrap_or_else(|| "all".to_owned());
+            let (name, category) = (or_all(name), or_all(category));
+            ("sound-stopped", format!("{name} {category}"))
+        }
         other => ("sound", format!("{other:?}")),
     }
 }
 
 pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
-        s @ (Seen::LevelEvent(..) | Seen::Sound(..) | Seen::BlockEvent(..)) => effect(&s),
+        s @ (Seen::LevelEvent(..)
+        | Seen::Sound(..)
+        | Seen::PlayedSound { .. }
+        | Seen::EntitySound { .. }
+        | Seen::SoundStopped { .. }
+        | Seen::BlockEvent(..)) => effect(&s),
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed

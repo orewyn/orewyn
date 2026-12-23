@@ -7,7 +7,7 @@
 //! of a tick.
 
 use orewyn_contracts::Handle;
-use orewyn_model::{Abilities, ClientInfo, GameMode, PlayerCommand, Stance, Text};
+use orewyn_model::{Abilities, ClientInfo, GameMode, NamedSound, PlayerCommand, Stance, Text};
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::store::EntityId;
@@ -48,10 +48,26 @@ pub enum ClientOp {
     /// Something to show the client that changes no state of the kernel:
     /// an action bar, a title.
     Show(PlayerCommand),
+    /// Play a sound that comes from another entity; the kernel names it when it applies.
+    Sound(SoundSource, NamedSound),
+}
+
+/// The entity a sound comes from.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SoundSource {
+    /// A player.
+    Player(EntityId),
+    /// The plugin's NPC with this number, in the listener's world.
+    Npc {
+        /// The plugin.
+        plugin: String,
+        /// Its number for the NPC.
+        number: u32,
+    },
 }
 
 impl Worlds {
-    fn player(&self, player: Handle) -> Result<EntityId, String> {
+    pub(super) fn player(&self, player: Handle) -> Result<EntityId, String> {
         self.handles
             .resolve(player)
             .ok_or_else(|| "not a live player handle".to_owned())

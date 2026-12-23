@@ -65,12 +65,37 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
             e.global,
         ),
         Clientbound::Sound(s) => {
-            let IdOr::Id(id) = s.sound else {
+            let at = |v: i32| f64::from(v) / 8.0;
+            let at = (at(s.x), at(s.y), at(s.z));
+            match &s.sound {
+                &IdOr::Id(id) => Seen::Sound(id, at, s.volume, s.pitch),
+                IdOr::Inline(e) => Seen::PlayedSound {
+                    name: e.location.to_string(),
+                    category: format!("{:?}", s.source),
+                    at,
+                    volume: s.volume,
+                    pitch: s.pitch,
+                    seed: s.seed,
+                },
+            }
+        }
+        Clientbound::SoundEntity(s) => {
+            let IdOr::Inline(e) = &s.sound else {
                 return None;
             };
-            let at = |v: i32| f64::from(v) / 8.0;
-            Seen::Sound(id, (at(s.x), at(s.y), at(s.z)), s.volume, s.pitch)
+            Seen::EntitySound {
+                name: e.location.to_string(),
+                category: format!("{:?}", s.source),
+                entity: s.entity.0,
+                volume: s.volume,
+                pitch: s.pitch,
+                seed: s.seed,
+            }
         }
+        Clientbound::StopSound(s) => Seen::SoundStopped {
+            name: s.name.as_ref().map(ToString::to_string),
+            category: s.source.map(|c| format!("{c:?}")),
+        },
         Clientbound::BlockEvent(e) => {
             Seen::BlockEvent((e.pos.x(), e.pos.y(), e.pos.z()), e.b0, e.b1, e.block.0)
         }

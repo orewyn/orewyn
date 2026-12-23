@@ -35,6 +35,10 @@ pub const INFO: ContractInfo = ContractInfo {
         ("remove-team", true),
         ("particle", true),
         ("particles", true),
+        ("sound", true),
+        ("player-sound", true),
+        ("npc-sound", true),
+        ("stop-sound", true),
     ],
 };
 
@@ -142,6 +146,62 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn particles(&self, player: Handle, batch: Vec<u8>) -> Result<(), ContractError>;
+    /// `sound`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn sound(
+        &self,
+        player: Handle,
+        sound: String,
+        category: String,
+        at: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError>;
+    /// `player-sound`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn player_sound(
+        &self,
+        player: Handle,
+        source: Handle,
+        sound: String,
+        category: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError>;
+    /// `npc-sound`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn npc_sound(
+        &self,
+        player: Handle,
+        npc: u32,
+        sound: String,
+        category: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError>;
+    /// `stop-sound`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn stop_sound(
+        &self,
+        player: Handle,
+        sound: String,
+        category: String,
+    ) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -256,6 +316,68 @@ impl DisplayWrite for Guard {
         }
         self.inner.particles(player, batch)
     }
+    fn sound(
+        &self,
+        player: Handle,
+        sound: String,
+        category: String,
+        at: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner
+            .sound(player, sound, category, at, volume, pitch, seed)
+    }
+    fn player_sound(
+        &self,
+        player: Handle,
+        source: Handle,
+        sound: String,
+        category: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        if !self.handles.is_valid(source) {
+            return Err(ContractError::InvalidHandle(source));
+        }
+        self.inner
+            .player_sound(player, source, sound, category, volume, pitch, seed)
+    }
+    fn npc_sound(
+        &self,
+        player: Handle,
+        npc: u32,
+        sound: String,
+        category: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner
+            .npc_sound(player, npc, sound, category, volume, pitch, seed)
+    }
+    fn stop_sound(
+        &self,
+        player: Handle,
+        sound: String,
+        category: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.stop_sound(player, sound, category)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -368,6 +490,56 @@ impl DynContract for Adapter {
                 let batch = a.bytes()?;
                 a.done()?;
                 self.0.particles(player, batch).map(Value::from)
+            }
+            "sound" => {
+                let mut a = Args::new("sound", args);
+                let player = a.handle()?;
+                let sound = a.string()?;
+                let category = a.string()?;
+                let at = a.string()?;
+                let volume = a.u32()?;
+                let pitch = a.u32()?;
+                let seed = a.s64()?;
+                a.done()?;
+                self.0
+                    .sound(player, sound, category, at, volume, pitch, seed)
+                    .map(Value::from)
+            }
+            "player-sound" => {
+                let mut a = Args::new("player-sound", args);
+                let player = a.handle()?;
+                let source = a.handle()?;
+                let sound = a.string()?;
+                let category = a.string()?;
+                let volume = a.u32()?;
+                let pitch = a.u32()?;
+                let seed = a.s64()?;
+                a.done()?;
+                self.0
+                    .player_sound(player, source, sound, category, volume, pitch, seed)
+                    .map(Value::from)
+            }
+            "npc-sound" => {
+                let mut a = Args::new("npc-sound", args);
+                let player = a.handle()?;
+                let npc = a.u32()?;
+                let sound = a.string()?;
+                let category = a.string()?;
+                let volume = a.u32()?;
+                let pitch = a.u32()?;
+                let seed = a.s64()?;
+                a.done()?;
+                self.0
+                    .npc_sound(player, npc, sound, category, volume, pitch, seed)
+                    .map(Value::from)
+            }
+            "stop-sound" => {
+                let mut a = Args::new("stop-sound", args);
+                let player = a.handle()?;
+                let sound = a.string()?;
+                let category = a.string()?;
+                a.done()?;
+                self.0.stop_sound(player, sound, category).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -499,6 +671,90 @@ impl DisplayWrite for Proxy {
             self.0
                 .call("particles", vec![Value::from(player), Value::from(batch)])?,
         )
+    }
+    fn sound(
+        &self,
+        player: Handle,
+        sound: String,
+        category: String,
+        at: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "sound",
+            vec![
+                Value::from(player),
+                Value::from(sound),
+                Value::from(category),
+                Value::from(at),
+                Value::from(volume),
+                Value::from(pitch),
+                Value::from(seed),
+            ],
+        )?)
+    }
+    fn player_sound(
+        &self,
+        player: Handle,
+        source: Handle,
+        sound: String,
+        category: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "player-sound",
+            vec![
+                Value::from(player),
+                Value::from(source),
+                Value::from(sound),
+                Value::from(category),
+                Value::from(volume),
+                Value::from(pitch),
+                Value::from(seed),
+            ],
+        )?)
+    }
+    fn npc_sound(
+        &self,
+        player: Handle,
+        npc: u32,
+        sound: String,
+        category: String,
+        volume: u32,
+        pitch: u32,
+        seed: i64,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "npc-sound",
+            vec![
+                Value::from(player),
+                Value::from(npc),
+                Value::from(sound),
+                Value::from(category),
+                Value::from(volume),
+                Value::from(pitch),
+                Value::from(seed),
+            ],
+        )?)
+    }
+    fn stop_sound(
+        &self,
+        player: Handle,
+        sound: String,
+        category: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "stop-sound",
+            vec![
+                Value::from(player),
+                Value::from(sound),
+                Value::from(category),
+            ],
+        )?)
     }
 }
 

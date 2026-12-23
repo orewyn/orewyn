@@ -1,11 +1,12 @@
 //! The host contract `host:display`: styled messages, the action bar,
-//! titles, boss bars, the sidebar, teams and particles ([ADR 0118](../../../docs/adr/0118-host-display.md)).
+//! titles, boss bars, the sidebar, teams, particles and sounds ([ADR 0118](../../../docs/adr/0118-host-display.md)).
 
 use orewyn_contracts::{ContractError, Handle, Value};
 use orewyn_kernel::{ClientOp, Sender, Worlds};
 use orewyn_model::{PlayerCommand, Text};
 
 mod particles;
+mod sound;
 
 use particles::{batch, particle};
 
@@ -147,6 +148,9 @@ pub(crate) fn call(
     player: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
+    if let Some(done) = sound::call(worlds, by, function, player, rest) {
+        return done.map(|()| Value::Unit);
+    }
     let command = match (function, rest) {
         ("message", [Value::Bytes(t)]) => PlayerCommand::Message(text(t)?),
         ("action-bar", [Value::Bytes(t)]) => PlayerCommand::ActionBar(text(t)?),

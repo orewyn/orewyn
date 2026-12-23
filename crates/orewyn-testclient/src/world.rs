@@ -99,6 +99,43 @@ pub enum Seen {
     LevelEvent(i32, (i32, i32, i32), i32, bool),
     /// A sound: its ID in the sound registry, the place, the volume and the pitch.
     Sound(i32, (f64, f64, f64), f32, f32),
+    /// A sound sent by name, at a place.
+    PlayedSound {
+        /// `namespace:path`.
+        name: String,
+        /// The volume slider, such as `Player`.
+        category: String,
+        /// The place.
+        at: (f64, f64, f64),
+        /// The volume.
+        volume: f32,
+        /// The pitch.
+        pitch: f32,
+        /// The seed.
+        seed: i64,
+    },
+    /// A sound that follows an entity, sent by name.
+    EntitySound {
+        /// `namespace:path`.
+        name: String,
+        /// The volume slider.
+        category: String,
+        /// The entity's ID on this client.
+        entity: i32,
+        /// The volume.
+        volume: f32,
+        /// The pitch.
+        pitch: f32,
+        /// The seed.
+        seed: i64,
+    },
+    /// The instance stopped sounds: of this name, of this category, both or all.
+    SoundStopped {
+        /// The sound, or every one.
+        name: Option<String>,
+        /// The volume slider, or every one.
+        category: Option<String>,
+    },
     /// A block event: the block, its two bytes and the ID in the block registry.
     BlockEvent((i32, i32, i32), u8, u8, i32),
     /// A ping with this number, from a plugin or, after each tick, from a test harness that

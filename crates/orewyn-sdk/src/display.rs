@@ -15,8 +15,10 @@
 
 pub mod board;
 mod particles;
+mod sound;
 
 pub use board::Team;
+pub use sound::{Sound, SoundCategory};
 
 /// The colour of a boss bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +59,8 @@ impl BarColor {
 mod calls {
     use alloc::format;
 
-    use super::{BarColor, particles};
+    use super::sound::thousandths;
+    use super::{BarColor, Sound, SoundCategory, particles};
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
@@ -178,6 +181,94 @@ mod calls {
                 write::particles(player.to_wit(), &batch)?;
             }
             Ok(())
+        }
+
+        /// Plays `sound` to this player from the place `at`. At most 32 sounds
+        /// are played or stopped for one player in one tick.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, the name is not a sound name of at most 256
+        /// bytes, the volume or pitch is too high, or the tick's limit is used up.
+        pub fn play_sound(
+            &mut self,
+            player: PlayerHandle,
+            sound: &Sound,
+            [x, y, z]: [f64; 3],
+        ) -> Result<(), Error> {
+            Ok(write::sound(
+                player.to_wit(),
+                &sound.name,
+                sound.category.name(),
+                &format!("{x} {y} {z}"),
+                thousandths(sound.volume),
+                thousandths(sound.pitch),
+                sound.seed,
+            )?)
+        }
+
+        /// Plays `sound` to this player from `source`, a player whom it follows.
+        ///
+        /// # Errors
+        ///
+        /// As for [`Ctx::play_sound`].
+        pub fn play_sound_from(
+            &mut self,
+            player: PlayerHandle,
+            source: PlayerHandle,
+            sound: &Sound,
+        ) -> Result<(), Error> {
+            Ok(write::player_sound(
+                player.to_wit(),
+                source.to_wit(),
+                &sound.name,
+                sound.category.name(),
+                thousandths(sound.volume),
+                thousandths(sound.pitch),
+                sound.seed,
+            )?)
+        }
+
+        /// Plays `sound` to this player from this plugin's NPC with number `npc`
+        /// in the player's world. Plays nothing when the player sees no such NPC.
+        ///
+        /// # Errors
+        ///
+        /// As for [`Ctx::play_sound`].
+        pub fn play_sound_from_npc(
+            &mut self,
+            player: PlayerHandle,
+            npc: u32,
+            sound: &Sound,
+        ) -> Result<(), Error> {
+            Ok(write::npc_sound(
+                player.to_wit(),
+                npc,
+                &sound.name,
+                sound.category.name(),
+                thousandths(sound.volume),
+                thousandths(sound.pitch),
+                sound.seed,
+            )?)
+        }
+
+        /// Stops this player's sounds with this name and category; `None` means
+        /// every one.
+        ///
+        /// # Errors
+        ///
+        /// As for [`Ctx::play_sound`].
+        pub fn stop_sound(
+            &mut self,
+            player: PlayerHandle,
+            name: Option<&str>,
+            category: Option<SoundCategory>,
+        ) -> Result<(), Error> {
+            Ok(write::stop_sound(
+                player.to_wit(),
+                name.unwrap_or_default(),
+                category.map_or("", SoundCategory::name),
+            )?)
         }
 
         /// Takes the title off the screen.

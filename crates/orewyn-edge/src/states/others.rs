@@ -75,6 +75,16 @@ impl Others {
         Ok(())
     }
 
+    /// The ID on this client of the player or NPC with `uuid`.
+    pub(super) fn entity_of(&self, ctx: &EdgeContext, uuid: Uuid) -> Option<i32> {
+        // A player's own entity is never among the shown ones.
+        let member = ctx.roster.get(uuid).map(|m| m.entity_id);
+        member.or_else(|| {
+            let mut shown = self.shown.values();
+            shown.find(|(_, u)| *u == uuid).map(|&(id, _)| id)
+        })
+    }
+
     async fn spawn(
         &mut self,
         io: &mut Io<marker::Play>,

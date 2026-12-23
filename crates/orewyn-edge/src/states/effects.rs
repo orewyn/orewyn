@@ -15,7 +15,7 @@ use crate::io::Io;
     clippy::cast_possible_truncation,
     reason = "a position in a world fits, and a cast saturates"
 )]
-fn eighths(v: f64) -> i32 {
+pub(super) fn eighths(v: f64) -> i32 {
     (v * 8.0) as i32
 }
 

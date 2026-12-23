@@ -54,6 +54,12 @@ pub fn contract(c: &Contract) -> String {
         })
         .collect::<Vec<_>>()
         .join(", ");
+    // Clippy counts `self`, and takes 7.
+    let allow = if c.funcs.iter().any(|f| f.params.len() >= 7) {
+        "#[allow(clippy::too_many_arguments, reason = \"the parameters of the WIT function\")]\n"
+    } else {
+        ""
+    };
     let _ = write!(
         o,
         "{HEADER}//! The contract `{id}` version {version}.\n\n\
@@ -64,7 +70,7 @@ pub fn contract(c: &Contract) -> String {
          /// What the registry knows about this contract.\n\
          pub const INFO: ContractInfo = ContractInfo {{ id: \"{id}\", version: \"{version}\", exclusive: {exclusive}, engine: {engine}, functions: &[{functions}] }};\n\n\
          /// The contract `{id}`.\n\
-         pub trait {t}: Send + Sync {{\n",
+         {allow}pub trait {t}: Send + Sync {{\n",
         id = c.id,
         version = c.version,
     );

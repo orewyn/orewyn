@@ -85,6 +85,7 @@ mod plugins_regions_calls;
 mod plugins_regions_merge;
 mod plugins_regions_scope;
 mod plugins_server_list;
+mod plugins_sounds;
 mod plugins_status;
 mod plugins_wasm_events;
 mod plugins_worlds;

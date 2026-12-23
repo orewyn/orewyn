@@ -139,7 +139,7 @@ pub mod prelude {
     pub use crate::cmd::Command;
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
-    pub use crate::display::{BarColor, Team};
+    pub use crate::display::{BarColor, Sound, SoundCategory, Team};
     pub use crate::events::{
         BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions, DigStage,
         Hand, Kind, LootLoad, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick,

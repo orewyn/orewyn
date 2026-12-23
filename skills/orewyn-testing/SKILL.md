@@ -11,7 +11,7 @@ The command `cargo orewyn test` builds the package, then runs `tests/` against a
 ## Steps
 
 1. Build a `Scenario`: the plugin, players, steps, what to look at.
-2. Assert on observations: what a player saw (messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, sounds and block effects, respawns, disconnects, teleports, game mode and abilities, and the experience bar as `experience`: level and total) or what the server list showed. Internal state is not observable.
+2. Assert on observations: what a player saw (messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, sounds, stopped sounds and block effects, respawns, disconnects, teleports, game mode and abilities, and the experience bar as `experience`: level and total) or what the server list showed. Internal state is not observable.
 3. Add `.at_every_declared_scope()` for a plugin that declares more than instance scope.
 4. Add `.reload_at(step)` for a plugin that keeps state.
 
