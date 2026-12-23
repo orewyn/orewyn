@@ -156,3 +156,29 @@ async fn random_ticks_reach_blocks_at_the_configured_speed() {
     becomes(&mut ann, [3, 63, 0], state("glowstone"), 10).await;
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn frozen_block_ticks_run_one_at_a_time() {
+    let instance = start(&world("creative", 0.5, None)).await;
+    let stats = instance.kernel_stats();
+    stats.pace().freeze_block_ticks();
+    let mut ann = joined(&instance, "Ann").await;
+    place(&mut ann, "sponge", [3, 62, 0], 1).await;
+    becomes(&mut ann, [3, 63, 0], state("sponge"), 2).await;
+    // Frozen, the delay does not run out however long it takes.
+    seen(&mut ann, u64::from(DELAY) * 50 + 500).await;
+    assert_blocks(&ann, &[([3, 63, 0], state("sponge"))]);
+
+    for _ in 1..DELAY {
+        stats.pace().step_block_ticks();
+    }
+    while stats.pace().has_block_steps() {
+        seen(&mut ann, 50).await;
+    }
+    seen(&mut ann, 500).await;
+    assert_blocks(&ann, &[([3, 63, 0], state("sponge"))]);
+
+    stats.pace().step_block_ticks();
+    becomes(&mut ann, [3, 63, 0], state("gold_block"), 10).await;
+    instance.shutdown().await;
+}

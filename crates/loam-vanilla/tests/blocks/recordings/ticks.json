@@ -1,0 +1,9 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ {"outcomes":[[[1,-1,0,"minecraft:grass_block[snowy=false]"]],[]]},
+ [[-2,0,0,"minecraft:stone"]],
+ []
+]
+}

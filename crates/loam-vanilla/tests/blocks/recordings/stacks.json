@@ -1,0 +1,24 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[0,0,0,"minecraft:snow[layers=1]"]],
+ [[0,0,0,"minecraft:snow[layers=2]"]],
+ [[0,0,-1,"minecraft:snow[layers=1]"]],
+ [[1,0,0,"minecraft:candle[candles=1,lit=false,waterlogged=false]"]],
+ [[1,0,0,"minecraft:candle[candles=2,lit=false,waterlogged=false]"]],
+ [[1,0,0,"minecraft:candle[candles=3,lit=false,waterlogged=false]"]],
+ [[1,0,0,"minecraft:candle[candles=4,lit=false,waterlogged=false]"]],
+ [],
+ [[-3,0,0,"minecraft:sea_pickle[pickles=1,waterlogged=true]"]],
+ [[-3,0,0,"minecraft:sea_pickle[pickles=2,waterlogged=true]"]],
+ [[-1,0,0,"minecraft:sea_pickle[pickles=1,waterlogged=false]"]],
+ [[0,0,2,"minecraft:turtle_egg[eggs=1,hatch=0]"]],
+ [[0,0,2,"minecraft:turtle_egg[eggs=2,hatch=0]"]],
+ [[2,0,0,"minecraft:snow[layers=1]"]],
+ [[2,1,1,"minecraft:turtle_egg[eggs=1,hatch=0]"]],
+ [],
+ [[0,0,0,"minecraft:air"],[0,-1,0,"minecraft:air"]],
+ [[1,-1,0,"minecraft:air"]]
+]
+}

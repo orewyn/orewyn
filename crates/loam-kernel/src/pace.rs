@@ -1,5 +1,6 @@
 //! What a test harness uses to line a run up with the ticks: a mark at the end of every tick, a
-//! hold between two ticks, and a tick that waits for a reload set
+//! hold between two ticks, frozen block ticks that run one at a time, and a tick that waits for a
+//! reload set
 //! ([ADR 0134](../../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
 //! An instance that nobody asks does none of this.
 
@@ -17,6 +18,8 @@ pub struct Pace {
     hold_every: AtomicU64,
     reload_before: AtomicU64,
     held: AtomicBool,
+    frozen: AtomicBool,
+    block_steps: AtomicU64,
     reload: Mutex<Option<Result<(), String>>>,
 }
 
@@ -35,6 +38,32 @@ impl Pace {
     pub fn release(&self) {
         self.hold_every.store(0, Ordering::SeqCst);
         self.held.store(false, Ordering::SeqCst);
+    }
+
+    /// From now on no scheduled or random tick of a block runs, and their clock stands still,
+    /// as in vanilla's `/tick freeze`. Players and plugins still act.
+    pub fn freeze_block_ticks(&self) {
+        self.frozen.store(true, Ordering::SeqCst);
+    }
+
+    /// Lets one more tick of blocks run while they are frozen.
+    pub fn step_block_ticks(&self) {
+        self.block_steps.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Whether a step of [`Pace::step_block_ticks`] has not started yet.
+    #[must_use]
+    pub fn has_block_steps(&self) -> bool {
+        self.block_steps.load(Ordering::SeqCst) > 0
+    }
+
+    /// Whether blocks tick in the tick that starts now; takes a step if they are frozen.
+    pub(crate) fn take_block_tick(&self) -> bool {
+        !self.frozen.load(Ordering::SeqCst)
+            || self
+                .block_steps
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+                .is_ok()
     }
 
     /// The loop does not run tick `tick` until it has applied a reload set.

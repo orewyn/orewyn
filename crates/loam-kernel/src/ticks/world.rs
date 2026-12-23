@@ -16,6 +16,15 @@ pub(crate) struct WorldTicks {
     pub(super) fluids: TickQueue,
     /// By state ID, whether random ticks reach it; empty when they reach no state.
     pub(super) randomly: Vec<bool>,
+    /// Ticks in which blocks did not tick, which their clock does not count.
+    skipped: i64,
+}
+
+impl WorldTicks {
+    /// Blocks do not tick in this tick.
+    pub(crate) fn skip(&mut self) {
+        self.skipped = self.skipped.saturating_add(1);
+    }
 }
 
 impl WorldChunks {
@@ -97,8 +106,10 @@ impl WorldChunks {
         }
     }
 
-    /// The tick that runs, counted from when the world was opened.
+    /// The tick of blocks that runs, counted from when the world was opened.
     pub(crate) fn now(&self) -> i64 {
-        i64::try_from(self.tick).unwrap_or(i64::MAX)
+        i64::try_from(self.tick)
+            .unwrap_or(i64::MAX)
+            .saturating_sub(self.ticks.skipped)
     }
 }

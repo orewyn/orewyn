@@ -1,0 +1,20 @@
+{
+  "blocks": [
+    {"at": [0, -1, 0], "state": "minecraft:grass_block"},
+    {"at": [1, -1, 0], "state": "minecraft:grass_block"},
+    {"at": [2, -1, 0], "state": "minecraft:dirt"},
+    {"at": [-2, 0, 1], "state": "minecraft:water[level=0]"},
+    {"at": [-2, -1, 1], "state": "minecraft:clay"},
+    {"at": [-3, -1, 1], "state": "minecraft:clay"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:sunflower", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:tall_grass", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:large_fern", "against": [2, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:small_dripleaf", "against": [-2, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:small_dripleaf", "against": [-3, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:rose_bush", "against": [0, -1, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [0, 1, 0]},
+    {"do": "break", "at": [1, -1, 0]}
+  ]
+}

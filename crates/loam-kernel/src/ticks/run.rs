@@ -17,6 +17,13 @@ const SCHEDULED: u64 = 0x5CED;
 impl State {
     /// Runs the ticks of the chunks that are within the simulation distance of a player.
     pub(crate) fn tick_blocks(&mut self) {
+        // Frozen by a test: the clock of blocks stands still (`Pace::freeze_block_ticks`).
+        if !self.stats.pace().take_block_tick() {
+            // After the chunks counted this tick, so what the actions of the tick scheduled is
+            // due as many steps later as its delay says.
+            self.chunks.values_mut().for_each(|c| c.ticks.skip());
+            return;
+        }
         let distance = i32::try_from(self.cfg.simulation_distance).unwrap_or(i32::MAX);
         let mut viewers = self.viewer_chunks();
         for (world, chunks) in &mut self.chunks {

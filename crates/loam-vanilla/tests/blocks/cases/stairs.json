@@ -1,0 +1,19 @@
+{
+  "blocks": [
+    {"at": [3, 0, 1], "state": "minecraft:stone"},
+    {"at": [-3, 0, 1], "state": "minecraft:water[level=0]"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:oak_stairs", "against": [0, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_stairs", "against": [0, -1, 0], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_stairs", "against": [0, -1, 2], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_stairs", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_stairs", "against": [2, -1, 1], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_stairs", "against": [3, 0, 1], "face": "west", "yaw": 180, "pitch": 30, "cursor": [0.5, 0.8, 0.0]},
+    {"do": "use", "item": "minecraft:cobblestone_stairs", "against": [-3, -1, 1], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:cobblestone_stairs", "against": [-2, -1, 1], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "break", "at": [0, 0, 1]},
+    {"do": "break", "at": [0, 0, 0]},
+    {"do": "break", "at": [-3, 0, 1]}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "blocks": [
+    {"at": [-3, 0, 0], "state": "minecraft:water[level=0]"},
+    {"at": [0, -1, 2], "state": "minecraft:sand"},
+    {"at": [3, 1, 1], "state": "minecraft:stone"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:snow", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:snow", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:snow", "against": [0, 0, 0], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:candle", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:candle", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:candle", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:candle", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:candle", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:sea_pickle", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:sea_pickle", "against": [-3, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:sea_pickle", "against": [-1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:turtle_egg", "against": [0, -1, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:turtle_egg", "against": [0, 0, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:snow", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:turtle_egg", "against": [3, 1, 1], "face": "west", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:candle", "against": [3, 1, 1], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [0, -1, 0]},
+    {"do": "break", "at": [1, -1, 0]}
+  ]
+}
