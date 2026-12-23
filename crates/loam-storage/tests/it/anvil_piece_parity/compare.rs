@@ -1,0 +1,118 @@
+//! The blocks and block entities of one chunk, inside the boxes of its pieces.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use loam_storage::anvil::block_entity_nbt;
+use loam_vanilla::worldgen::features::FeatureWorld;
+use loam_vanilla::worldgen::structure::BBox;
+use loam_world::ChunkPos;
+
+use super::allowances::{berg_hole, lost_support, unticked};
+use crate::anvil_block_entity_parity::entity;
+use crate::parity::Case;
+use crate::replay::Pos;
+
+#[derive(Default)]
+pub(super) struct Tally {
+    pub(super) chunks: usize,
+    pub(super) blocks: usize,
+    pub(super) unsupported_plants: usize,
+    pub(super) entities: usize,
+    pub(super) wrong_entities: Vec<String>,
+    /// How often each pair of (generated, recorded) block names differs.
+    pub(super) kinds: BTreeMap<(String, String), usize>,
+}
+
+/// Compares the blocks of `boxes` that lie in `chunk`.
+pub(super) fn compare(
+    case: &Case,
+    world: &FeatureWorld,
+    want: &loam_world::Chunk,
+    (x, z): Pos,
+    boxes: &[BBox],
+    tally: &mut Tally,
+) {
+    tally.chunks += 1;
+    let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
+    tally.blocks += blocks_in(boxes, (x, z));
+    // Vanilla ticks fluids and magma after generation, which the shared comparison excuses.
+    let (differ, _) = case.block_differences(want, ChunkPos { x, z }, |[x, y, z]| {
+        Some(world.state(x, y, z))
+    });
+    for [bx, by, bz] in differ.into_iter().filter(|&at| inside(at)) {
+        let mine = case.name_of(world.state(bx, by, bz));
+        let theirs = case.name_of(want.block(bx, by, bz).unwrap());
+        let below = case.name_of(world.state(bx, by - 1, bz));
+        if mine == theirs {
+            continue;
+        }
+        if lost_support(mine, theirs, below) {
+            tally.unsupported_plants += 1;
+            continue;
+        }
+        let beside = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1], [0, 1, 0]]
+            .iter()
+            .any(|[dx, dy, dz]| {
+                let at = want.block(bx + dx, by + dy, bz + dz);
+                at.is_some_and(|s| case.name_of(s) == "minecraft:water")
+            });
+        let over = case.name_of(want.block(bx, by + 1, bz).unwrap());
+        let under = case.name_of(want.block(bx, by - 1, bz).unwrap());
+        if unticked(mine, theirs, beside, by) || berg_hole(mine, theirs, [over, under]) {
+            continue;
+        }
+        let kind = (mine.to_owned(), theirs.to_owned());
+        *tally.kinds.entry(kind).or_default() += 1;
+    }
+}
+
+fn within(b: &BBox, [x, y, z]: [i32; 3]) -> bool {
+    (b.min[0]..=b.max[0]).contains(&x)
+        && (b.min[1]..=b.max[1]).contains(&y)
+        && (b.min[2]..=b.max[2]).contains(&z)
+}
+
+/// How many blocks of the chunk the boxes hold, counting a block once for each box.
+fn blocks_in(boxes: &[BBox], (x, z): Pos) -> usize {
+    let span = |min: i32, max: i32| usize::try_from(max - min + 1).unwrap_or(0);
+    boxes
+        .iter()
+        .map(|b| {
+            span(b.min[0].max(x * 16), b.max[0].min(x * 16 + 15))
+                * span(b.min[1], b.max[1])
+                * span(b.min[2].max(z * 16), b.max[2].min(z * 16 + 15))
+        })
+        .sum()
+}
+
+/// Compares the block entities of `boxes` that lie in the chunk.
+pub(super) fn compare_entities(
+    world: &FeatureWorld,
+    want: &loam_world::Chunk,
+    boxes: &[BBox],
+    tally: &mut Tally,
+) {
+    let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
+    let data = world.region().chunk((want.pos.x, want.pos.z)).unwrap();
+    let mine: BTreeMap<_, _> = data
+        .block_entities()
+        .filter(|&(pos, _)| inside(pos))
+        .map(|(pos, data)| (pos, entity(&block_entity_nbt(data))))
+        .collect();
+    let theirs: BTreeMap<_, _> = want
+        .block_entities
+        .values()
+        .map(|e| ([e.pos.x, e.pos.y, e.pos.z], entity(&e.nbt)))
+        .filter(|&(pos, _)| inside(pos))
+        .collect();
+    tally.entities += theirs.len();
+    let positions: BTreeSet<_> = mine.keys().chain(theirs.keys()).collect();
+    for pos in positions {
+        let (got, want) = (mine.get(pos), theirs.get(pos));
+        if got != want {
+            tally
+                .wrong_entities
+                .push(format!("{pos:?}: mine {got:?} want {want:?}"));
+        }
+    }
+}
