@@ -29,7 +29,7 @@ fn reach(
 
 impl Builder {
     fn free(&self, b: BBox) -> Option<BBox> {
-        (!self.pieces.iter().any(|p| p.intersects(&b))).then_some(b)
+        (!self.pieces.iter().any(|p| p.bbox.intersects(&b))).then_some(b)
     }
 
     fn crossing(&mut self, foot: Pos, direction: Direction) -> Option<(Kind, BBox)> {
@@ -51,11 +51,14 @@ impl Builder {
         let b = (1..=sections)
             .rev()
             .find_map(|n| self.free(reach(foot, direction, n * 5, (0, 2), (0, 2))))?;
-        // Rails, then spiders when there are none.
-        if self.random.next_int_bounded(3) != 0 {
-            self.random.next_int_bounded(23);
-        }
-        Some((Kind::Corridor(direction), b))
+        let rails = self.random.next_int_bounded(3) == 0;
+        let spiders = !rails && self.random.next_int_bounded(23) == 0;
+        let kind = Kind::Corridor {
+            facing: direction,
+            rails,
+            spiders,
+        };
+        Some((kind, b))
     }
 
     /// `createRandomShaftPiece`.
