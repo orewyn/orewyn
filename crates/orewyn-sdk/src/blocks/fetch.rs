@@ -1,0 +1,140 @@
+//! What a plugin reads of chunks beyond blocks, biomes and heights: fetching the ones that
+//! are not loaded, light and block entities.
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+pub use crate::db::Ticket;
+use crate::error::Error;
+
+pub(crate) const SENDER: &str = "host:blocks";
+
+/// The answer of a [`Ctx::fetch_chunks`](crate::Ctx) of this copy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fetched {
+    /// The ticket that the call returned.
+    pub ticket: Ticket,
+    /// For each chunk, in the order asked, whether it can be read; `false` when it is not
+    /// stored. Or why the fetch failed.
+    pub result: Result<Vec<bool>, Error>,
+}
+
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Fetched {
+    let result = match bytes.split_first() {
+        Some((0, found)) => Ok(found.iter().map(|f| *f == 1).collect()),
+        Some((1, why)) => Err(Error::new(String::from_utf8_lossy(why))),
+        _ => Err(Error::new("the answer of the fetch is not valid")),
+    };
+    Fetched {
+        ticket: Ticket(ticket),
+        result,
+    }
+}
+
+/// The sky and block light of a position, each 0 to 15.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Light {
+    /// Sky light, before the time of day darkens it.
+    pub sky: u8,
+    /// Light of blocks.
+    pub block: u8,
+}
+
+/// A block entity, such as a chest or a sign.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockEntity {
+    /// Where it is.
+    pub at: [i32; 3],
+    /// Its NBT compound, without the position keys.
+    pub nbt: Vec<u8>,
+}
+
+#[cfg(orewyn_worlds)]
+mod calls {
+    use alloc::vec::Vec;
+
+    use super::{BlockEntity, Light, Ticket};
+    use crate::blocks::calls::pack;
+    use crate::ctx::Ctx;
+    use crate::error::Error;
+    use crate::handles::WorldHandle;
+    use crate::world::host::blocks::read;
+
+    fn columns(at: &[[i32; 2]]) -> Vec<u8> {
+        at.iter()
+            .flat_map(|p| p.iter().flat_map(|v| v.to_le_bytes()))
+            .collect()
+    }
+
+    fn entities(mut bytes: &[u8]) -> Vec<BlockEntity> {
+        let mut out = Vec::new();
+        while let Some((head, rest)) = bytes.split_first_chunk::<16>() {
+            let (words, _) = head.as_chunks::<4>();
+            let word = |i: usize| words.get(i).copied().unwrap_or_default();
+            let len = u32::from_le_bytes(word(3)) as usize;
+            let Some((nbt, rest)) = rest.split_at_checked(len) else {
+                break;
+            };
+            out.push(BlockEntity {
+                at: [0, 1, 2].map(|i| i32::from_le_bytes(word(i))),
+                nbt: nbt.to_vec(),
+            });
+            bytes = rest;
+        }
+        out
+    }
+
+    impl Ctx {
+        /// Asks for chunks, by chunk position, whether they are loaded or not. The answer
+        /// arrives in the next tick at `#[orewyn::fetched]`; the reads see the chunks during
+        /// that tick only. A plugin fetches at most 64 chunks in one tick, so spread a large
+        /// area over ticks. Nothing is generated, loaded into the world or saved.
+        ///
+        /// # Errors
+        ///
+        /// When the world handle is stale, the limit is passed or the permission is missing.
+        pub fn fetch_chunks(
+            &mut self,
+            world: WorldHandle,
+            at: &[[i32; 2]],
+        ) -> Result<Ticket, Error> {
+            Ok(Ticket(read::fetch(world.to_wit(), &columns(at))?))
+        }
+
+        /// The light at positions, in order; `None` where the chunk cannot be read or is not
+        /// lit.
+        ///
+        /// # Errors
+        ///
+        /// When the world handle is stale or the permission is missing.
+        pub fn light(
+            &mut self,
+            world: WorldHandle,
+            at: &[[i32; 3]],
+        ) -> Result<Vec<Option<Light>>, Error> {
+            let bytes = read::light(world.to_wit(), &pack(at))?;
+            Ok(bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|&[sky, block]| (sky <= 15 && block <= 15).then_some(Light { sky, block }))
+                .collect())
+        }
+
+        /// The block entities of chunks, by chunk position. A chunk that is neither loaded
+        /// nor fetched adds none.
+        ///
+        /// # Errors
+        ///
+        /// When there are over 4 MiB of them, the world handle is stale or the permission is
+        /// missing.
+        pub fn block_entities(
+            &mut self,
+            world: WorldHandle,
+            chunks: &[[i32; 2]],
+        ) -> Result<Vec<BlockEntity>, Error> {
+            let bytes = read::block_entities(world.to_wit(), &columns(chunks))?;
+            Ok(entities(&bytes))
+        }
+    }
+}

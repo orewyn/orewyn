@@ -2,6 +2,7 @@
 //! worlds, starting their copies, moving players, applying the changes that
 //! plugins asked for.
 
+mod fetch;
 mod requests;
 
 use orewyn_contracts::Handle;

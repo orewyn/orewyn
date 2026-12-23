@@ -15,6 +15,7 @@ mod load;
 mod plan;
 mod portals;
 mod providers;
+mod read;
 mod relight;
 mod save;
 mod state;

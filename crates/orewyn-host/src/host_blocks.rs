@@ -1,5 +1,6 @@
-//! The host contracts `host:blocks/read` and `write`: blocks, biomes and heights of loaded
-//! chunks. A call never loads a chunk; reads answer from the chunks as the phase began.
+//! The host contracts `host:blocks/read` and `write`: blocks, biomes, heights, light and block
+//! entities. A read never loads a chunk: it answers from the loaded and the fetched chunks as
+//! the phase began.
 
 use orewyn_contracts::{ContractError, Handle, Value};
 use orewyn_kernel::{BoxMove, Sender, Worlds};
@@ -7,6 +8,8 @@ use orewyn_world::HeightmapKind;
 
 /// The answer for a position in a chunk that is not loaded.
 const NONE: u32 = u32::MAX;
+/// The answer for a light level that is not known.
+const NO_LIGHT: u8 = u8::MAX;
 /// The answer for a column that has no height.
 const NO_HEIGHT: i32 = i32::MIN;
 /// The most positions in one call.
@@ -108,6 +111,18 @@ pub(crate) fn call(
                 .map(|v| v.unwrap_or(NONE)),
         )),
         ("collide", [Value::Bytes(b)]) => collide(worlds, &id, b),
+        ("light", [Value::Bytes(b)]) => Ok(Value::Bytes(
+            worlds
+                .light_at(&id, &ints::<3>(b)?)
+                .into_iter()
+                .flatten()
+                .map(|v| v.unwrap_or(NO_LIGHT))
+                .collect(),
+        )),
+        ("block-entities", [Value::Bytes(b)]) => worlds
+            .block_entities_in(&id, &ints::<2>(b)?)
+            .map(Value::Bytes)
+            .map_err(failed),
         ("height", [Value::U8(k), Value::Bytes(b)]) => Ok(Value::Bytes(
             worlds
                 .heights_at(&id, kind(*k)?, &ints::<2>(b)?)
@@ -119,6 +134,19 @@ pub(crate) fn call(
             "{f}: the arguments do not match the contract"
         ))),
     }
+}
+
+/// Answers `host:blocks/read.fetch`.
+pub(crate) fn fetch(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    world: Handle,
+    columns: &[u8],
+) -> Result<Value, ContractError> {
+    worlds
+        .fetch(by, world, ints::<2>(columns)?)
+        .map(Value::U64)
+        .map_err(failed)
 }
 
 /// Answers `host:blocks/write.set`.

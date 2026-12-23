@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::admin::{MetricsFile, RconFile};
-use crate::http::HttpFile;
 use crate::events::EventsFile;
+use crate::http::HttpFile;
 use crate::limits::LimitsFile;
 use crate::plugins::PluginsFile;
 use crate::templates::TemplatesFile;
