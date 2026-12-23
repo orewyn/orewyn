@@ -22,8 +22,8 @@ type Cheat = fn(f64) -> [f64; 3];
 /// Starts an instance with the world of a trace and the anti-cheat.
 async fn start(trace: &Trace, settings: &str) -> (Instance, Dir) {
     let providers = WorldProviders::default().generator("test:course", Course::of(trace));
-    let dir = example_of("loam_anticheat_movement").set(
-        "anticheat:movement",
+    let dir = example_of("loam_anticheat").set(
+        "anticheat:core",
         &format!("worlds = [\"loam:*\"]\nsettings = {{ {settings} }}"),
     );
     let extra = format!(

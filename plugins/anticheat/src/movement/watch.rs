@@ -1,18 +1,18 @@
-//! Joins the [prediction](crate::predict) to the host: who is watched, what
+//! Joins the [prediction](crate::movement::predict) to the host: who is watched, what
 //! the host says about each player, and the blocks of the world.
 
 use alloc::collections::BTreeMap;
 
 use loam::prelude::*;
 
-use crate::checks::Flag;
-use crate::checks::rules::Rules;
-use crate::checks::state::Sample;
-use crate::checks::verdict::ALERT_COOLDOWN;
-use crate::host::Host;
-use crate::predict::Claim;
-use crate::predict::material::Material;
-use crate::predict::track::{Scene, Track};
+use crate::movement::checks::Flag;
+use crate::movement::checks::rules::Rules;
+use crate::movement::checks::state::Sample;
+use crate::movement::checks::verdict::ALERT_COOLDOWN;
+use crate::movement::host::Host;
+use crate::movement::predict::Claim;
+use crate::movement::predict::material::Material;
+use crate::movement::predict::track::{Scene, Track};
 
 /// How close another player has to be to push one, in blocks.
 const NEAR: f64 = 1.5;

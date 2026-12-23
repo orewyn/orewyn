@@ -8,22 +8,32 @@ use std::path::Path;
 use anyhow::{Context, Result};
 
 /// The directories whose packages are for users. The test plugins are fixtures of the host.
-const DIRS: [&str; 2] = ["plugins/example", "plugins/anticheat"];
+const DIRS: [&str; 1] = ["plugins/example"];
+/// The first-party package that is a directory of its own.
+const PACKAGES: [&str; 1] = ["plugins/anticheat"];
 
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     for dir in DIRS {
         let entries = fs::read_dir(root.join(dir)).with_context(|| format!("reading {dir}"))?;
         for entry in entries {
-            let entry = entry?;
-            let path = entry.path();
-            let Ok(manifest) = fs::read_to_string(path.join("loam.toml")) else {
-                continue;
-            };
-            let name = format!("{dir}/{}", entry.file_name().to_string_lossy());
-            let readme = fs::read_to_string(path.join("README.md")).ok();
-            problems.extend(readme_problems(&name, &manifest, readme.as_deref())?);
+            let name = format!("{dir}/{}", entry?.file_name().to_string_lossy());
+            package(root, &name, problems)?;
         }
     }
+    for name in PACKAGES {
+        package(root, name, problems)?;
+    }
+    Ok(())
+}
+
+/// Checks the package in the folder `name`, if it is one.
+fn package(root: &Path, name: &str, problems: &mut Vec<String>) -> Result<()> {
+    let path = root.join(name);
+    let Ok(manifest) = fs::read_to_string(path.join("loam.toml")) else {
+        return Ok(());
+    };
+    let readme = fs::read_to_string(path.join("README.md")).ok();
+    problems.extend(readme_problems(name, &manifest, readme.as_deref())?);
     Ok(())
 }
 

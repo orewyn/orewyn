@@ -14,11 +14,7 @@ use crate::{cargo_loam, workspace_root};
 /// The templates that `cargo loam new` offers.
 const TEMPLATES: [&str; 4] = ["extension", "contract", "scoped", "foundation"];
 /// The first-party plugins built on the SDK, each its own crate.
-pub const SDK_PLUGINS: [&str; 3] = [
-    "plugins/anticheat/gate",
-    "plugins/anticheat/client",
-    "plugins/anticheat/movement",
-];
+pub const SDK_PLUGINS: [&str; 1] = ["plugins/anticheat"];
 
 pub fn run() -> Result<()> {
     let root = workspace_root();

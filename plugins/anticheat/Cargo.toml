@@ -1,5 +1,5 @@
 [package]
-name = "loam-anticheat-client"
+name = "loam-anticheat"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -13,10 +13,10 @@ crate-type = ["cdylib", "rlib"]
 [workspace]
 
 [dependencies]
-loam = { package = "loam-sdk", path = "../../../crates/loam-sdk", default-features = false, features = ["scoped-plugin"] }
+loam = { package = "loam-sdk", path = "../../crates/loam-sdk", default-features = false, features = ["scoped-plugin"] }
 
 [dev-dependencies]
-loam-sdk-test = { path = "../../../crates/loam-sdk-test" }
+loam-sdk-test = { path = "../../crates/loam-sdk-test" }
 
 [profile.release]
 opt-level = "s"

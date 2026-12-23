@@ -18,7 +18,7 @@ const EXAMPLES: &[(&str, &str)] = &[
 ];
 
 /// The first-party plugins that an integration test of `loam-server` runs, in the same form.
-const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat/movement", "loam-anticheat-movement")];
+const FIRST_PARTY: &[(&str, &str)] = &[("plugins/anticheat", "loam-anticheat")];
 
 /// Runs `cargo loam test` in each example that has a `tests` directory. The `cargo-loam`
 /// binary and the extracted vanilla data must be there.

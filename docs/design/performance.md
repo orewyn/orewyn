@@ -321,7 +321,7 @@ What the measurements say:
 
 ### The anti-cheat predicts each move (0.2.0)
 
-32 clients replay the recorded vanilla walk `jump` at once, 154 moves each, in an instance with `anticheat:movement`; the figure is the time in the plugin while they walk, with `predict` on less that with it off, for each move. Release build, one run each on 4 shared cores, clients on the same machine, so the plugin starts cold in each tick.
+32 clients replay the recorded vanilla walk `jump` at once, 154 moves each, in an instance with the movement checks (then the plugin `anticheat:movement`, now part of `anticheat:core`); the figure is the time in the plugin while they walk, with `predict` on less that with it off, for each move. Release build, one run each on 4 shared cores, clients on the same machine, so the plugin starts cold in each tick.
 
 | Version | For each judged move |
 |---|---|

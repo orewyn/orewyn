@@ -21,7 +21,7 @@ const VANILLA_FLY_SPEED: f32 = 0.05;
 /// The most blocks a player may cover in one tick, from its abilities. A
 /// plugin that raises the fly speed raises the limit with it.
 ///
-/// A ceiling for what the [prediction](crate::predict) does not judge:
+/// A ceiling for what the [prediction](crate::movement::predict) does not judge:
 /// players who may fly, worlds without physics and bursts of packets.
 #[must_use]
 pub fn limit(may_fly: bool, fly_speed: f32, rules: &Rules) -> f64 {
