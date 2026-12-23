@@ -28,6 +28,7 @@ mod inventory;
 mod kernel;
 mod lifecycle;
 mod movement;
+mod npcs;
 mod pace;
 mod partition;
 pub mod path;

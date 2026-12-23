@@ -10,6 +10,7 @@
 )]
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use loam_config::Config;
@@ -18,7 +19,9 @@ use loam_server::Instance;
 
 pub(super) static NEXT: AtomicU32 = AtomicU32::new(0);
 
-/// A directory of packages that is removed when the test ends.
+/// A directory of packages that is removed when the test ends, not before: an
+/// instance that started from it keeps it, or its reload watcher would see the
+/// packages go and remove the plugins.
 pub struct Dir {
     /// The directory.
     pub path: PathBuf,
@@ -33,12 +36,23 @@ pub struct Dir {
     pub preset: Option<String>,
     /// The `[plugins] cache-dir`, if any.
     pub cache: Option<PathBuf>,
+    files: Arc<Remove>,
+}
+
+/// Removes the directory when the last holder goes.
+struct Remove(PathBuf);
+
+impl Drop for Remove {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 impl Dir {
     /// A directory that holds packages already, with the permissions that they request.
     pub fn from_parts(path: PathBuf, requested: Vec<(String, Vec<String>)>) -> Self {
         Self {
+            files: Arc::new(Remove(path.clone())),
             path,
             toggles: Vec::new(),
             withheld: Vec::new(),
@@ -110,12 +124,6 @@ impl Dir {
             }
         }
         out
-    }
-}
-
-impl Drop for Dir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.path);
     }
 }
 
@@ -216,5 +224,11 @@ pub async fn try_start(
             !natives.is_empty(),
         ))
     };
+    // The task, and with it the directory, lasts as long as the test's runtime.
+    let files = Arc::clone(&dir.files);
+    tokio::spawn(async move {
+        let _files = files;
+        std::future::pending::<()>().await;
+    });
     Instance::start_recorded(&config, natives, recording).await
 }

@@ -1,6 +1,6 @@
 ---
 name: loam-kit
-description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, schematics, and what waits for host features.
+description: Use when a Loam plugin needs pure helpers from loam::kit: block positions of spheres, cylinders, cuboids and lines, particle point patterns, text drawn in blocks, MiniMessage tags, legacy colour codes and gradients, tick cooldowns and rate limits, schematics, player NPCs, and what waits for host features.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -68,6 +68,18 @@ assert!(Schematic::read(b"not gzip").is_err());
 ## Blueprints
 
 `loam::kit::blueprint::Blueprint` is a build as data (`fill`, `set`, `block_at`). To bake a world into a plugin with it, read `loam-generator`.
+
+## Player NPCs
+
+`loam::kit::npc::Npc` is a player entity that no client controls. `ctx.spawn_npc(world, number, &npc)` spawns or changes it and needs `host:npcs/write`; `ctx.remove_npc(world, number)` removes it. Spawn a plugin's NPCs whenever it starts: the same number never doubles. `skin(value, signature)` takes a signed Mojang `textures` property; without it the skin is a default one. A click on an NPC reaches no plugin yet, so do not build a shop or selector on one.
+
+```rust,fn
+use loam::kit::geom::Vec3;
+use loam::kit::npc::Npc;
+
+let guide = Npc::new("Guide", Vec3::new(0.5, 64.0, 0.5)).looking_at(Vec3::new(0.5, 65.6, 8.0));
+assert_eq!(guide.name, "Guide");
+```
 
 ## Formatted text
 
