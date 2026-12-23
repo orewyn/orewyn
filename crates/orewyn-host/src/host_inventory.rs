@@ -1,5 +1,5 @@
 //! The host contracts `host:inventory/read` and `write`
-//! ([ADR 0715](../../../docs/adr/0715-plugins-change-inventories-with-relative-and-slot-writes.md)).
+//! ([ADR i0440](../../../docs/adr/i0440-plugins-change-inventories.md)).
 
 use orewyn_contracts::{ContractError, Handle, Value};
 use orewyn_kernel::{Sender, Worlds};

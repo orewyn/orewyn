@@ -1,9 +1,10 @@
 //! A right click that puts on what is in a hand, as vanilla's `Equippable` does. The client
 //! does the same on its own, so the instance has to follow.
 
-use orewyn_model::{GameMode, Hand};
+use orewyn_model::item::ItemStack;
+use orewyn_model::{EquipmentSlot, GameMode, Hand};
 
-use super::{HOTBAR, OFF_HAND, layout};
+use super::{HOTBAR, Inventory, OFF_HAND, WORN, layout};
 use crate::store::EntityId;
 use crate::tick::State;
 
@@ -38,5 +39,20 @@ impl State {
             _ => own.swap(from, to),
         }
         self.show_window(player);
+    }
+}
+
+impl Inventory {
+    /// What others see in a slot of the body.
+    pub(crate) fn shown(&self, slot: EquipmentSlot) -> Option<&ItemStack> {
+        let at = match slot {
+            EquipmentSlot::MainHand => return self.held(),
+            EquipmentSlot::OffHand => OFF_HAND,
+            EquipmentSlot::Head => WORN.start,
+            EquipmentSlot::Chest => WORN.start + 1,
+            EquipmentSlot::Legs => WORN.start + 2,
+            EquipmentSlot::Feet => WORN.start + 3,
+        };
+        self.own.get(at)?.as_ref()
     }
 }

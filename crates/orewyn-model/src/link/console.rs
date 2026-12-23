@@ -4,6 +4,7 @@ use tokio::sync::oneshot;
 
 use super::{EdgeEvent, EdgeLink};
 use crate::command::Suggestions;
+use crate::management::{ManagementCall, ManagementReply};
 
 impl EdgeLink {
     /// Gives the kernel a command line of standard input.
@@ -21,6 +22,15 @@ impl EdgeLink {
             answer: Some(answer),
         });
         said
+    }
+
+    /// Gives the kernel a call of the management protocol. The receiver ends
+    /// with an error when the kernel did not take it.
+    #[must_use]
+    pub fn manage(&self, call: ManagementCall) -> oneshot::Receiver<ManagementReply> {
+        let (answer, reply) = oneshot::channel();
+        self.presence_event(EdgeEvent::Manage { call, answer });
+        reply
     }
 
     /// Asks what may complete the last word of `line`, at the level of the

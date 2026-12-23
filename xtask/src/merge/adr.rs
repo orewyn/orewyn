@@ -1,5 +1,5 @@
-//! Two pull requests can each take the same ADR number and pass alone, so the
-//! merge compares the added ADRs with main as it is now.
+//! Two pull requests for one issue can each add its ADR number and pass alone,
+//! so the merge compares the added ADRs with main as it is now.
 
 use anyhow::{Result, ensure};
 
@@ -22,7 +22,7 @@ pub(super) fn free_numbers(number: u64) -> Result<()> {
     let taken = clashes(&added, &main);
     ensure!(
         taken.is_empty(),
-        "main already has an ADR with the number of {}: take the next free number",
+        "main already has an ADR with the number of {}: name it after its issue, iNNNN-title.md, or iNNNN.2-title.md for a second one",
         taken.join(", ")
     );
     Ok(())

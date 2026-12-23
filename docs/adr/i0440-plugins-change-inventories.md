@@ -1,4 +1,4 @@
-# 0715. Plugins read and change inventories and containers
+# i0440. Plugins read and change inventories and containers
 
 Status: accepted
 

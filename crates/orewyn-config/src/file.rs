@@ -97,8 +97,12 @@ pub struct ConfigFile {
     pub tick: crate::regions::TickFile,
     /// The metrics endpoint.
     pub metrics: MetricsFile,
+    /// What a player is shown while joining.
+    pub join: crate::join::JoinFile,
     /// Remote console.
     pub rcon: RconFile,
+    /// The management protocol.
+    pub management: crate::management::ManagementFile,
     /// The HTTP listener of the plugins.
     pub http: HttpFile,
     /// The vanilla Query protocol.
@@ -148,7 +152,9 @@ impl Default for ConfigFile {
             regions: crate::regions::RegionsFile::default(),
             tick: crate::regions::TickFile::default(),
             metrics: MetricsFile::default(),
+            join: crate::join::JoinFile::default(),
             rcon: RconFile::default(),
+            management: crate::management::ManagementFile::default(),
             http: HttpFile::default(),
             query: crate::query::QueryFile::default(),
         }

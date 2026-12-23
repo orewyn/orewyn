@@ -1,5 +1,5 @@
 //! What plugins read and change of inventories and containers (`host:inventory`,
-//! [ADR 0715](../../../../docs/adr/0715-plugins-change-inventories-with-relative-and-slot-writes.md)).
+//! [ADR i0440](../../../../docs/adr/i0440-plugins-change-inventories.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

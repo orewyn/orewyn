@@ -31,6 +31,9 @@ fn the_security_defaults_are_pinned() {
         ("query.enabled", "false"),
         ("query.bind", "\"127.0.0.1\""),
         ("replay.record", "false"),
+        ("management.enabled", "false"),
+        ("management.bind", "\"127.0.0.1\""),
+        ("management.tls", "true"),
         // The one default that is open on purpose, until 0.7.1 closes it
         // ([ADR 0063](../../../../docs/adr/0063-approve-all-permissions-by-default.md)).
         ("plugins.approve-all-permissions", "true"),

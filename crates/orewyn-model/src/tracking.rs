@@ -8,6 +8,8 @@ use uuid::Uuid;
 
 use crate::client::GameMode;
 use crate::entity::{EntitySpawn, EntityUpdate, Metadata, MetadataValue, Pose};
+use crate::interaction::Hand;
+use crate::item::ItemStack;
 
 /// What a player is doing with its body.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -59,6 +61,26 @@ impl Stance {
     }
 }
 
+/// A place on a player's body that others see.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EquipmentSlot {
+    /// The held item.
+    MainHand,
+    /// The item in the other hand.
+    OffHand,
+    /// Boots.
+    Feet,
+    /// Leggings.
+    Legs,
+    /// A chestplate or an elytra.
+    Chest,
+    /// A helmet or whatever else is on the head.
+    Head,
+}
+
+/// What a slot holds now.
+pub type Equipped = (EquipmentSlot, Option<ItemStack>);
+
 /// One change of what a client knows. The tab list names players by UUID; entities are named
 /// by their stable kernel ID, which the edge maps to the client's.
 #[derive(Debug, Clone, PartialEq)]
@@ -89,6 +111,30 @@ pub enum Tracked {
         uuid: Uuid,
         /// What it does now.
         stance: Stance,
+    },
+    /// What an entity in view holds and wears: the slots that are filled when it comes into
+    /// view, then the slots that change.
+    Equipment {
+        /// The entity.
+        id: u64,
+        /// The slots.
+        slots: Vec<Equipped>,
+    },
+    /// An entity in view swings an arm.
+    Swing {
+        /// The entity.
+        id: u64,
+        /// Which arm.
+        hand: Hand,
+    },
+    /// How far an entity in view has mined a block.
+    Cracks {
+        /// The entity that mines.
+        id: u64,
+        /// The block.
+        block: [i32; 3],
+        /// 0 to 9, or `None` when it stopped.
+        stage: Option<u8>,
     },
     /// The entity left view.
     Despawn(u64),

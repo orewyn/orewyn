@@ -1,4 +1,4 @@
-//! Writing a fresh config file with every key at its default.
+//! Reading a config file, and writing a fresh one with every key at its default.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -6,6 +6,30 @@ use std::path::Path;
 use crate::{Config, ConfigError, KEYS, default_of};
 
 impl Config {
+    /// Reads and checks a config file.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file cannot be read, is not valid TOML, or has a bad value.
+    pub fn load(path: &Path) -> Result<Self, ConfigError> {
+        let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
+            path: path.to_owned(),
+            source,
+        })?;
+        let mut config = Self::from_toml(&text)?;
+        config.source = Some(path.to_owned());
+        Ok(config)
+    }
+
+    /// Parses and checks TOML text.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the text is not valid TOML or has a bad value.
+    pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
+        Self::from_file(toml::from_str(text)?)
+    }
+
     /// Reads the config file at `path`, or, when there is none, writes one
     /// with every key at its default, each with its doc as a comment.
     /// Returns the config and whether the file was created.

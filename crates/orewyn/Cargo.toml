@@ -18,6 +18,7 @@ path = "src/main.rs"
 [dependencies]
 orewyn-vanilla = { path = "../orewyn-vanilla" }
 anyhow = { workspace = true }
+futures-util = { workspace = true, features = ["sink"] }
 getrandom = { workspace = true }
 http-body-util = { workspace = true }
 hyper = { workspace = true, features = ["http1", "server"] }
@@ -33,6 +34,7 @@ orewyn-world = { path = "../orewyn-world" }
 orewyn-net = { path = "../orewyn-net" }
 orewyn-plugin = { path = "../orewyn-plugin" }
 # `signal-hook` keeps rustyline from replacing the SIGINT handler of the instance.
+rustls = { workspace = true, features = ["std", "aws_lc_rs"] }
 rustyline = { workspace = true, features = ["signal-hook"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["preserve_order"] }
@@ -40,6 +42,8 @@ stats_alloc = { workspace = true, optional = true }
 thiserror = { workspace = true, features = ["default"] }
 toml = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-rustls = { workspace = true, features = ["aws_lc_rs"] }
+tokio-tungstenite = { workspace = true, features = ["handshake"] }
 tokio-util = { workspace = true, features = ["rt"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
@@ -53,6 +57,7 @@ rustix = { workspace = true, features = ["stdio", "termios"] }
 rustix = { workspace = true, features = ["pty", "stdio", "termios"] }
 
 [dev-dependencies]
+rcgen = { workspace = true, features = ["aws_lc_rs", "crypto", "pem"] }
 tempfile = { workspace = true }
 satchel = { workspace = true }
 orewyn-testclient = { path = "../orewyn-testclient" }
