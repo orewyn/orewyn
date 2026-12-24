@@ -11,6 +11,7 @@ use crate::cluster_messages::{WAIT, cluster_of};
 use crate::cluster_play::join;
 use crate::common;
 use common::lists::{Lists, offline, run};
+use common::packages::package_of;
 use common::worlds::{message, seen};
 
 /// The block that only the first game instance has.
@@ -29,24 +30,25 @@ async fn lists(client: &mut TestClient, wanted: &str, present: bool) {
     }
 }
 
-/// Runs `/instance` until the client sees `wanted`. A game instance that just
-/// started takes no identity for a few seconds, so the first tries may fail.
-async fn ask(client: &mut TestClient, name: &str, wanted: impl Fn(&Seen) -> bool) {
+/// Runs a command that moves the player until the client sees `wanted`. A game
+/// instance that just started takes no identity for a few seconds, so the first
+/// tries may fail.
+async fn ask(client: &mut TestClient, command: &str, wanted: impl Fn(&Seen) -> bool) {
     let started = Instant::now();
     loop {
-        client.command(&format!("instance {name}")).await.unwrap();
+        client.command(command).await.unwrap();
         while let Some(seen) = client.next_seen(Duration::from_secs(2)).await.unwrap() {
             if wanted(&seen) {
                 return;
             }
         }
-        assert!(started.elapsed() < WAIT, "nothing came of moving to {name}");
+        assert!(started.elapsed() < WAIT, "nothing came of `{command}`");
     }
 }
 
 /// Moves to another game instance and follows the client there.
-async fn switch(client: &mut TestClient, name: &str) -> Joined {
-    ask(client, name, |seen| *seen == Seen::Reconfigure).await;
+async fn switch(client: &mut TestClient, command: &str) -> Joined {
+    ask(client, command, |seen| *seen == Seen::Reconfigure).await;
     let joined = client.reconfigure().await.unwrap();
     assert!(client.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
     joined
@@ -84,7 +86,7 @@ async fn a_player_switches_instances_and_keeps_the_connection() {
         "{got:?}"
     );
 
-    switch(&mut ann, "game-2").await;
+    switch(&mut ann, "instance game-2").await;
     assert!(!has_mark(&ann), "a block of the old instance is left");
     lists(&mut bob, "Ann", false).await;
     ann.say("from game-2").await.unwrap();
@@ -93,7 +95,7 @@ async fn a_player_switches_instances_and_keeps_the_connection() {
     lists(&mut ann, "Bob", false).await;
 
     // And back, to what the first instance has.
-    switch(&mut ann, "game-1").await;
+    switch(&mut ann, "instance game-1").await;
     assert!(has_mark(&ann));
     lists(&mut bob, "Ann", true).await;
     ann.say("back again").await.unwrap();
@@ -117,12 +119,49 @@ async fn a_player_that_an_instance_refuses_stays_where_they_are() {
     let (games, proxy) = cluster_of(dir.path(), &[&extra, &closed]).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     seen(&mut ann, 400).await;
-    ask(&mut ann, "game-2", |seen| {
+    ask(&mut ann, "instance game-2", |seen| {
         assert_ne!(*seen, Seen::Reconfigure, "a refused player was moved");
         matches!(seen, Seen::Message(text) if text.contains("white-listed"))
     })
     .await;
     lists(&mut ann, "Ann", true).await;
+    proxy.shutdown().await;
+    for game in games {
+        game.shutdown().await;
+    }
+}
+
+/// The scenario of the milestone: a plugin moves a player to a second game
+/// instance and back, and each gets the cookie that the other one stored.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_plugin_moves_a_player_with_their_cookies_there_and_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let ops = Lists::new("switch-plugin");
+    let package = package_of("orewyn_test_ferry");
+    let plugins = format!(
+        "plugins = {{ dir = {:?}, cache-dir = \"\", approve-all-permissions = true }}\n",
+        package.path.display().to_string()
+    );
+    let extra = offline(&ops, &plugins);
+    let (games, proxy) = cluster_of(dir.path(), &[&extra, &extra]).await;
+    let mut ann = join(proxy.local_addr(), "Ann").await;
+    seen(&mut ann, 400).await;
+    let got = run(&mut ann, "brought").await;
+    assert!(got.contains(&message("brought []")), "{got:?}");
+
+    let got = format!("{:?}", run(&mut ann, "hop Game_2").await);
+    assert!(got.contains("is not an instance name"), "{got}");
+    let got = run(&mut ann, "hop game-9").await;
+    let unknown = message("There is no instance named game-9 to move to.");
+    assert!(got.contains(&unknown), "{got:?}");
+
+    for name in ["game-2", "game-1"] {
+        switch(&mut ann, &format!("hop {name}")).await;
+        let got = run(&mut ann, "brought").await;
+        let brought = message(&format!("brought [{name}]"));
+        assert!(got.contains(&brought), "{got:?}");
+    }
+
     proxy.shutdown().await;
     for game in games {
         game.shutdown().await;
