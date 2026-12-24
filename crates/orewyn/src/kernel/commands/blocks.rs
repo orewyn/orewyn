@@ -9,7 +9,6 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::Source;
 use super::block_arg;
-use super::players::coordinates;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
 
@@ -119,9 +118,10 @@ impl Change {
 
 impl State {
     /// The block that a position argument names, in a loaded chunk of the sender's world.
-    pub(super) fn block_pos(&self, by: Source, world: &str, text: &str) -> Result<Pos, String> {
-        let here = self.position_of(by).block();
-        let [x, y, z] = coordinates(text, here).ok_or("Expected a block position")?;
+    pub(super) fn block_pos(&self, by: &Source, world: &str, text: &str) -> Result<Pos, String> {
+        let [x, y, z] = self
+            .vec3(by, text, false)
+            .ok_or("Expected a block position")?;
         #[allow(
             clippy::cast_possible_truncation,
             reason = "a cast of floats saturates"
@@ -145,8 +145,8 @@ impl State {
             .ok_or_else(|| "That position is not loaded".to_owned())
     }
 
-    fn try_set_block(&mut self, by: Source, i: &Invocation) -> Result<String, String> {
-        let world = self.world_of_source(by);
+    fn try_set_block(&mut self, by: &Source, i: &Invocation) -> Result<String, String> {
+        let world = by.world.clone();
         let pos = self.block_pos(by, &world, i.arg("pos"))?;
         let registry = self.registry_of(&world)?;
         let mut change = Change::of(self, &registry, i)?;
@@ -176,7 +176,7 @@ impl State {
     }
 }
 
-pub(super) fn set_block(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn set_block(st: &mut State, by: &Source, i: &Invocation) {
     match st.try_set_block(by, i) {
         Ok(said) => st.success(by, &said),
         Err(why) => st.reply(by, &why),

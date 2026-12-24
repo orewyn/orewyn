@@ -30,6 +30,7 @@ mod plugins;
 mod query;
 pub(crate) mod reference;
 mod replay;
+mod selector;
 mod skills;
 mod standards;
 mod templates;
@@ -98,6 +99,7 @@ tasks:
       --java <path>       a Java to try before the ones found on this machine
   locate-record [options]    ask the vanilla server `locate poi` on the blocks of the locate cases
   query-record [options]     ask the vanilla server what the Query cases send
+  selector-record [options]  ask the vanilla server what the selector cases mean
       --accept-eula, --version <id>, --java <path>  as for capture
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
@@ -131,6 +133,7 @@ fn main() -> Result<()> {
         "combat-record" => behaviour::combat(rest),
         "locate-record" => locate::run(rest),
         "query-record" => query::run(rest),
+        "selector-record" => selector::run(rest),
         "components-record" => components::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),

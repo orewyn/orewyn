@@ -7,7 +7,7 @@ use crate::model::command::Invocation;
 use super::Source;
 use crate::kernel::tick::State;
 
-pub(super) fn recipe(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn recipe(st: &mut State, by: &Source, i: &Invocation) {
     // The first syntax is `give`.
     let give = i.syntax == 0;
     let data = Arc::clone(&st.inventories.data);

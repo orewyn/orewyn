@@ -6,7 +6,7 @@ use crate::model::command::Invocation;
 use super::Source;
 use crate::kernel::tick::State;
 
-pub(super) fn dialog(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn dialog(st: &mut State, by: &Source, i: &Invocation) {
     let command = if i.syntax == 0 {
         let word = i.arg("dialog");
         let name = if word.contains(':') {
@@ -30,6 +30,6 @@ pub(super) fn dialog(st: &mut State, by: Source, i: &Invocation) {
         } else {
             format!("Cleared dialog for {name}")
         };
-        st.reply(by, &done);
+        st.say_to(by, &done);
     }
 }

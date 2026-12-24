@@ -34,12 +34,12 @@ pub(crate) fn access(config: &Config) -> anyhow::Result<Access> {
     Access::load(files, config.white_list).context("reading the access lists")
 }
 
-/// The blocks of each block tag, empty without the vanilla data.
-fn block_tags(config: &Config) -> BTreeMap<String, BTreeSet<String>> {
+/// The members of each tag of a registry, such as `block`; empty without the vanilla data.
+fn tags(config: &Config, registry: &str) -> BTreeMap<String, BTreeSet<String>> {
     let dir = config.data_dir.join(crate::version::VERSION_NAME);
-    Tags::load(&dir, "block")
+    Tags::load(&dir, registry)
         .all()
-        .map(|(tag, blocks)| (format!("minecraft:{tag}"), blocks.clone()))
+        .map(|(tag, members)| (format!("minecraft:{tag}"), members.clone()))
         .collect()
 }
 
@@ -171,7 +171,10 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         rules: rules(config),
         borders: borders(config),
         tickets: tickets(config),
-        block_tags: Arc::new(block_tags(config)),
+        block_tags: Arc::new(tags(config, "block")),
+        entity_tags: Arc::new(tags(config, "entity_type")),
+        biomes: Arc::default(),
+        biome_tags: Arc::new(tags(config, "worldgen/biome")),
         block_entities: Arc::new(block_entities(config)),
         dialogs: Arc::default(),
         seeds: BTreeMap::new(),

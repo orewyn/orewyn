@@ -161,6 +161,7 @@ mod replay_failed;
 mod replay_regions;
 mod resource_pack;
 mod save_failures;
+mod selectors;
 mod shutdown;
 mod sounds;
 mod sounds_items;

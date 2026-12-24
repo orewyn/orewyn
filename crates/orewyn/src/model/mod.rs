@@ -39,6 +39,7 @@ mod registries;
 mod reply;
 pub mod rules;
 mod screen;
+pub mod selector;
 mod sound;
 mod spawns;
 pub mod statistics;
