@@ -117,8 +117,6 @@ pub struct Worlds {
     registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
-    /// How block entities are stored; unset where no storage does.
-    format: RwLock<Option<std::sync::Arc<dyn crate::model::item::ContainerFormat>>>,
     /// The templates and generators that temporary worlds can name.
     catalog: RwLock<Catalog>,
     /// The operator level that each named permission needs.
@@ -131,8 +129,10 @@ pub struct Worlds {
     physics: RwLock<collide::Physics>,
     /// Which worlds storage is written for, and the exports.
     storage: Mutex<storage::Storage>,
-    /// Each item name with its ID, for menus.
-    items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
+    /// What the instance knows about items, and how containers are stored.
+    items: RwLock<std::sync::Arc<crate::model::item::ItemData>>,
+    /// What each player carries, as of the start of this tick.
+    carried: RwLock<inventory::Snapshot>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -167,9 +167,9 @@ impl Worlds {
             fetched: RwLock::default(),
             registry: RwLock::default(),
             loot: RwLock::default(),
-            format: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
+            carried: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             permissions: RwLock::default(),
@@ -202,7 +202,7 @@ mod op;
 pub use copies::{Catalog, check_template_path};
 pub use op::{Fetch, Op};
 mod fetch;
-mod items;
+mod inventory;
 mod jobs;
 mod permissions;
 mod reads;

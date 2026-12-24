@@ -96,6 +96,13 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
 
+    /// Checks component data from outside: empty, or one network NBT compound.
+    ///
+    /// # Errors
+    ///
+    /// The bytes are anything else.
+    fn check_components(&self, components: &[u8]) -> Result<(), String>;
+
     /// The components of the item that keeps what a broken block entity held: its items and
     /// its custom name. Empty if there is neither.
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8>;

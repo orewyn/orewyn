@@ -96,6 +96,7 @@ mod plugins_graph;
 mod plugins_harness;
 mod plugins_http;
 mod plugins_interaction;
+mod plugins_inventory;
 mod plugins_islands;
 mod plugins_limits;
 mod plugins_loot;

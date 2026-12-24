@@ -1,7 +1,7 @@
 //! The slots of a screen: read from where they are kept, written back and shown.
 
 use crate::model::PlayerCommand;
-use crate::model::item::{ItemStack, Stonecutter, Window};
+use crate::model::item::{ContainerData, ItemStack, Stonecutter, Window};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::click::{Board, Slot};
@@ -98,20 +98,32 @@ impl State {
             if matches!(open.kind, Kind::Furnace(_)) {
                 self.pay_if_taken(player, *pos, &mut data, changes);
             }
-            for (i, stack) in changes {
-                data.items.retain(|s| usize::from(s.0) != *i);
-                if let (Ok(i), Some(stack)) = (u8::try_from(*i), stack) {
-                    data.items.push((i, stack.clone()));
-                }
-            }
-            data.items.sort_by_key(|s| s.0);
-            if matches!(open.kind, Kind::Furnace(_)) {
-                self.wake_furnace(&open.world, *pos, &data);
-            } else {
-                self.write_container(&open.world, *pos, open.kind, &data);
-            }
+            self.set_container_slots(&open.world, *pos, open.kind, data, changes);
         }
         blocks.into_iter().map(|b| b.0).collect()
+    }
+
+    /// Puts changed slots of one block into what it held, and keeps that.
+    pub(super) fn set_container_slots(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        kind: Kind,
+        mut data: ContainerData,
+        changes: &[(usize, Option<ItemStack>)],
+    ) {
+        for (i, stack) in changes {
+            data.items.retain(|s| usize::from(s.0) != *i);
+            if let (Ok(i), Some(stack)) = (u8::try_from(*i), stack) {
+                data.items.push((i, stack.clone()));
+            }
+        }
+        data.items.sort_by_key(|s| s.0);
+        if matches!(kind, Kind::Furnace(_)) {
+            self.wake_furnace(world, pos, &data);
+        } else {
+            self.write_container(world, pos, kind, &data);
+        }
     }
 
     /// Shows the other players who look into the block at `pos` what it holds now.
@@ -180,5 +192,6 @@ impl State {
             stonecutter,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));
+        self.publish_inventory(player);
     }
 }
