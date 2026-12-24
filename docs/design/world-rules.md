@@ -35,7 +35,7 @@ Every other rule is kept and saved and changes nothing yet: its behaviour is not
 
 `Weather` is the saved state: a clear time, a rain time, a thunder time and two flags. While `advance_weather` holds, each tick counts the timers down and draws new ones. `WeatherLevels` belong to a dimension with a sky, no ceiling and that is not the End; they fade by 0.01 a tick. It rains above a rain level of 0.2 and thunders when thunder times rain is above 0.9. `tick` returns what moved, for the packets to players.
 
-A player is told of rain and thunder when they change and on entering a world, and [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm lets players sleep by day, and a skipped night ends rain and thunder.
+A player is told of rain and thunder when they change, and on entering a world where it rains, as vanilla does. A new world starts clear on the client, so a clear one says nothing. [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm lets players sleep by day, and a skipped night ends rain and thunder.
 
 Each chunk within the simulation distance gets a weather tick of one column with one chance in 48, `random_tick_speed` times a tick. There, where the biome is cold and the block light low, water freezes from the edges, snow falls into layers up to `max_snow_accumulation_height` while it rains, and rain or snow fills cauldrons. Snow and ice melt by random ticks in block light. Rain puts out fire and burning players, and wets farmland.
 
