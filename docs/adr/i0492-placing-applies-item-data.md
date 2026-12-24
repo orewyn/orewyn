@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The pick key gives a creative client an item with the block entity's data (ADR 0714), and a creative client can put any components into a slot. Placing only filled containers.
+The pick key gives a creative client an item with the block entity's data (ADR i0410), and a creative client can put any components into a slot. Placing only filled containers.
 
 ## Decision
 
