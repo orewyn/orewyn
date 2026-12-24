@@ -113,6 +113,9 @@ pub fn call(
         ("host:blocks/write", "set-block-entities", [Value::Handle(w), Value::Bytes(b)]) => {
             crate::plugin::host::host_blocks::write_entities(worlds, &by, *w, b)
         }
+        ("host:blocks/write", f, [Value::Handle(w), rest @ ..]) => {
+            crate::plugin::host::host_causes::call(worlds, &by, f, *w, rest)
+        }
         ("host:blocks/write", "wake", []) => {
             worlds.wake_later(&by).map(|()| Value::Unit).map_err(failed)
         }

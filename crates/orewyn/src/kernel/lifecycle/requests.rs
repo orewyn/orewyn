@@ -27,17 +27,11 @@ impl State {
                 Op::SaveWorld { world } => self.save_world(&world),
                 Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),
                 Op::Export { world, request } => self.export_world(&world, request),
-                Op::Unload { id } => {
-                    if self.worlds.row(&id).is_some_and(|r| !r.persistent) {
-                        self.unload_world(&id);
-                    }
-                }
+                op @ Op::ChunkTicket { .. } => self.apply_chunk_ticket(op),
+                Op::Unload { id } => self.unload_world(&id),
                 Op::Move { entity, world, at } => self.move_asked(entity, &world, at),
-                Op::SetBlocks(world, blocks, updates) => {
-                    self.write_blocks(&world, &blocks, updates);
-                }
-                Op::SetBlockEntities(world, entities) => {
-                    self.write_block_entities(&world, entities);
+                op @ (Op::SetBlocks(..) | Op::SetBlockEntities(..) | Op::Cause(..)) => {
+                    self.blocks_asked(op);
                 }
                 Op::Data(write) => self.write_data(write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),

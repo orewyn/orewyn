@@ -28,7 +28,7 @@ mod stem;
 mod tree;
 mod vine;
 
-pub(crate) use bonemeal::bonemeal;
+pub(crate) use bonemeal::{bonemeal, tree_now};
 pub(crate) use cx::{Cx, Dice};
 pub(crate) use decay::leaf_distance;
 pub(crate) use tree::Trees;

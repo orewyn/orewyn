@@ -262,6 +262,14 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/ignite`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/join`
 
 Raised with a world: yes.
@@ -422,6 +430,14 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/use-bucket`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/use-item`
 
 Raised with a world: yes.
@@ -466,6 +482,24 @@ Raised with a world: no.
 | `sample` | entries | set-ops | add, remove | open: the field keeps its default |
 | `version-name` | string | value | override, set | open: the field keeps its default |
 
+## `orewyn:world/chunk-generated`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:world/chunk-loaded`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:world/chunk-unloaded`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:world/entity-removed`
 
 Raised with a world: yes.
@@ -486,6 +520,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:world/loaded`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:world/player-entered`
 
 Raised with a world: yes.
@@ -499,6 +539,12 @@ Raised with a world: yes.
 No field: handlers react to it.
 
 ## `orewyn:world/reset`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:world/unloaded`
 
 Raised with a world: yes.
 

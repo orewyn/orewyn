@@ -11,6 +11,8 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use crate::common::building::{HOTBAR, dig, item, joined, start, state_of, world};
 use crate::common::inventory::Player;
 
+mod lecterns;
+
 /// The blocks, within reach of where Ann stands.
 const SHELF: [i32; 3] = [1, 63, 1];
 const BOOKS: [i32; 3] = [-1, 63, 1];

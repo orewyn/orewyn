@@ -35,7 +35,7 @@ pub(crate) fn text_from_wit(spans: Vec<ping::Span>) -> Text {
                 text: s.text,
                 color: s.color,
                 style: Style(s.style),
-                suggests: None,
+                extra: None,
             })
             .collect(),
     }
@@ -117,6 +117,7 @@ pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
                     y: i.position[1],
                     z: i.position[2],
                 }),
+                chunk: e.chunk.map(|[x, z]| wit::ChunkInfo { x, z }),
             })
             .collect(),
         messages: input

@@ -13,13 +13,34 @@ const LAST: &str = "last_interacted_slot";
 const JUKEBOX: &str = "minecraft:jukebox";
 const RECORD: &str = "RecordItem";
 const PLAYED: &str = "ticks_since_song_started";
+const LECTERN: &str = "minecraft:lectern";
+const PAGE: &str = "Page";
 
 /// The key of the one stack of a block that holds one.
 fn single(block_entity: &str) -> Option<&'static str> {
     match block_entity {
         POT => Some("item"),
         JUKEBOX => Some(RECORD),
+        LECTERN => Some("Book"),
         _ => None,
+    }
+}
+
+pub(super) fn read_page(c: &NbtCompound) -> i32 {
+    int(c.get(PAGE))
+        .and_then(|p| i32::try_from(p).ok())
+        .unwrap_or(0)
+}
+
+/// As vanilla, a lectern keeps its page only while it holds a book.
+pub(super) fn write_page(c: &mut NbtCompound, block_entity: &str, data: &ContainerData) {
+    if block_entity != LECTERN {
+        return;
+    }
+    if data.items.is_empty() {
+        c.remove(PAGE);
+    } else {
+        c.insert(PAGE, Nbt::Int(data.page));
     }
 }
 

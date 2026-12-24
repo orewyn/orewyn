@@ -141,6 +141,25 @@ impl Rig for Kernel<'_> {
         self.sim.disable(array(at), mask);
     }
 
+    fn shelve(&mut self, at: BlockPos, pages: u64) {
+        let pages = vec![r#""""#; usize::try_from(pages).unwrap()].join(",");
+        let book = format!(
+            "{{id:\"minecraft:writable_book\",count:1,\
+             components:{{\"minecraft:writable_book_content\":{{pages:[{pages}]}}}}}}"
+        );
+        let nbt = VanillaContainers
+            .data_from_text(&format!("{{Book:{book}}}"))
+            .unwrap();
+        let nbt = VanillaContainers.with_data("minecraft:lectern", &nbt);
+        let data = VanillaContainers.read(&self.vanilla.items, &nbt);
+        assert_eq!(data.items.len(), 1, "no book");
+        self.sim.shelve(array(at), &data);
+    }
+
+    fn turn_page(&mut self, at: BlockPos, page: i32) {
+        self.sim.turn_page(array(at), page);
+    }
+
     fn fill(&mut self, at: BlockPos, items: &Value) {
         let data = contents(self.vanilla, items);
         self.sim.fill(array(at), &data);

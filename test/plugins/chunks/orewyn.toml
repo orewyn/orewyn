@@ -1,0 +1,26 @@
+# The plugin of the world and chunk event tests (ADR i0521): it says which events it heard and
+# keeps a chunk with nobody near it.
+[[plugin]]
+id = "test:chunks"
+version = "0.0.2"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world"]
+
+[plugin.permissions]
+request = [
+  "host:players/message",
+  "host:schedule/timers",
+  "host:settings/read",
+  "host:worlds/manage",
+  "host:worlds/read",
+]
+
+[plugin.events."orewyn:world/player-entered"]
+[plugin.events."orewyn:world/loaded"]
+[plugin.events."orewyn:world/unloaded"]
+[plugin.events."orewyn:world/chunk-loaded"]
+[plugin.events."orewyn:world/chunk-unloaded"]
+[plugin.events."orewyn:world/chunk-generated"]

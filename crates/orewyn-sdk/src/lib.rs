@@ -168,6 +168,8 @@ pub mod prelude {
     pub use alloc::vec;
     pub use alloc::vec::Vec;
 
+    #[cfg(orewyn_worlds)]
+    pub use crate::blocks::Explosion;
     pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};
     pub use crate::clients::{Abilities, ClientInfo, GameMode, Stance};
     pub use crate::cmd::Command;
@@ -189,13 +191,14 @@ pub mod prelude {
         PlayerCommandSuggest, PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose,
         PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
         PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem, PlayerEffectChange,
-        PlayerGameMode, PlayerHeldSlot, PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock,
-        PlayerPong, PlayerPortal, PlayerResourcePack, PlayerRespawnPoint, PlayerSettings,
-        PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport, PlayerToggleFlight,
-        PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseItem, PlayerUseOnBlock,
-        PlayerWake, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step,
-        TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
+        PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerJoin, PlayerJump, PlayerLogin,
+        PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPickupItem,
+        PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerResourcePack, PlayerRespawnPoint,
+        PlayerSettings, PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport,
+        PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+        PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind, Reaction,
+        RecipeLoad, SampleEntry, StatusPing, StatusView, Step, TeleportCause, Value, WakeReason,
+        WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

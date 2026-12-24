@@ -31,6 +31,11 @@ Version 0.2.0; implemented by the host.
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
 - `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
 - `wake() -> ()`
+- `explode(target: Handle, at: String, power: u32, fire: bool, breaks: bool) -> ()`
+- `strike-lightning(target: Handle, at: String, harmless: bool) -> ()`
+- `break-naturally(target: Handle, x: i32, y: i32, z: i32) -> ()`
+- `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
+- `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
 
 ## `host:bus/send`
 
@@ -388,6 +393,8 @@ Version 0.4.0; implemented by the host.
 - `unload(target: Handle) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
 - `move-player-to(player: Handle, target: Handle, position: String) -> ()`
+- `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
+- `release-chunk(target: Handle, x: i32, z: i32) -> ()`
 
 ## `host:worlds/read`
 

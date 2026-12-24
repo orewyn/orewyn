@@ -1,10 +1,10 @@
 //! Clicking a block for what its provider knows: doors, levers, cauldrons, cakes.
 
-use crate::model::statistics::StatType;
-use crate::model::{GameMode, UseOnBlock};
+use crate::model::{BlockDeed, GameMode, UseOnBlock};
 use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, ItemEdit, Pos};
 use orewyn_shared::world::ticks::Reaction;
 
+use super::asked::{Source, Using};
 use super::use_item::answer;
 use super::{place, reach::EYES};
 use crate::kernel::store::EntityId;
@@ -37,6 +37,8 @@ impl State {
                 .is_some_and(|i| i.ends_with("_head") || i.ends_with("_skull")),
         };
         if self.use_live(player, clicked.block, click) {
+            let held = self.inventory(player).hotbar(hotbar).cloned();
+            self.block_deed(player, BlockDeed::Used, clicked.block, held.as_ref());
             return Ok(true);
         }
         let used = BlockUse {
@@ -53,29 +55,47 @@ impl State {
         let Some((reaction, held)) = self.block_answer(player, &used)? else {
             return Ok(false);
         };
+        let creative = self.game_mode(player) == GameMode::Creative;
+        // Vanilla takes the dye off the stack itself, in creative mode too.
+        let creative = creative && !matches!(held, Held::Edited(ItemEdit::Undye));
+        let Some(stack) = self.inventory(player).hotbar(hotbar).cloned() else {
+            // An empty hand takes and spends nothing.
+            self.click_bare(player, clicked.block, hotbar, reaction, &held)?;
+            return Ok(true);
+        };
+        let using = Using {
+            hotbar,
+            creative,
+            held: stack,
+            source: Source::Block(clicked.block),
+            reaction,
+            left: held,
+        };
+        self.use_or_hold(player, using)?;
+        Ok(true)
+    }
+
+    /// What a click with an empty hand does.
+    fn click_bare(
+        &mut self,
+        player: EntityId,
+        pos: Pos,
+        hotbar: u8,
+        reaction: Reaction,
+        held: &Held,
+    ) -> Result<(), String> {
         let (spills, gives) = (reaction.spills.clone(), reaction.gives.clone());
         let eats = reaction.eats;
         self.react_now(player, reaction)?;
         self.hand_out(player, spills, gives, eats);
-        self.count_potted(player, clicked.block, &held);
-        self.count_cauldron(player, clicked.block, item.as_deref(), &held);
-        let kept = matches!(held, Held::Keep);
-        self.used_deed(player, clicked.block, hotbar, kept);
-        // Vanilla counts the use of an item that the block took or wore.
-        if let Some(item) = item.as_deref().filter(|_| !matches!(held, Held::Keep)) {
-            self.count(player, StatType::Used, item, 1);
-        }
-        // Vanilla takes the dye off the stack itself, in creative mode too.
-        if self.game_mode(player) != GameMode::Creative
-            || matches!(held, Held::Edited(ItemEdit::Undye))
-        {
-            self.spend(player, hotbar, held);
-        }
-        Ok(true)
+        self.count_cauldron(player, pos, None, held);
+        self.used_deed(player, pos, hotbar, matches!(held, Held::Keep));
+        self.block_deed(player, BlockDeed::Used, pos, None);
+        Ok(())
     }
 
     /// Counts a plant that went into a flower pot.
-    fn count_potted(&mut self, player: EntityId, pos: Pos, held: &Held) {
+    pub(super) fn count_potted(&mut self, player: EntityId, pos: Pos, held: &Held) {
         let world = self.members.get(&player);
         let chunks = world.and_then(|w| self.chunks.get(w));
         let block = chunks.and_then(|c| c.registry()?.block_name(c.state(pos)?));
