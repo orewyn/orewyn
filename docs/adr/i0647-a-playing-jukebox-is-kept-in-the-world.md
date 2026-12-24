@@ -21,5 +21,5 @@ the `jukebox_song` data.
 ## Consequences
 
 Recorded hopper cases cover the lock and the loop. After a restart a song may repeat up to one
-second. A player cannot yet put a disc into a jukebox or take it out by hand, and `/data` or a
-placed block with a disc does not start the song.
+second. A player who puts a disc in or takes it out by hand writes the jukebox the same way
+(issue 936). `/data` or a placed block with a disc does not start the song.
