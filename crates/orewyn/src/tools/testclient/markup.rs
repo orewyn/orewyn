@@ -1,8 +1,9 @@
 //! A text component as test markup: each span's text, with `[colour]`
 //! before a span that has a colour and `*` around a bold one. A plain
-//! component is its text.
+//! component is its text. A span that a click or a hover acts on has
+//! `<suggest_command /the command>` or `<show_text translation.key>` before its text.
 
-use crate::protocol::{Nbt, TextComponent};
+use crate::protocol::{Nbt, NbtCompound, TextComponent};
 
 /// The markup of a component.
 #[must_use]
@@ -24,6 +25,7 @@ fn node(nbt: &Nbt, out: &mut String) {
                 out.push_str(color);
                 out.push(']');
             }
+            events(c, out);
             let mark = if bold { "*" } else { "" };
             out.push_str(mark);
             out.push_str(text);
@@ -33,5 +35,24 @@ fn node(nbt: &Nbt, out: &mut String) {
             }
         }
         _ => {}
+    }
+}
+
+/// The click and hover events of a span.
+fn events(c: &NbtCompound, out: &mut String) {
+    for (event, value) in [("click_event", "command"), ("hover_event", "value")] {
+        let Some(Nbt::Compound(e)) = c.get(event) else {
+            continue;
+        };
+        let action = e.get("action").and_then(Nbt::as_str).unwrap_or_default();
+        let value = match e.get(value) {
+            Some(Nbt::Compound(shown)) => shown.get("translate").and_then(Nbt::as_str),
+            other => other.and_then(Nbt::as_str),
+        };
+        out.push('<');
+        out.push_str(action);
+        out.push(' ');
+        out.push_str(value.unwrap_or_default());
+        out.push('>');
     }
 }

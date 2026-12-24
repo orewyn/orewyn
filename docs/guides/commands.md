@@ -69,7 +69,7 @@ Where orewyn differs:
 
 ## Locate
 
-`locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in the answer cannot be clicked.
+`locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in a player's answer is green, and a click on it puts `/tp @s x y z` into the chat field, as in vanilla ([ADR i0168](../adr/i0168-a-span-suggests-a-command.md)); `y` is `~` for a structure and a point of interest.
 
 `locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
 

@@ -5,7 +5,7 @@
 use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
 
 use crate::model::command::Invocation;
-use crate::model::{PlayerCommand, Text};
+use crate::model::{PlayerCommand, Span, Suggestion, Text};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{Found, Sought};
 
@@ -44,12 +44,12 @@ struct Asked {
 }
 
 impl Asked {
-    /// What the sender is told, in vanilla's words.
-    fn say(&self, answer: Result<Option<Found>, String>) -> String {
+    /// What the sender is told, in vanilla's words, with the position to click as vanilla has it.
+    fn say(&self, answer: Result<Option<Found>, String>) -> Text {
         let Self { name, what, from } = self;
         let found = match answer {
-            Err(why) => return why,
-            Ok(None) => return self.nothing(),
+            Err(why) => return Text::plain(why),
+            Ok(None) => return Text::plain(self.nothing()),
             Ok(Some(found)) => found,
         };
         let [x, y, z] = found.at;
@@ -65,10 +65,21 @@ impl Asked {
         } else {
             name.clone()
         };
-        format!(
-            "The nearest {name} is at [{x}, {height}, {z}] ({} blocks away)",
-            squared.sqrt().floor()
-        )
+        let position = Span {
+            text: format!("[{x}, {height}, {z}]"),
+            color: Some("green".to_owned()),
+            suggests: Some(Suggestion {
+                command: format!("/tp @s {x} {height} {z}"),
+                hint: "chat.coordinates.tooltip".to_owned(),
+            }),
+            ..Span::default()
+        };
+        let mut said = Text::plain(format!("The nearest {name} is at "));
+        said.spans.push(position);
+        let away = squared.sqrt().floor();
+        said.spans
+            .extend(Text::plain(format!(" ({away} blocks away)")).spans);
+        said
     }
 
     fn nothing(&self) -> String {
@@ -114,8 +125,9 @@ impl State {
         };
         let asked = Asked { name, what, from };
         let Some(player) = by.player else {
+            // The console and RCON read the words; only a player can click.
             let answer = search();
-            self.reply(by, &asked.say(answer));
+            self.reply(by, &asked.say(answer).to_plain());
             return Ok(());
         };
         // One search at a time: a search can take seconds of a core.
@@ -176,8 +188,41 @@ impl State {
         if matches!(answer, Ok(Some(_))) && !self.feedback_on(by) {
             return;
         }
-        let said = Text::plain(search.asked.say(answer));
+        let said = search.asked.say(answer);
         // When the search ends depends on the machine, so no replay records it.
         self.send_unrecorded(search.player, PlayerCommand::Message(said));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_biome_is_clicked_with_its_height_and_a_structure_without() {
+        let found = || {
+            Ok(Some(Found {
+                id: "minecraft:x".to_owned(),
+                at: [3, 70, 4],
+            }))
+        };
+        for (what, command) in [
+            (What::Biome, "/tp @s 3 70 4"),
+            (What::Structure, "/tp @s 3 ~ 4"),
+        ] {
+            let asked = Asked {
+                name: "minecraft:x".to_owned(),
+                what,
+                from: [0, 70, 0],
+            };
+            let said = asked.say(found());
+            let suggested: Vec<_> = said
+                .spans
+                .iter()
+                .filter_map(|s| s.suggests.as_ref())
+                .collect();
+            assert_eq!(suggested.len(), 1);
+            assert_eq!(suggested[0].command, command);
+        }
     }
 }

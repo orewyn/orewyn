@@ -65,6 +65,7 @@ impl State {
                 text: format!("[{name}: {message}]"),
                 color: Some("gray".to_owned()),
                 style: Style(Style::ITALIC),
+                ..Span::default()
             }],
         };
         for p in operators {

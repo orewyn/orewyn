@@ -5,7 +5,9 @@
 //! An item that the data does not have is left out, with a warning.
 
 use super::block_data;
-use crate::model::item::{ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable};
+use crate::model::item::{
+    ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, PlacedBlock,
+};
 use crate::protocol::{Encode, Nbt, NbtCompound};
 
 const DAMAGE: &str = "minecraft:damage";
@@ -76,6 +78,7 @@ mod comparator;
 mod cooking;
 mod held;
 mod loot;
+mod placed;
 mod slots;
 
 pub(crate) use slots::{read_slots, write_slots};
@@ -201,11 +204,14 @@ impl ContainerFormat for VanillaContainers {
         &self,
         table: &ItemTable,
         old: &[u8],
-        block_entity: &str,
-        size: u8,
+        block: &PlacedBlock<'_>,
         components: &[u8],
     ) -> Option<Vec<u8>> {
-        held::from_item(table, old, block_entity, size, components)
+        placed::from_item(table, old, block, components)
+    }
+
+    fn kept_state(&self, components: &[u8]) -> Vec<(String, String)> {
+        placed::kept_state(components)
     }
 }
 

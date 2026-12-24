@@ -1,7 +1,7 @@
 //! Containers as items: a shulker box keeps its contents when broken, and every container
 //! takes the contents of the item that places it.
 
-use crate::model::item::ItemStack;
+use crate::model::item::{ItemStack, PlacedBlock};
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::container::Kind;
@@ -47,37 +47,70 @@ impl State {
         Some(item)
     }
 
-    /// Fills the block entities of just placed containers from the item's components.
-    pub(crate) fn fill_placed(
-        &mut self,
-        player: EntityId,
-        placed: &[(Pos, u32)],
-        item: &ItemStack,
-    ) {
+    /// Gives the block entity of a just placed block what the item's components keep.
+    pub(crate) fn fill_placed(&mut self, player: EntityId, pos: Pos, state: u32, item: &ItemStack) {
         if item.components.is_empty() {
             return;
         }
         let Some(world) = self.members.get(&player).cloned() else {
             return;
         };
-        for (pos, _) in placed {
-            let entity = self
-                .container_at(&world, *pos)
-                .and_then(|(kind, _)| kind.entity());
-            let Some((entity, size)) = entity else {
-                continue;
-            };
-            let data = &self.inventories.data;
-            let (Some(format), Some(chunks)) = (&data.format, self.chunks.get_mut(&world)) else {
-                continue;
-            };
-            let old = chunks.block_entity(*pos).unwrap_or_default().to_vec();
-            if let Some(nbt) =
-                format.filled_by_item(&data.table, &old, entity, size, &item.components)
-            {
-                chunks.set_block_entity(*pos, nbt);
-                self.tell_comparators(&world, *pos);
-            }
+        let Some(block_entity) = self.block_entity_of(&world, state) else {
+            return;
+        };
+        let slots = match self.container_at(&world, pos).and_then(|(k, _)| k.entity()) {
+            Some((_, slots)) => slots,
+            // Those with slots that have no screen yet.
+            None => match block_entity.as_str() {
+                "minecraft:chiseled_bookshelf" => 6,
+                "minecraft:brewing_stand" => 5,
+                "minecraft:shelf" => 3,
+                _ => 0,
+            },
+        };
+        let block = PlacedBlock {
+            block_entity: &block_entity,
+            slots,
+            data: self.may_set_data(player, &block_entity),
+        };
+        let data = &self.inventories.data;
+        let (Some(format), Some(chunks)) = (&data.format, self.chunks.get_mut(&world)) else {
+            return;
+        };
+        let old = chunks.block_entity(pos).unwrap_or_default().to_vec();
+        if let Some(nbt) = format.filled_by_item(&data.table, &old, &block, &item.components) {
+            chunks.set_block_entity(pos, nbt);
+            self.block_entity_written(&world, pos);
         }
+    }
+
+    fn block_entity_of(&self, world: &str, state: u32) -> Option<String> {
+        let block = self.chunks.get(world)?.registry()?.block_name(state)?;
+        self.commands.block_entities.get(block).cloned()
+    }
+
+    /// The state with the properties that the item keeps, such as a hive's honey level.
+    pub(crate) fn with_kept_state(&self, player: EntityId, state: u32, item: &ItemStack) -> u32 {
+        let kept = self.inventories.data.format.as_ref();
+        let kept = kept.map(|f| f.kept_state(&item.components));
+        let world = self.members.get(&player);
+        let registry = world.and_then(|w| self.chunks.get(w)?.registry());
+        let Some(registry) = registry else {
+            return state;
+        };
+        // One by one, so that a value that the block does not have changes nothing else.
+        kept.into_iter()
+            .flatten()
+            .fold(state, |state, (key, value)| {
+                let (Some(name), Some(info)) = (registry.block_name(state), registry.state(state))
+                else {
+                    return state;
+                };
+                let properties: Vec<(&str, &str)> = info
+                    .pairs()
+                    .map(|(k, v)| (k, if k == key { value.as_str() } else { v }))
+                    .collect();
+                registry.state_id(name, &properties).unwrap_or(state)
+            })
     }
 }
