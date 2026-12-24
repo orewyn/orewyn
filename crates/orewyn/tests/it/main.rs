@@ -153,6 +153,7 @@ mod save_failures;
 mod shutdown;
 mod sounds;
 mod sounds_items;
+mod spectator;
 mod statistics;
 mod status;
 mod storage;

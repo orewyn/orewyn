@@ -103,6 +103,12 @@ pub(crate) struct Entities {
 }
 
 impl Entities {
+    /// An entity by its UUID.
+    pub(crate) fn find(&self, uuid: Uuid) -> Option<(EntityId, &Entity)> {
+        let &id = self.by_uuid.get(&uuid)?;
+        Some((id, self.all.get(&id)?))
+    }
+
     /// The largest tracking range among the direct and indirect riders of an entity, in chunks.
     pub(crate) fn rider_range(&self, id: EntityId) -> u16 {
         let riders = self.all.get(&id).map_or(&[][..], |e| &e.riders);
