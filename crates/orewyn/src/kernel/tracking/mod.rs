@@ -9,6 +9,7 @@
 mod body;
 mod camera;
 mod deliver;
+mod loose_scene;
 mod scene;
 mod source;
 mod tab_list;
@@ -46,6 +47,8 @@ pub(crate) struct Tracking {
     stances: BTreeMap<EntityId, Stance>,
     /// The entity ID of each falling block, by world and number.
     falls: BTreeMap<(String, u64), EntityId>,
+    /// The entity ID of each minecart, by world and number.
+    carts: BTreeMap<(String, u64), EntityId>,
     /// The entity ID and look of each NPC. A new look is a new entity.
     npcs: BTreeMap<Uuid, (EntityId, Arc<NpcLook>)>,
     /// What others see the players' bodies do.
@@ -57,6 +60,14 @@ impl Tracking {
     /// The entity ID that an NPC is shown with.
     pub(crate) fn npc_id(&self, uuid: Uuid) -> Option<EntityId> {
         self.npcs.get(&uuid).map(|(id, _)| *id)
+    }
+
+    /// The number of the minecart of `world` that clients know as `target`.
+    pub(crate) fn cart_number(&self, world: &str, target: u64) -> Option<u64> {
+        let mut of_world = self.carts.iter().filter(|((w, _), _)| w == world);
+        of_world
+            .find(|(_, id)| id.0 == target)
+            .map(|(&(_, number), _)| number)
     }
 }
 

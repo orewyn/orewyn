@@ -55,6 +55,7 @@ pub struct World {
     pub(super) toggles: TorchToggles,
     pub(super) comparators: BTreeMap<BlockPos, u8>,
     pub(super) entities: BTreeMap<BlockPos, u32>,
+    pub(super) carts: BTreeSet<BlockPos>,
 }
 
 impl World {
@@ -76,6 +77,7 @@ impl World {
             toggles: TorchToggles::default(),
             comparators: BTreeMap::new(),
             entities: BTreeMap::new(),
+            carts: BTreeSet::new(),
         }
     }
 
@@ -121,10 +123,15 @@ impl World {
 
     pub fn entities(&mut self, pos: BlockPos, count: u32) {
         if count == 0 {
+            self.carts.remove(&pos);
             self.entities.remove(&pos);
         } else {
             self.entities.insert(pos, count);
         }
+    }
+
+    pub fn cart(&mut self, pos: BlockPos) {
+        self.carts.insert(pos);
     }
 
     /// Vanilla's `Level.setBlock`, with the hooks of `LevelChunk.setBlockState`.
@@ -212,7 +219,7 @@ impl World {
                 engine.tick(self, pos);
             }
         }
-        let inside: Vec<BlockPos> = self.entities.keys().copied().collect();
+        let inside: BTreeSet<BlockPos> = self.entities.keys().chain(&self.carts).copied().collect();
         for pos in inside {
             engine.entity_inside(self, pos);
         }

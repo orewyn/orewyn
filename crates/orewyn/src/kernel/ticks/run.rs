@@ -84,6 +84,7 @@ impl Reactor<'_> {
         self.scheduled(Queue::Fluids, active);
         self.random(active, random_tick_speed);
         self.editor.step_falls(active);
+        self.editor.step_carts(active);
     }
 
     fn scheduled(&mut self, queue: Queue, active: &BTreeSet<ChunkPos>) {

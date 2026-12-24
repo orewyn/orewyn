@@ -6,11 +6,13 @@
 //! The engine is immutable, so a hook may re-enter it while another hook runs.
 
 mod blocks;
+mod contact;
 mod diode;
 mod dir;
 mod engine;
 mod host;
 mod live;
+mod rail;
 pub mod signal;
 mod state;
 mod wire;

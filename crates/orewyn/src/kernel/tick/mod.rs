@@ -198,6 +198,7 @@ impl State {
         self.follow_cameras();
         self.stream_chunks(&changed);
         self.tick_portals();
+        self.push_carts();
         self.find_touching();
         self.tick_blocks();
         self.tick_furnaces();

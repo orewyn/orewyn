@@ -7,6 +7,7 @@ mod container;
 mod extras;
 mod falling;
 mod light;
+mod minecart;
 mod noise_biomes;
 mod points;
 mod registries;
@@ -90,6 +91,7 @@ impl ChunkCodec {
         let (sections, light) = sections::read(self, entries, lit, &what)?;
         let mut rest = nbt.clone();
         let falling = falling::read(self, &mut rest, &what);
+        let minecarts = minecart::read(&mut rest);
         let claims = points::claims(&rest);
         Ok(Chunk {
             pos: ChunkPos { x, z },
@@ -105,6 +107,7 @@ impl ChunkCodec {
             },
             opaque: extras::read_opaque(&rest, finished.map(|_| "retrogen")),
             falling,
+            minecarts,
             claims,
             formats: self.registries.formats(),
         })
@@ -137,6 +140,7 @@ impl ChunkCodec {
         extras::write_opaque(&chunk.opaque, &mut out, &what)?;
         defaults(&mut out);
         falling::write(self, chunk.falling.as_deref(), &mut out, &what)?;
+        minecart::write(chunk.minecarts.as_deref(), &mut out, &what)?;
         points::write(self, chunk, &mut out);
         out.insert("sections", sections::write(self, chunk, &what)?);
         out.insert("block_ticks", ticks::write(&chunk.ticks.blocks, &what)?);

@@ -1,0 +1,27 @@
+{
+"ticks": 120,
+"blocks": [
+ {"at": [0, 99, 568], "state": "minecraft:stone", "count": 8, "toward": "east"},
+ {"at": [0, 99, 569], "state": "minecraft:stone", "count": 8, "toward": "east"},
+ {"at": [0, 99, 570], "state": "minecraft:stone", "count": 8, "toward": "east"},
+ {"at": [0, 99, 571], "state": "minecraft:stone", "count": 8, "toward": "east"},
+ {"at": [0, 99, 572], "state": "minecraft:stone", "count": 8, "toward": "east"},
+ {"at": [0, 100, 568], "state": "minecraft:rail[shape=south_east]"},
+ {"at": [1, 100, 568], "state": "minecraft:rail[shape=east_west]", "count": 6, "toward": "east"},
+ {"at": [7, 100, 568], "state": "minecraft:rail[shape=south_west]"},
+ {"at": [7, 100, 569], "state": "minecraft:rail[shape=north_south]", "count": 3, "toward": "south"},
+ {"at": [7, 100, 572], "state": "minecraft:rail[shape=north_west]"},
+ {"at": [3, 99, 572], "state": "minecraft:redstone_block", "count": 2, "toward": "east"},
+ {"at": [1, 100, 572], "state": "minecraft:rail[shape=east_west]", "count": 2, "toward": "east"},
+ {"at": [3, 100, 572], "state": "minecraft:powered_rail[powered=true,shape=east_west]", "count": 2, "toward": "east"},
+ {"at": [5, 100, 572], "state": "minecraft:rail[shape=east_west]", "count": 2, "toward": "east"},
+ {"at": [0, 100, 572], "state": "minecraft:rail[shape=north_east]"},
+ {"at": [0, 100, 569], "state": "minecraft:rail[shape=north_south]", "count": 3, "toward": "south"}
+],
+"actions": [
+ {"tick": 1, "do": "summon", "at": [3.5, 100.0625, 572.5], "motion": [0.3, 0, 0]}
+],
+"watch": [
+ {"cart": 0}
+]
+}

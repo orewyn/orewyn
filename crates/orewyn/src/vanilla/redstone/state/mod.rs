@@ -4,6 +4,7 @@ mod props;
 mod table;
 
 use crate::vanilla::redstone::Direction;
+use crate::vanilla::redstone::rail::RailShape;
 
 pub(crate) use props::{Prop, Props};
 pub(crate) use table::Table;
@@ -24,18 +25,55 @@ pub(crate) enum Kind {
     Repeater,
     Comparator,
     Lever,
-    Button { ticks: u32, wooden: bool },
-    Plate { wooden: bool },
-    WeightedPlate { max: u32 },
+    Button {
+        ticks: u32,
+        wooden: bool,
+    },
+    Plate {
+        wooden: bool,
+    },
+    WeightedPlate {
+        max: u32,
+    },
     Lamp,
-    Door { by_hand: bool },
-    Trapdoor { by_hand: bool },
+    Door {
+        by_hand: bool,
+    },
+    Trapdoor {
+        by_hand: bool,
+    },
     Gate,
     Tnt,
     Tripwire,
     TripwireHook,
     Target,
     Observer,
+    Rail,
+    /// Powered and activator rails.
+    PoweredRail,
+    DetectorRail,
+}
+
+impl Kind {
+    /// `isSignalSource`, of the blocks that the engine knows.
+    ///
+    /// `ponytail:` trapped chests, daylight detectors, lecterns and jukeboxes are not known.
+    /// Upgrade path: add them with their signals.
+    pub(crate) fn is_signal_source(self) -> bool {
+        !matches!(
+            self,
+            Self::Other
+                | Self::Hopper
+                | Self::Lamp
+                | Self::Door { .. }
+                | Self::Trapdoor { .. }
+                | Self::Gate
+                | Self::Tnt
+                | Self::Tripwire
+                | Self::Rail
+                | Self::PoweredRail
+        )
+    }
 }
 
 /// The side of a face-attached block.
@@ -82,6 +120,8 @@ pub(crate) struct Info {
     pub open: bool,
     pub locked: bool,
     pub subtract: bool,
+    /// The `shape` of a rail.
+    pub shape: RailShape,
     /// Wire and tripwire connections, in the order of [`Direction::HORIZONTAL`].
     pub sides: [Side; 4],
 }
@@ -115,7 +155,8 @@ impl Info {
             | Kind::Plate { .. }
             | Kind::WeightedPlate { .. }
             | Kind::TripwireHook
-            | Kind::Target => dir.is_some(),
+            | Kind::Target
+            | Kind::DetectorRail => dir.is_some(),
             _ => false,
         }
     }

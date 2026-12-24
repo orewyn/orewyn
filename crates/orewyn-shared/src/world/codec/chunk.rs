@@ -206,6 +206,7 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
         // ponytail: the byte contract has no falling blocks, so a storage plugin loses those in
         // the air. Upgrade path: the entity contract of 0.3.0.
         falling: None,
+        minecarts: None,
         // ponytail: nor the claims of points of interest. Upgrade path: the POI contract for
         // plugins.
         claims: BTreeMap::new(),

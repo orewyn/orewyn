@@ -12,6 +12,7 @@ use orewyn::kernel::{Providers, Settings};
 use orewyn::model::item::ItemData;
 use orewyn::storage::anvil::VanillaContainers;
 use orewyn::vanilla::blocks::VanillaBlocks;
+use orewyn::vanilla::physics::VanillaPhysics;
 use orewyn::vanilla::redstone::{RedstoneLive, Shape};
 use orewyn::vanilla::worldgen::features::StateRegistry;
 use orewyn_shared::world::{BlockPos, BlockRegistry, ChunkPos, Dimension, Formats, Strategy};
@@ -22,17 +23,20 @@ use crate::common::flat::registry;
 
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");
 
-struct Vanilla {
-    registry: BlockRegistry,
-    states: StateRegistry,
+pub(super) struct Vanilla {
+    pub(super) registry: BlockRegistry,
+    pub(super) states: StateRegistry,
     blocks: Arc<VanillaBlocks>,
     live: Arc<RedstoneLive>,
+    physics: Arc<VanillaPhysics>,
 }
 
 impl Vanilla {
-    fn load() -> Self {
+    pub(super) fn load() -> Self {
         let data = Path::new(DATA);
         let blocks = VanillaBlocks::load(data).unwrap();
+        let collision = std::fs::read_to_string(data.join("reports/collision.json")).unwrap();
+        let physics = VanillaPhysics::from_report(&collision, &registry()).unwrap();
         let live = Arc::new(RedstoneLive::new(&registry(), |state| {
             let (conductor, sturdy) = blocks.redstone_shape(state);
             Shape { conductor, sturdy }
@@ -42,11 +46,12 @@ impl Vanilla {
             states: StateRegistry::load(data).unwrap(),
             blocks: Arc::new(blocks.with_live(Arc::<RedstoneLive>::clone(&live))),
             live,
+            physics: Arc::new(physics),
         }
     }
 
     /// An empty world around the positions of a case.
-    fn sim(&self, case: &Value) -> Sim {
+    pub(super) fn sim(&self, case: &Value) -> Sim {
         let blocks = registry();
         let formats = Formats {
             blocks: Strategy::Blocks {
@@ -73,6 +78,7 @@ impl Vanilla {
         };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],
+            physics: Some(Arc::<VanillaPhysics>::clone(&self.physics)),
             ..Providers::default()
         };
         // Every block of a case, with a chunk around it for what reaches further.
@@ -157,7 +163,16 @@ impl Rig for Kernel<'_> {
     }
 
     fn entities(&mut self, at: BlockPos, count: u32) {
+        if count == 0 {
+            self.sim.remove_carts(array(at));
+        }
         self.sim.stand(array(at), count);
+    }
+
+    fn cart(&mut self, at: BlockPos) {
+        let [x, y, z] = array(at).map(f64::from);
+        self.sim
+            .summon_cart([x + 0.5, y + 0.0625, z + 0.5], [0.0; 3]);
     }
 
     fn step(&mut self) {

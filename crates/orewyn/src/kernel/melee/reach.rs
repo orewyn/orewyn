@@ -16,7 +16,7 @@ const REACH: f64 = 6.0;
 const CREATIVE_REACH: f64 = 8.0;
 
 impl State {
-    pub(super) fn mode_of(&self, player: EntityId) -> GameMode {
+    pub(crate) fn mode_of(&self, player: EntityId) -> GameMode {
         self.worlds
             .client_of(player)
             .map(|c| c.mode)

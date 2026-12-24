@@ -1,0 +1,21 @@
+{
+"ticks": 160,
+"blocks": [
+ {"at": [0, 101, 552], "state": "minecraft:stone"},
+ {"at": [1, 100, 552], "state": "minecraft:stone"},
+ {"at": [2, 99, 552], "state": "minecraft:stone", "count": 4, "toward": "east"},
+ {"at": [6, 100, 552], "state": "minecraft:stone"},
+ {"at": [7, 101, 552], "state": "minecraft:stone"},
+ {"at": [0, 102, 552], "state": "minecraft:rail[shape=ascending_west]"},
+ {"at": [1, 101, 552], "state": "minecraft:rail[shape=ascending_west]"},
+ {"at": [2, 100, 552], "state": "minecraft:rail[shape=east_west]", "count": 4, "toward": "east"},
+ {"at": [6, 101, 552], "state": "minecraft:rail[shape=ascending_east]"},
+ {"at": [7, 102, 552], "state": "minecraft:rail[shape=ascending_east]"}
+],
+"actions": [
+ {"tick": 1, "do": "summon", "at": [0.5, 102.5625, 552.5], "motion": [0, 0, 0]}
+],
+"watch": [
+ {"cart": 0}
+]
+}

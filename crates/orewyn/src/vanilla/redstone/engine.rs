@@ -4,7 +4,7 @@ use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::blocks::tripwire::Change;
 use crate::vanilla::redstone::state::{Kind, Prop, Table};
-use crate::vanilla::redstone::{BlockId, Direction, Flags, Host};
+use crate::vanilla::redstone::{BlockId, Direction, Host};
 
 /// The redstone engine of one block registry. It holds only tables, so it is shared and every
 /// hook takes `&self`; a hook may run inside another one, as in vanilla.
@@ -92,6 +92,9 @@ impl Redstone {
             Kind::Tripwire if !same_block => self.update_line(h, pos, state),
             Kind::Target if !same_block => self.target_placed(h, pos, state),
             Kind::Observer if !same_block => self.observer_placed(h, pos, state),
+            Kind::Rail | Kind::PoweredRail | Kind::DetectorRail if !same_block => {
+                self.rail_placed(h, pos);
+            }
             _ => {}
         }
     }
@@ -118,6 +121,7 @@ impl Redstone {
             Kind::TripwireHook => self.hook_removed(h, pos, old),
             // A powered observer always waits for the tick that turns it off.
             Kind::Observer if i.powered => Self::notify_behind(h, pos, &i),
+            Kind::Rail | Kind::PoweredRail | Kind::DetectorRail => Self::rail_removed(h, pos, &i),
             _ => {}
         }
     }
@@ -134,6 +138,9 @@ impl Redstone {
             Kind::Door { .. } if source != i.block => self.door_neighbor_changed(h, pos, state),
             Kind::Trapdoor { .. } | Kind::Gate => self.openable_neighbor_changed(h, pos, state),
             Kind::Tnt => self.tnt_check(h, pos),
+            Kind::Rail | Kind::PoweredRail | Kind::DetectorRail => {
+                self.rail_neighbor_changed(h, pos, state, source);
+            }
             _ => {}
         }
     }
@@ -152,6 +159,7 @@ impl Redstone {
             Kind::TripwireHook => self.calculate_line(h, pos, state, Change::Ticked),
             Kind::Target => self.target_tick(h, pos, state),
             Kind::Observer => self.observer_tick(h, pos, state),
+            Kind::DetectorRail => self.detector_tick(h, pos, state),
             _ => {}
         }
     }
@@ -204,36 +212,6 @@ impl Redstone {
             }
             Kind::Gate => self.toggle_gate(h, pos, state, facing),
             _ => false,
-        }
-    }
-
-    /// Whether entities that touch a block of the state matter to it.
-    #[must_use]
-    pub fn touches(&self, state: u32) -> bool {
-        matches!(
-            self.table.info(state).kind,
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::Tripwire
-        )
-    }
-
-    /// Shears are about to break the block at `pos` (`playerWillDestroy`): a tripwire is
-    /// disarmed first, so that its hooks let go without a signal.
-    pub fn sheared<H: Host>(&self, h: &mut H, pos: BlockPos) {
-        let state = h.state(pos);
-        if self.table.info(state).kind == Kind::Tripwire {
-            let disarmed = self.table.with_bool(state, Prop::Disarmed, true);
-            h.set_state(pos, disarmed, Flags::Shapes);
-        }
-    }
-
-    /// `entityInside`: an entity touches the plate, button or tripwire at `pos`.
-    pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
-        let state = h.state(pos);
-        match self.table.info(state).kind {
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_entered(h, pos, state),
-            Kind::Button { .. } => self.button_entered(h, pos, state),
-            Kind::Tripwire => self.tripwire_entered(h, pos, state),
-            _ => {}
         }
     }
 }

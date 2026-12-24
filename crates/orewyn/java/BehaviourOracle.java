@@ -48,7 +48,7 @@ import net.minecraft.world.phys.AABB;
  * time and writes what each watched block shows. Run by {@code cargo xtask behaviour-record}.
  *
  * <p>Arguments: the directory of the circuit cases, the directory of the block cases (played by
- * {@link BlockOracle}) and the version. Each directory holds {@code cases} and
+ * {@link BlockOracle}), the directory of the minecart rides and the version. Each directory holds {@code cases} and
  * {@code recordings}.
  */
 public final class BehaviourOracle {
@@ -60,6 +60,8 @@ public final class BehaviourOracle {
     final MinecraftServer server;
     final ServerLevel level;
     private final Map<String, JsonObject> facts = new TreeMap<>();
+    /** The minecarts that the case summoned, in order. */
+    private final List<Entity> carts = new ArrayList<>();
 
     private BehaviourOracle(MinecraftServer server) {
         this.server = server;
@@ -83,9 +85,10 @@ public final class BehaviourOracle {
                 server.tickRateManager().setFrozen(true);
                 return null;
             });
-            String version = args[2];
+            String version = args[args.length - 1];
             each(Path.of(args[0]), (file, out) -> oracle.record(file, out, version));
             BlockOracle blocks = new BlockOracle(oracle);
+            each(Path.of(args[2]), (file, out) -> oracle.record(file, out, version));
             each(Path.of(args[1]), (file, out) -> blocks.record(file, out, version));
         } finally {
             server.halt(false);
@@ -196,6 +199,20 @@ public final class BehaviourOracle {
                     level.addFreshEntity(stand);
                 }
             }
+            case "cart" -> {
+                Entity cart = EntityTypes.MINECART.create(level, EntitySpawnReason.COMMAND);
+                cart.setPos(at.getX() + 0.5, at.getY() + 0.0625, at.getZ() + 0.5);
+                level.addFreshEntity(cart);
+            }
+            case "summon" -> {
+                JsonArray p = action.getAsJsonArray("at");
+                JsonArray m = action.getAsJsonArray("motion");
+                Entity cart = EntityTypes.MINECART.create(level, EntitySpawnReason.COMMAND);
+                cart.setPos(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble());
+                cart.setDeltaMovement(m.get(0).getAsDouble(), m.get(1).getAsDouble(), m.get(2).getAsDouble());
+                level.addFreshEntity(cart);
+                carts.add(cart);
+            }
             case "leave" -> level.getEntitiesOfClass(Entity.class, new AABB(at)).forEach(Entity::discard);
             default -> throw new IllegalArgumentException(action.toString());
         }
@@ -203,6 +220,9 @@ public final class BehaviourOracle {
 
     private JsonElement observe(JsonObject watch) {
         Map.Entry<String, JsonElement> e = watch.entrySet().iterator().next();
+        if (e.getKey().equals("cart")) {
+            return cart(e.getValue().getAsInt());
+        }
         BlockPos at = pos(e.getValue());
         Gson gson = new Gson();
         return switch (e.getKey()) {
@@ -213,6 +233,23 @@ public final class BehaviourOracle {
             case "quasi" -> gson.toJsonTree(level.hasNeighborSignal(at) || level.hasNeighborSignal(at.above()));
             default -> throw new IllegalArgumentException(watch.toString());
         };
+    }
+
+    /** Position, motion and yaw of a summoned cart, or null before it is there. */
+    private JsonElement cart(int index) {
+        if (index >= carts.size()) {
+            return com.google.gson.JsonNull.INSTANCE;
+        }
+        Entity c = carts.get(index);
+        JsonArray a = new JsonArray();
+        a.add(c.getX());
+        a.add(c.getY());
+        a.add(c.getZ());
+        a.add(c.getDeltaMovement().x);
+        a.add(c.getDeltaMovement().y);
+        a.add(c.getDeltaMovement().z);
+        a.add(c.getYRot());
+        return a;
     }
 
     private void note(BlockPos at) {
@@ -289,6 +326,7 @@ public final class BehaviourOracle {
         BoundingBox box = area(spec);
         load(box);
         facts.clear();
+        carts.clear();
         run(() -> {
             for (JsonElement b : spec.getAsJsonArray("blocks")) {
                 JsonObject block = b.getAsJsonObject();

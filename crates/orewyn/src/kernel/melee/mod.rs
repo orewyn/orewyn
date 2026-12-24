@@ -15,6 +15,7 @@ mod attack;
 mod hurt;
 mod land;
 mod reach;
+mod strength;
 
 const PLAYER_HEALTH: f32 = 20.0;
 

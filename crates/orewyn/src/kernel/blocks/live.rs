@@ -22,6 +22,7 @@ pub(crate) struct Toucher {
     pub min: [f64; 3],
     pub max: [f64; 3],
     pub living: bool,
+    pub minecart: bool,
 }
 
 impl Toucher {
@@ -165,6 +166,7 @@ impl BlockLevel for Editor<'_> {
             Pressing::Arrows => 0,
             Pressing::All => there.filter(|t| t.reaches(pos, area)).count(),
             Pressing::Living => there.filter(|t| t.living && t.reaches(pos, area)).count(),
+            Pressing::Minecarts => there.filter(|t| t.minecart && t.reaches(pos, area)).count(),
         };
         u32::try_from(count).unwrap_or(u32::MAX)
     }

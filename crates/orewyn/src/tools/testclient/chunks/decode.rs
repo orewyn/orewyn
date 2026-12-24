@@ -137,6 +137,7 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
         heightmaps,
         block_entities: block_entities::decode(p),
         falling: None,
+        minecarts: None,
         claims: std::collections::BTreeMap::new(),
         opaque: Vec::new(),
         formats,
